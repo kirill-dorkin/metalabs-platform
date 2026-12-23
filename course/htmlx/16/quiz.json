@@ -1,6 +1,7 @@
 {
   "skills": {
     "font": "Шрифт из Google Fonts",
+    "family": "Назвать шрифт",
     "lh": "Высота строки",
     "rgba": "Прозрачный цвет",
     "opacity": "Полупрозрачность"
@@ -10,10 +11,18 @@
       "text": "Куда вставляют строку link со шрифтом из Google Fonts?",
       "options": ["В head страницы", "В конец body", "В файл style.css", "В тег title"],
       "correct": 0, "explain": "Подключения внешних файлов стоят в head, рядом с файлом стилей." },
-    { "id": "font-family", "skill": "font", "slide": "font", "type": "single",
+    { "id": "font-wght", "skill": "font", "slide": "font", "type": "single",
+      "text": "Что значит wght@400;700 в адресе шрифта Google Fonts?",
+      "options": ["Скачать обычную и жирную толщину", "Размер шрифта 400 и 700 пикселей", "Высота строки 400 и 700", "Номер версии шрифта"],
+      "correct": 0, "explain": "wght это толщина: 400 обычный текст, 700 жирный для заголовков." },
+    { "id": "font-family", "skill": "family", "slide": "family", "type": "single",
       "text": "Шрифт Nunito подключён в head, а текст прежний. Что забыли?",
       "options": ["Назвать шрифт в font-family", "Скачать шрифт на компьютер", "Перезагрузить страницу дважды", "Переименовать файл style.css"],
       "correct": 0, "explain": "Подключить мало: шрифт называют в font-family." },
+    { "id": "family-fallback", "skill": "family", "slide": "family", "type": "single",
+      "text": "В CSS font-family: \"Nunito\", sans-serif; Интернета нет, шрифт не скачался. Каким шрифтом будет текст?",
+      "options": ["Любым шрифтом без засечек с компьютера", "Всё равно Nunito", "Шрифтом с засечками, как Times", "Текст не покажется"],
+      "correct": 0, "explain": "Браузер берёт следующий шрифт из списка: sans-serif, любой шрифт без засечек." },
     { "id": "lh-number", "skill": "lh", "slide": "lh", "type": "single",
       "text": "Какая запись высоты строки подстроится под любой размер шрифта?",
       "options": ["line-height: 1.6;", "line-height: 24px;", "height: 1.6;", "line-height: 160;"],

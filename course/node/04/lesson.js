@@ -1,26 +1,30 @@
 /* Node.js #4. Middleware и слоёная архитектура
-   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
-   голосованием, «без кода» шаблоном движка (посты по пути гостя), у каждой темы вопрос до объяснения и действие после.
-   Свои виды «путь запроса» и «четыре слоя» оставлены внутри тем. Задания практики и домашнее задание прежние. */
+   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0.
+   23.12 доработан для новичков: пять тем с настоящим кодом практики (свой middleware, порядок подключения, ошибки в одном
+   месте, слои, async-маршруты), каждая от знакомого из Node #3 и TS #5, с вопросом до и действием после. «Без кода» заново:
+   заказ в кофейне проходит посты (касса, оплата, бариста), один и тот же бланк на шагах. Исправлен факт: async-ошибка
+   без обёртки в Express 4 на Node 15+ не «вешает запрос», а останавливает весь сервер (проверено на Node 24 и Express 4.21).
+   «Путь запроса», фабрика validate и «Почему не так» стали необязательными: в 40 минут объяснения они не входят.
+   Практика, самостоятельная работа и домашнее задание прежние. */
 (() => {
   const CODE = 'function logger(req, res, next) {\n  console.log("[лог] " + req.method + " " + req.originalUrl);\n  next();\n}\nfunction requireKey(req, res, next) {\n  if (req.get("x-api-key") !== "secret")\n    return next(new HttpError(401, "Нужен ключ API"));\n  next();\n}\nfunction errorHandler(err, req, res, next) {\n  if (err instanceof HttpError)\n    return res.status(err.status).json({ error: err.message });\n  console.log("[ошибка] " + err.message);\n  res.status(500).json({ error: "Ошибка сервера" });\n}\nconst asyncHandler = (fn) => (req, res, next) => fn(req, res).catch(next);';
   const STAGES = ['logger', 'express.json()', 'requireKey', 'controller', 'service', 'repository', 'errorHandler'];
-  // m: состояние каждой ступени — ok (прошёл), here (тут ответили), err (ошибка тут), skip (перепрыгнули), '' (не дошли)
+  // m: состояние каждой ступени: ok (прошёл), here (тут ответили), err (ошибка тут), skip (перепрыгнули), '' (не дошли)
   const L = [
-    { req: 'GET /menu', m: ['ok', 'ok', '', 'ok', 'ok', 'here', ''], line: [1, 2, 3], res: '200 · 3 шт.', logs: ['[лог] GET /menu'], code: 200,
-      say: 'Запрос идёт по цепочке: logger напечатал и вызвал next(), express.json() пропустил, контроллер → сервис → репозиторий достал данные, ответ ушёл обратно.', term: 'middleware chain' },
+    { req: 'GET /menu', m: ['ok', 'ok', '', 'here', 'ok', 'ok', ''], line: [1, 2, 3], res: '200 · 3 шт.', logs: ['[лог] GET /menu'], code: 200,
+      say: 'logger записал запрос и вызвал next(), express.json() пропустил. Контроллер позвал сервис, сервис взял данные из хранилища, контроллер ответил.', term: 'middleware chain — цепочка middleware' },
     { req: 'GET /menu/9', m: ['ok', 'ok', '', 'ok', 'err', 'skip', 'here'], line: [10, 11, 12], res: '404 · Нет напитка 9', logs: ['[лог] GET /menu/9'], code: 404,
-      say: 'Сервис бросил HttpError(404). Express перепрыгнул всё остальное — сразу в обработчик ошибок с 4 аргументами. Он знает код и текст.', term: 'error middleware' },
+      say: 'Сервис не нашёл напиток и бросил HttpError(404). Express перепрыгнул всё остальное, сразу к обработчику ошибок: тот берёт код и текст из ошибки.', term: 'error handler — обработчик ошибок' },
     { req: 'POST /menu · без ключа', m: ['ok', 'ok', 'err', 'skip', 'skip', 'skip', 'here'], line: [5, 6, 7], res: '401 · Нужен ключ API', logs: ['[лог] POST /menu'], code: 401,
-      say: 'requireKey стоит только на POST. Ключа нет — next(ошибка). До контроллера запрос даже не дошёл.', term: 'route middleware' },
-    { req: 'POST /menu · ключ ✓', m: ['ok', 'ok', 'ok', 'ok', 'ok', 'here', ''], line: [8], res: '201 · Флэт уайт', logs: ['[лог] POST /menu'], code: 201,
-      say: 'Ключ есть — next() без аргумента: «всё хорошо, дальше». Контроллер взял req.body, сервис проверил, репозиторий сохранил.', term: 'next()' },
+      say: 'requireKey стоит только на POST. Ключа нет: next(ошибка). До контроллера запрос не дошёл.', term: 'route middleware — middleware маршрута' },
+    { req: 'POST /menu · ключ ✓', m: ['ok', 'ok', 'ok', 'here', 'ok', 'ok', ''], line: [8], res: '201 · Флэт уайт', logs: ['[лог] POST /menu'], code: 201,
+      say: 'Ключ есть: next() без аргумента, запрос идёт дальше. Контроллер взял req.body, сервис проверил, хранилище сохранило.', term: 'next() — пустить дальше' },
     { req: 'GET /boom', m: ['ok', 'ok', '', 'err', 'skip', 'skip', 'here'], line: [13, 14], res: '500 · Ошибка сервера', logs: ['[лог] GET /boom', '[ошибка] Сломалось'], code: 500,
-      say: 'Неожиданная ошибка (не HttpError): лог для разработчика, а клиенту — общий 500 без подробностей. Сервер продолжает работать.', term: '500 Internal Server Error' },
-    { req: 'GET /crash · async без обёртки', m: ['ok', 'ok', '', 'err', '', '', ''], line: [16], res: '… ждёт до таймаута', logs: ['[лог] GET /crash', 'UnhandledPromiseRejection'], code: 0,
-      say: 'Express 4 не видит ошибки внутри async-функции: Promise отклонён, а next(err) никто не вызвал. Ответа нет — запрос висит.', term: 'unhandled rejection' },
+      say: 'Неожиданная ошибка, не HttpError: подробности в терминал для разработчика, клиенту общий ответ 500. Сервер работает дальше.', term: '500 Internal Server Error — ошибка сервера' },
+    { req: 'GET /crash · async без обёртки', m: ['ok', 'ok', '', 'err', '', '', ''], line: [16], res: '✗ сервер остановлен', logs: ['[лог] GET /crash', 'Error: База недоступна', 'процесс Node остановлен'], code: 0,
+      say: 'Express 4 не видит ошибку внутри async-функции. Node считает её необработанной и останавливает весь сервер: ответа нет никому.', term: 'unhandled rejection — необработанная ошибка Promise' },
     { req: 'GET /crash · asyncHandler', m: ['ok', 'ok', '', 'err', 'skip', 'skip', 'here'], line: [16, 13, 14], res: '500 · Ошибка сервера', logs: ['[лог] GET /crash', '[ошибка] База недоступна'], code: 500,
-      say: 'asyncHandler ловит отклонённый Promise и передаёт его в next(err) — дальше всё как с обычной ошибкой.', term: 'async error handling' },
+      say: 'asyncHandler ловит отклонённый Promise и передаёт ошибку в next(err). Дальше всё как с обычной ошибкой: 500, сервер жив.', term: 'async wrapper — обёртка' },
   ];
 
   window.LESSON = {
@@ -56,122 +60,191 @@ API заказов на Express, разложенный по слоям: мар�
 
     cover: {
       goals: [
-        // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
-        ['Написать свой middleware', 'mw', 'Функция `(req, res, next)`: вызвать `next()` или ответить самой'],
-        ['Собрать ошибки в одном обработчике', 'errors', '`HttpError` со статусом и обработчик с четырьмя аргументами'],
-        ['Разложить код сервера по слоям', 'layers', 'Маршруты, контроллер, сервис, хранилище: каждый знает соседа снизу'],
-        ['Передать ошибку async-обработчика в next', 'async', '`asyncHandler` ловит отклонённый Promise, `validate` проверяет тело'],
+        // третье значение: главное по теме одной строкой, его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
+        ['Написать свой middleware', 'mw', 'Middleware это функция `(req, res, next)`: `next()` пускает дальше'],
+        ['Подключить middleware в нужном порядке', 'order', 'Запрос идёт по `app.use` сверху вниз, 404 стоит последним'],
+        ['Собрать ошибки в одном обработчике', 'errors', '`HttpError` несёт статус, обработчик ошибок узнают по 4 параметрам'],
+        ['Разложить код сервера по слоям', 'layers', 'Маршрут, контроллер, сервис, хранилище: у каждого слоя одно дело'],
+        ['Передать ошибку async-обработчика в next', 'async', '`asyncHandler` ловит ошибку async-функции и отдаёт её в `next`'],
       ],
     },
     end: {
-      next: 'Node.js #5: проверка данных, ошибки и безопасность, надёжный API.',
+      next: 'Node.js #5: проверка тела запроса схемой zod, защита сервера и секреты в .env.',
     },
 
-    // «Без кода» (шаблон движка scene): гость проходит посты по очереди, любой может остановить; middleware так же
-    scene: { main: { steps: [{ art: 'form', label: 'По очереди', title: 'ПУТЬ ГОСТЯ', rows: [['Пост 1', 'охрана ✓'], ['Пост 2', 'гардероб ✓'], ['Пост 3', 'зал']], edit: 2, say: 'Гость проходит посты по очереди: охрана, гардероб, зал. Каждый пост пропускает дальше или останавливает.' }, { art: 'lights', label: 'Стоп на посту', on: 'red', say: 'Охрана может остановить: без билета дальше не пройти. До зала такой гость не дойдёт.' }, { art: 'editor', label: 'Express', ok: true, lines: ['app.use(logger);', 'app.use(requireKey);'], bad: [2, 8, 18], tip: 'пост охраны', say: 'Middleware как пост: получает запрос и вызывает next(), чтобы пропустить дальше, или отвечает сам.' }], sum: 'Запрос проходит посты по очереди: next пропускает, ответ останавливает.', term: 'middleware — промежуточный обработчик' } },
+    // «Без кода» (шаблон движка scene): заказ в кофейне проходит посты по очереди. Один и тот же бланк на шагах 1 и 2:
+    // все посты пройдены → заказ остановлен на оплате. Касса это logger, оплата это requireKey, бариста это маршрут
+    scene: { main: {
+      steps: [
+        { art: 'form', label: 'Пост за постом', title: 'ПУТЬ ЗАКАЗА', rows: [['Касса', 'записала ✓'], ['Оплата', 'есть ✓'], ['Бариста', 'готовит']], edit: 3,
+          say: 'Заказ в кофейне проходит посты по очереди: касса записала, оплату проверили, бариста готовит. Каждый пост передаёт заказ дальше.' },
+        { art: 'form', label: 'Стоп на оплате', title: 'ПУТЬ ЗАКАЗА', rows: [['Касса', 'записала ✓'], ['Оплата', 'нет ✗'], ['Бариста', '']], edit: 2,
+          say: 'Оплаты нет: этот пост сам отвечает гостю «сначала оплатите». До бариста заказ не доходит.' },
+        { art: 'editor', label: 'В Express', ok: true, lines: ['app.use(logger);', 'app.use(requireKey);', 'app.get("/menu", list);'], bad: [2, 8, 18], tip: 'пустит дальше или ответит 401',
+          say: 'В Express такой пост называется middleware. Это функция: она вызывает next(), чтобы пустить запрос дальше, или отвечает сама.' },
+      ],
+      sum: 'Запрос проходит middleware по очереди: next() пускает дальше, ответ останавливает.',
+      term: 'middleware — промежуточный обработчик',
+    } },
+
+    guess: {
+      // «Как думаете» перед темой 2: порядок строк решает, кто увидит запрос. Код карточки не длиннее 4 строк
+      order: {
+        prompt: 'что будет?', cols: 2, file: 'app.ts',
+        items: [
+          ['app.get("/menu", list);\napp.use(logger);\n// пришёл GET /menu', 'ничего', 'undefined', 'Что запишет `logger`?', 'Маршрут `/menu` ответил первым. До `logger`, который ниже, запрос не дошёл.'],
+          ['app.use(logger);\napp.get("/menu", list);\n// пришёл GET /menu', '[лог] GET /menu', 'string', 'Что запишет `logger`?', '`logger` выше маршрута: сначала запись и `next()`, потом ответ меню.'],
+          ['app.use((req, res) => res.status(404).json(…));\napp.get("/menu", list);\n// пришёл GET /menu', '404', 'error', 'Что получит клиент?', 'Ответ «не найдено» стоит первым и отвечает на любой запрос. До маршрута меню очередь не доходит.'],
+          ['app.get("/menu", list);\napp.post("/menu", requireKey, create);\n// пришёл GET /menu без ключа', '200 и меню', 'string', 'Что получит клиент?', '`requireKey` стоит только в маршруте POST. Запрос GET через него не идёт.'],
+        ],
+      },
+    },
 
     views: {
-      // Путь запроса через middleware и слои
+      // Путь запроса через middleware и слои: повторение всех тем на одном экране
       layers(s, st, h) {
         const i = Math.max(0, Math.min(st.step || 0, L.length - 1)), t = L[i];
-        const LBL = { ok: '→ next()', here: 'ответил', err: '✗ ошибка', skip: 'пропущен', '': '' };
-        const stages = STAGES.map((n, k) => '<div class="ly-stage ' + (t.m[k] || 'idle') + (k === 6 ? ' handler' : '') + (k >= 3 && k <= 5 ? ' layer' : '') + '"><code>' + n + '</code><span>' + LBL[t.m[k]] + '</span></div>').join('');
+        // у middleware «прошёл» значит next(), у слоя значит «его вызвали»
+        const LBL = (k, m) => ({ ok: k < 3 ? '→ next()' : '✓ вызван', here: 'ответил', err: '✗ ошибка', skip: 'пропущен', '': '' })[m];
+        const stages = STAGES.map((n, k) => '<div class="ly-stage ' + (t.m[k] || 'idle') + (k === 6 ? ' handler' : '') + (k >= 3 && k <= 5 ? ' layer' : '') + '"><code>' + n + '</code><span>' + LBL(k, t.m[k]) + '</span></div>').join('');
         const cls = t.code === 0 ? 'hang' : t.code < 400 ? 'ok' : 'err';
         return '<div class="pair ly-pair"><div class="pane left"><div class="pane-heading"><span>middleware</span><span>ШАГ ' + (i + 1) + ' / ' + L.length + '</span></div>' + h.codeWindow(CODE, { active: t.line }) + h.stepButtons(i, L.length) + '</div>'
           + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>'
           + '<div class="ly-grid"><div class="ly-chain"><div class="ly-req">' + h.esc(t.req) + '</div>' + stages + '</div>'
-          + '<div class="ly-side"><div class="ly-res ' + cls + '"><span class="caps">ответ</span><b>' + h.esc(t.res) + '</b></div><div class="ly-logs"><span class="caps">терминал сервера</span>' + t.logs.map((x) => '<code class="' + (x.startsWith('[ошибка]') || x.startsWith('Unhandled') ? 'bad' : '') + '">' + h.esc(x) + '</code>').join('') + '</div></div></div></div></div>';
+          + '<div class="ly-side"><div class="ly-res ' + cls + '"><span class="caps">ответ</span><b>' + h.esc(t.res) + '</b></div><div class="ly-logs"><span class="caps">терминал сервера</span>' + t.logs.map((x) => '<code class="' + (/^(\[ошибка\]|Error|процесс)/.test(x) ? 'bad' : '') + '">' + h.esc(x) + '</code>').join('') + '</div></div></div></div></div>';
       },
     },
 
     slides: [
-      { self: 'Тема урока: устройство сервера. Свой middleware, ошибки в одном месте, код по слоям и ошибки async-обработчиков.\n\nНа обложке четыре умения: в конце урока проверьте по ним себя.',
+      { self: 'Тема урока: как устроен сервер на Express изнутри. Свой middleware, порядок подключения, ошибки в одном месте, слои кода и ошибки async-маршрутов.\n\nНа обложке пять умений: в конце урока проверьте по ним себя.',
         type: 'cover', section: 'Начало', minutes: 1,
-        notes: 'Прочитайте вслух четыре пункта. В Node #3 сервер был в одном файле. Сегодня раскладываем его по местам.' },
-      { self: 'Разминка по уроку Node #3: express.json() разбирает тело, но только для маршрутов, подключённых после него. Здесь он стоит ниже маршрута, и req.body пустой.\n\nСегодня такие подключения назовём middleware и разберём их порядок.',
-        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>Express</em>', lead: 'Урок Node #3: express.json().', minutes: 2,
+        notes: 'Прочитайте вслух пять пунктов. В Node #3 весь сервер жил в одном файле app.ts. Сегодня раскладываем его по местам, как в настоящем проекте.' },
+      { self: 'Разминка по уроку Node #3: express.json() разбирает тело, но только для маршрутов, которые стоят после него. Здесь он ниже маршрута, поэтому req.body пустой, и ответ пустой.\n\nexpress.json() подключали через app.use. Сегодня такие функции назовём middleware и разберём, почему порядок важен.',
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>Express</em>', lead: 'Урок Node #3: express.json().', minutes: 2, file: 'app.ts',
         code: 'const app = express();\napp.post("/menu", (req, res) => {\n  res.json(req.body);\n});\napp.use(express.json());',
         question: 'Что вернёт POST с JSON-телом?', choices: ['То же тело', 'Пустой ответ', 'Ошибку 500', '{}'], correct: 1,
-        explain: 'Маршрут стоит выше express.json(): когда запрос дошёл до него, тело ещё не разобрано, req.body пустой. Порядок подключения важен.',
-        notes: 'Голосование.' },
-      { self: 'Разминка по уроку TS #5: класс-наследник через extends получает всё от родителя и добавляет своё.\n\nСегодня так сделаем свою ошибку HttpError: это Error со статусом.',
+        explain: 'Маршрут стоит выше express.json(): когда запрос дошёл до него, тело ещё не разобрано, req.body пустой. Порядок строк важен.',
+        notes: 'Голосование. Проверено на Express 4: ответ 200 с пустым телом. Мостик: «express.json() это чужой middleware, сегодня напишем свой».' },
+      { self: 'Разминка по уроку TS #5: класс-наследник через extends получает всё от родителя и добавляет своё.\n\nСегодня так сделаем свою ошибку HttpError: это обычный Error и ещё код статуса.',
         type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>extends</em>', lead: 'Урок TS #5: наследование.', minutes: 2,
         code: 'class User { name = "Ая"; }\nclass Admin extends User { canBan = true; }\nconst a = new Admin();', question: 'Что есть у a?',
         choices: ['name и canBan', 'Только canBan', 'Только name', 'Ничего'], correct: 0,
-        explain: 'Наследник получает всё от родителя и добавляет своё. HttpError получит всё от Error и добавит status.', notes: 'Голосование.' },
-      { self: 'Middleware похож на посты по пути гостя: охрана, гардероб, зал. Каждый пост пропускает дальше или останавливает.\n\nЗапрос так же проходит цепочку middleware: next() пропускает к следующему, ответ останавливает цепочку.\n\nЛистайте шаги кнопкой «Следующий шаг».',
-        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Middleware: <em>посты по пути</em>',
+        explain: 'Наследник получает всё от родителя и добавляет своё. HttpError получит всё от Error (текст ошибки) и добавит status.', notes: 'Голосование. Мостик к теме 3: «своя ошибка тоже будет наследником».' },
+
+      // ── «Без кода»
+      { self: 'Заказ в кофейне проходит посты: касса записала, оплату проверили, бариста готовит. Любой пост может остановить заказ и ответить гостю сам.\n\nЗапрос к серверу проходит middleware так же. next() пускает к следующему, ответ останавливает цепочку.\n\nЛистайте шаги кнопкой «Следующий шаг».',
+        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Middleware <em>пропускает или отвечает</em>',
         lead: 'Запрос проходит посты по очереди.', minutes: 2,
-        notes: 'Без кода. Спросите: «что будет, если охранник забудет пропустить гостя?» Гость стоит. Так и забытый next().' },
-      { self: 'Middleware это функция (req, res, next). Она что-то делает с запросом и выбирает одно из трёх: next() пропустить дальше, next(err) отдать ошибку, или ответить самой.\n\napp.use подключает её для всех запросов по порядку. В маршруте её ставят между путём и обработчиком: только для него.\n\nЗабыли next(), и запрос висит.',
-        id: 'mw', focus: [[6, 7], [8, 8], [10, 13]], type: 'theory', tag: 'тема 1 из 4', section: 'Middleware', title: 'Middleware: <em>звено цепочки</em>',
-        lead: 'Пропустить, отдать ошибку или ответить.', minutes: 3, file: 'app.ts',
-        code: 'const logger: RequestHandler = (req, res, next) => {\n  console.log(req.method + " " + req.originalUrl);\n  next();   // дальше по цепочке\n};\n\napp.use(logger);   // для всех запросов\napp.use(express.json());   // тоже middleware\nrouter.post("/", requireKey, create);   // только тут\n\n// три варианта для любого middleware:\n//   next()       всё хорошо, дальше\n//   next(err)    беда: к обработчику ошибок\n//   res.json(…)  ответил сам, цепочка закончилась',
-        items: [['app.use', 'Для всех запросов, по порядку подключения.', 'global middleware — общий'], ['В маршруте', 'Между путём и обработчиком: только для него.', 'route middleware — для маршрута'], ['Три варианта', 'next(), next(err) или ответ. Без них запрос висит.', 'next — следующий']],
-        notes: 'express.json() тоже middleware: поэтому его ставят до маршрутов.' },
-      { self: 'Попробуйте сами: middleware пропускает дальше только запросы с ключом.', type: 'try', tag: 'пропуски', section: 'Middleware',
-        title: 'Пост <em>с ключом</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// middleware requireKey:\n//   заголовок x-key не "secret":\n//     ответ 401 и стоп\n//   иначе пропустить дальше']],
-        file: 'auth.ts', task: 'Что вписать вместо каждого ___?',
-        how: 'const requireKey: RequestHandler = (req, res, next) => {\n  if (req.get("x-key") !== "secret")\n    return res.status(___).json({ error: "Нет ключа" });\n  ___();\n};',
-        answer: 'const requireKey: RequestHandler = (req, res, next) => {\n  if (req.get("x-key") !== "secret")\n    return res.status(401).json({ error: "Нет ключа" });\n  next();\n};',
-        lines: [['401', 'нет доступа: ответ и стоп.'], ['next()', 'ключ верный: пропустить дальше.']],
-        notes: 'Доп. вопрос: «а без return?» Ответ уйдёт, но код дойдёт до next(): ошибка «headers already sent».' },
-      { self: 'Пройдите по шагам путь запроса через цепочку: логгер, разбор тела, проверка ключа, обработчик. Смотрите, где цепочка может остановиться.', type: 'layers', tag: 'цепочка', section: 'Middleware', title: 'Путь <em>запроса</em>', lead: 'Нажимайте «Следующий шаг»: через что проходит запрос и где ловится ошибка.', minutes: 3, steps: L.length, notes: 'Главное: ошибка перепрыгивает всё до обработчика ошибок. И async без обёртки — висит.' },
-      { self: 'Проверьте себя до объяснения: сервис бросил ошибку, а своего обработчика ошибок нет. Что получит клиент?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Обработчик ошибок', title: 'Ошибка <em>без обработчика</em>', lead: 'Сервис бросил ошибку.', minutes: 2,
-        question: 'Что получит клиент?', choices: ['Страницу 500 с подробностями сервера', 'Понятный JSON с ошибкой', 'Ничего', 'Ответ 200'], correct: 0,
-        explain: 'Express по умолчанию отвечает HTML-страницей 500, в разработке с подробностями. Клиенту нужен понятный JSON, а внутренности сервера показывать нельзя.',
-        notes: 'Голосование до объяснения.' },
-      { self: 'HttpError это ошибка, которая знает свой статус. Сервис просто бросает её: throw new HttpError(404, …).\n\nВ самом конце app.ts обработчик ошибок. Express узнаёт его по четырём аргументам. HttpError отвечает своим статусом, остальные ошибки отвечают 500 без подробностей: внутренности сервера клиенту не показывают.',
-        id: 'errors', focus: [[1, 5], [10, 10], [13, 13]], type: 'theory', tag: 'тема 2 из 4', section: 'Обработчик ошибок', title: 'Ошибки <em>в одном месте</em>',
-        lead: 'Бросаем где угодно, отвечаем в одном месте.', minutes: 3, file: 'app.ts',
-        code: 'export class HttpError extends Error {\n  constructor(public status: number, message: string) {\n    super(message);\n  }\n}\n// сервис просто бросает\nif (!drink) throw new HttpError(404, "Нет напитка");\n\n// app.ts: в самом конце, четыре аргумента\napp.use((e, req, res, next) => {\n  if (e instanceof HttpError)\n    return res.status(e.status).json({ error: e.message });\n  res.status(500).json({ error: "Ошибка сервера" });\n});',
-        items: [['HttpError', 'Ошибка, которая знает свой статус.', 'custom error — своя ошибка'], ['4 аргумента', 'По ним Express узнаёт обработчик ошибок.', 'error handler — обработчик ошибок'], ['500 без подробностей', 'Внутренности сервера клиенту не показываем.', 'safe errors — безопасные ошибки']],
-        notes: 'Подробности ошибки пишем в журнал сервера (console), а не в ответ.' },
-      { self: 'Проверьте себя: как Express понимает, что функция это обработчик ошибок?', type: 'quiz', vote: true, tag: 'проверка', section: 'Обработчик ошибок',
-        title: 'Как <em>узнать</em>?', lead: 'Обработчик ошибок.', minutes: 2, question: 'Как Express узнаёт обработчик ошибок?',
-        choices: ['По четырём аргументам', 'По имени errorHandler', 'По месту в конце', 'По слову async'], correct: 0,
-        explain: 'У обработчика ошибок первый аргумент ошибка, всего четыре. Ставят его в конце, но узнают по числу аргументов.', notes: 'Голосование.' },
-      { self: 'Проверьте себя до объяснения: контроллер сам читает файл с меню, считает скидку и отвечает. Чем это плохо?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Слои', title: 'Всё <em>в контроллере</em>', lead: 'Файл, скидка и ответ в одной функции.', minutes: 2,
-        question: 'Чем плох такой контроллер?',
-        choices: ['Всё в одной куче: не проверить и не заменить по частям', 'Ничем', 'Так быстрее', 'Express так не позволит'], correct: 0,
-        explain: 'Скидку не проверить без HTTP, а файл не заменить базой, не переписав контроллер. Код раскладывают по слоям.',
-        notes: 'Голосование до объяснения.' },
-      { self: 'Код сервера раскладывают по четырём слоям. Маршруты решают, какой контроллер. Контроллер достаёт данные из запроса и отвечает. Сервис хранит правила. Хранилище достаёт и сохраняет данные.\n\nКаждый слой знает только о соседе снизу.', id: 'layers', type: 'cards', tag: 'тема 3 из 4', section: 'Слои', title: 'Четыре <em>слоя</em>', lead: 'Каждый слой знает только о соседе снизу.', minutes: 4,
-        cards: [
-          ['routes', 'пути', 'GET /menu → list', 'Какой путь — какой контроллер, какие middleware.', 'menu.routes.ts', '#61dafb'],
-          ['controller', 'HTTP', 'req → сервис → res', 'Достаёт данные из req, отвечает res. Правил не знает.', 'menu.controller.ts', '#f2a33a'],
-          ['service', 'правила', 'проверки · 404 · склад', 'Бизнес-логика. Не знает про req и res.', 'menu.service.ts', '#7956f7'],
-          ['repository', 'данные', 'findAll · create', 'Хранит и достаёт. Сегодня массив, завтра база.', 'menu.repository.ts', '#5fa04e'],
-        ],
-        notes: 'Спросите: «что поменяется, когда массив заменим базой данных?» — только репозиторий.' },
-      { self: 'Проверьте себя: где считать скидку на заказ?', type: 'quiz', vote: true, tag: 'проверка', section: 'Слои', title: 'Где <em>скидка</em>?',
+        notes: 'Без кода. Касса это logger (записала и пропустила), оплата это requireKey (может остановить), бариста это маршрут (готовит ответ). Спросите: «что будет, если кассир записал заказ и забыл передать дальше?» Гость стоит и ждёт. Так и забытый next().' },
+
+      // ── Тема 1. Свой middleware
+      { self: 'express.json() из Node #3 это middleware, который написали за нас. Свой пишется так же: функция с тремя параметрами req, res и next. RequestHandler это тип из Express для такой функции.\n\nlogger пишет в терминал метод и путь запроса (req.originalUrl) и вызывает next(): «пустить дальше». requireKey проверяет заголовок x-api-key (req.get читает заголовок запроса). Ключа нет: отвечает 401 сам, и цепочка заканчивается.\n\napp.use подключает middleware для всех запросов. В маршруте его ставят между путём и обработчиком: тогда он работает только для этого маршрута.',
+        id: 'mw', focus: [[1, 4], [6, 10], [12, 13]], type: 'theory', tag: 'тема 1 из 5', section: 'Middleware', title: 'Свой <em>middleware</em>',
+        lead: 'Пост на пути запроса.', minutes: 3, file: 'app.ts',
+        code: 'const logger: RequestHandler = (req, res, next) => {\n  console.log("[лог] " + req.method + " " + req.originalUrl);\n  next();   // пустить дальше\n};\n\nconst requireKey: RequestHandler = (req, res, next) => {\n  if (req.get("x-api-key") !== "secret")\n    return res.status(401).json({ error: "Нужен ключ API" });\n  next();\n};\n\napp.use(logger);                           // все запросы\nmenuRouter.post("/", requireKey, create);  // только POST',
+        items: [['Пустить дальше', '`next()` передаёт запрос следующему.', 'next — следующий'], ['Пустить или ответить', 'Нет ключа: 401. Есть: `next()`.', 'middleware — промежуточный обработчик'], ['Где подключить', '`app.use`: все запросы. В маршруте: только он.', 'route middleware — для маршрута']],
+        notes: 'RequestHandler это тип из Express: функция (req, res, next). В ТЗ практики то же записано функцией с типами Request, Response, NextFunction. req.originalUrl это путь запроса целиком, вместе с ?. Спросите: «что будет без return перед res.status?» Ответ уйдёт, а код дойдёт до next(), и Express попробует ответить второй раз.' },
+      { self: 'Попробуйте сами: middleware не пускает к созданию напитка запрос без названия.\n\nВспомните код статуса из Node #3 для неверных данных.', type: 'try', tag: 'пропуски', section: 'Middleware',
+        title: 'Проверка <em>названия</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// middleware requireTitle:\n//   в теле нет title: ответ 400 и стоп\n//   иначе пустить дальше\n// подключить только к POST /menu']],
+        file: 'menu.routes.ts', task: 'Что вписать вместо каждого ___?',
+        how: 'const requireTitle: RequestHandler = (req, res, next) => {\n  if (!req.body.title)\n    return res.status(___).json({ error: "Нужно название" });\n  ___();\n};\nmenuRouter.post("/", ___, create);',
+        answer: 'const requireTitle: RequestHandler = (req, res, next) => {\n  if (!req.body.title)\n    return res.status(400).json({ error: "Нужно название" });\n  next();\n};\nmenuRouter.post("/", requireTitle, create);',
+        lines: [['400', 'неверные данные: ответ и стоп.'], ['next()', 'название есть: пустить к create.'], ['requireTitle', 'между путём и обработчиком: только для POST.']],
+        notes: 'Доп. вопрос: «а если подключить через app.use(requireTitle)?» Тогда и GET /menu без тела получит 400: проверка встанет на все запросы.' },
+
+      // ── Тема 2. Порядок подключения
+      { self: 'Новое: от порядка строк зависит, кто увидит запрос. Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'order',
+        tag: 'как думаете', section: 'Порядок', title: 'Кто увидит <em>запрос</em>?', lead: 'Express идёт по строкам app.ts сверху вниз.', minutes: 2,
+        notes: 'Пусть 2–3 человека скажут версии до открытия. Главное в первой и третьей карточке: кто ответил первым, дальше запрос не пускает.' },
+      { self: 'Express передаёт запрос по app.use и маршрутам в том порядке, в каком они написаны в app.ts.\n\nПоэтому logger и express.json() стоят первыми: они должны сработать до маршрутов. Маршрут, который ответил, дальше запрос не пускает.\n\nОтвет 404 стоит последним: до него доходит только запрос, на который никто не ответил.',
+        id: 'order', focus: [[3, 4], [5, 5], [7, 10]], type: 'theory', tag: 'тема 2 из 5', section: 'Порядок', title: 'Порядок <em>подключения</em>',
+        lead: 'Сверху вниз по app.ts.', minutes: 3, file: 'app.ts',
+        code: 'const app = express();\n\napp.use(logger);               // записать каждый запрос\napp.use(express.json());       // разобрать тело\napp.use("/menu", menuRouter);  // маршруты меню\n\n// сюда доходит, только если никто не ответил\napp.use((req, res) => {\n  res.status(404).json({ error: "Не найдено" });\n});\n\napp.listen(3000);',
+        items: [['Общие первыми', '`logger` и `express.json()` до маршрутов.', 'global middleware — общий'], ['Ответил, значит стоп', 'Ниже этот запрос уже не пойдёт.', 'pipeline — цепочка'], ['404 последним', 'Сюда доходит запрос без ответа.', 'fallback — запасной ответ']],
+        notes: 'Роутер и 404 знакомы по Node #3. В теме 3 после 404 встанет ещё одна строка: обработчик ошибок, он самый последний.' },
+      { self: 'Проверьте себя: logger подключён после маршрутов. На GET /menu он молчит, а на GET /nope пишет строку. Почему?', type: 'quiz', vote: true, tag: 'проверка', section: 'Порядок',
+        title: 'Почему <em>logger молчит</em>?', lead: 'GET /menu без записи, GET /nope с записью.', minutes: 2, file: 'app.ts',
+        code: 'app.use(express.json());\napp.use("/menu", menuRouter);\napp.use(logger);\napp.use(notFound);   // ответ 404',
+        question: 'Почему на GET /menu нет записи?',
+        choices: ['Роутер меню ответил раньше, чем запрос дошёл до logger', 'logger записывает только ошибки', 'express.json() перехватил запрос', 'logger работает только с app.get'], correct: 0,
+        explain: 'На GET /menu ответил роутер меню, и дальше запрос не пошёл. GET /nope никто не обработал: он дошёл до logger, потом до 404. Поэтому logger ставят первым.',
+        notes: 'Голосование. Проверено на Express 4. Если спорят, вернитесь к карточкам «Как думаете».' },
+
+      // ── Тема 3. Ошибки в одном месте
+      { self: 'Проверьте себя до объяснения: маршрут бросил ошибку, а своего обработчика ошибок в app.ts нет. Что получит клиент?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Обработчик ошибок', title: 'Ошибка <em>без обработчика</em>', lead: 'Пришёл GET /menu/9, напитка 9 нет.', minutes: 2, file: 'app.ts',
+        code: 'app.get("/menu/:id", (req, res) => {\n  const drink = menu.find((d) => d.id === Number(req.params.id));\n  if (!drink) throw new Error("Нет напитка");\n  res.json(drink);\n});',
+        question: 'Что получит клиент на GET /menu/9?', choices: ['HTML-страницу 500 с путями к файлам сервера', 'JSON с ошибкой и кодом 404', 'Ничего: сервер выключится', 'Ответ 200 с пустым телом'], correct: 0,
+        explain: 'Express ловит ошибку сам и отвечает своей HTML-страницей 500, а в режиме разработки (сервер запускается так по умолчанию) ещё и со стеком: путями к файлам и номерами строк. Клиенту нужен понятный JSON, а внутренности сервера показывать нельзя.',
+        notes: 'Голосование до объяснения. Проверено на Express 4: статус 500, HTML со стеком. Сервер не выключается: обычную ошибку Express ловит. С async-ошибкой так не будет, это тема 5.' },
+      { self: 'HttpError это ошибка, которая знает свой код статуса. Её делают наследником Error, как в разминке. public status в конструкторе сразу создаёт поле status (TS #5).\n\nСервис просто бросает её: throw new HttpError(404, …). Middleware отдаёт её через next(err). Express сразу прыгает к обработчику ошибок.\n\nОбработчик ошибок стоит в app.ts самым последним, после 404. Express узнаёт его по четырём параметрам: первый это ошибка. err instanceof HttpError проверяет, наша ли это ошибка. HttpError отвечает своим статусом, любая другая ошибка получает 500 без подробностей.',
+        id: 'errors', focus: [[1, 5], [6, 6], [8, 14]], type: 'theory', tag: 'тема 3 из 5', section: 'Обработчик ошибок', title: 'Ошибки <em>в одном месте</em>',
+        lead: 'Один обработчик на все ошибки.', minutes: 3, file: 'errors.ts',
+        code: 'export class HttpError extends Error {\n  constructor(public status: number, message: string) {\n    super(message);\n  }\n}\nthrow new HttpError(404, "Нет напитка 9");   // в сервисе\n\nconst errorHandler: ErrorRequestHandler = (err, req, res, next) => {\n  if (err instanceof HttpError)\n    return res.status(err.status).json({ error: err.message });\n  console.log("[ошибка] " + err.message);\n  res.status(500).json({ error: "Ошибка сервера" });\n};\napp.use(errorHandler);   // самым последним',
+        items: [['HttpError', 'Наследник `Error` с полем `status`.', 'custom error — своя ошибка'], ['Бросить', 'Сервис: `throw`. Middleware: `next(err)`.', 'next(err) — передать ошибку'], ['Четыре параметра', 'Первый: ошибка. Чужая: 500 без подробностей.', 'error handler — обработчик']],
+        notes: 'ErrorRequestHandler это тип из Express для функции (err, req, res, next). instanceof знаком по TS #5: проверяет, создан ли объект этим классом. Подробности чужой ошибки пишем в терминал сервера (console.log), а не в ответ.' },
+      { self: 'Попробуйте сами: допишите обработчик ошибок. Наша ошибка отвечает своим статусом, любая другая общим 500.', type: 'try', tag: 'пропуски', section: 'Обработчик ошибок',
+        title: 'Допишите <em>обработчик ошибок</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// обработчик ошибок:\n//   HttpError: её статус и текст\n//   любая другая ошибка:\n//     500 «Ошибка сервера»']],
+        file: 'errors.ts', task: 'Что вписать вместо каждого ___?',
+        how: 'const errorHandler: ErrorRequestHandler = (___, req, res, next) => {\n  if (err instanceof ___)\n    return res.status(err.___).json({ error: err.message });\n  res.status(___).json({ error: "Ошибка сервера" });\n};',
+        answer: 'const errorHandler: ErrorRequestHandler = (err, req, res, next) => {\n  if (err instanceof HttpError)\n    return res.status(err.status).json({ error: err.message });\n  res.status(500).json({ error: "Ошибка сервера" });\n};',
+        lines: [['err', 'первый из четырёх параметров: сама ошибка.'], ['HttpError', 'наша ошибка: статус известен.'], ['err.status', 'статус из ошибки: 404, 401, 400.'], ['500', 'чужая ошибка: общий ответ без подробностей.']],
+        notes: 'Доп. вопрос: «сколько параметров, если убрать next?» Три, и Express примет функцию за обычный middleware: обработчик не сработает.' },
+
+      // ── Тема 4. Слои
+      { self: 'Проверьте себя до объяснения: в API десять маршрутов, и каждый сам ищет напитки в массиве. Меню переносят в базу данных. Сколько мест переписать?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Слои', title: 'Меню <em>переезжает в базу</em>', lead: 'Таких маршрутов десять, каждый ищет в массиве.', minutes: 2, file: 'menu.routes.ts',
+        code: 'menuRouter.get("/:id", (req, res) => {\n  const drink = drinks.find((d) => d.id === Number(req.params.id));\n  if (!drink) return res.status(404).json({ error: "Нет напитка" });\n  res.json(drink);\n});',
+        question: 'Меню переносят в базу данных. Сколько маршрутов переписать?',
+        choices: ['Все десять', 'Один', 'Только app.ts, где подключён роутер', 'Только маршрут создания'], correct: 0,
+        explain: 'Поиск в массиве повторён в каждом маршруте, значит меняется каждый. Если искать данные в одном месте, в хранилище, база данных меняет только его.',
+        notes: 'Голосование до объяснения. Подводка: «сделаем так, чтобы при переезде менялось одно место».' },
+      { self: 'Код сервера раскладывают по четырём файлам-слоям. На слайде три из них в одном окне, читаем снизу вверх, как идёт запрос.\n\nМаршрут: путь и метод, какой контроллер позвать. Контроллер: берёт данные из req, зовёт сервис, отвечает через res. Сервис: правила (нет напитка, значит 404), про req и res он не знает. Хранилище (repository): только достаёт и сохраняет данные.\n\nМеню переедет в базу данных: поменяется только хранилище.',
+        id: 'layers', focus: [[14, 14], [9, 13], [1, 7], [3, 3]], type: 'theory', tag: 'тема 4 из 5', section: 'Слои', title: 'Слои <em>сервера</em>',
+        lead: 'Один файл, одно дело.', minutes: 3, file: 'src/menu',
+        code: 'export const menuService = {   // правила, без req и res\n  get(id: number) {\n    const drink = menuRepository.findById(id);   // хранилище\n    if (!drink) throw new HttpError(404, "Нет напитка " + id);\n    return drink;\n  },\n};\n\nexport const menuController = {   // HTTP: req → сервис → res\n  get(req: Request, res: Response) {\n    res.json(menuService.get(Number(req.params.id)));\n  },\n};\nmenuRouter.get("/:id", menuController.get);   // маршрут',
+        items: [['Маршрут', 'Какой контроллер позвать.', 'routes — маршруты'], ['Контроллер', 'Взял из `req`, ответил через `res`.', 'controller — контроллер'], ['Сервис', 'Правила: нет напитка, значит 404.', 'service — сервис'], ['Хранилище', 'Только данные. Сейчас массив, потом база.', 'repository — хранилище']],
+        notes: 'Читайте код снизу вверх, как идёт запрос: маршрут, контроллер, сервис, хранилище. Спросите: «где поменяется код, когда массив заменим базой данных?» Только в хранилище. «А где правило про скидку?» В сервисе. Это ровно шаги 2–5 практики.' },
+      { self: 'Проверьте себя: в какой слой положить правило «скидка 10% от трёх чашек»?', type: 'quiz', vote: true, tag: 'проверка', section: 'Слои', title: 'Где <em>скидка</em>?',
         lead: 'Правило: скидка 10% от трёх чашек.', minutes: 2, question: 'В каком слое считать скидку?',
-        choices: ['В сервисе', 'В маршрутах', 'В хранилище', 'В логгере'], correct: 0,
-        explain: 'Скидка это правило бизнеса: место ему в сервисе. Контроллер только достаёт данные из запроса, хранилище только хранит.', notes: 'Голосование.' },
-      { self: 'Проверьте себя до объяснения: async-обработчик бросил ошибку, обёртки нет. Что будет в Express 4?', type: 'quiz', vote: true, tag: 'как думаете',
-        section: 'async', title: 'Ошибка <em>в async</em>', lead: 'Express 4 без обёртки.', minutes: 2,
-        code: 'router.get("/", async (req, res) => {\n  res.json(await service.list());   // бросил ошибку\n});', question: 'Что будет?',
-        choices: ['Запрос зависнет: ошибка не дошла до обработчика', 'Сработает обработчик ошибок', 'Ответ 404', 'Ничего'], correct: 0,
-        explain: 'Express 4 не ловит отклонённый Promise. Ошибка теряется, ответа нет. Её передают в next(err) обёрткой.', notes: 'Голосование до объяснения.' },
-      { self: 'asyncHandler оборачивает async-обработчик: если Promise отклонён, ошибка уходит в next и попадает в общий обработчик ошибок.\n\nvalidate это фабрика: функция, которая возвращает middleware с нужной проверкой тела. Тело не прошло: ошибка 400.\n\nПорядок в маршруте: проверка тела, потом обработчик.',
-        id: 'async', focus: [[2, 3], [10, 13], [14, 14]], type: 'theory', tag: 'тема 4 из 4', section: 'async', title: 'async <em>и проверка</em>',
-        lead: 'Ошибки async в next, тело через фабрику.', minutes: 3, file: 'menu.routes.ts',
-        code: '// ошибки async-функций передаём в next\nconst asyncHandler = (fn: AsyncFn) =>\n  (req, res, next) => { fn(req, res).catch(next); };\n\nrouter.get("/", asyncHandler(async (req, res) => {\n  res.json(await service.list());\n}));\n\n// фабрика: возвращает middleware с проверкой\nconst validate = (check: Check) => (req, res, next) => {\n  const msg = check(req.body ?? {});\n  msg ? next(new HttpError(400, msg)) : next();\n};\nrouter.post("/", validate(check), asyncHandler(create));',
-        items: [['asyncHandler', 'Отклонённый Promise уходит в next(err).', 'async wrapper — обёртка'], ['Фабрика', 'Функция, которая создаёт middleware.', 'middleware factory — фабрика'], ['Порядок', 'Проверка тела, потом обработчик.', 'pipeline — цепочка']],
-        notes: 'В Express 5 обёртка уже встроена. В проекте практики Express 4.' },
-      { self: 'Попробуйте сами: оберните async-обработчик, чтобы ошибка дошла до обработчика ошибок.', type: 'try', tag: 'пропуски', section: 'async',
-        title: 'Оберните <em>async</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// маршрут GET /orders:\n//   async-обработчик\n//   ошибка должна дойти\n//   до обработчика ошибок']], file: 'orders.routes.ts',
+        choices: ['В сервисе', 'В контроллере', 'В хранилище', 'В маршрутах'], correct: 0,
+        explain: 'Скидка это правило: место ему в сервисе. Контроллер только берёт данные из запроса и отвечает, хранилище только хранит, маршрут только выбирает контроллер.',
+        notes: 'Голосование. Частая ошибка: «в контроллере». Спросите: «а если скидку надо проверить без HTTP, в тесте?» Сервис можно вызвать без req и res.' },
+
+      // ── Тема 5. Ошибки async-маршрутов
+      { self: 'Проверьте себя до объяснения: данные теперь в базе, поэтому сервис стал async. База не ответила, и в async-маршруте ошибка. Обёртки нет. Что будет в Express 4?', type: 'quiz', vote: true, tag: 'как думаете',
+        section: 'async', title: 'Ошибка <em>в async-маршруте</em>', lead: 'Express 4, обработчик ошибок есть.', minutes: 2, file: 'menu.routes.ts',
+        code: 'menuRouter.get("/", async (req, res) => {\n  res.json(await menuService.list());   // база не ответила\n});', question: 'Что будет, если база не ответила?',
+        choices: ['Сервер остановится: ответа не будет никому', 'Обработчик ошибок ответит 500', 'Клиент получит 404', 'Ошибку пропустят, ответ 200'], correct: 0,
+        explain: 'Express 4 не ловит ошибку внутри async-функции, до обработчика ошибок она не доходит. Node считает её необработанной и останавливает весь сервер.',
+        notes: 'Голосование до объяснения. Проверено на Node 24 и Express 4.21: процесс завершается с ошибкой. На старом Node (до 15) запрос просто висел, поэтому в старых статьях пишут «висит».' },
+      { self: 'asyncHandler это обёртка для async-маршрута. Маршрут отдают в asyncHandler(…), остальной код маршрута прежний. AsyncRoute в первой строке это тип: async-функция от req и res.\n\nВнутри: asyncHandler возвращает middleware, функцию (req, res, next) из темы 1. Она вызывает маршрут и ловит отклонённый Promise (тот, что завершился ошибкой) через .catch(next), как then и catch из JS #22.\n\nОшибка уходит в next, дальше обработчик ошибок из темы 3 отвечает 500. Сервер работает дальше.',
+        id: 'async', focus: [[9, 12], [1, 5], [6, 7]], type: 'theory', tag: 'тема 5 из 5', section: 'async', title: 'Ошибки <em>async-маршрутов</em>',
+        lead: 'Обёртка ловит ошибку.', minutes: 3, file: 'asyncHandler.ts',
+        code: 'type AsyncRoute = (req: Request, res: Response) => Promise<unknown>;\n\n// обёртка: возвращает middleware\nconst asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => {\n    fn(req, res).catch(next);   // ошибка → обработчик ошибок\n  };\n\n// маршрут заворачиваем в обёртку\nmenuRouter.get("/", asyncHandler(async (req, res) => {\n  res.json(await menuService.list());\n}));',
+        items: [['Завернуть маршрут', 'Маршрут отдают в `asyncHandler(…)`.', 'async wrapper — обёртка'], ['Обёртка', 'Возвращает middleware, как в теме 1.', 'higher-order function — функция, которая возвращает функцию'], ['.catch(next)', 'Ошибка уходит в `next`, ответ 500.', 'catch — поймать ошибку']],
+        notes: 'В Express 5 такая обёртка уже встроена. В проектах практики и домашнего задания Express 4, поэтому пишем её сами (шаг 1 домашнего задания).' },
+      { self: 'Попробуйте сами: оберните async-маршрут, чтобы ошибка дошла до обработчика ошибок, а сервер не остановился.', type: 'try', tag: 'пропуски', section: 'async',
+        title: 'Оберните <em>async-маршрут</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// маршрут GET /orders:\n//   async-функция\n//   ошибка должна дойти\n//   до обработчика ошибок']], file: 'orders.routes.ts',
         task: 'Что вписать вместо каждого ___?',
-        how: 'const asyncHandler = (fn: AsyncFn) =>\n  (req, res, next) => { fn(req, res).catch(___); };\n\nrouter.get("/", ___(async (req, res) => {\n  res.json(await orders.list());\n}));',
-        answer: 'const asyncHandler = (fn: AsyncFn) =>\n  (req, res, next) => { fn(req, res).catch(next); };\n\nrouter.get("/", asyncHandler(async (req, res) => {\n  res.json(await orders.list());\n}));',
-        lines: [['.catch(next)', 'ошибка уходит в next.'], ['asyncHandler(…)', 'обернуть async-обработчик.']],
-        notes: 'Доп. вопрос: «а что сделает next(err)?» Отдаст ошибку в обработчик с четырьмя аргументами.' },
-      { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
-        section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала смотрим статус и терминал сервера.', minutes: 3,
+        how: 'const asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => { fn(req, res).catch(___); };\n\nordersRouter.get("/", ___(async (req, res) => {\n  res.json(await ordersService.list());\n}));',
+        answer: 'const asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => { fn(req, res).catch(next); };\n\nordersRouter.get("/", asyncHandler(async (req, res) => {\n  res.json(await ordersService.list());\n}));',
+        lines: [['.catch(next)', 'ошибка уходит в next.'], ['asyncHandler(…)', 'обернуть async-маршрут.']],
+        notes: 'Доп. вопрос: «а что сделает next(err)?» Передаст ошибку в обработчик с четырьмя параметрами из темы 3.' },
+
+      // ── Необязательные: движок покажет, если останется время; ученик, который проходит урок сам, видит всегда
+      { optional: true, self: 'Дополнительно (нужно в домашнем задании). requireTitle из темы 1 проверяет только название. validate делает такой middleware под любое правило.\n\nПравило это функция: получает тело запроса и возвращает текст ошибки или null. validate(правило) возвращает готовый middleware: текст есть, значит next(new HttpError(400, текст)), иначе next(). Запись req.body ?? {} значит: тела нет, берём пустой объект.\n\nФункция, которая создаёт middleware, называется фабрикой.',
+        type: 'theory', tag: 'дополнительно', section: 'async', title: 'Фабрика <em>validate</em>',
+        lead: 'Одна функция делает проверку под любое правило.', minutes: 2, file: 'validate.ts', focus: [[1, 2], [4, 9], [11, 11]],
+        code: '// правило: тело → текст ошибки или null\nconst needTitle = (b: any) => (b.title ? null : "Нужно название");\n\n// фабрика: получает правило, возвращает middleware\nconst validate = (check: (body: any) => string | null): RequestHandler =>\n  (req, res, next) => {\n    const msg = check(req.body ?? {});\n    msg ? next(new HttpError(400, msg)) : next();\n  };\n\nmenuRouter.post("/", validate(needTitle), asyncHandler(create));',
+        items: [['Правило', 'Всё верно: `null`. Иначе текст ошибки.', 'check — проверка'], ['Фабрика', '`validate(правило)` возвращает middleware.', 'middleware factory — фабрика middleware'], ['В маршруте', 'Сначала проверка тела, потом обработчик.', 'pipeline — цепочка']],
+        notes: 'Это шаг 4 домашнего задания. В Node #5 вместо своих правил будет схема zod и validateBody(schema): та же фабрика.' },
+      { optional: true, self: 'Повторение всех тем: пройдите по шагам путь запроса через цепочку. logger, разбор тела, проверка ключа, слои и обработчик ошибок. Смотрите, где цепочка останавливается и куда прыгает ошибка.', type: 'layers', tag: 'повторение', section: 'async', title: 'Путь запроса: <em>всё вместе</em>', lead: 'Нажимайте «Следующий шаг»: через что проходит запрос и где ловится ошибка.', minutes: 2, steps: L.length, notes: 'Повторение тем 1–5 на одном экране. Главное: ошибка перепрыгивает всё до обработчика ошибок. Async-ошибка без обёртки останавливает сервер.' },
+      { optional: true, self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
+        section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала смотрим статус и терминал сервера.', minutes: 2,
         notes: 'Каждый раз спрашивайте: «в каком порядке подключено? вызван ли next?»' },
       { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
       { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. Во втором терминале npm run check:api.',
@@ -188,12 +261,12 @@ API заказов на Express, разложенный по слоям: мар�
     ],
 
     bugs: [
-      { title: 'Запрос висит', problem: 'Подключили логгер — и все запросы повисли.', ask: 'Чего не хватает в middleware?', bad: 'function logger(req, res, next) {\n  console.log(req.method, req.url);\n}', good: 'function logger(req, res, next) {\n  console.log(req.method, req.url);\n  next();\n}', why: 'Без next() и без ответа цепочка обрывается.' },
-      { title: 'Ошибки не ловятся', problem: 'Написали обработчик ошибок, а Express его не вызывает.', ask: 'Сколько аргументов должно быть у обработчика ошибок?', bad: 'app.use((err, req, res) => {\n  res.status(500).json(…);\n});', good: 'app.use((err, req, res, next) => {\n  res.status(500).json(…);\n});', why: 'Express узнаёт обработчик ошибок по ЧЕТЫРЁМ аргументам.' },
-      { title: 'async висит', problem: 'Сервис бросил ошибку — и запрос висит.', ask: 'Видит ли Express 4 ошибку в async-функции?', bad: 'router.get("/", async (req, res) => {\n  res.json(await service.list());   // бросил\n});', good: 'router.get("/", asyncHandler(async (req, res) => {\n  res.json(await service.list());\n}));', why: 'Express 4 не видит отклонённый Promise.' },
-      { title: 'Сервис знает про HTTP', problem: 'Сервис отвечает клиенту сам, и его не переиспользовать.', ask: 'Чьё это дело — отвечать по HTTP?', bad: 'get(id, res) {\n  if (!drink) return res.status(404).json(…);\n}', good: 'get(id) {\n  if (!drink) throw new HttpError(404, "Нет напитка");\n  return drink;\n}', why: 'Сервис — правила. Ответы — дело контроллера и обработчика ошибок.' },
-      { title: 'Подробности наружу', problem: 'При ошибке клиент видит путь к файлам и строки кода.', ask: 'Что нельзя показывать наружу?', bad: 'res.status(500).json({ error: err.stack });', good: 'console.log("[ошибка] " + err.message);\nres.status(500).json({ error: "Ошибка сервера" });', why: 'Стек и пути к файлам — подсказка злоумышленнику.' },
-      { title: '/stats — «нет задачи»', problem: 'Запрос /stats отвечает «Нет задачи NaN».', ask: 'Какой маршрут его перехватил?', bad: 'router.get("/:id", get);\nrouter.get("/stats", stats);\n// GET /stats → Нет задачи NaN', good: 'router.get("/stats", stats);\nrouter.get("/:id", get);', why: 'Маршруты проверяются по порядку — «:id» съест «stats».' },
+      { title: 'Запрос висит', problem: 'Подключили логгер, и все запросы повисли.', ask: 'Чего не хватает в middleware?', bad: 'function logger(req, res, next) {\n  console.log(req.method, req.url);\n}', good: 'function logger(req, res, next) {\n  console.log(req.method, req.url);\n  next();\n}', why: 'Без next() и без ответа цепочка обрывается: клиент ждёт до тайм-аута.' },
+      { title: 'Ошибки не ловятся', problem: 'Написали обработчик ошибок, а клиент всё равно видит HTML-страницу 500.', ask: 'Сколько параметров должно быть у обработчика ошибок?', bad: 'app.use((err, req, res) => {\n  res.status(500).json(…);\n});', good: 'app.use((err, req, res, next) => {\n  res.status(500).json(…);\n});', why: 'Express узнаёт обработчик ошибок по четырём параметрам. С тремя это обычный middleware.' },
+      { title: 'Сервер упал', problem: 'Сервис бросил ошибку в async-маршруте, и сервер остановился: в терминале красный текст, остальные запросы без ответа.', ask: 'Видит ли Express 4 ошибку внутри async-функции?', bad: 'router.get("/", async (req, res) => {\n  res.json(await service.list());   // бросил\n});', good: 'router.get("/", asyncHandler(async (req, res) => {\n  res.json(await service.list());\n}));', why: 'Express 4 не ловит отклонённый Promise, и Node останавливает процесс. Обёртка отдаёт ошибку в next.' },
+      { title: 'Сервис знает про HTTP', problem: 'Сервис отвечает клиенту сам, и его не вызвать без запроса.', ask: 'Чьё это дело: отвечать по HTTP?', bad: 'get(id, res) {\n  if (!drink) return res.status(404).json(…);\n}', good: 'get(id) {\n  if (!drink) throw new HttpError(404, "Нет напитка");\n  return drink;\n}', why: 'Сервис хранит правила и бросает ошибку. Отвечают контроллер и обработчик ошибок.' },
+      { title: 'Подробности наружу', problem: 'При ошибке клиент видит путь к файлам и строки кода.', ask: 'Что нельзя показывать наружу?', bad: 'res.status(500).json({ error: err.stack });', good: 'console.log("[ошибка] " + err.message);\nres.status(500).json({ error: "Ошибка сервера" });', why: 'Стек и пути к файлам подсказывают злоумышленнику, как устроен сервер.' },
+      { title: '/stats: «нет задачи»', problem: 'Запрос /stats отвечает «Нет задачи NaN».', ask: 'Какой маршрут его перехватил?', bad: 'router.get("/:id", get);\nrouter.get("/stats", stats);\n// GET /stats → Нет задачи NaN', good: 'router.get("/stats", stats);\nrouter.get("/:id", get);', why: 'Маршруты проверяются по порядку: «:id» подходит и к слову «stats».' },
     ],
 
     practice: {
@@ -233,33 +306,34 @@ API заказов на Express, разложенный по слоям: мар�
       ['Своя ошибка', 'custom error', '«кастом эррор»', 'HttpError'],
       ['Слой', 'layer', '«слой»', 'controller · service'],
       ['Контроллер', 'controller', '«контроллер»', 'req ↔ сервис'],
-      ['Сервис', 'service', '«сервис»', 'бизнес-логика'],
-      ['Репозиторий', 'repository', '«репозиторий»', 'доступ к данным'],
+      ['Сервис', 'service', '«сервис»', 'правила'],
+      ['Хранилище', 'repository', '«репозиторий»', 'доступ к данным'],
       ['Бизнес-логика', 'business logic', '«бизнес-логика»', 'правила склада'],
-      ['Разделение ответственности', 'separation of concerns', '«сепарейшн»', 'одна забота'],
-      ['Фабрика', 'factory', '«фабрика»', 'validate(check)'],
+      ['Разделение обязанностей', 'separation of concerns', '«сепарейшн оф концернс»', 'одно дело на слой'],
+      ['Необработанная ошибка Promise', 'unhandled rejection', '«анхендлд реджекшн»', 'async без обёртки'],
+      ['Фабрика', 'factory', '«фэктори»', 'validate(check)'],
       ['Конфликт', '409 Conflict', '«конфликт»', 'не хватает на складе'],
       ['Нет доступа', '401 Unauthorized', '«анаутхорайзд»', 'нужен ключ'],
     ],
 
     summary: [
-      ['Middleware', 'chain', ['`(req, res, next) => { …; next(); }`.', '`app.use(mw)` — для всех, по порядку.', 'В маршруте — только для него.']],
-      ['Ошибки', 'errors', ['`throw new HttpError(404, "…")`.', '`next(err)` из middleware.', 'Обработчик — 4 аргумента, в конце.']],
-      ['Слои', 'layers', ['routes → controller → service → repository.', 'Сервис не знает req/res.', 'Репозиторий не знает правил.']],
-      ['async', 'async', ['Express 4 не ловит async-ошибки.', '`asyncHandler(fn)` → `.catch(next)`.', 'Сервисы и репозитории — async.']],
-      ['Проверки', 'validate', ['`validate(check)` — фабрика middleware.', '400 с понятным текстом.', 'Ключ → проверка → обработчик.']],
-      ['Коды', 'codes', ['400 — плохие данные.', '401 — нет ключа, 404 — нет ресурса.', '409 — конфликт, 500 — наша ошибка.']],
+      ['Middleware', 'пустить или ответить', ['`(req, res, next) => { …; next(); }`.', 'Ответил сам: цепочка закончилась.', 'В маршруте: только для него.']],
+      ['Порядок', 'сверху вниз', ['Сверху вниз, как написано в app.ts.', '`logger` и `express.json()` до маршрутов.', '404, потом обработчик ошибок: последними.']],
+      ['Ошибки', 'в одном месте', ['`throw new HttpError(404, "…")`.', '`next(err)` из middleware.', 'Обработчик: 4 параметра, клиенту без подробностей.']],
+      ['Слои', 'одно дело на слой', ['Маршрут → контроллер → сервис → хранилище.', 'Сервис не знает `req` и `res`.', 'Хранилище не знает правил.']],
+      ['async', 'ошибки async-маршрутов', ['Express 4 не ловит ошибку async: сервер падает.', '`asyncHandler(fn)` → `.catch(next)`.', '`validate(check)`: фабрика middleware.']],
+      ['Коды', 'статусы ответа', ['400: плохие данные.', '401: нет ключа, 404: нет ресурса.', '409: конфликт, 500: наша ошибка.']],
     ],
     exceptions: [
-      'Забыли next() — запрос висит.',
-      'Обработчик ошибок без четвёртого аргумента не работает.',
-      'Порядок app.use важен: logger и json — первыми, 404 и ошибки — последними.',
-      'async-маршрут без обёртки не передаёт ошибку дальше.',
-      'Клиенту — «Ошибка сервера», подробности — только в лог.',
-      'Сервис не отвечает res — он бросает HttpError.',
-      'Маршруты-«слова» (/stats) — выше «/:id».',
-      'next(err) и res.json в одном middleware — двойной ответ.',
-      'Репозиторий — единственный, кто знает, где лежат данные.',
+      'Забыли next(): запрос висит.',
+      'Обработчик ошибок без четвёртого параметра не работает.',
+      'Порядок app.use важен: logger и json первыми, 404 и ошибки последними.',
+      'async-маршрут без обёртки в Express 4 останавливает весь сервер.',
+      'Клиенту «Ошибка сервера», подробности только в терминал.',
+      'Сервис не отвечает через res: он бросает HttpError.',
+      'Маршруты-«слова» (/stats) выше «/:id».',
+      'next(err) и res.json в одном middleware: двойной ответ.',
+      'Хранилище единственное знает, где лежат данные.',
       'Данные в памяти обнуляются при перезапуске сервера.',
     ],
   };

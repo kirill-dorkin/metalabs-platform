@@ -1,22 +1,25 @@
 /* TypeScript #3. Union, литеральные типы и сужение
    Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
    голосованием, «без кода» шаблоном движка, у каждой темы вопрос до объяснения и действие после. «Воронка типов» (свой вид narrow)
-   оставлена: она по шагам показывает, как TypeScript сужает тип. Задания практики и домашнее задание прежние. */
+   оставлена: она по шагам показывает, как TypeScript сужает тип. Задания практики и домашнее задание прежние.
+   23.12 (Кирилл: «чтобы темы понятно разбирались даже для новичка… особенно на этапе объяснения с картинкой»): код тем взят
+   из магазина (заказ, скидка, оценка, корзина), новое строится от знакомого («раньше string → теперь список слов», «switch в JS
+   молча пропустит событие → never напомнит»); «без кода» показывает и сужение (кассир узнал способ оплаты); темы по 3 минуты. */
 (() => {
-  const N_CODE = 'function format(value: string | number | null): string {\n  if (value === null) {\n    return "—";\n  }\n  if (typeof value === "string") {\n    return value.trim();\n  }\n  return value.toFixed(2);\n}';
+  const N_CODE = 'function format(value: string | number | null): string {\n  if (value === null) {\n    return "нет";\n  }\n  if (typeof value === "string") {\n    return value.trim();\n  }\n  return value.toFixed(2);\n}';
   const ALL = ['string', 'number', 'null'];
   const N = [
-    { line: 1, live: ['string', 'number', 'null'], say: 'Параметр — union: может быть строкой, числом или null. Пока не проверили — нельзя вызвать ни `.trim()`, ни `.toFixed()`.', term: 'union type — объединение' },
-    { line: 2, live: ['string', 'number', 'null'], say: '`=== null` — проверка. TS следит за каждой веткой `if`.', term: 'type guard — проверка-страж' },
-    { line: 3, live: ['null'], say: 'Внутри `if` TS точно знает: здесь value — только `null`.', term: 'narrowing — сужение' },
-    { line: 5, live: ['string', 'number'], say: 'После `return` вариант `null` выбыл. Осталось `string | number`.' },
-    { line: 6, live: ['string'], say: '`typeof value === "string"` — внутри только строка. `.trim()` разрешён.' },
-    { line: 8, live: ['number'], say: 'Строку и null отсекли — осталось число. `.toFixed()` разрешён. TS всё вывел сам.' },
+    { line: 1, live: ['string', 'number', 'null'], say: 'value это union: строка, число или null. Пока нет проверки, нельзя вызвать ни `.trim()`, ни `.toFixed()`.', term: 'union type — объединение' },
+    { line: 2, live: ['string', 'number', 'null'], say: '`value === null` это проверка. TypeScript следит, что остаётся в каждой ветке `if`.', term: 'type guard — проверка-страж' },
+    { line: 3, live: ['null'], say: 'Внутри этого `if` TypeScript знает: value здесь только `null`.', term: 'narrowing — сужение' },
+    { line: 5, live: ['string', 'number'], say: 'Ветка с null закончилась `return`. Ниже null уже не дойдёт: осталось `string | number`.' },
+    { line: 6, live: ['string'], say: 'Внутри `typeof value === "string"` только строка, поэтому `.trim()` разрешён.' },
+    { line: 8, live: ['number'], say: 'Строку и null отсекли, осталось число, и `.toFixed()` разрешён. Тип TypeScript вывел сам.' },
   ];
 
   window.LESSON = {
     track: 'ts', n: 3, title: 'Union, литеральные типы и сужение', standard: 2,
-    methods: ['typeof', 'in', 'never', 'switch'],
+    methods: ['typeof', 'isArray', 'never', 'switch'],
     materials: {
       joint: { title: 'Практика: статусы и загрузка', files: ['src/main.ts', 'package.json', 'tsconfig.json'] },
       solo: { title: 'Дополнительно: светофор и оплата', files: ['src/main.ts', 'package.json', 'tsconfig.json'] },
@@ -49,7 +52,7 @@
         // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
         ['Описать значение, которое бывает разного типа', 'union', '`string | number`: без проверки можно только общее у всех вариантов'],
         ['Ограничить значение списком слов', 'literal', '`"new" | "paid"` принимает только эти слова, опечатку видно сразу'],
-        ['Сузить тип проверкой', 'narrow', 'После `typeof`, `===` или `in` TypeScript знает точный тип'],
+        ['Сузить тип проверкой', 'narrow', 'После `typeof`, `=== null` или `Array.isArray` TypeScript знает тип'],
         ['Описать состояние загрузки размеченным объединением', 'tagged', 'Общее поле `status` различает варианты и их поля'],
         ['Проверить, что `switch` разобрал все варианты', 'never', 'В `default` тип `never`: забытый вариант станет ошибкой'],
       ],
@@ -58,15 +61,17 @@
       next: 'функции, колбэки и дженерики: утилиты, которые работают с любыми данными.',
     },
 
-    // «Без кода» (шаблон движка scene): касса принимает карту или наличные, размеры из списка, редактор с подсказкой
+    // «Без кода» (шаблон движка scene): касса принимает карту или наличные (union), размеры только из списка (литералы),
+    // TypeScript подчёркивает чужое значение, кассир узнал способ оплаты и действует по нему (сужение)
     scene: {
       main: {
         steps: [
-          { art: 'till', label: 'Касса', ways: ['Карта', 'Наличные'], say: 'Касса принимает карту или наличные. Оплату другим способом она не возьмёт.' },
-          { art: 'box', label: 'Размеры', tag: 'S M L', inside: 'shirts', no: 'XL', say: 'Футболки бывают только S, M или L. Размера XL в этой коробке нет.' },
-          { art: 'editor', label: 'TypeScript', lines: ['let size: "S" | "M" | "L";', 'size = "XL";'], bad: [2, 7, 11], tip: 'нет такого размера', say: 'TypeScript подчёркивает значение, которого нет в списке вариантов.' },
+          { art: 'till', label: 'Касса', ways: ['Карта', 'Наличные'], say: 'Касса принимает оплату картой или наличными. QR-кода в этом списке нет, его не примут.' },
+          { art: 'box', label: 'Размеры', tag: 'S · M · L', inside: 'shirts', no: 'XL', say: 'Футболки в коробке только S, M или L. Футболку XL в неё не положат.' },
+          { art: 'editor', label: 'TypeScript', lines: ['let size: "S" | "M" | "L";', 'size = "XL";'], bad: [2, 7, 11], tip: 'нет такого размера', say: 'TypeScript так же подчёркивает значение, которого нет в списке вариантов.' },
+          { art: 'till', label: 'Проверка', title: 'ВЫБРАНО', ways: ['Карта'], say: 'Покупатель нажал «Карта». Теперь кассир знает способ: протягивает терминал и сдачу не считает.' },
         ],
-        sum: 'Union разрешает только значения из списка вариантов.',
+        sum: 'Значение бывает одним из списка, а проверка показывает, каким именно.',
         term: 'union — одно из нескольких',
       },
     },
@@ -90,7 +95,7 @@
           ['let id: string | number;\nid = 42;', 'всё верно', 'boolean', 'Что скажет TS?', 'Число входит в список типов.'],
           ['let id: string | number;\nid = "A-42";', 'всё верно', 'boolean', 'Что скажет TS?', 'Строка тоже входит.'],
           ['let id: string | number;\nid = true;', 'ошибка', 'error', 'Что скажет TS?', 'boolean в списке нет.'],
-          ['let id: string | number;\nid.toUpperCase();', 'ошибка', 'error', 'Что скажет TS?', 'А вдруг там число? У числа нет toUpperCase.'],
+          ['function show(id: string | number) {\n  id.toUpperCase();\n}', 'ошибка', 'error', 'Что скажет TS?', 'А вдруг там число? У числа нет toUpperCase.'],
         ],
       },
       main: {
@@ -124,28 +129,28 @@
         explain: '"5" в кавычках это строка, 5 без кавычек число. `typeof` говорит тип строкой. Сегодня TypeScript будет понимать такие проверки.', notes: 'Обе разминки про сегодняшнее: union (phone) и проверка typeof.' },
 
       // ── без кода
-      { self: 'Union это «одно из нескольких»: значение может быть только из списка вариантов.\n\nТак же работает касса (карта или наличные) и коробка с размерами (S, M или L): другое не примут.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Union: значение <em>из списка вариантов</em>', lead: 'Другое значение TypeScript не пропустит.', minutes: 2,
-        notes: 'Без кода. Спросите: «что ещё бывает только из списка?» Размер, статус заказа, день недели.' },
+      { self: 'Union это «одно из нескольких»: значение бывает только одним из вариантов в списке. Так касса принимает карту или наличные, а в коробку кладут футболки только S, M или L.\n\nПоследний шаг про сужение: покупатель выбрал способ оплаты, и кассир знает, что делать дальше. TypeScript после проверки тоже знает, какой вариант пришёл.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Union: значение <em>из списка вариантов</em>', lead: 'А проверка показывает, какой именно вариант пришёл.', minutes: 2,
+        notes: 'Без кода. На первом шаге спросите: «что ещё бывает только из списка?» Размер, статус заказа, день недели. На последнем: «почему кассир не готовит сдачу?» Он уже узнал способ оплаты. Это сужение: дальше в уроке TypeScript будет делать так же.' },
 
       // ── тема 1: union
       { self: 'Это новая запись, её ещё не объясняли. Вертикальная черта значит «или». Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'union', tag: 'как думаете', section: 'Union', title: 'Что скажет <em>TypeScript</em>?', lead: 'id: string | number. Черта значит «или».', minutes: 2,
         notes: 'Коварная последняя карточка: toUpperCase нельзя, ведь там может быть число.' },
-      { self: 'Union записывают через вертикальную черту: `string | number` значит «строка или число».\n\nБез проверки можно использовать только то, что есть у всех вариантов. Метод строки на `string | number` вызвать нельзя: вдруг там число.\n\nСамый частый union: `number | null`, «значение или ничего».', id: 'union', focus: [[1, 4], [6, 7], [9, 11]], type: 'theory', tag: 'тема 1 из 5', section: 'Union', title: 'Union: <em>одно из нескольких</em>', lead: 'Вертикальная черта значит «или».', minutes: 3,
-        file: 'main.ts', code: 'let id: string | number;\nid = 42;          // ✓\nid = "A-42";      // ✓\nid = true;        // ✗ boolean не входит\n\nlet discount: number | null = null;\ndiscount = 10;\n\nfunction show(value: string | number) {\n  value.toUpperCase();   // ✗ а вдруг число?\n}',
-        items: [['A | B', 'Значение может быть типа A или типа B.', 'union type — объединение типов'], ['Только общее', 'Без проверки можно только то, что есть у всех вариантов.', 'common members — общие свойства'], ['| null', '«Значение или ничего»: самый частый union.', 'nullable — может быть null']],
-        notes: 'Ответ сервера: число или строка-id. Поле формы: число или пусто. Union честно описывает настоящие данные.' },
-      { self: 'Проверьте себя: что можно положить в переменную с типом `string | number`?', type: 'quiz', vote: true, tag: 'проверка', section: 'Union', title: 'Что положить <em>в id</em>?', lead: 'let id: string | number', minutes: 2,
-        code: 'let id: string | number;', question: 'Что можно положить в id?', choices: ['42 или "A-42"', 'Только числа', 'Что угодно', 'Только строки'], correct: 0,
-        explain: 'Вертикальная черта значит «или»: значение должно подходить под один из типов.', notes: 'Голосование. Если разброс: минута с соседом.' },
+      { self: 'Union записывают через вертикальную черту: `string | number` значит «строка или число». Номер заказа из базы бывает числом `42`, а у заказа с сайта строкой `"A-42"`: один тип описывает оба случая.\n\n`number | null` значит «число или ничего»: скидки может не быть.\n\nБез проверки можно делать только то, что подходит всем вариантам. Приклеить к строке можно и число, и строку. А `toUpperCase` есть только у строки: вдруг там число?', id: 'union', focus: [[1, 4], [6, 8], [10, 13]], type: 'theory', tag: 'тема 1 из 5', section: 'Union', title: 'Union: <em>одно из нескольких</em>', lead: 'Черта значит «или».', minutes: 3,
+        file: 'main.ts', code: '// id заказа: число из базы или строка с буквами\nlet orderId: string | number = 42;\norderId = "A-42";       // ✓ строка есть в списке\norderId = true;         // ✗ boolean в списке нет\n\n// скидки может не быть\nlet discount: number | null = null;\ndiscount = 10;          // ✓\n\nfunction printId(id: string | number) {\n  console.log("Заказ №" + id);   // ✓ склеить можно и то, и другое\n  id.toUpperCase();              // ✗ а вдруг там число?\n}',
+        items: [['A | B', 'Строка или число.', 'union type — объединение типов'], ['| null', 'Скидки может не быть.', 'nullable — может быть null'], ['Только общее', 'Без проверки: что есть у всех.', 'common members — общие свойства']],
+        notes: 'Спросите: «почему на строке 12 ошибка, а на строке 11 нет?» Плюс приклеивает к строке и число, и строку, а toUpperCase у числа нет. Покажите в VS Code: наведите мышь на id, TypeScript пишет string | number.' },
+      { self: 'Проверьте себя: функция считает цену со скидкой, а скидки может не быть. Что скажет TypeScript?', type: 'quiz', vote: true, tag: 'проверка', section: 'Union', title: 'Вычесть <em>скидку</em>?', lead: 'discount: number | null', minutes: 1,
+        code: 'function total(price: number, discount: number | null) {\n  return price - discount;\n}', question: 'Что скажет TS?', choices: ["'discount' is possibly 'null'", 'Всё хорошо', 'price is not a number', 'Ошибка будет только при запуске'], correct: 0,
+        explain: 'Скидка может быть `null`, а вычесть null нельзя. Сначала нужна проверка: как её писать, разберём в теме «Сужение».', notes: 'Голосование. Сравните с разминкой: там было possibly undefined, здесь possibly null. Смысл один: «а вдруг там пусто?»' },
 
       // ── тема 2: литеральные типы
       { self: 'Проверьте себя до объяснения: тип Status это два слова. Что скажет TypeScript на третье?', type: 'quiz', vote: true, tag: 'как думаете', section: 'Литеральные типы', title: 'Что скажет <em>TypeScript</em>?', lead: 'type Status = "new" | "paid"', minutes: 2,
         code: 'type Status = "new" | "paid";\nlet s: Status = "piad";', question: 'Что скажет TS?', choices: ['Ошибка: такого значения нет', 'Всё хорошо', 's станет "paid"', 'Ошибка только при запуске'], correct: 0,
         explain: 'В типе Status только два слова. "piad" опечатка, и TypeScript её поймал.', notes: 'Голосование до объяснения: литеральные типы ещё не объясняли.' },
-      { self: 'Литеральный тип это тип из одного конкретного значения: `"paid"` или `6`.\n\nUnion таких значений работает как выпадающий список: `"new" | "paid" | "shipped"`. Другое слово TypeScript не пропустит, и опечатку видно сразу.\n\nВ VS Code после кавычки появляются все варианты.', id: 'literal', focus: [[1, 1], [3, 5], [7, 8]], type: 'theory', tag: 'тема 2 из 5', section: 'Литеральные типы', title: 'Литеральные типы: <em>только эти слова</em>', lead: 'Не любая строка, а точный список.', minutes: 2,
-        file: 'main.ts', code: 'type OrderStatus = "new" | "paid" | "shipped" | "delivered";\n\nlet status: OrderStatus = "new";\nstatus = "paid";        // ✓\nstatus = "deliverd";    // ✗ опечатка поймана\n\ntype Size = "S" | "M" | "L";\ntype Dice = 1 | 2 | 3 | 4 | 5 | 6;',
-        items: [['Литеральный тип', 'Тип из одного значения: `"paid"`, `6`.', 'literal type — литеральный тип'], ['Список вариантов', 'Union литералов работает как выпадающий список.', 'literal union — объединение литералов'], ['Подсказки', 'После кавычки VS Code показывает все варианты.', 'autocomplete — автодополнение']],
-        notes: 'Вспомните JS: status === "deliverd" молча даёт false. Здесь опечатку видно сразу.' },
+      { self: 'Раньше статус заказа писали типом `string`. Тогда подходит любая строка, и опечатку `"deliverd"` никто не заметит.\n\nЛитеральный тип это тип из одного конкретного значения: `"paid"` или `5`. Union таких значений работает как выпадающий список. Другое слово TypeScript не пропустит и даже подскажет верное.\n\n`type` вы знаете с урока TS #2: он даёт имя типу, чтобы не повторять список.', id: 'literal', focus: [[1, 2], [4, 8], [10, 12]], type: 'theory', tag: 'тема 2 из 5', section: 'Литеральные типы', title: 'Литеральные типы: <em>только эти слова</em>', lead: 'Значение только из списка слов.', minutes: 3,
+        file: 'main.ts', code: '// раньше: статус любой строкой\nlet oldStatus: string = "deliverd";   // ✓ опечатку никто не заметил\n\n// теперь: только эти слова\ntype OrderStatus = "new" | "paid" | "shipped" | "delivered";\nlet status: OrderStatus = "new";\nstatus = "paid";          // ✓\nstatus = "deliverd";      // ✗ такого слова нет в списке\n\n// число тоже бывает литералом: оценка товара\ntype Rating = 1 | 2 | 3 | 4 | 5;\nlet stars: Rating = 6;    // ✗ шести звёзд не бывает',
+        items: [['Раньше: string', 'Опечатку не видно.', 'string — любая строка'], ['Список слов', 'Другое слово подчеркнёт.', 'literal type — литеральный тип'], ['Числа тоже', 'Оценка от 1 до 5.', 'literal union — объединение литералов']],
+        notes: 'На строке 8 TypeScript пишет: Did you mean "delivered"? Он сам предлагает верное слово. Покажите в VS Code: наберите status = " и посмотрите список. Спросите: «где ещё в магазине нужен список слов?» Размер, способ оплаты, роль пользователя.' },
       { self: 'Попробуйте сами: размер футболки бывает только S, M или L. Что вписать в тип?', type: 'try', tag: 'пропуски', section: 'Литеральные типы', title: 'Опишите <em>размер</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// размер футболки: только S, M или L']], file: 'main.ts', task: 'Какой тип у размера?',
         how: 'type Size = ___;\n\nlet mine: Size = "M";',
@@ -156,39 +161,39 @@
       // ── тема 3: сужение
       { self: 'Новая идея: после проверки TypeScript понимает, какой тип остался. Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'main', tag: 'как думаете', section: 'Сужение', title: 'Какой тип <em>внутри</em>?', lead: 'После проверки остаётся не весь union.', minutes: 2,
         notes: 'Пусть 2–3 человека скажут версии. Подробно на следующем слайде и в воронке.' },
-      { self: 'Сужение: после проверки TypeScript вычёркивает лишние варианты типа.\n\n`typeof` проверяет строку, число, boolean. `===` проверяет конкретное значение, например `null`. `in` проверяет, есть ли поле в объекте. `Array.isArray` отличает массив.\n\nВсе эти проверки вы знаете из JavaScript: теперь TypeScript их понимает.', id: 'narrow', focus: [[1, 1], [2, 2], [3, 4]], type: 'theory', tag: 'тема 3 из 5', section: 'Сужение', title: 'Сужение: <em>четыре проверки</em>', lead: 'После проверки TypeScript знает точный тип.', minutes: 2,
-        file: 'main.ts', code: 'if (typeof x === "string") { … }   // string, number, boolean\nif (x === null) { … }              // конкретное значение\nif (Array.isArray(x)) { … }        // массив\nif ("data" in state) { … }         // есть ли поле\n\nuser.phone ?? "нет"                // запасное значение',
-        items: [['typeof', 'Для простых типов: string, number, boolean.', 'typeof guard — проверка typeof'], ['=== и in', 'Конкретное значение или наличие поля.', 'narrowing — сужение'], ['Array.isArray', 'Отличить массив от одного значения.', 'Array.isArray']],
-        notes: 'Важно: typeof null === "object" (JS #2), поэтому null проверяем через ===.' },
+      { self: 'Сужение: после проверки TypeScript вычёркивает лишние варианты типа. Проверки те же, что вы писали в JavaScript, только теперь TypeScript их понимает.\n\n`typeof` отличает строку от числа. `=== null` отсекает пустое значение. `Array.isArray` отвечает, массив это или нет.\n\nПосле `return` проверенный вариант дальше не идёт: ниже остаются только другие.', id: 'narrow', focus: [[1, 4], [6, 9], [11, 14]], type: 'theory', tag: 'тема 3 из 5', section: 'Сужение', title: 'Сужение: <em>проверка уточняет тип</em>', lead: 'После проверки TypeScript знает точный тип.', minutes: 3,
+        file: 'main.ts', code: 'function toPrice(value: string | number): number {\n  if (typeof value === "string") return Number(value);\n  return value;        // здесь number\n}\n\nfunction greet(name: string | null): string {\n  if (name === null) return "Здравствуйте, гость";\n  return "Здравствуйте, " + name;  // здесь string\n}\n\nfunction toList(tags: string | string[]): string[] {\n  if (Array.isArray(tags)) return tags;  // массив\n  return [tags];                         // строка\n}',
+        items: [['typeof', 'Строка или число.', 'type guard — проверка-страж'], ['=== null', 'Отсекает только null, а `if (x)` ещё и 0.', 'narrowing — сужение'], ['Array.isArray', 'Массив или одно значение.', 'Array.isArray — «это массив?»']],
+        notes: 'typeof null даёт "object" (урок JS #2), поэтому null проверяем через ===. Спросите про строку 3: «почему здесь value можно вернуть как число?» Строку уже вернули строкой выше. В практике то же самое: формат id через typeof и «один или много» через Array.isArray.' },
       { self: 'Воронка: после каждой проверки TypeScript вычёркивает лишние варианты. Листайте шаги и смотрите, какой тип у value на этой строке.', type: 'narrow', tag: 'воронка', section: 'Сужение', title: 'Сужение: <em>воронка типов</em>', lead: 'После каждой проверки лишние варианты вычеркнуты.', minutes: 2, steps: N.length,
         notes: 'На каждом шаге спрашивайте: «какие типы ещё возможны?» Потом покажите в VS Code: наведите мышь на value в разных строках.' },
-      { self: 'Проверьте себя: параметр бывает строкой или массивом строк. Есть ли ошибка?', type: 'quiz', vote: true, tag: 'проверка', section: 'Сужение', title: 'Где <em>ошибка</em>?', lead: 'Параметр: строка или массив строк.', minutes: 2,
+      { self: 'Проверьте себя: параметр бывает строкой или массивом строк. Есть ли ошибка?', type: 'quiz', vote: true, tag: 'проверка', section: 'Сужение', title: 'Где <em>ошибка</em>?', lead: 'Параметр: строка или массив строк.', minutes: 1,
         code: 'function len(x: string | string[]) {\n  if (Array.isArray(x)) {\n    return x.length;\n  }\n  return x.toUpperCase().length;\n}', question: 'Есть ли ошибка?', choices: ['Да, в строке 3', 'Да, в строке 5', 'Нет, всё верно', 'Да, нужен any'], correct: 2,
         explain: 'В `if` x это `string[]`. После `return` осталась только `string`, и `.toUpperCase()` разрешён.', notes: 'Голосование. Пусть объяснят, почему в строке 5 ошибки нет.' },
 
       // ── тема 4: размеченное объединение
       { self: 'Состояние загрузки: loading, success с данными или error с текстом. Какие поля можно прочитать? Подумайте и только потом откройте карточку.', type: 'guess', demo: 'tagged', tag: 'как думаете', section: 'Размеченное объединение', title: 'Можно ли <em>прочитать поле</em>?', lead: 'LoadState: loading, success с data, error с message.', minutes: 2,
-        notes: 'Ключевой вопрос: «какой сейчас status?» Без проверки TypeScript не знает.' },
-      { self: 'Размеченное объединение: у всех вариантов общее поле-метка с литеральным типом, например `status`. Остальные поля у каждого варианта свои.\n\nПосле проверки `state.status === "success"` TypeScript знает, что это успех, и разрешает `state.data`. Прочитать `data` в состоянии ошибки он не даст.\n\nЭто главный приём React и сервера: противоречивых состояний не бывает.', id: 'tagged', focus: [[1, 4], [6, 6], [7, 9]], type: 'theory', tag: 'тема 4 из 5', section: 'Размеченное объединение', title: 'Размеченное объединение: <em>загрузка</em>', lead: 'Общее поле-метка и свои поля у каждого варианта.', minutes: 3,
+        notes: 'Главный вопрос: «какой сейчас status?» Без проверки TypeScript не знает.' },
+      { self: 'Без TypeScript загрузку часто держат в трёх переменных: `loading`, `data`, `error`. Они могут спорить друг с другом: загрузка ещё идёт, а ошибка уже показана.\n\nРазмеченное объединение описывает каждое состояние отдельно. У всех вариантов общее поле-метка `status` с литеральным типом, остальные поля у каждого свои.\n\nПосле проверки `state.status === "success"` TypeScript разрешает `state.data`. Прочитать `data` в состоянии ошибки он не даст.', id: 'tagged', focus: [[1, 4], [3, 4], [6, 10]], type: 'theory', tag: 'тема 4 из 5', section: 'Размеченное объединение', title: 'Размеченное объединение: <em>загрузка</em>', lead: 'Общая метка и свои поля.', minutes: 3,
         file: 'main.ts', code: 'type LoadState =\n  | { status: "loading" }\n  | { status: "success"; data: string[] }\n  | { status: "error"; message: string };\n\nfunction render(state: LoadState): string {\n  if (state.status === "loading") return "Загрузка…";\n  if (state.status === "error") return "Ошибка: " + state.message;\n  return state.data.join(", ");   // TS знает: success\n}',
-        items: [['Метка', 'Общее поле с литеральным типом: `status` или `type`.', 'discriminant — метка варианта'], ['Свои поля', '`data` только у success, `message` только у error.', 'discriminated union — размеченное объединение'], ['Защита', 'Прочитать `data` в состоянии ошибки TypeScript не даст.', 'impossible states — невозможные состояния']],
-        notes: 'Сравните с JS: let loading, data, error. Три переменные, которые могут противоречить друг другу. Здесь противоречие невозможно.' },
-      { self: 'Попробуйте сами: какую метку проверить, чтобы показать «Загрузка…»?', type: 'try', tag: 'пропуски', section: 'Размеченное объединение', title: 'Проверьте <em>метку</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// пока грузится: «Загрузка…»']], file: 'main.ts', task: 'Какое значение метки у загрузки?',
-        how: 'if (state.status === ___) {\n  return "Загрузка…";\n}',
-        answer: 'if (state.status === "loading") {\n  return "Загрузка…";\n}',
-        lines: [['"loading"', 'значение метки варианта загрузки: литерал в кавычках.']],
+        items: [['Метка', 'Общее поле-литерал: `status`.', 'discriminant — метка варианта'], ['Свои поля', '`data` у success, `message` у error.', 'discriminated union — размеченное объединение'], ['Проверка метки', 'После проверки поля открыты.', 'narrowing — сужение по метке']],
+        notes: 'Спросите: «у какого status есть data?» Только у success. Так описывают загрузку каталога в React и ответы сервера в NestJS: это будет в следующих разделах курса.' },
+      { self: 'Попробуйте сами: что вписать, чтобы показать «Загрузка…» и текст ошибки?', type: 'try', tag: 'пропуски', section: 'Размеченное объединение', title: 'Проверьте <em>метку</em>', lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
+        code: [['типы', '// загрузка: «Загрузка…», ошибка: её текст\ntype LoadState =\n  | { status: "loading" }\n  | { status: "success"; data: string[] }\n  | { status: "error"; message: string };']], file: 'main.ts', task: 'Какая метка у загрузки и какое поле у ошибки?',
+        how: 'if (state.status === ___) {\n  return "Загрузка…";\n}\nif (state.status === "error") {\n  return "Ошибка: " + state.___;\n}',
+        answer: 'if (state.status === "loading") {\n  return "Загрузка…";\n}\nif (state.status === "error") {\n  return "Ошибка: " + state.message;\n}',
+        lines: [['"loading"', 'значение метки у варианта загрузки: литерал в кавычках.'], ['message', 'своё поле варианта error: текст ошибки.']],
         notes: 'Доп. вопрос: «а в какой ветке можно читать state.data?» Только в success.' },
 
       // ── тема 5: switch и never
-      { self: 'Проверьте себя до объяснения: в события корзины добавили новое, а в switch для него нет case. Что сделает TypeScript?', type: 'quiz', vote: true, tag: 'как думаете', section: 'switch и never', title: 'Забыли <em>вариант</em>?', lead: 'Новое событие есть, case для него нет.', minutes: 2,
-        code: 'type CartEvent =\n  | { type: "add" }\n  | { type: "clear" }\n  | { type: "discount" };   // новое', question: 'Что скажет TS, если в switch нет case "discount"?', choices: ['Подсветит default: вариант не разобран', 'Ничего не скажет', 'Ошибка только при запуске', 'switch сам добавит case'], correct: 0,
-        explain: 'Если в default стоит проверка `never`, TypeScript покажет, что вариант "discount" не разобран.', notes: 'Голосование до объяснения. Правильный ответ верен только с never в default: об этом следующий слайд.' },
-      { self: '`switch` по метке: в каждом `case` TypeScript сужает тип до одного варианта.\n\n`never` значит «такого не бывает». В `default` пишут `const check: never = e`: если все варианты разобраны, там действительно ничего не осталось.\n\nДобавили новое событие и забыли case: в `default` останется вариант, и TypeScript покажет ошибку.', id: 'never', focus: [[1, 4], [7, 10], [11, 13]], type: 'theory', tag: 'тема 5 из 5', section: 'switch и never', title: 'switch и <em>never</em>', lead: 'TypeScript напомнит, если вариант забыли.', minutes: 2,
-        file: 'main.ts', code: 'type CartEvent =\n  | { type: "add"; title: string }\n  | { type: "remove"; title: string }\n  | { type: "clear" };\n\nfunction handle(e: CartEvent): string {\n  switch (e.type) {\n    case "add": return "+ " + e.title;\n    case "remove": return "− " + e.title;\n    case "clear": return "очищено";\n    default:\n      const check: never = e;   // все варианты разобраны?\n      return check;\n  }\n}',
-        items: [['switch по метке', 'В каждом `case` TypeScript сужает тип до одного варианта.', 'switch narrowing — сужение в switch'], ['never', 'Тип «такого не бывает». Забыли вариант: ошибка в default.', 'never — невозможный'], ['Новое событие', 'Все switch, где его забыли, станут красными.', 'exhaustive check — проверка всех вариантов']],
-        notes: 'Покажите вживую: добавьте { type: "discount" } в CartEvent, и default подсветится. Это спасает в больших проектах.' },
-      { self: 'Проверьте себя: зачем в default пишут `const check: never = e`?', type: 'quiz', vote: true, tag: 'проверка', section: 'switch и never', title: 'Зачем <em>never</em>?', lead: 'В default: const check: never = e', minutes: 2,
+      { self: 'Вспомним switch из урока JS #5. Для события "discount" в switch нет case. Что выведет программа?', type: 'quiz', vote: true, tag: 'как думаете', section: 'switch и never', title: 'Забыли <em>case</em>?', lead: 'Новое событие есть, case для него нет.', minutes: 2,
+        code: 'type CartEvent =\n  | { type: "add" }\n  | { type: "clear" }\n  | { type: "discount" };   // новое событие\n\nfunction handle(e: CartEvent) {\n  switch (e.type) {\n    case "add": return "+1";\n    case "clear": return "очищено";\n  }\n}\nconsole.log(handle({ type: "discount" }));', question: 'Что выведет console.log?', choices: ['undefined', '"+1"', '"очищено"', 'Ошибку'], correct: 0,
+        explain: 'Ни один case не подошёл, switch молча ничего не сделал, и функция вернула `undefined`. Забытый case заметит только покупатель. Сейчас научим TypeScript напоминать о нём.', notes: 'Голосование до объяснения. Спросите: «как найти все такие switch в большом проекте?» Подведите к never.' },
+      { self: '`switch` по метке: в каждом `case` TypeScript сужает тип до одного варианта, поэтому в case "add" доступно `e.title`.\n\n`never` значит «такого не бывает»: в переменную типа never ничего положить нельзя. В `default` пишут `const check: never = e`. Если все варианты разобраны, до default ничего не доходит, и ошибки нет.\n\nДобавили событие и забыли case: оно попадёт в default, и TypeScript подчеркнёт строку с never.', id: 'never', focus: [[6, 9], [10, 12], [11, 11]], type: 'theory', tag: 'тема 5 из 5', section: 'switch и never', title: 'switch и <em>never</em>', lead: 'TypeScript напомнит, если вариант забыли.', minutes: 3,
+        file: 'main.ts', code: 'type CartEvent =\n  | { type: "add"; title: string }\n  | { type: "remove"; title: string }\n  | { type: "clear" };\nfunction handle(e: CartEvent): string {\n  switch (e.type) {\n    case "add": return "+ " + e.title;\n    case "remove": return "− " + e.title;\n    case "clear": return "очищено";\n    default:\n      const check: never = e;   // всё разобрано?\n      return check;\n  }\n}',
+        items: [['case', 'В каждом case один вариант.', 'switch narrowing — сужение в switch'], ['never', 'Тип «такого не бывает».', 'never — невозможный'], ['Забыли case', 'Строка с never станет красной.', 'exhaustive check — проверка всех вариантов']],
+        notes: 'Покажите вживую: удалите case "clear", и строка с never станет красной: Type { type: "clear" } is not assignable to type never. Прочитайте ошибку вслух: «clear нельзя положить в never», значит clear не разобран. Если спросят про `return check`: функция обещает вернуть string, а never подходит к любому типу, поэтому так можно.' },
+      { self: 'Проверьте себя: зачем в default пишут `const check: never = e`?', type: 'quiz', vote: true, tag: 'проверка', section: 'switch и never', title: 'Зачем <em>never</em>?', lead: 'В default: const check: never = e', minutes: 1,
         question: 'Зачем в default пишут const check: never = e?', choices: ['Если добавят вариант и забудут case, TS покажет ошибку', 'Чтобы switch работал быстрее', 'Чтобы выбросить ошибку при запуске', 'Это обязательная часть switch'], correct: 0,
         explain: 'В default не должно остаться вариантов. Забыли case, и TypeScript скажет, что значение не never.', notes: 'Голосование. Подведите к практике: события корзины.' },
 
@@ -206,10 +211,10 @@
     ],
 
     bugs: [
-      { title: 'Метод без проверки', problem: 'Хотели перевести значение в верхний регистр, а TS пишет: «toUpperCase does not exist».', ask: 'Что, если x — число?', bad: 'function f(x: string | number) {\n  return x.toUpperCase();\n}\n// TS2339', good: 'if (typeof x === "string") {\n  return x.toUpperCase();\n}\nreturn String(x);', why: 'У number нет toUpperCase. Сначала сужаем тип.' },
+      { title: 'Метод без проверки', problem: 'Хотели перевести значение в верхний регистр, а TS пишет: «toUpperCase does not exist».', ask: 'Что, если x это число?', bad: 'function f(x: string | number) {\n  return x.toUpperCase();\n}\n// TS2339', good: 'if (typeof x === "string") {\n  return x.toUpperCase();\n}\nreturn String(x);', why: 'У number нет toUpperCase. Сначала сужаем тип.' },
       { title: 'Опечатка в литерале', problem: 'Хотели статус «paid», а TS подчеркнул значение.', ask: 'Какие значения принимает этот тип?', bad: 'let s: "paid" | "new" = "piad";\n// TS2322', good: 'let s: "paid" | "new" = "paid";', why: 'Литеральный тип принимает только перечисленные значения.' },
-      { title: 'typeof null', problem: 'Проверили typeof v === "object", а TS всё равно предупреждает про v.title.', ask: 'Какое значение тоже даёт "object"?', bad: 'if (typeof v === "object") {\n  v.title;   // ✗ v может быть null\n}', good: 'if (v !== null && typeof v === "object") { … }', why: '`typeof null === "object"` — старая ловушка JS. null проверяем отдельно.' },
-      { title: 'Поле не того варианта', problem: 'Хотели взять data в состоянии loading, а TS пишет: «data does not exist».', ask: 'Есть ли data в этом варианте?', bad: 'if (state.status === "loading") {\n  state.data;\n}\n// TS2339', good: 'if (state.status === "success") {\n  state.data;\n}', why: 'В состоянии loading поля data нет — TS это знает.' },
+      { title: 'typeof null', problem: 'Проверили typeof v === "object", а TS всё равно предупреждает про v.title.', ask: 'Какое значение тоже даёт "object"?', bad: '// v: { title: string } | null\nif (typeof v === "object") {\n  v.title;   // ✗ v может быть null\n}', good: 'if (v !== null) {\n  v.title;   // ✓\n}', why: '`typeof null` даёт "object": старая ловушка JS. null отсекаем проверкой `!== null`.' },
+      { title: 'Поле не того варианта', problem: 'Хотели взять data в состоянии loading, а TS пишет: «data does not exist».', ask: 'Есть ли data в этом варианте?', bad: 'if (state.status === "loading") {\n  state.data;\n}\n// TS2339', good: 'if (state.status === "success") {\n  state.data;\n}', why: 'В состоянии loading поля data нет, и TS это знает.' },
       { title: 'let теряет литерал', problem: 'Хотели присвоить статус, а TS пишет: string нельзя положить в OrderStatus.', ask: 'Какой тип у переменной, объявленной через let?', bad: 'let s = "paid";\nconst x: OrderStatus = s;\n// string → OrderStatus ✗', good: 'let s: OrderStatus = "paid";', why: '`let` расширяет тип до string. Укажите тип явно.' },
       { title: 'Забыли вариант', problem: 'switch по типу события, а TS подчеркнул строку с never.', ask: 'Какой вариант забыли разобрать?', bad: 'switch (e.type) {\n  case "add": …\n  case "remove": …\n  default:\n    const c: never = e;  // ✗\n}', good: 'case "clear": return "очищено";', why: 'never подсветил вариант clear, который не разобрали.' },
     ],
@@ -247,38 +252,37 @@
       ['Объединение типов', 'union type', '«юнион»', 'string | number'],
       ['Литеральный тип', 'literal type', '«литерал»', '"paid"'],
       ['Сужение типа', 'narrowing', '«нэрроуинг»', 'if (typeof x === …)'],
-      ['Проверка-страж', 'type guard', '«тайп гард»', 'typeof · in · ==='],
+      ['Проверка-страж', 'type guard', '«тайп гард»', 'typeof · === · Array.isArray'],
       ['Может быть null', 'nullable', '«наллабл»', 'number | null'],
       ['Размеченное объединение', 'discriminated union', '«дискриминированный юнион»', '{ status: … } | …'],
       ['Метка варианта', 'discriminant', '«дискриминант»', 'status · type'],
       ['Невозможный тип', 'never', '«невер»', 'const x: never'],
       ['Исчерпывающая проверка', 'exhaustive check', '«исчерпывающая»', 'default: never'],
       ['Псевдоним типа', 'type alias', '«тайп»', 'type Status = …'],
-      ['Оператор in', 'in operator', '«ин»', '"data" in state'],
       ['Проверка массива', 'Array.isArray', '«из эррей»', 'Array.isArray(x)'],
       ['Расширение типа', 'widening', '«уайденинг»', 'let s = "a" → string'],
       ['Состояние', 'state', '«стейт»', 'LoadState'],
     ],
 
     summary: [
-      ['Union', 'A | B', ['`string | number` — одно из.', 'Без проверки — только общее у всех.', '`number | null` — значение или ничего.']],
-      ['Литералы', 'literal', ['`type Status = "new" | "paid"`.', 'Опечатка — ошибка компиляции.', '`const` даёт литерал, `let` — string.']],
-      ['Сужение', 'narrowing', ['`typeof x === "string"` — примитивы.', '`=== null`, `in`, `Array.isArray`.', 'После `return` вариант выбывает.']],
-      ['Размеченное объединение', 'discriminated', ['Общее поле-метка: `status` / `type`.', 'У каждого варианта свои поля.', 'Проверили метку — TS знает поля.']],
-      ['switch', 'switch', ['`switch (e.type)` — сужение в каждом case.', 'Возвращаем значение из каждого case.', 'Подсказки вариантов после `case "`.']],
-      ['never', 'exhaustive', ['`default: const c: never = e`.', 'Забыли вариант — ошибка.', 'Добавили вариант — TS покажет все места.']],
+      ['Union', 'A | B', ['`string | number`: строка или число.', 'Без проверки только общее у всех.', '`number | null`: значение или ничего.']],
+      ['Литералы', 'literal', ['`type Status = "new" | "paid"`.', 'Опечатку TypeScript подчеркнёт.', '`let s = "paid"` без типа даёт string.']],
+      ['Сужение', 'narrowing', ['`typeof x === "string"`: строка или число.', '`=== null` и `Array.isArray(x)`.', 'После `return` вариант выбывает.']],
+      ['Размеченное объединение', 'discriminated', ['Общее поле-метка: `status` или `type`.', 'У каждого варианта свои поля.', 'Проверили метку, и TS знает поля.']],
+      ['switch', 'switch', ['`switch (e.type)`: в каждом case один вариант.', 'Возвращаем значение из каждого case.', 'После `case` VS Code подсказывает варианты.']],
+      ['never', 'exhaustive', ['`default: const c: never = e`.', 'Забыли вариант: строка с never красная.', 'Добавили вариант: TS подчеркнёт каждый switch без него.']],
     ],
     exceptions: [
       'У union без проверки доступны только общие методы.',
-      '`typeof null === "object"` — null проверяем через `===`.',
-      '`let s = "paid"` — тип string, а не литерал.',
+      '`typeof null` даёт "object": null проверяем через `===`.',
+      '`let s = "paid"` без типа получает string.',
       'Литеральный тип не принимает похожую строку с опечаткой.',
       'В варианте без поля `data` прочитать `data` нельзя.',
       'Сужение действует только внутри `if` или после `return`.',
-      '`if (x)` отсекает и `0`, и `""` — осторожно с числами.',
+      '`if (x)` отсекает и `0`, и `""`: у чисел проверяйте `!== null`.',
       'Метку размеченного объединения делайте литералом, не string.',
-      'Забытый case ловит только проверка `never` в default.',
-      'Пишите `| null` явно — иначе TS не заставит проверять.',
+      'Без `never` в default забытый case легко пропустить: функция вернёт undefined.',
+      'Пишите `| null` явно: тогда TS заставит проверить.',
     ],
   };
 })();

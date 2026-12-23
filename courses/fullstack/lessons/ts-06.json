@@ -7,5 +7,5 @@
   "practice": "legacy",
   "skills": ["ts.dom", "ts.events", "ts.fetch", "ts.guard", "ts.vite", "ts.env"],
   "topics": {"dom": ["ts.dom"], "events": ["ts.events"], "fetch": ["ts.fetch"], "guard": ["ts.guard"], "vite": ["ts.vite"]},
-  "quiz": {"null": "ts.dom", "byid": "ts.dom", "target": "ts.events", "json": "ts.fetch", "guard": "ts.guard", "bang": "ts.dom", "vite": "ts.vite"}
+  "quiz": {"null": "ts.dom", "byid": "ts.dom", "target": "ts.events", "submit": "ts.events", "json": "ts.fetch", "guard": "ts.guard", "bang": "ts.dom", "vite": "ts.vite"}
 }

@@ -1,31 +1,33 @@
 /* React #13. Асинхронность в Redux: createAsyncThunk
-   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
-   голосованием, «без кода» шаблоном движка (заказ на кухню и табло), у каждой темы вопрос до объяснения и действие после.
-   Свой вид «жизнь одного запроса» оставлен в первой теме. Задания практики и домашнее задание прежние. */
+   Переделан 27.11 по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0.
+   23.12 (Кирилл: «чтобы темы понятно разбирались даже для новичка», «особенно на этапе объяснения с картинкой»): пять тем
+   вместо четырёх, каждая строится на знакомом. Тема 1: тот же fetch из React #5 переезжает в thunk. Тема 2: срез ловит три
+   действия. Тема 3 (новая): компонент грузит при показе и выбирает экран по status, как в React #5. Тема 4: аргумент и свой
+   текст ошибки. Тема 5: unwrap в обработчике кнопки. condition и «жизнь одного запроса» необязательные (optional).
+   «Без кода»: заказ в кофейне, табло «готовится», потом «готово» или причина. Весь код слайдов скомпилирован (tsc --strict)
+   и выполнен на @reduxjs/toolkit 2.3 с подменённым fetch: порядок действий в логе и тексты ошибок на слайдах настоящие.
+   Практика, дополнительное задание и домашнее задание прежние. */
 (() => {
-  const CODE = 'const fetchMenu = createAsyncThunk("menu/fetch", async (file: string) => {\n  const r = await fetch("/" + file);\n  if (!r.ok) throw new Error("HTTP " + r.status);\n  return (await r.json()) as Drink[];\n});\nbuilder\n  .addCase(fetchMenu.pending, (s) => { s.status = "loading"; })\n  .addCase(fetchMenu.fulfilled, (s, a) => {\n    s.items = a.payload; s.status = "ok"; })\n  .addCase(fetchMenu.rejected, (s, a) => {\n    s.status = "error"; s.error = a.error.message ?? ""; });\nuseEffect(() => { dispatch(fetchMenu("menu.json")); }, [dispatch]);\ndispatch(fetchMenu("menu.json")).unwrap()\n  .then((items) => console.log("Обновлено: " + items.length));';
-  // ev: [дорожка, текст] — comp компонент, store стор, net сеть
+  // Жизнь одного запроса: код тем 1–3 одним окном
+  const CODE = 'export const fetchMenu = createAsyncThunk("menu/fetch", async (file: string) => {\n  const res = await fetch("/" + file);\n  if (!res.ok) throw new Error("HTTP " + res.status);\n  return (await res.json()) as Drink[];\n});\nbuilder\n  .addCase(fetchMenu.pending, (state) => { state.status = "loading"; })\n  .addCase(fetchMenu.fulfilled, (state, action) => {\n    state.items = action.payload; state.status = "ok"; })\n  .addCase(fetchMenu.rejected, (state, action) => {\n    state.status = "error"; state.error = action.error.message ?? "Ошибка"; });\nuseEffect(() => { dispatch(fetchMenu("menu.json")); }, [dispatch]);';
+  // ev: [дорожка, текст]: comp компонент, store стор, net сеть
   const T = [
     { line: [12], ev: [['comp', 'dispatch(fetchMenu("menu.json"))']], st: 'idle', items: 0, err: null, ui: 'idle',
-      say: 'Компонент показался — эффект отправил thunk. `fetchMenu(…)` — не объект, а функция: middleware её запускает.', term: 'thunk — отложенная функция' },
+      say: 'Компонент показался, эффект отправил `fetchMenu("menu.json")`. Это thunk: функция, её Redux запускает сам.', term: 'thunk — функция вместо действия' },
     { line: [1, 7], ev: [['comp', 'dispatch(fetchMenu("menu.json"))'], ['store', '→ menu/fetch/pending']], st: 'loading', items: 0, err: null, ui: 'loading',
-      say: 'Первым делом thunk сам отправил `pending`. Срез поставил status = "loading" — на экране «Загрузка…».', term: 'pending — ожидание' },
+      say: 'Первым делом thunk сам отправил `pending`. Срез поставил status "loading", на странице «Загрузка…».', term: 'pending — запрос идёт' },
     { line: [2], ev: [['comp', 'dispatch(fetchMenu("menu.json"))'], ['store', '→ menu/fetch/pending'], ['net', 'GET /menu.json …']], st: 'loading', items: 0, err: null, ui: 'loading',
-      say: 'Пока идёт запрос, приложение живое: можно кликать, React рисует. Редьюсер не ждёт — ждёт только thunk.', term: 'async — асинхронно' },
-    { line: [4, 8, 9], ev: [['store', '→ menu/fetch/pending'], ['net', 'GET /menu.json · 200 OK'], ['store', '→ menu/fetch/fulfilled  payload: [3]']], st: 'ok', items: 3, err: null, ui: 'list',
-      say: 'Ответ пришёл. То, что thunk вернул (return), стало `action.payload` в `fulfilled`. Срез сохранил товары.', term: 'fulfilled — выполнено' },
+      say: 'Запрос в пути. Страница живая: можно листать и нажимать. Ответа ждёт только thunk, редьюсер ничего не ждёт.', term: 'async — асинхронно' },
+    { line: [4, 8, 9], ev: [['store', '→ menu/fetch/pending'], ['net', 'GET /menu.json · 200 OK'], ['store', '→ menu/fetch/fulfilled  payload: 3 напитка']], st: 'ok', items: 3, err: null, ui: 'list',
+      say: 'Ответ пришёл. То, что thunk вернул через return, стало `action.payload` в `fulfilled`. Срез записал три напитка.', term: 'fulfilled — выполнено' },
     { line: [3, 10, 11], ev: [['comp', 'dispatch(fetchMenu("seasonal.json"))'], ['store', '→ menu/fetch/pending'], ['net', 'GET /seasonal.json · 404'], ['store', '→ menu/fetch/rejected  error: HTTP 404']], st: 'error', items: 3, err: 'HTTP 404', ui: 'error',
-      say: 'Файла нет — thunk бросил ошибку. Вместо fulfilled пришёл `rejected`, текст ошибки — в `action.error.message`.', term: 'rejected — отклонено' },
-    { line: [13, 14], ev: [['comp', 'dispatch(…).unwrap()'], ['store', '→ menu/fetch/pending'], ['store', '→ menu/fetch/fulfilled'], ['comp', 'console: Обновлено: 3']], st: 'ok', items: 3, err: null, ui: 'list',
-      say: '`unwrap()` отдаёт результат прямо в компонент: then — данные, catch — ошибка. Для сообщений «Сохранено», переходов, закрытия окна.', term: 'unwrap — достать результат' },
-    { line: [12], ev: [['comp', 'dispatch(fetchMenu("menu.json"))'], ['comp', 'condition → false: ничего не отправлено']], st: 'ok', items: 3, err: null, ui: 'list',
-      say: 'С `condition` thunk проверяет стор ДО запуска: уже загружено или уже грузится — не отправляет ни pending, ни запрос. Это кэш.', term: 'condition — условие запуска' },
+      say: 'Кнопка «Сезонное меню»: файла нет, thunk бросил ошибку. Вместо `fulfilled` пришёл `rejected`, текст в `action.error.message`.', term: 'rejected — отклонено' },
   ];
   const LANE = { comp: 'компонент', store: 'стор', net: 'сеть' };
 
   window.LESSON = {
     track: 'react', n: 13, title: 'Асинхронность в Redux: createAsyncThunk', standard: 2,
-    methods: ['createAsyncThunk', 'createSlice', 'createSelector', 'fetch', 'unwrap', 'rejectWithValue', 'dispatch', 'useEffect', 'useAppSelector', 'useAppDispatch'],
+    methods: ['createAsyncThunk', 'createSlice', 'createSelector', 'fetch', 'unwrap', 'rejectWithValue', 'dispatch', 'useEffect', 'useState', 'useAppSelector', 'useAppDispatch'],
     materials: {
       joint: { title: 'Практика: меню с сервера на Redux', files: ['src/App.tsx', 'src/menuSlice.ts', 'src/store.ts', 'public/menu.json'] },
       solo: { title: 'Дополнительно: пользователи через thunk', files: ['src/App.tsx', 'src/usersSlice.ts', 'src/store.ts', 'public/users.json'] },
@@ -57,18 +59,43 @@
     cover: {
       goals: [
         // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
-        ['Загрузить данные в Redux через createAsyncThunk', 'thunk', 'Thunk делает запрос: return даёт payload, throw даёт rejected'],
-        ['Показать загрузку и ошибку из среза', 'extra', '`pending`, `fulfilled`, `rejected` в extraReducers меняют status'],
-        ['Передать в thunk аргумент и свою ошибку', 'args', '`fetchUser(7)` и `rejectWithValue("…")` для понятной ошибки'],
-        ['Получить результат thunk в компоненте', 'unwrap', '`.unwrap()` даёт данные или ошибку, как обычный fetch'],
+        ['Описать запрос к серверу через createAsyncThunk', 'thunk', 'Thunk делает fetch: return даёт fulfilled, throw даёт rejected'],
+        ['Записать загрузку, данные и ошибку в срез', 'extra', '`extraReducers` ловит pending, fulfilled, rejected и меняет status'],
+        ['Показать загрузку, ошибку или список по статусу из стора', 'show', '`useEffect` отправляет thunk, экран выбирают по `status`'],
+        ['Описать thunk с аргументом и понятной ошибкой', 'args', '`fetchUser(7)` даёт id, `rejectWithValue` кладёт текст в payload'],
+        ['Дождаться результата thunk в обработчике кнопки', 'unwrap', '`.unwrap()` даёт данные, а при rejected срабатывает `catch`'],
       ],
     },
     end: {
       next: 'React #14: свои хуки, Portals и Error Boundaries.',
     },
 
-    // «Без кода» (шаблон движка scene): заказ на кухню, табло «Готовится», потом «Готово» или ошибка; thunk так же
-    scene: { main: { steps: [{ art: 'board', label: 'Отдали на кухню', screen: true, title: 'ЗАКАЗ 12', rows: [['Готовится', '…']], say: 'Заказ ушёл на кухню. На табло сразу «Готовится»: гость видит, что его не забыли.' }, { art: 'board', label: 'Готово или нет', screen: true, title: 'ЗАКАЗ 12', rows: [['Готово', '✓']], say: 'Кухня ответила: готово или «нет молока». Табло показывает одно из двух, и гость знает, что делать.' }, { art: 'editor', label: 'Redux', ok: true, lines: ['dispatch(fetchMenu());', '// pending → fulfilled'], bad: [1, 0, 8], tip: 'запрос', say: 'createAsyncThunk так же: запрос отправляет три действия, pending в начале, потом fulfilled или rejected.' }], sum: 'Запрос в Redux это три действия: начали, получили или ошибка.', term: 'thunk — асинхронное действие' } },
+    guess: {
+      // угадываем ДО объяснения; код карточки не длиннее 4 строк
+      thunk: {
+        prompt: 'что напечатает логгер?', cols: 2, file: 'menuSlice.ts',
+        items: [
+          ['export const fetchMenu = createAsyncThunk("menu/fetch",\n  async (file: string) => { /* fetch из React #5 */ });\n\ndispatch(fetchMenu("menu.json"));   // файл есть', 'pending, fulfilled', 'string', 'Что напечатает логгер?', 'Один `dispatch`, а действий два: сначала `pending` (начали), потом `fulfilled` (готово). Оба отправил thunk сам.'],
+          ['// тот же fetchMenu\n\ndispatch(fetchMenu("seasonal.json"));   // файла нет', 'pending, rejected', 'error', 'Что напечатает логгер?', 'Начало то же, `pending`. Файла нет, функция бросила ошибку, и вместо `fulfilled` пришёл `rejected`.'],
+        ],
+      },
+      args: {
+        prompt: 'что получится?', cols: 2, file: 'usersSlice.ts',
+        items: [
+          ['const fetchUser = createAsyncThunk("users/fetchOne",\n  async (id: number) => {\n    const res = await fetch("/users/" + id + ".json");\n    // проверка res.ok и return', '/users/7.json', 'string', 'Какой адрес запросит `fetchUser(7)`?', 'Что передали в `fetchUser(…)`, то пришло в функцию первым параметром: `id` равен 7.'],
+          ['if (!res.ok) throw new Error("HTTP " + res.status);\n// в срезе, случай rejected:\nstate.error = action.error.message;', 'HTTP 404', 'error', 'Ответ 404. Что прочитает человек?', 'Текст из `throw` попал в `error.message`. «HTTP 404» понятен программисту, а человеку нужен свой текст: «Нет пользователя 7».'],
+        ],
+      },
+    },
+
+    // «Без кода» (шаблон движка scene): заказ в кофейне. Кассир (компонент) отдал заказ, кухня (thunk) сама пишет на табло
+    // (срез со статусом) «готовится», потом «готово» или причину. Табло видят все гости, как status видят все компоненты
+    scene: { main: { steps: [
+      { art: 'form', label: 'Заказ принят', title: 'ЗАКАЗ 12', rows: [['Напиток', 'Латте'], ['Гость', 'Айгерим'], ['Сахар', 'без сахара']], say: 'Кассир принял заказ и передал на кухню. Гость не стоит у плиты, он смотрит на табло.' },
+      { art: 'board', label: 'Готовится', screen: true, title: 'ЗАКАЗ 12', rows: [['Латте', 'готовится'], ['Ждать', '3 мин']], say: 'Кухня сразу пишет на табло «готовится». Гость видит, что заказ не потерялся, и не спрашивает второй раз.' },
+      { art: 'board', label: 'Готово', screen: true, title: 'ЗАКАЗ 12', rows: [['Латте', 'готово'], ['Забрать', 'у стойки']], say: 'Кофе сварили, на табло «готово». Гость забирает чашку.' },
+      { art: 'board', label: 'Или: не вышло', screen: true, title: 'ЗАКАЗ 12', rows: [['Латте', 'нет молока'], ['Можно', 'чай']], say: 'Бывает и так: молоко кончилось. Вместо «готово» табло пишет причину, гость не ждёт зря и берёт чай.' },
+    ], sum: 'Запрос в Redux сам сообщает: начали, готово или ошибка.', term: 'pending, fulfilled, rejected — начали, готово, ошибка' } },
 
     views: {
       // Жизнь thunk: компонент → pending → сеть → fulfilled / rejected
@@ -76,7 +103,7 @@
         const i = Math.max(0, Math.min(st.step || 0, T.length - 1)), t = T[i];
         const ev = t.ev.map(([lane, text], k) => '<div class="th-ev ' + lane + (k === t.ev.length - 1 ? ' last' : '') + '"><span>' + LANE[lane] + '</span><code>' + h.esc(text) + '</code></div>').join('');
         const ui = t.ui === 'loading' ? '<p class="th-load">Загрузка…</p>' : t.ui === 'error' ? '<p class="th-err">Ошибка: ' + h.esc(t.err) + '</p>' : t.ui === 'list' ? '<ul><li>Латте</li><li>Раф</li><li>Капучино</li></ul>' : '<p class="th-idle">—</p>';
-        return '<div class="pair th-pair"><div class="pane left"><div class="pane-heading"><span>menuSlice.ts + Menu.tsx</span><span>ШАГ ' + (i + 1) + ' / ' + T.length + '</span></div>' + h.codeWindow(CODE, { active: t.line }) + h.stepButtons(i, T.length) + '</div>'
+        return '<div class="pair th-pair"><div class="pane left"><div class="pane-heading"><span>menuSlice.ts + Menu.tsx</span><span>ШАГ ' + (i + 1) + ' / ' + T.length + '</span></div>' + h.codeWindow(CODE, { active: t.line, caption: 'menuSlice.ts + Menu.tsx' }) + h.stepButtons(i, T.length) + '</div>'
           + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>'
           + '<div class="th-log"><span class="caps">что произошло</span>' + ev + '</div>'
           + '<div class="th-grid"><div class="th-state"><span class="caps">state.menu</span><div><em>status</em><code class="' + t.st + '">"' + t.st + '"</code></div><div><em>items</em><code>' + t.items + ' шт.</code></div><div><em>error</em><code>' + (t.err ? '"' + h.esc(t.err) + '"' : 'null') + '</code></div></div>'
@@ -85,79 +112,116 @@
     },
 
     slides: [
-      { self: 'Тема урока: загрузка данных в Redux. Запрос через createAsyncThunk, загрузка и ошибка в срезе, аргумент и своя ошибка, результат в компоненте.\n\nНа обложке четыре умения: в конце урока проверьте по ним себя.',
+      { self: 'Тема урока: загрузка данных с сервера в Redux. Запрос через createAsyncThunk, загрузка и ошибка в срезе, экран по статусу, аргумент и понятная ошибка, результат в обработчике кнопки.\n\nНа обложке пять умений: в конце урока проверьте по ним себя.',
         type: 'cover', section: 'Начало', minutes: 1,
-        notes: 'Прочитайте вслух четыре пункта. Связь с React #5: там загрузку делали в useEffect. Сегодня она живёт в сторе.' },
+        notes: 'Прочитайте вслух пять пунктов. Связь: в React #5 меню грузили в useEffect и хранили в useState, в React #11 и #12 завели стор. Сегодня загрузка переезжает в стор, и её статус видят все компоненты.' },
       { self: 'Разминка по уроку React #11: редьюсер чистый и синхронный. Ждать ответа сервера внутри него нельзя.\n\nСегодня запрос выносим в отдельную функцию: createAsyncThunk.',
-        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>редьюсер</em>', lead: 'Урок React #11: чистая функция.', minutes: 2,
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>редьюсер</em>', lead: 'Урок React #11: редьюсер только считает.', minutes: 2,
         code: 'add(state, action) {\n  const data = await fetch("/menu.json");\n  state.items = data;\n}', question: 'Что не так?',
         choices: ['Всё правильно', 'Нет return', 'Редьюсер не может ждать (await)', 'Нужен dispatch'], correct: 2,
         explain: 'Редьюсер считает новое состояние сразу, без запросов и ожидания. Запрос делают снаружи, а редьюсер только записывает результат.',
-        notes: 'Голосование.' },
-      { self: 'Разминка по уроку React #5: у загрузки три состояния, у каждого свой экран.\n\nСегодня эти три состояния будут действиями Redux.', type: 'quiz',
-        vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>загрузку</em>', lead: 'Урок React #5: три состояния.', minutes: 2,
-        code: 'type Status = "___" | "___" | "___";', question: 'Какие три состояния у загрузки?',
+        notes: 'Голосование. Спросите: «а где тогда делать fetch?» Ответ сегодня: в thunk.' },
+      { self: 'Разминка по уроку React #5: у загрузки три состояния, у каждого свой экран.\n\nСегодня эти три состояния станут тремя действиями Redux.', type: 'quiz',
+        vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>загрузку</em>', lead: 'Урок React #5: меню с сервера.', minutes: 2,
+        code: 'type Status = "___" | "___" | "___";\nconst [status, setStatus] = useState<Status>(…);', question: 'Какие три состояния у загрузки?',
         choices: ['loading, ok, error', 'start, end', 'true, false', 'fetch, then, catch'], correct: 0,
         explain: 'Идёт загрузка, данные пришли, случилась ошибка. Для каждого свой экран. В Redux это pending, fulfilled и rejected.', notes: 'Голосование.' },
-      { self: 'Запрос в Redux похож на заказ на кухню: табло сразу показывает «Готовится», а потом «Готово» или что случилось.\n\ncreateAsyncThunk так же отправляет три действия: начали, получили или ошибка. Срез по ним меняет статус.\n\nЛистайте шаги кнопкой «Следующий шаг».',
-        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'createAsyncThunk: <em>запрос в три шага</em>',
-        lead: 'Как заказ на кухню и табло.', minutes: 2, notes: 'Без кода. Спросите: «что если табло молчит, пока готовят?» Гость думает, что заказ потерялся.' },
-      { self: 'createAsyncThunk делает запрос снаружи редьюсера. Первый аргумент это имя: из него получаются три типа действий, /pending, /fulfilled и /rejected.\n\nТо, что функция вернула (return), станет action.payload в fulfilled. Ошибка (throw) отправит rejected.\n\nЗапускают thunk как обычное действие: `dispatch(fetchMenu("menu.json"))`.',
-        id: 'thunk', focus: [[2, 2], [6, 6], [5, 5]], type: 'theory', tag: 'тема 1 из 4', section: 'Thunk', title: 'Thunk: <em>запрос</em> для Redux',
-        lead: 'Запрос снаружи редьюсера.', minutes: 3, file: 'menuSlice.ts',
-        code: 'export const fetchMenu = createAsyncThunk(\n  "menu/fetch",   // префикс типов действий\n  async (file: string) => {   // аргумент из dispatch\n    const r = await fetch("/" + file);\n    if (!r.ok) throw new Error("HTTP " + r.status);\n    return (await r.json()) as Drink[];   // → payload\n  }\n);\n\ndispatch(fetchMenu("menu.json"));\n// → menu/fetch/pending\n// → menu/fetch/fulfilled   (или rejected)',
-        items: [['Имя', '"menu/fetch" даёт /pending, /fulfilled, /rejected.', 'action types — типы действий'], ['return', 'Результат становится action.payload в fulfilled.', 'payload — данные действия'], ['throw', 'Ошибка отправляет rejected, текст в action.error.message.', 'error — ошибка']],
-        notes: 'Связь с React #5: проверка r.ok та же, 404 для fetch не ошибка.' },
+      { self: 'Запрос в Redux похож на заказ в кофейне. Кассир принял заказ, а кухня сама пишет на табло: «готовится», потом «готово» или причину, почему не вышло.\n\nТак же createAsyncThunk: компонент отправил запрос, а thunk сам сообщает стору «начали», потом «готово» или «ошибка». Срез по этим сообщениям меняет статус, экран показывает его.\n\nЛистайте шаги кнопкой «Следующий шаг».',
+        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Запрос в Redux: <em>начали, готово или ошибка</em>',
+        lead: 'Как заказ в кофейне и табло над стойкой.', minutes: 2,
+        notes: 'Без кода. Назовите соответствия вслух: кассир это компонент (отправил заказ), кухня это thunk (делает долгую работу), табло это срез со статусом (его видят все гости). Спросите: «что будет, если табло молчит, пока готовят?» Гость решит, что заказ потерялся, и закажет второй раз. На сайте так человек жмёт кнопку снова.' },
+
+      // ── Тема 1. Thunk
+      { self: 'Это новая запись, её ещё не объясняли. В сторе стоит логгер из урока React #11: он печатает type каждого действия.\n\nПодумайте, что он напечатает после одного dispatch, и только потом откройте карточку.', type: 'guess', demo: 'thunk',
+        tag: 'как думаете', section: 'Thunk', title: 'Сколько действий <em>от одного dispatch</em>?', lead: 'Логгер в сторе печатает type каждого действия, как в React #11.', minutes: 2,
+        notes: 'Пусть 2–3 человека скажут версии до открытия. Если молчат, подскажите: вспомните табло из «без кода». Главное, что должны заметить: dispatch один, а действий два.' },
+      { self: 'Thunk (читается «санк») это функция, которую отдают в dispatch вместо обычного действия. Redux запускает её, а она по ходу работы сама отправляет действия.\n\ncreateAsyncThunk получает два значения. Имя "menu/fetch": из него три типа действий, /pending, /fulfilled и /rejected. И async-функцию: внутри тот же fetch и проверка res.ok, что в React #5.\n\nЧто функция вернула (return), станет action.payload в fulfilled. Бросила ошибку (throw): уйдёт rejected.',
+        id: 'thunk', focus: [[4, 6], [7, 9], [13, 14]], type: 'theory', tag: 'тема 1 из 5', section: 'Thunk', title: 'Thunk: <em>запрос для Redux</em>',
+        lead: 'Тот же fetch из React #5.', minutes: 3, file: 'menuSlice.ts',
+        code: 'import { createAsyncThunk } from "@reduxjs/toolkit";\nexport type Drink = { id: number; title: string; price: number };\n\nexport const fetchMenu = createAsyncThunk(\n  "menu/fetch",                       // имя для трёх действий\n  async (file: string) => {           // file придёт из dispatch\n    const res = await fetch("/" + file);\n    if (!res.ok) throw new Error("HTTP " + res.status);\n    return (await res.json()) as Drink[];   // станет payload\n  }\n);\n\ndispatch(fetchMenu("menu.json"));   // в компоненте\n// → menu/fetch/pending   → menu/fetch/fulfilled',
+        items: [['Имя', '"menu/fetch" даёт три типа действий.', 'action type — тип действия'], ['return и throw', 'return: данные в fulfilled, throw: rejected.', 'payload — данные действия'], ['dispatch', 'Запускает thunk, дальше он шлёт действия сам.', 'thunk — функция вместо действия']],
+        notes: 'Положите рядом код из React #5: fetch, res.ok и throw те же. Разница одна: раньше результат шёл в setItems, теперь функция его возвращает, а записывает срез. Спросите: «зачем проверяем res.ok?» fetch не бросает ошибку на 404, это обычный ответ.' },
       { self: 'Проверьте себя: внутри thunk сработал throw. Какое действие уйдёт в стор?', type: 'quiz', vote: true, tag: 'проверка', section: 'Thunk',
         title: 'Сработал <em>throw</em>', lead: 'Сервер ответил 500.', minutes: 2, question: 'Какое действие уйдёт после throw в thunk "menu/fetch"?',
         choices: ['menu/fetch/rejected', 'menu/fetch/fulfilled', 'menu/fetch/error', 'Никакое'], correct: 0,
-        explain: 'Ошибка внутри thunk превращается в действие /rejected. Перед ним уже ушло /pending.', notes: 'Голосование.' },
-      { self: 'Пройдите по шагам жизнь одного запроса: компонент отправил thunk, ушло pending, пришёл ответ, ушло fulfilled или rejected. Смотрите, что в это время видит человек.', type: 'thunk', tag: 'жизнь', section: 'createAsyncThunk', title: 'Жизнь <em>одного запроса</em>', lead: 'Нажимайте «Следующий шаг»: кто что отправляет и что видит пользователь.', minutes: 3, steps: T.length, notes: 'Сравните со схемой React #5: те же три состояния, но в сторе — их видят все компоненты.' },
+        explain: 'Ошибка внутри thunk превращается в действие /rejected. Перед ним уже ушло /pending.', notes: 'Голосование. Кто выбрал «error», спросите: «какие три окончания даёт имя?»' },
+
+      // ── Тема 2. Срез
       { self: 'Проверьте себя до объяснения: thunk создан отдельно от среза. Где срез меню ловит действие fetchMenu.fulfilled?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Статус', title: 'Где <em>ловить</em>?', lead: 'Thunk создан отдельно от среза.', minutes: 2,
+        tag: 'как думаете', section: 'Статус', title: 'Где <em>ловить</em>?', lead: 'Thunk создан отдельно от среза.', minutes: 1,
         question: 'Где срез ловит fetchMenu.fulfilled?', choices: ['В extraReducers', 'В reducers', 'В компоненте', 'В middleware'], correct: 0,
-        explain: 'reducers создают свои действия, а чужие, в том числе от thunk, ловят в extraReducers, как в React #11.', notes: 'Голосование до объяснения.' },
-      { self: 'Срез хранит items, status и error. На каждое из трёх действий thunk свой случай в extraReducers.\n\npending: status "loading". fulfilled: записали items, status "ok". rejected: status "error" и текст ошибки.\n\naction.payload уже нужного типа: TypeScript знает его из thunk.',
-        id: 'extra', focus: [[2, 5], [10, 13], [6, 9]], type: 'theory', tag: 'тема 2 из 4', section: 'Статус', title: 'Три <em>состояния</em> в срезе',
-        lead: 'pending, fulfilled, rejected.', minutes: 3, file: 'menuSlice.ts',
-        code: '// menuSlice: { items, status: "idle", error: null }\nextraReducers: (builder) => {\n  builder.addCase(fetchMenu.pending, (state) => {\n    state.status = "loading";\n  });\n  builder.addCase(fetchMenu.fulfilled, (state, action) => {\n    state.items = action.payload;\n    state.status = "ok";\n  });\n  builder.addCase(fetchMenu.rejected, (state, action) => {\n    state.status = "error";\n    state.error = action.error.message ?? "Ошибка";\n  });\n},',
-        items: [['extraReducers', 'Для действий, созданных не этим срезом: здесь thunk.', 'builder — сборщик случаев'], ['rejected', 'status "error" и текст ошибки для экрана.', 'error — ошибка'], ['payload с типом', 'action.payload уже Drink[]: тип из thunk.', 'inference — вывод типа']],
-        notes: 'status лучше сделать union из TS #3: "idle" | "loading" | "ok" | "error".' },
-      { self: 'Попробуйте сами: пока идёт запрос, статус «загрузка».', type: 'try', tag: 'пропуски', section: 'Статус', title: 'Покажите <em>загрузку</em>',
+        explain: 'В reducers срез создаёт свои действия. Чужие, в том числе от thunk, ловят в extraReducers, как выход из аккаунта в React #11.', notes: 'Голосование до объяснения, быстро: это повторение React #11.' },
+      { self: 'Срез меню хранит три поля: items (напитки), status (что сейчас с загрузкой) и error (текст ошибки). "idle" значит «ещё не грузили».\n\nThunk создан отдельно от среза, поэтому его действия ловят в extraReducers, как чужое действие в React #11. На каждое из трёх свой addCase.\n\npending: status "loading". fulfilled: записали action.payload в items, status "ok". rejected: status "error" и текст ошибки. TypeScript знает, что payload это Drink[]: тип взят из return в thunk.',
+        id: 'extra', focus: [[1, 5], [6, 9], [10, 13]], type: 'theory', tag: 'тема 2 из 5', section: 'Статус', title: 'Три <em>состояния</em> в срезе',
+        lead: 'На каждое действие thunk свой addCase.', minutes: 3, file: 'menuSlice.ts',
+        code: '// initialState: { items: [], status: "idle", error: null }\nextraReducers: (builder) => {\n  builder.addCase(fetchMenu.pending, (state) => {\n    state.status = "loading";\n  });\n  builder.addCase(fetchMenu.fulfilled, (state, action) => {\n    state.items = action.payload;\n    state.status = "ok";\n  });\n  builder.addCase(fetchMenu.rejected, (state, action) => {\n    state.status = "error";\n    state.error = action.error.message ?? "Ошибка";\n  });\n},',
+        items: [['pending', 'Запрос ушёл: status "loading".', 'pending — ожидание'], ['fulfilled', 'payload в items, status "ok".', 'payload — данные действия'], ['rejected', 'status "error" и текст ошибки.', 'error.message — текст ошибки']],
+        notes: 'На каждом случае спросите: «что сейчас видит человек?» Тип Status это union из TS #3: "idle" | "loading" | "ok" | "error", он уже есть в заготовке практики. В pending можно ещё обнулить error: тогда после «Повторить» не останется старый текст.' },
+      { self: 'Попробуйте сами: ответ на запрос пользователей пришёл. Запишите список и статус.', type: 'try', tag: 'пропуски', section: 'Статус', title: 'Запишите <em>ответ</em>',
         lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// запрос пользователей fetchUsers:\n//   начался: status "loading"\n//   в extraReducers среза users']], file: 'usersSlice.ts',
-        task: 'Что вписать вместо каждого ___?', how: 'builder.addCase(fetchUsers.___, (state) => {\n  state.status = "___";\n});',
-        answer: 'builder.addCase(fetchUsers.pending, (state) => {\n  state.status = "loading";\n});',
-        lines: [['fetchUsers.pending', 'действие «запрос начался».'], ['"loading"', 'на экране «Загрузка…», кнопка выключена.']],
-        notes: 'Доп. вопрос: «а что в fulfilled?» Записать payload и status "ok".' },
-      { self: 'Проверьте себя до объяснения: сервер ответил 404 на пользователя 7. Хотим в ошибке понятный текст «Нет пользователя». Как?', type: 'quiz',
-        vote: true, tag: 'как думаете', section: 'Аргументы', title: 'Своя <em>ошибка</em>', lead: 'Сервер ответил 404.', minutes: 2,
-        question: 'Как отдать из thunk свой текст ошибки?',
-        choices: ['return rejectWithValue("Нет пользователя")', 'return null', 'console.log("Нет пользователя")', 'alert("Нет пользователя")'], correct: 0,
-        explain: 'rejectWithValue отправит rejected, а текст положит в action.payload. Так ошибка понятна человеку, а не только программисту.',
-        notes: 'Голосование до объяснения.' },
-      { self: 'В угловых скобках у createAsyncThunk три типа: что вернёт, какой аргумент, тип своей ошибки. Аргумент приходит из dispatch: `fetchUser(7)`.\n\nrejectWithValue отдаёт свою понятную ошибку: она окажется в action.payload у rejected.\n\nВ редьюсере аргумент виден в action.meta.arg: так хранят статус по каждому id.',
-        id: 'args', focus: [[1, 3], [7, 7], [12, 13]], type: 'theory', tag: 'тема 3 из 4', section: 'Аргументы', title: 'Аргумент и <em>своя ошибка</em>',
-        lead: 'Типы, rejectWithValue, meta.arg.', minutes: 3, file: 'usersSlice.ts',
-        code: 'export const fetchUser = createAsyncThunk<\n  UserDetails, number, { rejectValue: string }\n>(\n  "users/fetchOne",\n  async (id, { rejectWithValue }) => {\n    const r = await fetch("/users/" + id + ".json");\n    if (!r.ok) return rejectWithValue("Нет пользователя");\n    return (await r.json()) as UserDetails;\n  }\n);\n\ndispatch(fetchUser(7));   // id = 7\n// в срезе: action.meta.arg это тот самый id',
-        items: [['Три типа', 'Что вернёт, аргумент, тип своей ошибки.', 'generics — дженерики, TS #4'], ['rejectWithValue', 'Своя понятная ошибка в action.payload.', 'reject value — своя ошибка'], ['meta.arg', 'Аргумент виден в редьюсере: статус по каждому id.', 'action meta — данные действия']],
-        notes: 'condition: функция, которая вернёт false, и thunk не запустится: так не грузят то, что уже есть. Это в самостоятельной практике.' },
-      { self: 'Проверьте себя: thunk вернул rejectWithValue("Нет пользователя"). Где этот текст в редьюсере rejected?', type: 'quiz', vote: true,
+        code: [['задача', '// срез users: { list: [], status: "idle" }\n// ответ fetchUsers пришёл:\n//   записать список в list\n//   status "ok"']], file: 'usersSlice.ts',
+        task: 'Что вписать вместо каждого ___?', how: 'builder.addCase(fetchUsers.___, (state, action) => {\n  state.list = action.___;\n  state.status = "___";\n});',
+        answer: 'builder.addCase(fetchUsers.fulfilled, (state, action) => {\n  state.list = action.payload;\n  state.status = "ok";\n});',
+        lines: [['fetchUsers.fulfilled', 'действие «ответ пришёл».'], ['action.payload', 'то, что thunk вернул через return.'], ['"ok"', 'на экране список вместо «Загрузка…».']],
+        notes: 'Доп. вопрос: «а что в rejected?» status "error" и текст из action.error.message.' },
+
+      // ── Тема 3. Экран по статусу
+      { self: 'Проверьте себя до объяснения: компонент показался впервые. Что человек увидит в самый первый миг, пока эффект ещё не сработал?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Экран', title: 'Что на экране <em>сначала</em>?', lead: 'Загрузка при показе компонента.', minutes: 2, file: 'Menu.tsx',
+        code: 'const status = useAppSelector((state) => state.menu.status);\nuseEffect(() => {\n  dispatch(fetchMenu("menu.json"));\n}, [dispatch]);\nif (status === "loading") return <p>Загрузка…</p>;\nreturn <ul>{/* напитки */}</ul>;',
+        question: 'Что в самый первый миг?', choices: ['Пустой список', '«Загрузка…»', 'Ошибка', 'Белый экран: React ждёт эффект'], correct: 0,
+        explain: 'useEffect срабатывает после первой отрисовки. В первый миг status ещё "idle", проверка на "loading" не прошла, и вышел пустой список. Поэтому "idle" тоже показывают как загрузку.',
+        notes: 'Голосование до объяснения. Напомните React #5: эффект идёт после отрисовки. Пустой список на долю секунды выглядит как «меню пустое»: это настоящая ошибка на сайтах.' },
+      { self: 'Компонент только читает и отправляет. Данные, статус и ошибку он берёт из стора через useAppSelector, как в React #12.\n\nЗагрузку запускает useEffect: после первого показа он отправляет thunk. В массиве [dispatch]: dispatch не меняется, поэтому эффект сработает один раз.\n\nДальше экран выбирают по status, как в React #5. "idle" тоже показывают как загрузку: в первый миг эффект ещё не сработал.',
+        id: 'show', focus: [[2, 3], [4, 6], [7, 13]], type: 'theory', tag: 'тема 3 из 5', section: 'Экран', title: 'Экран <em>по статусу</em>',
+        lead: 'useEffect отправляет thunk, status выбирает экран.', minutes: 3, file: 'Menu.tsx',
+        code: 'export function Menu() {\n  const dispatch = useAppDispatch();\n  const { items, status, error } = useAppSelector((state) => state.menu);\n  useEffect(() => {\n    dispatch(fetchMenu("menu.json"));      // при показе, один раз\n  }, [dispatch]);\n  if (status === "idle" || status === "loading") return <p>Загрузка…</p>;\n  if (status === "error") return <p className="error">Ошибка: {error}</p>;\n  return (\n    <ul>{items.map((drink) => (\n      <li key={drink.id}>{drink.title}: {drink.price} сом</li>\n    ))}</ul>\n  );\n}',
+        items: [['Чтение', 'Данные и статус из стора, как в React #12.', 'selector — селектор'], ['Загрузка', 'Эффект после показа, [dispatch]: один раз.', 'effect — эффект'], ['Экран', '"idle" и "loading": загрузка, "error": текст.', 'conditional rendering — показ по условию']],
+        notes: 'Сравните с React #5: там статус жил в useState этого компонента. Теперь он в сторе, и значок загрузки в шапке может прочитать тот же status. Кнопку «Повторить» при ошибке сделают в практике: это снова dispatch(fetchMenu("menu.json")).' },
+      { self: 'Попробуйте сами: компонент Users при показе загружает пользователей и показывает загрузку и ошибку.', type: 'try', tag: 'пропуски', section: 'Экран', title: 'Загрузите <em>при показе</em>',
+        lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// компонент Users:\n//   при показе отправить fetchUsers\n//   пока грузим: «Загрузка…»\n//   ошибка: «Не удалось загрузить»']], file: 'Users.tsx',
+        task: 'Что вписать вместо каждого ___?', how: 'useEffect(() => {\n  dispatch(___());\n}, [___]);\nif (status === "idle" || status === "___") return <p>Загрузка…</p>;\nif (status === "___") return <p>Не удалось загрузить</p>;',
+        answer: 'useEffect(() => {\n  dispatch(fetchUsers());\n}, [dispatch]);\nif (status === "idle" || status === "loading") return <p>Загрузка…</p>;\nif (status === "error") return <p>Не удалось загрузить</p>;',
+        lines: [['dispatch(fetchUsers())', 'отправить thunk при показе.'], ['[dispatch]', 'эффект сработает один раз.'], ['"loading" и "error"', 'свой экран на каждый статус.']],
+        notes: 'Доп. вопрос: «что будет без массива [dispatch]?» Эффект после каждой отрисовки, а каждый ответ даёт отрисовку: запросы без конца.' },
+      { optional: true, self: 'Пройдите по шагам жизнь одного запроса: компонент отправил thunk, ушло pending, пришёл ответ, ушло fulfilled или rejected. Смотрите, что в это время лежит в сторе и что видит человек.', type: 'thunk', tag: 'жизнь', section: 'Экран', title: 'Жизнь <em>одного запроса</em>', lead: 'Нажимайте «Следующий шаг»: кто что отправляет и что видит человек.', minutes: 2, steps: T.length,
+        notes: 'Показывайте, если есть время. Это код тем 1–3 одним окном. Сравните со схемой React #5: те же три состояния, но теперь они в сторе, их видят все компоненты.' },
+
+      // ── Тема 4. Аргумент и своя ошибка
+      { self: 'Новое: аргумент thunk и текст ошибки для человека. Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'args',
+        tag: 'как думаете', section: 'Аргументы', title: 'Что придёт <em>в thunk</em>?', lead: 'Карточка пользователя: thunk получает его id.', minutes: 2,
+        notes: 'Первая карточка простая, на ней покажите: аргумент из dispatch приходит первым параметром. На второй спросите: «понятно ли человеку „HTTP 404“?» Нет, нужен свой текст: это следующий слайд.' },
+      { self: 'Аргумент передают при запуске: fetchUser(7). Он приходит в функцию первым параметром, id равен 7.\n\nВторым параметром Redux даёт помощников. rejectWithValue отправляет rejected со своим текстом: «Нет пользователя 7» понятнее, чем «HTTP 404». Этот текст лежит в action.payload, а не в error.message.\n\nВ угловых скобках три типа: что вернёт, какой аргумент, какая своя ошибка. Без них TypeScript не знает, что в payload строка.\n\nВ редьюсере аргумент виден в action.meta.arg: так в домашнем задании хранят статус каждой категории.',
+        id: 'args', focus: [[1, 5], [6, 9], [10, 14]], type: 'theory', tag: 'тема 4 из 5', section: 'Аргументы', title: 'Аргумент и <em>своя ошибка</em>',
+        lead: 'Понятный текст вместо «HTTP 404».', minutes: 3, file: 'usersSlice.ts',
+        code: 'export const fetchUser = createAsyncThunk<\n  UserDetails,             // что вернёт\n  number,                  // аргумент: id\n  { rejectValue: string }  // своя ошибка: строка\n>("users/fetchOne", async (id, { rejectWithValue }) => {\n  const res = await fetch("/users/" + id + ".json");\n  if (!res.ok) return rejectWithValue("Нет пользователя " + id);\n  return (await res.json()) as UserDetails;\n});\nbuilder.addCase(fetchUser.rejected, (state, action) => {\n  state.detailsStatus = "error";\n  state.detailsError = action.payload ?? "Ошибка";   // «Нет пользователя 7»\n  // action.meta.arg: тот самый id, 7\n});',
+        items: [['Три типа', 'Что вернёт, аргумент, своя ошибка.', 'generic — тип-параметр, TS #4'], ['rejectWithValue', 'Свой текст ошибки в action.payload.', 'reject value — своя ошибка'], ['meta.arg', 'Аргумент в редьюсере: статус по id.', 'meta — сведения о действии']],
+        notes: 'UserDetails это тип карточки пользователя (id, имя, почта, город), он уже есть в заготовке дополнительного задания. Типы в угловых скобках не разбирайте глубоко: это образец, его копируют. Главное: rejectWithValue кладёт текст в payload, а в error.message при этом будет «Rejected». condition (не грузить загруженное) на следующем слайде, если есть время; иначе он в самостоятельной работе и домашнем задании.' },
+      { self: 'Проверьте себя: thunk вернул rejectWithValue("Нет пользователя 7"). Где этот текст в редьюсере rejected?', type: 'quiz', vote: true,
         tag: 'проверка', section: 'Аргументы', title: 'Где <em>текст</em>?', lead: 'rejectWithValue в rejected.', minutes: 2,
         question: 'Где текст от rejectWithValue?', choices: ['action.payload', 'action.error.message', 'action.meta.arg', 'state.error'], correct: 0,
-        explain: 'Своя ошибка лежит в payload. В error.message попадает текст обычного throw, а в meta.arg аргумент.', notes: 'Голосование.' },
-      { self: 'Проверьте себя до объяснения: кнопка «Обновить» отправила thunk. Как в компоненте узнать, получилось ли?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Компонент', title: 'Получилось <em>ли</em>?', lead: 'Кнопка «Обновить».', minutes: 2,
-        question: 'Как в компоненте узнать результат thunk?',
-        choices: ['.unwrap(): данные или ошибка', 'Прочитать стор сразу после dispatch', 'Подождать секунду', 'Никак'], correct: 0,
-        explain: 'dispatch(thunk) возвращает Promise. unwrap превращает его в данные или ошибку, как обычный fetch с await.',
-        notes: 'Голосование до объяснения.' },
-      { self: 'dispatch(thunk) возвращает Promise. `.unwrap()` даёт данные или бросает ошибку: try и catch, как с обычным fetch.\n\nЗагрузка при показе: thunk в useEffect с [dispatch]. dispatch не меняется, и эффект сработает один раз.\n\nПока грузим, кнопку выключают: так не будет двойного клика.',
-        id: 'unwrap', focus: [[3, 8], [11, 13], [14, 14]], type: 'theory', tag: 'тема 4 из 4', section: 'Компонент', title: 'Результат <em>в компоненте</em>',
-        lead: 'unwrap, загрузка при показе, кнопка.', minutes: 3, file: 'Menu.tsx',
-        code: 'async function refresh() {\n  try {\n    const action = fetchMenu("menu.json");\n    const items = await dispatch(action).unwrap();\n    alert("Обновлено: " + items.length);\n  } catch {\n    alert("Не вышло");\n  }\n}\n\nuseEffect(() => {\n  dispatch(fetchMenu("menu.json"));   // при показе\n}, [dispatch]);\n<button disabled={status === "loading"}>Обновить</button>',
-        items: [['unwrap', 'Данные или ошибка, как обычный fetch с await.', 'unwrap — развернуть'], ['[dispatch]', 'dispatch не меняется: эффект сработает один раз.', 'stable — постоянный'], ['disabled', 'Пока грузим, кнопка выключена.', 'double click — двойной клик']],
-        notes: 'Покажите: выключите сеть в DevTools, нажмите «Обновить», сработал catch.' },
+        explain: 'Своя ошибка лежит в payload. В error.message попадает текст обычного throw (здесь там «Rejected»), а в meta.arg аргумент, 7.', notes: 'Голосование.' },
+      { optional: true, self: 'condition проверяет стор до запуска thunk. Вернул false: не уходит ни pending, ни запрос.\n\nВ домашнем задании так работает кэш: категорию «Звук» уже загрузили, при втором клике товары видны сразу, без «Загрузка…».\n\nПосле ошибки статус "error": condition вернёт true, запрос уйдёт снова, и «Повторить» сработает.',
+        id: 'cond', focus: [[1, 7], [8, 11], [13, 14]], type: 'theory', tag: 'дополнительно', section: 'Аргументы', title: 'condition: <em>не грузить второй раз</em>',
+        lead: 'Проверка стора до запроса.', minutes: 2, file: 'catalogSlice.ts',
+        code: 'export const fetchProducts = createAsyncThunk(\n  "catalog/fetchProducts",\n  async (cat: string) => {\n    const res = await fetch("/products/" + cat + ".json");\n    if (!res.ok) throw new Error("HTTP " + res.status);\n    return (await res.json()) as Product[];\n  },\n  {\n    condition: (cat, { getState }) =>\n      (getState() as RootState).catalog.status[cat] !== "ok",\n  }\n);\n// «Звук» уже загружен: condition вернул false,\n// нет ни pending, ни запроса',
+        items: [['Настройки', 'Третье значение createAsyncThunk.', 'options — настройки'], ['condition', 'Вернул false: thunk не запускается.', 'condition — условие запуска'], ['Кэш', 'Загруженное видно сразу.', 'cache — кэш']],
+        notes: 'Показывайте, если есть время: это нужно в самостоятельной работе и домашнем задании. getState() as RootState: тип стора из React #12. Если вызвать unwrap у пропущенного запроса, сработает catch: это не ошибка сервера, а отмена.' },
+
+      // ── Тема 5. Результат в компоненте
+      { self: 'Проверьте себя до объяснения: кнопка «Обновить» отправила thunk, а файла нет. Какое сообщение увидит человек?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Компонент', title: 'Какое <em>сообщение</em>?', lead: 'Кнопка «Обновить», файла нет.', minutes: 2, file: 'Menu.tsx',
+        code: 'async function refresh() {\n  try {\n    await dispatch(fetchMenu("seasonal.json"));   // файла нет\n    alert("Обновлено!");\n  } catch {\n    alert("Не вышло");\n  }\n}',
+        question: 'Что увидит человек?', choices: ['«Обновлено!»', '«Не вышло»', 'Оба сообщения', 'Никакого'], correct: 0,
+        explain: 'dispatch(thunk) сам ошибку не бросает: его Promise выполняется всегда, внутри лежит действие rejected. Поэтому catch молчит. Достать данные или ошибку помогает unwrap.',
+        notes: 'Голосование до объяснения. Многие выберут «Не вышло»: это и есть причина темы. Ошибка в сторе есть (status "error"), но до catch она не дошла.' },
+      { self: 'dispatch(thunk) возвращает Promise. Сам он ошибку не бросает, поэтому без unwrap catch молчит.\n\n.unwrap() достаёт результат: при fulfilled даёт данные (здесь массив напитков), при rejected бросает ошибку, и срабатывает catch. Как fetch с await и try из React #5.\n\nТак делают разовые вещи для того, кто нажал: сообщение «Обновлено», переход на другую страницу, закрыть окно. Сами данные по-прежнему записывает срез.\n\nПока status "loading", кнопка выключена: второй клик не отправит второй запрос.',
+        id: 'unwrap', focus: [[6, 7], [8, 10], [13, 14]], type: 'theory', tag: 'тема 5 из 5', section: 'Компонент', title: 'Результат <em>в компоненте</em>',
+        lead: 'unwrap: данные в try, ошибка в catch.', minutes: 3, file: 'Menu.tsx',
+        code: 'const [note, setNote] = useState("");\nconst status = useAppSelector((state) => state.menu.status);\n\nasync function refresh() {\n  try {\n    const items = await dispatch(fetchMenu("menu.json")).unwrap();\n    setNote("Обновлено: " + items.length);\n  } catch {\n    setNote("Не вышло, попробуйте ещё раз");\n  }\n}\n\n<button onClick={refresh} disabled={status === "loading"}>Обновить</button>\n<p>{note}</p>',
+        items: [['unwrap', 'При fulfilled даёт данные: items это Drink[].', 'unwrap — развернуть'], ['catch', 'При rejected unwrap бросает ошибку.', 'try / catch — поймать ошибку'], ['disabled', 'Пока "loading", второй клик невозможен.', 'disabled — выключена']],
+        notes: 'Покажите вживую: DevTools, вкладка Network, Offline, нажмите «Обновить»: сработал catch. Спросите: «почему note в useState, а не в сторе?» Сообщение нужно одной кнопке, правило из React #12.' },
       { self: 'Попробуйте сами: кнопка «Обновить» сообщает, сколько пользователей пришло.', type: 'try', tag: 'пропуски', section: 'Компонент',
         title: 'Получите <em>результат</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// кнопка «Обновить»:\n//   отправить fetchUsers()\n//   дождаться данных\n//   ошибка: «Не вышло»']], file: 'Users.tsx',
@@ -165,10 +229,10 @@
         how: 'async function refresh() {\n  try {\n    const users = await dispatch(fetchUsers()).___();\n    alert("Пришло: " + users.length);\n  } ___ {\n    alert("Не вышло");\n  }\n}',
         answer: 'async function refresh() {\n  try {\n    const users = await dispatch(fetchUsers()).unwrap();\n    alert("Пришло: " + users.length);\n  } catch {\n    alert("Не вышло");\n  }\n}',
         lines: [['.unwrap()', 'данные или ошибка из thunk.'], ['catch', 'сюда попадёт rejected.']],
-        notes: 'Доп. вопрос: «а без unwrap?» Придёт действие, а не данные, и catch не сработает.' },
-      { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
-        section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Смотрим действия в DevTools.', minutes: 3,
-        notes: 'Каждый раз спрашивайте: «какие три действия ушли? какое последнее?»' },
+        notes: 'Доп. вопрос: «а без unwrap?» В users придёт действие, а не массив, и catch не сработает.' },
+      { optional: true, self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
+        section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Смотрим действия в логе и Redux DevTools.', minutes: 3,
+        notes: 'Показывайте, если есть время. Каждый раз спрашивайте: «какие действия ушли? какое последнее?»' },
       { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
       { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.',
         type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>меню с сервера</em>',
@@ -184,12 +248,12 @@
     ],
 
     bugs: [
-      { title: 'await в редьюсере', problem: 'Хотели загрузить меню в редьюсере через await, а ничего не работает.', ask: 'Где место для ожидания?', bad: 'reducers: {\n  async load(state) {\n    state.items = await fetch(…);\n  },\n}', good: 'export const load = createAsyncThunk(…);\nextraReducers: (b) => b.addCase(load.fulfilled, …)', why: 'Редьюсер синхронный. Ожидание — в thunk.' },
-      { title: '404 — «успех»', problem: 'Файла нет — а thunk падает на разборе ответа.', ask: 'Что fetch делает на 404?', bad: 'async () => {\n  const r = await fetch("/x.json");\n  return r.json();   // упадёт на HTML\n}', good: 'if (!r.ok) throw new Error("HTTP " + r.status);\nreturn r.json();', why: 'fetch не бросает ошибку на 404 — проверяйте r.ok (React #5).' },
-      { title: 'Обработчик в reducers', problem: 'Обработали fetchMenu.fulfilled в reducers, а он не вызывается.', ask: 'Куда пишут чужие действия?', bad: 'reducers: {\n  [fetchMenu.fulfilled.type]: …   // не так\n}', good: 'extraReducers: (builder) => {\n  builder.addCase(fetchMenu.fulfilled, …);\n}', why: 'Чужие действия (и thunk-а тоже) — только в extraReducers.' },
-      { title: 'Грузит дважды', problem: 'Меню уже загружено, а при каждом клике снова уходит запрос.', ask: 'Как проверить стор до запроса?', bad: 'onClick={() => dispatch(fetchProducts(cat))}\n// уже загружено — снова запрос', good: '{ condition: (cat, { getState }) =>\n    (getState() as RootState).catalog.status[cat] !== "ok" }', why: 'condition проверяет стор до запуска — кэш.' },
-      { title: 'error — пусто', problem: 'Хотели текст «Нет данных», а в error.message — «Rejected».', ask: 'Куда приходит значение из rejectWithValue?', bad: 'return rejectWithValue("Нет данных");\n// в срезе: action.error.message → "Rejected"', good: 'state.error = action.payload ?? "Ошибка";', why: 'Своя ошибка из rejectWithValue приходит в payload, а не в error.' },
-      { title: 'Цикл запросов', problem: 'Хотели загрузить меню один раз, а запросы идут без конца.', ask: 'Чего не хватает у useEffect?', bad: 'useEffect(() => {\n  dispatch(fetchMenu("menu.json"));\n});   // без массива', good: 'useEffect(() => {\n  dispatch(fetchMenu("menu.json"));\n}, [dispatch]);', why: 'Без массива — после каждого рендера, а каждый ответ даёт рендер.' },
+      { title: 'await в редьюсере', problem: 'Хотели загрузить меню в редьюсере через await, а ничего не работает.', ask: 'Где место для ожидания?', bad: 'reducers: {\n  async load(state) {\n    state.items = await fetch(…);\n  },\n}', good: 'export const fetchMenu = createAsyncThunk(…);\nextraReducers: (builder) => {\n  builder.addCase(fetchMenu.fulfilled, …);\n}', why: 'Редьюсер синхронный: ответа сервера ждут только в thunk.' },
+      { title: '404 как «успех»', problem: 'Файла нет, а thunk падает на разборе ответа.', ask: 'Что fetch делает на 404?', bad: 'async () => {\n  const res = await fetch("/x.json");\n  return res.json();   // упадёт на HTML\n}', good: 'if (!res.ok) throw new Error("HTTP " + res.status);\nreturn res.json();', why: 'fetch не бросает ошибку на 404: проверяйте res.ok, как в React #5.' },
+      { title: 'Обработчик в reducers', problem: 'Обработали fetchMenu.fulfilled в reducers, а он не вызывается.', ask: 'Куда пишут чужие действия?', bad: 'reducers: {\n  [fetchMenu.fulfilled.type]: …   // не так\n}', good: 'extraReducers: (builder) => {\n  builder.addCase(fetchMenu.fulfilled, …);\n}', why: 'Действия thunk для среза чужие: их ловят только в extraReducers.' },
+      { title: 'Грузит дважды', problem: 'Категория уже загружена, а при каждом клике снова уходит запрос.', ask: 'Как проверить стор до запроса?', bad: 'onClick={() => dispatch(fetchProducts(cat))}\n// уже загружено, а запрос снова', good: '{ condition: (cat, { getState }) =>\n    (getState() as RootState).catalog.status[cat] !== "ok" }', why: 'condition проверяет стор до запуска: загруженное не грузят снова.' },
+      { title: 'Вместо текста «Rejected»', problem: 'Хотели текст «Нет данных», а на экране «Rejected».', ask: 'Куда приходит значение из rejectWithValue?', bad: 'return rejectWithValue("Нет данных");\n// в срезе: action.error.message → "Rejected"', good: 'state.error = action.payload ?? "Ошибка";', why: 'Своя ошибка из rejectWithValue приходит в payload, а не в error.' },
+      { title: 'Цикл запросов', problem: 'Хотели загрузить меню один раз, а запросы идут без конца.', ask: 'Чего не хватает у useEffect?', bad: 'useEffect(() => {\n  dispatch(fetchMenu("menu.json"));\n});   // без массива', good: 'useEffect(() => {\n  dispatch(fetchMenu("menu.json"));\n}, [dispatch]);', why: 'Без массива эффект идёт после каждой отрисовки, а каждый ответ даёт отрисовку.' },
     ],
 
     practice: {
@@ -225,7 +289,7 @@
       ['Санк', 'thunk', '«санк»', 'функция в dispatch'],
       ['Асинхронный санк', 'createAsyncThunk', '«криэйт асинк санк»', 'запрос + 3 действия'],
       ['Ожидание', 'pending', '«пендинг»', 'x/fetch/pending'],
-      ['Выполнено', 'fulfilled', '«фулфилд»', 'payload — данные'],
+      ['Выполнено', 'fulfilled', '«фулфилд»', 'данные в payload'],
       ['Отклонено', 'rejected', '«реджектед»', 'error / payload'],
       ['Свой отказ', 'rejectWithValue', '«реджект виз вэлью»', 'понятный текст ошибки'],
       ['Достать результат', 'unwrap', '«анврап»', '.unwrap().then()'],
@@ -239,24 +303,24 @@
     ],
 
     summary: [
-      ['Thunk', 'async', ['`createAsyncThunk("x/fetch", async (arg) => …)`.', 'return → fulfilled.payload.', 'throw → rejected.error.message.']],
-      ['Срез', 'extraReducers', ['`builder.addCase(x.pending, …)`.', 'fulfilled — данные, rejected — ошибка.', 'Status: idle · loading · ok · error.']],
-      ['Компонент', 'UI', ['`useEffect(() => { dispatch(x()) }, [dispatch])`.', 'Показ по status.', 'Кнопки disabled при loading.']],
-      ['Ошибки', 'errors', ['`if (!r.ok) throw …`.', '`rejectWithValue("текст")` → payload.', '«Повторить» — dispatch снова.']],
-      ['Аргумент', 'arg', ['`fetchUser(id)`.', '`action.meta.arg` в редьюсере.', 'Статус по каждому id.']],
-      ['Продвинутое', 'more', ['`condition` — кэш, без дублей.', '`.unwrap()` — результат в компонент.', 'Generic: <Результат, Аргумент, {…}>.']],
+      ['Thunk', 'async', ['`createAsyncThunk("menu/fetch", async (file) => …)`.', 'return → fulfilled, данные в payload.', 'throw → rejected, текст в error.message.']],
+      ['Срез', 'extraReducers', ['`builder.addCase(fetchMenu.pending, …)`.', 'pending: "loading"; fulfilled: items и "ok".', 'rejected: "error" и текст ошибки.']],
+      ['Экран', 'status', ['`dispatch(fetchMenu(…))` в useEffect с [dispatch].', '"idle" и "loading": «Загрузка…».', '"error": текст, "ok": список.']],
+      ['Аргумент', 'arg', ['`fetchUser(7)`: id приходит первым параметром.', '`rejectWithValue("текст")` → action.payload.', '`action.meta.arg` в редьюсере.']],
+      ['Компонент', 'unwrap', ['`await dispatch(x()).unwrap()` внутри try.', 'rejected → catch.', 'Кнопка disabled, пока "loading".']],
+      ['Кэш', 'condition', ['`condition` проверяет стор до запуска.', 'false: ни pending, ни запроса.', '«Повторить»: снова dispatch.']],
     ],
     exceptions: [
-      'Редьюсер не может await — запросы только в thunk.',
-      'fetch не бросает ошибку на 404 — проверяйте r.ok.',
-      'Действия thunk-а — в extraReducers, не в reducers.',
+      'Редьюсер не может ждать (await): запросы только в thunk.',
+      'fetch не бросает ошибку на 404: проверяйте res.ok.',
+      'Действия thunk ловят в extraReducers, не в reducers.',
       'rejectWithValue кладёт текст в payload, а не в error.',
-      'condition: false — ни pending, ни запроса.',
-      'unwrap на отменённом condition попадёт в catch.',
-      'useEffect без массива — бесконечные запросы.',
-      'idle ≠ ok с пустым списком — нужен отдельный статус.',
-      'Поиск по загруженному — useState, не новый thunk.',
-      'Vite с appType "mpa" — честный 404 для отсутствующих файлов.',
+      'condition вернул false: ни pending, ни запроса.',
+      'unwrap у запроса, пропущенного condition, попадёт в catch.',
+      'dispatch(thunk) без unwrap не бросает ошибку: catch молчит.',
+      'useEffect без массива: бесконечные запросы.',
+      '"idle" и «загружено, но пусто» разные состояния: нужен свой статус.',
+      'Поиск по загруженному списку: useState, а не новый thunk.',
     ],
   };
 })();

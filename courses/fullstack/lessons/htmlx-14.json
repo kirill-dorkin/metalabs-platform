@@ -8,5 +8,5 @@
   "deck": "htmlx/14",
   "practice": ["legacy"],
   "topics": {"map": ["html.site.map"], "blocks": ["html.article-aside"], "anchor": ["html.link.anchor"], "root": ["html.path.root"], "dl": ["html.dl"]},
-  "quiz": {"first-step": "html.site.map", "home-name": "html.site.map", "review-tag": "html.article-aside", "side-tag": "html.article-aside", "anchor-href": "html.link.anchor", "anchor-id": "html.link.anchor", "root-file": "html.path.root", "dl-pair": "html.dl"}
+  "quiz": {"first-step": "html.site.map", "home-name": "html.site.map", "review-tag": "html.article-aside", "reviews-section": "html.article-aside", "side-tag": "html.article-aside", "anchor-href": "html.link.anchor", "anchor-id": "html.link.anchor", "root-path": "html.path.root", "root-file": "html.path.root", "dl-pair": "html.dl"}
 }

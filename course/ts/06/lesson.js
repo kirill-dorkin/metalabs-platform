@@ -1,7 +1,10 @@
 /* TypeScript #6. TypeScript в браузере: DOM и fetch
    Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
    голосованием, «без кода» шаблоном движка, у каждой темы вопрос до объяснения и действие после. «Живой каталог» (свой вид play)
-   оставлен финалом. Задания практики и домашнее задание прежние. */
+   оставлен финалом. Задания практики и домашнее задание прежние.
+   23.12 (Кирилл: «Курс по typescript допустим вообще непонятный»): темы на коде из практики. Помощник $ из шага 1, поиск
+   и фильтр из шагов 7 и ДЗ, loadProducts из шага 2, Product описан на слайде. У каждой темы «раньше в JS → теперь» и 3 минуты.
+   Тема 5 показывает команды и настоящий вывод npm run check. «Без кода»: надпись на коробке и что внутри. Каталог необязательный. */
 (() => {
   const CSS = 'h1{margin:0 0 8px;font-size:22px}form{display:flex;gap:6px;margin-bottom:8px}input{flex:1;padding:6px 10px;border:1px solid #d9d7cf;border-radius:9px;font:14px Inter}button{border:0;border-radius:9px;padding:6px 12px;background:#3178c6;color:#fff;font:700 13px Inter;cursor:pointer}'
     + '.wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}#catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.card{border:1px solid #e4e2da;border-radius:12px;padding:10px;background:#fffdf8}.card b{display:block;font:700 15px Inter}.card span{font:800 13px Inter;color:#555}.card button{margin-top:6px}'
@@ -41,8 +44,8 @@
       goals: [
         // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
         ['Получить элемент страницы с точным типом', 'dom', '`querySelector<HTMLInputElement>` даёт тип, а `null` надо проверить'],
-        ['Описать тип события в обработчике', 'events', 'Для клика тип `MouseEvent`, для отправки формы `SubmitEvent`'],
-        ['Загрузить данные с сервера с типом', 'fetch', '`loadJSON<Product[]>` возвращает `Promise` с нужным типом'],
+        ['Описать тип события в обработчике', 'events', 'Отправка формы `SubmitEvent`, клик `MouseEvent`, `e.target` без `value`'],
+        ['Загрузить данные с сервера с типом', 'fetch', 'Тип ответа пишем сами: `Promise<Product[]>`, сервер он не проверяет'],
         ['Проверить данные с сервера функцией-стражем', 'guard', '`value is Product`: после true TypeScript считает value товаром'],
         ['Запустить проект на Vite', 'vite', '`npm run dev` запускает проект, `npm run check` проверяет типы'],
       ],
@@ -51,16 +54,17 @@
       next: 'React #1: Vite, JSX и компоненты. Сразу на TypeScript.',
     },
 
-    // «Без кода» (шаблон движка scene): на коробке написано «Книги», но проверить можно, только открыв; данные с сервера так же
+    // «Без кода» (шаблон движка scene): надпись на коробке это тип, что внутри это данные. Надпись ничего не проверяет:
+    // открыли и посмотрели. Книги ставим на полку, кирпич не принимаем. Так функция-страж пропускает целые товары и отбрасывает битые
     scene: {
       main: {
         steps: [
-          { art: 'box', label: 'Посылка', tag: 'КНИГИ', sealed: true, alone: true, say: 'На коробке написано «Книги». Что внутри на самом деле, видно, только когда откроешь.' },
-          { art: 'box', label: 'Проверка', tag: 'КНИГИ', inside: 'brick', alone: true, say: 'Открыли, а внутри кирпич. Если внутри не то, что написано, посылку не принимаем.' },
-          { art: 'editor', label: 'TypeScript', lines: ['const raw: unknown =', '  await res.json();', 'raw.title;'], bad: [3, 0, 9], tip: 'сначала проверить', say: 'TypeScript не видит сервер: данные из сети сначала проверяют, потом им верят.' },
+          { art: 'box', label: 'Надпись на коробке', tag: 'КНИГИ', sealed: true, alone: true, say: 'Курьер принёс коробку с надписью «Книги». Надпись обещает, что внутри, но сама ничего не проверяет.' },
+          { art: 'box', label: 'Открыли: книги', tag: 'КНИГИ', inside: 'books', alone: true, say: 'Открыли и посмотрели: внутри книги, как обещано. Теперь их можно ставить на полку.' },
+          { art: 'box', label: 'Открыли: кирпич', tag: 'КНИГИ', inside: 'brick', alone: true, say: 'Надпись та же, а внутри кирпич. Такую коробку не принимаем: на полку попадает только проверенное.' },
         ],
-        sum: 'Данные из сети сначала проверяют, потом им верят.',
-        term: 'type guard — проверка-страж',
+        sum: 'Тип как надпись: данные из сети сначала проверяют, потом показывают.',
+        term: 'type guard — функция-проверка данных',
       },
     },
 
@@ -91,10 +95,10 @@
       fetch: {
         prompt: 'какой тип?', cols: 2,
         items: [
-          ['await res.json()', 'any ⚠', 'undefined', 'Какой тип?', 'TypeScript не видит сервер: результат any.'],
-          ['loadJSON<Product[]>(url)', 'Promise<Product[]>', 'array', 'Какой тип?', 'async-функция возвращает Promise с нужным типом.'],
-          ['(await loadJSON<Product[]>(url))[0].title', 'string', 'string', 'Какой тип?', 'Тип известен: подсказки полей товара.'],
-          ['res.ok', 'boolean', 'boolean', 'Какой тип?', 'true, если код ответа 200–299.'],
+          ['await res.json()', 'any ⚠', 'undefined', 'Какой тип?', 'TypeScript не видит сервер: результат `any`, что угодно.'],
+          ['const list: Product[] =\n  await res.json();', 'ошибки нет', 'string', 'Будет ошибка?', '`any` кладётся в любой тип: TypeScript верит на слово.'],
+          ['async function count() {\n  return 4;\n}\ncount();', 'Promise<number>', 'array', 'Какой тип?', 'async-функция всегда отдаёт обещание: число будет потом.'],
+          ['res.ok', 'boolean', 'boolean', 'Какой тип?', 'true, если сервер ответил кодом 200–299.'],
         ],
       },
     },
@@ -110,71 +114,77 @@
         explain: 'res.json() разбирает текст в объект или массив. Но JS не знает, какие там поля. Сегодня скажем TypeScript, какой тип ожидаем.', notes: 'Голосование.' },
 
       // ── без кода
-      { self: 'Данные с сервера похожи на посылку: на коробке написано одно, а что внутри, видно, только когда откроешь.\n\nTypeScript не видит сервер. Поэтому данные из сети сначала проверяют, потом им верят.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'fetch: данные сначала <em>проверяют</em>', lead: 'TypeScript не видит, что пришло из сети.', minutes: 2,
-        notes: 'Без кода. Спросите: «вы принимаете посылку не глядя?» Так и с данными сервера.' },
+      { self: 'Данные с сервера похожи на посылку. Надпись на коробке это тип в коде: она обещает, что внутри, но ничего не проверяет.\n\nЧто внутри на самом деле, видно, только когда откроешь. Книги ставим на полку, кирпич не принимаем. С данными из сети так же: сначала проверяют, потом показывают на странице.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Данные из fetch сначала <em>проверяют</em>', lead: 'TypeScript видит надпись, а не то, что пришло из сети.', minutes: 2,
+        notes: 'Без кода. На первом шаге спросите: «вы примете коробку не глядя?» На третьем: «что делать с кирпичом?» Вернуть курьеру, на полку не ставить. Скажите: надпись это тип `Product[]`, открыть и посмотреть это функция-страж, тема 4.' },
 
       // ── тема 1: типы DOM
       { self: 'Это новая запись, её ещё не объясняли. Какой тип вернёт каждый вызов? Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'dom', tag: 'как думаете', section: 'DOM', title: 'Какой тип <em>вернёт</em>?', lead: 'querySelector по тегу, по id и с подсказкой типа.', minutes: 2,
-        notes: 'Главное: по id TypeScript не знает, что за тег.' },
-      { self: 'У каждого тега свой тип: поле ввода `HTMLInputElement`, кнопка `HTMLButtonElement`. По имени тега TypeScript знает точный тип, а по id только общий `Element`.\n\nТочный тип подсказывают в угловых скобках: `querySelector<HTMLInputElement>("#q")`.\n\nЭлемента может не быть: тип всегда с `| null`, его проверяют.', id: 'dom', focus: [[1, 3], [5, 7], [9, 11]], type: 'theory', tag: 'тема 1 из 5', section: 'DOM', title: 'Элементы <em>с типами</em>', lead: 'У каждого тега свой тип, и элемента может не быть.', minutes: 3,
-        file: 'main.ts', code: "// по тегу TS знает точный тип\nconst input = document.querySelector(\"input\");\n// HTMLInputElement | null\n\n// по id — только общий Element ⚠\nconst box = document.querySelector(\"#catalog\");\n// Element | null\n\ninput?.value;          // string\ninput?.valueAsNumber;  // number\nbox?.value;            // ✗ у Element нет value",
-        items: [['По тегу точно', '`querySelector("input")`: TS сразу знает тип.', 'HTMLInputElement — поле ввода'], ['По id общий', 'По `#id` TS не знает, что там: `Element`.', 'Element — элемент'], ['Может не быть', 'Тип с `| null`: сначала проверить, есть ли элемент.', 'null — ничего']],
-        notes: 'Покажите вживую: наведите мышь на результат querySelector по тегу и по id.' },
-      { self: 'Проверьте себя: почему TypeScript ругается на `input.value`?', type: 'quiz', vote: true, tag: 'проверка', section: 'DOM', title: 'Почему <em>красное</em>?', lead: 'Поле нашли через querySelector.', minutes: 2,
-        code: 'const input = document.querySelector("input");\nconsole.log(input.value);', question: 'Почему TS ругается на input.value?', choices: ['querySelector может вернуть null: нужна проверка', 'У input нет value', 'Нужно getElementById', 'value это число'], correct: 0,
-        explain: 'Элемента может не быть: тип `HTMLInputElement | null`. Сначала проверка, потом value.', notes: 'Голосование.' },
+        notes: 'Главное: по id TypeScript не знает, что за тег. Спросите: «откуда TypeScript знать, что #price это поле? Он видит только main.ts, а не index.html».' },
+      { self: 'Раньше в JavaScript писали `document.querySelector("#query").value`. Если элемента не было, страница падала уже в браузере.\n\nTypeScript не видит index.html. По id он не знает, какой это тег, и даёт общий тип `Element`, у которого нет `value`. Точный тип подсказывают в угловых скобках: `querySelector<HTMLInputElement>("#query")`. Элемента может не быть, поэтому в типе всегда `| null`, и до проверки `value` читать нельзя.\n\nВ практике пишем помощника `$`: он ищет элемент, а если его нет, останавливает программу с понятной ошибкой «Нет элемента #catalog». После него тип уже без `null`. `T` это дженерик из TS #4: тип подставляют при вызове, `$<HTMLDivElement>`. Запись `T extends Element` разрешает подставить только элемент страницы.', id: 'dom', focus: [[1, 2], [4, 7], [9, 14]], type: 'theory', tag: 'тема 1 из 5', section: 'DOM', title: 'Элементы <em>с типами</em>', lead: 'TypeScript не видит HTML.', minutes: 3,
+        file: 'main.ts', code: "// по id TypeScript не знает, какой это тег\nconst el = document.querySelector(\"#query\");   // Element | null\n\n// тип подсказываем в угловых скобках\nconst query = document.querySelector<HTMLInputElement>(\"#query\");\nquery.value;               // ✗ query может быть null\nif (query) query.value;    // ✓ string\n\nfunction $<T extends Element>(selector: string): T {\n  const el = document.querySelector<T>(selector);\n  if (!el) throw new Error(\"Нет элемента \" + selector);\n  return el;               // T, уже без null\n}\nconst catalog = $<HTMLDivElement>(\"#catalog\");",
+        items: [['По id', 'Тег неизвестен: тип `Element`, без `value`.', 'Element — любой элемент'], ['В угловых скобках', 'Подсказали: у поля есть `value`.', 'HTMLInputElement — поле ввода'], ['Проверка на null', '`if (!el) throw`: дальше элемент есть.', 'null — ничего']],
+        notes: 'Покажите вживую в VS Code: наведите мышь на el и на query, прочитайте тип вслух. Сотрите `if (query)` и покажите красное. Про $: это шаг 1 практики, T extends Element из TS #4. Спросите: «что увидим в консоли, если в HTML нет #catalog?»' },
+      { self: 'Проверьте себя: в index.html нет поля с id="email". Что будет, когда программа дойдёт до этой строки?', type: 'quiz', vote: true, tag: 'проверка', section: 'DOM', title: 'Элемента <em>нет</em> на странице', lead: 'Помощник $ из прошлого слайда.', minutes: 2,
+        code: 'const email = $<HTMLInputElement>("#email");\n// в index.html нет элемента с id="email"', question: 'Что произойдёт при запуске?', choices: ['Ошибка «Нет элемента #email» в консоли', 'В email окажется null', 'На странице появится пустое поле', 'TypeScript подчеркнёт строку заранее'], correct: 0,
+        explain: 'TypeScript не видит index.html, поэтому заранее не подчеркнёт. $ проверяет при запуске и сразу называет, какого элемента нет.', notes: 'Голосование. Кто выбрал «подчеркнёт заранее»: TypeScript проверяет только .ts-файлы, HTML он не читает.' },
 
       // ── тема 2: события
-      { self: 'Проверьте себя до объяснения: в обработчике клика берём `e.target.value`. Что скажет TypeScript?', type: 'quiz', vote: true, tag: 'как думаете', section: 'События', title: 'Знает ли TS, <em>кого нажали</em>?', lead: 'e.target в обработчике клика.', minutes: 2,
-        code: 'btn.addEventListener("click", (e) => {\n  console.log(e.target.value);\n});', question: 'Что скажет TS?', choices: ['Ошибка: у EventTarget нет value', 'Всё хорошо', 'value будет undefined', 'Ошибка только при запуске'], correct: 0,
-        explain: 'Тип e.target это общий EventTarget: TypeScript не знает, какой элемент нажали.', notes: 'Голосование до объяснения.' },
-      { self: 'У событий свои типы: клик это `MouseEvent`, отправка формы `SubmitEvent`. Для известного события TypeScript выводит тип сам.\n\n`e.target` имеет тип `EventTarget | null`: какой элемент, неизвестно. Лучше пользоваться уже найденным элементом: `select.value`.\n\nЕсли очень нужно, уточняют через `as`: «я знаю, что это select».', id: 'events', focus: [[1, 3], [5, 7], [9, 12]], type: 'theory', tag: 'тема 2 из 5', section: 'События', title: 'Типы <em>событий</em>', lead: 'Клик, отправка формы и выбор в списке.', minutes: 2,
-        file: 'main.ts', code: "form.addEventListener(\"submit\", (e: SubmitEvent) => {\n  e.preventDefault();\n});\n\nbtn.addEventListener(\"click\", (e: MouseEvent) => {\n  console.log(e.clientX);\n});\n\nselect.addEventListener(\"change\", (e) => {\n  const target = e.target as HTMLSelectElement;\n  console.log(target.value);\n});",
-        items: [['Тип выводится', 'Для "click" TS сам знает `MouseEvent`.', 'event type — тип события'], ['e.target', 'Тип `EventTarget | null`: какой элемент, неизвестно.', 'type assertion — уточнение типа'], ['Лучше переменная', 'Берите найденный элемент: `select.value`.', 'closure — замыкание']],
-        notes: 'Связь с JS #16–17: те же события, теперь с типами.' },
-      { self: 'Попробуйте сами: какой тип у события отправки формы?', type: 'try', tag: 'пропуски', section: 'События', title: 'Подпишите <em>событие</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// отправка формы без перезагрузки']], file: 'main.ts', task: 'Какой тип у события submit?',
-        how: 'form.addEventListener("submit", (e: ___) => {\n  e.preventDefault();\n});',
-        answer: 'form.addEventListener("submit", (e: SubmitEvent) => {\n  e.preventDefault();\n});',
-        lines: [['SubmitEvent', 'событие отправки формы.']],
-        notes: 'Доп. вопрос: «а у клика?» MouseEvent.' },
+      { self: 'Проверьте себя до объяснения: в обработчике выбора в списке берём `e.target.value`. Что скажет TypeScript?', type: 'quiz', vote: true, tag: 'как думаете', section: 'События', title: 'Знает ли TS, <em>что выбрали</em>?', lead: 'e.target в обработчике списка.', minutes: 2,
+        code: 'const filter = $<HTMLSelectElement>("#filter");\n\nfilter.addEventListener("change", (e) => {\n  console.log(e.target.value);\n});', question: 'Что скажет TypeScript?', choices: ['Ошибка: он не знает, что e.target это список', 'Всё хорошо, выведет выбранное', 'value будет undefined', 'Ошибка только при запуске'], correct: 0,
+        explain: 'Тип e.target это EventTarget | null: событие могло прийти от любого элемента, и у EventTarget нет value.', notes: 'Голосование до объяснения. Многие выберут «всё хорошо»: в JS так и писали.' },
+      { self: 'Раньше в JavaScript обработчик получал событие `e`, и что в нём, никто не проверял. В TypeScript у события есть тип: отправка формы `SubmitEvent`, клик `MouseEvent`, выбор в списке `Event`. Для известного события TypeScript выводит тип сам. Подпись `(e: SubmitEvent)` показывает тип прямо в коде, наводить мышь не нужно.\n\n`e.target` имеет тип `EventTarget | null`: событие могло прийти от любого элемента, и `value` у него нет. Поэтому в обработчике берут уже найденный элемент: `filter.value`, его тип известен.', id: 'events', focus: [[5, 8], [10, 11], [12, 12]], type: 'theory', tag: 'тема 2 из 5', section: 'События', title: 'Типы <em>событий</em>', lead: 'Форма поиска и список из практики.', minutes: 3,
+        file: 'main.ts', code: "const form = $<HTMLFormElement>(\"#search\");\nconst query = $<HTMLInputElement>(\"#query\");\nconst filter = $<HTMLSelectElement>(\"#filter\");\n\nform.addEventListener(\"submit\", (e: SubmitEvent) => {\n  e.preventDefault();               // страница не перезагрузится\n  console.log(\"Ищем:\", query.value);\n});\n\nfilter.addEventListener(\"change\", (e: Event) => {\n  console.log(e.target.value);   // ✗ e.target: EventTarget | null\n  console.log(filter.value);     // ✓ найденный элемент\n});",
+        items: [['Тип события', 'Отправка формы `SubmitEvent`, клик `MouseEvent`.', 'event type — тип события'], ['e.target', 'Тип `EventTarget | null`, у него нет `value`.', 'EventTarget — источник события'], ['Найденный элемент', 'Видим `filter` снаружи: тип известен.', 'closure — замыкание']],
+        notes: 'Связь с JS #16–17: те же события, теперь с типами. Покажите в VS Code: наведите на e без подписи, TypeScript сам пишет SubmitEvent. Спросите: «зачем preventDefault?» Без него форма перезагрузит страницу.' },
+      { self: 'Попробуйте сами: подпишите тип события у клика по кнопке «В корзину» и у отправки формы.', type: 'try', tag: 'пропуски', section: 'События', title: 'Подпишите <em>событие</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// клик по «В корзину» и поиск без перезагрузки']], file: 'main.ts', task: 'Какой тип у события click и у события submit?',
+        how: 'addButton.addEventListener("click", (e: ___) => {\n  console.log("Клик в точке", e.clientX, e.clientY);\n});\n\nform.addEventListener("submit", (e: ___) => {\n  e.preventDefault();\n});',
+        answer: 'addButton.addEventListener("click", (e: MouseEvent) => {\n  console.log("Клик в точке", e.clientX, e.clientY);\n});\n\nform.addEventListener("submit", (e: SubmitEvent) => {\n  e.preventDefault();\n});',
+        lines: [['MouseEvent', 'клик мышью: в нём есть координаты clientX и clientY.'], ['SubmitEvent', 'отправка формы.']],
+        notes: 'Доп. вопрос: «а у выбора в списке?» Event. «Что будет, если написать e: SubmitEvent у клика?» TypeScript подчеркнёт: типы не совпадают.' },
 
       // ── тема 3: fetch
-      { self: 'Новая запись: функция loadJSON с дженериком из TS #4. Какой тип у каждой записи? Подумайте и только потом откройте карточку.', type: 'guess', demo: 'fetch', tag: 'как думаете', section: 'fetch', title: 'Какой <em>тип</em>?', lead: 'res.json() и loadJSON<T>(url).', minutes: 2,
-        notes: 'Первая карточка главная: res.json() даёт any.' },
-      { self: '`res.json()` возвращает `any`: TypeScript не видит, что пришлёт сервер. Мы сами говорим, какой тип ожидаем.\n\nФункция `loadJSON<T>` с дженериком из TS #4 возвращает `Promise<T>`: с `Product[]` появляются подсказки полей товара.\n\nНо это обещание на слово: сервер может прислать не то. Для важного нужна проверка, о ней следующая тема.', id: 'fetch', focus: [[1, 5], [7, 7], [8, 8]], type: 'theory', tag: 'тема 3 из 5', section: 'fetch', title: 'fetch <em>с типами</em>', lead: 'Говорим TypeScript, какой тип ждём от сервера.', minutes: 2,
-        file: 'api.ts', code: "async function loadJSON<T>(url: string): Promise<T> {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error(\"HTTP \" + res.status);\n  return res.json() as Promise<T>;\n}\n\nconst products = await loadJSON<Product[]>(\"/products.json\");\nproducts[0].title;   // ✓ подсказки Product",
-        items: [['Promise<T>', 'async-функция возвращает Promise с типом результата.', 'Promise<T> — обещание'], ['res.json() это any', 'TS не видит сервер: тип говорим сами.', 'any → T'], ['На слово', 'Сервер прислал не то: тип соврёт.', 'runtime check — проверка при работе']],
-        notes: 'Связь с JS #23: тот же fetch, теперь с типом.' },
-      { self: 'Проверьте себя: что гарантирует запись `res.json() as Promise<Product[]>`?', type: 'quiz', vote: true, tag: 'проверка', section: 'fetch', title: 'Что <em>гарантирует</em>?', lead: 'res.json() as Promise<Product[]>', minutes: 2,
-        question: 'Что гарантирует res.json() as Promise<Product[]>?', choices: ['Ничего: TS верит на слово, данные не проверяются', 'Что сервер прислал массив товаров', 'Что у каждого товара есть price', 'Что запрос успешный'], correct: 0,
-        explain: 'as говорит TypeScript «поверь мне». Сами данные никто не проверял.', notes: 'Голосование. Подведите к теме 4: как проверить.' },
+      { self: 'Новая запись: загрузка с сервера в TypeScript. Какой тип или будет ли ошибка у каждой карточки? Подумайте и только потом откройте карточку.', type: 'guess', demo: 'fetch', tag: 'как думаете', section: 'fetch', title: 'Какой <em>тип</em>?', lead: 'res.json(), async-функция и res.ok.', minutes: 2,
+        notes: 'Первые две карточки главные: res.json() даёт any, и any молча кладётся в Product[].' },
+      { self: 'Раньше в JavaScript (урок JS #23) писали `const data = await res.json()`, и что лежит в `data`, знал только сервер.\n\n`res.json()` возвращает `any`: TypeScript не видит, что пришлёт сервер. Поэтому тип ответа пишем сами, в подписи функции: `Promise<Product[]>`. `Promise` это обещание: массив товаров будет, когда ответ придёт. После этого редактор подсказывает поля товара и подчёркивает опечатки.\n\nНо это обещание на слово: если сервер пришлёт не то, TypeScript не заметит. Как проверить данные, следующая тема.', id: 'fetch', focus: [[1, 3], [4, 7], [9, 11]], type: 'theory', tag: 'тема 3 из 5', section: 'fetch', title: 'fetch <em>с типами</em>', lead: 'Тип ответа сервера пишем сами.', minutes: 3,
+        file: 'api.ts', code: "interface Product { id: number; title: string; price: number; }\n\nasync function loadProducts(): Promise<Product[]> {\n  const res = await fetch(\"/products.json\");\n  if (!res.ok) throw new Error(\"HTTP \" + res.status);\n  return res.json();   // any: TypeScript верит подписи\n}\n\nconst products = await loadProducts();\nproducts[0].title;   // ✓ string: редактор подсказывает\nproducts[0].prise;   // ✗ опечатку видно до запуска",
+        items: [['Promise<Product[]>', 'Ответ придёт позже: массив товаров.', 'Promise — обещание'], ['res.json(): any', 'TypeScript верит подписи на слово.', 'any — без проверки'], ['Подсказки', 'Видны поля товара и опечатки.', 'autocomplete — подсказка']],
+        notes: 'Связь с JS #23: тот же fetch, теперь с типом. Это шаг 2 практики. Спросите: «что будет, если сервер ответит 404?» res.ok ложь, бросаем ошибку с кодом.' },
+      { self: 'Попробуйте сами: сделайте из loadProducts загрузку любых данных с дженериком из TS #4. Что вписать вместо ___?', type: 'try', tag: 'пропуски', section: 'fetch', title: 'Загрузка <em>любых данных</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// одна функция для товаров, категорий, отзывов']], file: 'api.ts', task: 'Какой тип вернёт функция и что подставить при вызове?',
+        how: 'async function loadJSON<T>(url: string): Promise<___> {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("HTTP " + res.status);\n  return res.json();\n}\n\nconst products = await loadJSON<___>("/products.json");',
+        answer: 'async function loadJSON<T>(url: string): Promise<T> {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("HTTP " + res.status);\n  return res.json();\n}\n\nconst products = await loadJSON<Product[]>("/products.json");',
+        lines: [['Promise<T>', 'T это тип, который подставят при вызове.'], ['loadJSON<Product[]>', 'подставили массив товаров: products имеет тип Product[].']],
+        notes: 'Это шаг 4 практики. Доп. вопрос: «как загрузить список категорий-строк?» loadJSON<string[]>("/categories.json").' },
+      { optional: true, self: 'Проверьте себя: что TypeScript проверил в данных, когда `loadProducts` вернула `res.json()`?', type: 'quiz', vote: true, tag: 'проверка', section: 'fetch', title: 'Что <em>проверено</em>?', lead: 'loadProducts(): Promise<Product[]>', minutes: 2,
+        question: 'Что TypeScript проверил в ответе сервера?', choices: ['Ничего: он поверил подписи на слово', 'Что сервер прислал массив товаров', 'Что у каждого товара есть price', 'Что запрос прошёл успешно'], correct: 0,
+        explain: 'Типы есть только в редакторе. В браузер уходит JavaScript без типов, и ответ сервера никто не проверял.', notes: 'Голосование. Подведите к теме 4: как проверить.' },
 
       // ── тема 4: type guard
       { self: 'Проверьте себя до объяснения: сервер прислал товар без цены, а мы поверили на слово. Что будет на странице?', type: 'quiz', vote: true, tag: 'как думаете', section: 'Функция-страж', title: 'Сервер прислал <em>не то</em>', lead: 'Тип Product[] сказали на слово.', minutes: 2,
-        code: '// сервер прислал: [{ id: 1, title: "Uno" }]\nconst list = await loadJSON<Product[]>(url);\ntotal += list[0].price * 2;', question: 'Что будет?', choices: ['NaN в сумме или ошибка при запуске', 'TS подчеркнёт заранее', 'Товар пропустится', 'Ничего'], correct: 0,
-        explain: 'TypeScript поверил типу, а цены нет: undefined * 2 даёт NaN. Нужна проверка данных.', notes: 'Голосование до объяснения.' },
-      { self: 'Функция-страж проверяет данные и сообщает TypeScript результат: `value is Product`. Если она вернула true, TypeScript считает value товаром.\n\nДанные с сервера кладут в `unknown` и пропускают через страж: битые объекты отбрасываются и не ломают страницу.\n\nЭто сужение из TS #3, только проверку пишем сами.', id: 'guard', focus: [[1, 1], [2, 7], [9, 11]], type: 'theory', tag: 'тема 4 из 5', section: 'Функция-страж', title: 'Функция-страж: <em>проверка данных</em>', lead: 'Проверили сами и сообщили TypeScript результат.', minutes: 3,
-        file: 'api.ts', code: "function isProduct(value: unknown): value is Product {\n  return (\n    typeof value === \"object\" && value !== null &&\n    typeof (value as Product).id === \"number\" &&\n    typeof (value as Product).title === \"string\" &&\n    typeof (value as Product).price === \"number\"\n  );\n}\n\nconst raw: unknown = await res.json();\nconst list = Array.isArray(raw) ? raw.filter(isProduct) : [];\n// list: Product[] — битые объекты отброшены",
-        items: [['value is Product', 'Результат «вердикт»: true значит это Product.', 'type predicate — предикат типа'], ['Сужение', 'После `if (isProduct(x))` TS считает x товаром.', 'narrowing — сужение'], ['С сервера проверяем', 'Битый объект не покажем, страница не сломается.', 'validation — проверка']],
-        notes: 'В больших проектах для этого берут библиотеки (zod). Принцип тот же.' },
-      { self: 'Попробуйте сами: какое слово между value и Product делает функцию стражем?', type: 'try', tag: 'пропуски', section: 'Функция-страж', title: 'Сделайте <em>стража</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// проверить, что данные это товар']], file: 'api.ts', task: 'Какое слово в типе результата?',
-        how: 'function isProduct(value: unknown): value ___ Product {\n  return typeof value === "object" && value !== null;\n}',
-        answer: 'function isProduct(value: unknown): value is Product {\n  return typeof value === "object" && value !== null;\n}',
-        lines: [['value is Product', 'вернула true: TypeScript считает value товаром.']],
-        notes: 'Доп. вопрос: «что проверить ещё?» Что id число, title строка, price число.' },
+        code: '// сервер прислал: [{ id: 1, title: "Uno" }]\nconst list = await loadProducts();\ntotal += list[0].price * 2;', question: 'Что будет?', choices: ['В сумме NaN: цены нет, undefined * 2', 'TypeScript подчеркнёт заранее', 'Товар без цены пропустится сам', 'Цена станет 0'], correct: 0,
+        explain: 'TypeScript поверил подписи, а цены нет: undefined * 2 даёт NaN, и «Итого: NaN сом» видно на странице. Нужна проверка данных.', notes: 'Голосование до объяснения. Свяжите с «без кода»: на коробке «Книги», а внутри кирпич.' },
+      { self: 'Функция-страж проверяет данные при запуске и сообщает результат TypeScript. Запись `value is Product` значит: если функция вернула true, value это товар.\n\nСначала проверяем, что пришёл объект. `typeof null` тоже даёт `"object"`, поэтому null отсекаем отдельно. Запись `value as Partial<Product>` говорит TypeScript: смотри на value как на товар, у которого любое поле может отсутствовать (`Partial` из TS #4). Потом проверяем типы id, title и price.\n\nВ loadProducts ответ сервера кладём в `unknown` и пропускаем через `filter(isProduct)`: битые объекты отбрасываются и не ломают страницу. Пришёл не массив: отдаём пустой список. Это сужение из TS #3, только проверку пишем сами.', id: 'guard', focus: [[1, 1], [2, 6], [12, 13]], type: 'theory', tag: 'тема 4 из 5', section: 'Функция-страж', title: 'Функция-страж: <em>проверка данных</em>', lead: 'Проверяем сами и сообщаем TypeScript.', minutes: 3,
+        file: 'api.ts', code: "function isProduct(value: unknown): value is Product {\n  if (typeof value !== \"object\" || value === null) return false;\n  const p = value as Partial<Product>;\n  return typeof p.id === \"number\"\n    && typeof p.title === \"string\"\n    && typeof p.price === \"number\";\n}\n\nasync function loadProducts(): Promise<Product[]> {\n  const res = await fetch(\"/products.json\");\n  if (!res.ok) throw new Error(\"HTTP \" + res.status);\n  const raw: unknown = await res.json();\n  return Array.isArray(raw) ? raw.filter(isProduct) : [];\n}",
+        items: [['value is Product', 'true: дальше value это товар.', 'type predicate — предикат типа'], ['Partial<Product>', 'Поля не проверены: любое может отсутствовать.', 'Partial — поля необязательные'], ['filter(isProduct)', 'В список попадут только целые.', 'validation — проверка']],
+        notes: 'Это шаг 1 домашнего задания. Покажите вживую: в products.json уберите price у одного товара, товаров станет на один меньше, страница не сломалась. В больших проектах для этого берут библиотеки (zod), принцип тот же.' },
+      { self: 'Попробуйте сами: допишите функцию-страж и отбор товаров. Что вписать вместо каждого ___?', type: 'try', tag: 'пропуски', section: 'Функция-страж', title: 'Сделайте <em>стража</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// пропустить только целые товары']], file: 'api.ts', task: 'Какое слово в типе результата, какой тип у цены и что передать в filter?',
+        how: 'function isProduct(value: unknown): value ___ Product {\n  if (typeof value !== "object" || value === null) return false;\n  const p = value as Partial<Product>;\n  return typeof p.id === "number"\n    && typeof p.title === "string"\n    && typeof p.price === ___;\n}\n\nconst products = Array.isArray(raw) ? raw.filter(___) : [];',
+        answer: 'function isProduct(value: unknown): value is Product {\n  if (typeof value !== "object" || value === null) return false;\n  const p = value as Partial<Product>;\n  return typeof p.id === "number"\n    && typeof p.title === "string"\n    && typeof p.price === "number";\n}\n\nconst products = Array.isArray(raw) ? raw.filter(isProduct) : [];',
+        lines: [['value is Product', 'вернула true: TypeScript считает value товаром.'], ['"number"', 'typeof даёт строку с именем типа: цена это число.'], ['filter(isProduct)', 'передаём саму функцию, без скобок: filter вызовет её для каждого объекта.']],
+        notes: 'Доп. вопрос: «почему filter(isProduct), а не filter(isProduct())?» Передаём функцию, вызывает её filter (JS #10).' },
 
       // ── тема 5: проект на Vite
       { self: 'Проверьте себя до объяснения: проект на TypeScript с несколькими файлами. Как открыть страницу?', type: 'quiz', vote: true, tag: 'как думаете', section: 'Проект', title: 'Как <em>запустить</em>?', lead: 'Проект на Vite: index.html и src/main.ts.', minutes: 2,
         question: 'Как открыть страницу проекта на Vite?', choices: ['npm run dev и открыть адрес из терминала', 'Двойной клик по index.html', 'npm run check', 'tsc main.ts'], correct: 0,
-        explain: 'Vite запускает сервер разработки и сам компилирует TypeScript. Двойной клик не сработает: браузер не понимает .ts.', notes: 'Голосование до объяснения.' },
-      { focus: [[2, 3], [9, 10], [4, 8]], self: 'Vite это инструмент для проекта: `npm run dev` запускает сервер разработки, сам компилирует TypeScript и обновляет страницу при сохранении.\n\nVite не показывает ошибки типов: перед сдачей `npm run check`, должно быть 0 ошибок.\n\nДанные лежат в `public/products.json` и доступны по `fetch("/products.json")`. Типы в `types.ts`, их берут через `import type`.', id: 'vite', type: 'theory', tag: 'тема 5 из 5', section: 'Проект', title: 'Проект <em>на Vite</em>', lead: 'Как устроен проект, который делаем в практике.', minutes: 2,
-        code: "catalog/\n├── index.html          ← <script type=\"module\" src=\"/src/main.ts\">\n├── public/products.json ← «сервер»: fetch(\"/products.json\")\n├── src/\n│   ├── types.ts        ← export interface Product …\n│   ├── api.ts          ← loadProducts, isProduct\n│   ├── render.ts       ← renderCatalog, renderCart\n│   └── main.ts         ← состояние и события\n├── package.json        ← npm run dev / npm run check\n└── tsconfig.json       ← strict: true",
-        items: [['npm run dev', 'Сервер разработки: сохранили, страница обновилась.', 'dev server — сервер разработки'], ['npm run check', 'Проверка типов всего проекта: 0 ошибок.', 'tsc --noEmit'], ['import type', 'Импорт только типов: в сборку не попадает.', 'type-only import — импорт типов']],
-        notes: 'Перед практикой: у всех ли Node.js 18+? npm install один раз в папке проекта.' },
-      { self: 'Живой каталог на TypeScript: ищите товары и добавляйте в корзину. Слева код, справа работающая страница.', type: 'play', demo: 'catalog', tag: 'живой каталог', section: 'Проект', title: 'Каталог: <em>попробуйте</em>', lead: 'Слева TypeScript, справа работающая страница.', minutes: 3,
-        notes: 'Пусть ученик найдёт «ш» и добавит пару товаров. Код почти как в JS #19, плюс типы.' },
+        explain: 'Vite запускает сервер разработки и сам переводит TypeScript в JavaScript. Двойной клик не сработает: браузер не понимает .ts.', notes: 'Голосование до объяснения.' },
+      { focus: [[1, 1], [2, 3], [4, 6]], self: 'Проект практики собран на Vite. `npm install` один раз скачивает Vite и TypeScript в папку проекта. `npm run dev` запускает страницу по адресу из терминала, сам переводит `.ts` в JavaScript и обновляет страницу при сохранении.\n\nОшибки типов Vite не показывает: страница работает, а в коде ошибка. Перед сдачей `npm run check`: когда ошибок нет, команда ничего не выводит. На слайде настоящий вывод с ошибкой: в строке 5 файла main.ts строку положили в число.\n\nДанные лежат в `public/products.json`, код берёт их через `fetch("/products.json")`. index.html подключает код строкой `<script type="module" src="/src/main.ts">`.', id: 'vite', type: 'theory', tag: 'тема 5 из 5', section: 'Проект', title: 'Проект <em>на Vite</em>', lead: 'Команды из практики.', minutes: 3, lang: 'sh', file: 'Terminal',
+        code: "$ npm install      # один раз в папке проекта\n$ npm run dev      # страница на сервере разработки\n  ➜  Local:   http://localhost:5173/\n$ npm run check    # проверка типов всего проекта\nsrc/main.ts:5:7 - error TS2322: Type 'string' is not assignable to type 'number'.\nFound 1 error in src/main.ts:5",
+        items: [['npm install', 'Скачивает Vite и TypeScript.', 'dependencies — зависимости'], ['npm run dev', 'Страница по адресу из терминала.', 'dev server — сервер разработки'], ['npm run check', 'Проверяет типы: Vite этого не делает.', 'tsc — проверка типов']],
+        notes: 'Перед практикой: у всех ли Node.js 18+? npm install один раз в папке проекта. Прочитайте ошибку вслух по-русски: «строку нельзя положить в число», строка 5, столбец 7.' },
+      { optional: true, self: 'Живой каталог на TypeScript: ищите товары и добавляйте в корзину. Слева код, справа работающая страница.', type: 'play', demo: 'catalog', tag: 'живой каталог', section: 'Проект', title: 'Каталог: <em>попробуйте</em>', lead: 'Слева TypeScript, справа работающая страница.', minutes: 3,
+        notes: 'Если осталось время. Пусть ученик найдёт «ш» и добавит пару товаров. Код почти как в JS #19, плюс типы.' },
 
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>красное</em>?', lead: 'Сначала читаем текст ошибки, потом исправляем.', minutes: 3,
         notes: 'Каждый раз: «а элемент точно есть?», «а данные точно такие?»' },
@@ -190,12 +200,12 @@
     ],
 
     bugs: [
-      { title: 'Возможно null', problem: 'Хотели повесить клик на кнопку, а TS пишет: «possibly null».', ask: 'Что, если кнопки нет на странице?', bad: 'const btn = document.querySelector("#buy");\nbtn.addEventListener("click", buy);\n// TS18047: possibly null', good: 'const btn = document.querySelector("#buy");\nif (!btn) throw new Error("Нет #buy");\nbtn.addEventListener("click", buy);', why: 'Элемента может не быть. Проверяем один раз — дальше тип без null.' },
-      { title: 'value у Element', problem: 'Хотели прочитать value поля, а TS пишет: «value does not exist on type \'Element\'».', ask: 'Как сказать TS, что это поле ввода?', bad: 'const q = document.querySelector("#query");\nq?.value;\n// Property \'value\' does not exist on type \'Element\'', good: 'const q = document.querySelector<HTMLInputElement>("#query");\nq?.value;', why: 'По id TS не знает тип элемента. Уточняем дженериком.' },
-      { title: 'Число из поля', problem: 'Хотели цену из поля числом, а TS пишет: string нельзя положить в number.', ask: 'Что лежит в value?', bad: 'const price: number = priceInput.value;\n// string → number ✗', good: 'const price = Number(priceInput.value);\n// или priceInput.valueAsNumber', why: 'value — всегда строка.' },
-      { title: 'e.target.value', problem: 'Хотели прочитать выбранное значение из e.target, а TS подчёркивает.', ask: 'Какой тип у e.target?', bad: 'select.addEventListener("change", (e) => {\n  e.target.value;\n});\n// possibly null / no value', good: 'select.addEventListener("change", () => {\n  console.log(select.value);\n});', why: 'e.target — просто EventTarget. Проще использовать найденный элемент.' },
-      { title: 'Слепая вера серверу', problem: 'Сервер прислал title: null — и страница упала на toUpperCase.', ask: 'Проверяет ли тип данные во время работы?', bad: 'const list: Product[] = await res.json();\nlist[0].title.toUpperCase();\n// сервер прислал title: null → падение', good: 'const raw: unknown = await res.json();\nconst list = Array.isArray(raw) ? raw.filter(isProduct) : [];', why: 'Тип не проверяет данные во время работы. Проверяем type guard-ом.' },
-      { title: 'Vite не ругается', problem: 'npm run dev работает, а в коде три ошибки типов.', ask: 'Почему Vite их не показал?', bad: '// npm run dev — всё работает,\n// но в коде 3 ошибки типов', good: 'npm run check   // 0 ошибок', why: 'Vite стирает типы и не проверяет их. Проверка — отдельной командой.' },
+      { title: 'Восклицательный знак', problem: 'TypeScript писал «possibly null», поставили ! в конце. Красное пропало, а в браузере страница упала.', ask: 'Что делает ! после querySelector?', bad: 'const btn = document.querySelector("#buy")!;\nbtn.addEventListener("click", buy);\n// в браузере: Cannot read properties of null', good: 'const btn = document.querySelector("#buy");\nif (!btn) throw new Error("Нет #buy");\nbtn.addEventListener("click", buy);', why: '! говорит TypeScript «элемент точно есть» и выключает проверку. Ошибка не исчезла, она переехала в браузер.' },
+      { title: 'value у Element', problem: 'Хотели прочитать value поля, а TS пишет: «value does not exist on type \'Element\'».', ask: 'Как сказать TS, что это поле ввода?', bad: 'const q = document.querySelector("#query");\nq?.value;\n// Property \'value\' does not exist on type \'Element\'', good: 'const q = document.querySelector<HTMLInputElement>("#query");\nq?.value;', why: 'По id TypeScript не знает тип элемента. Подсказываем в угловых скобках.' },
+      { title: 'Число из поля', problem: 'Хотели цену из поля числом, а TS пишет: string нельзя положить в number.', ask: 'Что лежит в value?', bad: 'const price: number = priceInput.value;\n// string → number ✗', good: 'const price = Number(priceInput.value);\n// или priceInput.valueAsNumber', why: 'value у поля всегда строка, даже у type="number".' },
+      { title: 'e.target.value', problem: 'Хотели прочитать выбранное значение из e.target, а TS подчёркивает.', ask: 'Какой тип у e.target?', bad: 'select.addEventListener("change", (e) => {\n  e.target.value;\n});\n// possibly null / no value', good: 'select.addEventListener("change", () => {\n  console.log(select.value);\n});', why: 'e.target это EventTarget: какой элемент, неизвестно. Берём найденный элемент.' },
+      { title: 'Слепая вера серверу', problem: 'Сервер прислал title: null, и страница упала на toUpperCase.', ask: 'Проверяет ли тип данные во время работы?', bad: 'const list: Product[] = await res.json();\nlist[0].title.toUpperCase();\n// сервер прислал title: null → падение', good: 'const raw: unknown = await res.json();\nconst list = Array.isArray(raw) ? raw.filter(isProduct) : [];', why: 'Тип не проверяет данные во время работы. Проверяет функция-страж.' },
+      { title: 'Vite не ругается', problem: 'npm run dev работает, а в коде три ошибки типов.', ask: 'Почему Vite их не показал?', bad: '// npm run dev: страница работает,\n// но в коде 3 ошибки типов', good: '// npm run check: покажет все 3 ошибки\n// исправили, запустили снова: пусто, ошибок нет', why: 'Vite стирает типы и не проверяет их. Проверяет отдельная команда, и без ошибок она ничего не выводит.' },
     ],
 
     practice: {
@@ -235,7 +245,7 @@
       ['Событие мыши', 'MouseEvent', '«маус ивент»', '"click"'],
       ['Событие отправки', 'SubmitEvent', '«сабмит ивент»', '"submit"'],
       ['Может быть null', 'nullable', '«наллабл»', 'Element | null'],
-      ['Утверждение типа', 'type assertion · as', '«ас», «каст»', 'e.target as HTMLInputElement'],
+      ['Утверждение типа', 'type assertion · as', '«ас», «каст»', 'value as Partial<Product>'],
       ['Не null', 'non-null assertion', '«восклицательный знак»', 'el!'],
       ['Предикат типа', 'type predicate', '«тайп гард»', 'value is Product'],
       ['Обещание', 'Promise<T>', '«промис»', 'Promise<Product[]>'],
@@ -245,24 +255,24 @@
     ],
 
     summary: [
-      ['Элементы', 'DOM', ['`querySelector<HTMLInputElement>("#q")`.', 'По тегу тип выводится сам.', 'Результат — `T | null`.']],
-      ['Проверка null', 'nullable', ['`if (!el) throw new Error(…)`.', 'Дальше тип без null.', '`!` — только если уверены на 100%.']],
-      ['События', 'events', ['`(e: SubmitEvent) => e.preventDefault()`.', 'click — MouseEvent, тип выводится.', '`e.target` — уточнять через `as`.']],
-      ['fetch', 'Promise<T>', ['`async function load(): Promise<Product[]>`.', '`res.ok` → иначе throw.', '`res.json()` — any: указываем тип.']],
-      ['Type guard', 'value is T', ['`function isProduct(v: unknown): v is Product`.', '`raw.filter(isProduct)` — только целые.', 'Данные с сервера — проверяем.']],
-      ['Проект', 'Vite', ['`npm run dev` — разработка.', '`npm run check` — типы.', 'types.ts · api.ts · render.ts · main.ts.']],
+      ['Элементы', 'DOM', ['`querySelector<HTMLInputElement>("#q")`.', 'По id без подсказки тип `Element`.', 'Результат `T | null`: проверить.']],
+      ['Проверка null', 'nullable', ['`if (!el) throw new Error(…)`.', 'Дальше тип без null: помощник `$<T>`.', '`!` выключает проверку: ошибка уйдёт в браузер.']],
+      ['События', 'events', ['`(e: SubmitEvent) => e.preventDefault()`.', 'Клик `MouseEvent`, выбор в списке `Event`.', 'Вместо `e.target` берём найденный элемент.']],
+      ['fetch', 'Promise<T>', ['`async function loadProducts(): Promise<Product[]>`.', '`res.ok` ложь: `throw new Error`.', '`res.json()` это `any`: тип на слово.']],
+      ['Type guard', 'value is T', ['`function isProduct(v: unknown): v is Product`.', '`raw.filter(isProduct)`: только целые.', 'Данные с сервера проверяем.']],
+      ['Проект', 'Vite', ['`npm run dev`: страница.', '`npm run check`: пустой вывод, ошибок нет.', 'types.ts · api.ts · render.ts · main.ts.']],
     ],
     exceptions: [
       'querySelector всегда может вернуть null.',
-      'По `#id` тип — общий Element: нужен дженерик.',
-      '`input.value` — строка, даже у type="number".',
-      '`e.target` — EventTarget, не конкретный элемент.',
-      '`as` и `!` выключают проверку — используйте редко.',
-      '`res.json()` возвращает any — тип «верит на слово».',
-      'Тип не проверяет данные во время работы — нужен type guard.',
-      'Vite не показывает ошибки типов — запускайте `npm run check`.',
+      'По `#id` тип общий, Element: подсказываем в угловых скобках.',
+      '`input.value` это строка, даже у type="number".',
+      '`e.target` это EventTarget, а не конкретный элемент.',
+      '`as` и `!` выключают проверку: пишем их редко.',
+      '`res.json()` возвращает any: тип верит на слово.',
+      'Тип не проверяет данные во время работы: нужна функция-страж.',
+      'Vite не показывает ошибки типов: запускайте `npm run check`.',
       'Файлы из `public/` доступны по `/имя.json`.',
-      'Скрипт в index.html — `type="module" src="/src/main.ts"`.',
+      'Скрипт в index.html: `type="module" src="/src/main.ts"`.',
     ],
   };
 })();

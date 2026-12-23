@@ -7,6 +7,6 @@
   "skills": ["css.fonts.google", "css.line-height", "css.color.rgba", "css.opacity"],
   "deck": "htmlx/16",
   "practice": ["legacy"],
-  "topics": {"font": ["css.fonts.google"], "lh": ["css.line-height"], "rgba": ["css.color.rgba"], "opacity": ["css.opacity"]},
-  "quiz": {"font-where": "css.fonts.google", "font-family": "css.fonts.google", "lh-number": "css.line-height", "lh-mean": "css.line-height", "rgba-alpha": "css.color.rgba", "rgba-white": "css.color.rgba", "opacity-what": "css.opacity", "opacity-bg": "css.opacity"}
+  "topics": {"font": ["css.fonts.google"], "family": ["css.fonts.google"], "lh": ["css.line-height"], "rgba": ["css.color.rgba"], "opacity": ["css.opacity"]},
+  "quiz": {"font-where": "css.fonts.google", "font-wght": "css.fonts.google", "font-family": "css.fonts.google", "family-fallback": "css.fonts.google", "lh-number": "css.line-height", "lh-mean": "css.line-height", "rgba-alpha": "css.color.rgba", "rgba-white": "css.color.rgba", "opacity-what": "css.opacity", "opacity-bg": "css.opacity"}
 }

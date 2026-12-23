@@ -7,5 +7,5 @@
   "practice": "legacy",
   "skills": ["express.middleware", "express.use.order", "express.errors", "server.layers", "express.async", "express.logger"],
   "topics": {"mw": ["express.middleware"], "order": ["express.use.order"], "errors": ["express.errors"], "layers": ["server.layers"], "async": ["express.async"]},
-  "quiz": {"next": "express.middleware", "four": "express.errors", "order": "express.use.order", "service": "server.layers", "async": "express.async", "route": "express.use.order", "client": "express.errors"}
+  "quiz": {"next": "express.middleware", "key": "express.middleware", "order": "express.use.order", "silent": "express.use.order", "four": "express.errors", "client": "express.errors", "service": "server.layers", "discount": "server.layers", "async": "express.async", "wrap": "express.async"}
 }

@@ -2,8 +2,8 @@
   "skills": {
     "state": "useState",
     "events": "События в React",
-    "updater": "prev =>",
-    "copies": "Массивы и объекты — копии",
+    "updater": "Новое значение из предыдущего",
+    "copies": "Массивы и объекты: только копии",
     "types": "useState и типы"
   },
   "questions": [
@@ -16,17 +16,22 @@
       "text": "Что выведет `console.log`, если `count` был 0?",
       "code": "setCount(count + 1);\nconsole.log(count);",
       "options": ["0", "1", "undefined", "Ошибку"],
-      "correct": 0, "explain": "Сеттер не меняет переменную сразу — новое значение будет в следующем рендере." },
+      "correct": 0, "explain": "Сеттер не меняет переменную сразу: новое значение будет в следующем рендере." },
     { "id": "loop", "skill": "events", "slide": "events", "type": "single",
       "text": "Что случится?",
       "code": "<button onClick={setCount(count + 1)}>+</button>",
       "options": ["setCount при отрисовке: бесконечный цикл", "Счётчик будет работать как обычно", "Кнопка не нажмётся, но ошибок нет", "Счётчик увеличится сразу на 2"],
       "correct": 0, "explain": "Нужна функция: onClick={() => setCount(count + 1)}." },
+    { "id": "toggle", "skill": "events", "slide": "events", "type": "single",
+      "text": "`isFav` был `false`. Что покажет кнопка после двух кликов?",
+      "code": "<button onClick={() => setIsFav(!isFav)}>\n  {isFav ? \"♥\" : \"♡\"}\n</button>",
+      "options": ["♡: два переворота вернули false", "♥: после первого клика так и останется", "Ошибка: знак ! нельзя писать в JSX", "♥♥: каждый клик добавит сердечко"],
+      "correct": 0, "explain": "!isFav переворачивает значение: false станет true, а второй клик вернёт false." },
     { "id": "three", "skill": "updater", "slide": "updater", "type": "single",
       "text": "`count` был 0. Чему он будет равен после клика?",
       "code": "function addThree() {\n  setCount(count + 1);\n  setCount(count + 1);\n  setCount(count + 1);\n}",
       "options": ["1", "3", "0", "2"],
-      "correct": 0, "explain": "Все три строки видят старый count = 0. От текущего значения — setCount((prev) => prev + 1)." },
+      "correct": 0, "explain": "Все три строки видят старый count = 0. Чтобы считать от свежего значения, пишут setCount((prev) => prev + 1)." },
     { "id": "push", "skill": "copies", "slide": "copies", "type": "single",
       "text": "Почему корзина на экране не обновилась?",
       "code": "cart.push(\"Латте\");\nsetCart(cart);",
@@ -35,14 +40,14 @@
     { "id": "copies", "skill": "copies", "slide": "copies", "type": "multi",
       "text": "Какие обновления правильные? Выберите все верные.",
       "options": ["setCart([...cart, item])", "setCart(cart.filter((x) => x !== item))", "setUser({ ...user, vip: true })", "user.vip = true; setUser(user)"],
-      "correct": [0, 1, 2], "explain": "Всегда новый массив или объект. Присваивание полю — мутация, React её не увидит." },
+      "correct": [0, 1, 2], "explain": "В сеттер передают новый массив или объект. Присваивание полю это мутация: React её не увидит." },
     { "id": "type", "skill": "types", "slide": "types", "type": "single",
       "text": "Как правильно создать пустую корзину строк?",
       "options": ["useState<string[]>([])", "useState([])", "useState<string>([])", "useState(string[])"],
-      "correct": 0, "explain": "По пустому массиву TS не поймёт тип элементов — указываем его в угловых скобках." },
+      "correct": 0, "explain": "По пустому массиву TypeScript не поймёт тип элементов, поэтому его пишут в угловых скобках." },
     { "id": "hooks", "skill": "state", "slide": "state", "type": "single",
       "text": "Где можно вызывать `useState`?",
       "options": ["Только на верхнем уровне компонента", "Внутри if, если нужно", "Внутри обработчика клика", "В любом файле вне компонента"],
-      "correct": 0, "explain": "Хуки — только в начале компонента, не в условиях, циклах и обработчиках." }
+      "correct": 0, "explain": "Хуки вызывают только в начале компонента, не в условиях, циклах и обработчиках." }
   ]
 }

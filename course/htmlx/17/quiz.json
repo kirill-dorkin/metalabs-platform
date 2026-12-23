@@ -13,10 +13,22 @@
       "text": "Где заводят переменную, чтобы её видели все правила страницы?",
       "options": ["В :root", "В правиле header", "В теге title", "В файле index.html"],
       "correct": 0, "explain": ":root это корень страницы: переменную оттуда видно везде." },
-    { "id": "vars-why", "skill": "vars", "slide": "vars", "type": "single",
+    { "id": "vars-why", "skill": "vars", "slide": "reuse", "type": "single",
       "text": "Цвет моря используют пять правил. Заказчик просит цвет темнее. Что даёт переменная?",
       "options": ["Цвет меняют в одной строке", "Страница грузится быстрее", "Цвет нельзя случайно поменять", "Браузер сам подберёт оттенок"],
       "correct": 0, "explain": "Значение записано в одном месте: поменяли там, поменялось у всех правил." },
+    { "id": "reuse-border", "skill": "vars", "slide": "reuse", "type": "single",
+      "text": "В :root есть --sea. Как сделать рамку 2px сплошной линией цвета моря?",
+      "options": ["border: 2px solid var(--sea);", "border: 2px solid --sea;", "border: var(2px solid --sea);", "border: 2px solid (--sea);"],
+      "correct": 0, "explain": "var() ставят на место цвета, даже в середине значения." },
+    { "id": "scope-header", "skill": "vars", "slide": "scope", "type": "single",
+      "text": "В :root задано --title: #1d5c7a, в header задано --title: #ffffff. Есть правило h1, h2 { color: var(--title); }. Какого цвета h1 внутри шапки?",
+      "options": ["Белого", "Цвета моря", "Обычного цвета текста", "Смесь двух цветов"],
+      "correct": 0, "explain": "Внутри header видно его значение --title, белое. Заголовки вне шапки берут цвет моря из :root." },
+    { "id": "scope-out", "skill": "vars", "slide": "scope", "type": "single",
+      "text": "Переменную --sea завели только в правиле header. Какого цвета будет h2 { color: var(--sea); } в разделе «О нас»?",
+      "options": ["Обычного цвета текста", "Цвета моря", "Красного: браузер покажет ошибку", "Цвета моря, но бледнее"],
+      "correct": 0, "explain": "Переменную видно только внутри header. Раздел «О нас» лежит рядом с шапкой, а не в ней." },
     { "id": "child-sign", "skill": "child", "slide": "child", "type": "single",
       "text": "Какой селектор выберет только абзацы, которые лежат прямо в section?",
       "options": ["section > p", "section p", "section + p", "section, p"],
@@ -35,7 +47,7 @@
       "correct": 0, "explain": "Вес селектора перестаёт работать: каждая следующая правка тоже с !important." },
     { "id": "important-fix", "skill": "important", "slide": "important", "type": "single",
       "text": "Правило .price проигрывает правилу #rooms p. Как победить без !important?",
-      "options": ["Написать #rooms .price", "Написать p.price", "Написать правило .price ниже", "Написать .price два раза"],
-      "correct": 0, "explain": "id и класс весомее, чем id и тег. Правило ниже не поможет: вес у #rooms p больше." }
+      "options": ["Написать #rooms .price", "Написать p.price", "Написать правило .price ниже", "Написать section .price"],
+      "correct": 0, "explain": "id и класс весомее, чем id и тег. p.price, правило ниже и section .price не помогут: в них нет id." }
   ]
 }

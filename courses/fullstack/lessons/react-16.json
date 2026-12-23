@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["query.mutation", "query.invalidate", "query.keys", "query.optimistic", "query.devtools"],
-  "topics": {"mutation": ["query.mutation"], "ways": ["query.invalidate"], "keys": ["query.keys"], "optimistic": ["query.optimistic"]},
-  "quiz": {"stale": "query.mutation", "render": "query.mutation", "invalidate": "query.invalidate", "setdata": "query.invalidate", "keys": "query.keys", "optimistic": "query.optimistic", "form": "query.mutation"}
+  "topics": {"mutation": ["query.mutation"], "invalidate": ["query.invalidate"], "setdata": ["query.invalidate"], "keys": ["query.keys"], "optimistic": ["query.optimistic"]},
+  "quiz": {"render": "query.mutation", "pending": "query.mutation", "stale": "query.invalidate", "invalidate": "query.invalidate", "form": "query.invalidate", "setdata": "query.invalidate", "updater": "query.invalidate", "keys": "query.keys", "prefix": "query.keys", "optimistic": "query.optimistic", "rollback": "query.optimistic"}
 }

@@ -18,9 +18,13 @@
     { "id": "review-tag", "skill": "blocks", "slide": "article", "type": "single",
       "text": "Отзыв гостя можно вынуть со страницы, и он останется понятным. Какой тег?",
       "options": ["article", "section", "aside", "div"],
-      "correct": 0, "explain": "Самостоятельный блок это article." },
+      "correct": 0, "explain": "Блок, понятный сам по себе, это article." },
+    { "id": "reviews-section", "skill": "blocks", "slide": "article", "type": "single",
+      "text": "Раздел «Отзывы»: заголовок h2 и три отзыва внутри. Каким тегом обернуть весь раздел?",
+      "options": ["section", "article", "aside", "nav"],
+      "correct": 0, "explain": "Раздел без страницы ни о чём: это section. Каждый отзыв внутри понятен сам: article." },
     { "id": "side-tag", "skill": "blocks", "slide": "article", "type": "single",
-      "text": "Блок «Погода на озере» стоит сбоку от главного. Какой тег?",
+      "text": "Блок «Погода на озере» стоит рядом с главным и дополняет его. Какой тег?",
       "options": ["aside", "article", "nav", "footer"],
       "correct": 0, "explain": "Дополнительный блок рядом с главным это aside." },
     { "id": "anchor-href", "skill": "anchor", "slide": "anchor", "type": "single",
@@ -31,6 +35,10 @@
       "text": "Нажимаем «Цены», а страница не прокручивается. В коде <section id=\"#prices\">. Что не так?",
       "options": ["В id лишняя решётка", "Нужен второй id", "Ссылка должна быть в nav", "Раздел должен быть article"],
       "correct": 0, "explain": "Решётку пишут только в ссылке, в id имя без неё." },
+    { "id": "root-path", "skill": "root", "slide": "root", "type": "single",
+      "text": "Страница лежит в папке booking. Какой путь к img/lake.jpg считают от корня сайта?",
+      "options": ["/img/lake.jpg", "img/lake.jpg", "../img/lake.jpg", "booking/img/lake.jpg"],
+      "correct": 0, "explain": "Путь от корня начинается со слеша. ../img/lake.jpg тоже найдёт картинку, но это путь от файла." },
     { "id": "root-file", "skill": "root", "slide": "root", "type": "single",
       "text": "Страницу открыли двойным нажатием, картинка /img/logo.svg пропала. Почему?",
       "options": ["Без сервера слеш ведёт в корень диска", "Файлы svg нужно открывать иначе", "Логотип должен лежать рядом", "Нужно добавить https:// в путь"],
@@ -38,6 +46,6 @@
     { "id": "dl-pair", "skill": "dl", "slide": "dl", "type": "single",
       "text": "В каком теге пишут ответ на вопрос в списке dl?",
       "options": ["dd", "dt", "li", "p"],
-      "correct": 0, "explain": "dt это слово или вопрос, dd объяснение или ответ." }
+      "correct": 0, "explain": "dt это вопрос или слово, dd ответ или объяснение." }
   ]
 }

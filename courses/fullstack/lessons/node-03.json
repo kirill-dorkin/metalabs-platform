@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["express.routes", "express.params", "express.query", "express.body", "express.order", "rest.rules", "express.router"],
-  "topics": {"routes": ["express.routes"], "params": ["express.params"], "query": ["express.query"], "body": ["express.body"], "order": ["express.order"], "rest": ["rest.rules"]},
-  "quiz": {"match": "express.routes", "num": "express.params", "query": "express.query", "body": "express.body", "fallback": "express.order", "rest": "rest.rules", "hang": "rest.rules"}
+  "topics": {"routes": ["express.routes"], "params": ["express.params"], "query": ["express.query"], "body": ["express.body"], "order": ["express.order"], "rest": ["rest.rules"], "router": ["express.router"]},
+  "quiz": {"match": "express.routes", "num": "express.params", "query": "express.query", "body": "express.body", "fallback": "express.order", "rest": "rest.rules", "hang": "rest.rules", "bad": "rest.rules", "mount": "express.router"}
 }

@@ -5,7 +5,7 @@
   "deck": "react/14",
   "draft": true,
   "practice": "legacy",
-  "skills": ["react.hook", "react.portal", "react.boundary", "react.hook.storage"],
-  "topics": {"hook": ["react.hook"], "portal": ["react.portal"], "boundary": ["react.boundary"]},
-  "quiz": {"name": "react.hook", "shared": "react.hook", "asconst": "react.hook", "portal": "react.portal", "stop": "react.portal", "class": "react.boundary", "catches": "react.boundary"}
+  "skills": ["react.hook", "react.hook.storage", "react.hook.fetch", "react.portal", "react.boundary"],
+  "topics": {"hook": ["react.hook"], "storage": ["react.hook.storage"], "fetch": ["react.hook.fetch"], "portal": ["react.portal"], "boundary": ["react.boundary"]},
+  "quiz": {"name": "react.hook", "shared": "react.hook", "asconst": "react.hook", "f5": "react.hook.storage", "write": "react.hook.storage", "fetch404": "react.hook.fetch", "result": "react.hook.fetch", "portal": "react.portal", "stop": "react.portal", "class": "react.boundary", "catches": "react.boundary"}
 }

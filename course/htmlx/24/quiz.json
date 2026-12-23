@@ -42,6 +42,10 @@
     { "id": "box-where", "skill": "box", "slide": "box", "type": "single",
       "text": "Где увидеть, сколько пикселей padding у блока?",
       "options": ["F12 → стрелка → схема коробки", "В адресной строке браузера", "В валидаторе w3.org", "В свойствах файла style.css"],
-      "correct": 0, "explain": "Схема коробки в F12 показывает каждый слой в пикселях." }
+      "correct": 0, "explain": "Схема коробки в F12 показывает каждый слой в пикселях." },
+    { "id": "box-fix", "skill": "box", "slide": "box", "type": "single",
+      "text": "На схеме коробки у раздела «Вопросы» padding сверху 120. Какое свойство исправить в style.css?",
+      "options": ["padding-top", "margin-top", "border-top", "height"],
+      "correct": 0, "explain": "Схема показала слой padding и сторону: сверху. Это свойство padding-top." }
   ]
 }

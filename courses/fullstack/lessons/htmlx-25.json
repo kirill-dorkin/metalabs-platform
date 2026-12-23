@@ -7,6 +7,6 @@
   "skills": ["html.project.assemble", "css.project.mobile", "html.project.checklist"],
   "deck": "htmlx/25",
   "practice": ["legacy"],
-  "topics": {"assemble": ["html.project.assemble"], "mobile": ["css.project.mobile"], "checklist": ["html.project.checklist"]},
-  "quiz": {"assemble-order": "html.project.assemble", "assemble-copy": "html.project.assemble", "assemble-tel": "html.project.assemble", "mobile-how": "css.project.mobile", "mobile-fix": "css.project.mobile", "checklist-why": "html.project.checklist", "checklist-phone": "html.project.checklist"}
+  "topics": {"assemble": ["html.project.assemble"], "menu": ["html.project.assemble"], "footer": ["html.project.assemble"], "mobile": ["css.project.mobile"], "checklist": ["html.project.checklist"]},
+  "quiz": {"assemble-order": "html.project.assemble", "assemble-copy": "html.project.assemble", "assemble-tel": "html.project.assemble", "menu-href": "html.project.assemble", "menu-silent": "html.project.assemble", "footer-copy": "html.project.assemble", "mobile-how": "css.project.mobile", "mobile-fix": "css.project.mobile", "mobile-img": "css.project.mobile", "checklist-why": "html.project.checklist", "checklist-phone": "html.project.checklist"}
 }

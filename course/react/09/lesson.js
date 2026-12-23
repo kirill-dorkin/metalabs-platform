@@ -1,32 +1,38 @@
 /* React #9. Context API
-   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
-   голосованием, «без кода» шаблоном движка (рисунок «дом с роутером»), у каждой темы вопрос до объяснения и действие после.
-   Свой вид «дерево» стал первой темой. Задания практики и домашнее задание прежние. */
+   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0.
+   23.12 продуман для новичков (Кирилл: «чтобы темы понятно разбирались даже для новичка»): пять тем с кодом, каждая строится
+   из прошлой. 1) props сквозь дерево; 2) три части контекста на простой строке "light"; 3) провайдер с состоянием и функцией
+   в value, отсюда null по умолчанию; 4) свой хук убирает null; 5) что класть в контекст и свой контекст на каждую тему данных.
+   Код всех тем скомпилирован TypeScript и выполнен (вывод на слайдах совпадает). Дерево «по шагам» стоит после темы 3:
+   до него ученик уже знает все части, которые там показаны. Задания практики и домашнее задание прежние. */
 (() => {
-  const DRILL = 'function App() {\n  const [cart, setCart] = useState<Product[]>([]);\n  const add = (p: Product) => setCart([...cart, p]);\n  return (\n    <>\n      <Layout cart={cart} />\n      <Page onAdd={add} />\n    </>\n  );\n}\nfunction Layout({ cart }: Props) {\n  return <Header cart={cart} />;      // сам не использует\n}\nfunction Header({ cart }: Props) {\n  return <CartBadge cart={cart} />;   // и этот тоже\n}';
-  const CTX = 'const CartContext = createContext<CartValue | null>(null);\nfunction CartProvider({ children }: { children: ReactNode }) {\n  const [cart, setCart] = useState<Product[]>([]);\n  const add = (p: Product) => setCart([...cart, p]);\n  return (\n    <CartContext.Provider value={{ cart, add }}>\n      {children}\n    </CartContext.Provider>\n  );\n}\nfunction useCart() {\n  const value = useContext(CartContext);\n  if (!value) throw new Error("Нет CartProvider");\n  return value;\n}\nconst CartBadge = () => <span>🛒 {useCart().cart.length}</span>;';
-  // n: состояние узлов — t транзит, u читает контекст, f перерисовался, e ошибка
+  // Тема 1 и первый шаг дерева: корзина в App, props идут через Layout и Header до значка
+  const DRILL = 'function App() {\n  const [cart, setCart] = useState<string[]>([]);\n  return <Layout cart={cart} />;\n}\nfunction Layout({ cart }: { cart: string[] }) {\n  return <Header cart={cart} />;   // сам не использует\n}\nfunction Header({ cart }: { cart: string[] }) {\n  return <CartBadge cart={cart} />;   // и этот тоже\n}\nfunction CartBadge({ cart }: { cart: string[] }) {\n  return <span>🛒 {cart.length}</span>;\n}';
+  // Дерево «по шагам» после темы 3: только то, что уже объяснено (без своего хука, он в теме 4)
+  const CTX = 'const CartContext = createContext<CartValue | null>(null);\nfunction CartProvider({ children }: { children: ReactNode }) {\n  const [cart, setCart] = useState<string[]>([]);\n  const add = (name: string) => setCart([...cart, name]);\n  return (\n    <CartContext.Provider value={{ cart, add }}>\n      {children}\n    </CartContext.Provider>\n  );\n}\nfunction CartBadge() {\n  const ctx = useContext(CartContext);\n  return <span>🛒 {ctx?.cart.length}</span>;\n}';
+  // n: состояние узлов: t передаёт дальше, u читает, f перерисовался
+  const READ = { CartBadge: ['u', 'useContext'], AddButton: ['u', 'useContext'] };
   const X = [
-    { code: DRILL, line: [2, 3, 6, 7, 11, 12, 14, 15], provider: false, box: false, badge: 0,
-      n: { Layout: ['t', 'cart'], Header: ['t', 'cart'], CartBadge: ['u', 'cart'], Page: ['t', 'onAdd'], ProductCard: ['t', 'onAdd'], AddButton: ['u', 'onAdd'] },
-      say: 'Корзина живёт в App. Чтобы дойти до значка и кнопки, props идут через Layout, Header, Page, ProductCard — а им корзина не нужна.', term: 'prop drilling — «сверление» props' },
+    { code: DRILL, line: [2, 3, 5, 6, 8, 9, 11, 12], provider: false, box: false, badge: 0,
+      n: { Layout: ['t', 'cart'], Header: ['t', 'cart'], CartBadge: ['u', 'cart'], Page: ['t', 'add'], AddButton: ['u', 'add'] },
+      say: 'Без контекста. Корзина живёт в App. Layout и Header получают cart только для того, чтобы отдать дальше. Кнопке нужна вторая цепочка через Page.', term: 'prop drilling — props сквозь дерево' },
     { code: CTX, line: [1], provider: false, box: true, badge: 0,
-      n: { Layout: ['t', 'cart'], Header: ['t', 'cart'], CartBadge: ['u', 'cart'], Page: ['t', 'onAdd'], ProductCard: ['t', 'onAdd'], AddButton: ['u', 'onAdd'] },
-      say: '`createContext` — «коробка» для общих данных. Пока пустая (null). Тип — CartValue или null.', term: 'context — контекст' },
+      n: { Layout: ['t', 'cart'], Header: ['t', 'cart'], CartBadge: ['u', 'cart'], Page: ['t', 'add'], AddButton: ['u', 'add'] },
+      say: '`createContext` создаёт контекст. Провайдера ещё нет, поэтому в нём значение по умолчанию: null.', term: 'default value — значение по умолчанию' },
     { code: CTX, line: [2, 3, 4, 5, 6, 7, 8, 9, 10], provider: true, box: true, badge: 0,
       n: {},
-      say: 'Провайдер кладёт в коробку `{ cart, add }` и оборачивает всё дерево. Props из середины убрали — Layout и Page больше не знают о корзине.', term: 'Provider — поставщик' },
-    { code: CTX, line: [11, 12, 13, 14, 15, 16], provider: true, box: true, badge: 0,
-      n: { CartBadge: ['u', 'useCart()'], AddButton: ['u', 'useCart()'] },
-      say: 'Кому нужно — берёт сам: `useCart()` в значке и в кнопке. Свой хук проверяет null — TypeScript доволен.', term: 'useContext — читать контекст' },
-    { code: CTX, line: [4, 6, 16], provider: true, box: true, badge: 1, click: true,
-      n: { CartBadge: ['f', '🛒 1'], AddButton: ['u', 'add(p)'] },
-      say: 'Клик: add → setCart в провайдере → новое value → все, кто читает контекст, перерисовались. Значок показал 1.', term: 're-render consumers' },
+      say: 'CartProvider оборачивает дерево и кладёт в value `{ cart, add }`. Layout, Header и Page больше ничего не передают.', term: 'Provider — поставщик' },
+    { code: CTX, line: [11, 12, 13, 14], provider: true, box: true, badge: 0,
+      n: READ,
+      say: 'Значок и кнопка берут данные сами: `useContext(CartContext)`. Середина дерева о корзине не знает.', term: 'useContext — прочитать контекст' },
+    { code: CTX, line: [4, 6, 13], provider: true, box: true, badge: 1,
+      n: { CartBadge: ['f', '🛒 1'], AddButton: ['u', 'add("Латте")'] },
+      say: 'Клик по кнопке: `add` меняет cart в провайдере. Новое value получают все, кто читает контекст: значок показал 1.', term: 're-render — перерисовка' },
     { code: CTX, line: [12, 13], provider: true, box: true, badge: 1, outside: true,
-      n: { CartBadge: ['u', 'useCart()'], AddButton: ['u', 'useCart()'] },
-      say: 'Компонент ВНЕ провайдера вызвал useCart — контекст null, наш хук сразу бросает понятную ошибку. Без проверки было бы «cannot read … of null».', term: 'outside provider ⚠' },
+      n: READ,
+      say: 'Значок в Footer стоит вне провайдера: useContext вернул null, и значок пустой. Ошибки нет, поломку легко не заметить. Тема 4 это исправит.', term: 'вне провайдера: значение по умолчанию' },
   ];
-  const BR = [['Layout', 'Header', 'CartBadge'], ['Page', 'ProductCard', 'AddButton']];
+  const BR = [['Layout', 'Header', 'CartBadge'], ['Page', 'AddButton']];
 
   window.LESSON = {
     track: 'react', n: 9, title: 'Context API', standard: 2,
@@ -62,10 +68,11 @@
     cover: {
       goals: [
         // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
-        ['Найти props, которые тащат сквозь всё дерево', 'drilling', 'Props идут через компоненты, которым не нужны: пора в контекст'],
-        ['Передать данные через контекст', 'parts', '`createContext`, `<Ctx.Provider value>` и `useContext(Ctx)`'],
-        ['Написать свой хук для контекста', 'hook', '`useTheme()` проверяет null и сразу даёт понятную ошибку'],
-        ['Решить, что класть в контекст', 'when', 'Тема, язык, пользователь да; поля формы и поиск нет'],
+        ['Найти props, которые идут сквозь всё дерево', 'drilling', 'Layout и Header только передают cart дальше: это prop drilling'],
+        ['Передать данные через контекст', 'parts', '`createContext` создаёт, `Provider` раздаёт, `useContext` читает'],
+        ['Менять данные контекста из любого компонента', 'update', 'В value кладут значение и функцию: `{{ theme, setTheme }}`'],
+        ['Написать свой хук для контекста', 'hook', '`useTheme()` проверяет null и без провайдера даёт понятную ошибку'],
+        ['Решить, что класть в контекст', 'when', 'В контекст то, что нужно многим: тема, пользователь, корзина'],
       ],
     },
     end: {
@@ -73,7 +80,11 @@
     },
 
     // «Без кода» (шаблон движка scene): провод через все комнаты или Wi-Fi на весь дом; props или контекст
-    scene: { main: { steps: [{ art: 'wifi', label: 'Провод', wire: true, say: 'Ноутбуку в дальней комнате нужен интернет. Провод тянут через все комнаты, хотя им он не нужен.' }, { art: 'wifi', label: 'Wi-Fi', say: 'Роутер раздаёт сеть на весь дом. Любое устройство подключается само, без провода через стены.' }, { art: 'editor', label: 'React', ok: true, lines: ['const { theme } =', '  useTheme();'], bad: [2, 2, 12], tip: 'из контекста', say: 'Контекст как Wi-Fi: провайдер раздаёт данные всему дереву, а компонент берёт их хуком, без props через всех.' }], sum: 'Провайдер раздаёт данные всему дереву, компонент берёт их хуком.', term: 'context — контекст' } },
+    scene: { main: { steps: [
+      { art: 'wifi', label: 'Провод', wire: true, say: 'Ноутбуку в дальней комнате нужен интернет. Провод от роутера тянут через все комнаты, хотя им он не нужен.' },
+      { art: 'wifi', label: 'Wi-Fi', say: 'Роутер раздаёт сеть на весь дом. Ноутбук в любой комнате подключается сам, через соседние комнаты ничего не тянут.' },
+      { art: 'editor', label: 'В React', ok: true, lines: ['// глубоко внутри Layout:', 'const theme =', '  useContext(ThemeContext);'], bad: [3, 2, 12], tip: 'берёт сам', say: 'Провайдер как роутер: раздаёт данные всему дереву. Компонент на любой глубине берёт их сам, без props через Layout и Header.' },
+    ], sum: 'Провайдер раздаёт данные всем внутри, компонент берёт их сам.', term: 'context — контекст: общие данные дерева' } },
 
     views: {
       // Дерево компонентов: props сквозь всех → контекст напрямую
@@ -81,95 +92,135 @@
         const i = Math.max(0, Math.min(st.step || 0, X.length - 1)), t = X[i];
         const node = (name) => {
           const [k, note] = t.n[name] || ['p', ''];
-          const label = { t: 'транзит', u: 'читает', f: 'перерисован', p: '' }[k];
+          const label = { t: 'передаёт', u: 'читает', f: 'перерисован', p: '' }[k];
           return '<div class="cx-node ' + k + '"><b>' + name + '</b>' + (note ? '<code>' + h.esc(note) + '</code>' : '') + (label ? '<span>' + label + '</span>' : '') + '</div>';
         };
         const branches = BR.map((b) => '<div class="cx-branch">' + b.map(node).join('<i class="cx-down"></i>') + '</div>').join('');
         const tree = '<div class="cx-app"><b>App</b>' + (t.provider ? '' : '<code>cart, add</code>') + '</div><div class="cx-fork"></div>'
           + '<div class="cx-frame' + (t.provider ? ' on' : '') + '">' + (t.provider ? '<span class="cx-label">CartContext.Provider value={{ cart, add }}</span>' : '') + '<div class="cx-branches">' + branches + '</div></div>'
-          + (t.outside ? '<div class="cx-out"><b>Footer</b><span>вне провайдера → Error</span></div>' : '');
-        return '<div class="pair cx-pair"><div class="pane left"><div class="pane-heading"><span>' + (t.code === DRILL ? 'App.tsx — без контекста' : 'CartContext.tsx') + '</span><span>ШАГ ' + (i + 1) + ' / ' + X.length + '</span></div>' + h.codeWindow(t.code, { active: t.line }) + h.stepButtons(i, X.length) + '</div>'
+          + (t.outside ? '<div class="cx-out"><b>Footer</b><span>вне провайдера: null</span></div>' : '');
+        return '<div class="pair cx-pair"><div class="pane left"><div class="pane-heading"><span>' + (t.code === DRILL ? 'Без контекста' : 'С контекстом') + '</span><span>ШАГ ' + (i + 1) + ' / ' + X.length + '</span></div>' + h.codeWindow(t.code, { active: t.line, caption: t.code === DRILL ? 'App.tsx' : 'CartContext.tsx' }) + h.stepButtons(i, X.length) + '</div>'
           + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>'
-          + (t.box ? '<div class="cx-box"><span class="caps">коробка-контекст</span><code>' + (t.provider ? '{ cart: [' + (t.badge ? 'Лампа' : '') + '], add }' : 'null') + '</code></div>' : '')
+          + (t.box ? '<div class="cx-box"><span class="caps">контекст</span><code>' + (t.provider ? '{ cart: [' + (t.badge ? '"Латте"' : '') + '], add }' : 'null') + '</code></div>' : '')
           + '<div class="cx-tree">' + tree + '</div></div></div>';
       },
     },
 
     slides: [
-      { self: 'Тема урока: контекст. Данные, которые нужны многим компонентам на разных уровнях: тема, пользователь, корзина. Передаём их без props через всё дерево.\n\nНа обложке четыре умения: в конце урока проверьте по ним себя.',
+      { self: 'Тема урока: контекст. Это данные, которые нужны многим компонентам на разных уровнях: тема оформления, пользователь, корзина. Сегодня научимся передавать их без props через всё дерево.\n\nНа обложке пять умений: в конце урока проверьте по ним себя.',
         type: 'cover', section: 'Начало', minutes: 1,
-        notes: 'Прочитайте вслух четыре пункта. Связь с React #2: props идут сверху вниз по одному уровню. Сегодня, когда уровней много.' },
-      { self: 'Разминка по уроку React #2: props идут от родителя к ребёнку по одному уровню. Чтобы count дошёл до Badge, его передают через Layout и Header.\n\nСегодня разберём, как обойтись без этого.',
-        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>props</em>', lead: 'Урок React #2: данные сверху вниз.', minutes: 2,
-        code: 'function App() {\n  const [count, setCount] = useState(3);\n  return <Layout count={count} />;\n}\nfunction Layout({ count }: { count: number }) {\n  return <Header />;\n}\nfunction Header() {\n  return <Badge />;   // как достать count?\n}',
-        question: 'Как Badge получит count?', choices: ['useState(3) в Badge', 'Передать через Layout и Header', 'Глобальной переменной', 'Никак'], correct: 1,
-        explain: 'Props идут только от родителя к ребёнку: count придётся передать через Layout и Header, хотя им он не нужен.', notes: 'Голосование.' },
+        notes: 'Прочитайте вслух пять пунктов. Связь с React #2: props идут сверху вниз по одному уровню. Сегодня разберём, что делать, когда уровней много.' },
+      { self: 'Разминка по уроку React #2: всё, что написано между тегами компонента, приходит в prop `children`.\n\nСегодня так устроен провайдер: он оборачивает всё приложение и показывает его через `{children}`.',
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>children</em>', lead: 'Урок React #2: содержимое между тегами.', minutes: 2,
+        code: 'function Card({ children }: { children: ReactNode }) {\n  return <div className="card">{children}</div>;\n}\n\n<Card>\n  <h2>Латте</h2>\n</Card>',
+        question: 'Что окажется внутри div?', choices: ['<h2>Латте</h2>', 'Ничего, div пустой', 'Слово children', 'Ошибка: у Card нет props'], correct: 0,
+        explain: 'Всё между `<Card>` и `</Card>` приходит в `children`, и Card показывает это внутри div. Провайдер контекста сегодня устроен так же.', notes: 'Голосование. Если путаются, напомните слайд children из React #2.' },
       { self: 'Разминка по уроку TS #3: после проверки на null TypeScript сужает тип. Ниже if значение уже точно не null.\n\nСегодня на этом построим свой хук для контекста.',
         type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>сужение</em>', lead: 'Урок TS #3: проверка на null.', minutes: 2,
-        code: 'function read(v: ThemeValue | null) {\n  if (!v) throw new Error("нет темы");\n  return v.theme;\n}', question: 'Какой тип у v в строке return?',
-        choices: ['ThemeValue', 'ThemeValue | null', 'null', 'any'], correct: 0,
-        explain: 'Если v равен null, функция бросила ошибку и дальше не пошла. Ниже if TypeScript знает: v это ThemeValue.', notes: 'Голосование.' },
-      { self: 'Контекст похож на Wi-Fi в доме: роутер раздаёт сеть всем, и провод через каждую комнату не нужен.\n\nВ React провайдер раздаёт данные всему дереву компонентов, а нужный компонент берёт их хуком.\n\nЛистайте шаги кнопкой «Следующий шаг».',
-        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Context API: <em>данные без проводов</em>',
+        code: 'function read(v: string | null) {\n  if (!v) throw new Error("нет темы");\n  return v.toUpperCase();\n}', question: 'Какой тип у v в строке return?',
+        choices: ['string', 'string | null', 'null', 'any'], correct: 0,
+        explain: 'Если v равен null, функция бросила ошибку и дальше не пошла. Ниже if TypeScript знает: v это string, и `toUpperCase()` разрешён.', notes: 'Голосование. Спросите: «а без if что скажет TypeScript на v.toUpperCase()?» Что v может быть null.' },
+      { self: 'Контекст похож на Wi-Fi в доме. Провод от роутера пришлось бы тянуть через все комнаты, а Wi-Fi раздаёт сеть всем сразу.\n\nВ React провайдер раздаёт данные всему дереву компонентов, а нужный компонент берёт их сам.\n\nЛистайте шаги кнопкой «Следующий шаг».',
+        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'Контекст раздаёт данные <em>всему дереву</em>',
         lead: 'Как Wi-Fi вместо провода через все комнаты.', minutes: 2,
-        notes: 'Без кода. Спросите: «если ноутбук переставят в другую комнату, что с проводом?» Тянуть заново. Так и props.' },
-      { self: 'Пройдите по шагам: корзину нужно показать в значке шапки, а лежит она в App. Сначала props тащат через Layout и Header, которым они не нужны. Потом то же через контекст.\n\nСмотрите, кто только передаёт дальше, а кто читает.', id: 'drilling', type: 'context', tag: 'тема 1 из 4', section: 'Проблема', title: 'Props сквозь всех → <em>контекст</em>', lead: 'Нажимайте «Следующий шаг»: кто транзит, кто читает.', minutes: 4, steps: X.length, notes: 'Главное: после Provider середина дерева «чистая». Шаг 6 — зачем проверка в хуке.' },
-      { self: 'Проверьте себя: в каком случае контекст действительно нужен?', type: 'quiz', vote: true, tag: 'проверка', section: 'Проблема',
-        title: 'Когда <em>нужен</em> контекст?', lead: 'Четыре случая.', minutes: 2, question: 'Где контекст к месту?',
-        choices: ['Тему читают шапка, кнопки и карточки на разных уровнях', 'Родитель передаёт товар в свою карточку', 'Текст в поле поиска одной страницы', 'Счётчик внутри одной кнопки'],
-        correct: 0, explain: 'Тема нужна многим компонентам на разных уровнях: это случай контекста. Остальное решают props или useState в одном компоненте.',
-        notes: 'Голосование.' },
-      { self: 'Проверьте себя до объяснения: контекст создали со значением по умолчанию null, а компонент прочитал его вне провайдера. Что он получит?',
-        type: 'quiz', vote: true, tag: 'как думаете', section: 'Контекст', title: 'Без <em>провайдера</em>', lead: 'useContext вне Provider.', minutes: 2,
-        code: 'const ThemeContext = createContext<ThemeValue | null>(null);\n\n// компонент вне ThemeContext.Provider\nconst ctx = useContext(ThemeContext);',
-        question: 'Что будет в ctx?', choices: ['null: значение по умолчанию', 'Ошибка', 'undefined', 'Пустой объект'], correct: 0,
-        explain: 'Без провайдера useContext возвращает значение по умолчанию из createContext, здесь null. Значение получат только компоненты внутри Provider.',
-        notes: 'Голосование до объяснения.' },
-      { self: 'У контекста три части. createContext создаёт его: тип значения и значение по умолчанию, обычно null.\n\nProvider кладёт значение: компонент с состоянием оборачивает дерево, и value получат все внутри.\n\nuseContext достаёт значение в любом компоненте внутри провайдера.',
-        id: 'parts', focus: [[1, 2], [4, 11], [13, 14]], type: 'theory', tag: 'тема 2 из 4', section: 'Контекст', title: 'Три части <em>контекста</em>',
-        lead: 'Создать, положить, достать.', minutes: 3, file: 'ThemeContext.tsx',
-        code: '// 1. создать: тип и значение по умолчанию\nconst ThemeContext = createContext<ThemeValue | null>(null);\n\n// 2. положить: провайдер вокруг дерева\nfunction ThemeProvider({ children }: Props) {\n  const [theme, setTheme] = useState<Theme>("light");\n  return (\n    <ThemeContext.Provider value={{ theme, setTheme }}>\n      {children}\n    </ThemeContext.Provider>\n  );\n}\n// 3. достать: в любом компоненте внутри\nconst ctx = useContext(ThemeContext);',
-        items: [['createContext', 'Тип значения и значение по умолчанию, обычно null.', 'create — создать'], ['Provider', 'Компонент с состоянием: value получат все внутри.', 'provide — раздать'], ['useContext', 'Читает ближайший Provider выше по дереву.', 'consume — прочитать']],
-        notes: 'Provider ставят в main.tsx вокруг App или вокруг части дерева, где данные нужны.' },
-      { self: 'Попробуйте сами: провайдер языка раздаёт lang, а кнопка его читает.', type: 'try', tag: 'пропуски', section: 'Контекст',
+        notes: 'Без кода. Спросите: «ноутбук переставили в другую комнату, что с проводом?» Тянуть заново через другие комнаты. С props так же: новый уровень дерева, и его props тоже правят.' },
+
+      // ── Тема 1. Props сквозь всё дерево
+      { self: 'Проверьте себя до объяснения: корзина лежит в App. Значок корзины стоит в Header, а Header внутри Layout. Вы знаете только props из React #2.',
+        type: 'quiz', vote: true, tag: 'как думаете', section: 'Проблема', title: 'Как значок <em>получит</em> cart?', lead: 'Корзина в App, значок глубоко внутри.', minutes: 1,
+        question: 'Как CartBadge получит корзину из App?', choices: ['По цепочке: App → Layout → Header → значок', 'Значок сам прочитает cart из App', 'Значок создаст свою корзину', 'App отдаст cart прямо значку'], correct: 0,
+        explain: 'Props идут только от родителя к ребёнку, по одному уровню. Каждый компонент по пути получает cart и отдаёт дальше. Посмотрим это в коде.', notes: 'Голосование до объяснения. Нарисуйте на доске цепочку из четырёх прямоугольников.' },
+      { self: 'Props идут только от родителя к ребёнку, по одному уровню. Если данные нужны глубоко внизу, каждый компонент по пути получает их и отдаёт дальше, даже если сам их не использует.\n\nЭто называют prop drilling: «сверлить» дерево насквозь.\n\nДобавили компонент между Header и CartBadge: правьте и его props. Кнопке «В корзину» в другой ветке нужна функция add: тянем вторую такую же цепочку.',
+        id: 'drilling', focus: [[1, 4], [5, 10], [11, 13]], type: 'theory', tag: 'тема 1 из 5', section: 'Проблема', title: 'Props <em>сквозь всё дерево</em>',
+        lead: 'Данные по цепочке.', minutes: 3, file: 'App.tsx',
+        code: DRILL,
+        items: [['Данные в App', 'Корзина в useState у App.', 'state — состояние'], ['Передают дальше', 'Layout и Header cart не используют.', 'prop drilling — сквозь дерево'], ['Читает один', 'Число показывает только CartBadge.', 'consumer — читатель']],
+        notes: 'Спросите: «сколько файлов поправить, если значок переедет в Footer?» Цепочку придётся тянуть заново. Это и решает контекст.' },
+      { self: 'Проверьте себя: между Header и CartBadge добавили новый компонент Toolbar. Что придётся сделать, чтобы значок снова получил корзину?',
+        type: 'quiz', vote: true, tag: 'проверка', section: 'Проблема', title: 'Новый <em>уровень</em>', lead: 'Header теперь рисует Toolbar.', minutes: 2,
+        code: 'function Header({ cart }: { cart: string[] }) {\n  return <Toolbar />;   // новый уровень\n}\nfunction Toolbar() {\n  return <CartBadge />;   // где взять cart?\n}',
+        question: 'Что придётся сделать?', choices: ['Добавить cart в props Toolbar и передать дальше', 'Ничего: CartBadge найдёт cart сам', 'Перенести useState в CartBadge', 'Убрать cart из Header'], correct: 0,
+        explain: 'Props идут только по цепочке. Новый уровень тоже получает cart, хотя сам его не использует. Это цена prop drilling.', notes: 'Голосование. «Перенести useState в CartBadge» частая ошибка: тогда кнопка в другой ветке корзину не увидит.' },
+
+      // ── Тема 2. Три части контекста
+      { self: 'Проверьте себя до объяснения: провайдер раздаёт тему "dark". Header, Page и Footer читают тему. Кто получит "dark"? Вспомните Wi-Fi: сеть есть только внутри дома.',
+        type: 'quiz', vote: true, tag: 'как думаете', section: 'Контекст', title: 'Кто <em>получит</em> тему?', lead: 'Провайдер и три компонента.', minutes: 2,
+        code: '<ThemeContext.Provider value="dark">\n  <Header />\n  <Page />\n</ThemeContext.Provider>\n<Footer />',
+        question: 'Кто получит "dark"?', choices: ['Header и Page', 'Все трое', 'Только Header', 'Никто'], correct: 0,
+        explain: 'Провайдер раздаёт значение тем, кто внутри его тегов, на любой глубине. Footer снаружи: ему достанется значение по умолчанию.', notes: 'Голосование до объяснения. Свяжите с Wi-Fi: Footer «за стеной».' },
+      { self: 'У контекста три части.\n\n`createContext("light")` создаёт контекст. В скобках значение по умолчанию: его получит компонент вне провайдера.\n\n`<ThemeContext.Provider value="dark">` раздаёт значение всем компонентам внутри своих тегов.\n\n`useContext(ThemeContext)` читает значение в любом компоненте внутри. Layout рисует Header и ничего ему не передаёт, а Header всё равно получает "dark".',
+        id: 'parts', focus: [[1, 1], [3, 9], [11, 14]], type: 'theory', tag: 'тема 2 из 5', section: 'Контекст', title: 'Три части <em>контекста</em>',
+        lead: 'Создать, раздать, прочитать.', minutes: 3, file: 'App.tsx',
+        code: 'const ThemeContext = createContext("light");\n\nfunction App() {\n  return (\n    <ThemeContext.Provider value="dark">\n      <Layout />\n    </ThemeContext.Provider>\n  );\n}\n\nfunction Header() {   // внутри Layout\n  const theme = useContext(ThemeContext);\n  return <header className={theme}>MetaLabs</header>;\n}',
+        items: [['createContext', 'В скобках значение для тех, кто снаружи.', 'default value — по умолчанию'], ['Provider', 'Раздаёт value всем внутри, на любой глубине.', 'provider — поставщик'], ['useContext', 'Читает ближайший провайдер выше.', 'consumer — читатель']],
+        notes: 'Покажите: Layout без props, а Header всё равно получает "dark". Спросите: «а что получит Header вне провайдера?» Значение по умолчанию "light".' },
+      { self: 'Попробуйте сами: контекст языка. По умолчанию "ru", App раздаёт "ky", кнопка показывает язык.', type: 'try', tag: 'пропуски', section: 'Контекст',
         title: 'Раздайте <em>язык</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// контекст языка LangContext:\n//   провайдер раздаёт { lang, setLang }\n//   кнопка читает lang\n//   и показывает его на себе']],
-        file: 'LangContext.tsx', task: 'Что вписать вместо каждого ___?',
-        how: '<LangContext.___ value={{ lang, setLang }}>\n  {children}\n</LangContext.Provider>\n\nconst ctx = ___(LangContext);\nreturn <button>{ctx?.lang}</button>;',
-        answer: '<LangContext.Provider value={{ lang, setLang }}>\n  {children}\n</LangContext.Provider>\n\nconst ctx = useContext(LangContext);\nreturn <button>{ctx?.lang}</button>;',
-        lines: [['LangContext.Provider', 'раздаёт value всем внутри.'], ['useContext(LangContext)', 'читает ближайший провайдер.']],
-        notes: 'ctx?.lang: ctx может быть null. Следующая тема уберёт эту проверку в свой хук.' },
-      { self: 'Проверьте себя до объяснения: useContext вернул ThemeValue | null. Что скажет TypeScript на ctx.theme?', type: 'quiz', vote: true,
+        code: [['задача', '// LangContext: язык интерфейса, по умолчанию "ru"\n// App раздаёт "ky" всему дереву\n// LangButton показывает язык на кнопке']],
+        file: 'App.tsx', task: 'Что вписать вместо каждого ___?',
+        how: 'const LangContext = createContext("ru");\n\nfunction App() {\n  return (\n    <LangContext.___ value="ky">\n      <Layout />\n    </LangContext.Provider>\n  );\n}\nfunction LangButton() {\n  const lang = ___(LangContext);\n  return <button>{lang}</button>;\n}',
+        answer: 'const LangContext = createContext("ru");\n\nfunction App() {\n  return (\n    <LangContext.Provider value="ky">\n      <Layout />\n    </LangContext.Provider>\n  );\n}\nfunction LangButton() {\n  const lang = useContext(LangContext);\n  return <button>{lang}</button>;\n}',
+        lines: [['LangContext.Provider', 'раздаёт "ky" всем внутри App.'], ['useContext(LangContext)', 'читает ближайший провайдер: на кнопке будет ky.']],
+        notes: 'Спросите: «а если LangButton вынести из App?» Будет "ru", значение по умолчанию.' },
+
+      // ── Тема 3. Менять данные контекста
+      { self: 'Проверьте себя до объяснения: провайдер раздаёт только строку theme. Кнопка «Тёмная тема» лежит глубоко в дереве. Как ей переключить тему?',
+        type: 'quiz', vote: true, tag: 'как думаете', section: 'Менять', title: 'Как <em>переключить</em> тему?', lead: 'В value только строка.', minutes: 2,
+        code: 'function ThemeProvider({ children }: { children: ReactNode }) {\n  const [theme, setTheme] = useState("light");\n  return (\n    <ThemeContext.Provider value={theme}>\n      {children}\n    </ThemeContext.Provider>\n  );\n}\n// где-то глубоко: кнопка «Тёмная тема»',
+        question: 'Как кнопке переключить тему?', choices: ['Положить в value и setTheme', 'Написать в кнопке theme = "dark"', 'Вызвать createContext ещё раз', 'Сделать в кнопке свой useState("dark")'], correct: 0,
+        explain: 'Кнопка может вызвать только то, что получила. Кладём в value объект: тему и функцию, которая её меняет. Свой useState в кнопке поменяет только кнопку, тема в провайдере останется прежней.', notes: 'Голосование до объяснения. Если предложат передать setTheme через props: сработает, но это снова prop drilling. Обратите внимание: провайдер теперь свой компонент с useState и children, как Card из разминки.' },
+      { self: 'Провайдер стал своим компонентом: ThemeProvider хранит тему в useState и раздаёт объект `{ theme, setTheme }`. В `value={{ }}` внешние скобки значат «здесь JavaScript», внутренние это сам объект.\n\nФункции setTheme вне провайдера нет, поэтому значение по умолчанию `null`, а тип `ThemeValue | null`.\n\nКнопка вызывает `ctx?.setTheme("dark")`. Знак `?.` пропускает вызов, если ctx равен null. Тема меняется в провайдере, и все, кто её читает, перерисуются.',
+        id: 'update', focus: [[3, 10], [1, 2], [11, 14]], type: 'theory', tag: 'тема 3 из 5', section: 'Менять', title: 'Функция <em>в value</em>',
+        lead: 'Кнопка меняет тему.', minutes: 3, file: 'ThemeContext.tsx',
+        code: 'type ThemeValue = { theme: string; setTheme: (t: string) => void };\nconst ThemeContext = createContext<ThemeValue | null>(null);\nfunction ThemeProvider({ children }: { children: ReactNode }) {\n  const [theme, setTheme] = useState("light");\n  return (\n    <ThemeContext.Provider value={{ theme, setTheme }}>\n      {children}\n    </ThemeContext.Provider>\n  );\n}\nfunction DarkButton() {\n  const ctx = useContext(ThemeContext);\n  return <button onClick={() => ctx?.setTheme("dark")}>Тёмная</button>;\n}',
+        items: [['Провайдер с useState', 'В value объект: тема и функция.', 'value — значение'], ['null по умолчанию', 'Вне провайдера функции нет.', 'null — «пока ничего»'], ['Вызов из глубины', 'setTheme перерисует читателей темы.', 're-render — перерисовка']],
+        notes: 'Двойные фигурные скобки путают многих: покажите пальцем внешние (JSX) и внутренние (объект). Корзина в домашнем задании устроена так же: cart и add.' },
+      { self: 'Попробуйте сами: провайдер корзины раздаёт список товаров и функцию add, а кнопка добавляет «Латте». Так начинается домашнее задание.', type: 'try', tag: 'пропуски', section: 'Менять',
+        title: 'Раздайте <em>корзину</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// CartProvider хранит список товаров\n// и раздаёт его вместе с функцией add\n// AddButton добавляет «Латте»']],
+        file: 'CartContext.tsx', task: 'Что вписать вместо каждого ___?',
+        how: 'function CartProvider({ children }: { children: ReactNode }) {\n  const [cart, setCart] = useState<string[]>([]);\n  const add = (name: string) => setCart([...cart, name]);\n  return (\n    <CartContext.Provider value={{ ___, ___ }}>\n      {children}\n    </CartContext.Provider>\n  );\n}\nfunction AddButton() {\n  const ctx = useContext(CartContext);\n  return <button onClick={() => ctx?.___("Латте")}>В корзину</button>;\n}',
+        answer: 'function CartProvider({ children }: { children: ReactNode }) {\n  const [cart, setCart] = useState<string[]>([]);\n  const add = (name: string) => setCart([...cart, name]);\n  return (\n    <CartContext.Provider value={{ cart, add }}>\n      {children}\n    </CartContext.Provider>\n  );\n}\nfunction AddButton() {\n  const ctx = useContext(CartContext);\n  return <button onClick={() => ctx?.add("Латте")}>В корзину</button>;\n}',
+        lines: [['value={{ cart, add }}', 'список и функция в одном объекте.'], ['ctx?.add("Латте")', 'кнопка меняет корзину в провайдере.']],
+        notes: 'Спросите: «кто перерисуется после клика?» Все, кто читает CartContext, например значок в шапке.' },
+      { self: 'Пройдите по шагам всю картину на корзине: сначала props сквозь дерево, потом то же через контекст. Смотрите, кто только передаёт, кто читает и кто перерисовался после клика.\n\nПоследний шаг: компонент вне провайдера получает null и тихо показывает пустой значок. Следующая тема это исправит.', id: 'tree', type: 'context', tag: 'по шагам', section: 'Менять', optional: true,
+        title: 'Корзина <em>в контексте</em>', lead: 'Нажимайте «Следующий шаг»: кто передаёт, кто читает.', minutes: 3, steps: X.length,
+        notes: 'Главное: после провайдера середина дерева «чистая». На шаге 6 спросите: «почему значок пустой, а ошибки нет?»' },
+
+      // ── Тема 4. Свой хук
+      { self: 'Проверьте себя до объяснения: useContext вернул `ThemeValue | null`. Что скажет TypeScript на `ctx.theme`?', type: 'quiz', vote: true,
         tag: 'как думаете', section: 'Свой хук', title: 'А если <em>null</em>?', lead: 'Тип ThemeValue | null.', minutes: 2,
-        code: 'const ctx = useContext(ThemeContext);\nreturn <p>{ctx.theme}</p>;', question: 'Что скажет TypeScript?',
-        choices: ['Ошибка: ctx может быть null', 'Ничего', 'theme будет undefined', 'Ошибка только в браузере'], correct: 0,
-        explain: 'TypeScript помнит, что вне провайдера там null. Проверку пишут один раз, в своём хуке.', notes: 'Голосование до объяснения.' },
-      { self: 'Свой хук это функция с именем на use, внутри которой вызывают другие хуки. useTheme читает контекст и проверяет null.\n\nЗабыли провайдер: сразу понятная ошибка, а не тихая поломка. После проверки TypeScript знает, что значение есть, как в TS #3.\n\nКомпоненты пишут коротко: `const { theme } = useTheme()`.',
-        id: 'hook', focus: [[2, 8], [3, 6], [11, 12]], type: 'theory', tag: 'тема 3 из 4', section: 'Свой хук', title: 'Свой хук <em>useTheme</em>',
-        lead: 'Проверка null в одном месте.', minutes: 3, file: 'ThemeContext.tsx',
-        code: '// ThemeContext.tsx\nexport function useTheme() {\n  const value = useContext(ThemeContext);\n  if (!value) {\n    throw new Error("useTheme без ThemeProvider");\n  }\n  return value;   // ThemeValue, не null\n}\n\n// любой компонент\nfunction ThemeButton() {\n  const { theme, setTheme } = useTheme();\n  return <button>{theme}</button>;\n}',
-        items: [['Имя на use', 'Функция с хуками внутри тоже хук. Правила те же.', 'custom hook — свой хук'], ['Проверка null', 'Забыли провайдер: сразу понятная ошибка.', 'guard — проверка'], ['Коротко в компонентах', 'Одна строка: `const { theme } = useTheme()`.', 'narrowing — сужение типа']],
-        notes: 'Так делают в каждом контексте: useCart, useUser, useLang.' },
+        code: 'function Title() {\n  const ctx = useContext(ThemeContext);\n  return <p>{ctx.theme}</p>;\n}', question: 'Что скажет TypeScript?',
+        choices: ['Ошибка: ctx может быть null', 'Ничего, всё верно', 'theme будет undefined', 'Ошибка только в браузере'], correct: 0,
+        explain: 'TypeScript пишет «\'ctx\' is possibly \'null\'»: вне провайдера там null. Писать `?.` в каждом компоненте долго, проверку делают один раз, в своём хуке.', notes: 'Голосование до объяснения.' },
+      { self: 'Свой хук это функция с именем на use, внутри которой вызывают другие хуки. useTheme читает контекст и проверяет null.\n\nЗабыли провайдер: сразу ошибка с понятным текстом, а не тихий пустой значок. После проверки TypeScript знает, что значение есть, как в TS #3.\n\nКомпоненты пишут одну строку: `const { theme, setTheme } = useTheme()`, без `?.`.',
+        id: 'hook', focus: [[1, 7], [3, 5], [10, 14]], type: 'theory', tag: 'тема 4 из 5', section: 'Свой хук', title: 'Свой хук <em>useTheme</em>',
+        lead: 'Проверка null один раз.', minutes: 3, file: 'ThemeContext.tsx',
+        code: 'export function useTheme() {\n  const ctx = useContext(ThemeContext);\n  if (!ctx) {\n    throw new Error("useTheme без ThemeProvider");\n  }\n  return ctx;   // ThemeValue, без null\n}\n\n// любой компонент внутри ThemeProvider\nfunction ThemeButton() {\n  const { theme, setTheme } = useTheme();\n  const next = theme === "light" ? "dark" : "light";\n  return <button onClick={() => setTheme(next)}>{theme}</button>;\n}',
+        items: [['Имя на use', 'Функция с хуками внутри тоже хук.', 'custom hook — свой хук'], ['Проверка null', 'Нет провайдера: понятная ошибка.', 'guard — защита'], ['Без ?.', 'Ниже if тип уже без null.', 'narrowing — сужение']],
+        notes: 'Так делают в каждом контексте: useCart в домашнем задании, useUser в практике.' },
       { self: 'Проверьте себя: App забыли обернуть в ThemeProvider, а кнопка вызывает useTheme(). Что будет?', type: 'quiz', vote: true, tag: 'проверка',
         section: 'Свой хук', title: 'Забыли <em>провайдер</em>', lead: 'useTheme() без ThemeProvider.', minutes: 2, question: 'Что будет при открытии страницы?',
-        choices: ['Ошибка «useTheme без ThemeProvider»', 'Тема светлая по умолчанию', 'Тихо пустая кнопка', 'Ничего'], correct: 0,
-        explain: 'value равен null, и хук бросает ошибку со своим текстом. Сразу понятно, что исправить: обернуть App в провайдер.', notes: 'Голосование.' },
+        choices: ['Ошибка «useTheme без ThemeProvider»', 'Светлая тема по умолчанию', 'Пустая кнопка без ошибки', 'Ничего не изменится'], correct: 0,
+        explain: 'useContext вернул null, и хук бросил ошибку со своим текстом. Сразу ясно, что исправить: обернуть App в ThemeProvider.', notes: 'Голосование. Сравните с шагом 6 дерева: там без хука был тихий пустой значок.' },
+
+      // ── Тема 5. Что класть в контекст
       { self: 'Проверьте себя до объяснения: текст в поле поиска нужен только странице меню. Класть его в контекст?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Когда', title: 'Поиск <em>в контекст</em>?', lead: 'Поле поиска одной страницы.', minutes: 2,
+        tag: 'как думаете', section: 'Когда', title: 'Поиск <em>в контекст</em>?', lead: 'Поле ввода одной страницы.', minutes: 2,
         question: 'Класть текст поиска в контекст?',
         choices: ['Нет: хватит useState в странице меню', 'Да, всё общее в контекст', 'Да, иначе не заработает', 'Только в localStorage'], correct: 0,
         explain: 'Поиск нужен одной странице: useState там, где он нужен. Контекст для данных, которые нужны многим на разных уровнях.',
         notes: 'Голосование до объяснения.' },
-      { self: 'В контекст кладут то, что нужно многим компонентам на разных уровнях и меняется нечасто: тему, язык, пользователя, корзину.\n\nПоля формы, поиск одной страницы, данные строки списка остаются в useState и props.\n\nУ контекста есть цена: поменялось значение, и перерисовались все, кто его читает.',
-        id: 'when', focus: [[1, 8], [10, 12], [2, 4]], type: 'theory', tag: 'тема 4 из 4', section: 'Когда', title: 'Контекст <em>не для всего</em>',
-        lead: 'Общее многим, меняется редко.', minutes: 3, file: 'main.tsx',
-        code: '// ✓ в контексте: нужно многим, меняется редко\n<ThemeProvider>   // тема\n  <UserProvider>   // кто вошёл\n    <CartProvider>   // корзина\n      <App />\n    </CartProvider>\n  </UserProvider>\n</ThemeProvider>\n\n// ✗ не в контексте\nconst [query, setQuery] = useState("");   // поиск\n<ProductCard product={p} />   // родитель → ребёнок',
-        items: [['Да', 'Тема, язык, пользователь, корзина.', 'global state — общее состояние'], ['Нет', 'Поля формы, поиск, данные строки списка.', 'local state — своё состояние'], ['Цена', 'Значение поменялось: перерисовались все, кто читает.', 're-render — перерисовка']],
-        notes: 'Итоги (число товаров, сумму) не хранят, а считают в провайдере из корзины.' },
-      { self: 'Проверьте себя: что из этого лучше положить в контекст?', type: 'quiz', vote: true, tag: 'проверка', section: 'Когда',
+      { self: 'В контекст кладут то, что нужно многим компонентам на разных уровнях: тему, пользователя, корзину. Поле поиска одной страницы остаётся в её useState.\n\nУ каждой темы данных свой контекст, и провайдеры вкладывают друг в друга в main.tsx.\n\nЗачем делить: поменялось значение контекста, и перерисовались все, кто его читает. Добавили товар: перерисуются читатели корзины, а читатели темы нет.',
+        id: 'when', focus: [[1, 9], [10, 14], [2, 4]], type: 'theory', tag: 'тема 5 из 5', section: 'Когда', title: 'Что класть <em>в контекст</em>',
+        lead: 'Многим провайдер, одному useState.', minutes: 3, file: 'main.tsx',
+        code: 'createRoot(document.getElementById("root")!).render(\n  <ThemeProvider>     {/* тема: нужна почти всем */}\n    <UserProvider>    {/* кто вошёл: шапка, профиль */}\n      <CartProvider>  {/* корзина: значок, каталог */}\n        <App />\n      </CartProvider>\n    </UserProvider>\n  </ThemeProvider>\n);\nfunction SearchPage() {   // поиск нужен одной странице\n  const [query, setQuery] = useState("");\n  return <input value={query}\n    onChange={(e) => setQuery(e.target.value)} />;\n}',
+        items: [['Нужно многим', 'Тема, пользователь, корзина: провайдер вокруг App.', 'global state — общее'], ['Нужно одному', 'Поиск, поле формы: useState.', 'local state — своё'], ['Свой контекст', 'Корзина изменилась: перерисуются её читатели.', 're-render — перерисовка']],
+        notes: 'Итоги (число товаров, сумму) не хранят отдельно, а считают в провайдере из корзины. В практике будет два контекста: тема и пользователь.' },
+      { self: 'Проверьте себя: что из этого положить в контекст?', type: 'quiz', vote: true, tag: 'проверка', section: 'Когда',
         title: 'Что <em>в контекст</em>?', lead: 'Четыре кандидата.', minutes: 2, question: 'Что положить в контекст?',
         choices: ['Язык интерфейса', 'Текст в поле поиска', 'Открыто ли одно окно', 'Цену одной карточки'], correct: 0,
-        explain: 'Язык нужен почти всем компонентам и меняется редко. Остальное нужно одному месту: useState или props.', notes: 'Голосование.' },
+        explain: 'Язык нужен почти всем компонентам. Остальное нужно одному месту: useState или props от родителя.', notes: 'Голосование.' },
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала читаем ошибку, потом исправляем.', minutes: 3,
         notes: 'Каждый раз спрашивайте: «этот компонент внутри провайдера?»' },
@@ -187,12 +238,12 @@
     ],
 
     bugs: [
-      { title: 'Забыли провайдер', problem: 'Хотели взять корзину из контекста, а получили ошибку «useCart — только внутри CartProvider».', ask: 'Где провайдер?', bad: 'createRoot(root).render(<App />);\n// useCart — только внутри CartProvider', good: '<CartProvider>\n  <App />\n</CartProvider>', why: 'useContext ищет провайдер ВЫШЕ по дереву. Нет — значение по умолчанию (null).' },
-      { title: 'Провайдер ниже', problem: 'App сам рисует CartProvider и тут же читает useCart — а получает пусто.', ask: 'Видит ли компонент провайдер, который сам рисует?', bad: 'function App() {\n  const { count } = useCart();   // ✗\n  return <CartProvider>…</CartProvider>;\n}', good: 'function App() {\n  return <CartProvider><Header /></CartProvider>;\n}\n// useCart — внутри Header', why: 'Компонент, который рисует провайдер, сам его не видит.' },
-      { title: 'value | null без проверки', problem: 'Хотели взять cart из контекста, а TS пишет: «Property cart does not exist on null».', ask: 'Где один раз проверить null?', bad: 'const { cart } = useContext(CartContext);\n// TS: Property cart does not exist on null', good: 'export function useCart() {\n  const v = useContext(CartContext);\n  if (!v) throw new Error("…");\n  return v;\n}', why: 'Свой хук проверяет null один раз — дальше всё типизировано.' },
-      { title: 'Хранить total', problem: 'Удалили товар, а итоговая сумма не изменилась.', ask: 'Зачем хранить то, что можно вычислить?', bad: 'const [total, setTotal] = useState(0);\n// забыли обновить при удалении', good: 'const total = items.reduce(\n  (s, i) => s + i.qty * i.product.price, 0);', why: 'То, что можно вычислить, — вычисляйте (React #4).' },
-      { title: 'Всё в один контекст', problem: 'Ввод каждой буквы в поиске перерисовывает всё приложение.', ask: 'Что не так с одним большим контекстом?', bad: '<AppContext.Provider value={{ theme, user, cart, query, … }}>', good: '<ThemeProvider><UserProvider><CartProvider>', why: 'Каждая буква поиска перерисует всех читателей. Делите по смыслу.' },
-      { title: 'Хук вне компонента', problem: 'Вызвали useCart на уровне файла — React ругается.', ask: 'Где можно вызывать хуки?', bad: 'const cart = useCart();   // на уровне файла\nfunction Header() { … }', good: 'function Header() {\n  const { count } = useCart();\n  …\n}', why: 'Хуки — только внутри компонентов и других хуков.' },
+      { title: 'Забыли провайдер', problem: 'Хотели взять корзину из контекста, а страница упала с ошибкой «useCart без CartProvider».', ask: 'Где провайдер?', bad: 'createRoot(root).render(<App />);\n// Error: useCart без CartProvider', good: 'createRoot(root).render(\n  <CartProvider>\n    <App />\n  </CartProvider>\n);', why: 'useContext ищет провайдер выше по дереву. Его нет: вернулся null, и хук бросил ошибку.' },
+      { title: 'Провайдер ниже', problem: 'App сам рисует CartProvider и тут же читает useCart, а получает ошибку.', ask: 'Видит ли компонент провайдер, который сам рисует?', bad: 'function App() {\n  const { cart } = useCart();   // ✗\n  return <CartProvider>…</CartProvider>;\n}', good: 'function App() {\n  return <CartProvider><Header /></CartProvider>;\n}\n// useCart внутри Header', why: 'Провайдер раздаёт значение тем, кто внутри его тегов. Компонент, который его рисует, стоит снаружи.' },
+      { title: 'value | null без проверки', problem: 'Хотели взять cart из контекста, а TypeScript пишет: «Property \'cart\' does not exist on type \'CartValue | null\'».', ask: 'Где один раз проверить null?', bad: 'const { cart } = useContext(CartContext);\n// TS2339: … on type \'CartValue | null\'', good: 'export function useCart() {\n  const ctx = useContext(CartContext);\n  if (!ctx) throw new Error("useCart без CartProvider");\n  return ctx;\n}', why: 'Свой хук проверяет null один раз, дальше тип без null.' },
+      { title: 'Хранить total', problem: 'Удалили товар, а итоговая сумма не изменилась.', ask: 'Зачем хранить то, что можно вычислить?', bad: 'const [total, setTotal] = useState(0);\n// забыли обновить при удалении', good: 'const total = items.reduce(\n  (s, i) => s + i.qty * i.product.price, 0);', why: 'То, что можно вычислить, вычисляйте при каждой отрисовке (React #4).' },
+      { title: 'Всё в один контекст', problem: 'Ввод каждой буквы в поиске перерисовывает всё приложение.', ask: 'Что не так с одним большим контекстом?', bad: '<AppContext.Provider value={{ theme, user, cart, query }}>', good: '<ThemeProvider><UserProvider><CartProvider>', why: 'Каждая буква поиска меняет value, и перерисовываются все его читатели. Делите по смыслу, поиск оставьте в useState.' },
+      { title: 'Хук вне компонента', problem: 'Вызвали useCart на уровне файла, React пишет «Invalid hook call».', ask: 'Где можно вызывать хуки?', bad: 'const { cart } = useCart();   // на уровне файла\nfunction Header() { … }', good: 'function Header() {\n  const { cart } = useCart();\n  …\n}', why: 'Хуки вызывают только внутри компонентов и других хуков.' },
     ],
 
     practice: {
@@ -242,24 +293,23 @@
     ],
 
     summary: [
-      ['Проблема', 'drilling', ['Props через компоненты, которым они не нужны.', 'Чем глубже — тем больнее.', 'Контекст — прямая доставка.']],
-      ['Создать', 'create', ['Свой файл: `XContext.tsx`.', '`createContext<Value | null>(null)`.', 'Тип Value — данные + функции.']],
-      ['Провайдер', 'provider', ['Компонент с useState внутри.', '`<Ctx.Provider value={{ … }}>{children}`.', 'Вычисления — тоже там.']],
-      ['Хук', 'useX', ['`useContext(Ctx)` + проверка null.', '`throw new Error(…)` вне провайдера.', 'Экспортируем Provider и хук.']],
-      ['Где', 'tree', ['Провайдер оборачивает читателей.', 'Можно вкладывать несколько.', 'Читается ближайший выше.']],
-      ['Когда', 'when', ['Тема, язык, пользователь, корзина.', 'Не для поиска и полей формы.', 'Value изменился — читатели перерисовались.']],
+      ['Проблема', 'drilling', ['Props идут через компоненты, которым не нужны.', 'Новый уровень дерева: правьте и его props.', 'Это называют prop drilling.']],
+      ['Три части', 'parts', ['`createContext(значение по умолчанию)` создаёт.', '`<Ctx.Provider value>` раздаёт всем внутри.', '`useContext(Ctx)` читает ближайший выше.']],
+      ['Менять', 'update', ['Провайдер хранит данные в useState.', '`value={{ theme, setTheme }}`: значение и функция.', 'Без провайдера функции нет: по умолчанию null.']],
+      ['Свой хук', 'useX', ['`useContext(Ctx)` и проверка null.', 'Нет провайдера: `throw new Error(…)`.', 'В компоненте: `const { theme } = useTheme()`.']],
+      ['Когда', 'when', ['Тема, язык, пользователь, корзина.', 'Поиск и поля формы: useState.', 'Свой контекст на каждую тему данных.']],
     ],
     exceptions: [
-      'Без провайдера useContext вернёт значение по умолчанию (null).',
+      'Без провайдера useContext вернёт значение по умолчанию из createContext.',
       'Компонент, который рисует Provider, сам его не читает.',
       'Свой хук с проверкой убирает «| null» для TypeScript.',
-      'Хуки — только внутри компонентов и хуков.',
+      'Хуки вызывают только внутри компонентов и других хуков.',
       'Каждое изменение value перерисовывает всех читателей.',
-      'Не кладите всё в один контекст — делите по смыслу.',
-      'count и total — вычисляйте в провайдере.',
-      'children — тип ReactNode.',
-      'Сохранение в localStorage — useState(() => …) + useEffect.',
-      'Контекст не заменяет props: родитель → ребёнок — по-прежнему props.',
+      'Не кладите всё в один контекст: делите по смыслу.',
+      'count и total вычисляйте в провайдере, не храните отдельно.',
+      'children: тип ReactNode.',
+      'Сохранение в localStorage: useState(() => …) и useEffect.',
+      'Контекст не заменяет props: от родителя к ребёнку по-прежнему props.',
     ],
   };
 })();

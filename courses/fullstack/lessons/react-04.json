@@ -5,7 +5,7 @@
   "deck": "react/04",
   "draft": true,
   "practice": "legacy",
-  "skills": ["react.list", "react.key", "react.derived", "react.list.update", "react.list.empty"],
-  "topics": {"map": ["react.list"], "key": ["react.key"], "filter": ["react.derived"], "update": ["react.list.update"]},
-  "quiz": {"empty": "react.list", "keyid": "react.key", "index": "react.key", "random": "react.key", "filter": "react.derived", "sort": "react.derived", "update": "react.list.update"}
+  "skills": ["react.list", "react.key", "react.derived", "react.list.empty", "react.list.update"],
+  "topics": {"map": ["react.list"], "key": ["react.key"], "filter": ["react.derived"], "empty": ["react.list.empty"], "update": ["react.list.update"]},
+  "quiz": {"empty": "react.list", "keyid": "react.key", "index": "react.key", "random": "react.key", "filter": "react.derived", "sort": "react.derived", "nothing": "react.list.empty", "emptycheck": "react.list.empty", "update": "react.list.update"}
 }

@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["react.router", "react.router.layout", "react.router.params", "react.router.navigate", "react.router.404"],
-  "topics": {"spa": ["react.router"], "layout": ["react.router.layout"], "params": ["react.router.params"], "navigate": ["react.router.navigate"]},
-  "quiz": {"a": "react.router", "outlet": "react.router.layout", "end": "react.router.layout", "string": "react.router.params", "notfound": "react.router.params", "navigate": "react.router.navigate", "query": "react.router.navigate"}
+  "topics": {"spa": ["react.router", "react.router.404"], "layout": ["react.router.layout"], "params": ["react.router.params"], "navigate": ["react.router.navigate"], "search": ["react.router.navigate"]},
+  "quiz": {"a": "react.router", "star": "react.router.404", "outlet": "react.router.layout", "navlink": "react.router.layout", "string": "react.router.params", "notfound": "react.router.params", "navigate": "react.router.navigate", "query": "react.router.navigate", "share": "react.router.navigate"}
 }

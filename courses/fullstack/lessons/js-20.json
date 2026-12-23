@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["js.destructure.object", "js.destructure.array", "js.destructure.params", "js.rest", "js.destructure.rename"],
-  "topics": {"obj": ["js.destructure.object"], "arr": ["js.destructure.array"], "params": ["js.destructure.params"], "dots": ["js.rest"]},
-  "quiz": {"name": "js.destructure.object", "default": "js.destructure.object", "arr": "js.destructure.array", "rest": "js.rest", "max": "js.rest", "params": "js.destructure.params", "roles": "js.rest"}
+  "topics": {"obj": ["js.destructure.object", "js.destructure.rename"], "arr": ["js.destructure.array"], "params": ["js.destructure.params"], "spread": ["js.rest"], "rest": ["js.rest"]},
+  "quiz": {"name": "js.destructure.object", "alias": "js.destructure.rename", "default": "js.destructure.object", "arr": "js.destructure.array", "rest": "js.destructure.array", "max": "js.rest", "copy": "js.rest", "data": "js.rest", "params": "js.destructure.params", "roles": "js.rest"}
 }

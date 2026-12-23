@@ -1,7 +1,10 @@
 /* TypeScript #2. Объекты: type и interface
    Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0 (Кирилл: «каждая презентация минимум
    такого же качества»): цели и главное для итога, две разминки голосованием, «без кода» шаблоном движка, у каждой темы вопрос
-   до объяснения и действие после, «компилятор» шаблоном вместо своего вида. Задания практики и домашнее задание прежние. */
+   до объяснения и действие после, «компилятор» шаблоном вместо своего вида. Задания практики и домашнее задание прежние.
+   23.12 (Кирилл: «темы понятно разбирались даже для новичка… особенно на этапе объяснения с картинкой»): «без кода» на бланке
+   заказа (как анкета из JS #11), тема type и extends перед Record (Record<ProductId, number> опирается на type), код тем
+   настоящий и проверен tsc, у каждой темы 3 минуты разбора. */
 (() => {
   window.LESSON = {
     track: 'ts', n: 2, title: 'Объекты: type и interface', standard: 2,
@@ -39,23 +42,25 @@
         ['Описать форму объекта через `interface`', 'interface', 'Поля без `?` обязательны, лишних полей объект не примет'],
         ['Сделать поле необязательным или только для чтения', 'mods', '`phone?` может отсутствовать, `readonly id` нельзя менять'],
         ['Описать массив объектов и вложенный тип', 'nested', '`Product[]` это массив товаров, поле может быть интерфейсом'],
-        ['Описать словарь через `Record`', 'record', '`Record<string, number>`: любые ключи-строки, значения числа'],
-        ['Расширить интерфейс через `extends`', 'type', '`Admin extends User` берёт поля User и добавляет свои'],
+        ['Описать новый тип через `type` и `extends`', 'type', '`type` даёт имя типу, `extends` добавляет поля к готовой форме'],
+        ['Описать словарь через `Record`', 'record', '`Record<string, number>`: ключи строки, значения числа'],
       ],
     },
     end: {
       next: 'union и литеральные типы: статусы заказа, загрузка и ошибки без багов.',
     },
 
-    // «Без кода» (шаблон движка scene): форма заказа без телефона, коробка с подписью, редактор с подсказкой
+    // «Без кода» (шаблон движка scene): бланк заказа доставки, как анкета из JS #11. Пустой бланк это описание формы; заказ
+    // без адреса и с текстом вместо телефона вернут; TypeScript так же подчёркивает объект без поля из interface
     scene: {
       main: {
         steps: [
-          { art: 'phone', label: 'Форма заказа', hello: 'Заказ', text: 'Тел: ___', from: 203, to: 236, say: 'Приложение доставки не примет заказ, пока не заполнен телефон.' },
-          { art: 'shapes', label: 'Сортер фигур', say: 'Кубик проходит в отверстие, только если совпала форма. Звезда не пролезет никуда.' },
-          { art: 'editor', label: 'TypeScript', lines: ['const p: Product =', '  { id: 1, title: "Uno" };'], bad: [2, 2, 25], tip: 'нет поля price', say: 'TypeScript подчёркивает объект, если в нём нет поля из interface.' },
+          { art: 'form', title: 'ЗАКАЗ', rows: [['Имя', ''], ['Телефон', ''], ['Адрес', '']], label: 'Пустой бланк', say: 'Бланк доставки заранее говорит, какие поля заполнить: имя, телефон, адрес. Самих данных в нём ещё нет.' },
+          { art: 'form', title: 'ЗАКАЗ', rows: [['Имя', 'Эмир'], ['Телефон', '0555 123 456'], ['Адрес', '']], edit: 3, label: 'Нет адреса', say: 'Адрес не заполнили. Оператор вернёт такой заказ: курьер не знает, куда ехать.' },
+          { art: 'form', title: 'ЗАКАЗ', rows: [['Имя', 'Эмир'], ['Телефон', 'позвоню сам'], ['Адрес', 'Киевская 5']], edit: 2, label: 'Слова вместо цифр', say: 'В поле телефона слова вместо номера. Этот заказ тоже вернут: курьер не дозвонится.' },
+          { art: 'editor', label: 'TypeScript', lines: ['const o: Order = {', '  name: "Эмир",', '  phone: "0555 123 456",', '};'], bad: [1, 6, 14], tip: 'нет поля address', say: 'interface Order это такой же бланк для объекта. Объект без address TypeScript подчеркнёт сразу.' },
         ],
-        sum: 'interface описывает поля, без которых объект не примут.',
+        sum: 'interface описывает поля объекта и их типы, как бланк.',
         term: 'interface — описание формы объекта',
       },
     },
@@ -70,8 +75,8 @@
             meaning: 'Цена пришла строкой, а в форме она число.', out: 'const p = { id: 3, title: "Пазл", price: "650" };', say: 'В обычном JS "650" + 50 склеилось бы в "65050".' },
           { label: 'лишнее поле', src: 'interface Product {\n  id: number;\n  title: string;\n  price: number;\n}\nconst p: Product = { id: 4, title: "Мяч", price: 500, colour: "red" };', line: 6, code: 'TS2353', err: "Object literal may only specify known properties, and 'colour' does not exist in type 'Product'.",
             meaning: 'Поля colour в форме нет. Часто это опечатка.', out: 'const p = { id: 4, title: "Мяч", price: 500, colour: "red" };', say: 'В обычном JS лишнее поле молча осталось бы в объекте.' },
-          { label: 'только чтение', src: 'interface Product {\n  readonly id: number;\n  title: string;\n  price: number;\n}\np.id = 6;', line: 6, code: 'TS2540', err: "Cannot assign to 'id' because it is a read-only property.",
-            meaning: 'Поле id только для чтения: менять его нельзя.', out: 'p.id = 6;', say: 'В обычном JS id товара поменялся бы, и заказ потерял бы товар.' },
+          { label: 'опечатка', src: 'interface Product {\n  id: number;\n  title: string;\n  price: number;\n}\nconst p: Product = { id: 5, titel: "Кубик", price: 300 };', line: 6, code: 'TS2561', err: "Object literal may only specify known properties, but 'titel' does not exist in type 'Product'. Did you mean to write 'title'?",
+            meaning: 'Поля titel в форме нет. TypeScript подсказывает верное имя: title.', out: 'const p = { id: 5, titel: "Кубик", price: 300 };', say: 'В обычном JS p.title был бы undefined, и на витрине вышло бы «undefined».' },
           { label: 'всё верно', src: 'interface Product {\n  id: number;\n  title: string;\n  price: number;\n}\nconst p: Product = { id: 1, title: "Uno", price: 450 };', line: 0, code: '', err: '',
             meaning: 'Ошибок нет: все поля на месте и нужного типа.', out: 'const p = { id: 1, title: "Uno", price: 450 };', say: 'interface стёрт: в браузер уходит обычный объект.' },
         ],
@@ -99,21 +104,20 @@
         ],
       },
       nested: {
-        prompt: 'что подскажет VS Code?', cols: 2,
+        prompt: 'что подскажет VS Code?', cols: 3,
         items: [
-          ['catalog.map((p) => p.', 'id · title · category · tags', 'array', 'Что в подсказке?', 'TS знает, что p это Product, и показывает его поля.'],
+          ['catalog.filter((p) => p.', 'id · title · price · category · tags', 'array', 'Что в подсказке?', 'TS знает, что p это Product, и показывает его поля.'],
           ['catalog[0].category.', 'id · name', 'array', 'Что в подсказке?', 'Поле category это Category: у неё id и name.'],
           ['catalog[0].tags', 'string[]', 'array', 'Какой тип?', 'tags это массив строк.'],
-          ['catalog.length', 'number', 'number', 'Какой тип?', 'Длина любого массива число.'],
         ],
       },
       ext: {
-        prompt: 'есть ли такое поле?', cols: 2,
+        prompt: 'ошибка или нет?', cols: 2,
         items: [
-          ['admin.name', 'есть', 'boolean', 'Есть у admin?', 'Admin получил все поля User.'],
-          ['admin.role', 'есть', 'boolean', 'Есть у admin?', 'role добавили в самом Admin.'],
-          ['user.role', 'ошибка', 'error', 'Есть у user?', 'У обычного User поля role нет.'],
-          ['const a: Admin = {\n  name: "Айдай"\n};', 'ошибка', 'error', 'Подойдёт под Admin?', 'Нет поля role: у Admin оно обязательное.'],
+          ['const pid: ProductId = 7;', 'всё верно', 'boolean', 'Ошибка или нет?', 'ProductId это другое имя для number. 7 число.'],
+          ['const pid: ProductId = "a1";', 'ошибка', 'error', 'Ошибка или нет?', 'ProductId это number, а "a1" строка.'],
+          ['admin.name', 'всё верно', 'boolean', 'Ошибка или нет?', 'Admin получил все поля User, и name тоже.'],
+          ['const a: Admin = {\n  id: 1, name: "Айдай"\n};', 'ошибка', 'error', 'Ошибка или нет?', 'Нет поля role: Admin его добавил, и оно обязательное.'],
         ],
       },
     },
@@ -129,16 +133,16 @@
         explain: 'Свойства age нет, JavaScript вернул undefined и промолчал. Сегодня опишем форму объекта: TypeScript скажет об этом заранее.', notes: 'Если ответили «Ошибка»: в JS нет ошибки, только undefined. Обе разминки про одно: форма объекта нигде не записана.' },
 
       // ── без кода
-      { self: 'interface описывает форму объекта: какие поля обязаны быть и какого они типа.\n\nТак же работает форма заказа в приложении и подпись на коробке: без нужного поля не примут, лишнее не положат.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'interface проверяет <em>форму объекта</em>', lead: 'Без нужного поля объект не примут, лишнее не положат.', minutes: 2,
-        notes: 'Без кода. Спросите: «что будет, если в заказе нет телефона?» Курьер не дозвонится. Так и с объектом: без нужного поля программа сломается позже.' },
+      { self: 'В уроке JS #11 объект был похож на анкету: у каждого значения подпись. Теперь сначала опишем сам бланк: какие поля в нём есть и что в них пишут.\n\nБланк заказа доставки: без адреса заказ вернут, со словами вместо номера телефона тоже. interface делает то же с объектом, а TypeScript проверяет его ещё в редакторе.\n\nЛистайте шаги кнопкой «Следующий шаг».', type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'interface проверяет <em>форму объекта</em>', lead: 'Бланк заказа говорит, какие поля нужны. interface говорит то же про объект.', minutes: 2,
+        notes: 'Без кода. На первом шаге спросите: «есть ли в пустом бланке данные?» Нет, только поля: это и есть interface. На втором: «что будет с заказом без адреса?» Вернут. На третьем: «а если в телефоне слова?» Тоже вернут: в поле не то, что нужно. Последний шаг: TypeScript делает это с объектом, до запуска.' },
 
       // ── тема 1: interface
       { self: 'Это новая запись, её ещё не объясняли. Форма Product: id число, title строка, price число. Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'iface', tag: 'как думаете', section: 'Форма', title: 'Подойдёт ли <em>объект</em>?', lead: 'Форма Product: id число, title строка, price число.', minutes: 2,
         notes: 'Не открывайте сразу: пусть 2–3 человека скажут версии. Особенно карточка с color: ученики удивляются, что лишнее поле это ошибка.' },
-      { self: '`interface` описывает форму объекта: имя с большой буквы, в фигурных скобках поля и их типы через `;`.\n\nОбъект с аннотацией `: Product` TypeScript проверяет поле за полем: всех ли хватает, того ли они типа, нет ли лишних.\n\nПишете `p.` и VS Code показывает все поля. В JavaScript interface исчезает: это только описание.', id: 'interface', focus: [[1, 5], [7, 7], [9, 11]], type: 'theory', tag: 'тема 1 из 5', section: 'Форма', title: 'interface: <em>форма объекта</em>', lead: 'Какие поля есть у объекта и какого они типа.', minutes: 3,
+      { self: 'Слово `interface`, имя формы с большой буквы, в фигурных скобках поля и их типы через `;`. Это бланк: какие поля у объекта и что в них лежит.\n\nВ TS #1 вы писали `let price: number`. Здесь то же двоеточие, только тип свой: `const uno: Product`. TypeScript проверяет объект поле за полем: всех ли хватает, того ли они типа, нет ли лишних.\n\nВ функции `label(p: Product)` пишете `p.`, и VS Code показывает все поля. В JavaScript interface исчезает: это только описание.', id: 'interface', focus: [[1, 5], [7, 7], [9, 11]], type: 'theory', tag: 'тема 1 из 5', section: 'Форма', title: 'interface: <em>форма объекта</em>', lead: 'Какие поля есть у объекта и какого они типа.', minutes: 3,
         file: 'types.ts', code: 'interface Product {\n  id: number;\n  title: string;\n  price: number;\n}\n\nconst uno: Product = { id: 1, title: "Uno", price: 450 };\n\nfunction label(p: Product): string {\n  return p.title + ": " + p.price + " сом";\n}',
-        items: [['Форма', 'Имя с большой буквы, поля через `;`. В JS interface исчезает: это только описание.', 'interface — интерфейс'], ['Проверка', 'Объект `: Product` проверяется поле за полем: всех ли хватает и нет ли лишних.', 'type checking — проверка типов'], ['Подсказки', 'Пишете `p.`, и VS Code показывает все поля. Опечаток в именах больше нет.', 'autocomplete — автодополнение']],
-        notes: 'Аналогия: трафарет. Объект должен лечь в форму: ни больше, ни меньше. Покажите вживую: напишите p. и список полей.' },
+        items: [['Форма', 'Имя с большой буквы, поля и их типы через `;`.', 'interface — интерфейс'], ['Свой тип', 'Как `let price: number` из TS #1, только тип свой: `: Product`.', 'type annotation — аннотация типа'], ['Подсказки', 'Пишете `p.`, VS Code показывает поля. Опечатку подчеркнёт.', 'autocomplete — автодополнение']],
+        notes: 'Начните со строки из TS #1: let price: number. «Тип можно придумать свой». Покажите вживую: напишите p. и список полей, потом опечатку p.titel.' },
       { optional: true, self: 'Слева то, что вы видите в редакторе, справа то, что уйдёт в браузер. Переключайте примеры и на каждом спрашивайте себя: «а что было бы в обычном JS?»', id: 'shape', type: 'compile', demo: 'main', tag: 'компилятор', section: 'Форма', title: 'Что видит <em>TypeScript</em>', lead: 'Слева редактор, справа файл для браузера.', minutes: 2,
         notes: 'Пройдите все пять. На каждом: «что было бы в JS?» Последний без ошибок: interface стёрт, в браузер уходит обычный объект.' },
       { self: 'Попробуйте сами: опишите форму книги. Название это текст, год число, автор текст.\n\nПотом откройте решение и сравните.', type: 'try', tag: 'пропуски', section: 'Форма', title: 'Опишите <em>форму книги</em>', lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
@@ -150,22 +154,22 @@
 
       // ── тема 2: ? и readonly
       { self: 'Форма User: id только для чтения, name строка, phone может отсутствовать. Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'mods', tag: 'как думаете', section: 'Поля', title: 'Что скажет <em>TypeScript</em>?', lead: 'User: readonly id, name, phone со знаком вопроса.', minutes: 2,
-        notes: 'Ключевые вопросы: «можно ли менять это поле?» и «точно ли оно есть?»' },
-      { self: 'Знак `?` после имени поля значит «может не быть». Тип такого поля `string | undefined`: прежде чем пользоваться, проверьте его через `??` или `if`.\n\n`readonly` значит «только для чтения»: значение задают при создании объекта, дальше только читают. Так защищают id и дату создания.\n\nОба знака работают в TypeScript: в JavaScript они исчезают.', id: 'mods', focus: [[1, 6], [8, 8], [10, 12]], type: 'theory', tag: 'тема 2 из 5', section: 'Поля', title: 'Поля <em>? и readonly</em>', lead: 'Поле может отсутствовать или быть только для чтения.', minutes: 3,
-        file: 'types.ts', code: 'interface User {\n  readonly id: number;   // нельзя менять\n  name: string;\n  email: string;\n  phone?: string;        // может не быть\n}\n\nconst u: User = { id: 1, name: "Эмир", email: "e@mail.kg" };\n\nu.phone;                 // string | undefined\nu.phone ?? "без телефона";\nu.id = 2;                // ✗ TS2540',
-        items: [['?', 'Поле может отсутствовать. Его тип `string | undefined`: проверяем через `??` или `if`.', 'optional property — необязательное поле'], ['readonly', 'Задали при создании, дальше только читаем. Так защищают id.', 'readonly — только чтение'], ['Только в TS', 'В JS оба знака исчезают: защита работает в редакторе.', 'compile-time — до запуска']],
-        notes: 'Связь с JS #11: «нет свойства, получаем undefined». Теперь TS знает, где это возможно, и заставляет проверить.' },
+        notes: 'Главные вопросы: «можно ли менять это поле?» и «точно ли оно есть?»' },
+      { self: 'В бланке бывают поля с пометкой «необязательно». В interface это знак `?` после имени: `phone?` может не быть. Объект без телефона подходит.\n\n`readonly` значит «только для чтения»: значение задают при создании, дальше только читают. Попробуете поменять `u.id`, и TypeScript подчеркнёт строку. Так защищают id.\n\nТип `phone` теперь `string | undefined`, знак `|` читается «или». Перед делом подставьте запасное значение через `??` из JS #4.', id: 'mods', focus: [[1, 5], [7, 8], [10, 12]], type: 'theory', tag: 'тема 2 из 5', section: 'Поля', title: 'Поля <em>? и readonly</em>', lead: 'Поле может отсутствовать или быть только для чтения.', minutes: 3,
+        file: 'types.ts', code: 'interface User {\n  readonly id: number;   // только для чтения\n  name: string;\n  phone?: string;        // может не быть\n}\n\nconst u: User = { id: 1, name: "Эмир" };   // без phone: можно\nu.id = 2;                // ✗ TS2540\n\nfunction contact(user: User): string {\n  return user.name + ": " + (user.phone ?? "без телефона");\n}',
+        items: [['Две пометки', '`phone?` может не быть, `readonly id` только читаем.', 'optional property — необязательное поле'], ['Объект', 'Без phone подходит. Поменять id TypeScript не даст.', 'readonly — только чтение'], ['Проверка', 'Тип phone `string | undefined`: запасное значение через `??`.', 'undefined — значения нет']],
+        notes: 'Связь с JS #11: «нет свойства, получаем undefined». Теперь TS знает, где это возможно, и заставляет проверить. readonly защищает только в редакторе: в JS поле поменять можно.' },
       { self: 'Проверьте себя: у поля phone знак вопроса. Какой тип у user.phone?', type: 'quiz', vote: true, tag: 'проверка', section: 'Поля', title: 'Какой тип <em>у phone</em>?', lead: 'У поля phone знак вопроса.', minutes: 2,
         code: 'interface User {\n  name: string;\n  phone?: string;\n}', question: 'Какой тип у user.phone?', choices: ['string | undefined', 'string', 'string | null', 'any'], correct: 0,
         explain: 'Поле с `?` может отсутствовать, поэтому его тип `string | undefined`. Перед использованием нужна проверка.', notes: 'Голосование. Если разброс: минута с соседом и переголосовать.' },
 
       // ── тема 3: массивы и вложенные типы
-      { self: 'Каталог это массив товаров, у товара есть категория. Что подскажет VS Code? Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'nested', tag: 'как думаете', section: 'Вложенные', title: 'Что подскажет <em>VS Code</em>?', lead: 'catalog: массив товаров, у товара категория.', minutes: 2,
+      { self: 'Каталог это массив товаров, у товара есть категория. Что подскажет VS Code? Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'nested', tag: 'как думаете', section: 'Вложенные', title: 'Что подскажет <em>VS Code</em>?', lead: 'catalog: массив товаров, у товара категория.', minutes: 1,
         notes: 'Покажите потом вживую в VS Code: подсказки появляются сами, потому что тип известен.' },
-      { self: 'Поле может иметь тип другого интерфейса: у товара есть категория, у категории свои id и name. Это вложенный тип.\n\nМассив товаров пишут `Product[]`: квадратные скобки после имени формы.\n\nВ `map` и `filter` TypeScript сам знает тип элемента и подсказывает его поля.', id: 'nested', focus: [[1, 4], [6, 11], [13, 14]], type: 'theory', tag: 'тема 3 из 5', section: 'Вложенные', title: 'Массивы и <em>вложенные типы</em>', lead: 'Тип внутри типа, как объект внутри объекта.', minutes: 2,
-        file: 'types.ts', code: 'interface Category {\n  id: number;\n  name: string;\n}\n\ninterface Product {\n  id: number;\n  title: string;\n  category: Category;     // вложенный тип\n  tags: string[];         // массив строк\n}\n\nconst catalog: Product[] = [ … ];\ncatalog.filter((p) => p.category.name === "Игры");',
-        items: [['Вложенный тип', 'Поле может иметь тип другого интерфейса: `category: Category`.', 'nested type — вложенный тип'], ['Product[]', 'Массив товаров: имя формы и квадратные скобки.', 'array of objects — массив объектов'], ['Колбэки', 'В `map` и `filter` TS знает тип `p` и подсказывает поля.', 'contextual typing — тип из контекста']],
-        notes: 'Напишите вживую catalog.map((p) => p. и покажите список полей.' },
+      { self: 'Поле может иметь тип другого интерфейса: у товара есть категория, у категории свои id и name. Это вложенный тип, как объект внутри объекта в JS #11.\n\nВ TS #1 массив строк писали `string[]`. Массив товаров пишут так же: `Product[]`, имя формы и квадратные скобки.\n\nВ `filter` из JS #12 TypeScript сам знает, что `p` это Product, и подсказывает его поля, даже `p.category.name`.', id: 'nested', focus: [[1, 4], [6, 12], [13, 14]], type: 'theory', tag: 'тема 3 из 5', section: 'Вложенные', title: 'Массивы и <em>вложенные типы</em>', lead: 'Тип внутри типа, как объект внутри объекта.', minutes: 3,
+        file: 'types.ts', code: 'interface Category {\n  id: number;\n  name: string;\n}\n\ninterface Product {\n  id: number;\n  title: string;\n  price: number;\n  category: Category;     // объект внутри объекта\n  tags: string[];         // массив строк, как в TS #1\n}\nconst catalog: Product[] = [];   // товары придут с сервера\nconst games = catalog.filter((p) => p.category.name === "Игры");',
+        items: [['Своя форма', 'Category описана один раз и пригодится в Product.', 'reuse — повторное использование'], ['Вложенный тип', 'Поле с типом другой формы: `category: Category`.', 'nested type — вложенный тип'], ['Product[]', 'Массив товаров. В `filter` TS знает, что `p` это Product.', 'array of objects — массив объектов']],
+        notes: 'Напишите вживую catalog.filter((p) => p. и покажите список полей, потом p.category. Спросите: «какой тип у games?» Product[]: filter возвращает массив тех же товаров.' },
       { self: 'Попробуйте сами: какой тип у каталога и у поля автора? Потом откройте решение и сравните.', type: 'try', tag: 'пропуски', section: 'Вложенные', title: 'Опишите <em>каталог</em>', lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// у книги есть автор (Author)\n// полка: несколько книг']], file: 'main.ts', task: 'Что вписать вместо пропусков?',
         how: 'interface Book {\n  title: string;\n  author: ___;\n}\n\nconst shelf: ___ = [book1, book2];',
@@ -173,31 +177,31 @@
         lines: [['author: Author', 'поле с типом другого интерфейса.'], ['shelf: Book[]', 'массив книг: имя формы и квадратные скобки.']],
         notes: 'Частая ошибка: const shelf: Book = [...]. Спросите: «одна книга или несколько?»' },
 
-      // ── тема 4: Record
+      // ── тема 4: type и extends (до Record: Record<ProductId, number> опирается на type)
+      { self: 'Две новые записи: `type ProductId = number` и `interface Admin extends User { role: string }`. Ошибка или нет? Подумайте над каждой карточкой и только потом откройте её.', type: 'guess', demo: 'ext', tag: 'как думаете', section: 'type и extends', title: 'Ошибка <em>или нет</em>?', lead: 'type ProductId = number; interface Admin extends User { role: string }', minutes: 2,
+        notes: 'Пусть угадают по смыслу слов: type «тип», extends «расширяет». Последняя карточка коварная: у Admin поле role обязательное.' },
+      { self: '`type` даёт имя типу: `type ProductId = number` значит «номер товара это число». Через `type` можно описать и объект, как interface, только со знаком `=`.\n\n`extends` строит одну форму на основе другой: Admin получает все поля User и добавляет свои. Поменяли User, поменялся и Admin, копировать поля не нужно.\n\nОбъект Admin обязан иметь и поля User, и role.\n\nДля объектов годятся и type, и interface: в практике будут `type Category` и `interface Product`. Команда выбирает одно правило на проект. Типы держат в `types.ts` и пишут перед ними `export`, как в JS #21. В main.ts их берут через `import type { Product } from "./types"`.', id: 'type', focus: [[1, 2], [4, 10], [12, 12]], type: 'theory', tag: 'тема 4 из 5', section: 'type и extends', title: 'type и <em>extends</em>', lead: 'Дать имя типу и построить форму на основе другой.', minutes: 3,
+        file: 'types.ts', code: 'type ProductId = number;      // другое имя для number\ntype Category = { id: number; name: string };\n\ninterface User {\n  id: number;\n  name: string;\n}\ninterface Admin extends User {\n  role: string;               // + своё поле\n}\n\nconst boss: Admin = { id: 1, name: "Айдай", role: "owner" };',
+        items: [['type', 'Имя для типа: `ProductId`. `type Category = { … }` описывает объект, как interface.', 'type alias — псевдоним типа'], ['extends', 'Admin берёт все поля User и добавляет role.', 'extends — расширение'], ['Объект Admin', 'Нужны поля User и role. Без role TS подчеркнёт объект.', 'required field — обязательное поле']],
+        notes: 'Не тратьте много времени на спор type или interface: на практике разница небольшая. Главное одно правило на проект. Покажите вживую: добавьте email в User, и TS потребует его у boss. Перед практикой напомните export и import type из JS #21: в шагах типы лежат в types.ts.' },
+      { self: 'Проверьте себя: что умеет только type, а interface не умеет? Выберите один ответ.', type: 'quiz', vote: true, tag: 'проверка', section: 'type и extends', title: 'Что умеет <em>только type</em>?', lead: 'interface и type оба описывают объекты.', minutes: 2,
+        question: 'Что можно записать через type, но не через interface?', choices: ['type ProductId = number', 'Описать объект с полями', 'Сделать поле необязательным', 'Сделать поле readonly'], correct: 0,
+        explain: 'Объекты, `?` и `readonly` умеют оба. А дать имя простому типу (`type ProductId = number`) умеет только type.', notes: 'Голосование. Подведите к следующему уроку: через type ещё пишут «или» между типами.' },
+
+      // ── тема 5: Record
       { self: 'Проверьте себя до объяснения: словарь остатков, где значения числа. Что скажет TypeScript на строку?', type: 'quiz', vote: true, tag: 'как думаете', section: 'Словари', title: 'Что скажет <em>TypeScript</em>?', lead: 'Словарь остатков, значения числа.', minutes: 2,
         code: 'const stock: Record<string, number> = {\n  uno: 12,\n};\nstock.uno = "много";', question: 'Что скажет TS?', choices: ['Ошибка: значение должно быть числом', 'Всё хорошо', 'uno станет строкой', 'Ошибка: нет ключа uno'], correct: 0,
         explain: 'В этом словаре все значения числа. Строку «много» TypeScript не пропустит.', notes: 'Голосование до объяснения. Запись Record ещё не объясняли: пусть догадаются по смыслу.' },
-      { self: '`Record<K, V>` это словарь: объект, у которого все ключи типа K и все значения типа V.\n\nОн нужен, когда ключи заранее неизвестны: остатки на складе, оценки, счётчики.\n\nИзменяют словарь копией, как в уроке JS #13: `{ ...stock, uno: 11 }`.', id: 'record', focus: [[1, 4], [6, 7], [9, 10]], type: 'theory', tag: 'тема 4 из 5', section: 'Словари', title: 'Record: <em>словарь</em>', lead: 'Когда ключи заранее неизвестны: остатки, оценки, счётчики.', minutes: 2,
-        file: 'main.ts', code: 'const stock: Record<string, number> = {\n  uno: 12,\n  chess: 0,\n};\n\nstock["puzzle"] = 5;     // ✓ любой ключ-строка\nstock.uno = "много";     // ✗ значение число\n\ntype ProductId = number;\nconst left: Record<ProductId, number> = { 1: 5, 3: 2 };',
-        items: [['Record<K, V>', 'Все ключи типа K, все значения типа V.', 'Record — словарь'], ['Любые ключи', 'Нужен, когда поля заранее неизвестны.', 'index signature — индексная сигнатура'], ['Без мутаций', 'Изменить остаток: `{ ...stock, uno: 11 }`, как в JS #13.', 'immutable update — изменение копией']],
-        notes: 'Запись { [key: string]: number } то же самое, она встретится в чужом коде.' },
+      { self: '`Record<K, V>` это словарь: объект, у которого все ключи типа K и все значения типа V. Он нужен, когда ключи заранее неизвестны: остатки на складе, оценки, счётчики. Ключами могут быть и номера: `Record<ProductId, number>`.\n\nНовый ключ добавить можно, положить строку вместо числа нельзя.\n\nИзменяют словарь копией, как в уроке JS #13: `{ ...stock, uno: 11 }`. Старый объект остаётся прежним.', id: 'record', focus: [[1, 7], [9, 10], [12, 13]], type: 'theory', tag: 'тема 5 из 5', section: 'Словари', title: 'Record: <em>словарь</em>', lead: 'Когда ключи заранее неизвестны: остатки, оценки, счётчики.', minutes: 3,
+        file: 'main.ts', code: '// остатки: название товара → сколько штук\nconst stock: Record<string, number> = {\n  uno: 12,\n  chess: 0,\n};\n// то же по номерам товаров: ProductId из темы 4\nconst byId: Record<ProductId, number> = { 1: 12, 2: 0 };\n\nstock.puzzle = 5;          // ✓ новый ключ можно\nstock.uno = "много";       // ✗ нужно число\n\n// продали одну Uno: копия, старый объект не трогаем\nconst next = { ...stock, uno: stock.uno - 1 };',
+        items: [['Record<K, V>', 'Сначала тип ключей, потом тип значений.', 'Record — словарь'], ['Любые ключи', 'Новый ключ можно, значение только нужного типа.', 'index signature — индексная сигнатура'], ['Без мутаций', 'Остаток меняем копией через `...`, как в JS #13.', 'immutable update — изменение копией']],
+        notes: 'Чем Record отличается от interface: у Product поля известны заранее (id, title), у склада товары приходят и уходят. Запись { [key: string]: number } то же самое, она встретится в чужом коде.' },
       { self: 'Попробуйте сами: словарь оценок. Ключи это имена, значения числа. Что вписать в Record?', type: 'try', tag: 'пропуски', section: 'Словари', title: 'Опишите <em>словарь оценок</em>', lead: 'Скажите, что вписать вместо каждого ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// оценки: имя ученика → число']], file: 'main.ts', task: 'Ключи имена, значения числа. Что вписать?',
         how: 'const scores: Record<___, ___> = {\n  aidai: 5,\n  timur: 4,\n};',
         answer: 'const scores: Record<string, number> = {\n  aidai: 5,\n  timur: 4,\n};',
         lines: [['string', 'ключи это имена: строки.'], ['number', 'значения это оценки: числа.']],
         notes: 'Доп. вопрос: «что скажет TS на scores.aidai = "отлично"?» Ошибка: значение число.' },
-
-      // ── тема 5: type и extends
-      { self: 'Admin расширяет User: interface Admin extends User { role: string }. Какие поля есть у admin и у user? Подумайте и только потом откройте карточку.', type: 'guess', demo: 'ext', tag: 'как думаете', section: 'type и extends', title: 'Есть ли <em>такое поле</em>?', lead: 'interface Admin extends User { role: string }', minutes: 2,
-        notes: 'Коварная карточка: user.role. У обычного пользователя роли нет.' },
-      { self: '`extends` строит один интерфейс на основе другого: Admin получает все поля User и добавляет свои.\n\n`type` тоже описывает объекты, а ещё умеет то, чего не умеет interface: псевдоним простого типа (`type ProductId = number`) и объединения, их разберём на следующем уроке.\n\nПравило команды: объекты описываем interface, остальное type. Главное, чтобы одинаково во всём проекте.', id: 'type', focus: [[1, 2], [4, 6], [8, 9]], type: 'theory', tag: 'тема 5 из 5', section: 'type и extends', title: 'type и <em>extends</em>', lead: 'Расширить форму и дать имя типу.', minutes: 3,
-        file: 'types.ts', code: 'interface User { name: string }\ninterface Admin extends User { role: string }\n\n// type для объектов тоже работает\ntype Category = { id: number; name: string };\ntype ProductId = number;      // псевдоним\n\nconst admin: Admin = { name: "Айдай", role: "owner" };\nadmin.name;                    // ✓ из User',
-        items: [['extends', 'Admin получает все поля User и добавляет свои.', 'extends — расширение'], ['type', 'Тоже описывает объекты, а ещё псевдонимы и объединения.', 'type alias — псевдоним типа'], ['Правило команды', 'Объекты: interface, остальное: type. Одинаково во всём проекте.', 'convention — соглашение']],
-        notes: 'Не тратьте много времени на спор type или interface: на практике разница небольшая.' },
-      { self: 'Проверьте себя: что умеет только type, а interface не умеет? Выберите один ответ.', type: 'quiz', vote: true, tag: 'проверка', section: 'type и extends', title: 'Что умеет <em>только type</em>?', lead: 'interface и type оба описывают объекты.', minutes: 2,
-        question: 'Что можно записать через type, но не через interface?', choices: ['type ProductId = number', 'Описать объект с полями', 'Сделать поле необязательным', 'Сделать поле readonly'], correct: 0,
-        explain: 'Объекты, `?` и `readonly` умеют оба. А дать имя простому типу (`type ProductId = number`) умеет только type.', notes: 'Голосование. Подведите к следующему уроку: объединения через type.' },
 
       { self: 'Шесть типичных ошибок. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.\n\nИменно эти ошибки чаще всего встречаются в практике и домашке.', type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>красное</em>?', lead: 'Сначала читаем текст ошибки, потом исправляем.', minutes: 3,
         notes: 'Требуйте читать сообщение TS вслух: «Property price is missing» значит «не хватает поля price».' },
@@ -213,12 +217,12 @@
     ],
 
     bugs: [
-      { title: 'Забыли поле', problem: 'Хотели создать товар, а TS пишет: «price is missing».', ask: 'Какие поля интерфейса обязательные?', bad: 'const p: Product = { id: 1, title: "Uno" };\n// TS2741: price is missing', good: 'const p: Product = { id: 1, title: "Uno", price: 450 };', why: 'Все поля без `?` — обязательные.' },
-      { title: 'Необязательное как обычное', problem: 'Хотели длину телефона, а TS пишет: «possibly undefined».', ask: 'Что значит знак ? у поля?', bad: 'u.phone.length;\n// TS18048: possibly undefined', good: 'u.phone?.length ?? 0;', why: 'Поле с `?` может отсутствовать — проверяем.' },
-      { title: 'Запятые вместо ;', problem: 'Код работает, но так интерфейсы в команде не оформляют.', ask: 'Как принято разделять поля?', bad: 'interface P { id: number, title: string }\n// работает, но в команде так не пишут', good: 'interface P {\n  id: number;\n  title: string;\n}', why: 'Оба варианта допустимы, но принято `;` и по полю на строку.' },
-      { title: '= вместо :', problem: 'Хотели описать интерфейс, а код не запустился: SyntaxError.', ask: 'Какой знак нужен в описании типа?', bad: 'interface P {\n  id = number;\n}\n// SyntaxError', good: 'interface P {\n  id: number;\n}', why: 'В описании типа — двоеточие. `=` — для значений.' },
-      { title: 'interface вместо значения', problem: 'Хотели вывести Product, а TS пишет: «only refers to a type».', ask: 'Существует ли интерфейс во время работы программы?', bad: 'console.log(Product);\n// Product only refers to a type', good: 'const p: Product = { … };\nconsole.log(p);', why: 'Интерфейс — только описание, в JS его нет. Выводим объект.' },
-      { title: 'Тип для одного, массив для многих', problem: 'Хотели каталог из двух товаров, а TS выдал ошибку типа.', ask: 'Какой тип у массива товаров?', bad: 'const catalog: Product = [uno, chess];\n// TS2740', good: 'const catalog: Product[] = [uno, chess];', why: 'Массив товаров — `Product[]`.' },
+      { title: 'Забыли поле', problem: 'Хотели создать товар, а TS пишет: «price is missing».', ask: 'Какие поля интерфейса обязательные?', bad: 'const p: Product = { id: 1, title: "Uno" };\n// TS2741: price is missing', good: 'const p: Product = { id: 1, title: "Uno", price: 450 };', why: 'Все поля без `?` обязательные.' },
+      { title: 'Необязательное как обычное', problem: 'Хотели длину телефона, а TS пишет: «possibly undefined».', ask: 'Что значит знак ? у поля?', bad: 'u.phone.length;\n// TS18048: possibly undefined', good: 'u.phone?.length ?? 0;', why: 'Поле с `?` может отсутствовать: сначала проверяем.' },
+      { title: 'Опечатка в имени поля', problem: 'Хотели товар, а TS пишет: «Did you mean to write title?»', ask: 'Есть ли поле titel в форме Product?', bad: 'const p: Product = { id: 1, titel: "Uno", price: 450 };\n// TS2561: Did you mean to write \'title\'?', good: 'const p: Product = { id: 1, title: "Uno", price: 450 };', why: 'Лишнего поля в форме нет. TS сам подсказывает верное имя.' },
+      { title: '= вместо :', problem: 'Хотели описать интерфейс, а TS пишет: «Property or signature expected».', ask: 'Какой знак нужен в описании типа?', bad: 'interface P {\n  id = number;\n}\n// TS1131', good: 'interface P {\n  id: number;\n}', why: 'В описании типа двоеточие. `=` ставят для значений.' },
+      { title: 'interface вместо значения', problem: 'Хотели вывести Product, а TS пишет: «only refers to a type».', ask: 'Существует ли интерфейс во время работы программы?', bad: 'console.log(Product);\n// TS2693: only refers to a type', good: 'const p: Product = { id: 1, title: "Uno", price: 450 };\nconsole.log(p);', why: 'Интерфейс только описание, в JS его нет. Выводим объект.' },
+      { title: 'Тип для одного, массив для многих', problem: 'Хотели каталог из двух товаров, а TS пишет: «missing the following properties».', ask: 'Какой тип у массива товаров?', bad: 'const catalog: Product = [uno, chess];\n// TS2739', good: 'const catalog: Product[] = [uno, chess];', why: 'Массив товаров пишут `Product[]`.' },
     ],
 
     practice: {
@@ -268,24 +272,24 @@
     ],
 
     summary: [
-      ['interface', 'форма', ['`interface Product { id: number; title: string }`.', 'Объект `: Product` проверяется поле за полем.', 'В JS исчезает — это только описание.']],
-      ['Поля', '? · readonly', ['`phone?: string` — может не быть.', '`readonly id` — нельзя менять.', 'Необязательное — проверяем `??`, `?.`.']],
-      ['Вложенные и массивы', 'nested', ['`category: Category` — тип внутри типа.', '`tags: string[]`, `catalog: Product[]`.', 'В колбэках тип выводится сам.']],
-      ['type', 'alias', ['`type ProductId = number`.', '`type Category = { … }` — для объектов тоже.', 'Объединения — следующий урок.']],
-      ['Record', 'словарь', ['`Record<string, number>` — любые ключи.', 'Остатки, оценки, счётчики.', 'Изменяем копией: `{ ...stock, uno: 11 }`.']],
-      ['extends', 'расширение', ['`interface Admin extends User { role: string }`.', 'Admin — всё из User + своё.', 'Типы — в отдельный `types.ts`.']],
+      ['interface', 'форма', ['`interface Product { id: number; title: string }`.', 'Объект `: Product` проверяется поле за полем.', 'В JS исчезает: это только описание.']],
+      ['Поля', '? · readonly', ['`phone?: string` может не быть.', '`readonly id` нельзя менять.', 'Необязательное проверяем: `??`, `?.`.']],
+      ['Вложенные и массивы', 'nested', ['`category: Category`: тип внутри типа.', '`tags: string[]`, `catalog: Product[]`.', 'В `filter` и `map` тип `p` известен сам.']],
+      ['type', 'alias', ['`type ProductId = number`.', '`type Category = { … }`: для объектов тоже.', 'В практике оба: `type Category`, `interface Product`.']],
+      ['extends', 'расширение', ['`interface Admin extends User { role: string }`.', 'Admin: все поля User и свои.', 'Поменяли User: поменялся и Admin.']],
+      ['Record', 'словарь', ['`Record<string, number>`: любые ключи.', 'Остатки, оценки, счётчики.', 'Изменяем копией: `{ ...stock, uno: 11 }`.']],
     ],
     exceptions: [
-      'Все поля без `?` — обязательные.',
+      'Все поля без `?` обязательные.',
       'Поле с `?` имеет тип `T | undefined`.',
-      'Лишнее поле в объектном литерале — ошибка TS2353.',
-      '`readonly` защищает только в TS — в JS поле можно поменять.',
-      'Массив товаров — `Product[]`, не `Product`.',
-      'В описании типа — `:`, не `=`.',
-      'Интерфейс нельзя вывести в консоль — его нет в JS.',
-      'Имена типов — с большой буквы: `Product`, `User`.',
-      '`Record<string, number>` — обращение `r["x"]` может дать undefined.',
-      'Экспорт типов: `export interface`, импорт: `import type { … }`.',
+      'Лишнее поле в объекте с типом: ошибка TS2353.',
+      '`readonly` защищает только в TS: в JS поле можно поменять.',
+      'Массив товаров `Product[]`, не `Product`.',
+      'В описании типа `:`, не `=`.',
+      'Интерфейс нельзя вывести в консоль: его нет в JS.',
+      'Имена типов с большой буквы: `Product`, `User`.',
+      '`Record<string, number>`: для `r["x"]` TS обещает число, но если ключа нет, придёт undefined.',
+      'Типы в `types.ts`: `export interface …`, в main.ts `import type { … }`, как import в JS #21.',
     ],
   };
 })();

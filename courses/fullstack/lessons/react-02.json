@@ -7,5 +7,5 @@
   "practice": "legacy",
   "skills": ["react.props", "react.props.optional", "react.children", "react.callback", "react.css.modules", "react.component.split"],
   "topics": {"props": ["react.props"], "defaults": ["react.props.optional"], "children": ["react.children"], "callback": ["react.callback"], "css": ["react.css.modules"]},
-  "quiz": {"number": "react.props", "readonly": "react.props", "bool": "react.props.optional", "children": "react.children", "up": "react.callback", "call": "react.callback", "css": "react.css.modules"}
+  "quiz": {"number": "react.props", "readonly": "react.props", "bool": "react.props.optional", "default": "react.props.optional", "children": "react.children", "up": "react.callback", "call": "react.callback", "css": "react.css.modules"}
 }

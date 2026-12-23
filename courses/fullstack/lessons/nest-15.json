@@ -7,5 +7,5 @@
   "practice": "legacy",
   "skills": ["session.store", "session.context", "session.route", "session.refresh", "session.security", "session.cookie"],
   "topics": {"store": ["session.store"], "context": ["session.context"], "guard": ["session.route"], "refresh": ["session.refresh"], "security": ["session.security"]},
-  "quiz": {"f5": "session.store", "bearer": "session.store", "xss": "session.security", "clear": "session.context", "from": "session.route", "login401": "session.route", "once": "session.refresh", "role": "session.security"}
+  "quiz": {"f5": "session.store", "bearer": "session.store", "xss": "session.security", "clear": "session.context", "from": "session.route", "login401": "session.route", "once": "session.refresh", "race": "session.refresh", "role": "session.security"}
 }

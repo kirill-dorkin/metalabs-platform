@@ -8,5 +8,5 @@
   "deck": "htmlx/23",
   "practice": ["legacy"],
   "topics": {"textarea": ["html.textarea"], "fieldset": ["html.fieldset"], "rules": ["html.input.rules"], "action": ["html.form.action"], "states": ["css.form.states"]},
-  "quiz": {"textarea-why": "html.textarea", "textarea-close": "html.textarea", "fieldset-legend": "html.fieldset", "rules-pattern": "html.input.rules", "rules-empty": "html.input.rules", "action-what": "html.form.action", "action-post": "html.form.action", "states-user": "css.form.states", "states-disabled": "css.form.states"}
+  "quiz": {"textarea-why": "html.textarea", "textarea-close": "html.textarea", "fieldset-legend": "html.fieldset", "fieldset-para": "html.fieldset", "rules-pattern": "html.input.rules", "rules-empty": "html.input.rules", "action-what": "html.form.action", "action-post": "html.form.action", "states-user": "css.form.states", "states-disabled": "css.form.states", "states-disabled-send": "css.form.states"}
 }

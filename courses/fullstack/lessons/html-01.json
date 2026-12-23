@@ -136,12 +136,15 @@
   ],
   "quiz": {
     "markup": "html.tag",
+    "heading": "html.h1",
     "parts": "html.tag.close",
+    "strong": "html.strong-em",
     "void": "html.br-hr",
     "order": "html.nesting.order",
     "parent": "html.family",
     "enter": "html.space",
     "comment": "html.comment",
+    "f12": "html.devtools",
     "reload": "start.cycle"
   },
   "scenes": [
@@ -164,9 +167,27 @@
       "must": true
     },
     {
-      "tag": "тема 1 из 4",
-      "skills": ["html.h1", "html.p", "html.strong-em", "html.br-hr", "html.nesting"],
-      "role": "demo",
+      "tag": "тема 1 из 5",
+      "skills": ["html.h1", "html.p"],
+      "role": "model",
+      "must": true
+    },
+    {
+      "tag": "пропуски",
+      "skills": ["html.h1", "html.p"],
+      "role": "check",
+      "must": false
+    },
+    {
+      "tag": "проверка",
+      "skills": ["html.h1", "html.p", "html.strong-em"],
+      "role": "check",
+      "must": true
+    },
+    {
+      "tag": "тема 2 из 5",
+      "skills": ["html.strong-em", "html.nesting"],
+      "role": "model",
       "must": true
     },
     {
@@ -176,8 +197,8 @@
       "must": false
     },
     {
-      "tag": "пропуски",
-      "skills": ["html.h1", "html.p", "html.strong-em"],
+      "tag": "пропуски#2",
+      "skills": ["html.strong-em", "html.nesting.order"],
       "role": "check",
       "must": true
     },
@@ -188,43 +209,37 @@
       "must": true
     },
     {
-      "tag": "тема 2 из 4",
-      "skills": ["html.br-hr", "html.void", "html.h1", "html.p", "html.strong-em"],
+      "tag": "тема 3 из 5",
+      "skills": ["html.br-hr", "html.void"],
       "role": "model",
       "must": true
     },
     {
-      "tag": "проверка",
-      "skills": ["html.br-hr"],
+      "tag": "проверка#2",
+      "skills": ["html.br-hr", "html.space"],
       "role": "check",
       "must": true
     },
     {
-      "tag": "тема 3 из 4",
+      "tag": "тема 4 из 5",
       "skills": ["html.space", "html.indent", "html.br-hr"],
       "role": "model",
       "must": true
     },
     {
-      "tag": "пробелы по шагам",
-      "skills": ["html.space"],
-      "role": "demo",
-      "must": false
-    },
-    {
-      "tag": "проверка#2",
-      "skills": ["html.space"],
+      "tag": "проверка#3",
+      "skills": ["html.space", "html.comment"],
       "role": "check",
       "must": true
     },
     {
-      "tag": "тема 4 из 4",
+      "tag": "тема 5 из 5",
       "skills": ["html.comment", "html.devtools"],
       "role": "model",
       "must": true
     },
     {
-      "tag": "проверка#3",
+      "tag": "пропуски#3",
       "skills": ["html.comment"],
       "role": "check",
       "must": true

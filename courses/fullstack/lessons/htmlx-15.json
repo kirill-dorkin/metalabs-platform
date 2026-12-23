@@ -7,6 +7,6 @@
   "skills": ["html.img.size", "html.figure", "css.background.image", "css.overflow"],
   "deck": "htmlx/15",
   "practice": ["legacy"],
-  "topics": {"size": ["html.img.size"], "figure": ["html.figure"], "bg": ["css.background.image"], "overflow": ["css.overflow"]},
-  "quiz": {"size-why": "html.img.size", "size-px": "html.img.size", "figure-tag": "html.figure", "figure-alt": "html.figure", "bg-when": "css.background.image", "bg-size": "css.background.image", "overflow-scroll": "css.overflow", "overflow-corners": "css.overflow"}
+  "topics": {"size": ["html.img.size"], "figure": ["html.figure"], "bg": ["css.background.image"], "cover": ["css.background.image"], "overflow": ["css.overflow"]},
+  "quiz": {"size-why": "html.img.size", "size-px": "html.img.size", "figure-tag": "html.figure", "figure-alt": "html.figure", "bg-when": "css.background.image", "bg-path": "css.background.image", "bg-size": "css.background.image", "cover-center": "css.background.image", "overflow-scroll": "css.overflow", "overflow-corners": "css.overflow"}
 }

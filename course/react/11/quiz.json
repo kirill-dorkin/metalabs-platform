@@ -1,41 +1,184 @@
 {
   "skills": {
-    "rules": "Три правила Redux",
-    "cycle": "dispatch → reducer → store",
+    "rules": "Редьюсер и три правила Redux",
+    "cycle": "dispatch и subscribe",
     "slice": "createSlice",
-    "store": "Стор и селекторы",
-    "arch": "extraReducers и middleware"
+    "store": "Селекторы и RootState",
+    "arch": "extraReducers",
+    "mw": "middleware"
   },
   "questions": [
-    { "id": "dispatch", "skill": "cycle", "slide": "rules", "type": "single",
-      "text": "Почему корзина не изменилась?",
-      "code": "add(latte);",
-      "options": ["Действие создано, но не отправлено", "Нужен useState вместо среза", "add не функция, а объект", "Срез не подключён к React"],
-      "correct": 0, "explain": "Генератор действия только создаёт объект { type, payload }. Менять стор может только dispatch." },
-    { "id": "rules", "skill": "rules", "slide": "rules", "type": "multi",
+    {
+      "id": "reducer",
+      "skill": "rules",
+      "slide": "rules",
+      "type": "single",
+      "text": "Что вернёт редьюсер корзины на действие с незнакомым type?",
+      "code": "function cartReducer(state = initialState, action: CartAction) {\n  if (action.type === \"cart/add\") {\n    return { items: [...state.items, action.payload] };\n  }\n  return state;\n}",
+      "options": [
+        "Тот же state без изменений",
+        "undefined",
+        "Пустую корзину { items: [] }",
+        "Ошибку: такого type нет"
+      ],
+      "correct": 0,
+      "explain": "Последняя строка возвращает state как был. Так редьюсер пропускает действия, которые его не касаются."
+    },
+    {
+      "id": "rules",
+      "skill": "rules",
+      "slide": "rules",
+      "type": "multi",
       "text": "Какие правила Redux верны? Выберите все верные.",
-      "options": ["Всё состояние — в одном сторе", "Менять — только через действия", "Редьюсер — чистая функция", "Компонент может менять store.getState() напрямую"],
-      "correct": [0, 1, 2], "explain": "Объект из getState заморожен. Любое изменение — через dispatch." },
-    { "id": "pure", "skill": "rules", "slide": "rules", "type": "single",
+      "options": [
+        "Все общие данные лежат в одном сторе",
+        "Менять состояние можно только действием",
+        "Редьюсер только считает новое состояние",
+        "Компонент может менять store.getState() напрямую"
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ],
+      "explain": "Объект из getState менять нельзя. Любое изменение идёт через dispatch и редьюсер."
+    },
+    {
+      "id": "pure",
+      "skill": "rules",
+      "slide": "rules",
+      "type": "single",
       "text": "Что нельзя делать в редьюсере?",
-      "options": ["fetch, Math.random() и Date.now()", "Читать action.payload", "Возвращать новое состояние", "Менять черновик state в createSlice"],
-      "correct": 0, "explain": "Редьюсер должен давать один и тот же результат для одних и тех же данных." },
-    { "id": "name", "skill": "slice", "slide": "slice", "type": "single",
+      "options": [
+        "Вызывать fetch, Math.random() и Date.now()",
+        "Читать action.payload",
+        "Возвращать новое состояние",
+        "Сравнивать action.type со строкой"
+      ],
+      "correct": 0,
+      "explain": "Редьюсер должен давать один и тот же результат для одних и тех же состояния и действия. Запрос и случайное число это ломают."
+    },
+    {
+      "id": "dispatch",
+      "skill": "cycle",
+      "slide": "cycle",
+      "type": "single",
+      "text": "Почему корзина не изменилась?",
+      "code": "add(latte);\nconsole.log(store.getState().cart.items.length);   // 0",
+      "options": [
+        "Действие создано, но не отправлено",
+        "Срез забыли подключить к стору",
+        "add вернул действие с другим type",
+        "getState показывает старое состояние"
+      ],
+      "correct": 0,
+      "explain": "add(latte) только создаёт объект { type, payload }. Менять стор может только store.dispatch(add(latte))."
+    },
+    {
+      "id": "subscribe",
+      "skill": "cycle",
+      "slide": "cycle",
+      "type": "single",
+      "text": "Когда срабатывает функция из store.subscribe(…)?",
+      "options": [
+        "После каждого dispatch",
+        "Только когда состояние изменилось",
+        "Один раз при создании стора",
+        "Только при ошибке в редьюсере"
+      ],
+      "correct": 0,
+      "explain": "Стор зовёт подписчиков после каждого dispatch, даже если действие незнакомое и состояние осталось тем же."
+    },
+    {
+      "id": "name",
+      "skill": "slice",
+      "slide": "slice",
+      "type": "single",
       "text": "Какой `type` будет у действия `add` из среза с `name: \"cart\"`?",
-      "options": ["\"cart/add\"", "\"add\"", "\"cart.add\"", "\"ADD_CART\""],
-      "correct": 0, "explain": "name становится префиксом: срез/редьюсер." },
-    { "id": "both", "skill": "slice", "slide": "slice", "type": "single",
-      "text": "Что не так в редьюсере?",
-      "code": "clear(state) {\n  state = [];\n}",
-      "options": ["state = [] не меняет стор: нужен return []", "Корзину в Redux нельзя очищать совсем", "Редьюсеру не хватает action", "Всё правильно, так и очищают"],
-      "correct": 0, "explain": "state — локальная переменная. Либо мутируем её поля, либо возвращаем новое значение." },
-    { "id": "rootstate", "skill": "store", "slide": "store", "type": "single",
+      "options": [
+        "\"cart/add\"",
+        "\"add\"",
+        "\"cart.add\"",
+        "\"ADD_CART\""
+      ],
+      "correct": 0,
+      "explain": "Имя среза становится началом type: имя среза, косая черта, имя функции."
+    },
+    {
+      "id": "both",
+      "skill": "slice",
+      "slide": "slice",
+      "type": "single",
+      "text": "Что не так в редьюсере среза?",
+      "code": "clear(state) {\n  state = { items: [] };\n}",
+      "options": [
+        "Присваивание не меняет стор: нужно state.items = []",
+        "В срезе корзину очищают только через return []",
+        "Редьюсеру не хватает второго параметра action",
+        "Всё правильно, корзина станет пустой"
+      ],
+      "correct": 0,
+      "explain": "state это параметр функции: новое значение в нём стор не увидит. Меняют поля state или возвращают новый объект через return."
+    },
+    {
+      "id": "rootstate",
+      "skill": "store",
+      "slide": "store",
+      "type": "single",
       "text": "Зачем `type RootState = ReturnType<typeof store.getState>`?",
-      "options": ["Чтобы TS знал форму всего состояния в селекторах", "Чтобы создать стор", "Чтобы сохранить стор в localStorage", "Это обязательный редьюсер"],
-      "correct": 0, "explain": "Тип выводится из стора один раз — и селекторы получают подсказки." },
-    { "id": "extra", "skill": "arch", "slide": "arch", "type": "single",
-      "text": "Пользователь вышел — корзина должна очиститься. Как это сделать в cartSlice?",
-      "options": ["extraReducers: builder.addCase(loggedOut, () => [])", "Вызвать cartSlice из userSlice напрямую", "Скопировать корзину в userSlice", "В middleware изменить state"],
-      "correct": 0, "explain": "Срез может реагировать на чужие действия через extraReducers." }
+      "options": [
+        "Чтобы TypeScript знал форму всего состояния",
+        "Чтобы стор создался с начальным состоянием",
+        "Чтобы стор сохранялся в localStorage",
+        "Чтобы подписчики срабатывали после dispatch"
+      ],
+      "correct": 0,
+      "explain": "Тип всего состояния выводится из стора один раз, и селекторы получают подсказки по s.cart и s.user."
+    },
+    {
+      "id": "selector",
+      "skill": "store",
+      "slide": "store",
+      "type": "single",
+      "text": "Где считать сумму корзины?",
+      "options": [
+        "В селекторе: из items при чтении",
+        "Отдельным полем total в срезе",
+        "В каждом компоненте, где нужна сумма",
+        "В middleware"
+      ],
+      "correct": 0,
+      "explain": "Сумма выводится из items. Отдельное поле легко забыть обновить, а селектор считает в одном месте."
+    },
+    {
+      "id": "extra",
+      "skill": "arch",
+      "slide": "arch",
+      "type": "single",
+      "text": "Пользователь вышел, корзина должна очиститься. Где это описать?",
+      "options": [
+        "В extraReducers: addCase(loggedOut, …)",
+        "В userSlice: state.cart.items = []",
+        "В селекторе: вернуть [] после выхода",
+        "В reducers корзины: функция loggedOut"
+      ],
+      "correct": 0,
+      "explain": "Срез корзины отвечает на чужое действие loggedOut через extraReducers. Функция loggedOut в своих reducers дала бы другое действие, cart/loggedOut."
+    },
+    {
+      "id": "middleware",
+      "skill": "mw",
+      "slide": "mw",
+      "type": "single",
+      "text": "Когда срабатывает middleware logger, подключённый к стору?",
+      "options": [
+        "На каждое действие, до редьюсера",
+        "Только когда редьюсер упал с ошибкой",
+        "Один раз при создании стора",
+        "Только на действия своего среза"
+      ],
+      "correct": 0,
+      "explain": "middleware стоит между dispatch и редьюсером: видит каждое действие и передаёт его дальше через next(action)."
+    }
   ]
 }

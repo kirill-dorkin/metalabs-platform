@@ -7,6 +7,6 @@
   "skills": ["css.vars", "css.selector.child", "css.important"],
   "deck": "htmlx/17",
   "practice": ["legacy"],
-  "topics": {"vars": ["css.vars"], "child": ["css.selector.child"], "important": ["css.important"]},
-  "quiz": {"vars-take": "css.vars", "vars-where": "css.vars", "vars-why": "css.vars", "child-sign": "css.selector.child", "child-space": "css.selector.child", "child-menu": "css.selector.child", "important-bad": "css.important", "important-fix": "css.important"}
+  "topics": {"vars": ["css.vars"], "reuse": ["css.vars"], "scope": ["css.vars"], "child": ["css.selector.child"], "important": ["css.important"]},
+  "quiz": {"vars-take": "css.vars", "vars-where": "css.vars", "vars-why": "css.vars", "reuse-border": "css.vars", "scope-header": "css.vars", "scope-out": "css.vars", "child-sign": "css.selector.child", "child-space": "css.selector.child", "child-menu": "css.selector.child", "important-bad": "css.important", "important-fix": "css.important"}
 }

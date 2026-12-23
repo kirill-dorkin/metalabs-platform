@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["node.env", "node.modules", "node.files", "node.cli", "node.npm.scripts"],
-  "topics": {"env": ["node.env"], "modules": ["node.modules"], "files": ["node.files"], "cli": ["node.cli"]},
-  "quiz": {"env": "node.env", "await": "node.files", "utf8": "node.files", "enoent": "node.files", "save": "node.files", "argv": "node.cli", "exit": "node.cli"}
+  "topics": {"env": ["node.env"], "modules": ["node.modules"], "files": ["node.files"], "save": ["node.files"], "cli": ["node.cli"]},
+  "quiz": {"env": "node.env", "run": "node.env", "prefix": "node.modules", "path": "node.modules", "await": "node.files", "utf8": "node.files", "enoent": "node.files", "save": "node.files", "stringify": "node.files", "argv": "node.cli", "exit": "node.cli"}
 }

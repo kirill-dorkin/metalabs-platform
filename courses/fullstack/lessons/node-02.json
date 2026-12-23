@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["http.message", "node.server", "node.body", "http.test", "http.headers"],
-  "topics": {"http": ["http.message"], "server": ["node.server"], "body": ["node.body"], "test": ["http.test"]},
-  "quiz": {"parts": "http.message", "end": "node.server", "twice": "node.server", "pathname": "node.server", "body": "node.body", "bad": "node.body", "test": "http.test"}
+  "topics": {"http": ["http.message"], "server": ["node.server"], "routes": ["node.server", "http.headers"], "body": ["node.body"], "test": ["http.test"]},
+  "quiz": {"parts": "http.message", "codes": "http.message", "end": "node.server", "listen": "node.server", "json": "http.headers", "twice": "node.server", "pathname": "node.server", "body": "node.body", "bad": "node.body", "test": "http.test"}
 }

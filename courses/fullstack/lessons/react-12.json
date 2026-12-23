@@ -5,7 +5,7 @@
   "deck": "react/12",
   "draft": true,
   "practice": "legacy",
-  "skills": ["redux.provider", "redux.selector", "redux.where", "redux.create.selector", "redux.devtools", "redux.persist"],
-  "topics": {"provider": ["redux.provider"], "selector": ["redux.selector"], "where": ["redux.where"], "memo": ["redux.create.selector"], "devtools": ["redux.devtools"]},
-  "quiz": {"provider": "redux.provider", "typed": "redux.provider", "whole": "redux.selector", "loop": "redux.selector", "where": "redux.where", "create": "redux.create.selector", "devtools": "redux.devtools"}
+  "skills": ["redux.provider", "redux.selector", "redux.dispatch", "redux.where", "redux.create.selector", "redux.devtools", "redux.persist"],
+  "topics": {"provider": ["redux.provider"], "select": ["redux.selector"], "dispatch": ["redux.dispatch"], "where": ["redux.where"], "memo": ["redux.create.selector"], "devtools": ["redux.devtools"]},
+  "quiz": {"provider": "redux.provider", "typed": "redux.provider", "own": "redux.selector", "whole": "redux.selector", "send": "redux.dispatch", "loop": "redux.dispatch", "where": "redux.where", "create": "redux.create.selector", "devtools": "redux.devtools"}
 }

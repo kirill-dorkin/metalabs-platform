@@ -4,7 +4,7 @@
     "fieldset": "Группа полей",
     "rules": "Свои правила проверки",
     "action": "Куда уходит форма",
-    "states": "Ошибка и запрет в поле"
+    "states": "Ошибка и выключенное поле"
   },
   "questions": [
     { "id": "textarea-why", "skill": "textarea", "slide": "textarea", "type": "single",
@@ -19,6 +19,10 @@
       "text": "В каком теге пишут название группы полей?",
       "options": ["legend внутри fieldset", "label перед fieldset", "title внутри fieldset", "h2 перед полями"],
       "correct": 0, "explain": "legend первой строкой внутри fieldset называет всю группу." },
+    { "id": "fieldset-para", "skill": "fieldset", "slide": "fieldset", "type": "single",
+      "text": "Над рамкой fieldset стоит <p>Контакты</p>. Рамка есть, но программа чтения с экрана не называет группу. Почему?",
+      "options": ["Название группы пишут в legend внутри fieldset", "Абзац p нельзя ставить рядом с формой", "У fieldset нет атрибута name", "Программа чтения не читает рамки"],
+      "correct": 0, "explain": "Абзац снаружи не связан с полями. Название группы это legend первой строкой внутри fieldset." },
     { "id": "rules-pattern", "skill": "rules", "slide": "rules", "type": "single",
       "text": "Что значит pattern=\"[0-9]{9}\"?",
       "options": ["Ровно 9 цифр", "Не больше 9 символов", "Число от 0 до 9", "9 любых символов"],
@@ -42,6 +46,10 @@
     { "id": "states-disabled", "skill": "states", "slide": "states", "type": "single",
       "text": "Какой селектор выберет выключенное поле?",
       "options": ["input:disabled", "input.disabled", "input:off", "input:invalid"],
-      "correct": 0, "explain": ":disabled срабатывает у поля с атрибутом disabled." }
+      "correct": 0, "explain": ":disabled срабатывает у поля с атрибутом disabled." },
+    { "id": "states-disabled-send", "skill": "states", "slide": "states", "type": "single",
+      "text": "У поля промокода есть атрибут disabled. Гость отправил форму. Что уйдёт из этого поля?",
+      "options": ["Ничего: выключенное поле не отправляется", "Пустая строка promo=", "Слово disabled", "То, что было в поле"],
+      "correct": 0, "explain": "Значение выключенного поля браузер при отправке пропускает." }
   ]
 }

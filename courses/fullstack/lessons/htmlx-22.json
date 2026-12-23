@@ -7,6 +7,6 @@
   "skills": ["css.animation"],
   "deck": "htmlx/22",
   "practice": ["legacy"],
-  "topics": {"frames": ["css.animation"], "run": ["css.animation"], "repeat": ["css.animation"]},
-  "quiz": {"frames-where": "css.animation", "frames-from": "css.animation", "frames-percent": "css.animation", "run-what": "css.animation", "run-name": "css.animation", "run-time": "css.animation", "repeat-count": "css.animation", "repeat-alternate": "css.animation"}
+  "topics": {"frames": ["css.animation"], "run": ["css.animation"], "percent": ["css.animation"], "repeat": ["css.animation"], "alternate": ["css.animation"]},
+  "quiz": {"frames-where": "css.animation", "frames-from": "css.animation", "run-what": "css.animation", "run-name": "css.animation", "run-time": "css.animation", "frames-percent": "css.animation", "percent-time": "css.animation", "percent-default": "css.animation", "repeat-count": "css.animation", "repeat-once": "css.animation", "repeat-alternate": "css.animation", "alternate-count": "css.animation"}
 }

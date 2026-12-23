@@ -7,5 +7,5 @@
   "practice": "legacy",
   "skills": ["js.string.index", "js.string.methods", "js.string.slice", "js.template", "js.string.pad"],
   "topics": {"index": ["js.string.index"], "methods": ["js.string.methods"], "slice": ["js.string.slice"], "template": ["js.template"]},
-  "quiz": {"last": "js.string.index", "length": "js.string.index", "immutable": "js.string.methods", "case": "js.string.methods", "slice": "js.string.slice", "notfound": "js.string.slice", "replace": "js.string.slice", "template": "js.template"}
+  "quiz": {"last": "js.string.index", "length": "js.string.index", "immutable": "js.string.methods", "case": "js.string.methods", "ends": "js.string.methods", "slice": "js.string.slice", "tail": "js.string.slice", "notfound": "js.string.slice", "replace": "js.string.slice", "template": "js.template"}
 }

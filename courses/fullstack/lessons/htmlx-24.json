@@ -8,5 +8,5 @@
   "deck": "htmlx/24",
   "practice": ["legacy"],
   "topics": {"lang": ["html.lang"], "favicon": ["html.favicon"], "entities": ["html.entities"], "validator": ["html.validator"], "box": ["css.devtools.box"]},
-  "quiz": {"lang-why": "html.lang", "lang-ky": "html.lang", "favicon-tag": "html.favicon", "favicon-file": "html.favicon", "entities-lt": "html.entities", "entities-nbsp": "html.entities", "validator-first": "html.validator", "validator-id": "html.validator", "box-where": "css.devtools.box"}
+  "quiz": {"lang-why": "html.lang", "lang-ky": "html.lang", "favicon-tag": "html.favicon", "favicon-file": "html.favicon", "entities-lt": "html.entities", "entities-nbsp": "html.entities", "validator-first": "html.validator", "validator-id": "html.validator", "box-where": "css.devtools.box", "box-fix": "css.devtools.box"}
 }

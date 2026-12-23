@@ -1,25 +1,28 @@
 /* NestJS #1. Зачем NestJS: модули, контроллеры, сервисы
-   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0: цели и главное для итога, две разминки
-   голосованием, «без кода» шаблоном движка (франшиза кофейни), у каждой темы вопрос до объяснения и действие после.
-   Свои виды «три кирпича» и «что делает Nest» оставлены внутри тем. Задания практики и домашнее задание прежние. */
+   Переделан 27.11 ночью по образцу TypeScript #1 и порядку слайдов docs/STANDARD.md §2.6.0.
+   23.12 (Кирилл: «чтобы темы понятно разбирались даже для новичка», «минимум 5 нужных кусков кода»): пять тем по пути запроса
+   (контроллер → данные запроса → модуль → сервис → исключения), у каждой код из практики «меню» и мостик от Express из Node #4;
+   «без кода» теперь кафе: официант (контроллер), кухня (сервис), смена (модуль). Код тем проверен компиляцией с @nestjs/common 10.
+   Задания практики и домашнее задание прежние. */
 (() => {
   const CODE = '@Module({ controllers: [MenuController], providers: [MenuService] })\nexport class MenuModule {}\n\n@Injectable()\nexport class MenuService { findOne(id: number) { … } }\n\n@Controller("menu")\nexport class MenuController {\n  constructor(private readonly menuService: MenuService) {}\n\n  @Get(":id")\n  findOne(@Param("id", ParseIntPipe) id: number) {\n    return this.menuService.findOne(id);\n  }\n}';
-  // phase: start (запуск) / req (запрос); box: что в контейнере; routes; flow — шаги запроса
+  // box: что в контейнере; routes: маршруты; flow: шаги запроса
+  const BOX = ['MenuService · создан 1 раз', 'MenuController ← menuService'], ROUTES = ['GET /menu/:id'];
   const N = [
     { line: [1, 2], box: [], routes: [], flow: [], res: '',
-      say: '`NestFactory.create(AppModule)` читает дерево модулей. Модуль — коробка: какие контроллеры и какие сервисы (providers) в ней живут.', term: 'module — модуль' },
-    { line: [4, 5, 9], box: ['MenuService · создан 1 раз'], routes: [], flow: [], res: '',
-      say: 'Конструктор контроллера просит MenuService. Nest видит это по типу, создаёт сервис ОДИН раз и хранит в контейнере.', term: 'DI container — контейнер' },
-    { line: [7, 8, 9], box: ['MenuService · создан 1 раз', 'MenuController ← menuService'], routes: [], flow: [], res: '',
-      say: 'Nest создаёт контроллер и сам передаёт ему сервис. new MenuService() мы не пишем — это внедрение зависимостей.', term: 'dependency injection' },
-    { line: [7, 11], box: ['MenuService · создан 1 раз', 'MenuController ← menuService'], routes: ['GET /menu', 'GET /menu/:id', 'POST /menu'], flow: [], res: '',
-      say: '@Controller("menu") + @Get(":id") → маршрут GET /menu/:id. Декораторы заменили app.get(…) из Express.', term: 'decorators — декораторы' },
-    { line: [12, 13], box: ['MenuService · создан 1 раз', 'MenuController ← menuService'], routes: ['GET /menu', 'GET /menu/:id', 'POST /menu'], hit: 1, flow: ['GET /menu/2', 'ParseIntPipe: "2" → 2', 'controller.findOne(2)', 'menuService.findOne(2)'], res: '200 · { id: 2, title: "Раф" }',
-      say: 'Запрос: pipe превратил строку в число, контроллер позвал сервис, сервис вернул объект. Nest сам сделал JSON и код 200.', term: 'request lifecycle' },
-    { line: [13], box: ['MenuService · создан 1 раз', 'MenuController ← menuService'], routes: ['GET /menu', 'GET /menu/:id', 'POST /menu'], hit: 1, flow: ['GET /menu/9', 'ParseIntPipe: 9', 'menuService.findOne(9)', 'throw NotFoundException'], res: '404 · { statusCode: 404, message: "Нет напитка 9" }', err: true,
-      say: 'Сервис бросил NotFoundException — Nest поймал и ответил 404 с JSON. Обработчик ошибок из Node #4 уже встроен.', term: 'built-in exceptions' },
-    { line: [12], box: ['MenuService · создан 1 раз', 'MenuController ← menuService'], routes: ['GET /menu', 'GET /menu/:id', 'POST /menu'], hit: 1, flow: ['GET /menu/abc', 'ParseIntPipe: «abc» ✗'], res: '400 · Validation failed (numeric string is expected)', err: true,
-      say: 'ParseIntPipe не пустил «abc» дальше — контроллер даже не вызывался. Проверку параметра сделал Nest.', term: 'pipe' },
+      say: 'При запуске `NestFactory.create(AppModule)` читает модули. Модуль это список: какие контроллеры и какие сервисы (providers) в нём.', term: 'module — модуль' },
+    { line: [4, 5, 9], box: BOX.slice(0, 1), routes: [], flow: [], res: '',
+      say: 'Конструктор контроллера просит MenuService. Nest видит это по типу, создаёт сервис один раз и кладёт в контейнер.', term: 'DI container — контейнер Nest' },
+    { line: [7, 8, 9], box: BOX, routes: [], flow: [], res: '',
+      say: 'Nest создаёт контроллер и сам передаёт ему сервис. `new MenuService()` мы не пишем: это внедрение зависимостей.', term: 'dependency injection — внедрение зависимостей' },
+    { line: [7, 11], box: BOX, routes: ROUTES, flow: [], res: '',
+      say: '`@Controller("menu")` и `@Get(":id")` дают маршрут GET /menu/:id. Сервер готов принимать запросы.', term: 'route — маршрут' },
+    { line: [12, 13], box: BOX, routes: ROUTES, hit: 0, flow: ['GET /menu/2', 'ParseIntPipe: "2" → 2', 'controller.findOne(2)', 'menuService.findOne(2)'], res: '200 · { "id": 2, "title": "Раф", "price": 280 }',
+      say: 'Запрос: pipe сделал из строки число, контроллер позвал сервис, сервис вернул объект. JSON и код 200 Nest сделал сам.', term: 'request — запрос' },
+    { line: [13], box: BOX, routes: ROUTES, hit: 0, flow: ['GET /menu/9', 'ParseIntPipe: 9', 'menuService.findOne(9)', 'throw NotFoundException'], res: '404 · { "message": "Нет напитка 9", … }', err: true,
+      say: 'Сервис бросил NotFoundException. Nest поймал его и ответил 404 с JSON. Обработчик ошибок из Node #4 тут уже встроен.', term: 'exception — исключение' },
+    { line: [12], box: BOX, routes: ROUTES, hit: 0, flow: ['GET /menu/abc', 'ParseIntPipe: «abc» ✗'], res: '400 · Validation failed (numeric string is expected)', err: true,
+      say: 'ParseIntPipe не пропустил «abc», и контроллер даже не вызывался. Проверку параметра сделал Nest.', term: 'pipe — пайп' },
   ];
 
   window.LESSON = {
@@ -56,8 +59,9 @@
     cover: {
       goals: [
         // третье значение — главное по теме одной строкой: его учитель открывает в итоге урока (docs/STANDARD.md §2.6.3)
-        ['Собрать приложение из модуля, контроллера и сервиса', 'parts', 'Модуль собирает, контроллер принимает HTTP, сервис хранит правила'],
-        ['Описать маршруты декораторами', 'decorators', '`@Get(":id")` и `@Param("id", ParseIntPipe)` вместо app.get'],
+        ['Описать маршрут контроллера декораторами', 'controller', '`@Controller("menu")` и `@Get()` над методом, а `return` даёт JSON'],
+        ['Получить данные запроса в методе контроллера', 'params', '`@Param` с `ParseIntPipe`, `@Query` и `@Body` вместо req'],
+        ['Подключить модуль к приложению', 'module', 'Модуль перечисляет контроллеры, AppModule подключает его в imports'],
         ['Внедрить сервис в контроллер', 'di', 'Сервис в providers, контроллер получает его в constructor'],
         ['Ответить ошибкой через исключение Nest', 'exceptions', '`throw new NotFoundException(…)`, и Nest сам отвечает 404'],
       ],
@@ -66,8 +70,37 @@
       next: 'NestJS #2: контроллеры и маршруты, полный CRUD.',
     },
 
-    // «Без кода» (шаблон движка scene): франшиза с готовым планом, у каждой точки одинаковое устройство; Nest так же
-    scene: { main: { steps: [{ art: 'plan', tag: 'франшиза', label: 'Готовый план', say: 'Франшиза кофейни даёт готовый план: где зал, где кухня, кто за что отвечает. Его не изобретают заново.' }, { art: 'houses', names: ['menu', 'orders', 'users'], label: 'Модули', say: 'Каждая кофейня сети устроена одинаково. В Nest так же: у каждого модуля свой контроллер и свой сервис.' }, { art: 'editor', label: 'NestJS', ok: true, lines: ['@Controller("menu")', 'export class MenuController'], bad: [2, 13, 27], tip: 'контроллер', say: 'В коде роли называют декораторами: @Module, @Controller, @Injectable. Nest сам их связывает.' }], sum: 'Nest даёт готовую структуру: модуль, контроллер и сервис.', term: 'framework — фреймворк' } },
+    // «Без кода» (шаблон движка scene): кафе. Официант принимает заказ (контроллер), кухня готовит (сервис), управляющий
+    // составил смену и дал официанту кухню (модуль и внедрение). Роли в кафе совпадают с ролями классов Nest один к одному
+    scene: { main: { steps: [
+      { art: 'form', title: 'ЗАКАЗ', rows: [['Стол', '4'], ['Напиток', 'Раф'], ['Сахар', 'нет']], label: 'Официант', say: 'Официант принимает заказ у стола и несёт его на кухню. Кофе он не варит и рецептов не знает.' },
+      { art: 'machine', input: 'заказ', name: 'кухня', output: 'Раф', label: 'Кухня', say: 'Кухня готовит по рецептам и знает, чего нет на складе. С гостями она не разговаривает.' },
+      { art: 'board', title: 'СМЕНА', rows: [['Зал', 'официант'], ['Кухня', 'повар']], label: 'Управляющий', say: 'Управляющий составил смену и поставил повара на кухню. Официант не ищет повара сам: кухня у него уже есть.' },
+      { art: 'editor', label: 'NestJS', ok: true, lines: ['@Controller  // официант', '@Injectable  // кухня', '@Module      // смена'], bad: [3, 0, 7], tip: 'Nest связывает сам', say: 'В коде роли отмечают пометками со знаком @. Nest читает их и сам отдаёт кухню официанту.' },
+    ], sum: 'Контроллер принимает запрос, сервис делает работу, модуль их собирает.', term: 'framework — фреймворк, каркас с готовыми ролями' } },
+
+    guess: {
+      // думаем ДО объяснения: у каждой карточки свой вопрос; адрес собирают из пути класса и пути метода, как в router.get
+      routes: {
+        prompt: 'какой адрес?', cols: 2, file: 'menu.controller.ts',
+        items: [
+          ['@Controller("menu")\nexport class MenuController {\n  @Get()\n  findAll() { … }', 'GET /menu', 'string', 'На какой адрес ответит?', 'Путь класса `menu`, у метода пути нет: остаётся `/menu`.'],
+          ['@Controller("menu")\nexport class MenuController {\n  @Get("popular")\n  popular() { … }', 'GET /menu/popular', 'string', 'На какой адрес ответит?', 'Путь метода дописывается к пути класса: `/menu` и `/popular`.'],
+          ['@Controller("menu")\nexport class MenuController {\n  @Post()\n  create() { … }', 'POST /menu', 'string', 'На какой запрос ответит?', '`@Post()` отвечает на POST, путь взят у класса: `/menu`.'],
+          ['@Get()\nfindAll() {\n  return [{ id: 1, title: "Латте" }];\n}', '200 и JSON', 'object', 'Что получит клиент?', '`res.json` не нужен: Nest сам превратит массив в JSON и ответит 200.'],
+        ],
+      },
+      // коды ошибок ученики знают по Node #3–4: имя исключения подсказывает код
+      codes: {
+        prompt: 'какой код?', cols: 2, file: 'menu.service.ts',
+        items: [
+          ['throw new NotFoundException(\n  "Нет напитка 9"\n);', '404', 'number', 'Какой код получит клиент?', 'Not Found: «не найдено». Как в Node #4, только класс уже готов.'],
+          ['throw new BadRequestException(\n  "Нужно название"\n);', '400', 'number', 'Какой код получит клиент?', 'Bad Request: клиент прислал не то.'],
+          ['throw new ConflictException(\n  "Имя занято"\n);', '409', 'number', 'Какой код получит клиент?', 'Conflict: такое уже есть, второе с тем же именем нельзя.'],
+          ['throw new Error(\n  "сломалось"\n);', '500', 'error', 'Какой код получит клиент?', 'Обычную ошибку Nest не знает: ответит 500 «Internal server error» без подробностей.'],
+        ],
+      },
+    },
 
     views: {
       // Что делает Nest при запуске и на запрос
@@ -75,101 +108,139 @@
         const i = Math.max(0, Math.min(st.step || 0, N.length - 1)), t = N[i];
         const box = t.box.length ? t.box.map((x) => '<div class="ns-obj">' + h.esc(x) + '</div>').join('') : '<em>пока пусто</em>';
         const routes = t.routes.length ? t.routes.map((r, k) => '<div class="ns-route' + (t.hit === k ? ' hit' : '') + '">' + h.esc(r) + '</div>').join('') : '<em>маршрутов ещё нет</em>';
-        const flow = t.flow.length ? '<div class="ns-flow">' + t.flow.map((x, k) => '<span' + (t.err && k === t.flow.length - 1 ? ' class="bad"' : '') + '>' + h.esc(x) + '</span>').join('<i>→</i>') + '</div>' : '';
-        return '<div class="pair ns-pair"><div class="pane left"><div class="pane-heading"><span>menu.module.ts · controller · service</span><span>ШАГ ' + (i + 1) + ' / ' + N.length + '</span></div>' + h.codeWindow(CODE, { active: t.line }) + h.stepButtons(i, N.length) + '</div>'
+        // 23.12: путь запроса и ответ стоят на своих местах на всех шагах (раньше появлялись снизу и сжимали пустые коробки)
+        const flow = t.flow.length ? t.flow.map((x, k) => '<div class="ns-obj"' + (t.err && k === t.flow.length - 1 ? ' style="color:var(--t-error)"' : '') + '>' + (k + 1) + '. ' + h.esc(x) + '</div>').join('') : '<em>запросов ещё не было</em>';
+        return '<div class="pair ns-pair"><div class="pane left"><div class="pane-heading"><span>menu.module.ts · controller · service</span><span>ШАГ ' + (i + 1) + ' / ' + N.length + '</span></div>' + h.codeWindow(CODE, { active: t.line, caption: 'menu.module.ts' }) + h.stepButtons(i, N.length) + '</div>'
           + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>'
-          + '<div class="ns-grid"><div class="ns-box"><span class="caps">контейнер Nest</span>' + box + '</div><div class="ns-box routes"><span class="caps">маршруты</span>' + routes + '</div></div>'
-          + flow + (t.res ? '<div class="ns-res' + (t.err ? ' err' : '') + '"><span class="caps">ответ</span><b>' + h.esc(t.res) + '</b></div>' : '') + '</div></div>';
+          + '<div class="ns-grid" style="flex:0 0 auto"><div class="ns-box"><span class="caps">контейнер Nest</span>' + box + '</div><div class="ns-box routes"><span class="caps">маршруты</span>' + routes + '</div></div>'
+          + '<div class="ns-box" style="flex:1;border-color:var(--line);background:none"><span class="caps">путь запроса</span>' + flow + '</div>'
+          + '<div class="ns-res' + (t.err ? ' err' : '') + '"' + (t.res ? '' : ' style="border-color:var(--line)"') + '><span class="caps">ответ</span><b>' + (t.res ? h.esc(t.res) : '<em style="font-style:normal;color:var(--muted)">пока нет</em>') + '</b></div></div></div>';
       },
     },
 
     slides: [
-      { self: 'Тема урока: NestJS. Приложение из модулей, контроллеров и сервисов, маршруты декораторами, внедрение сервиса и ошибки через исключения.\n\nНа обложке четыре умения: в конце урока проверьте по ним себя.',
-        type: 'cover', section: 'Начало', minutes: 1, notes: 'Прочитайте вслух четыре пункта. Всё из Node #4, только структуру теперь задаёт фреймворк.' },
-      { self: 'Разминка по уроку Node #4: правила и проверки вроде «нет напитка» живут в сервисе. Контроллер только достаёт данные из запроса и отвечает.\n\nВ Nest те же слои, только с готовыми именами.',
+      { self: 'Тема урока: NestJS, фреймворк для сервера на TypeScript. Сервер из Node #4 мы раскладывали по слоям руками, здесь те же слои задаёт Nest.\n\nНа обложке пять умений: в конце урока проверьте по ним себя.',
+        type: 'cover', section: 'Начало', minutes: 1, notes: 'Прочитайте вслух пять пунктов. Скажите: «Всё это вы уже делали в Express. Сегодня то же самое, только порядок задаёт фреймворк, и половину кода он пишет за нас».' },
+      { self: 'Разминка по уроку Node #4: правила вроде «нет напитка» живут в сервисе. Контроллер только достаёт данные из запроса и отвечает.\n\nВ Nest те же слои, только у них готовые имена.',
         type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>слои</em>', lead: 'Урок Node #4: кто за что отвечает.', minutes: 2,
-        code: 'routes → controller → service → repository\n\n// где проверять «нет напитка» и бросать 404?', question: 'В каком слое?',
+        file: 'слои сервера', code: 'routes → controller → service → repository\n\n// где проверять «нет напитка» и бросать 404?', question: 'В каком слое?',
         choices: ['routes', 'controller', 'service', 'repository'], correct: 2,
-        explain: 'Это правило бизнеса: место ему в сервисе. Контроллер не знает, откуда данные, хранилище не знает правил.', notes: 'Голосование.' },
-      { self: 'Разминка по уроку TS #5: private readonly в параметре конструктора сразу создаёт поле класса и записывает в него значение.\n\nТак в Nest контроллер получает сервис.',
+        explain: 'Это правило работы с данными: место ему в сервисе. Контроллер не знает, откуда данные, хранилище не знает правил.', notes: 'Голосование. Кто выбрал controller, спросите: «а если тот же напиток ищет второй маршрут, правило копировать?»' },
+      { self: 'Разминка по уроку TS #5: private readonly в параметре конструктора сразу создаёт поле класса и записывает в него значение.\n\nИменно так в Nest контроллер получит сервис.',
         type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>конструктор</em>', lead: 'Урок TS #5: поле в параметре.',
-        minutes: 2, code: 'class Cafe {\n  constructor(private readonly name: string) {}\n  hello() { return "Это " + this.name; }\n}',
+        minutes: 2, file: 'cafe.ts', code: 'class Cafe {\n  constructor(private readonly name: string) {}\n  hello() { return "Это " + this.name; }\n}',
         question: 'Что делает private readonly в параметре?',
-        choices: ['Создаёт поле name и записывает значение', 'Ничего', 'Делает параметр необязательным', 'Ошибка'], correct: 0,
-        explain: 'Короткая запись: поле объявлено и заполнено одной строкой. readonly значит, что его не поменять.', notes: 'Голосование.' },
-      { self: 'NestJS похож на франшизу кофейни: готовый план, где зал, где кухня и кто за что отвечает. Каждая точка сети устроена одинаково.\n\nВ Nest такой план задают модуль, контроллер и сервис, а связывает их сам фреймворк.\n\nЛистайте шаги кнопкой «Следующий шаг».',
-        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'NestJS: <em>готовый план кофейни</em>',
-        lead: 'Как франшиза с одинаковым устройством.', minutes: 2,
-        notes: 'Без кода. Спросите: «зачем франшизе одинаковый план?» Новый сотрудник сразу знает, где что.' },
-      { self: 'Приложение Nest собирают из трёх частей. Модуль перечисляет, из чего он состоит. Контроллер принимает HTTP-запрос и отвечает. Сервис хранит данные и правила.\n\nТо же разделение было в Node #4, только теперь его задаёт фреймворк.', id: 'parts', type: 'cards', tag: 'тема 1 из 4', section: 'NestJS', title: 'Три кирпича <em>Nest</em>', lead: 'Каждый файл — одна роль. Как слои из Node #4.', minutes: 4,
-        cards: [
-          ['Module', 'коробка', '@Module({ … })', 'Перечисляет контроллеры и сервисы. Приложение — дерево модулей.', 'menu.module.ts', '#e0234e'],
-          ['Controller', 'пути', '@Controller · @Get · @Post', 'Принимает запрос, зовёт сервис, возвращает результат.', 'menu.controller.ts', '#61dafb'],
-          ['Service', 'логика', '@Injectable()', 'Данные и правила. Бросает исключения с кодом.', 'menu.service.ts', '#7956f7'],
-        ],
-        notes: 'Nest — это Express внутри (platform-express) плюс правила и автоматизация.' },
-      { self: 'Проверьте себя: кто в Nest принимает HTTP-запрос и отвечает на него?', type: 'quiz', vote: true, tag: 'проверка', section: 'NestJS',
-        title: 'Кто <em>принимает</em>?', lead: 'Три части Nest.', minutes: 2, question: 'Кто принимает HTTP-запрос?',
-        choices: ['Контроллер', 'Сервис', 'Модуль', 'main.ts'], correct: 0,
-        explain: 'Контроллер принимает запрос и отвечает. Сервис хранит правила, модуль только перечисляет, из чего он состоит.', notes: 'Голосование.' },
-      { self: 'Проверьте себя до объяснения: пришёл GET /menu/2, а id взяли через @Param("id") без ParseIntPipe. Что в id?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Контроллер', title: 'id <em>без pipe</em>', lead: 'GET /menu/2', minutes: 2,
-        code: '@Get(":id")\nfindOne(@Param("id") id: number) { … }', question: 'Что на самом деле в id?',
+        choices: ['Создаёт поле name и записывает в него значение', 'Только проверяет тип, поле не создаёт', 'Делает параметр необязательным', 'Создаёт поле, но оставляет его пустым'], correct: 0,
+        explain: 'Короткая запись: поле объявлено и заполнено одной строкой. readonly значит, что поле потом не поменять.', notes: 'Голосование. Спросите: «что вернёт new Cafe("Ош").hello()?» Ответ: «Это Ош».' },
+      { self: 'Как устроено кафе: официант принимает заказ, кухня готовит, управляющий составил смену. Официант не ищет повара сам, кухня ему уже дана.\n\nВ NestJS так же: контроллер принимает запрос, сервис делает работу, модуль собирает их вместе, а связывает их сам фреймворк.\n\nЛистайте шаги кнопкой «Следующий шаг».',
+        type: 'scene', demo: 'main', id: 'life', tag: 'без кода', section: 'Идея', title: 'NestJS делит работу <em>на три роли</em>',
+        lead: 'Как в кафе: каждый делает своё.', minutes: 2,
+        notes: 'Без кода. На каждом шаге спрашивайте: «что будет, если официант начнёт сам варить кофе?» Каждый стол ждёт, рецепты у всех разные. Это и есть код, где контроллер сам работает с данными.' },
+
+      // ── Тема 1. Контроллер
+      { self: 'Новое: пометки со знаком @ над классом и над методом. Угадайте по ним адрес, как угадали бы по router.get("/menu").\n\nСначала ответьте про себя, потом откройте карточку.',
+        type: 'guess', demo: 'routes', tag: 'как думаете', section: 'Контроллер', title: 'На какой адрес <em>ответит</em>?', lead: 'Новое: пометки со знаком @. Похоже на router.get.', minutes: 2,
+        notes: 'Карточки по одной. Подсказка, если молчат: «в Express было router.get("/menu/popular"). Где здесь menu, а где popular?»' },
+      { self: 'В Express маршрут был функцией: router.get("/menu", (req, res) => res.json(menu)). В Nest маршрут это метод класса с пометкой.\n\nПометку со знаком @ называют декоратором. @Controller("menu") над классом задаёт начало пути для всех его методов. @Get() над методом говорит: метод отвечает на GET, а в скобках продолжение пути.\n\nМетод просто возвращает объект или массив. Nest сам отправит его клиенту как JSON с кодом 200.',
+        id: 'controller', focus: [[1, 4], [5, 13], [6, 8]], type: 'theory', tag: 'тема 1 из 5', section: 'Контроллер',
+        title: 'Контроллер <em>и маршруты</em>', lead: 'Пометки со знаком @ вместо router.get.', minutes: 3, file: 'menu.controller.ts',
+        code: '// Express: router.get("/menu", (req, res) => res.json(menu));\n\n@Controller("menu")   // все пути класса с /menu\nexport class MenuController {\n  @Get()   // GET /menu\n  findAll() {\n    return [{ id: 1, title: "Латте", price: 250 }];\n  }\n\n  @Get("popular")   // GET /menu/popular\n  popular() {\n    return { id: 2, title: "Раф", price: 280 };\n  }\n}',
+        items: [['@Controller', 'Начало пути для всех методов класса.', 'decorator — декоратор'], ['@Get()', 'Метод для GET, в скобках продолжение пути.', 'route — маршрут'], ['return', 'Nest сам отправит это как JSON, код 200.', 'handler — обработчик']],
+        notes: 'Сначала строка 1: это вы писали в Node #3. Потом покажите, что то же самое стало методом. Спросите: «где здесь res.json?» Его нет, Nest отвечает сам.' },
+      { self: 'Попробуйте сами: раздел заказов. GET /orders отдаёт список заказов.', type: 'try', tag: 'пропуски', section: 'Контроллер', title: 'Маршрут <em>GET /orders</em>',
+        lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// GET /orders\n//   отдаёт список заказов\n//   класс OrdersController']], file: 'orders.controller.ts',
+        task: 'Что вписать вместо каждого ___?', how: '@___("orders")\nexport class OrdersController {\n  @___()\n  findAll() {\n    return [{ id: 1, table: 4 }];\n  }\n}',
+        answer: '@Controller("orders")\nexport class OrdersController {\n  @Get()\n  findAll() {\n    return [{ id: 1, table: 4 }];\n  }\n}',
+        lines: [['@Controller("orders")', 'все пути класса начинаются с /orders.'], ['@Get()', 'метод отвечает на GET /orders.']],
+        notes: 'Доп. вопрос: «как сделать GET /orders/today?» Ещё один метод с @Get("today").' },
+
+      // ── Тема 2. Данные из запроса
+      { self: 'Проверьте себя до объяснения: пришёл GET /menu/2, а id взяли через @Param("id") без ParseIntPipe. @Param("id") достаёт :id из адреса, как req.params.id в Express. Что окажется в id?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Данные запроса', title: 'Что придёт <em>в id</em>?', lead: '@Param("id") это req.params.id. Запрос GET /menu/2.', minutes: 2,
+        file: 'menu.controller.ts', code: '@Get(":id")\nfindOne(@Param("id") id: number) { … }', question: 'Что на самом деле в id?',
         choices: ['"2", строка', '2, число', 'undefined', 'Ошибка 400'], correct: 0,
         explain: 'Из адреса всё приходит строкой, а тип number в TypeScript её не превращает. ParseIntPipe делает из строки число и проверяет его.',
-        notes: 'Голосование до объяснения.' },
-      { self: 'Вместо app.get маршруты описывают декораторами. @Controller("menu") задаёт префикс, @Get, @Post, @Delete над методом задают метод HTTP и путь.\n\n@Param, @Query и @Body достают данные из пути, строки запроса и тела. ParseIntPipe делает из строки число.\n\nreturn объекта даёт JSON, POST отвечает 201 сам, @HttpCode меняет статус.',
-        id: 'decorators', focus: [[1, 6], [7, 10], [12, 13]], type: 'theory', tag: 'тема 2 из 4', section: 'Контроллер',
-        title: 'Декораторы вместо <em>app.get</em>', lead: 'Метод, путь и данные над функцией.', minutes: 3, file: 'menu.controller.ts',
-        code: '@Controller("menu")   // префикс /menu\nexport class MenuController {\n  @Get()   // GET /menu?max=250\n  findAll(@Query("max") max?: string) { … }\n\n  @Get(":id")   // GET /menu/2\n  findOne(@Param("id", ParseIntPipe) id: number) { … }\n\n  @Post()   // POST /menu → 201\n  create(@Body() body: CreateDrink) { … }\n\n  @Delete(":id") @HttpCode(204)\n  remove(@Param("id", ParseIntPipe) id: number) { … }\n}',
-        items: [['@Controller · @Get', 'Префикс у класса, метод и путь над функцией.', 'route decorators — декораторы маршрутов'], ['@Param · @Query · @Body', 'Вместо req.params, req.query, req.body.', 'param decorators — декораторы параметров'], ['Ответ', 'return даёт JSON, POST отвечает 201, @HttpCode меняет.', 'response — ответ']],
-        notes: 'Связь с Node #3: тот же REST, только записан декораторами.' },
-      { self: 'Попробуйте сами: маршрут GET /tasks/:id с числовым id.', type: 'try', tag: 'пропуски', section: 'Контроллер', title: 'Опишите <em>маршрут</em>',
+        notes: 'Голосование до объяснения. Многие выберут «2, число»: напомните TS #1, тип проверяется до запуска, а данные приходят при запуске.' },
+      { self: 'В Express данные запроса доставали из req: req.params, req.query, req.body. В Nest их просят пометкой прямо в параметре метода.\n\n@Param("id") берёт :id из пути. Из адреса всё приходит строкой, поэтому добавляют ParseIntPipe: он делает число, а на «abc» сам отвечает 400.\n\n@Query("max") берёт ?max=250 из строки запроса. @Body() берёт тело POST-запроса. На POST Nest отвечает 201.',
+        id: 'params', focus: [[1, 4], [6, 9], [11, 14]], type: 'theory', tag: 'тема 2 из 5', section: 'Данные запроса',
+        title: 'Данные <em>из запроса</em>', lead: 'Вместо req.params, req.query и req.body.', minutes: 3, file: 'menu.controller.ts',
+        code: '@Get(":id")   // GET /menu/2\nfindOne(@Param("id", ParseIntPipe) id: number) {\n  return { id };   // { "id": 2 }: число\n}\n\n@Get()   // GET /menu?max=250\nfindAll(@Query("max") max?: string) {\n  return { max };   // { "max": "250" }: строка\n}\n\n@Post()   // POST /menu, ответ 201\ncreate(@Body() body: { title: string }) {\n  return body;\n}',
+        items: [['@Param', ':id из пути, ParseIntPipe делает число.', 'pipe — пайп'], ['@Query', '?max=250 из строки запроса.', 'query string — строка запроса'], ['@Body()', 'Тело POST-запроса, ответ 201.', 'request body — тело запроса']],
+        notes: 'Связь с Node #3: req.params, req.query, req.body. Спросите: «почему max строка, а id число?» У max нет pipe.' },
+      { self: 'Попробуйте сами: GET /tasks/:id с числовым id и GET /tasks?done=true с флагом из строки запроса.', type: 'try', tag: 'пропуски', section: 'Данные запроса', title: 'Достаньте <em>id и done</em>',
         lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// GET /tasks/:id\n//   id из пути\n//   нужен числом\n//   в контроллере TasksController']], file: 'tasks.controller.ts',
-        task: 'Что вписать вместо каждого ___?', how: '@___(":id")\nfindOne(@Param("id", ___) id: number) {\n  return this.tasks.findOne(id);\n}',
-        answer: '@Get(":id")\nfindOne(@Param("id", ParseIntPipe) id: number) {\n  return this.tasks.findOne(id);\n}',
-        lines: [['@Get(":id")', 'метод GET и путь с параметром.'], ['ParseIntPipe', 'строка из адреса становится числом.']],
-        notes: 'Доп. вопрос: «а GET /tasks/abc?» ParseIntPipe ответит 400.' },
-      { self: 'Проверьте себя до объяснения: контроллеру нужен сервис меню. Кто его создаст?', type: 'quiz', vote: true, tag: 'как думаете',
-        section: 'Внедрение', title: 'Кто создаст <em>сервис</em>?', lead: 'Контроллеру нужен MenuService.', minutes: 2,
-        question: 'Кто создаёт сервис для контроллера?',
-        choices: ['Nest сам, если сервис есть в providers модуля', 'Пишем new MenuService() в контроллере', 'main.ts', 'Никто'], correct: 0,
-        explain: 'Это внедрение зависимостей: Nest сам создаёт сервис и передаёт его в конструктор контроллера. new писать не нужно.',
+        code: [['задача', '// GET /tasks/:id   id нужен числом\n// GET /tasks?done=true   флаг из строки запроса']], file: 'tasks.controller.ts',
+        task: 'Что вписать вместо каждого ___?', how: '@Get(":id")\nfindOne(@___("id", ___) id: number) {\n  return { id };\n}\n\n@Get()\nfindAll(@___("done") done?: string) {\n  return { done };\n}',
+        answer: '@Get(":id")\nfindOne(@Param("id", ParseIntPipe) id: number) {\n  return { id };\n}\n\n@Get()\nfindAll(@Query("done") done?: string) {\n  return { done };\n}',
+        lines: [['@Param("id", ParseIntPipe)', 'id из пути, строка становится числом.'], ['@Query("done")', 'done из строки запроса, это строка "true".']],
+        notes: 'Доп. вопрос: «а GET /tasks/abc?» ParseIntPipe ответит 400, метод не вызовется.' },
+
+      // ── Тема 3. Модуль
+      { self: 'Проверьте себя до объяснения: контроллер меню написан, сервер запустился, а GET /menu отвечает 404. В AppModule записан только AppController. Почему?', type: 'quiz', vote: true,
+        tag: 'как думаете', section: 'Модуль', title: 'Почему <em>404</em>?', lead: 'MenuController написан, сервер работает.', minutes: 2,
+        file: 'app.module.ts', code: '// app.module.ts\n@Module({ controllers: [AppController] })\nexport class AppModule {}\n\n// menu.controller.ts: MenuController с @Get()',
+        question: 'Почему GET /menu отвечает 404?',
+        choices: ['MenuController не записан ни в один модуль', 'Сервер слушает только адрес /, без /menu', 'У метода findAll нет res.json, ответа нет', 'Файл контроллера должен называться menu.ts'], correct: 0,
+        explain: 'Nest не ищет файлы сам. Он знает только то, что записано в модулях, начиная с AppModule.',
         notes: 'Голосование до объяснения.' },
-      { self: 'Без внедрения зависимостей сервис создают и связывают руками через new. В Nest только объявляют.\n\n@Injectable() значит, что класс можно внедрять. В модуле его перечисляют в providers.\n\nКонтроллер просит сервис в конструкторе, и Nest передаёт его. Сервис один на всё приложение.',
-        id: 'di', focus: [[6, 7], [12, 14], [10, 10]], type: 'theory', tag: 'тема 3 из 4', section: 'Внедрение', title: 'Внедрение <em>зависимостей</em>',
-        lead: 'Объявляем, а создаёт Nest.', minutes: 3, file: 'menu.module.ts',
-        code: '// без DI: сами создаём и связываем\nconst service = new MenuService();\nconst controller = new MenuController(service);\n\n// с DI: только объявляем\n@Injectable()\nexport class MenuService {}\n\nexport class MenuController {\n  constructor(private readonly menuService: MenuService) {}\n}\n@Module({ controllers: [MenuController],\n  providers: [MenuService] })\nexport class MenuModule {}',
-        items: [['@Injectable', 'Класс можно внедрять.', 'provider — поставщик'], ['providers', 'Модуль знает, кого создавать.', 'registration — регистрация'], ['constructor', 'Контроллер просит сервис, Nest передаёт.', 'dependency injection — внедрение зависимостей']],
-        notes: 'Сервис один на всё приложение: все контроллеры получают тот же объект.' },
-      { self: 'Пройдите по шагам, что делает Nest при запуске и на запрос: собирает модули, создаёт сервисы, передаёт их контроллерам и находит нужный метод.', type: 'nest', tag: 'внутри', section: 'Внедрение', title: 'Что делает <em>Nest</em>', lead: 'Нажимайте «Следующий шаг»: запуск приложения и путь запроса.', minutes: 3, steps: N.length, notes: 'Главное: мы не пишем new. Nest создаёт и связывает — это DI.' },
+      { self: 'Модуль это список частей одного раздела приложения: какие в нём контроллеры. Контроллер, которого нет ни в одном модуле, Nest не видит.\n\nAppModule это корень. Он подключает модули разделов в imports: меню, заказы, пользователи.\n\nmain.ts запускает приложение: NestFactory.create читает модули от корня, app.listen(3000) открывает порт. В практике этот файл уже готов.',
+        id: 'module', focus: [[1, 3], [5, 7], [9, 13]], type: 'theory', tag: 'тема 3 из 5', section: 'Модуль',
+        title: 'Модуль <em>и запуск</em>', lead: 'Nest знает только записанные классы.', minutes: 3, file: 'app.module.ts',
+        code: '// menu.module.ts: раздел меню\n@Module({ controllers: [MenuController] })\nexport class MenuModule {}\n\n// app.module.ts: корень приложения\n@Module({ imports: [MenuModule] })\nexport class AppModule {}\n\n// main.ts: запуск, уже готов\nasync function bootstrap() {\n  const app = await NestFactory.create(AppModule);\n  await app.listen(3000);\n}',
+        items: [['controllers', 'Контроллеры раздела. Нет в списке: нет маршрутов.', 'module — модуль'], ['imports', 'AppModule подключает разделы.', 'root module — корневой модуль'], ['NestFactory', 'Читает модули от корня и запускает сервер.', 'bootstrap — запуск']],
+        notes: 'Нарисуйте на доске дерево: AppModule сверху, под ним MenuModule и OrdersModule. Спросите: «новый раздел отзывов: что нужно, чтобы его увидел Nest?» Свой модуль и строка в imports.' },
+      { self: 'Попробуйте сами: подключите раздел заказов к приложению.', type: 'try', tag: 'пропуски', section: 'Модуль', title: 'Подключите <em>заказы</em>',
+        lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
+        code: [['задача', '// OrdersController написан\n// нужен модуль заказов\n// и подключение к AppModule']], file: 'app.module.ts',
+        task: 'Что вписать вместо каждого ___?', how: '// orders.module.ts\n@Module({ ___: [OrdersController] })\nexport class OrdersModule {}\n\n// app.module.ts\n@Module({ ___: [MenuModule, OrdersModule] })\nexport class AppModule {}',
+        answer: '// orders.module.ts\n@Module({ controllers: [OrdersController] })\nexport class OrdersModule {}\n\n// app.module.ts\n@Module({ imports: [MenuModule, OrdersModule] })\nexport class AppModule {}',
+        lines: [['controllers', 'модуль заказов знает свой контроллер.'], ['imports', 'корень подключает модуль заказов.']],
+        notes: 'Частая путаница: OrdersController пишут в imports у AppModule. В imports только модули, контроллеры в controllers.' },
+
+      // ── Тема 4. Сервис и внедрение
+      { self: 'Проверьте себя до объяснения: данные меню переехали в MenuService, контроллеру он нужен. Кто создаст сервис?', type: 'quiz', vote: true, tag: 'как думаете',
+        section: 'Внедрение', title: 'Кто создаст <em>сервис</em>?', lead: 'Контроллеру нужен MenuService.', minutes: 2,
+        file: 'menu.controller.ts', code: 'export class MenuController {\n  constructor(private readonly menuService: MenuService) {}\n}',
+        question: 'Кто создаёт сервис для контроллера?',
+        choices: ['Nest сам: видит тип в конструкторе', 'Мы: пишем new MenuService() в контроллере', 'main.ts перед запуском сервера', 'Каждый запрос создаёт новый сервис'], correct: 0,
+        explain: 'Nest видит в конструкторе тип MenuService, создаёт сервис и передаёт его. new писать не нужно.',
+        notes: 'Голосование до объяснения. Напомните TS #5: OrderService получал логгер снаружи. Кто тогда писал new? Мы. Теперь это делает Nest.' },
+      { self: 'Данные и правила живут в сервисе, как в Node #4. Пометка @Injectable() разрешает Nest создавать этот класс и отдавать его другим.\n\nКонтроллер просит сервис в конструкторе, как OrderService просил логгер в TS #5. Только new теперь пишет сам Nest.\n\nЧтобы Nest знал, что создавать, сервис записывают в providers модуля. Nest создаёт его один раз, и все получают один и тот же объект.',
+        id: 'di', focus: [[1, 5], [9, 10], [12, 14]], type: 'theory', tag: 'тема 4 из 5', section: 'Внедрение', title: 'Сервис <em>через конструктор</em>',
+        lead: 'Объявляем, а создаёт и передаёт Nest.', minutes: 3, file: 'menu.module.ts',
+        code: '@Injectable()\nexport class MenuService {\n  private drinks = [{ id: 1, title: "Латте", price: 250 }];\n  findAll() { return this.drinks; }\n}\n\n@Controller("menu")\nexport class MenuController {\n  constructor(private readonly menuService: MenuService) {}\n  @Get() findAll() { return this.menuService.findAll(); }\n}\n@Module({ controllers: [MenuController],\n          providers: [MenuService] })\nexport class MenuModule {}',
+        items: [['@Injectable()', 'Сервис: данные и правила.', 'provider — провайдер'], ['constructor', 'Просим сервис, Nest передаёт.', 'dependency injection — внедрение зависимостей'], ['providers', 'Кого создать. Один раз на всех.', 'singleton — один экземпляр']],
+        notes: 'Спросите: «почему не new MenuService() в контроллере?» Тогда у двух контроллеров будут два разных меню: добавили напиток в одном, в другом его нет.' },
       { self: 'Проверьте себя: MenuService забыли добавить в providers модуля. Что будет при запуске?', type: 'quiz', vote: true, tag: 'проверка',
-        section: 'Внедрение', title: 'Забыли <em>providers</em>', lead: 'Сервиса нет в модуле.', minutes: 2, question: 'Что будет при запуске?',
-        choices: ['Ошибка: Nest не может найти зависимость контроллера', 'Всё работает', 'Сервис создастся сам', 'Ответ 404'], correct: 0,
-        explain: 'Nest пишет «Nest can\'t resolve dependencies of the MenuController»: он не знает, откуда взять сервис. Нужно добавить его в providers.',
-        notes: 'Голосование.' },
-      { self: 'Проверьте себя до объяснения: сервис бросил new NotFoundException("Нет напитка 9"). Что получит клиент?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Исключения', title: 'Исключение <em>Nest</em>', lead: 'NotFoundException в сервисе.', minutes: 2,
-        question: 'Что получит клиент?', choices: ['404 и JSON с текстом ошибки', '500', 'Пустой ответ', '200'], correct: 0,
-        explain: 'У исключений Nest есть свой код. Nest сам ловит их и отвечает этим кодом и JSON с message.', notes: 'Голосование до объяснения.' },
-      { self: 'У Nest готовые исключения с кодом в имени: BadRequestException даёт 400, NotFoundException 404, ConflictException 409.\n\nNest отвечает сам, всегда одинаково: statusCode, message, error.\n\nНеожиданная ошибка (обычный throw new Error) даёт 500 без подробностей: внутренности сервера не показываются.',
-        id: 'exceptions', focus: [[1, 3], [5, 8], [10, 11]], type: 'theory', tag: 'тема 4 из 4', section: 'Исключения', title: 'Исключения <em>с кодом</em>',
-        lead: 'Бросаем, а отвечает Nest.', minutes: 2, file: 'menu.service.ts',
-        code: 'throw new BadRequestException("Нужны поля");   // 400\nthrow new NotFoundException("Нет напитка 9");   // 404\nthrow new ConflictException("Имя занято");   // 409\n\n// Nest отвечает сам:\n// { "statusCode": 404,\n//   "message": "Нет напитка 9",\n//   "error": "Not Found" }\n\n// неожиданная ошибка (throw new Error):\n// 500 «Internal server error»',
-        items: [['Готовые классы', 'Нужный код по имени исключения.', 'HttpException — исключение HTTP'], ['Формат', 'statusCode, message, error одинаково везде.', 'error format — формат ошибки'], ['500', 'Внутренности не показываются.', 'safe errors — безопасные ошибки']],
-        notes: 'Связь с Node #4: HttpError мы писали сами, в Nest он встроен.' },
-      { self: 'Попробуйте сами: задачи нет, ответьте 404, а пустое название 400.', type: 'try', tag: 'пропуски', section: 'Исключения',
+        section: 'Внедрение', title: 'Забыли <em>providers</em>', lead: 'Сервиса нет в модуле.', minutes: 2,
+        file: 'menu.module.ts', code: '@Module({ controllers: [MenuController] })\nexport class MenuModule {}', question: 'Что будет при запуске?',
+        choices: ['Ошибка: Nest не может найти зависимость контроллера', 'Всё работает: Nest создаст сервис сам', 'Сервер запустится, GET /menu ответит 404', 'Сервер запустится, GET /menu ответит 500'], correct: 0,
+        explain: 'Nest пишет «Nest can\'t resolve dependencies of the MenuController (?)» и не запускается: он не знает, откуда взять сервис. Нужно добавить его в providers.',
+        notes: 'Голосование. Покажите текст ошибки целиком: «argument MenuService at index [0] is available in the MenuModule context». Nest прямо называет, чего не хватает.' },
+
+      // ── Тема 5. Исключения
+      { self: 'Новое: готовые исключения Nest. По имени угадайте, каким кодом ответит сервер. Коды 400, 404, 409 и 500 вы знаете по Node #3 и #4.', type: 'guess', demo: 'codes', tag: 'как думаете',
+        section: 'Исключения', title: 'Какой код <em>получит клиент</em>?', lead: 'Имя исключения подсказывает код.', minutes: 2,
+        notes: 'Карточки по одной. Последняя с подвохом: обычный Error Nest не знает и отвечает 500.' },
+      { self: 'В Node #4 мы писали свой класс HttpError и свой обработчик ошибок. В Nest оба уже есть.\n\nСервис бросает готовое исключение: NotFoundException даёт 404, BadRequestException 400, ConflictException 409. Nest ловит его и сам отвечает JSON с полями message, error, statusCode.\n\nОбычный throw new Error Nest считает неожиданным: ответ 500 «Internal server error» без подробностей, чтобы внутренности сервера не ушли клиенту.',
+        id: 'exceptions', focus: [[1, 5], [7, 11], [13, 14]], type: 'theory', tag: 'тема 5 из 5', section: 'Исключения', title: 'Исключения <em>с кодом</em>',
+        lead: 'Вместо своего HttpError из Node #4.', minutes: 2, file: 'menu.service.ts',
+        code: 'findOne(id: number) {\n  const drink = this.drinks.find((d) => d.id === id);\n  if (!drink) throw new NotFoundException("Нет напитка " + id);\n  return drink;\n}\n\ncreate(title: string) {\n  if (!title) throw new BadRequestException("Нужно название");\n  if (this.drinks.some((d) => d.title === title))\n    throw new ConflictException("Такой напиток уже есть");\n}\n\n// GET /menu/9 → 404 { "message": "Нет напитка 9",\n//   "error": "Not Found", "statusCode": 404 }',
+        items: [['NotFoundException', 'Такого нет: ответ 404.', 'exception — исключение'], ['400 и 409', 'Прислали не то: 400. Уже есть: 409.', 'HttpException — исключение HTTP'], ['Ответ', 'JSON: message, error, statusCode.', 'error format — формат ошибки']],
+        notes: 'Связь с Node #4: HttpError мы писали сами, в Nest он встроен. Спросите: «почему 500 без подробностей?» Чтобы клиент не увидел пути файлов и запросы к базе.' },
+      { self: 'Попробуйте сами: задачи нет, ответьте 404, а на пустое название 400.', type: 'try', tag: 'пропуски', section: 'Исключения',
         title: 'Бросьте <em>исключение</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// в TasksService:\n//   задачи с таким id нет: 404\n//   пустое название: 400']], file: 'tasks.service.ts',
         task: 'Что вписать вместо каждого ___?',
         how: 'if (!task) throw new ___Exception("Нет задачи " + id);\nif (!title) throw new ___Exception("Нужно название");',
         answer: 'if (!task) throw new NotFoundException("Нет задачи " + id);\nif (!title) throw new BadRequestException("Нужно название");',
         lines: [['NotFoundException', '404: такого нет.'], ['BadRequestException', '400: клиент прислал не то.']],
-        notes: 'Доп. вопрос: «а повтор имени?» ConflictException, 409.' },
+        notes: 'Доп. вопрос: «а задача с таким названием уже есть?» ConflictException, 409.' },
+      { self: 'Пройдите по шагам, что делает Nest при запуске и на запрос: читает модули, создаёт сервис, передаёт его контроллеру, находит метод. Потом три запроса: успешный, 404 и 400.', type: 'nest', optional: true, tag: 'по шагам', section: 'Исключения', title: 'Путь запроса <em>в Nest</em>', lead: 'Старт приложения, потом ответы 200, 404 и 400.', minutes: 3, steps: N.length, notes: 'Если осталось время. Главное: new мы не пишем, Nest создаёт и связывает сам; ответ и код тоже строит он.' },
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала читаем терминал Nest, потом исправляем.', minutes: 3,
-        notes: 'Каждый раз спрашивайте: «сервис есть в providers? контроллер есть в модуле?»' },
+        notes: 'Каждый раз спрашивайте: «сервис есть в providers? контроллер есть в модуле? модуль есть в imports?»' },
       { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
       { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run start:dev. Во втором терминале npm run check:api.',
         type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>меню на NestJS</em>',
@@ -187,10 +258,10 @@
     bugs: [
       { title: 'Can\'t resolve dependencies', problem: 'Подключили MenuController, а Nest пишет «can\'t resolve dependencies».', ask: 'Где зарегистрирован MenuService?', bad: '@Module({ controllers: [MenuController] })\n// Nest can\'t resolve dependencies', good: '@Module({\n  controllers: [MenuController],\n  providers: [MenuService],\n})', why: 'Сервис надо зарегистрировать в providers модуля.' },
       { title: 'Все пути 404', problem: 'Сервер запустился, а все пути /menu отвечают 404.', ask: 'Знает ли AppModule про MenuModule?', bad: '@Module({ controllers: [AppController] })\nexport class AppModule {}\n// MenuModule не подключён', good: '@Module({\n  imports: [MenuModule],\n  controllers: [AppController],\n})', why: 'Модуль, которого нет в дереве, Nest не видит.' },
-      { title: 'id — строка', problem: 'Хотели найти напиток по id 2, а find ничего не находит.', ask: 'Превращает ли тип number строку в число?', bad: 'findOne(@Param("id") id: number)\n// id === "2", find не находит', good: 'findOne(@Param("id", ParseIntPipe) id: number)', why: 'Тип в TS ничего не превращает. Превращает pipe.' },
-      { title: 'new в контроллере', problem: 'Сервис работает, но у каждого контроллера свои данные.', ask: 'Кто должен создавать сервис?', bad: 'export class MenuController {\n  private menuService = new MenuService();\n}', good: 'constructor(\n  private menuService: MenuService,\n) {}', why: 'Иначе у каждого свой сервис и свои данные — DI не работает.' },
-      { title: 'res.status вручную', problem: 'Отвечаем 404 вручную через res — и код усложнился.', ask: 'Как в Nest сообщают об ошибке?', bad: 'findOne(@Res() res) {\n  if (!drink) return res.status(404).json(…);\n}', good: 'if (!drink)\n  throw new NotFoundException("Нет напитка");\nreturn drink;', why: 'В Nest бросают исключения и возвращают значения — ответ строит фреймворк.' },
-      { title: '"stats" — не число', problem: 'Запрос GET /categories/stats отвечает 400.', ask: 'Какой маршрут перехватил «stats»?', bad: '@Get(":id") findOne(…)\n@Get("stats") stats()\n// GET /categories/stats → 400', good: '@Get("stats") stats()\n@Get(":id") findOne(…)', why: 'Маршруты сверяются по порядку объявления, как в Express.' },
+      { title: 'id пришёл строкой', problem: 'Хотели найти напиток по id 2, а find ничего не находит.', ask: 'Превращает ли тип number строку в число?', bad: 'findOne(@Param("id") id: number)\n// id === "2", find не находит', good: 'findOne(@Param("id", ParseIntPipe) id: number)', why: 'Тип в TS ничего не превращает. Превращает pipe.' },
+      { title: 'new в контроллере', problem: 'Сервис работает, но у каждого контроллера свои данные.', ask: 'Кто должен создавать сервис?', bad: 'export class MenuController {\n  private menuService = new MenuService();\n}', good: 'constructor(\n  private menuService: MenuService,\n) {}', why: 'Иначе у каждого контроллера свой сервис и свои данные: DI не работает.' },
+      { title: 'res.status вручную', problem: 'Отвечаем 404 вручную через res, и код усложнился.', ask: 'Как в Nest сообщают об ошибке?', bad: 'findOne(@Res() res) {\n  if (!drink) return res.status(404).json(…);\n}', good: 'if (!drink)\n  throw new NotFoundException("Нет напитка");\nreturn drink;', why: 'В Nest бросают исключения и возвращают значения, а ответ строит фреймворк.' },
+      { title: '«stats» вместо числа', problem: 'Запрос GET /categories/stats отвечает 400.', ask: 'Какой маршрут перехватил «stats»?', bad: '@Get(":id") findOne(…)\n@Get("stats") stats()\n// GET /categories/stats → 400', good: '@Get("stats") stats()\n@Get(":id") findOne(…)', why: 'Маршруты сверяются по порядку объявления, как в Express.' },
     ],
 
     practice: {
@@ -224,10 +295,10 @@
 
     glossary: [
       ['Фреймворк', 'framework', '«фреймворк»', 'NestJS'],
-      ['Модуль', 'module', '«модуль»', '@Module'],
-      ['Контроллер', 'controller', '«контроллер»', '@Controller'],
-      ['Сервис / провайдер', 'provider', '«провайдер»', '@Injectable'],
       ['Декоратор', 'decorator', '«декоратор»', '@Get()'],
+      ['Контроллер', 'controller', '«контроллер»', '@Controller'],
+      ['Модуль', 'module', '«модуль»', '@Module'],
+      ['Сервис / провайдер', 'provider', '«провайдер»', '@Injectable'],
       ['Внедрение зависимостей', 'dependency injection', '«ди-ай»', 'constructor(…)'],
       ['Контейнер', 'IoC container', '«контейнер»', 'Nest создаёт объекты'],
       ['Один экземпляр', 'singleton', '«синглтон»', 'один сервис на всех'],
@@ -240,23 +311,23 @@
     ],
 
     summary: [
-      ['Модуль', 'module', ['`@Module({ imports, controllers, providers })`.', 'AppModule — корень.', 'Фича — свой модуль.']],
-      ['Контроллер', 'controller', ['`@Controller("menu")` — префикс.', '`@Get(":id")`, `@Post()`, `@Patch`, `@Delete`.', 'Только пути и вызовы сервиса.']],
-      ['Параметры', 'params', ['`@Param("id", ParseIntPipe)`.', '`@Query("max")`, `@Body()`.', 'Строки из адреса — через pipe.']],
-      ['Сервис', 'service', ['`@Injectable()`.', 'Данные и правила.', 'Бросает исключения.']],
-      ['DI', 'injection', ['`constructor(private readonly s: S)`.', 'Сервис — в providers.', 'Один экземпляр на модуль.']],
-      ['Ответы', 'responses', ['return объект → JSON 200.', 'POST → 201, `@HttpCode(204)`.', 'Исключения → код и JSON.']],
+      ['Контроллер', 'controller', ['`@Controller("menu")`: начало пути.', '`@Get()`, `@Post()`, `@Patch`, `@Delete` над методом.', '`return` объекта даёт JSON и 200.']],
+      ['Данные запроса', 'params', ['`@Param("id", ParseIntPipe)`: число из пути.', '`@Query("max")`: строка запроса.', '`@Body()`: тело, POST отвечает 201.']],
+      ['Модуль', 'module', ['`@Module({ imports, controllers, providers })`.', 'AppModule это корень, разделы в imports.', 'main.ts: `NestFactory.create(AppModule)`.']],
+      ['Сервис', 'service', ['`@Injectable()`: данные и правила.', '`constructor(private readonly s: S)`.', 'Сервис в providers, создан один раз.']],
+      ['Исключения', 'exceptions', ['`NotFoundException` 404, `BadRequestException` 400.', '`ConflictException` 409.', '`throw new Error` даёт 500 без подробностей.']],
+      ['Ответы', 'responses', ['GET отвечает 200, POST 201.', '`@HttpCode(204)` для DELETE.', 'Ответ строит Nest, `@Res` не нужен.']],
     ],
     exceptions: [
-      'Сервис не в providers — приложение не запустится.',
-      'Модуль не в imports — его маршруты 404.',
-      'Тип number у @Param не превращает строку — нужен ParseIntPipe.',
+      'Сервис не в providers: приложение не запустится.',
+      'Модуль не в imports: его маршруты отвечают 404.',
+      'Тип number у @Param не превращает строку: нужен ParseIntPipe.',
       'new Service() в контроллере ломает DI.',
       'Порядок маршрутов важен: «stats» выше «:id».',
-      'POST отвечает 201 сам, DELETE — @HttpCode(204).',
-      'Не используйте @Res без нужды — Nest строит ответ сам.',
-      'Неожиданная ошибка → 500 без подробностей.',
-      'Nest собирается через tsc: изменили код — пересоберите (npm start).',
+      'POST отвечает 201 сам, для DELETE пишут @HttpCode(204).',
+      'Не используйте @Res без нужды: Nest строит ответ сам.',
+      'Неожиданная ошибка даёт 500 без подробностей.',
+      'Nest собирается через tsc: изменили код, пересоберите (npm start).',
       'Декораторам нужен reflect-metadata и emitDecoratorMetadata.',
     ],
   };

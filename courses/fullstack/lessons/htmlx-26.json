@@ -7,6 +7,6 @@
   "skills": ["html.project.publish", "html.project.pitch", "html.project.answers"],
   "deck": "htmlx/26",
   "practice": ["legacy"],
-  "topics": {"publish": ["html.project.publish"], "pitch": ["html.project.pitch"], "answers": ["html.project.answers"]},
-  "quiz": {"publish-file": "html.project.publish", "publish-index": "html.project.publish", "publish-case": "html.project.publish", "pitch-first": "html.project.pitch", "pitch-code": "html.project.pitch", "answers-plan": "html.project.answers", "answers-dontknow": "html.project.answers"}
+  "topics": {"paths": ["html.project.publish"], "meta": ["html.project.publish"], "publish": ["html.project.publish"], "pitch": ["html.project.pitch"], "answers": ["html.project.answers"]},
+  "quiz": {"paths-folder": "html.project.publish", "meta-where": "html.project.publish", "meta-text": "html.project.publish", "publish-file": "html.project.publish", "publish-index": "html.project.publish", "publish-case": "html.project.publish", "pitch-first": "html.project.pitch", "pitch-code": "html.project.pitch", "answers-plan": "html.project.answers", "answers-dontknow": "html.project.answers"}
 }

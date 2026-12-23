@@ -6,6 +6,6 @@
   "draft": true,
   "practice": "legacy",
   "skills": ["react.effect", "react.effect.deps", "react.loading", "react.fetch.ok", "react.effect.cleanup", "react.effect.async", "react.effect.abort"],
-  "topics": {"side": ["react.effect"], "deps": ["react.effect.deps"], "states": ["react.loading"], "ok": ["react.fetch.ok"], "cleanup": ["react.effect.cleanup"], "async": ["react.effect.async"]},
-  "quiz": {"render": "react.effect", "empty": "react.effect.deps", "dep": "react.effect.deps", "status": "react.loading", "404": "react.fetch.ok", "timer": "react.effect.cleanup", "asyncfx": "react.effect.async"}
+  "topics": {"side": ["react.effect"], "deps": ["react.effect.deps"], "states": ["react.loading"], "ok": ["react.fetch.ok"], "cleanup": ["react.effect.cleanup"], "async": ["react.effect.async"], "race": ["react.effect.abort"]},
+  "quiz": {"render": "react.effect", "empty": "react.effect.deps", "dep": "react.effect.deps", "status": "react.loading", "404": "react.fetch.ok", "timer": "react.effect.cleanup", "asyncfx": "react.effect.async", "race": "react.effect.abort"}
 }
