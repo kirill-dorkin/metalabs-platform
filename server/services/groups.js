@@ -486,19 +486,22 @@ export async function setTeacher(id, teacherId, { onlyTeachers = false } = {}) {
   if (teacherId) {
     const t = await db.get('SELECT id, role, active FROM staff WHERE id = ?', [String(teacherId)]);
     if (!t || !Number(t.active)) throw new HttpError(400, 'Нет такого сотрудника', { field: 'teacherId' });
-    if (onlyTeachers && t.role !== 'teacher') throw new HttpError(400, 'Вести группу может только учитель', { field: 'teacherId' });
+    if (onlyTeachers && t.role !== 'teacher' && t.role !== 'support') throw new HttpError(400, 'Вести группу может только преподаватель', { field: 'teacherId' });
+    if (g.supportId === String(teacherId)) throw new HttpError(400, 'Этот преподаватель уже саппорт этой группы: один человек не может быть в группе и основным преподавателем, и саппортом', { field: 'teacherId' });
   }
   await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [teacherId ? String(teacherId) : null, g.id]);
   forgetGroup(g.id);
   return get(g.id);
 }
-// саппорт группы (22.12, SPEC.md §7.35): второй учитель — только сотрудник с ролью «саппорт»; null — саппорта нет
+// саппорт группы (22.12, SPEC.md §7.35): второй преподаватель; null — саппорта нет. С 23.12 (SPEC.md §7.36) это любой преподаватель
+// (Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт»), но не основной этой же группы
 export async function setSupport(id, supportId) {
   const g = await get(id);
   const db = await getDb();
   if (supportId) {
     const t = await db.get('SELECT id, role, active FROM staff WHERE id = ?', [String(supportId)]);
-    if (!t || !Number(t.active) || t.role !== 'support') throw new HttpError(400, 'Саппортом группы может быть только сотрудник с ролью «саппорт»', { field: 'supportId' });
+    if (!t || !Number(t.active) || (t.role !== 'teacher' && t.role !== 'support')) throw new HttpError(400, 'Саппортом группы может быть только преподаватель', { field: 'supportId' });
+    if (g.teacherId === String(supportId)) throw new HttpError(400, 'Этот преподаватель уже основной в этой группе: один человек не может быть в группе и основным преподавателем, и саппортом', { field: 'supportId' });
   }
   await db.run('UPDATE study_groups SET support_id = ? WHERE id = ?', [supportId ? String(supportId) : null, g.id]);
   forgetGroup(g.id);

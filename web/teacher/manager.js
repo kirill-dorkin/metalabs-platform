@@ -282,7 +282,7 @@ export async function renderRetention() {
       : `Оплата учителя за ${g.month}-й месяц: <b>${som(g.pay)}</b>${cur?.current ? ', если так останется до конца месяца' : ''}.`;
     return `<section class="card rt-card" data-g="${esc(g.id)}">
       <div class="mg-h"><h2>${esc(g.title)}</h2><span class="muted">${g.month ? g.month + '-й месяц' : ''}</span></div>
-      <label class="field rt-teacher"><span>Учитель группы</span><select class="input" data-teacher="${esc(g.id)}">${teacherOptions(g)}</select></label>
+      <label class="field rt-teacher"><span>Основной преподаватель</span><select class="input" data-teacher="${esc(g.id)}">${teacherOptions(g)}</select></label>
       <p class="rt-big ${g.share === null ? '' : g.share > P.share ? 'ok' : 'bad'}">${g.cohort ? `Осталось ${g.kept} из ${g.cohort} · ушли ${g.left} · ${pct(g.share)}` : 'Новых учеников нет'}</p>
       <p>${payLine}</p>
       <p class="muted small">Старт ${esc(short(g.start))}${g.startSource === 'set' ? '' : g.startSource === 'meeting' ? ' (первое занятие на платформе)' : ' (когда завели группу)'} · новые — пришли до ${esc(short(g.firstMonthEnd))}
@@ -306,7 +306,7 @@ export async function renderRetention() {
     const s = e.target.closest('[data-teacher]');
     if (!s) return;
     s.disabled = true;
-    try { await api('/api/manager/groups/' + s.dataset.teacher + '/teacher', { method: 'PUT', body: { teacherId: s.value || null } }); toast(s.value ? 'Учитель группы сохранён: группа у него в кабинете' : 'Учитель снят с группы'); renderRetention(); } catch (err) { s.disabled = false; toast(err.message); }
+    try { await api('/api/manager/groups/' + s.dataset.teacher + '/teacher', { method: 'PUT', body: { teacherId: s.value || null } }); toast(s.value ? 'Основной преподаватель сохранён: группа у него в кабинете' : 'Основной преподаватель снят с группы'); renderRetention(); } catch (err) { s.disabled = false; toast(err.message); }
   };
   // «Изменить старт» — поле даты на месте; пусто и «Сохранить» — снова по первому занятию
   app.onclick = (e) => {
@@ -419,7 +419,7 @@ export async function renderGroups(id, { archived = false } = {}) {
       <form class="mg-form" id="mgNewForm" novalidate>
         <label class="field"><span>Название</span><input class="input" name="title" maxlength="60" placeholder="Группа 21" required></label>
         <label class="field"><span>С какого урока начинает</span><select class="input" name="position">${lessonOptions('html/01')}</select><small>Новая группа — «HTML&CSS #1».</small></label>
-        <label class="field"><span>Учитель</span><select class="input" name="teacher">${teacherSelect(d.teachers, '')}</select></label>
+        <label class="field"><span>Основной преподаватель</span><select class="input" name="teacher">${teacherSelect(d.teachers, '')}</select></label>
         ${schedFields(d.slots)}
         <label class="field"><span>Ученики (необязательно)</span><textarea class="input" name="students" rows="4" placeholder="Фамилия Имя, по одному в строке"></textarea><small>Можно позже: новых учеников из «Ждут группу» ставят в группу на «Учениках».</small></label>
         <button class="action">Создать группу</button>
@@ -452,8 +452,8 @@ async function renderGroup(id) {
     <a class="text-btn" href="#/groups">← Все группы</a>
     <section class="card mg-form">
       <form id="mgTitle" class="mg-inline"><label class="field"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label><button class="action secondary">Сохранить</button></form>
-      <label class="field"><span>Учитель группы</span><select class="input" id="mgTeacher">${teacherSelect(g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }], g.teacherId)}</select><small>Группа у учителя в кабинете сразу после выбора.</small></label>
-      <label class="field"><span>Саппорт группы</span><select class="input" id="mgSupport">${teacherSelect(g.supports || [], g.supportId)}</select><small>Второй учитель: проверяет работы и связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают учитель и менеджер.</small></label>
+      <label class="field"><span>Основной преподаватель</span><select class="input" id="mgTeacher">${teacherSelect((g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }]).filter((t) => t.id !== g.supportId), g.teacherId)}</select><small>Ведёт уроки. Группа у него в кабинете сразу после выбора.</small></label>
+      <label class="field"><span>Саппорт</span><select class="input" id="mgSupport">${teacherSelect((g.supports || []).filter((t) => t.id !== g.teacherId), g.supportId)}</select><small>Второй преподаватель (23.12: любой, кроме основного): проверяет работы, подтверждает посещаемость, связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают основной преподаватель и менеджер.</small></label>
       <form id="mgSched">${schedFields(g.slots, g.schedule)}<button class="action secondary">Сохранить расписание</button></form>
       <p class="muted small">Старт группы, кто остался и зарплата учителя — в <a class="me-link" href="#/pay">«Удержании»</a>.</p>
     </section>
@@ -465,7 +465,7 @@ async function renderGroup(id) {
   </main>`;
   const send = async (path, method, body, ok) => { try { await api('/api/manager/groups/' + g.id + path, { method, body }); toast(ok); again(); } catch (x) { toast(x.message); } };
   $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
-  $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Учитель группы сохранён' : 'Учитель снят с группы');
+  $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Основной преподаватель сохранён' : 'Основной преподаватель снят с группы');
   $('#mgSupport').onchange = (e) => send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы');
   $('#mgSched').onsubmit = (e) => { e.preventDefault(); const sch = schedOf(e.target); if (!sch) return toast('Выберите смену'); send('/schedule', 'PUT', { schedule: sch }, 'Расписание сохранено'); };
   $('#mgAdd').onsubmit = (e) => { e.preventDefault(); if (e.target.students.value.trim()) send('/students', 'POST', { students: e.target.students.value }, 'Ученики добавлены'); };

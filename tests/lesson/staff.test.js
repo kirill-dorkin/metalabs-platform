@@ -126,3 +126,36 @@ test('новый пароль — старый вход закрыт; отклю
     assert.equal(await isTeacher(req), false, 'отключён — уже не сотрудник (заметки к слайдам не видит)');
   } finally { server.close(); }
 });
+
+// 23.12, Кирилл: «Надо, что бы я мог и роль менять а то я неправильно добавил и ничего не могу испраить»
+test('исправить имя и роль сотрудника: только руководитель и владелец; роль сразу в силе; преподавателя с группами — сначала снять', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const t = (await call('POST', '/api/teacher/staff', { name: 'Ошибкин', login: 'fix-t', role: 'teacher' })).data;
+    const h = (await call('POST', '/api/teacher/staff', { name: 'Руководитель', login: 'fix-h', role: 'head' })).data;
+    const r = await call('POST', `/api/teacher/staff/${t.id}`, { name: 'Ошибкина Айгуль', role: 'manager' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.deepEqual([r.data.name, r.data.role], ['Ошибкина Айгуль', 'manager']);
+    assert.equal((await call('POST', `/api/teacher/staff/${t.id}`, { role: 'boss' })).status, 400);
+    assert.equal((await call('POST', `/api/teacher/staff/${t.id}`, { name: ' ' })).status, 400);
+    assert.equal((await call('POST', '/api/teacher/staff/nobody', { name: 'X' })).status, 404);
+    // преподаватель у группы: роль не меняется, пока его не сняли
+    assert.equal((await call('POST', `/api/teacher/staff/${t.id}`, { role: 'teacher' })).data.role, 'teacher');
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Группа Ошибкиной', students: 'Асанова Алина' })).data;
+    await call('PUT', `/api/teacher/groups/${g.id}/teacher`, { teacherId: t.id });
+    const busy = await call('POST', `/api/teacher/staff/${t.id}`, { role: 'manager' });
+    assert.equal(busy.status, 400);
+    assert.match(busy.data.error, /Группа Ошибкиной/);
+    assert.equal((await call('POST', `/api/teacher/staff/${t.id}`, { name: 'Только имя' })).status, 200, 'имя — можно');
+    await call('POST', '/api/teacher/logout');
+    // новая роль — сразу: преподаватель, ставший менеджером, в кабинет преподавателя не входит
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    await call('PUT', `/api/teacher/groups/${g.id}/teacher`, { teacherId: null });
+    assert.equal((await call('POST', `/api/teacher/staff/${t.id}`, { role: 'manager' })).status, 200);
+    await call('POST', '/api/teacher/logout');
+    await call('POST', '/api/teacher/login', { login: 'fix-t', password: t.password });
+    assert.equal((await call('GET', '/api/teacher/groups')).status, 403, 'менеджеру — только кабинет менеджера');
+    assert.equal((await call('POST', `/api/teacher/staff/${h.id}`, { role: 'teacher' })).status, 403, 'менять роли — не менеджеру');
+  } finally { server.close(); }
+});

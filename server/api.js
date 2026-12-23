@@ -179,11 +179,11 @@ export function createApi() {
   const LV = express.Router();
   // учитель — только трансляции своих групп и тех, что сегодня подменяет (08.12, перепроверка: по ссылке чужой группы открывались
   // присутствие с именами, практика, вопросы учеников; ссылки всех групп — в /rooms). Ссылка без группы — общая, как раньше
-  // саппорт (22.12) — так же, только свои группы
-  const ownIds = (u) => (u.role === 'teacher' ? groups.idsOfTeacher(u.id) : u.role === 'support' ? groups.idsOfSupport(u.id) : null);
+  // саппорт (22.12) — так же; с 23.12 свои группы преподавателя — где он основной и где саппорт (SPEC.md §7.36)
+  const ownIds = async (u) => (u.role === 'teacher' ? [...(await groups.idsOfTeacher(u.id)), ...(await groups.idsOfSupport(u.id))] : null); // null — все
   const ownRoom = (req, res, next) => requireTeacher(req, res, async () => {
     try {
-      if (req.user.role === 'teacher' || req.user.role === 'support') {
+      if (req.user.role === 'teacher') {
         const g = req.params.code ? await live.roomInfo(req.params.code).then((r) => r.group, () => null) : req.body?.group || null;
         if (g && !(await ownIds(req.user)).includes(String(g))) throw new HttpError(404, 'Не найдено');
       }
@@ -386,7 +386,7 @@ export function createApi() {
   const M = express.Router();
   const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived });
   const mgrTeachers = async () => (await staff.list()).filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
-  const mgrSupports = async () => (await staff.list()).filter((t) => t.role === 'support' && t.active).map((t) => ({ id: t.id, name: t.name }));
+  const mgrSupports = mgrTeachers; // 23.12 (SPEC.md §7.36): саппорт группы — любой преподаватель, кроме основного этой группы
   M.use(requireStaff, requireRole('manager', 'head', 'owner'));
   M.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
@@ -609,7 +609,13 @@ export function createApi() {
 
   // ───────── Преподаватель: вход
   api.get('/teacher/me', wrap(async (req, res) => {
-    const user = await currentUser(req).catch(() => null), teacher = !!user;
+    let user = await currentUser(req).catch(() => null);
+    const teacher = !!user;
+    // преподаватель (23.12, SPEC.md §7.36): где он основной (с подменами) и где только саппорт — кабинет показывает обе работы
+    if (user?.role === 'teacher') {
+      const [teach, sup] = await Promise.all([groups.idsOfTeacher(user.id), groups.idsOfSupport(user.id)]);
+      user = { ...user, teachGroups: teach, supportGroups: sup.filter((id) => !teach.includes(id)) };
+    }
     res.json({ teacher, user, defaultPassword: usingDefaultPassword(), deployed: isDeployed(), ...(teacher ? { derivedSecret: usingDerivedSecret() } : {}) });
   }));
   // вход по паролю — один на кабинет (cookie) и приложение (ключ устройства): те же отказы и та же защита от подбора
@@ -634,15 +640,22 @@ export function createApi() {
   T.use(requireTeacher);
   // учитель — только свои группы (23.11, docs/TZ.md §1): область на весь запрос, группы её соблюдают (server/scope.js)
   T.use(wrap(async (req, res, next) => {
-    if (req.user.role !== 'teacher' && req.user.role !== 'support') return next();
-    const sup = req.user.role === 'support'; // саппорт (22.12): свои группы — где он саппорт; родителя видит, код ученика нет
+    if (req.user.role !== 'teacher') return next();
+    // 23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт» (SPEC.md §7.36):
+    // права в группе — по месту в ней. Свои группы — где основной (с подменами) и где саппорт. Запрос о группе, где он только
+    // саппорт, идёт с ролью 'support' (22.12: родителя видит, код ученика нет; подтверждает посещаемость); «Требуют внимания»
+    // (/support) — тоже, по одним группам саппорта. Остальное — как у учителя
+    const [teach, supp] = await Promise.all([groups.idsOfTeacher(req.user.id), groups.idsOfSupport(req.user.id)]);
+    const onlySup = new Set(supp.filter((id) => !teach.includes(id)));
+    let sup = false;
     // 21.12, Кирилл: учителю «успеваемость и посещаемость, и возможность быстро написать в вацап. Больше учителю ничего не надо»;
     // коды учеников и родители — у менеджера. Вырезаем из любого ответа кабинета, чтобы новый маршрут не открыл их случайно
     const json = res.json.bind(res);
     res.json = (body) => json(body && JSON.parse(JSON.stringify(body, (k, v) => (sup ? SUPPORT_HIDDEN.has(k) : TEACHER_HIDDEN.has(k) || (k === 'parent' && typeof v === 'string')) ? undefined : v)));
-    const ids = new Set(sup ? await groups.idsOfSupport(req.user.id) : await groups.idsOfTeacher(req.user.id));
+    let ids = new Set([...teach, ...supp]);
+    const named = [];
     // группа названа в запросе (?group=…, в теле group или groupId) — только своя (24.11: посещаемость урока чужой группы открывалась по её номеру)
-    for (const g of [req.query.group, req.body?.group, req.body?.groupId]) if (g && !ids.has(String(g))) throw new HttpError(404, 'Группа не найдена');
+    for (const g of [req.query.group, req.body?.group, req.body?.groupId]) if (g) { if (!ids.has(String(g))) throw new HttpError(404, 'Группа не найдена'); named.push(String(g)); }
     // запись чужой группы по её номеру (28.11: личная ссылка чужому ученику, его заметка, чужие попытки и тестирования) — «не найдено».
     // Записи без группы (тестирование «без группы», тест урока по имени) — общие, как раньше
     const db = await getDb();
@@ -657,7 +670,11 @@ export function createApi() {
     for (let i = 0; i < owners.length; i += 2) {
       const g = (await db.get(owners[i], [String(owners[i + 1])]))?.g;
       if (g && !ids.has(String(g))) throw new HttpError(404, owners[i] === OWNER_SQL.groups ? 'Группа не найдена' : 'Не найдено');
+      if (g) named.push(String(g));
     }
+    if (req.path === '/support' && supp.length) { sup = true; ids = new Set(supp); }
+    else sup = named.length > 0 && named.every((g) => onlySup.has(g)); // хоть одна своя как основного — права учителя
+    if (sup) req.user = { ...req.user, role: 'support' }; // копия: объект сотрудника общий в кеше входа
     scope.run({ groupIds: ids }, next);
   }));
 
@@ -715,6 +732,7 @@ export function createApi() {
   const HEAD = requireRole('head', 'owner');
   T.get('/staff', HEAD, wrap(async (req, res) => res.json(await staff.list())));
   T.post('/staff', HEAD, wrap(async (req, res) => res.json(await staff.create(req.body || {}))));
+  T.post('/staff/:id', HEAD, wrap(async (req, res) => res.json(await staff.update(req.params.id, { name: req.body?.name, role: req.body?.role })))); // имя и роль (23.12)
   T.post('/staff/:id/active', HEAD, wrap(async (req, res) => res.json(await staff.setActive(req.params.id, !!req.body?.on))));
   T.post('/staff/:id/password', HEAD, wrap(async (req, res) => res.json(await staff.resetPassword(req.params.id))));
   // учитель группы — назначает руководитель или владелец

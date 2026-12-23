@@ -116,7 +116,8 @@ test('сотрудник с телефона: логин и пароль оди�
     assert.ok(r.data.expiresAt > Date.now() + 20 * 864e5, 'сотруднику не нужно входить каждые 12 часов');
     // весь кабинет — тем же ключом, без cookie
     assert.equal((await call('GET', '/api/teacher/groups', undefined, app(r.data.token))).status, 200);
-    assert.deepEqual((await call('GET', '/api/teacher/me', undefined, app(r.data.token))).data.user, { id: t.id, role: 'teacher', name: 'Айбек Учитель' });
+    // 23.12 (SPEC.md §7.36): у преподавателя ещё его группы — где основной и где саппорт
+    assert.deepEqual((await call('GET', '/api/teacher/me', undefined, app(r.data.token))).data.user, { id: t.id, role: 'teacher', name: 'Айбек Учитель', teachGroups: [], supportGroups: [] });
     assert.equal((await call('GET', '/api/teacher/staff', undefined, app(r.data.token))).status, 403, 'права — по роли, как на сайте');
 
     const mt = (await call('POST', '/api/app/v1/auth/staff', { login: 'app-manager', password: m.password }, { cookie: '' })).data.token;

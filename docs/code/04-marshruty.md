@@ -3,7 +3,7 @@
 Один файл на 790 строк. В нём **нет логики**: только «какой адрес → какая защита → какая функция сервиса».
 Логика живёт в `server/services/*` (главы 5–8). Это главное правило устройства сервера: маршрут тонкий, сервис толстый.
 
-Всего 277 маршрутов. Они собраны в восемь роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 57 маршрутов висят прямо на главном.
+Всего 278 маршрутов. Они собраны в восемь роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 57 маршрутов висят прямо на главном.
 
 | Роутер в коде | Начало адреса | Маршрутов | Кто пользуется |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | `C` | `/api/crm/v1` | 7 | CRM компании |
 | `A` | `/api/app/v1` | 3 | приложение: вход |
 | `M` | `/api/manager` | 29 | кабинет менеджера: ученики и их коды, аккаунты и CRM, удержание, подмены |
-| `T` | `/api/teacher` | 115 | кабинет учителя |
+| `T` | `/api/teacher` | 116 | кабинет учителя |
 | `api` | `/api` | 57 | кабинет и аккаунт ученика, анкета, слайды, практика, служебное |
 
 Обозначения в таблицах ниже. **Защита**: «учитель» значит `requireTeacher`; «рук.» значит ещё и `requireRole('head', 'owner')`;
@@ -203,8 +203,8 @@
 | PATCH `/groups/:id` | `groups.update` | название и архив (`archived`) |
 | PUT `/groups/:id/schedule` | `groups.checkSlot`, `groups.setSchedule` | расписание пар: только свободная смена или пусто |
 | POST `/groups/:id/students` | `groups.addStudents`, `exam.syncGroupRoster` | добавить учеников списком |
-| PUT `/groups/:id/teacher` | `groups.setTeacher(id, teacherId, { onlyTeachers: true })` | учитель группы (22.12); поставить можно только сотрудника с ролью «учитель», `null` снимает |
-| PUT `/groups/:id/support` | `groups.setSupport(id, supportId)` | саппорт группы (22.12, SPEC.md §7.35); только сотрудник с ролью `support`, `null` снимает. В `GET /groups` и `GET /groups/:id` для выбора приходит `supports` |
+| PUT `/groups/:id/teacher` | `groups.setTeacher(id, teacherId, { onlyTeachers: true })` | основной преподаватель группы (22.12); только преподаватель (`teacher`, старый `support` тоже), не саппорт этой же группы (400), `null` снимает |
+| PUT `/groups/:id/support` | `groups.setSupport(id, supportId)` | саппорт группы (22.12, SPEC.md §7.35); с 23.12 (§7.36) любой преподаватель, кроме основного этой группы (400), `null` снимает. В `GET /groups` и `GET /groups/:id` для выбора приходят `teachers` и `supports`: один и тот же список преподавателей |
 | POST `/students/:id/contact` | `contacts.mark(id, user, note)`, база 120 | «Связался» с учеником или родителем (22.12): отметку видят учитель, саппорт, менеджер; в карточке (`GET /students/:id`) поля `contacts`, `grades`, `support` |
 | POST `/students/:id/move` | `merges.moveStudent(id, groupId)` | перевести в другую группу |
 | PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (только поля `archived`, `leftReason`, `leftNote`) |
@@ -303,7 +303,7 @@
 | POST `/practice/:track/:n/:part/check` | база 120, тело до 4 МБ | `practice.check` | проверить практику без кабинета |
 | GET `/slides/:track/:file` | | см. ниже | файл урока |
 | GET `/kit/deck/:track/:file` | учитель (иначе уход в кабинет) | `learn.deckScript` | презентация, собранная движком курса |
-| GET `/teacher/me` | | `currentUser` | кто вошёл |
+| GET `/teacher/me` | | `currentUser`, `groups.idsOfTeacher`, `idsOfSupport` | кто вошёл; у преподавателя ещё `teachGroups` (где основной, с подменами) и `supportGroups` (где только саппорт), 23.12 |
 | POST `/teacher/login` | защита пароля | `passwordLogin`, `issueCookie` | вход |
 | POST `/teacher/logout` | | `clearCookie` | выход |
 | GET `/time` | | | точное время сервера: таймеры голосований идут по нему, а не по часам телефона |
@@ -344,9 +344,10 @@
 Перед всеми маршрутами стоят два посредника:
 
 1. `requireTeacher`: вошёл ли сотрудник (менеджеру отказ).
-2. **Область учителя**: для роли `teacher` (и `support`, 22.12: группы, где он саппорт, `groups.idsOfSupport`) читает его группы (свои и те, что он сегодня подменяет), отказывает, если в запросе названа чужая группа или запись чужой группы, и запускает остаток запроса в области (глава 3.7).
+2. **Область учителя**: для роли `teacher` читает его группы: где он основной, те, что он сегодня подменяет, и где он саппорт (`groups.idsOfSupport`; 23.12, SPEC.md §7.36), отказывает, если в запросе названа чужая группа или запись чужой группы, и запускает остаток запроса в области (глава 3.7).
    Адрес сравнивается без учёта регистра и после раскодирования: иначе `/STUDENTS/…` и `%61bc` проходили бы мимо проверки.
    Там же для учителя подменяется `res.json`: из любого ответа на любой глубине вырезаются ключи `TEACHER_HIDDEN` (код ученика `pin`, `parentName`, `parentPhone`, `birthDate`) и текст родителю `parent` (21.12, Кирилл: учителю только успеваемость, посещаемость и WhatsApp ученика; люди у менеджера). Вырезка стоит на весь роутер, поэтому новый маршрут не откроет их случайно. Проверка: `tests/lesson/teacher-private.test.js`. Саппорту вырезаются только `SUPPORT_HIDDEN` (код ученика и дата рождения): родителю он пишет сам, это его работа (`tests/lesson/support.test.js`).
+   **Права по месту в группе** (23.12): если все группы, названные в запросе (`?group`, тело, запись по адресу), те, где он только саппорт, запрос идёт с копией `req.user` с ролью `support`: вырезка `SUPPORT_HIDDEN`, «Всё верно» по посещаемости (`requireRole('support', …)`), «связался» и проверка записываются как саппорт. `GET /support` у того, кто где-то саппорт, считает только группы саппорта. Остальное (списки по всем группам) как у учителя. Проверка: `tests/lesson/teacher-and-support.test.js`.
 
 **Уроки и тесты уроков**
 
@@ -422,7 +423,7 @@
 | GET `/feedback` | `groups.feedback` | зачем пришли и почему ушли (внизу «Групп») |
 | POST `/invites/:token/sent`, DELETE `/invites/:token` | `enroll.mark`, `enroll.revoke` | отметить «отправил», убрать ссылку анкеты (учителю 403 с 21.12) |
 | POST `/meetings/:id/mark` | `attendance.mark` | ручная отметка посещаемости (с 22.12 пишет, кто поставил и что было) |
-| POST `/meetings/:id/confirm` | `checks.confirm` | «Всё верно» по посещаемости урока: саппорт, руководитель, владелец; урок, который идёт, нельзя (409) |
+| POST `/meetings/:id/confirm` | `checks.confirm` | «Всё верно» по посещаемости урока: саппорт этой группы (роль по месту в группе, 23.12), руководитель, владелец; урок, который идёт, нельзя (409) |
 | POST `/meetings/:id/class-net` | `attendance.confirmClassNet` | «Да, это Wi-Fi класса» |
 
 **Работы учеников и саппорт** (22.12, SPEC.md §7.35; сервисы `work.js`, `grades.js`, `contacts.js`)
@@ -434,14 +435,14 @@
 | GET `/work/:id/download` | `work.download(id)` | архив работы, как его прислал ученик |
 | POST `/work/:id/grade` | `work.grade(id, user, { grade, comment })` | оценка 2–5; у 3 и 2 комментарий обязателен; не последнюю сдачу оценить нельзя (409 `reason: 'newer'`) |
 | GET `/homework/:track/:n/*file` | `work.homeworkFile` | файлы домашнего задания для сотрудника («ТЗ домашки», «Практика в браузере») |
-| GET `/support` | `groups.list`, `analytics.groupAnalytics`, `work.queue` | кабинет саппорта: кто требует внимания по всем своим группам (без отметки «связался» — сверху), сколько работ ждёт оценки, группы |
+| GET `/support` | `groups.list`, `analytics.groupAnalytics`, `work.queue` | кабинет саппорта: кто требует внимания по всем группам, где он саппорт (без отметки «связался» — сверху), сколько работ ждёт оценки, группы |
 | GET `/groups/:id/grades` | `grades.ofGroup` | оценки всех учеников группы |
 
 **Сотрудники, настройки, прочее**
 
 | Метод и адрес | Защита | Функция | Что делает |
 |---|---|---|---|
-| GET, POST `/staff`, POST `/staff/:id/active`, `/staff/:id/password` | рук. | `staff.list`, `create`, `setActive`, `resetPassword` | сотрудники |
+| GET, POST `/staff`, POST `/staff/:id`, `/staff/:id/active`, `/staff/:id/password` | рук. | `staff.list`, `create`, `update`, `setActive`, `resetPassword` | сотрудники; `POST /staff/:id` исправляет имя и роль (23.12) |
 | GET, PUT `/settings/attendance` | | `settings.attendance`, `setAttendance` | пороги посещаемости |
 | GET, PUT `/settings/networks` | | `attendance.networks`, `setNetwork` | сети класса |
 | POST `/helper-key` | | `helperKey(req.authUid)` | ключ для помощника рассылки на 6 часов |

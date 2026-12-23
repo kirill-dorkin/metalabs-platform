@@ -1,5 +1,5 @@
 // Сотрудники со своим входом (23.11, docs/TZ.md §1): учитель, руководитель обучения, менеджер (пробные уроки и поиск учеников),
-// саппорт (22.12, SPEC.md §7.35: второй учитель группы — проверяет работы, связывается с теми, кому нужно внимание). Владелец — общий пароль TEACHER_PASSWORD (id 'root').
+// саппорт группы — не роль, а место преподавателя в группе (23.12, SPEC.md §7.36). Владелец — общий пароль TEACHER_PASSWORD (id 'root').
 // Пароль хранится только отпечатком scrypt с солью; сам пароль показывается один раз — при создании или сбросе.
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
@@ -7,7 +7,10 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 
 const scrypt = promisify(crypto.scrypt);
-export const ROLES = ['teacher', 'head', 'manager', 'support'];
+export const ROLES = ['teacher', 'head', 'manager'];
+// 23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт» — роли «саппорт» больше нет;
+// старые строки с role = 'support' (22.12) и старые клиенты читаются как преподаватель, данные не переписываем
+const roleOf = (r) => (r === 'support' ? 'teacher' : r);
 const LOGIN_RE = /^[a-z0-9._-]{3,32}$/;
 const ABC = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // без похожих: l/1, O/0
 
@@ -29,12 +32,12 @@ export async function verify(password, stored) {
 const DUMMY = hash('dummy-password-for-timing');
 
 const newPassword = () => Array.from(crypto.randomBytes(10), (b) => ABC[b % ABC.length]).join('');
-const row2 = (r) => ({ id: r.id, name: r.name, login: r.login, role: r.role, active: !!Number(r.active), createdAt: Number(r.created_at), lastLoginAt: r.last_login_at ? Number(r.last_login_at) : null });
+const row2 = (r) => ({ id: r.id, name: r.name, login: r.login, role: roleOf(r.role), active: !!Number(r.active), createdAt: Number(r.created_at), lastLoginAt: r.last_login_at ? Number(r.last_login_at) : null });
 // версия пароля в метке входа: новый пароль — другая версия — старые входы закрываются сами (не сам отпечаток, а его хэш)
 const ver = (passHash) => crypto.createHash('sha256').update(String(passHash)).digest('base64url').slice(0, 10);
 
 export async function create({ name, login, role }) {
-  const n = String(name || '').trim(), l = normLogin(login), r = String(role || 'teacher');
+  const n = String(name || '').trim(), l = normLogin(login), r = roleOf(String(role || 'teacher'));
   if (!n) throw new HttpError(400, 'Имя сотрудника', { field: 'name' });
   if (!LOGIN_RE.test(l)) throw new HttpError(400, 'Логин: 3–32 латинские буквы, цифры, точка, дефис', { field: 'login' });
   if (!ROLES.includes(r)) throw new HttpError(400, 'Неизвестная роль', { field: 'role' });
@@ -72,6 +75,25 @@ export async function setActive(id, on) {
   return byId(id);
 }
 
+// исправить имя и роль (23.12, Кирилл: «Надо, что бы я мог и роль менять а то я неправильно добавил и ничего не могу исправить»).
+// Преподаватель, который ведёт группы или в них саппорт, другим сотрудником не становится, пока менеджер не снимет его с групп:
+// иначе группа осталась бы с человеком, которому кабинет преподавателя закрыт (менеджер) или не нужен (руководитель)
+export async function update(id, { name, role }) {
+  const cur = await byId(id);
+  if (!cur) throw new HttpError(404, 'Сотрудник не найден');
+  const n = name === undefined ? cur.name : String(name || '').trim(), r = role === undefined ? cur.role : roleOf(String(role || ''));
+  if (!n) throw new HttpError(400, 'Имя сотрудника', { field: 'name' });
+  if (!ROLES.includes(r)) throw new HttpError(400, 'Неизвестная роль', { field: 'role' });
+  const db = await getDb();
+  if (cur.role === 'teacher' && r !== 'teacher') {
+    const busy = await db.all('SELECT title FROM study_groups WHERE (teacher_id = ? OR support_id = ?) AND archived = 0 ORDER BY title', [cur.id, cur.id]);
+    if (busy.length) throw new HttpError(400, `Сначала снимите его с групп (у менеджера в «Группах»): ${busy.map((x) => x.title).join(', ')}`, { field: 'role' });
+  }
+  await db.run('UPDATE staff SET name = ?, role = ? WHERE id = ?', [n, r, cur.id]);
+  forget(cur.id);
+  return byId(cur.id);
+}
+
 export async function resetPassword(id) {
   const password = newPassword();
   const r = await (await getDb()).run('UPDATE staff SET pass_hash = ? WHERE id = ?', [await hash(password), String(id)]);
@@ -90,7 +112,7 @@ export async function active(uid) {
   let c = CACHE.get(id);
   if (!c || Date.now() - c.at >= TTL) {
     const r = await (await getDb()).get('SELECT * FROM staff WHERE id = ?', [id]);
-    c = { at: Date.now(), user: r && Number(r.active) ? { id: r.id, role: r.role, name: r.name } : null, ver: r ? ver(r.pass_hash) : null };
+    c = { at: Date.now(), user: r && Number(r.active) ? { id: r.id, role: roleOf(r.role), name: r.name } : null, ver: r ? ver(r.pass_hash) : null };
     CACHE.set(id, c);
   }
   return c.user && v === c.ver ? c.user : null;

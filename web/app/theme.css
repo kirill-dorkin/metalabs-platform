@@ -661,6 +661,7 @@ a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; 
 .staff-row:first-child { border-top: 0; }
 .staff-row.off { opacity: .6; }
 .staff-act { display: flex; gap: 12px; }
+.staff-edit { align-items: end; } /* 23.12: «Изменить» — имя и роль на месте строки, кнопки вровень с полями */
 .staff-form { display: grid; grid-template-columns: 1fr 1fr 220px auto; gap: 12px; align-items: end; margin-top: 16px; }
 .staff-form .error { grid-column: 1 / -1; }
 .staff-form .btn { min-height: 51px; padding: 0 22px; } /* 02.12: «Добавить» одной высоты с полями в том же ряду (было 40 против 51) */

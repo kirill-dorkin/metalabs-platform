@@ -21,8 +21,9 @@ test('саппорт: менеджер ставит его группе; в ка
     await call('POST', '/api/teacher/login', { login: 'sp-m', password: mgr.password });
     const g = (await call('POST', '/api/manager/groups', { title: 'Саппорт 1', position: 'js/14', students: 'Пропускова Айсулуу\nХодоков Бакыт' })).data;
     const other = (await call('POST', '/api/manager/groups', { title: 'Саппорт 2', position: 'js/14', students: 'Чужой Ученик' })).data;
-    // саппортом можно поставить только сотрудника с ролью «саппорт»
-    assert.equal((await call('PUT', `/api/manager/groups/${g.id}/support`, { supportId: tch.id })).status, 400);
+    // саппорт — преподаватель (23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт»);
+    // менеджер саппортом быть не может. Преподаватель-учитель саппортом другой группы — tests/lesson/teacher-and-support.test.js
+    assert.equal((await call('PUT', `/api/manager/groups/${g.id}/support`, { supportId: mgr.id })).status, 400);
     const r = await call('PUT', `/api/manager/groups/${g.id}/support`, { supportId: sup.id });
     assert.equal(r.status, 200, JSON.stringify(r.data));
     assert.equal(r.data.supportId, sup.id);
