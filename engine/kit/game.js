@@ -139,12 +139,13 @@ export function weekScore(pack, answers, { now = Date.now(), tz = 6 } = {}) {
 }
 
 // Рейтинг недели внутри группы. rows: [{ id, name, score, at, out: отказался участвовать }].
-// Ученик видит первых трёх и своё место с соседями, а не весь список. Меньше 4 участников: рейтинга нет.
+// Ученик видит первых трёх и своё место с соседями, а не весь список. Меньше 4 участников: рейтинга нет
+// (small: в группе меньше четырёх неотказавшихся, рейтинг не появится и при баллах у всех).
 export function rating(rows, me, { enabled = true } = {}) {
   const mine = rows.find((r) => r.id === me);
   if (!enabled || mine?.out) return { on: false, out: !!mine?.out };
   const list = rows.filter((r) => !r.out && r.score > 0).sort((a, b) => b.score - a.score || (a.at ?? Infinity) - (b.at ?? Infinity));
-  if (list.length < 4) return { on: false, few: true };
+  if (list.length < 4) return { on: false, few: true, small: rows.filter((r) => !r.out).length < 4 };
   const row = (r, i) => ({ place: i + 1, name: r.name, score: r.score, me: r.id === me });
   const i = list.findIndex((r) => r.id === me);
   const near = i < 0 ? [] : list.map(row).slice(Math.max(3, i - 1), i + 2).filter((r) => r.place > 3);

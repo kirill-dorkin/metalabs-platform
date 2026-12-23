@@ -2102,6 +2102,8 @@ ui('соревнование: «Батлы» отдельным пунктом �
   assert.match(await evaluate("document.querySelector('#trWeek').textContent"), /^За 7 дней: сыграно 1, побед [01]\.$/);
   assert.match(await evaluate("document.querySelector('.me-page').innerText"), /(победа 0:0|в этот раз 0:0 у соперника), по времени|ничья 0:0/, 'верных поровну: сказано, что решило время');
   assert.equal(await evaluate("document.querySelector('.tr-card .tr-rate h3')?.textContent"), 'Рейтинг недели', 'рейтинг недели (или когда он появится) на экране батлов');
+  // 24.12: в группе двое, рейтинг не появится никогда; раньше подсказка обещала «появится, когда наберут четверо»
+  assert.match(await evaluate("document.querySelector('.tr-card .tr-rate .me-hint').textContent"), /^Рейтинг бывает, когда в нём участвуют хотя бы четверо из группы, а в вашей группе их меньше\./, 'в маленькой группе подсказка честная');
   assert.deepEqual(errors(), []);
 });
 

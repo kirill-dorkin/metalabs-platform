@@ -403,6 +403,6 @@ function battlesHtml() {
         : `<p class="me-hint">${esc(h.why || 'Пока батлов нет')}</p>`}
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>
     ${h.waiting.length || h.done.length ? `<section class="tr-card"><h2 class="tr-task">Итоги</h2>${h.week && h.week.played ? `<p class="me-hint" id="trWeek">За 7 дней: сыграно ${h.week.played}, побед ${h.week.wins}.</p>` : ''}<ul class="tr-battle">${h.waiting.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>ждём соперника · у вас ${d.me.right} из ${d.questions}</em></li>`).join('')}${h.done.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>${res2(d)}</em></li>`).join('')}</ul></section>` : ''}
-    ${rating(h.rating) ? `<section class="tr-card">${rating(h.rating)}</section>` : h.rating && h.rating.few ? `<section class="tr-card"><div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">Появится, когда баллы за неделю наберут четверо из группы. Баллы дают навыки, подтверждённые в тренировке и в батлах, и сданные шаги практики.</p></div></section>` : ''}
+    ${rating(h.rating) ? `<section class="tr-card">${rating(h.rating)}</section>` : h.rating && h.rating.few ? `<section class="tr-card"><div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">${h.rating.small ? 'Рейтинг бывает, когда в нём участвуют хотя бы четверо из группы, а в вашей группе их меньше.' : 'Появится, когда баллы за неделю наберут четверо из группы.'} Баллы дают навыки, подтверждённые в тренировке и в батлах, и сданные шаги практики.</p></div></section>` : ''}
     `;
 }
