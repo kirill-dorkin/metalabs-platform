@@ -4087,3 +4087,28 @@ test('телефон: на итоговом слайде урока все кн�
     assert.deepEqual(out, [], 'кнопки за краем экрана: ' + JSON.stringify(out));
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
+
+// 24.12: на телефоне круглая кнопка темы (#themeFloat) стоит поверх слайда; длинный заголовок «без кода» TypeScript #1 и строки
+// вверху других слайдов уходили под неё (журнал 2026-12-23-uroki-ponyatno.md)
+test('телефон: заголовок и строки вверху слайда не заходят под кнопку темы', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open('/ts/01/');
+    await cdp('Page.reload');
+    await sleep(600);
+    assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".slide.active")'), 'телефонный вид');
+    const n = lessonSlides('ts/01').length, bad = [];
+    for (let i = 1; i <= n; i++) {
+      await evaluate(`scrollTo(0, 0); location.hash = '#${i}'`);
+      await waitFor(`document.querySelector('.slide.active') && location.hash === '#${i}'`);
+      await sleep(150);
+      const hit = await evaluate(`(() => { const f = document.getElementById('themeFloat').getBoundingClientRect();
+        const t = [...document.querySelectorAll('.slide.active :is(h1, h2, p, .tag, .overline span)')].find((e) => { if (!e.offsetWidth) return false;
+          const g = document.createRange(); g.selectNodeContents(e);
+          return [...g.getClientRects()].some((r) => r.width && r.right > f.left && r.left < f.right && r.bottom > f.top && r.top < f.bottom); });
+        return t ? t.textContent.trim().slice(0, 50) : ''; })()`);
+      if (hit) bad.push(i + ': ' + hit);
+    }
+    assert.ok(n > 10 && !bad.length, 'под кнопкой темы: ' + bad.join(' · '));
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
