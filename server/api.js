@@ -580,7 +580,11 @@ export function createApi() {
     res.type('application/javascript');
     let a;
     try { a = await live.slidesAccess(id, String(req.query.k || ''), await isTeacher(req)); }
-    catch (e) { if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };'); throw e; }
+    catch (e) {
+      if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };');
+      console.error(e); // база не отвечает: страница урока покажет «Сервер временно недоступен» (ответ 200 — иначе браузер не выполнит файл)
+      return res.status(200).send('window.LESSON_ACCESS = { denied: true, down: true };');
+    }
     let deck = await live.deckOf(a.access.code); // трансляция по собранной движком презентации: тот же набор слайдов у всех
     // своего файла урока нет — слайды собирает движок: урок, собранный из навыков (вводные «Старт», уроки второго месяца htmlx/14…)
     if (!deck && !lessonSource(id, 'full')) {

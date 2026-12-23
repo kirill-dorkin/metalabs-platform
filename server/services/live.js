@@ -158,7 +158,8 @@ export async function slidesAccess(lessonId, code, teacher) {
   const id = checkLesson(lessonId);
   let room = null;
   if (code) {
-    try { const { db, row } = await getRoom(code); if (canon(row.lesson_id) === id) room = await closeIfPassed(db, row); } catch { /* неверная ссылка */ }
+    // неверная ссылка — «нет доступа»; база не отвечает (23.12: у Neon кончился лимит) — ошибка дальше: ученику «сервер недоступен», учителю урок без трансляции
+    try { const { db, row } = await getRoom(code); if (canon(row.lesson_id) === id) room = await closeIfPassed(db, row); } catch (e) { if (!teacher && !(e instanceof HttpError)) throw e; }
   }
   const mode = room ? phase(room) : null;
   if (teacher) return { variant: 'full', access: { role: 'teacher', code: room ? room.code : null, mode } };

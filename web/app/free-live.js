@@ -50,7 +50,7 @@
     // презентация листает через history.pushState / replaceState — следим за адресом
     for (const k of ['pushState', 'replaceState']) { const f = history[k]; history[k] = function () { const r = f.apply(this, arguments); setTimeout(push, 0); return r; }; }
     addEventListener('hashchange', () => push());
-    setInterval(() => push(true), 60_000); // раз в минуту — «показ идёт», даже если слайд не меняли
+    setInterval(() => { if (!document.hidden) push(true); }, 60_000); // раз в минуту — «показ идёт», даже если слайд не меняли
     // 02.12 (Кирилл: «не по нажатию на провести пробный начало пробного фиксировалось, а когда начата трансляция. Трансляцию
     // учитель сам начинает»): в панели листания яркая «▶ Начать урок»; нажал — сервер записал начало показа (live.go, started_at),
     // вместо кнопки «● Урок идёт». Перезагрузил страницу посреди урока — состояние берётся с сервера, второй раз начинать не нужно
@@ -84,7 +84,7 @@
     const count = () => fetch('/api/live/' + encodeURIComponent(code) + '/guest-qr', opts).then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (d) b.querySelector('b').textContent = '· пришли ' + d.guests;
     }).catch(() => {});
-    count(); setInterval(count, 20_000);
+    count(); setInterval(() => { if (!document.hidden) count(); }, 20_000); // скрытая вкладка не опрашивает сервер (23.12, лимит базы)
     const open = () => (window.MLQR ? window.MLQR.guest(code) : (() => { const sc = document.createElement('script'); sc.src = '/app/checkin-qr.js'; sc.onload = () => window.MLQR.guest(code); document.head.append(sc); })());
     b.addEventListener('click', () => { b.blur(); open(); });
     document.addEventListener('mlqr:close', count);
@@ -100,6 +100,7 @@
     document.head.append(sc);
     let teacher = null;
     const poll = async () => {
+      if (document.hidden) { setTimeout(poll, 8000); return; } // скрытая вкладка гостя не опрашивает сервер (23.12, лимит базы)
       try {
         const r = await fetch('/api/live/' + encodeURIComponent(code), { cache: 'no-store' });
         const d = r.ok ? await r.json() : null;

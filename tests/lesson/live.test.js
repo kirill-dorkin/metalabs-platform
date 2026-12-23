@@ -86,6 +86,21 @@ test('ссылка группы: создать заранее, урок по к
       assert.match((await st.call('GET', '/api/slides/js/09.js?k=' + code)).data, /denied: true/, 'код другого урока не подходит');
       assert.match((await st.call('GET', '/api/slides/js/20.js?k=zzzzzzzz')).data, /denied: true/);
 
+      // 23.12 (Кирилл по снимку: ученик видел «Урок открывается по ссылке от преподавателя», а у Neon кончился лимит):
+      // база не отвечает — это не «неверная ссылка». Ученику «сервер недоступен» (down), учителю урок открывается, как раньше
+      {
+        const { getDb } = await import('../../server/db.js');
+        const db = await getDb(), get0 = db.get;
+        db.get = async () => { throw new Error('Your account or project has exceeded the quota.'); };
+        try {
+          const down = (await st.call('GET', '/api/slides/js/20.js?k=' + code)).data;
+          assert.match(down, /denied: true/);
+          assert.match(down, /down: true/, 'ученик видит, что сервер недоступен, а не «нет ссылки»');
+          await call('POST', '/api/teacher/login', { password: 'secret' });
+          assert.match((await call('GET', '/api/slides/js/20.js?k=' + code)).data, /"role":"teacher"/, 'учитель открывает урок');
+        } finally { db.get = get0; }
+      }
+
       // преподаватель начинает трансляцию по этой ссылке — ученику по-прежнему без ответов
       await call('POST', '/api/teacher/login', { password: 'secret' });
       await call('POST', '/api/live/' + code + '/go', { state: { slide: 0 } });

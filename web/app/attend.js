@@ -353,7 +353,7 @@
   // ───────── «Мои ответы» (15.11): в каждом закрытом голосовании — что нажимал, итог, верный ответ и объяснение. Только свои.
   const L8 = (i) => (i >= 0 ? String.fromCharCode(65 + i) : '—');
   async function loadMy() {
-    if (!me || me.guest) return;
+    if (!me || me.guest || (window.mlAwake && !window.mlAwake())) return;
     try {
       const d = await (await fetch('/api/live/' + code + '/poll/my?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json();
       const had = my.items.length;
@@ -459,10 +459,13 @@
     };
   }
 
+  // «я здесь»: пока сервер считает урок (tracking) — всегда, даже из скрытой вкладки; вне урока забытая вкладка молчит (engine.js: awake)
+  let tracking = false;
   async function beat() {
-    if (!me) return;
+    if (!me || (!tracking && window.mlAwake && !window.mlAwake())) return;
     try {
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden', tz: tz() });
+      tracking = !!r.tracking;
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
       if (r.tracking && q.status === 'none' && !qChecked && !group.trial) { qChecked = true; try { q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined }); if (q.status !== 'none') { repaint(); qWatch(); } } catch (err) { /* */ } } // перезагрузил страницу с открытым вопросом
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу

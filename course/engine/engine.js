@@ -16,9 +16,11 @@ const LINK_KEY = 'ml-link:' + location.pathname.replace(/^\/|\/$/g, '');
 if (!window.LESSON || (ACCESS && ACCESS.denied)) {
   let saved = '';
   try { saved = localStorage.getItem(LINK_KEY) || ''; } catch (e) { /* без памяти */ }
-  if (/^[a-z0-9]{4,12}$/.test(saved) && new URLSearchParams(location.search).get('live') !== saved) { location.replace(location.pathname + '?live=' + saved + location.hash); throw new Error('Переход по ссылке группы'); }
+  const down = !!(ACCESS && ACCESS.down); // база сервера не отвечает (23.12): ссылка верная, просто сейчас её не проверить
+  if (!down && /^[a-z0-9]{4,12}$/.test(saved) && new URLSearchParams(location.search).get('live') !== saved) { location.replace(location.pathname + '?live=' + saved + location.hash); throw new Error('Переход по ссылке группы'); }
   document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;font:500 18px/1.5 Inter,system-ui,sans-serif;text-align:center;background:#f6f6f1;color:#101114">'
-    + '<div><h1 style="font-size:30px;margin:0 0 10px">Урок открывается по ссылке от преподавателя</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылку на урок присылает преподаватель — обычно она есть в материалах урока.</p>'
+    + (down ? '<div><h1 style="font-size:30px;margin:0 0 10px">Сервер временно недоступен</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылка правильная. Обновите страницу через минуту.</p>'
+      : '<div><h1 style="font-size:30px;margin:0 0 10px">Урок открывается по ссылке от преподавателя</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылку на урок присылает преподаватель — обычно она есть в материалах урока.</p>')
     + '<a href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="color:#6b6f7b;font-size:13px;text-decoration:none">Разработано <b>MicroStudio</b></a></div></main>';
   throw new Error('Нет доступа к уроку');
 }
@@ -1235,6 +1237,7 @@ function typeBoardWatch(delay) {
   clearTimeout(TYPE.bw);
   TYPE.bw = setTimeout(async () => {
     if (slides[current].type !== 'type' || !liveRoom || !typeLead()) return;
+    if (!awake()) { typeBoardWatch(5000); return; }
     const st = state(), key = (st.tyi || 0) + ':' + (st.tyRun || '');
     try {
       const r = await liveFetch('/api/live/' + liveRoom + '/typing/board?item=' + (st.tyi || 0) + '&run=' + encodeURIComponent(st.tyRun || ''), 'GET');
@@ -4184,8 +4187,21 @@ function liveHandle(snap, serverMode) {
   liveBadge('Урок — слайды идут за преподавателем', 'on');
   liveApply(snap);
 }
+// Вкладка «не спит» (23.12, база Neon исчерпала бесплатные часы): забытые вкладки опрашивали сервер всю ночь, и база не засыпала.
+// Пока урок идёт (трансляция или практика) — опрос как раньше. Вне урока: вкладка скрыта дольше 2 минут
+// или 30 минут без нажатий — запросов нет; вернулся на вкладку или нажал что-нибудь — опрос продолжается сам.
+let awakeSeen = Date.now(), awakeHidden = document.hidden ? Date.now() : 0;
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((e) => addEventListener(e, () => { awakeSeen = Date.now(); }, { passive: true, capture: true }));
+document.addEventListener('visibilitychange', () => { awakeHidden = document.hidden ? Date.now() : 0; if (!document.hidden) awakeSeen = Date.now(); });
+function awake() {
+  const mode = TEACHER ? liveMode : liveModeSeen;
+  if (mode === 'live' || mode === 'free') return true;
+  return !(document.hidden && Date.now() - awakeHidden > 120_000) && Date.now() - awakeSeen < 30 * 60_000;
+}
+window.mlAwake = awake; // отметка ученика и экран QR (web/app/attend.js, checkin-qr.js, free-live.js)
 async function livePoll() {
   let wait = document.hidden ? 4000 : ablyCh ? 3000 : 1000;
+  if (!awake()) { setTimeout(livePoll, 5000); return; }
   try {
     const r = await liveFetch('/api/live/' + LIVE, 'GET');
     if (r.status === 404) { loadFull().then(() => setFollowing(false)); liveBadge('Урок закончился: листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }

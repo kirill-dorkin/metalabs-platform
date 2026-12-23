@@ -31,7 +31,10 @@
   document.head.append(css);
 
   let el = null, timer = null, tick = null, code = '', left = 0;
+  // вне урока скрытая или забытая вкладка не опрашивает сервер: правило в course/engine/engine.js (awake), без движка — только скрытая
+  const awake = () => (window.mlAwake ? window.mlAwake() : !document.hidden);
   async function load() {
+    if (!awake()) { clearTimeout(timer); timer = setTimeout(load, 5000); return; }
     try {
       const r = await fetch('/api/live/' + code + '/checkin-qr', { credentials: 'same-origin', cache: 'no-store' });
       const d = await r.json();
@@ -86,6 +89,7 @@
   // QR «Для гостей» (23.11): пришли посмотреть (пробный урок, родители) — подключаются с телефона, вписывают имя и телефон.
   // Код постоянный: экран можно показать на проекторе. Сколько гостей подключилось — раз в 10 секунд
   async function loadGuest() {
+    if (!awake()) { clearTimeout(timer); timer = setTimeout(loadGuest, 10000); return; }
     try {
       const r = await fetch('/api/live/' + code + '/guest-qr', { credentials: 'same-origin', cache: 'no-store' });
       const d = await r.json();

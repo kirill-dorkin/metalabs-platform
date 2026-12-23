@@ -654,7 +654,7 @@ function render() {
   app.classList.toggle('me-still', still());
   // настало время урока — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
   clearTimeout(tick); clearInterval(tick);
-  if (r === '' && c.next && !S.live) tick = setTimeout(() => { tick = setInterval(load, 30000); }, Math.max(0, c.next.at - Date.now()));
+  if (r === '' && c.next && !S.live) tick = setTimeout(() => { tick = setInterval(() => { if (!document.hidden) load(); }, 30000); }, Math.max(0, c.next.at - Date.now()));
   // в окне цели: слова меняются вместе с картинкой
   const dlg = document.getElementById('goalDlg');
   if (dlg) dlg.onchange = (e) => {
