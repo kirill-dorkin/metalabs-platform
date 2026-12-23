@@ -87,6 +87,8 @@ const OWNER_SQL = {
 };
 // что саппорт не получает (22.12): код ученика и дату рождения; родителя видит — он связывается с семьёй (SPEC.md §7.35)
 const SUPPORT_HIDDEN = new Set(['pin', 'birthDate']);
+// 23.12: запрос без названной группы идёт с вырезкой учителя и по группам саппорта тоже — она обязана быть строже
+if ([...SUPPORT_HIDDEN].some((k) => !TEACHER_HIDDEN.has(k))) throw new Error('SUPPORT_HIDDEN должен входить в TEACHER_HIDDEN');
 // файл домашнего задания: архив целиком или файл из папки (страницы «Практика в браузере» и «ТЗ онлайн»)
 const sendHomework = (res, lessonId, file) => {
   const abs = work.homeworkFile(lessonId, file);
@@ -672,8 +674,10 @@ export function createApi() {
       if (g && !ids.has(String(g))) throw new HttpError(404, owners[i] === OWNER_SQL.groups ? 'Группа не найдена' : 'Не найдено');
       if (g) named.push(String(g));
     }
-    if (req.path === '/support' && supp.length) { sup = true; ids = new Set(supp); }
-    else sup = named.length > 0 && named.every((g) => onlySup.has(g)); // хоть одна своя как основного — права учителя
+    // область саппорта — только группы, где он саппорт и не основной: в ответ не попадут родители его «учительских» групп.
+    // Без названной группы — область всех его групп с вырезкой учителя: она строже (TEACHER_HIDDEN включает всё из SUPPORT_HIDDEN)
+    if (req.path === '/support' && onlySup.size) { sup = true; ids = onlySup; }
+    else if (named.length && named.every((g) => onlySup.has(g))) { sup = true; ids = new Set(named); } // хоть одна своя как основного — права учителя
     if (sup) req.user = { ...req.user, role: 'support' }; // копия: объект сотрудника общий в кеше входа
     scope.run({ groupIds: ids }, next);
   }));

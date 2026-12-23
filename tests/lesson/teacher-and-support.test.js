@@ -70,6 +70,18 @@ test('преподаватель: основной в группе 1 и сапп
     assert.equal((await call('POST', '/api/teacher/meetings/tsm1/confirm')).status, 403);
     // «Требуют внимания» — только группы, где он саппорт
     assert.deepEqual((await call('GET', '/api/teacher/support')).data.groups.map((x) => x.id), [g2.id]);
+    // утечек нет (проверка безопасности 23.12): код ученика не приходит ни в одном ответе; в ответе о группе 2 (как саппорт)
+    // нет учеников группы 1 с их родителями; в списках без группы (как учитель) нет родителей группы 2
+    const pins = (await db.all('SELECT pin FROM students WHERE id IN (?, ?)', [s1, s2])).map((x) => x.pin).filter(Boolean);
+    assert.equal(pins.length, 2, 'у учеников есть коды');
+    const g2view = JSON.stringify((await call('GET', `/api/teacher/groups/${g2.id}`)).data);
+    assert.match(g2view, /996700111222/, 'в группе 2 родитель виден');
+    assert.ok(!g2view.includes(s1) && !g2view.includes('Первый Ученик'), 'ученика группы 1 в ответе о группе 2 нет');
+    const supView = JSON.stringify((await call('GET', '/api/teacher/support')).data);
+    assert.ok(!supView.includes(s1) && !supView.includes('Своя 1'), '«Требуют внимания» — без группы 1');
+    const lists = await Promise.all(['/api/teacher/groups', '/api/teacher/groups-board', '/api/teacher/todo', `/api/teacher/groups/${g1.id}`].map(async (u) => JSON.stringify((await call('GET', u)).data)));
+    for (const [i, body] of lists.entries()) assert.ok(!body.includes('996700111222'), `без названной группы 2 — вырезка учителя: ${i}`);
+    for (const body of [g2view, supView, ...lists]) for (const pin of pins) assert.ok(!body.includes(`"${pin}"`), 'кода ученика нет');
     // «связался»: в группе 2 — как саппорт, в группе 1 — как учитель
     assert.equal((await call('POST', `/api/teacher/students/${s2}/contact`, {})).data.contact.roleWord, 'саппорт');
     assert.equal((await call('POST', `/api/teacher/students/${s1}/contact`, {})).data.contact.roleWord, 'учитель');
