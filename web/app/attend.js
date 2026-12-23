@@ -1,5 +1,5 @@
 // Посещаемость на странице урока у ученика (ссылка группы). Подключает движок презентаций: <script src="/app/attend.js" data-code data-mode>.
-// 1) Один раз на устройстве: почта и пароль кабинета (с 22.12) или прежний код ученика (6 цифр) — сервер привязывает устройство к ученику.
+// 1) Один раз на устройстве: логин и пароль кабинета (с 22.12; логин вместо почты с 23.12) или прежний код ученика (6 цифр) — сервер привязывает устройство к ученику.
 // 2) Пока урок открыт — раз в 30 секунд «я здесь» (+ видна ли вкладка). Сервер сам считает: в классе / онлайн, минуты, опоздание.
 // 2а) В классе или онлайн — само: устройство в Wi-Fi класса — «в классе», иначе — «онлайн» (решение преподавателя 13.11:
 //     экран показывается в Google Meet, поэтому код с экрана увидели бы и дома). Ничего вводить не нужно.
@@ -75,12 +75,12 @@
   // Первый раз на этом устройстве (16.11): ученик группы — код ученика (6 цифр), один раз; нет кода — «Я гость» с фамилией и именем.
   // Вписать имя вместо кода нельзя. Список ФИО группы не показываем.
   // hint — своё пояснение вместо обычного (гость сказал «Да, это я» — 19.11)
-  // 22.12: с аккаунтами (вход по почте, web/me/enter.js) у новых учеников кода из 6 цифр нет — главный путь здесь почта и пароль кабинета:
+  // 22.12: с аккаунтами (вход по логину, web/me/enter.js) у новых учеников кода из 6 цифр нет — главный путь здесь логин и пароль кабинета:
   // вход привязывает этот телефон к ученику (accounts.state → bindDevice), и урок узнаёт его сам. Код из 6 цифр остаётся запасным
   function askAccount() {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · войдите почтой и паролем от кабинета MetaLabs. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
-        + '<input id="attMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="Почта" maxlength="200" style="margin-bottom:8px">'
+      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · войдите логином и паролем от кабинета MetaLabs. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
+        + '<input id="attMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Логин" maxlength="200" style="margin-bottom:8px">'
         + '<input id="attPass" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="200">'
         + '<div class="att-err" id="attErr" aria-live="polite"></div><button class="att-go" type="button" id="attIn">Войти</button>'
         + '<p style="margin:16px 0 0">Нет аккаунта — <a href="/me/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">зарегистрируйтесь в кабинете</a>, потом вернитесь сюда.</p>'
@@ -98,10 +98,10 @@
         return d;
       };
       const send = async () => {
-        if (!mail.value.trim() || !pass.value) { err.textContent = 'Введите почту и пароль.'; return; }
+        if (!mail.value.trim() || !pass.value) { err.textContent = 'Введите логин и пароль.'; return; }
         btn.disabled = true; err.textContent = '';
         try {
-          const { a } = await acc('login', { email: mail.value, password: pass.value });
+          const { a } = await acc('login', { login: mail.value, password: pass.value });
           ls.set('mlp_acc', a);
           const st = await acc('state', { a, device: device() });
           if (st.step === 'ready') {
@@ -199,7 +199,7 @@
           q.addEventListener('click', async (ev) => {
             if (ev.target.id === 'gYes') {
               q.remove(); ov.remove();
-              askCode('<b>' + esc(x.maybe) + '</b> — введите код ученика из 6 цифр. Не помните код — войдите почтой кабинета или напишите менеджеру.').then(resolve);
+              askCode('<b>' + esc(x.maybe) + '</b> — введите код ученика из 6 цифр. Не помните код — войдите логином кабинета или напишите менеджеру.').then(resolve);
             }
             if (ev.target.id === 'gNo') {
               ev.target.disabled = true;

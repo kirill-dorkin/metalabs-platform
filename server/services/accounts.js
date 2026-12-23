@@ -1,11 +1,12 @@
 // Аккаунт ученика (21.12, Кирилл: «пусть они регистрируются через lms, а уже статусы оплат и так далее только по коду,
 // чтобы они аккаунт могли активировать»). ТЗ CRM §2: код CRM не пароль — им только связывают аккаунт с оплатой; людей по имени
 // и телефону не склеиваем; связанный код на другой аккаунт сам не переносится.
-//   регистрация: имя, почта, пароль → аккаунт (ключ устройства a);
+//   регистрация: логин и пароль → аккаунт (ключ устройства a). 23.12, Кирилл: «Пусть будет не почта а просто логин пароль что бы упростить».
+//   Логин хранится в столбце email (UNIQUE, нижний регистр): новый столбец и перенос не нужны, база новая; вход принимает и старые адреса почты;
 //   активация: код из CRM (его даёт менеджер) + у нынешнего ученика его старый код из 6 цифр — прогресс переходит в аккаунт;
 //   новый ученик без старого кода ждёт, пока менеджер поставит его в группу (курс знает группа: ТЗ «не открывай курс по одному коду»);
 //   блокировка CRM — вход в кабинет закрыт, прогресс цел.
-// С 22.12 письма (mail.js): подтверждение почты и «Забыли пароль?»; пока RESEND_API_KEY не задан, писем нет и сбрасывает менеджер ссылкой в WhatsApp.
+// Письма (mail.js, 22.12) остаются только для старых аккаунтов с почтой: у логина почты нет, новый пароль даёт менеджер ссылкой в WhatsApp.
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
@@ -18,6 +19,7 @@ import { bindDevice, parseName, fullOf } from './groups.js';
 import * as mail from './mail.js';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+export const LOGIN_RE = /^[a-z0-9._-]{3,32}$/; // латиница, цифры, точка, дефис, подчёркивание; большие буквы приводятся к маленьким
 export const MIN_PASSWORD = 8;
 const TRIES = { login: 8, code: 10, WINDOW: 15 * 60_000 };
 export const RESET_MS = 3 * 24 * 3600_000;
@@ -26,16 +28,15 @@ export const normEmail = (s) => String(s || '').trim().toLowerCase();
 const cut = (device) => String(device || '').trim().slice(0, 80);
 
 
-export async function register({ name, email, password } = {}) {
+export async function register({ name, login, email, password } = {}) {
   // 22.12, Кирилл: ФИО не спрашиваем, оно приходит из CRM при активации (activate). Прежние клиенты могут прислать — берём
-  const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80), e = normEmail(email), p = String(password || '');
-  if (!EMAIL_RE.test(e)) throw new HttpError(400, 'Проверьте почту: нужен адрес вида name@gmail.com', { field: 'email' });
+  const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80), e = normEmail(login ?? email), p = String(password || '');
+  if (!LOGIN_RE.test(e)) throw new HttpError(400, 'Логин: от 3 до 32 латинских букв и цифр, можно точку, дефис и подчёркивание', { field: 'login' });
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
   const db = await getDb();
-  if (await db.get('SELECT 1 AS x FROM student_accounts WHERE email = ?', [e])) throw new HttpError(409, 'С этой почтой уже есть аккаунт. Войдите или попросите менеджера сбросить пароль.', { field: 'email' });
-  const a = { id: crypto.randomUUID(), token: newToken(), verify: mail.on() ? newToken() : null };
-  await db.run('INSERT INTO student_accounts (id, email, name, pass_hash, token, created_at, last_login_at, verify_token) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [a.id, e, n, await hash(p), a.token, Date.now(), Date.now(), a.verify]);
-  if (a.verify) await verifyLetter(db, { id: a.id, email: e, verify_token: a.verify }).catch((x) => console.error('mail', x.message));
+  if (await db.get('SELECT 1 AS x FROM student_accounts WHERE email = ?', [e])) throw new HttpError(409, 'Такой логин уже занят. Придумайте другой или войдите.', { field: 'login' });
+  const a = { id: crypto.randomUUID(), token: newToken() }; // у логина почты нет: подтверждать нечего
+  await db.run('INSERT INTO student_accounts (id, email, name, pass_hash, token, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [a.id, e, n, await hash(p), a.token, Date.now(), Date.now()]);
   return { a: a.token };
 }
 
@@ -63,7 +64,7 @@ export async function confirmEmail({ verify } = {}) {
   return { ok: true };
 }
 export async function forgot({ email } = {}, now = Date.now()) {
-  if (!mail.on()) return { mail: false }; // почта не подключена: пароль сбрасывает менеджер
+  if (!mail.on() || !EMAIL_RE.test(normEmail(email))) return { mail: false }; // почта не подключена или это логин: пароль сбрасывает менеджер
   const db = await getDb();
   const r = await db.get('SELECT id, email, mail_at FROM student_accounts WHERE email = ?', [normEmail(email)]);
   if (r) {
@@ -77,14 +78,14 @@ export async function forgot({ email } = {}, now = Date.now()) {
   return { mail: true };
 }
 
-export async function login({ email, password } = {}, ip, now = Date.now()) {
-  const e = normEmail(email);
+export async function login({ login, email, password } = {}, ip, now = Date.now()) {
+  const e = normEmail(login ?? email); // логин или (у старых аккаунтов) почта
   const keys = [[`acc:login:${e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.login * 4]];
   for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут.');
   const db = await getDb();
   const r = e ? await db.get('SELECT id, token, pass_hash FROM student_accounts WHERE email = ?', [e]) : null;
   const ok = await verify(password, r?.pass_hash || 'scrypt$AAAA$AAAA');
-  if (!r || !ok) { for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now); throw new HttpError(401, 'Почта или пароль не подошли', { field: 'password' }); }
+  if (!r || !ok) { for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now); throw new HttpError(401, 'Логин или пароль не подошли', { field: 'password' }); }
   await clear(keys[0][0]);
   await db.run('UPDATE student_accounts SET last_login_at = ? WHERE id = ?', [now, r.id]);
   return { a: r.token };
@@ -103,7 +104,7 @@ export async function state(a, { device } = {}) {
   const r = await need(a);
   if (r.crm_code) await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
   const crm = r.crm_code ? await crmEvents.codeState(r.crm_code) : null;
-  const base = { name: r.name, email: r.email, code: r.crm_code || null };
+  const base = { name: r.name, login: r.email, code: r.crm_code || null };
   if (r.verify_token) return { ...base, step: 'verify' }; // 22.12: сначала подтвердить почту (только когда письма включены)
   if (!r.crm_code) return { ...base, step: 'code' };
   // в CRM только имя без фамилии (ТЗ: name — «отображаемое имя»): группе и журналу нужны фамилия и имя — один раз спросить
@@ -164,18 +165,18 @@ export async function waiting() {
     FROM student_accounts a LEFT JOIN crm_codes c ON c.code = a.crm_code
     LEFT JOIN students s ON s.id = a.student_id
     WHERE a.crm_code IS NOT NULL AND (a.student_id IS NULL OR s.archived = 1) ORDER BY a.created_at`);
-  return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, code: r.crm_code, crmName: r.crm_name, stage: r.stage, blocked: !!r.blocked, at: Number(r.created_at) }));
+  return rows.map((r) => ({ id: r.id, name: r.name, login: r.email, code: r.crm_code, crmName: r.crm_name, stage: r.stage, blocked: !!r.blocked, at: Number(r.created_at) }));
 }
 
-// 23.12 (Кирилл: «у менеджеров что бы ученики именно с crm были с кодами и отдельно без кодов»): все ученики из CRM с кодом и почтой,
+// 23.12 (Кирилл: «у менеджеров что бы ученики именно с crm были с кодами и отдельно без кодов»): все ученики из CRM с кодом и логином,
 // если код уже активирован; отдельно — зарегистрировались, а кода ещё нет (пишут менеджеру в WhatsApp). Телефон — только цифры, для wa.me
 export async function codes() {
   const db = await getDb();
   const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, a.email FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code ORDER BY c.name, c.code`);
   const noCode = await db.all('SELECT id, email, created_at FROM student_accounts WHERE crm_code IS NULL ORDER BY created_at');
   return {
-    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, email: r.email || null })),
-    noCode: noCode.map((r) => ({ id: r.id, email: r.email, at: Number(r.created_at) })),
+    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, login: r.email || null })),
+    noCode: noCode.map((r) => ({ id: r.id, login: r.email, at: Number(r.created_at) })),
   };
 }
 
@@ -192,11 +193,11 @@ export async function placeInGroup(accountId, groupId, addStudent) {
   return { studentId: st.id };
 }
 
-// Аккаунт ученика в карточке менеджера: почта, код CRM, оплата, ссылка сброса пароля
+// Аккаунт ученика в карточке менеджера: логин, код CRM, оплата, ссылка сброса пароля
 export async function ofStudent(studentId) {
   const r = await (await getDb()).get(`SELECT a.id, a.email, a.crm_code, a.last_login_at, c.stage, c.blocked, c.reason FROM student_accounts a
     LEFT JOIN crm_codes c ON c.code = a.crm_code WHERE a.student_id = ?`, [String(studentId)]);
-  return r ? { id: r.id, email: r.email, code: r.crm_code, stage: r.stage || null, blocked: !!r.blocked, reason: r.reason ? crmEvents.REASON_TEXT[r.reason] : null, lastLogin: r.last_login_at ? Number(r.last_login_at) : null } : null;
+  return r ? { id: r.id, login: r.email, code: r.crm_code, stage: r.stage || null, blocked: !!r.blocked, reason: r.reason ? crmEvents.REASON_TEXT[r.reason] : null, lastLogin: r.last_login_at ? Number(r.last_login_at) : null } : null;
 }
 
 export async function resetLink(accountId, now = Date.now()) {

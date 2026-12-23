@@ -56,9 +56,21 @@ async function waitFor(expr, ms = 8000) {
   while (Date.now() - t0 < ms) { if (await evaluate(`!!(${expr})`)) return true; await sleep(150); }
   return false;
 }
-async function open(url, { teacher = true } = {}) {
+// 23.12, Кирилл: «Там доступ к паре бесплатных уроков без регистрации только должен быть»: урок (кроме вводных) открывается только
+// с устройства, знакомого платформе (cookie mlp_dev). Устройство «ученика» тестов знакомо по соседней группе: окно отметки на уроке
+// («кто вы?», код, гость, вход логином) видно, как у ученика с другим телефоном. Без входа совсем — { anon: true } (свой тест)
+let devSeq = 0;
+async function knownDevice() {
+  if (!String(await evaluate('location.origin')).startsWith(base)) { await cdp('Page.navigate', { url: base + '/robots.txt' }); await sleep(300); }
+  let d = await evaluate("localStorage.getItem('mlp_device')");
+  if (!d) { d = 'ui-dev-' + (++devSeq); await evaluate(`localStorage.setItem('mlp_device', '${d}')`); }
+  await (await import('../../server/services/groups.js')).bindDevice(seed.near.students[0].id, seed.near.id, d);
+  await cdp('Network.setCookie', { name: 'mlp_dev', value: d, url: base + '/api/', path: '/api', httpOnly: true });
+}
+async function open(url, { teacher = true, anon = false } = {}) {
   await cdp('Network.clearBrowserCookies');
   if (teacher) { const [n, v] = cookie.split('='); await cdp('Network.setCookie', { name: n, value: v, url: base }); }
+  else if (!anon && /^\/[a-z]+\/\d{2}\//.test(url)) await knownDevice();
   events.length = 0;
   await cdp('Page.navigate', { url: base + url });
   await sleep(600);
@@ -90,7 +102,8 @@ before(async () => {
   await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
   const qr = await call('GET', `/api/live/${room.code}/checkin-qr`);
   const session = await call('POST', '/api/teacher/sessions', { block: 'html', groupId: g.id });
-  seed = { g, code: room.code, pin: g.students[0].pin, session: session.id, qrPath: new URL(qr.url).pathname + new URL(qr.url).search };
+  const near = await call('POST', '/api/teacher/groups', { title: 'UI соседи', students: 'Соседов Азамат', position: 'js/14' });
+  seed = { near, g, code: room.code, pin: g.students[0].pin, session: session.id, qrPath: new URL(qr.url).pathname + new URL(qr.url).search };
 
   const port = 9400 + Math.floor(Math.random() * 400);
   chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(TMP, 'chrome')}`, 'about:blank'], { stdio: 'ignore', env: { ...process.env, TZ: 'Asia/Bishkek' } }); // часы как у ноутбуков школы: «Группы» считают пары по часам компьютера, на GitHub он по Гринвичу (03.12, тест падал после полуночи)
@@ -192,29 +205,60 @@ ui('ученик: тест урока по ссылке группы и отме
   assert.deepEqual(errors(), []);
 });
 
-// 22.12 (ночной проход): у новых учеников кода из 6 цифр нет — на уроке в чужом браузере они входят почтой и паролем кабинета,
+// 22.12 (ночной проход): у новых учеников кода из 6 цифр нет — на уроке в чужом браузере они входят логином (до 23.12 почтой) и паролем кабинета,
 // телефон запоминается, урок засчитывается сам. Код из 6 цифр — свёрнутым запасным путём в том же окне
-ui('ученик с аккаунтом на новом телефоне: на уроке вход почтой и паролем — «Вы на уроке», дальше без вопросов', async () => {
+ui('ученик с аккаунтом на новом телефоне: на уроке вход логином и паролем — «Вы на уроке», дальше без вопросов', async () => {
   const crm = await import('../../server/services/crm-events.js');
   const acc = await import('../../server/services/accounts.js');
   const g = await call('POST', '/api/teacher/groups', { title: 'UI урок аккаунт', students: 'Осмонова Бермет', position: 'js/14' });
   const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
   await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
   await crm.apply('students', 'student.sale', { id: 900201, type: 'student.sale', at: '2026-12-22T01:00:00Z', code: 'Ui8Lk3', name: 'Бермет', phone: null, status: 'paid', reason: null });
-  const { a } = await acc.register({ name: 'Осмонова Бермет', email: 'bermet-ui@test.kg', password: 'ui-lesson-1' });
+  const { a } = await acc.register({ name: 'Осмонова Бермет', login: 'bermet.ui', password: 'ui-lesson-1' });
   assert.equal((await acc.activate(a, { code: 'Ui8Lk3', oldCode: g.students[0].pin }, '10.0.0.9')).step, 'ready');
   await open(`/js/14/?live=${room.code}`, { teacher: false });
   await evaluate("localStorage.removeItem('mlp_device')");
   await open(`/js/14/?live=${room.code}`, { teacher: false });
-  assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPass')"), 'окно входа почтой');
+  assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPass')"), 'окно входа логином');
   assert.equal(await evaluate("document.querySelector('#attPin').closest('details').open"), false, 'код из 6 цифр свёрнут');
-  await evaluate(`(() => { document.querySelector('#attMail').value = 'bermet-ui@test.kg'; document.querySelector('#attPass').value = 'неверный-пароль'; document.querySelector('#attIn').click(); })()`);
+  await evaluate(`(() => { document.querySelector('#attMail').value = 'Bermet.UI'; document.querySelector('#attPass').value = 'неверный-пароль'; document.querySelector('#attIn').click(); })()`);
   assert.ok(await waitFor("/не подошли/.test(document.querySelector('#attErr').textContent)"), 'неверный пароль — понятная ошибка');
   await evaluate(`(() => { document.querySelector('#attPass').value = 'ui-lesson-1'; document.querySelector('#attIn').click(); })()`);
-  assert.ok(await waitFor("/Осмонова Бермет/.test(document.querySelector('.att-chip.on')?.innerText || '')"), '«Вы на уроке» после входа почтой');
+  assert.ok(await waitFor("/Осмонова Бермет/.test(document.querySelector('.att-chip.on')?.innerText || '')"), '«Вы на уроке» после входа логином');
   await open(`/js/14/?live=${room.code}`, { teacher: false });
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'второй раз — без вопросов');
   assert.equal(await evaluate("!!document.querySelector('#attMail')"), false);
+});
+
+// 23.12, Кирилл: «Там доступ к паре бесплатных уроков без регистрации только должен быть». Ссылку группы на JS #14 открыли
+// в браузере, которого платформа не знает: «Войдите, чтобы открыть урок», вход логином — урок открыт и засчитан. Вводный урок открыт без входа
+ui('без входа: урок группы просит войти логином, после входа открыт и «Вы на уроке»; вводный «Старт» открыт без входа', async () => {
+  const crm = await import('../../server/services/crm-events.js');
+  const acc = await import('../../server/services/accounts.js');
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI без входа', students: 'Бекова Дана', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  const start = await call('POST', '/api/live/create', { lesson: 'start/01', group: g.id });
+  await crm.apply('students', 'student.sale', { id: 900301, type: 'student.sale', at: '2026-12-23T01:00:00Z', code: 'Ui9Fr1', name: 'Дана', phone: null, status: 'paid', reason: null });
+  const { a } = await acc.register({ login: 'dana.ui', password: 'ui-free-123' });
+  assert.equal((await acc.activate(a, { code: 'Ui9Fr1', oldCode: g.students[0].pin }, '10.0.0.10')).step, 'ready');
+  await open('/robots.txt', { teacher: false });
+  const kept = await evaluate("JSON.stringify([localStorage.getItem('mlp_device'), localStorage.getItem('mlp_me'), localStorage.getItem('mlp_acc')])");
+  try {
+    await evaluate("localStorage.removeItem('mlp_device'); localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_acc')");
+    await open(`/start/01/?live=${start.code}`, { teacher: false, anon: true });
+    assert.ok(await waitFor("document.getElementById('slideCounter')"), 'вводный урок открыт без входа');
+    await open(`/js/14/?live=${room.code}`, { teacher: false, anon: true });
+    assert.ok(await waitFor("/Войдите, чтобы открыть урок/.test(document.body.innerText) && document.querySelector('#accMail') && document.querySelector('#accPass')"), 'экран входа вместо урока');
+    assert.equal(await evaluate('location.search'), `?live=${room.code}`, 'ссылка не потерялась');
+    await evaluate(`(() => { document.querySelector('#accMail').value = 'dana.ui'; document.querySelector('#accPass').value = 'неверный-пароль'; document.querySelector('#accGo').click(); })()`);
+    assert.ok(await waitFor("/не подошли/.test(document.querySelector('#accErr').textContent)"), 'неверный пароль — понятная ошибка');
+    await evaluate(`(() => { document.querySelector('#accPass').value = 'ui-free-123'; document.querySelector('#accGo').click(); })()`);
+    assert.ok(await waitFor("/Бекова Дана/.test(document.querySelector('.att-chip.on')?.innerText || '')", 12000), 'после входа урок открыт, «Вы на уроке»');
+    assert.deepEqual(errors().filter((e) => !/Нет доступа к уроку/.test(e)), [], 'кроме остановки движка на экране входа (так задумано)');
+  } finally {
+    await evaluate(`(() => { const [d, me, ac] = ${kept}; for (const [k, v] of [['mlp_device', d], ['mlp_me', me], ['mlp_acc', ac]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
+  }
 });
 
 ui('ученик в Wi-Fi класса: код ученика один раз — дальше «в классе» сам, без вопросов; гость — «Я гость»', async () => {
@@ -248,7 +292,7 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
   assert.ok(!(await evaluate("[...document.querySelectorAll('.att-ov')].map((o) => o.innerText).join(' ')")).includes(seed.g.students[1].pin), 'код ученика не показан');
   // «Да» → код ученика с подсказкой «уточнить у преподавателя» → урок его
   await evaluate("document.querySelector('#gYes').click()");
-  assert.ok(await waitFor("document.querySelector('#attPin') && /войдите почтой кабинета/.test(document.querySelector('.att-card').innerText)"), 'код + подсказка');
+  assert.ok(await waitFor("document.querySelector('#attPin') && /войдите логином кабинета/.test(document.querySelector('.att-card').innerText)"), 'код + подсказка');
   await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.g.students[1].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
   assert.ok(await waitFor("/Беков Тимур/.test(document.querySelector('.att-chip')?.innerText || '') && !/гость/.test(document.querySelector('.att-chip').innerText)"), 'урок засчитан ученику');
   // другой телефон: «Нет, я гость» — гостем
@@ -827,9 +871,9 @@ ui('подсказки: при первом открытии группы сам
 });
 
 // 21.12 (Кирилл: «пусть они регистрируются через lms, а уже статусы оплат только по коду, чтобы аккаунт могли активировать»; ТЗ CRM):
-// /me/ — вход по почте и паролю или регистрация; активация кодом из CRM (регистр важен) и прежним кодом — прогресс тот же; «Выйти»;
+// /me/ — вход по логину (с 23.12; было: почта) и паролю или регистрация; активация кодом из CRM (регистр важен) и прежним кодом — прогресс тот же; «Выйти»;
 // блокировка из CRM — «Доступ приостановлен» с кнопкой менеджеру; преподаватель выдал новую ссылку — вход заново, а не тупик
-ui('вход ученика: регистрация по почте, активация кодом из CRM и прежним кодом; «Выйти» и вход по паролю; блокировка из CRM', async () => {
+ui('вход ученика: регистрация по логину, активация кодом из CRM и прежним кодом; «Выйти» и вход по паролю; блокировка из CRM', async () => {
   const crm = await import('../../server/services/crm-events.js');
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вход', students: 'Садыкова Айгерим\nТокторов Нурлан', position: 'js/14' });
   const nur = g.students[1];
@@ -843,8 +887,9 @@ ui('вход ученика: регистрация по почте, актив�
     keep = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device'), localStorage.getItem('mlp_acc')])"); // память браузера — общая с другими тестами: вернём
     await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device'); localStorage.removeItem('mlp_acc')");
     await cdp('Page.reload');
-    // 1) вход: почта и пароль; дом, «Вход для сотрудников», кнопка на первом экране, поля от 16 px, без прокрутки вбок
-    assert.ok(await waitFor("document.querySelector('#enForm [name=email]') && document.querySelector('#enForm [name=password]')"), 'вход по почте и паролю');
+    // 1) вход: логин и пароль; дом, «Вход для сотрудников», кнопка на первом экране, поля от 16 px, без прокрутки вбок
+    assert.ok(await waitFor("document.querySelector('#enForm [name=login]') && document.querySelector('#enForm [name=password]')"), 'вход по логину и паролю');
+    assert.match(await evaluate("document.querySelector('#enForm a.me-link').href"), /wa\.me\/996990311113/, '«Забыли пароль?» — к менеджеру: почты нет');
     assert.ok(await evaluate("document.querySelector('.en-art .house') && document.querySelector('#enStaff.en-staff')"), 'на входе дом и «Вход для сотрудников»');
     assert.ok(await evaluate("document.querySelector('#enForm .action').getBoundingClientRect().bottom <= innerHeight"), 'кнопка «Войти» на первом экране телефона');
     assert.ok(await evaluate("[...document.querySelectorAll('#enForm .input')].every((i) => parseFloat(getComputedStyle(i).fontSize) >= 16) && document.querySelector('#enForm .action').getBoundingClientRect().height >= 44"), 'размеры полей и кнопки для телефона');
@@ -855,9 +900,12 @@ ui('вход ученика: регистрация по почте, актив�
     assert.ok(await waitFor("document.querySelector('.en-head h1')?.innerText === 'Регистрация'"), '«Нет аккаунта» — регистрация');
     assert.equal(await evaluate("!!document.querySelector('#enForm [name=name]')"), false, '22.12: ФИО не спрашиваем, оно приходит из CRM');
     await tap('#enForm .action');
-    assert.ok(await waitFor("/почт/i.test(document.querySelector('#enErr_email').innerText)"), 'пустая форма — подсказка у почты');
-    assert.equal(await evaluate("document.querySelector('#enForm [name=email]').getAttribute('aria-invalid')"), 'true');
-    await fill('email', 'nurlan.ui@mail.kg'); await fill('password', 'ui-secret-1');
+    assert.ok(await waitFor("/Логин/.test(document.querySelector('#enErr_login').innerText)"), 'пустая форма — подсказка у логина');
+    assert.equal(await evaluate("document.querySelector('#enForm [name=login]').getAttribute('aria-invalid')"), 'true');
+    await fill('login', 'nurlan@mail.kg'); await fill('password', 'ui-secret-1');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/латинских/.test(document.querySelector('#enErr_login').innerText)"), 'почта вместо логина — отказ у поля');
+    await fill('login', 'nurlan.ui'); await fill('password', 'ui-secret-1');
     await tap('#enForm .action');
     assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && /Активируйте/.test(document.querySelector('.en-q')?.innerText || '')"), 'после регистрации — активация кодом из CRM');
     await fill('code', 'UI7NR4'); // регистр важен
@@ -867,17 +915,17 @@ ui('вход ученика: регистрация по почте, актив�
     await tap('#enForm .action');
     assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'код CRM и прежний код — его кабинет');
     assert.equal(await evaluate('location.pathname + location.search'), '/me/', 'ключа кабинета в адресе нет');
-    // 3) «Выйти» — вторым нажатием; дальше вход по почте и паролю
+    // 3) «Выйти» — вторым нажатием; дальше вход по логину и паролю
     await evaluate("location.hash = '#/profile'");
     assert.ok(await waitFor("document.querySelector('#meOutSlot #meOut') && !document.querySelector('#meOut').hidden"), 'в «Профиле» есть «Выйти на этом устройстве»');
     await tap('#meOut button');
-    assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /почта и пароль/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
+    assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /логин и пароль/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
     await tap('#meOut button');
-    assert.ok(await waitFor("document.querySelector('#enForm [name=email]')"), 'после «Выйти» — вход');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=login]')"), 'после «Выйти» — вход');
     assert.equal(await evaluate("localStorage.getItem('mlp_me') || localStorage.getItem('mlp_acc') || localStorage.getItem('mlp_device')"), null, 'ключи забыты');
-    await fill('email', 'NURLAN.ui@mail.kg'); await fill('password', 'ui-secret-1');
+    await fill('login', 'NURLAN.ui'); await fill('password', 'ui-secret-1');
     await tap('#enForm .action');
-    assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'почта и пароль — снова кабинет');
+    assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'логин и пароль — снова кабинет');
     // 4) блокировка из CRM: кабинет закрыт, причина и кнопка менеджеру
     await crm.apply('students', 'student.sale.blocked', ev(900002, 'student.sale.blocked', { status: 'blocked', reason: 'payment_overdue' }));
     await cdp('Page.reload');
@@ -894,7 +942,7 @@ ui('вход ученика: регистрация по почте, актив�
     assert.ok(await waitFor("/Прежняя ссылка больше не действует/.test(document.querySelector('.en-note')?.innerText || '') && document.querySelector('#enForm')"), 'умершая ссылка — вход заново');
     // 6) новичок, в CRM только имя: после кода один шаг «Фамилия и имя», имя из CRM уже вписано
     await crm.apply('students', 'student.sale', ev(900004, 'student.sale', { code: 'Ui5Nm6', name: 'Айбек' }));
-    const { a } = await call('POST', '/api/account/register', { email: 'aibek.ui@mail.kg', password: 'ui-secret-2' });
+    const { a } = await call('POST', '/api/account/register', { login: 'aibek.ui', password: 'ui-secret-2' });
     await evaluate(`localStorage.setItem('mlp_acc', ${JSON.stringify(a)})`);
     await cdp('Page.reload');
     assert.ok(await waitFor("document.querySelector('#enForm [name=code]')"), 'активация кодом');
@@ -3470,13 +3518,13 @@ ui('один экран входа: главная открывает вход, 
   const kept = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device')])");
   await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
   await open('/', { teacher: false });
-  assert.ok(await waitFor("location.pathname === '/me/' && document.querySelector('#enForm [name=email]')"), 'главная — экран входа ученика по почте');
+  assert.ok(await waitFor("location.pathname === '/me/' && document.querySelector('#enForm [name=login]')"), 'главная — экран входа ученика по логину');
   assert.ok(!(await evaluate("/Тест после урока|Итоговый тест/.test(document.body.innerText)")), 'стартового экрана со ссылками нет');
   await evaluate("document.getElementById('enStaff').click()");
   assert.ok(await waitFor("document.querySelector('#loginForm #login') && document.querySelector('#loginForm #pw') && location.search === '?staff=1'"), 'вход сотрудника в той же карточке');
   assert.ok(await evaluate("document.getElementById('enStudent') && !document.querySelector('#enForm')"), 'вернуться к входу ученика можно');
   await evaluate("document.getElementById('enStudent').click()");
-  assert.ok(await waitFor("document.querySelector('#enForm [name=email]') && location.search === ''"), 'снова вход ученика по почте');
+  assert.ok(await waitFor("document.querySelector('#enForm [name=login]') && location.search === ''"), 'снова вход ученика по логину');
   // кабинет без входа → общий экран входа → после входа тот же раздел
   await open('/teacher/program', { teacher: false });
   assert.ok(await waitFor("location.pathname === '/me/' && new URLSearchParams(location.search).get('next') === '/teacher/program' && document.querySelector('#loginForm')"), 'кабинет без входа ведёт на общий экран входа');
@@ -3945,7 +3993,7 @@ ui('подпись разработчика: вход ученика на узк
     kept = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device')])");
     await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
     await open('/me/', { teacher: false });
-    assert.ok(await waitFor("document.querySelector('.en-by a.credit') && document.querySelector('#enForm [name=email]')"), 'экран входа с подписью');
+    assert.ok(await waitFor("document.querySelector('.en-by a.credit') && document.querySelector('#enForm [name=login]')"), 'экран входа с подписью');
     const a = JSON.parse(await evaluate(seen('.en-by a.credit')));
     check(a, 'вход ученика');
     assert.ok(a.right <= 370, 'подпись не шире экрана');

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { startServer } from './helpers.js';
+import { bindDevice } from '../../server/services/groups.js';
 
 // данные из песочницы — в обычные объекты (у массивов из песочницы свой прототип, строгое сравнение их не совпадёт)
 const slidesOf = (text) => { const ctx = { window: {} }; vm.runInNewContext(text, ctx, { timeout: 3000 }); return JSON.parse(JSON.stringify({ ...ctx.window.LESSON, views: undefined })); };
@@ -27,7 +28,8 @@ test('трансляция по собранной презентации: у у
     assert.equal(T.kit, true, 'учителю по ссылке трансляции — собранная презентация');
     assert.ok(T.slides.some((s) => s.type === 'task' && s.big), 'в ней слайд теста урока с большим кодом');
 
-    const studentText = await student(`/api/slides/ts/01.js?k=${code}`);
+    await bindDevice(g.students[0].id, g.id, 'kl-dev'); // с 23.12 урок открывается с устройства ученика
+    const studentText = await (await fetch(`${base}/api/slides/ts/01.js?k=${code}`, { headers: { cookie: 'mlp_dev=kl-dev' } })).text();
     const S = slidesOf(studentText);
     assert.equal(S.kit, true, 'ученику — та же собранная презентация');
     assert.deepEqual(S.slides.map((s) => s.type), T.slides.map((s) => s.type), 'набор и порядок слайдов совпадают: ученик следует за учителем по номеру');

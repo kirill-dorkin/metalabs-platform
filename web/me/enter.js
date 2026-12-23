@@ -1,4 +1,4 @@
-// Вход в кабинет ученика. С 21.12 — аккаунт: почта и пароль, активация кодом из CRM (ТЗ CRM: код не пароль, им связывают с оплатой).
+// Вход в кабинет ученика. С 21.12 — аккаунт: логин и пароль (с 23.12 вместо почты), активация кодом из CRM (ТЗ CRM: код не пароль, им связывают с оплатой).
 // Прежний код ученика из 6 цифр нужен один раз — перенести прогресс в аккаунт (docs/UX.md §5з54). Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
 import { esc, creditLine, toApp } from '/app/core.js';
@@ -51,7 +51,7 @@ async function show(note = '') {
 }
 
 // Ученик (21.12, Кирилл: «пусть они регистрируются через lms, а статусы оплат только по коду, чтобы аккаунт могли активировать»):
-// вход по почте и паролю или регистрация; дальше по шагам сервера — код из CRM, ждём группу, доступ приостановлен, кабинет.
+// вход по логину и паролю или регистрация (23.12, Кирилл: «Пусть будет не почта а просто логин пароль что бы упростить»); дальше по шагам сервера — код из CRM, ждём группу, доступ приостановлен, кабинет.
 // Ключ аккаунта — mlp_acc; кабинет открывается тем же ключом личной ссылки (mlp_me), что и раньше
 const MANAGER_WA = '996990311113';
 const waLink = (text) => `https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(text)}`;
@@ -77,17 +77,17 @@ function signIn(box, mode = 'login') {
   const reg = mode === 'register';
   // ученик не знает слова «CRM»: для него это «код от менеджера» (22.12, ночной проход)
   title(reg ? 'Регистрация' : 'Вход');
-  sub(reg ? 'Один раз: почта и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.'); // 22.12: ФИО приходит из CRM с кодом
+  sub(reg ? 'Один раз: логин и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.'); // 22.12: ФИО приходит из CRM с кодом
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      ${field('email', 'Почта', 'type="email" maxlength="200" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email"')}
+      ${field('login', 'Логин', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ''}`)}
       ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`)}
       <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
-      ${reg ? '<p class="me-hint">Пароль — не короче 8 знаков.</p>' : '<button type="button" class="me-link" id="enForgot">Забыли пароль?</button>'}
+      ${reg ? '<p class="me-hint">Логин: латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание. Пароль — не короче 8 знаков.</p>'
+    : `<p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>`}
     </form>`;
-  if (!reg) document.getElementById('enForgot').onclick = () => forgotForm(box, box.querySelector('[name=email]').value);
   wire(box, async (f) => {
-    const body = { email: f.email.value, password: f.password.value };
+    const body = { login: f.login.value, password: f.password.value };
     const { a } = await post(reg ? '/api/account/register' : '/api/account/login', body);
     ls.set('mlp_acc', a); await account(box);
   });
@@ -105,7 +105,7 @@ async function account(box, given) {
     }
   }
   if (!box.isConnected) return;
-  const me = `Здравствуйте! Я ${s.name || s.email}${s.code ? `, код ${s.code}` : ''}.`; // до активации имени ещё нет: оно приходит из CRM
+  const me = `Здравствуйте! Я ${s.name || 'логин ' + s.login}${s.code ? `, код ${s.code}` : ''}.`; // до активации имени ещё нет: оно приходит из CRM
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
   if (s.step === 'ready') return open(s.k);
   if (s.step === 'blocked') {
@@ -124,9 +124,9 @@ async function account(box, given) {
     wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), oldCode: f.oldCode.value, device: device() })));
     return;
   }
-  if (s.step === 'verify') { // 22.12: письмо со ссылкой ушло при регистрации
+  if (s.step === 'verify') { // 22.12: письмо со ссылкой ушло при регистрации; с 23.12 только у старых аккаунтов с почтой
     title('Подтвердите почту'); sub('');
-    box.innerHTML = `<h2 class="en-q">Мы отправили письмо на ${esc(s.email)}</h2><p class="me-hint">Откройте ссылку из письма, и здесь откроется следующий шаг: код от менеджера. Нет письма за 5 минут: проверьте папку «Спам».</p>
+    box.innerHTML = `<h2 class="en-q">Мы отправили письмо на ${esc(s.login)}</h2><p class="me-hint">Откройте ссылку из письма, и здесь откроется следующий шаг: код от менеджера. Нет письма за 5 минут: проверьте папку «Спам».</p>
       <form class="en-form" id="enForm" novalidate><button class="action secondary">Отправить письмо ещё раз</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>
       <button type="button" class="action" id="enDone">Я подтвердил почту</button>`;
     wire(box, async () => { await post('/api/account/verify/resend', { a: ls.get('mlp_acc') }); box.querySelector('#enMsg').textContent = 'Письмо отправлено.'; box.querySelector('form button').disabled = false; box.querySelector('form button').textContent = 'Отправить письмо ещё раз'; });
@@ -156,20 +156,6 @@ async function account(box, given) {
       <p class="me-hint">Нет кода? <a class="me-link" href="${waLink(me + ' Нужен код для активации аккаунта.')}" target="_blank" rel="noopener">Напишите менеджеру</a>.</p>
     </form>`;
   wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), code: f.code.value.trim(), oldCode: f.oldCode.value, device: device() })));
-}
-// «Забыли пароль?» (22.12): письмо со ссылкой; пока почта не подключена — к менеджеру в WhatsApp
-function forgotForm(box, email = '') {
-  title('Новый пароль'); sub('Пришлём ссылку на почту, с которой вы регистрировались.');
-  box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('email', 'Почта', 'type="email" maxlength="200" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email"')}
-      <button class="action">Прислать ссылку</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>`;
-  box.querySelector('[name=email]').value = email;
-  alt('<button type="button" class="me-link" id="enBack">Вспомнил пароль: войти</button>', () => signIn(box));
-  wire(box, async (f) => {
-    const r = await post('/api/account/forgot', { email: f.email.value });
-    box.innerHTML = r.mail
-      ? `<h2 class="en-q">Проверьте почту</h2><p class="me-hint">Если аккаунт с адресом ${esc(f.email.value.trim())} есть, письмо со ссылкой уже в пути. Нет письма за 5 минут: проверьте папку «Спам».</p>`
-      : `<h2 class="en-q">Напишите менеджеру</h2><p class="me-hint">Он пришлёт ссылку для нового пароля.</p><a class="action" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Написать в WhatsApp</a>`;
-  });
 }
 // Подтверждение почты по ссылке из письма (/me/?verify=…)
 async function verifyLink(box, verify) {
@@ -219,7 +205,7 @@ async function staff(box) {
   box.onclick = null;
   document.title = 'Вход для сотрудников · MetaLabs';
   sub('Для сотрудников школы: преподавателя, менеджера, руководителя.');
-  alt('<button type="button" class="me-link en-staff" id="enStudent">Я ученик: войти по почте</button>', () => { history.replaceState(null, '', '/me/'); document.title = 'Вход · MetaLabs'; student(box); });
+  alt('<button type="button" class="me-link en-staff" id="enStudent">Я ученик: войти по логину</button>', () => { history.replaceState(null, '', '/me/'); document.title = 'Вход · MetaLabs'; student(box); });
   if (!STAFF()) history.replaceState(null, '', '/me/?staff=1');
   box.innerHTML = `<form class="en-form" id="loginForm" novalidate>
       <p class="me-hint" id="enLocal" hidden>Локальный режим: пароль по умолчанию <b>teacher</b>.</p>
@@ -275,7 +261,7 @@ function init() {
   out.onclick = () => {
     // выход — вторым нажатием: случайное касание внизу страницы стоило бы ученику входа заново по коду
     if (!armed) {
-      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобятся почта и пароль.';
+      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобятся логин и пароль.';
       armed = setTimeout(() => { armed = 0; [out.textContent, hint.textContent] = was; }, 6000);
       return;
     }

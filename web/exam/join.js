@@ -112,7 +112,7 @@ function showCode(on) {
   } else {
     $('#rosterBox .jn-who').textContent = 'Ваш код ученика — 6 цифр';
     $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр">' + accountBox();
-    wireAccountBox((st) => { known = st.name; showCode(true); }); // вошёл почтой: устройство привязано — «Это вы», вход на тест без кода
+    wireAccountBox((st) => { known = st.name; showCode(true); }); // вошёл логином: устройство привязано — «Это вы», вход на тест без кода
     $('#pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); showError('#errR', ''); });
     $('#pin').focus();
   }

@@ -40,7 +40,7 @@ function askCode(err = '') {
     $('#go').addEventListener('click', () => { const v = $('#nm').value.trim(); if (v.split(/\s+/).length >= 2) send({ name: v }); });
     return;
   }
-  body.innerHTML = `<h2>Кто вы?</h2><p class="sub">Код ученика из 6 цифр или почта и пароль от кабинета MetaLabs. Спросим один раз на этом телефоне.</p>
+  body.innerHTML = `<h2>Кто вы?</h2><p class="sub">Код ученика из 6 цифр или логин и пароль от кабинета MetaLabs. Спросим один раз на этом телефоне.</p>
     <input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр">
     <div class="error${err ? '' : ' hidden'}" id="err" style="margin-top:10px">${esc(err)}</div>
     <button class="action big" type="button" id="go" style="margin-top:14px">Отметиться ↗</button>${accountBox()}`;

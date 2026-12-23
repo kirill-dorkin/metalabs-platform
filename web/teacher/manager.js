@@ -42,15 +42,15 @@ const wa = (phone, label, text, attrs = '') => (phone ? `<a class="wa-btn"${attr
 const tel = (phone, none = '') => (phone ? `<a class="mg-tel" href="tel:+${esc(phone)}">${esc(formatPhone(phone))}</a>` : `<span class="mg-tel">${esc(none)}</span>`);
 const pill = (text, cls) => `<span class="pill${cls ? ' ' + cls : ''}">${esc(text)}</span>`;
 
-// Аккаунт ученика (21.12): почта, код из CRM, оплата по данным CRM. Нет аккаунта — прежний код из 6 цифр: он нужен один раз, чтобы перенести прогресс
+// Аккаунт ученика (21.12): логин (с 23.12 вместо почты), код из CRM, оплата по данным CRM. Нет аккаунта — прежний код из 6 цифр: он нужен один раз, чтобы перенести прогресс
 const STAGE = { prepayment: 'предоплата', paid: 'оплачено' };
 function accountRows(a, s) {
   if (!a) {
-    const text = `Здравствуйте! Кабинет MetaLabs теперь по почте: зарегистрируйтесь на ${location.origin}/me/, введите код из CRM и прежний код ${s.code || ''}, чтобы перенести прогресс.`;
+    const text = `Здравствуйте! Кабинет MetaLabs теперь по логину и паролю: зарегистрируйтесь на ${location.origin}/me/, введите код из CRM и прежний код ${s.code || ''}, чтобы перенести прогресс.`;
     return `<dt>Аккаунт</dt><dd><span class="muted">ещё не зарегистрировался</span>${s.code ? `<br>прежний код <b>${esc(s.code)}</b> ${wa(s.phone, 'Отправить ученику', text)}` : ''}</dd>`;
   }
   const pay = a.blocked ? pill('заблокировано' + (a.reason ? ': ' + a.reason : ''), 'red') : a.stage ? pill(STAGE[a.stage] || a.stage, a.stage === 'paid' ? 'lime' : '') : '<span class="muted">CRM пока не присылала</span>';
-  return `<dt>Аккаунт</dt><dd>${esc(a.email)} <button type="button" class="btn" id="mgReset">Ссылка для нового пароля</button></dd>
+  return `<dt>Аккаунт</dt><dd>логин <b translate="no">${esc(a.login)}</b> <button type="button" class="btn" id="mgReset">Ссылка для нового пароля</button></dd>
           <dt>Код из CRM</dt><dd><b translate="no">${esc(a.code || '—')}</b></dd>
           <dt>Оплата</dt><dd>${pay}</dd>`;
 }
@@ -68,7 +68,7 @@ async function crmBlocks(groups, again) {
   if (w.list.length) {
     wait.hidden = false;
     wait.innerHTML = `<div class="mg-lesson-h"><b>Ждут группу</b><span>${w.list.length}</span></div>` + w.list.map((x) => `<div class="mg-row" data-acc="${esc(x.id)}">
-      <span class="mg-who"><b class="mg-name">${esc(x.name)}</b><small>${esc(x.email)} · код ${esc(x.code)}${x.stage ? ' · ' + esc(STAGE[x.stage] || x.stage) : ''}${x.blocked ? ' · заблокирован' : ''}</small></span>
+      <span class="mg-who"><b class="mg-name">${esc(x.name)}</b><small>логин ${esc(x.login)} · код ${esc(x.code)}${x.stage ? ' · ' + esc(STAGE[x.stage] || x.stage) : ''}${x.blocked ? ' · заблокирован' : ''}</small></span>
       <select class="input" aria-label="Группа для ${esc(x.name)}"><option value="">Группа…</option>${opts}</select>
       <button type="button" class="btn" data-place>Поставить в группу</button></div>`).join('');
     wait.onclick = async (e) => {
@@ -88,22 +88,22 @@ async function crmBlocks(groups, again) {
 }
 
 // 23.12 (Кирилл: «ученики именно с crm были с кодами и отдельно без кодов. Чтобы писали насчёт кода и код менеджер отправлял для активации»):
-// «Ждут код» — зарегистрировались, кода нет: ученик пишет в WhatsApp со своей почтой, менеджер находит его в «Учениках из CRM» и шлёт код.
+// «Ждут код» — зарегистрировались, кода нет: ученик пишет в WhatsApp со своим логином, менеджер находит его в «Учениках из CRM» и шлёт код.
 // «Ученики из CRM» — все коды; сверху те, кто ещё не зарегистрировался: им «Отправить код» с готовым текстом
 function codeBlocks(c) {
   const no = $('#mgNoCode'), all = $('#mgCrm');
   if (!no || !all) return;
   no.hidden = !c.noCode.length;
   no.innerHTML = `<div class="mg-lesson-h"><b>Ждут код</b><span>${c.noCode.length}</span></div>
-    <p class="mg-none">Зарегистрировались, кода ещё нет. Ученик напишет в WhatsApp с этой почтой: найдите его ниже в «Учениках из CRM» и отправьте код.</p>`
-    + c.noCode.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.email)}</b><small>зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}</small></span></div>`).join('');
-  const list = [...c.crm].sort((a, b) => Number(!!a.email) - Number(!!b.email));
-  const free = list.filter((x) => !x.email).length;
+    <p class="mg-none">Зарегистрировались, кода ещё нет. Ученик напишет в WhatsApp со своим логином: найдите его ниже в «Учениках из CRM» и отправьте код.</p>`
+    + c.noCode.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name" translate="no">${esc(x.login)}</b><small>зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}</small></span></div>`).join('');
+  const list = [...c.crm].sort((a, b) => Number(!!a.login) - Number(!!b.login));
+  const free = list.filter((x) => !x.login).length;
   all.hidden = !list.length;
-  const text = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш код MetaLabs: ${x.code}. Зарегистрируйтесь на ${location.origin}/me/ по почте и паролю и введите этот код.`;
+  const text = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш код MetaLabs: ${x.code}. Зарегистрируйтесь на ${location.origin}/me/: придумайте логин и пароль и введите этот код.`;
   all.innerHTML = `<details><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free}</span></summary>`
-    + list.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.email ? esc(x.email) : 'не зарегистрировался'}${x.blocked ? ' · заблокирован' : ''}</small></span>
-      ${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.email ? '' : wa(x.phone, 'Отправить код', text(x))}</span></div>`).join('') + '</details>';
+    + list.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'}${x.blocked ? ' · заблокирован' : ''}</small></span>
+      ${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить код', text(x))}</span></div>`).join('') + '</details>';
 }
 
 // ───────── Ученики: все по группам и поиск

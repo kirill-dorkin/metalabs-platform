@@ -17,11 +17,15 @@ if (!window.LESSON || (ACCESS && ACCESS.denied)) {
   let saved = '';
   try { saved = localStorage.getItem(LINK_KEY) || ''; } catch (e) { /* без памяти */ }
   const down = !!(ACCESS && ACCESS.down); // база сервера не отвечает (23.12): ссылка верная, просто сейчас её не проверить
-  if (!down && /^[a-z0-9]{4,12}$/.test(saved) && new URLSearchParams(location.search).get('live') !== saved) { location.replace(location.pathname + '?live=' + saved + location.hash); throw new Error('Переход по ссылке группы'); }
+  const login = !!(ACCESS && ACCESS.login); // ссылка верная, но устройство платформе не знакомо (23.12): вход ученика, как на уроке и в тесте
+  if (!down && !login && /^[a-z0-9]{4,12}$/.test(saved) && new URLSearchParams(location.search).get('live') !== saved) { location.replace(location.pathname + '?live=' + saved + location.hash); throw new Error('Переход по ссылке группы'); }
   document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;font:500 18px/1.5 Inter,system-ui,sans-serif;text-align:center;background:#f6f6f1;color:#101114">'
     + (down ? '<div><h1 style="font-size:30px;margin:0 0 10px">Сервер временно недоступен</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылка правильная. Обновите страницу через минуту.</p>'
+      : login ? '<div style="width:min(360px,100%)"><h1 style="font-size:30px;margin:0 0 10px">Войдите, чтобы открыть урок</h1><p style="margin:0 0 6px;color:#6b6f7b">Логин и пароль от кабинета MetaLabs. Без входа открыты только вводные уроки.</p><div id="lessonLogin"></div><p style="margin:14px 0 18px;font-size:15px">Нет аккаунта? <a href="/me/" style="color:inherit">Зарегистрируйтесь в кабинете</a></p>'
       : '<div><h1 style="font-size:30px;margin:0 0 10px">Урок открывается по ссылке от преподавателя</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылку на урок присылает преподаватель — обычно она есть в материалах урока.</p>')
     + '<a href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="color:#6b6f7b;font-size:13px;text-decoration:none">Разработано <b>MicroStudio</b></a></div></main>';
+  // вход тем же окном, что в тесте урока и на отметке (web/app/core.js accountBox): он привязывает устройство к ученику — после него урок открывается
+  if (login) import('/app/core.js').then((m) => { const box = document.getElementById('lessonLogin'); box.innerHTML = m.accountBox('Войти'); box.querySelector('details').open = true; box.querySelector('summary').hidden = true; m.wireAccountBox(() => location.reload()); });
   throw new Error('Нет доступа к уроку');
 }
 const L = window.LESSON;

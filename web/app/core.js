@@ -435,11 +435,11 @@ export function deviceId() {
   return d;
 }
 
-// Вход почтой и паролем кабинета там, где раньше был только код ученика из 6 цифр (22.12): у новых учеников аккаунт, а кода нет,
+// Вход логином и паролем кабинета (с 23.12 логин вместо почты) там, где раньше был только код ученика из 6 цифр (22.12): у новых учеников аккаунт, а кода нет,
 // и учитель кодов не знает. Вход привязывает этот браузер к ученику (POST /api/account/state с номером устройства → groups.bindDevice),
 // дальше страница узнаёт его по устройству, как после кода. Тот же путь на уроке: web/app/attend.js askAccount
-export const accountBox = (label = 'Нет кода? Войти почтой и паролем кабинета') => `<details class="acc-box" style="margin-top:14px"><summary style="cursor:pointer;color:inherit;text-decoration:underline;font-weight:600">${label}</summary>
-  <input class="input" id="accMail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="Почта" maxlength="200" style="margin-top:10px" aria-label="Почта">
+export const accountBox = (label = 'Нет кода? Войти логином и паролем кабинета') => `<details class="acc-box" style="margin-top:14px"><summary style="cursor:pointer;color:inherit;text-decoration:underline;font-weight:600">${label}</summary>
+  <input class="input" id="accMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Логин" maxlength="200" style="margin-top:10px" aria-label="Логин">
   <input class="input" id="accPass" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="200" style="margin-top:8px" aria-label="Пароль">
   <div class="error hidden" id="accErr" role="alert" style="margin-top:8px"></div>
   <button class="action" type="button" id="accGo" style="margin-top:10px">Войти</button></details>`;
@@ -455,10 +455,10 @@ export function wireAccountBox(onReady) {
   };
   const run = async () => {
     const mail = document.getElementById('accMail').value, pass = document.getElementById('accPass').value;
-    if (!mail.trim() || !pass) return say('Введите почту и пароль.');
+    if (!mail.trim() || !pass) return say('Введите логин и пароль.');
     go.disabled = true; say('');
     try {
-      const { a } = await post('login', { email: mail, password: pass });
+      const { a } = await post('login', { login: mail, password: pass });
       store.set('mlp_acc', a);
       const st = await post('state', { a, device: deviceId() });
       if (st.step === 'ready') { store.set('mlp_me', st.k); go.disabled = false; return onReady(st); }

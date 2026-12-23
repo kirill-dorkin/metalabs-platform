@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, BANK } from './helpers.js';
 import { getDb } from '../../server/db.js';
+import { bindDevice } from '../../server/services/groups.js';
 import { planFor, lessonPlan } from '../../server/services/pace.js';
 
 test('разминка под группу: по ошибкам группы, ученику без ответа, закрепляется при «Вести урок»', async () => {
@@ -30,7 +31,8 @@ test('разминка под группу: по ошибкам группы, у
     assert.notEqual(w.picks[0]?.qid, before);
     // слайды по ссылке группы: ученик (урок ещё не начался) — без ответа; преподаватель — с ответом и причиной
     const code = (await call('POST', '/api/live/create', { lesson: 'js/15', group: g.id })).data.code;
-    const stud = await (await fetch(server.address ? `http://localhost:${server.address().port}/api/slides/js/15.js?k=${code}` : '')).text();
+    await bindDevice(g.students[0].id, g.id, 'wu-dev'); // с 23.12 урок открывается с устройства ученика
+    const stud = await (await fetch(server.address ? `http://localhost:${server.address().port}/api/slides/js/15.js?k=${code}` : '', { headers: { cookie: 'mlp_dev=wu-dev' } })).text();
     assert.match(stud, /разминка · по ошибкам группы/);
     assert.match(stud, /"correct":-1/); assert.doesNotMatch(stud, /Почему этот вопрос/);
     const teach = (await call('GET', `/api/slides/js/15.js?k=${code}`)).data;

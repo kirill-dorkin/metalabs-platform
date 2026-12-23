@@ -20,10 +20,12 @@ test('нынешний ученик: регистрация, код CRM, ста�
     await call('POST', '/api/teacher/logout');
     await crm.apply('students', 'student.sale', ev(1001, 'student.sale', 'Ab3xZ9'));
 
-    const bad = await call('POST', '/api/account/register', { name: 'Асанова Алина', email: 'не почта', password: '12345678' });
+    const bad = await call('POST', '/api/account/register', { name: 'Асанова Алина', login: 'не логин', password: '12345678' });
     assert.equal(bad.status, 400);
-    const { a } = (await call('POST', '/api/account/register', { name: 'Асанова Алина', email: 'Alina@Mail.com', password: 'secret-123' })).data;
-    assert.equal((await call('POST', '/api/account/register', { name: 'Кто-то', email: 'alina@mail.com', password: 'secret-123' })).status, 409, 'одна почта — один аккаунт');
+    assert.equal(bad.data.field, 'login');
+    for (const x of ['ab', 'a'.repeat(33), 'alina@mail.com', 'алина']) assert.equal((await call('POST', '/api/account/register', { login: x, password: '12345678' })).status, 400, 'неверный логин: ' + x);
+    const { a } = (await call('POST', '/api/account/register', { name: 'Асанова Алина', login: 'Alina.K_1', password: 'secret-123' })).data;
+    assert.equal((await call('POST', '/api/account/register', { name: 'Кто-то', login: 'alina.k_1', password: 'secret-123' })).status, 409, 'один логин — один аккаунт (без учёта больших букв)');
     assert.equal((await call('POST', '/api/account/state', { a })).data.step, 'code');
     // регистр кода важен (ТЗ §2)
     assert.equal((await call('POST', '/api/account/activate', { a, code: 'AB3XZ9' })).status, 400);
@@ -34,12 +36,12 @@ test('нынешний ученик: регистрация, код CRM, ста�
     const k = s2.k;
     assert.equal(k, (await (await getDb()).get('SELECT report_token FROM students WHERE id = ?', [st.id])).report_token, 'кабинет той же записи: прогресс сохранён');
     assert.ok((await (await getDb()).get('SELECT 1 AS x FROM student_devices WHERE student_id = ? AND device = ?', [st.id, 'dev-1'])), 'устройство запомнено для урока');
-    // вход по почте и паролю
-    assert.equal((await call('POST', '/api/account/login', { email: 'alina@mail.com', password: 'wrong-pass' })).status, 401);
-    const a2 = (await call('POST', '/api/account/login', { email: ' ALINA@mail.com ', password: 'secret-123' })).data.a;
+    // вход по логину и паролю (23.12, Кирилл: «Пусть будет не почта а просто логин пароль»)
+    assert.equal((await call('POST', '/api/account/login', { login: 'alina.k_1', password: 'wrong-pass' })).status, 401);
+    const a2 = (await call('POST', '/api/account/login', { login: ' ALINA.k_1 ', password: 'secret-123' })).data.a;
     assert.equal((await call('POST', '/api/account/state', { a: a2 })).data.k, k);
     // тот же код CRM на другой аккаунт не переносится
-    const other = (await call('POST', '/api/account/register', { name: 'Другой Ученик', email: 'b@b.kg', password: 'secret-123' })).data.a;
+    const other = (await call('POST', '/api/account/register', { name: 'Другой Ученик', login: 'drugoi', password: 'secret-123' })).data.a;
     assert.equal((await call('POST', '/api/account/activate', { a: other, code: 'Ab3xZ9' })).status, 400);
 
     // все презентации программы открыты: у непройденного урока — ссылка «сам» без группы
@@ -70,7 +72,7 @@ test('новый ученик: менеджер ставит в группу; с
     const g = (await call('POST', '/api/teacher/groups', { title: 'Группа Б', position: 'js/14', students: 'Бекова Айжан' })).data;
     await call('POST', '/api/teacher/logout');
     await crm.apply('students', 'student.prepayment', ev(2001, 'student.prepayment', 'Nw7Kp4', { status: 'prepayment' }));
-    const { a } = (await call('POST', '/api/account/register', { name: 'Новый Тимур', email: 'timur@gmail.com', password: 'secret-123' })).data;
+    const { a } = (await call('POST', '/api/account/register', { name: 'Новый Тимур', login: 'timur', password: 'secret-123' })).data;
     assert.equal((await call('POST', '/api/account/activate', { a, code: 'Nw7Kp4' })).data.step, 'group');
 
     const t = await staff.create({ name: 'Учитель', login: 'acc-t', role: 'teacher' });
@@ -86,7 +88,7 @@ test('новый ученик: менеджер ставит в группу; с
     const placed = (await call('POST', `/api/manager/accounts/${acc.id}/place`, { groupId: g.id })).data;
     assert.ok(placed.studentId);
     const card = (await call('GET', `/api/manager/students/${placed.studentId}`)).data;
-    assert.deepEqual([card.account.email, card.account.code, card.account.stage], ['timur@gmail.com', 'Nw7Kp4', 'prepayment']);
+    assert.deepEqual([card.account.login, card.account.code, card.account.stage], ['timur', 'Nw7Kp4', 'prepayment']);
     const { path } = (await call('POST', `/api/manager/accounts/${acc.id}/reset`)).data;
     await call('POST', '/api/teacher/logout');
 
@@ -96,7 +98,7 @@ test('новый ученик: менеджер ставит в группу; с
     assert.equal((await call('POST', '/api/account/state', { a })).status, 401, 'старый вход закрыт после смены пароля');
     assert.equal((await call('POST', '/api/account/state', { a: a2 })).data.step, 'ready');
     assert.equal((await call('POST', '/api/account/reset', { reset, password: 'new-pass-2' })).status, 410, 'ссылка одноразовая');
-    assert.equal((await call('POST', '/api/account/login', { email: 'timur@gmail.com', password: 'new-pass-1' })).status, 200);
+    assert.equal((await call('POST', '/api/account/login', { login: 'timur', password: 'new-pass-1' })).status, 200);
   } finally { server.close(); }
 });
 
@@ -112,9 +114,9 @@ test('менеджер ставит в группу, где ученик уже 
     const alina = g.students.find((x) => x.fullName === 'Старова Алина');
     await crm.apply('students', 'student.sale', ev(3001, 'student.sale', 'Ol9Qd4'));
     await crm.apply('students', 'student.sale', ev(3002, 'student.sale', 'Dv2Wx5'));
-    const one = (await call('POST', '/api/account/register', { name: 'старова алина', email: 'alina@gmail.com', password: 'secret-123' })).data.a;
+    const one = (await call('POST', '/api/account/register', { name: 'старова алина', login: 'alina', password: 'secret-123' })).data.a;
     assert.equal((await call('POST', '/api/account/activate', { a: one, code: 'Ol9Qd4' })).data.step, 'group');
-    const two = (await call('POST', '/api/account/register', { name: 'Старова Алина', email: 'alina2@gmail.com', password: 'secret-123' })).data.a;
+    const two = (await call('POST', '/api/account/register', { name: 'Старова Алина', login: 'alina2', password: 'secret-123' })).data.a;
     assert.equal((await call('POST', '/api/account/activate', { a: two, code: 'Dv2Wx5' })).data.step, 'group');
 
     const m = await staff.create({ name: 'Менеджер', login: 'acc-m3', role: 'manager' });
@@ -131,20 +133,20 @@ test('менеджер ставит в группу, где ученик уже 
 });
 
 // 22.12, Кирилл: «фио же с crm должно прилетать, зачем его при регистрации давать? Оно при активации добавится».
-// Регистрация: только почта и пароль. Имя приходит из CRM при активации. В CRM только имя без фамилии (по ТЗ name — «отображаемое имя»,
+// Регистрация: только логин и пароль (с 23.12; было: почта). Имя приходит из CRM при активации. В CRM только имя без фамилии (по ТЗ name — «отображаемое имя»,
 // в примере «Асель»): один шаг «Фамилия и имя», имя из CRM уже вписано. Прежний код ученика: имя из его записи в группе
 test('регистрация без ФИО: имя из CRM при активации; без фамилии в CRM — один шаг «Фамилия и имя»; прежний код — имя из группы', async () => {
   const { call, server } = await startServer();
   try {
     await crm.apply('students', 'student.sale', ev(4001, 'student.sale', 'Fn4Ln5', { name: 'Тимуров Бек' }));
-    const a1 = (await call('POST', '/api/account/register', { email: 'bek@test.kg', password: 'secret-123' })).data.a;
+    const a1 = (await call('POST', '/api/account/register', { login: 'bek', password: 'secret-123' })).data.a;
     assert.ok(a1, 'регистрация без имени проходит');
     assert.equal((await call('POST', '/api/account/state', { a: a1 })).data.step, 'code');
     const s1 = (await call('POST', '/api/account/activate', { a: a1, code: 'Fn4Ln5' })).data;
     assert.deepEqual([s1.step, s1.name], ['group', 'Тимуров Бек'], 'фамилия и имя из CRM');
 
     await crm.apply('students', 'student.sale', ev(4002, 'student.sale', 'On1Nm2', { name: 'Асель' }));
-    const a2 = (await call('POST', '/api/account/register', { email: 'asel@test.kg', password: 'secret-123' })).data.a;
+    const a2 = (await call('POST', '/api/account/register', { login: 'asel', password: 'secret-123' })).data.a;
     const s2 = (await call('POST', '/api/account/activate', { a: a2, code: 'On1Nm2' })).data;
     assert.deepEqual([s2.step, s2.crmName], ['name', 'Асель'], 'в CRM только имя: спросить фамилию, имя из CRM подставить');
     assert.equal((await call('POST', '/api/account/activate', { a: a2, name: 'Асель' })).status, 400, 'одного имени мало');
@@ -155,7 +157,7 @@ test('регистрация без ФИО: имя из CRM при актива�
     const g = (await call('POST', '/api/teacher/groups', { title: 'Группа Г', position: 'js/14', students: 'Садыкова Нурай' })).data;
     await call('POST', '/api/teacher/logout');
     await crm.apply('students', 'student.sale', ev(4003, 'student.sale', 'Pr7Gr8', { name: 'Нурай' }));
-    const a3 = (await call('POST', '/api/account/register', { email: 'nurai@test.kg', password: 'secret-123' })).data.a;
+    const a3 = (await call('POST', '/api/account/register', { login: 'nurai', password: 'secret-123' })).data.a;
     const s4 = (await call('POST', '/api/account/activate', { a: a3, code: 'Pr7Gr8', oldCode: g.students[0].pin })).data;
     assert.deepEqual([s4.step, s4.name], ['ready', 'Садыкова Нурай'], 'прежний код: имя из записи в группе, фамилию не спрашиваем');
   } finally { server.close(); }
@@ -168,9 +170,9 @@ test('менеджер видит учеников CRM с кодами (кто �
   try {
     await crm.apply('students', 'student.sale', ev(5001, 'student.sale', 'Cd4Ef5', { name: 'Айбек', phone: '+996 555 12-34-56' }));
     await crm.apply('students', 'student.prepayment', ev(5002, 'student.prepayment', 'Gh6Jk7', { name: 'Мээрим', status: 'prepayment' }));
-    const a1 = (await call('POST', '/api/account/register', { email: 'aibek@test.kg', password: 'secret-123' })).data.a;
+    const a1 = (await call('POST', '/api/account/register', { login: 'aibek', password: 'secret-123' })).data.a;
     await call('POST', '/api/account/activate', { a: a1, code: 'Cd4Ef5', lastName: 'Осмонов' });
-    await call('POST', '/api/account/register', { email: 'bez.koda@test.kg', password: 'secret-123' });
+    await call('POST', '/api/account/register', { login: 'bez.koda', password: 'secret-123' });
 
     const t = await staff.create({ name: 'Учитель', login: 'codes-t', role: 'teacher' });
     await call('POST', '/api/teacher/login', { login: 'codes-t', password: t.password });
@@ -181,9 +183,9 @@ test('менеджер видит учеников CRM с кодами (кто �
     await call('POST', '/api/teacher/login', { login: 'codes-m', password: m.password });
     const d = (await call('GET', '/api/manager/accounts/codes')).data;
     const aib = d.crm.find((x) => x.code === 'Cd4Ef5'), meer = d.crm.find((x) => x.code === 'Gh6Jk7');
-    assert.deepEqual([aib.name, aib.phone, aib.email, aib.stage], ['Айбек', '996555123456', 'aibek@test.kg', 'paid'], 'код активирован: видно, чьей почтой');
-    assert.deepEqual([meer.email, meer.stage], [null, 'prepayment'], 'ещё не зарегистрировался: код надо отправить');
-    const noCode = d.noCode.map((x) => x.email); // в базе могут быть аккаунты соседних тестов этого файла
-    assert.ok(noCode.includes('bez.koda@test.kg') && !noCode.includes('aibek@test.kg'), 'зарегистрировался без кода: ждёт код от менеджера; активировавший — нет');
+    assert.deepEqual([aib.name, aib.phone, aib.login, aib.stage], ['Айбек', '996555123456', 'aibek', 'paid'], 'код активирован: видно, чей логин');
+    assert.deepEqual([meer.login, meer.stage], [null, 'prepayment'], 'ещё не зарегистрировался: код надо отправить');
+    const noCode = d.noCode.map((x) => x.login); // в базе могут быть аккаунты соседних тестов этого файла
+    assert.ok(noCode.includes('bez.koda') && !noCode.includes('aibek'), 'зарегистрировался без кода: ждёт код от менеджера; активировавший — нет');
   } finally { server.close(); }
 });

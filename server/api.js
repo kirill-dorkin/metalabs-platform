@@ -63,7 +63,7 @@ import { studentsTable } from './services/students.js';
 import { buildStats } from './reports/stats.js';
 import { renderPdf } from './reports/pdf.js';
 import { renderCsv } from './reports/csv.js';
-import { checkPassword, issueCookie, clearCookie, isTeacher, currentUser, requireTeacher, requireStaff, requireRole, usingDefaultPassword, usingDerivedSecret, helperKey, userOf, ownerUid } from './auth.js';
+import { parseCookies, checkPassword, issueCookie, clearCookie, isTeacher, currentUser, requireTeacher, requireStaff, requireRole, usingDefaultPassword, usingDerivedSecret, helperKey, userOf, ownerUid } from './auth.js';
 import { getDb, dbStats, dbRegion } from './db.js';
 import { lessonSource } from './slides/index.js';
 import { runSandboxAsync } from '../engine/sandbox/index.js';
@@ -136,6 +136,14 @@ export function createApi() {
   });
   api.use(express.json({ limit: '400kb' }));
   api.use((req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  // Номер устройства ученика (mlp_device) — ещё и cookie mlp_dev только для /api, httpOnly (23.12): по нему /api/slides открывает урок
+  // знакомому устройству (FREE_LESSONS без него). В адрес слайдов номер не кладём: адреса оседают в журналах и истории браузера.
+  // Cookie повторяет номер, который браузер сам прислал в запросе (вход в аккаунт, код ученика на уроке, в тесте): знакомо ли устройство, решает база
+  api.use((req, res, next) => {
+    const d = String(req.body?.device || '').trim().slice(0, 80);
+    if (d && parseCookies(req.headers.cookie || '').mlp_dev !== d) res.append('Set-Cookie', `mlp_dev=${encodeURIComponent(d)}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=${180 * 86400}${req.secure ? '; Secure' : ''}`);
+    next();
+  });
   // тестирования курса (семь коротких, состав собирает движок-конструктор) становятся банками страницы теста до первого запроса
   api.use(wrap(async (req, res, next) => { await kitExamsReady(); next(); }));
 
@@ -473,7 +481,7 @@ export function createApi() {
   // Подбор кода считает сам сервис (по фамилии, устройству, адресу и по всей школе); здесь — только частота запросов с адреса: класс за одним Wi-Fi
   api.post('/enter/device', dbLimit('enter-dev', 120), wrap(async (req, res) => res.json({ who: await enter.known(req.body?.device) })));
   api.post('/enter/code', dbLimit('enter-code', 120), wrap(async (req, res) => res.json(await enter.byCode(req.body || {}, clientIp(req)))));
-  // аккаунт ученика (21.12): регистрация по почте, активация кодом из CRM, сброс пароля по ссылке от менеджера. Ключ аккаунта — в теле, не в адресе
+  // аккаунт ученика (21.12): регистрация по логину (с 23.12; раньше почта), активация кодом из CRM, сброс пароля по ссылке от менеджера. Ключ аккаунта — в теле, не в адресе
   api.post('/account/register', dbLimit('acc-reg', 20), wrap(async (req, res) => res.json(await accounts.register(req.body || {}))));
   api.post('/account/login', dbLimit('acc-login', 120), wrap(async (req, res) => res.json(await accounts.login(req.body || {}, clientIp(req)))));
   api.post('/account/state', rateLimit(600), wrap(async (req, res) => res.json(await accounts.state(req.body?.a, { device: req.body?.device }))));
@@ -573,16 +581,16 @@ export function createApi() {
     } catch { return ''; } // разминка не должна ломать урок
   }
 
-  // ───────── Слайды урока: файл урока отдаёт только сервер — преподавателю всегда, ученику по ссылке группы.
+  // ───────── Слайды урока: файл урока отдаёт только сервер — преподавателю всегда, ученику по ссылке группы (с 23.12 кроме FREE_LESSONS — с устройства, известного платформе: cookie mlp_dev).
   // Пока урок не начался или идёт объяснение — версия без ответов и пояснений (server/slides: stripAnswers).
   api.get('/slides/:track/:file', wrap(async (req, res) => {
     const m = /^(\d{2})\.js$/.exec(req.params.file || '');
     const id = req.params.track + '/' + (m ? m[1] : 'xx');
     res.type('application/javascript');
     let a;
-    try { a = await live.slidesAccess(id, String(req.query.k || ''), await isTeacher(req)); }
+    try { a = await live.slidesAccess(id, String(req.query.k || ''), await isTeacher(req), parseCookies(req.headers.cookie || '').mlp_dev); }
     catch (e) {
-      if (e.status === 403 || e.status === 400) return res.status(200).send('window.LESSON_ACCESS = { denied: true };');
+      if (e.status === 403 || e.status === 400) return res.status(200).send(`window.LESSON_ACCESS = { denied: true${e.login ? ', login: true' : ''} };`); // login: ссылка верная, нужен вход ученика
       console.error(e); // база не отвечает: страница урока покажет «Сервер временно недоступен» (ответ 200 — иначе браузер не выполнит файл)
       return res.status(200).send('window.LESSON_ACCESS = { denied: true, down: true };');
     }

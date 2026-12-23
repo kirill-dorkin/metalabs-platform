@@ -1,46 +1,40 @@
 // Письма ученику (22.12, Кирилл: «чтобы по почте подтверждения и сброс пароля был, а код для активации»).
-// Сценарий: docs/SCENARIOS.md «Ученик подтверждает почту и сам сбрасывает пароль»
+// С 23.12 (Кирилл: «Пусть будет не почта а просто логин пароль что бы упростить») регистрация по логину: почты нет, писем нет,
+// новый пароль присылает менеджер. Письма остаются только старым аккаунтам с почтой (если старая база вернётся).
+// Сценарий: docs/SCENARIOS.md «Ученик регистрируется и активирует аккаунт кодом из CRM»
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import { outbox } from '../../server/services/mail.js';
+import { getDb } from '../../server/db.js';
+import { hash } from '../../server/services/staff.js';
 
 const linkOf = (text, key) => new URL(text.match(/https?:\/\/\S+/)[0]).searchParams.get(key);
 
-test('почта: подтверждение после регистрации, письмо не чаще раза в минуту, «Забыли пароль?»; без ключа — как раньше', async () => {
+test('логин: письмо не уходит и почту не подтверждают даже с ключом почты; старый аккаунт с почтой сбрасывает пароль письмом', async () => {
   const { call, server } = await startServer();
   const was = process.env.RESEND_API_KEY;
   try {
     process.env.RESEND_API_KEY = 'test';
     outbox.length = 0;
-    const { a } = (await call('POST', '/api/account/register', { email: 'Mail.Test@example.com', password: 'password1' })).data;
-    assert.equal(outbox.length, 1, 'письмо подтверждения ушло');
-    assert.equal(outbox[0].to, 'mail.test@example.com');
-    assert.match(outbox[0].text, /^[\s\S]*https:\/\/metalabs-platform\.vercel\.app\/me\/\?verify=/, 'ссылка от адреса сайта, не от запроса');
-    assert.equal((await call('POST', '/api/account/state', { a })).data.step, 'verify', 'сначала подтвердить почту');
-    assert.equal((await call('POST', '/api/account/verify/resend', { a })).status, 429, 'второе письмо сразу — нет');
-    assert.equal((await call('POST', '/api/account/verify', { verify: linkOf(outbox[0].text, 'verify') })).status, 200);
-    assert.equal((await call('POST', '/api/account/state', { a })).data.step, 'code', 'после подтверждения — код от менеджера');
-    assert.equal((await call('POST', '/api/account/verify', { verify: linkOf(outbox[0].text, 'verify') })).status, 410, 'ссылка одноразовая');
+    const { a } = (await call('POST', '/api/account/register', { login: 'mail.test', password: 'password1' })).data;
+    assert.equal(outbox.length, 0, 'у логина почты нет: письма нет');
+    assert.equal((await call('POST', '/api/account/state', { a })).data.step, 'code', 'сразу код от менеджера');
+    assert.deepEqual((await call('POST', '/api/account/forgot', { email: 'mail.test' })).data, { mail: false }, 'логин: пароль сбрасывает менеджер');
 
-    // «Забыли пароль?»: на чужую почту ответ тот же, письма нет
-    outbox.length = 0;
+    // старый аккаунт с почтой (до 23.12): «Забыли пароль?» письмом, на чужую почту ответ тот же
+    await (await getDb()).run('INSERT INTO student_accounts (id, email, name, pass_hash, token, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ['old-mail-acc', 'old@example.com', '', await hash('password1'), 'old-token-' + 'x'.repeat(20), Date.now(), Date.now()]);
     assert.deepEqual((await call('POST', '/api/account/forgot', { email: 'nobody@example.com' })).data, { mail: true });
     assert.equal(outbox.length, 0);
-    // письмо подтверждения было меньше минуты назад — сброс тоже ждёт (одна минута на аккаунт)
-    await (await import('../../server/db.js')).getDb().then((db) => db.run("UPDATE student_accounts SET mail_at = 0 WHERE email = 'mail.test@example.com'"));
-    assert.deepEqual((await call('POST', '/api/account/forgot', { email: 'MAIL.test@example.com ' })).data, { mail: true });
+    assert.deepEqual((await call('POST', '/api/account/forgot', { email: 'OLD@example.com ' })).data, { mail: true });
     assert.equal(outbox.length, 1, 'письмо со ссылкой сброса');
-    const r = await call('POST', '/api/account/reset', { reset: linkOf(outbox[0].text, 'reset'), password: 'newpassword2' });
-    assert.equal(r.status, 200);
-    assert.equal((await call('POST', '/api/account/login', { email: 'mail.test@example.com', password: 'newpassword2' })).status, 200, 'вход с новым паролем');
-    assert.equal((await call('POST', '/api/account/login', { email: 'mail.test@example.com', password: 'password1' })).status, 401, 'старый не подходит');
+    assert.equal(outbox[0].to, 'old@example.com');
+    assert.equal((await call('POST', '/api/account/reset', { reset: linkOf(outbox[0].text, 'reset'), password: 'newpassword2' })).status, 200);
+    assert.equal((await call('POST', '/api/account/login', { login: 'old@example.com', password: 'newpassword2' })).status, 200, 'старый аккаунт входит почтой');
 
-    // без ключа: почту не подтверждают, «Забыли пароль?» отправляет к менеджеру
     delete process.env.RESEND_API_KEY;
-    const b = (await call('POST', '/api/account/register', { email: 'nomail@example.com', password: 'password1' })).data.a;
-    assert.equal((await call('POST', '/api/account/state', { a: b })).data.step, 'code');
-    assert.deepEqual((await call('POST', '/api/account/forgot', { email: 'nomail@example.com' })).data, { mail: false });
+    assert.deepEqual((await call('POST', '/api/account/forgot', { email: 'old@example.com' })).data, { mail: false }, 'без ключа — к менеджеру');
   } finally {
     if (was === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = was;
     server.close();
