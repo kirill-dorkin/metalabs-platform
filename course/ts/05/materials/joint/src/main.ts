@@ -23,10 +23,11 @@
 
 
 
-// ── ШАГ 3 · КОРЗИНА (новое: private) ───────────────────────────
-// Что: class Cart — private items: Product[] = []; методы
-//      add(p: Product): void и count(): number.
-//      coffee = new Product(2, "Кофе", 250). Добавить оба, вывести count().
+// ── ШАГ 3 · КОРЗИНА (новое: private и геттер get) ──────────────
+// Что: class Cart — private items: Product[] = []; метод
+//      add(p: Product): void и геттер get count(): number.
+//      coffee = new Product(2, "Кофе", 250). Добавить оба,
+//      вывести cart.count (без скобок).
 //      Попробуйте cart.items — прочитайте ошибку и удалите строку.
 // Редактор: Property 'items' is private and only accessible within class 'Cart'.
 // Проверка: 2
@@ -46,25 +47,26 @@
 
 
 
-// ── ШАГ 6 · ХРАНИЛИЩЕ (новое: interface + implements) ──────────
-// Что: interface CartStorage { save(items: Product[]): void; load(): Product[] }.
-//      class MemoryStorage implements CartStorage — хранит копию массива.
-//      Сохранить [tea, coffee], вывести длину load().
-// Проверка: 2
+// ── ШАГ 6 · ЛОГГЕР (новое: interface + implements) ─────────────
+// Что: interface Logger { log(message: string): void }.
+//      class ConsoleLogger implements Logger — печатает «[LOG] сообщение».
+//      Вызвать new ConsoleLogger().log("Корзина готова").
+// Проверка: [LOG] Корзина готова
 
 
 
-// ── ШАГ 7 · ДВЕ КОРЗИНЫ, ОДНО ХРАНИЛИЩЕ (новое: DI) ────────────
-// Что: class StoredCart — constructor(private storage: CartStorage) {}.
-//      add(p) — load, добавить, save. count() — длина load().
-//      const shared = new MemoryStorage(). Две корзины на shared:
-//      в первую добавить чай, у второй вывести count().
-// Проверка: 1
+// ── ШАГ 7 · СЕРВИС ЗАКАЗА (новое: помощник через конструктор) ──
+// Что: class OrderService — constructor(private logger: Logger) {}.
+//      checkout(total: number): void — пишет в логгер «Заказ на N сом».
+//      new OrderService(new ConsoleLogger()).checkout(cart.total()).
+// Проверка: [LOG] Заказ на 250 сом
 
 
 
-// ── ШАГ 8 · ДРУГОЕ ХРАНИЛИЩЕ ───────────────────────────────────
-// Что: class ConsoleStorage implements CartStorage — хранит массив и
-//      при save печатает «Сохранено: N». new StoredCart(new
-//      ConsoleStorage()).add(coffee) — StoredCart не меняли!
-// Проверка: Сохранено: 1
+// ── ШАГ 8 · ДРУГОЙ ЛОГГЕР ──────────────────────────────────────
+// Что: class MemoryLogger implements Logger — публичный массив
+//      messages: string[] = [], log кладёт сообщение в массив.
+//      const memory = new MemoryLogger(); new OrderService(memory)
+//      .checkout(cart.total()) — OrderService не меняли!
+//      Вывести количество сообщений и первое сообщение.
+// Проверка: 1 Заказ на 250 сом

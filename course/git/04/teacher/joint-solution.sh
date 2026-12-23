@@ -18,24 +18,24 @@ git clone -q ../github.git ../partner
 (cd ../partner && git log --format=%s)
 # шаг 3 — каждый в своей ветке
 git switch -q -c feature/home
-sed -i.bak 's|<!-- Студент А: раздел «Наши услуги» — в ветке feature/home -->|<h1>Наши услуги</h1>|' index.html && rm index.html.bak
-git commit -q -am "Раздел услуг"
+sed -i.bak 's|<!-- Капитан: главная, ветка feature/home -->|<h1>Ремонт за один день</h1>|' index.html && rm index.html.bak
+git commit -q -am "Главная"
 git push -q -u origin feature/home 2>/dev/null
-(cd ../partner && git switch -q -c feature/contacts && sed -i.bak 's|<!-- Студент Б: раздел «Как нас найти» — в ветке feature/contacts -->|<h1>Как нас найти</h1>|' contacts.html && rm contacts.html.bak && git commit -q -am "Раздел контактов" && git push -q -u origin feature/contacts 2>/dev/null)
+(cd ../partner && git switch -q -c feature/services && sed -i.bak 's|<!-- Напарник: услуги, ветка feature/services -->|<h1>Наши услуги</h1>|' services.html && rm services.html.bak && git commit -q -am "Услуги" && git push -q -u origin feature/services 2>/dev/null)
 git fetch -q
 git branch -r
 # шаг 4 — два PR слиты на GitHub
 git clone -q ../github.git ../web
 merge_pr feature/home
-merge_pr feature/contacts
+merge_pr feature/services
 # шаг 5
 git switch -q main
 git pull -q
+grep -l "Ремонт за один день" *.html
 grep -l "Наши услуги" *.html
-grep -l "Как нас найти" *.html
 # шаг 6
 git branch -q -d feature/home
 git push -q origin --delete feature/home 2>/dev/null
-(cd ../partner && git switch -q main && git pull -q && git branch -q -d feature/contacts && git push -q origin --delete feature/contacts 2>/dev/null)
+(cd ../partner && git switch -q main && git pull -q && git branch -q -d feature/services && git push -q origin --delete feature/services 2>/dev/null)
 git fetch -q --prune
 git branch -r

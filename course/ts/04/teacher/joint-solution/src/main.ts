@@ -35,10 +35,10 @@ function filterBy<T>(items: T[], test: (item: T) => boolean): T[] {
 }
 console.log(filterBy(products, (p) => p.category === "игры").map((p) => p.title).join(", "));
 
-function sortBy<T>(items: T[], key: keyof T): T[] {
-  return [...items].sort((a, b) => (a[key] < b[key] ? -1 : 1));
+function column<T>(items: T[], key: keyof T) {
+  return items.map((item) => item[key]);
 }
-console.log(sortBy(products, "price").map((p) => p.title).join(", "));
+console.log(column(products, "price").join(", "));
 
 function groupBy<T>(items: T[], key: keyof T): Record<string, T[]> {
   const groups: Record<string, T[]> = {};
