@@ -3224,7 +3224,7 @@ test('шаблоны «без кода» и «компилятор»: фокус
   }
   assert.deepEqual(scene.map((x) => x[0]), [1, 1, 1, 0], 'в фокусе одна карточка; на выводе в фокусе фраза');
   assert.equal(new Set(scene.map((x) => x[1])).size, 1, '«без кода»: карточки и фраза на своих местах на всех шагах: ' + scene.map((x) => x[1]).join(' / '));
-  await evaluate('location.hash = "#7"');
+  await evaluate('location.hash = "#6"');
   assert.ok(await waitFor('document.querySelectorAll(".slide.active .conv-pick").length === 6'), '«компилятор»: шесть примеров');
   const states = [];
   for (let c = 0; c < 6; c++) {
@@ -3316,7 +3316,7 @@ test('обложка: заголовок — тема урока, без опи�
   await open('/kit/?l=ts/01');
   assert.ok(await waitFor('document.querySelectorAll(".cover-goals li").length === 5'));
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".cover-goals li")].map((li) => li.innerText.trim())'),
-    ['Объяснить, зачем нужен TypeScript', 'Указать тип переменной и массива', 'Указать типы параметров и результата функции', 'Выбрать unknown вместо any для данных неизвестного типа', 'Запустить проект на TypeScript']);
+    ['Объяснить, зачем нужен TypeScript', 'Указать тип переменной и массива', 'Определить тип, который TypeScript выведет сам', 'Указать типы параметров и результата функции', 'Выбрать unknown вместо any для данных неизвестного типа']);
   assert.deepEqual(errors(), []);
 });
 
