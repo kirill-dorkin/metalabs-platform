@@ -2,7 +2,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
-import { bindDevice } from '../../server/services/groups.js';
 
 test('трансляция: старт, обновления, просмотр, конец', async () => {
   const { call, server } = await startServer();
@@ -73,22 +72,19 @@ test('ссылка группы: создать заранее, урок по к
     assert.equal(created.mode, 'ready');
     const code = created.code;
     assert.deepEqual((await call('GET', '/api/live/rooms?lesson=js/20')).data.map((x) => x.code), [code]);
-    // с 23.12 урок открывается с устройства ученика (вход в кабинет или на уроке запомнил устройство)
-    const g = (await call('POST', '/api/teacher/groups', { title: 'Группа слайдов', students: 'Асанова Алина', position: 'js/20' })).data;
-    await bindDevice(g.students[0].id, g.id, 'lt-dev');
     await call('POST', '/api/teacher/logout');
 
     // ученик (новый клиент без cookie): урок ещё не начался — версия без ответов
     const st = await startServer();
     try {
-      const get = async () => (await st.call('GET', '/api/slides/js/20.js?k=' + code, undefined, { cookie: 'mlp_dev=lt-dev' })).data;
+      const get = async () => (await st.call('GET', '/api/slides/js/20.js?k=' + code)).data;
       let js = await get();
       assert.match(js, /"role":"student"/);
       assert.match(js, /"mode":"ready"/);
       assert.match(js, /correct: -1/, 'ответов нет');
       assert.ok(!js.includes('notes: \'Подчеркните'), 'заметок преподавателя нет');
-      assert.match((await st.call('GET', '/api/slides/js/09.js?k=' + code, undefined, { cookie: 'mlp_dev=lt-dev' })).data, /denied: true/, 'код другого урока не подходит');
-      assert.match((await st.call('GET', '/api/slides/js/20.js?k=zzzzzzzz', undefined, { cookie: 'mlp_dev=lt-dev' })).data, /denied: true/);
+      assert.match((await st.call('GET', '/api/slides/js/09.js?k=' + code)).data, /denied: true/, 'код другого урока не подходит');
+      assert.match((await st.call('GET', '/api/slides/js/20.js?k=zzzzzzzz')).data, /denied: true/);
 
       // 23.12 (Кирилл по снимку: ученик видел «Урок открывается по ссылке от преподавателя», а у Neon кончился лимит):
       // база не отвечает — это не «неверная ссылка». Ученику «сервер недоступен» (down), учителю урок открывается, как раньше
@@ -97,7 +93,7 @@ test('ссылка группы: создать заранее, урок по к
         const db = await getDb(), get0 = db.get;
         db.get = async () => { throw new Error('Your account or project has exceeded the quota.'); };
         try {
-          const down = (await st.call('GET', '/api/slides/js/20.js?k=' + code, undefined, { cookie: 'mlp_dev=lt-dev' })).data;
+          const down = (await st.call('GET', '/api/slides/js/20.js?k=' + code)).data;
           assert.match(down, /denied: true/);
           assert.match(down, /down: true/, 'ученик видит, что сервер недоступен, а не «нет ссылки»');
           await call('POST', '/api/teacher/login', { password: 'secret' });
