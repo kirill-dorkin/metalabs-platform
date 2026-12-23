@@ -166,8 +166,8 @@ test('регистрация без ФИО: имя из CRM при актива�
 test('менеджер видит учеников CRM с кодами (кто ещё не зарегистрировался) и аккаунты без кода; учителю нельзя', async () => {
   const { call, server } = await startServer();
   try {
-    await crm.apply('students', 'student.sale', ev(3001, 'student.sale', 'Cd4Ef5', { name: 'Айбек', phone: '+996 555 12-34-56' }));
-    await crm.apply('students', 'student.prepayment', ev(3002, 'student.prepayment', 'Gh6Jk7', { name: 'Мээрим', status: 'prepayment' }));
+    await crm.apply('students', 'student.sale', ev(5001, 'student.sale', 'Cd4Ef5', { name: 'Айбек', phone: '+996 555 12-34-56' }));
+    await crm.apply('students', 'student.prepayment', ev(5002, 'student.prepayment', 'Gh6Jk7', { name: 'Мээрим', status: 'prepayment' }));
     const a1 = (await call('POST', '/api/account/register', { email: 'aibek@test.kg', password: 'secret-123' })).data.a;
     await call('POST', '/api/account/activate', { a: a1, code: 'Cd4Ef5', lastName: 'Осмонов' });
     await call('POST', '/api/account/register', { email: 'bez.koda@test.kg', password: 'secret-123' });
