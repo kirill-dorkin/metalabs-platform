@@ -60,9 +60,10 @@ function accountRows(a, s) {
 // Сами напоминания никому не уходят: решает менеджер, кнопка WhatsApp с готовым текстом CRM
 async function crmBlocks(groups, again) {
   await api('/api/manager/crm/sync', { method: 'POST' }).catch(() => {});
-  const [w, r] = await Promise.all([api('/api/manager/accounts/waiting').catch(() => ({ list: [] })), api('/api/manager/crm/reminders').catch(() => ({ list: [] }))]);
+  const [w, r, c] = await Promise.all([api('/api/manager/accounts/waiting').catch(() => ({ list: [] })), api('/api/manager/crm/reminders').catch(() => ({ list: [] })), api('/api/manager/accounts/codes').catch(() => ({ crm: [], noCode: [] }))]);
   const wait = $('#mgWait'), pay = $('#mgPay');
   if (!wait || !pay) return;
+  codeBlocks(c);
   const opts = groups.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('');
   if (w.list.length) {
     wait.hidden = false;
@@ -86,6 +87,25 @@ async function crmBlocks(groups, again) {
   }
 }
 
+// 23.12 (Кирилл: «ученики именно с crm были с кодами и отдельно без кодов. Чтобы писали насчёт кода и код менеджер отправлял для активации»):
+// «Ждут код» — зарегистрировались, кода нет: ученик пишет в WhatsApp со своей почтой, менеджер находит его в «Учениках из CRM» и шлёт код.
+// «Ученики из CRM» — все коды; сверху те, кто ещё не зарегистрировался: им «Отправить код» с готовым текстом
+function codeBlocks(c) {
+  const no = $('#mgNoCode'), all = $('#mgCrm');
+  if (!no || !all) return;
+  no.hidden = !c.noCode.length;
+  no.innerHTML = `<div class="mg-lesson-h"><b>Ждут код</b><span>${c.noCode.length}</span></div>
+    <p class="mg-none">Зарегистрировались, кода ещё нет. Ученик напишет в WhatsApp с этой почтой: найдите его ниже в «Учениках из CRM» и отправьте код.</p>`
+    + c.noCode.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.email)}</b><small>зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}</small></span></div>`).join('');
+  const list = [...c.crm].sort((a, b) => Number(!!a.email) - Number(!!b.email));
+  const free = list.filter((x) => !x.email).length;
+  all.hidden = !list.length;
+  const text = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш код MetaLabs: ${x.code}. Зарегистрируйтесь на ${location.origin}/me/ по почте и паролю и введите этот код.`;
+  all.innerHTML = `<details><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free}</span></summary>`
+    + list.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.email ? esc(x.email) : 'не зарегистрировался'}${x.blocked ? ' · заблокирован' : ''}</small></span>
+      ${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.email ? '' : wa(x.phone, 'Отправить код', text(x))}</span></div>`).join('') + '</details>';
+}
+
 // ───────── Ученики: все по группам и поиск
 export async function renderPeople(query) {
   let data;
@@ -100,7 +120,9 @@ export async function renderPeople(query) {
     <label class="mg-search"><input class="input" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона или группа" autocomplete="off" spellcheck="false">
       <small>Ищутся и ушедшие ученики.</small></label>
     <section class="pairs-card" id="mgWait" hidden></section>
+    <section class="pairs-card" id="mgNoCode" hidden></section>
     <section class="pairs-card" id="mgFound"></section>
+    <section class="pairs-card" id="mgCrm" hidden></section>
     <section class="pairs-card" id="mgPay" hidden></section>
   </main>`;
   crmBlocks(groups, () => renderPeople(query));
@@ -112,7 +134,7 @@ export async function renderPeople(query) {
     if (!q) { // без запроса — все ученики по группам: можно и пролистать, и найти глазами
       out.innerHTML = groups.map((g) => { const list = g.students.filter((s) => !s.archived).sort((a, b) => coll(a.fullName, b.fullName));
         return list.length ? `<div class="mg-lesson"><div class="mg-lesson-h"><b>${esc(g.title)}</b><span>${list.length} ${plural(list.length, 'ученик', 'ученика', 'учеников')}</span></div>${list.map((s) => row(s)).join('')}</div>` : ''; }).join('')
-        || '<p class="mg-none">Учеников пока нет. Они появятся, когда руководитель заведёт группы.</p>';
+        || '<p class="mg-none">Учеников пока нет. Они появятся, когда менеджер создаст группы и поставит в них учеников.</p>';
       return;
     }
     const all = data.groups.map((g) => ({ ...g, students: g.students.map((s) => ({ ...s, archived: false, gone: s.archived })) }));

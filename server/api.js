@@ -393,6 +393,7 @@ export function createApi() {
   M.get('/students/:id', wrap(async (req, res) => res.json(await manager.card(req.params.id))));
   // аккаунты учеников и CRM (21.12): ждут группу; поставить в группу; ссылка сброса пароля; напоминания об оплате; принять новое из CRM
   M.get('/accounts/waiting', wrap(async (req, res) => res.json({ list: await accounts.waiting() })));
+  M.get('/accounts/codes', wrap(async (req, res) => res.json(await accounts.codes()))); // ученики CRM с кодами и аккаунты без кода (23.12)
   M.post('/accounts/:id/place', wrap(async (req, res) => {
     const groupId = String(req.body?.groupId || '');
     const out = await accounts.placeInGroup(req.params.id, groupId, async (gid, name) => {

@@ -160,3 +160,29 @@ test('регистрация без ФИО: имя из CRM при актива�
     assert.deepEqual([s4.step, s4.name], ['ready', 'Садыкова Нурай'], 'прежний код: имя из записи в группе, фамилию не спрашиваем');
   } finally { server.close(); }
 });
+
+// 23.12, Кирилл: «у менеджеров что бы ученики именно с crm были с кодами и отдельно без кодов. Чтобы писали насчёт кода
+// и код менеджер отправлял для активации» — новая база, всех учеников пересаживают на LMS
+test('менеджер видит учеников CRM с кодами (кто ещё не зарегистрировался) и аккаунты без кода; учителю нельзя', async () => {
+  const { call, server } = await startServer();
+  try {
+    await crm.apply('students', 'student.sale', ev(3001, 'student.sale', 'Cd4Ef5', { name: 'Айбек', phone: '+996 555 12-34-56' }));
+    await crm.apply('students', 'student.prepayment', ev(3002, 'student.prepayment', 'Gh6Jk7', { name: 'Мээрим', status: 'prepayment' }));
+    const a1 = (await call('POST', '/api/account/register', { email: 'aibek@test.kg', password: 'secret-123' })).data.a;
+    await call('POST', '/api/account/activate', { a: a1, code: 'Cd4Ef5', lastName: 'Осмонов' });
+    await call('POST', '/api/account/register', { email: 'bez.koda@test.kg', password: 'secret-123' });
+
+    const t = await staff.create({ name: 'Учитель', login: 'codes-t', role: 'teacher' });
+    await call('POST', '/api/teacher/login', { login: 'codes-t', password: t.password });
+    assert.equal((await call('GET', '/api/manager/accounts/codes')).status, 403);
+    await call('POST', '/api/teacher/logout');
+
+    const m = await staff.create({ name: 'Менеджер', login: 'codes-m', role: 'manager' });
+    await call('POST', '/api/teacher/login', { login: 'codes-m', password: m.password });
+    const d = (await call('GET', '/api/manager/accounts/codes')).data;
+    const aib = d.crm.find((x) => x.code === 'Cd4Ef5'), meer = d.crm.find((x) => x.code === 'Gh6Jk7');
+    assert.deepEqual([aib.name, aib.phone, aib.email, aib.stage], ['Айбек', '996555123456', 'aibek@test.kg', 'paid'], 'код активирован: видно, чьей почтой');
+    assert.deepEqual([meer.email, meer.stage], [null, 'prepayment'], 'ещё не зарегистрировался: код надо отправить');
+    assert.deepEqual(d.noCode.map((x) => x.email), ['bez.koda@test.kg'], 'зарегистрировался без кода: ждёт код от менеджера');
+  } finally { server.close(); }
+});

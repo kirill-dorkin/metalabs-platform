@@ -211,6 +211,7 @@
 | POST `/students/:id/report-link` | `summary.reportLink(id)` | личная ссылка ученика |
 | POST `/students/:id/code` | `groups.updateStudent(id, { newCode: true })` | новый код ученика (21.12: коды выдаёт менеджер, учитель их не видит); ответ `{ code }` |
 | GET `/accounts/waiting` | `accounts.waiting()` | аккаунты, активированные кодом из CRM, но без группы |
+| GET `/accounts/codes` | `accounts.codes()` | все ученики из CRM с кодами (чья почта, если код активирован) и аккаунты без кода; экран «Ученики» менеджера: «Ждут код», «Ученики из CRM» (23.12) |
 | POST `/accounts/:id/place` | `accounts.placeInGroup`, `groups.addStudents`, `exam.syncGroupRoster` | поставить ученика в группу (`groupId`, `mode`) |
 | POST `/accounts/:id/reset` | `accounts.resetLink(id)` | ссылка для нового пароля (3 дня); менеджер отправляет её в WhatsApp |
 | GET `/crm/reminders` | `crmEvents.reminders()` | напоминания об оплате из CRM (последние) |

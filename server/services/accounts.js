@@ -167,6 +167,18 @@ export async function waiting() {
   return rows.map((r) => ({ id: r.id, name: r.name, email: r.email, code: r.crm_code, crmName: r.crm_name, stage: r.stage, blocked: !!r.blocked, at: Number(r.created_at) }));
 }
 
+// 23.12 (Кирилл: «у менеджеров что бы ученики именно с crm были с кодами и отдельно без кодов»): все ученики из CRM с кодом и почтой,
+// если код уже активирован; отдельно — зарегистрировались, а кода ещё нет (пишут менеджеру в WhatsApp). Телефон — только цифры, для wa.me
+export async function codes() {
+  const db = await getDb();
+  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, a.email FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code ORDER BY c.name, c.code`);
+  const noCode = await db.all('SELECT id, email, created_at FROM student_accounts WHERE crm_code IS NULL ORDER BY created_at');
+  return {
+    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, email: r.email || null })),
+    noCode: noCode.map((r) => ({ id: r.id, email: r.email, at: Number(r.created_at) })),
+  };
+}
+
 export async function placeInGroup(accountId, groupId, addStudent) {
   const db = await getDb();
   const r = await db.get('SELECT id, name, crm_code, student_id FROM student_accounts WHERE id = ?', [String(accountId)]);
