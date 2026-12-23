@@ -131,9 +131,10 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
   });
 }
 
-export async function list({ archived = false } = {}) {
+// noTest: без тестовой группы преподавателя (testStudent) — менеджеру, CRM и «Удержанию» она не нужна (24.12)
+export async function list({ archived = false, noTest = false } = {}) {
   const db = await getDb();
-  const rows = (await db.all('SELECT * FROM study_groups')).filter((r) => (archived || !Number(r.archived)) && scope.allowed(r.id)); // учитель — только свои (server/scope.js)
+  const rows = (await db.all('SELECT * FROM study_groups')).filter((r) => (archived || !Number(r.archived)) && !(noTest && Number(r.is_test)) && scope.allowed(r.id)); // учитель — только свои (server/scope.js)
   return (await load(db, rows)).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }));
 }
 
@@ -250,12 +251,19 @@ export async function checkSlot(schedule, exceptId = '') {
   if (!clean.length) return clean;
   const s = slotOf(clean);
   if (!s) throw new HttpError(400, 'Пары только пн, ср, пт или вт, чт, сб, начало в 17:00 или 19:00', { field: 'schedule' });
-  if (!(await slots(exceptId)).find((x) => x.id === s.id).free) throw new HttpError(409, 'В это время обе аудитории заняты: выберите другое', { field: 'schedule' });
+  await roomFree(clean, exceptId);
   return clean;
 }
+// обе аудитории в эту смену заняты — отказ. Расписание вне смен (учитель задал своё время) аудиторию не проверяет: смены нет
+async function roomFree(clean, exceptId, text = 'В это время обе аудитории заняты: выберите другое') {
+  const s = slotOf(clean);
+  if (s && !(await slots(exceptId)).find((x) => x.id === s.id).free) throw new HttpError(409, text, { field: 'schedule' });
+}
+// 24.12: и у руководителя (кабинет преподавателя), не только у менеджера — иначе третья группа в две аудитории
 export async function setSchedule(id, schedule) {
   const g = await get(id);
   const clean = cleanSchedule(schedule);
+  if (!g.archived) await roomFree(clean, g.id);
   const db = await getDb();
   await db.run('UPDATE study_groups SET schedule = ? WHERE id = ?', [JSON.stringify(clean), g.id]);
   forget(g.id);
@@ -269,6 +277,8 @@ export async function update(id, { title, roster, archived }) {
   const a = archived === undefined ? g.archived : !!archived;
   const list = roster === undefined ? null : parseList(roster);
   if (list && list.length > MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
+  // из архива — только в свободную смену (24.12: пока группа лежала в архиве, её место заняли)
+  if (g.archived && !a) await roomFree(g.schedule, g.id, 'Вернуть нельзя: в это время обе аудитории уже заняты. Сначала смените группе расписание');
   await db.run('UPDATE study_groups SET title = ?, archived = ? WHERE id = ?', [t, a ? 1 : 0, g.id]);
   if (list) {
     const keep = new Set(list.map((p) => nameKey(fullOf(p))));

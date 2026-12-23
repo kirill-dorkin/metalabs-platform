@@ -46,6 +46,7 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 /* «Подмены» (08.12): занятие · что с подменой · кнопка. Колонки постоянной ширины: после ответа учителя строка меняет только плашку и кнопку, ничего не съезжает */
 #mgSubs .mg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 280px) 180px; }
 #mgWait .mg-row { grid-template-columns: minmax(0, 1fr) 200px auto; } /* 22.12: имя, группа, кнопка — в одну строку */
+#mgWait .mg-who .input { margin-top: 6px; width: 100%; max-width: 280px; } /* 24.12: в CRM только имя — фамилию менеджер вписывает прямо в строке */
 #mgSubs .sb-st { min-width: 0; }
 .mg-page .pill.live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 

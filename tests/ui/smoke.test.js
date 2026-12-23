@@ -873,7 +873,7 @@ ui('подсказки: при первом открытии группы сам
 // 21.12 (Кирилл: «пусть они регистрируются через lms, а уже статусы оплат только по коду, чтобы аккаунт могли активировать»; ТЗ CRM):
 // /me/ — вход по логину (с 23.12; было: почта) и паролю или регистрация; активация кодом из CRM (регистр важен) и прежним кодом — прогресс тот же; «Выйти»;
 // блокировка из CRM — «Доступ приостановлен» с кнопкой менеджеру; преподаватель выдал новую ссылку — вход заново, а не тупик
-ui('вход ученика: регистрация по логину, активация кодом из CRM и прежним кодом; «Выйти» и вход по паролю; блокировка из CRM', async () => {
+ui('вход ученика: регистрация по логину, активация кодом из CRM, менеджер ставит в группу; «Выйти» и вход по паролю; блокировка из CRM', async () => {
   const crm = await import('../../server/services/crm-events.js');
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вход', students: 'Садыкова Айгерим\nТокторов Нурлан', position: 'js/14' });
   const nur = g.students[1];
@@ -917,9 +917,20 @@ ui('вход ученика: регистрация по логину, акти�
     await fill('code', 'UI7NR4'); // регистр важен
     await tap('#enForm .action');
     assert.ok(await waitFor("/Такого кода нет/.test(document.querySelector('#enErr_code').innerText)"), 'код в другом регистре не подходит — отказ у поля');
-    await fill('code', 'Ui7Nr4'); await fill('oldCode', nur.pin);
+    assert.equal(await evaluate("!!document.querySelector('#enForm [name=oldCode]')"), false, '24.12: прежнего кода из 6 цифр нет: база новая');
+    await fill('code', 'Ui7Nr4');
     await tap('#enForm .action');
-    assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'код CRM и прежний код — его кабинет');
+    // в CRM только имя «Нурлан»: фамилию ученик дописывает сам; потом ждёт группу (без «Я уже учусь»), менеджер ставит его в группу
+    assert.ok(await waitFor("document.querySelector('#enForm [name=name]')?.value === 'Нурлан'"), 'в CRM только имя — спросить фамилию');
+    await fill('name', 'Токторов Нурлан');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/Аккаунт активирован/.test(document.querySelector('.en-q')?.innerText || '')"), 'ждёт группу');
+    assert.doesNotMatch(await evaluate("document.querySelector('.en-box').innerText"), /уже учусь/i, '24.12: «Я уже учусь» убрано');
+    const { getDb } = await import('../../server/db.js');
+    const accId = (await (await getDb()).get("SELECT id FROM student_accounts WHERE email = 'nurlan.ui'")).id;
+    assert.ok((await call('POST', `/api/manager/accounts/${accId}/place`, { groupId: g.id })).studentId === nur.id, 'менеджер ставит в группу: та же запись, что в списке');
+    await cdp('Page.reload');
+    assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'в группе — его кабинет');
     assert.equal(await evaluate('location.pathname + location.search'), '/me/', 'ключа кабинета в адресе нет');
     // 3) «Выйти» — вторым нажатием; дальше вход по логину и паролю
     await evaluate("location.hash = '#/profile'");

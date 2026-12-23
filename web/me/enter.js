@@ -1,5 +1,5 @@
 // Вход в кабинет ученика. С 21.12 — аккаунт: логин и пароль (с 23.12 вместо почты), активация кодом из CRM (ТЗ CRM: код не пароль, им связывают с оплатой).
-// Прежний код ученика из 6 цифр нужен один раз — перенести прогресс в аккаунт (docs/UX.md §5з54). Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
+// Прежнего кода из 6 цифр на экранах аккаунта нет с 24.12: база новая, старых кодов нет, а неверный ввод расходовал счётчики подбора. Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
 import { esc, creditLine, toApp } from '/app/core.js';
 import { houseSvg, TOTAL } from '/app/house.js';
@@ -117,11 +117,7 @@ async function account(box, given) {
   if (s.step === 'group') {
     title('Вход'); sub(s.name);
     box.innerHTML = `<h2 class="en-q">Аккаунт активирован</h2><p class="me-hint">Менеджер поставит вас в группу, и здесь откроются уроки, презентации и задания. Обычно это занимает день.</p>
-      <a class="action secondary" href="${waLink(me + ' Аккаунт активирован, жду группу.')}" target="_blank" rel="noopener">Написать менеджеру</a>
-      <details class="en-old"><summary class="me-link">Я уже учусь в MetaLabs</summary>
-        <form class="en-form" id="enForm" novalidate>${field('oldCode', 'Прежний код ученика', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 цифр"')}
-        <button class="action">Перенести мой прогресс</button><p class="en-err" id="enMsg" aria-live="polite"></p></form></details>`;
-    wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), oldCode: f.oldCode.value, device: device() })));
+      <a class="action secondary" href="${waLink(me + ' Аккаунт активирован, жду группу.')}" target="_blank" rel="noopener">Написать менеджеру</a>`;
     return;
   }
   if (s.step === 'verify') { // 22.12: письмо со ссылкой ушло при регистрации; с 23.12 только у старых аккаунтов с почтой
@@ -149,12 +145,11 @@ async function account(box, given) {
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
       ${field('code', 'Код от менеджера', 'maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="например, aB3xZ9"')}
       <p class="me-hint">6 латинских букв и цифр, большие и маленькие буквы различаются. Код присылает менеджер после оплаты.</p>
-      ${field('oldCode', 'Уже учились у нас? Прежний код из 6 цифр', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="необязательно"')}
       <button class="action">Активировать</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
       <p class="me-hint">Нет кода? <a class="me-link" href="${waLink(me + ' Нужен код для активации аккаунта.')}" target="_blank" rel="noopener">Напишите менеджеру</a>.</p>
     </form>`;
-  wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), code: f.code.value.trim(), oldCode: f.oldCode.value, device: device() })));
+  wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), code: f.code.value.trim(), device: device() })));
 }
 // Подтверждение почты по ссылке из письма (/me/?verify=…)
 async function verifyLink(box, verify) {

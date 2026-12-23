@@ -58,9 +58,4 @@
 .me:has(> .ml-boot) + .me-out { display: none; } /* пока кабинет грузится, «Выйти» не показывать: выходить ещё не из чего */
 .me-out .me-link { color: var(--muted); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 @media (hover: hover) and (pointer: fine) { .me-out .me-link:hover, .en-other:hover { color: var(--text); text-decoration: underline; } }
-/* 21.12: «Я уже учусь в MetaLabs» на экране «ждём группу» — свёрнуто, чтобы новому ученику не мешало */
-.en-old { margin-top: 14px; }
-.en-old summary { cursor: pointer; list-style: none; }
-.en-old summary::-webkit-details-marker { display: none; }
-.en-old[open] summary { margin-bottom: 10px; }
 .en-box > .action { display: flex; margin-top: 12px; }

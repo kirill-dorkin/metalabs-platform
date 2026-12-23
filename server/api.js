@@ -410,7 +410,7 @@ export function createApi() {
       await exam.syncGroupRoster(g);
       // 22.12: ученик уже есть в группе под этим именем (активировал аккаунт без прежнего кода) — связываем с ним, второго не заводим
       return g.students.find((x) => !before.has(x.id)) || g.students.find((x) => x.key === lesson.nameKey(name));
-    });
+    }, req.body?.name);
     res.json(out);
   }));
   M.post('/accounts/:id/reset', wrap(async (req, res) => res.json(await accounts.resetLink(req.params.id))));
@@ -422,7 +422,7 @@ export function createApi() {
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
   // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
-  M.get('/groups', wrap(async (req, res) => res.json({ groups: (await groups.list({ archived: req.query.archived === '1' })).map(mgrGroup), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
+  M.get('/groups', wrap(async (req, res) => res.json({ groups: (await groups.list({ archived: req.query.archived === '1', noTest: true })).map(mgrGroup), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
   M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
@@ -482,7 +482,8 @@ export function createApi() {
   api.post('/enter/device', dbLimit('enter-dev', 120), wrap(async (req, res) => res.json({ who: await enter.known(req.body?.device) })));
   api.post('/enter/code', dbLimit('enter-code', 120), wrap(async (req, res) => res.json(await enter.byCode(req.body || {}, clientIp(req)))));
   // аккаунт ученика (21.12): регистрация по логину (с 23.12; раньше почта), активация кодом из CRM, сброс пароля по ссылке от менеджера. Ключ аккаунта — в теле, не в адресе
-  api.post('/account/register', dbLimit('acc-reg', 20), wrap(async (req, res) => res.json(await accounts.register(req.body || {}))));
+  api.post('/account/register', dbLimit('acc-reg', 100), // 24.12: 20 в минуту не хватало классу за одним Wi-Fi
+    wrap(async (req, res) => res.json(await accounts.register(req.body || {}))));
   api.post('/account/login', dbLimit('acc-login', 120), wrap(async (req, res) => res.json(await accounts.login(req.body || {}, clientIp(req)))));
   api.post('/account/state', rateLimit(600), wrap(async (req, res) => res.json(await accounts.state(req.body?.a, { device: req.body?.device }))));
   api.post('/account/activate', dbLimit('acc-act', 60), wrap(async (req, res) => res.json(await accounts.activate(req.body?.a, req.body || {}, clientIp(req)))));

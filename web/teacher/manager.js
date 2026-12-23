@@ -68,7 +68,8 @@ async function crmBlocks(groups, again) {
   if (w.list.length) {
     wait.hidden = false;
     wait.innerHTML = `<div class="mg-lesson-h"><b>Ждут группу</b><span>${w.list.length}</span></div>` + w.list.map((x) => `<div class="mg-row" data-acc="${esc(x.id)}">
-      <span class="mg-who"><b class="mg-name">${esc(x.name)}</b><small>логин ${esc(x.login)} · код ${esc(x.code)}${x.stage ? ' · ' + esc(STAGE[x.stage] || x.stage) : ''}${x.blocked ? ' · заблокирован' : ''}</small></span>
+      <span class="mg-who"><b class="mg-name">${esc(x.name)}</b><small>логин ${esc(x.login)} · код ${esc(x.code)}${x.stage ? ' · ' + esc(STAGE[x.stage] || x.stage) : ''}${x.blocked ? ' · заблокирован' : ''}${x.needsName ? ' · нет фамилии: впишите' : ''}</small>
+        ${x.needsName ? `<input class="input" name="name" value="${esc(x.name)}" placeholder="Фамилия Имя" maxlength="80" autocomplete="off" aria-label="Фамилия и имя для ${esc(x.name || x.login)}: в CRM только имя">` : ''}</span>
       <select class="input" aria-label="Группа для ${esc(x.name)}"><option value="">Группа…</option>${opts}</select>
       <button type="button" class="btn" data-place>Поставить в группу</button></div>`).join('');
     wait.onclick = async (e) => {
@@ -76,7 +77,7 @@ async function crmBlocks(groups, again) {
       const row = b.closest('[data-acc]'), gid = row.querySelector('select').value;
       if (!gid) return toast('Выберите группу');
       b.disabled = true;
-      try { await api('/api/manager/accounts/' + row.dataset.acc + '/place', { method: 'POST', body: { groupId: gid } }); toast('Ученик в группе: кабинет у него откроется сам'); again(); } catch (x) { b.disabled = false; toast(x.message); }
+      try { await api('/api/manager/accounts/' + row.dataset.acc + '/place', { method: 'POST', body: { groupId: gid, name: row.querySelector('[name=name]')?.value } }); toast('Ученик в группе: кабинет у него откроется сам'); again(); } catch (x) { b.disabled = false; toast(x.message); }
     };
   }
   if (r.list.length) {
