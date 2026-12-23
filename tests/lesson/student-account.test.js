@@ -183,6 +183,7 @@ test('менеджер видит учеников CRM с кодами (кто �
     const aib = d.crm.find((x) => x.code === 'Cd4Ef5'), meer = d.crm.find((x) => x.code === 'Gh6Jk7');
     assert.deepEqual([aib.name, aib.phone, aib.email, aib.stage], ['Айбек', '996555123456', 'aibek@test.kg', 'paid'], 'код активирован: видно, чьей почтой');
     assert.deepEqual([meer.email, meer.stage], [null, 'prepayment'], 'ещё не зарегистрировался: код надо отправить');
-    assert.deepEqual(d.noCode.map((x) => x.email), ['bez.koda@test.kg'], 'зарегистрировался без кода: ждёт код от менеджера');
+    const noCode = d.noCode.map((x) => x.email); // в базе могут быть аккаунты соседних тестов этого файла
+    assert.ok(noCode.includes('bez.koda@test.kg') && !noCode.includes('aibek@test.kg'), 'зарегистрировался без кода: ждёт код от менеджера; активировавший — нет');
   } finally { server.close(); }
 });
