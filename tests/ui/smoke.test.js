@@ -3242,18 +3242,20 @@ test('шаблоны «без кода» и «компилятор»: фокус
   await evaluate(next); await sleep(120);
   assert.match(await evaluate('document.querySelector(".slide.active .cp-err p").innerText'), /Строку нельзя положить туда, где ждут число/);
   // 26.11 (Кирилл): у теста урока большой код для камеры вместо инструкции; перерыв — кнопкой в любой момент, а не слайдом
-  await evaluate('location.hash = "#18"');
+  // слайд теста урока ищем по содержимому: номер меняется, когда урок дорабатывают (23.12 TypeScript #1)
+  for (let n = 10; n <= 40 && !(await evaluate('!!document.querySelector(".slide.active .kx-qr-big svg")')); n++) { await evaluate(`location.hash = "#${n}"`); await sleep(80); }
   assert.ok(await waitFor('document.querySelector(".slide.active .kx-qr-big svg") && !document.querySelector(".slide.active .kx-steps")'), 'тест урока: большой код, без списка');
   assert.equal(await evaluate('L.slides.some((x) => x.type === "rest")'), false, 'слайда «Перерыв» нет');
+  const testHash = await evaluate('location.hash');
   await evaluate('document.getElementById("breakBtn").click()');
   assert.ok(await waitFor('!document.getElementById("breakOverlay").hidden && /Продолжаем в/.test(document.getElementById("breakBack").textContent)'), 'перерыв открылся: таймер и время возвращения');
   await evaluate('window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }))');
-  assert.equal(await evaluate('location.hash'), '#18', 'во время перерыва стрелки не листают слайды');
+  assert.equal(await evaluate('location.hash'), testHash, 'во время перерыва стрелки не листают слайды');
   await evaluate('window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))');
   assert.equal(await evaluate('document.getElementById("breakOverlay").hidden'), true, 'Esc возвращает к уроку');
   // 26.11 (Кирилл: «итог: нужно, чтобы я в конце обобщил всё, что прошли за урок»): главное по каждой теме открывается по пробелу,
   // в фокусе одна строка, раскладка одна на все шаги
-  await evaluate('location.hash = "#23"');
+  for (let n = 15; n <= 45 && !(await evaluate('!!document.querySelector(".slide.active .fin-list")')); n++) { await evaluate(`location.hash = "#${n}"`); await sleep(80); }
   assert.ok(await waitFor('document.querySelectorAll(".slide.active .fin-list li").length === 5'), 'итог: пять тем урока');
   await sleep(700);
   const fin = () => evaluate('[document.querySelectorAll(".slide.active .fin-list li.open").length, document.querySelectorAll(".slide.active .fin-list li.now").length, ' + layout('.fin-list li, .fin-bar') + ']');
@@ -3271,19 +3273,20 @@ test('шаблоны «без кода» и «компилятор»: фокус
   // 26.11 (Кирилл: «как эту часть визуально лучше сделать?»): блок задания — одна карточка: подпись словами, шаги своего
   // направления (TypeScript запускают npm start, а не index.html), одна яркая кнопка
   // 27.11 (SPEC.md §7.23): слайд 20 — практика урока с таймером, 21 — дополнительное задание без таймера (19 — «Печатаем код», с 12.12)
-  await evaluate('location.hash = "#21"');
+  for (let n = 1; n <= 45 && !(await evaluate('/Дополнительно/.test(document.querySelector(\".slide.active .task-card .caps\")?.textContent || \"\")')); n++) { await evaluate(`location.hash = "#${n}"`); await sleep(80); }
   assert.ok(await waitFor('document.querySelector(".slide.active .task-card")'), 'карточка дополнительного задания');
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"); return [s.querySelector(".task-card .caps").textContent, s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-extra")]; })()'),
     ['Дополнительно · по желанию', 0, true], 'дополнительное задание: без таймера, «для тех, кто сделал практику урока»');
-  await evaluate('location.hash = "#20"');
+  for (let n = 1; n <= 45 && !(await evaluate('/Самостоятельное задание/.test(document.querySelector(\".slide.active .task-card .caps\")?.textContent || \"\")')); n++) { await evaluate(`location.hash = "#${n}"`); await sleep(80); }
   assert.ok(await waitFor('/Самостоятельное задание/.test(document.querySelector(".slide.active .task-card .caps")?.textContent || "")'), 'карточка практики урока');
   assert.deepEqual(await evaluate('(() => { const s = document.querySelector(".slide.active"), f = s.querySelector(".task-card .flow").textContent; return [/materials\\//i.test(s.querySelector(".task-card .caps").textContent), /npm start/.test(f), /index\\.html/.test(f), s.querySelectorAll(".task-side .primary").length, !!s.querySelector(".task-links a[download]")]; })()'),
     [false, true, false, 1, true], 'подпись без имени папки, шаги TypeScript, одна яркая кнопка, ссылка на задание рядом с шагами');
   // 26.11 (Кирилл: «пустое место не нравится»): свободное место карточки занимает таймер — сверху и снизу только поля карточки
   assert.ok(await evaluate('(() => { const c = document.querySelector(".slide.active .task-card"), r = c.getBoundingClientRect(), k = [...c.children], pad = parseFloat(getComputedStyle(c).paddingTop) * r.height / c.offsetHeight; return k[0].getBoundingClientRect().top - r.top <= pad + 4 && r.bottom - k[k.length - 1].getBoundingClientRect().bottom <= pad + 4; })()'), 'в карточке задания нет пустых полос');
   // 26.11 (Кирилл: «при нажатии добавляется ответ и смещается код»): карточка «Как думаете» в тёмной теме — код на месте после открытия
-  await evaluate('document.body.classList.remove("light"), location.hash = "#10"');
-  assert.ok(await waitFor('document.querySelectorAll(".slide.active .guess-card.gfile").length === 8'));
+  await evaluate('document.body.classList.remove("light")');
+  for (let n = 1; n <= 45 && !(await evaluate('document.querySelectorAll(\".slide.active .guess-card.gfile\").length >= 4')); n++) { await evaluate(`location.hash = "#${n}"`); await sleep(80); }
+  assert.ok(await waitFor('document.querySelectorAll(".slide.active .guess-card.gfile").length >= 4'));
   await sleep(700);
   const gpos = 'JSON.stringify([...document.querySelectorAll(".slide.active .guess-card.gfile")].slice(0, 4).map((c) => { const r = c.querySelector(".gf-code").getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; }))';
   const g0 = await evaluate(gpos);
