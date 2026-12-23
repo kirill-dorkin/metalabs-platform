@@ -2503,6 +2503,13 @@ test('«Сотрудники»: добавить учителя — пароль
   assert.ok(await waitFor('/^\\S{10}$/.test(document.querySelector("#staffPass")?.textContent || "")'), 'пароль показан');
   assert.ok(await waitFor('[...document.querySelectorAll(".staff-row")].some((r) => /Нурлан Учитель/.test(r.textContent) && /nurlan/.test(r.textContent))'), 'в списке');
   const id = (await call('GET', '/api/teacher/staff')).find((x) => x.login === 'nurlan').id;
+  // 23.12, Кирилл: «неправильно добавил и ничего не могу исправить» — «Изменить»: имя и роль на месте строки; роли «Саппорт» в выборе нет
+  await tap(`[data-staff-edit="${id}"]`);
+  assert.ok(await waitFor(`document.querySelector('[data-staff-save="${id}"]')`), 'поля имени и роли на месте строки');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#staffForm select[name=role] option")].map((o) => o.value)'), ['teacher', 'head', 'manager']);
+  await evaluate(`(() => { const f = document.querySelector('[data-staff-save="${id}"]'); f.name.value = 'Нурлан Исправленный'; })()`);
+  await tap(`[data-staff-save="${id}"] button[type=submit]`);
+  assert.ok(await waitFor('[...document.querySelectorAll(".staff-row")].some((r) => /Нурлан Исправленный/.test(r.textContent) && /Преподаватель/.test(r.textContent))'), 'имя исправлено');
   // назначить группу — в настройках группы
   await open(`/teacher/groups/${g.id}?tab=settings`);
   assert.ok(await waitFor('document.querySelector("#gTeacher")'), '«Преподаватель группы» в настройках');

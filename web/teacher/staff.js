@@ -3,24 +3,31 @@
 import { $, api, esc, toast } from '/app/core.js';
 
 const app = $('#app');
-const ROLE = { teacher: 'Преподаватель', support: 'Саппорт', head: 'Руководитель обучения', manager: 'Менеджер' };
+// 23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт»: роли «Саппорт» нет,
+// саппорта ставит менеджер в группе (SPEC.md §7.36); старые строки 'support' сервер отдаёт как 'teacher'
+const ROLE = { teacher: 'Преподаватель', head: 'Руководитель обучения', manager: 'Менеджер' };
+const roleOptions = (cur) => Object.entries(ROLE).map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
 const when = (t) => (t ? new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : 'ещё не входил');
 
-export async function render(shown = null) {
+// editing — id сотрудника, чьи имя и роль сейчас правят (23.12, Кирилл: «неправильно добавил и ничего не могу исправить»)
+export async function render(shown = null, editing = null) {
   let list;
   try { list = await api('/api/teacher/staff'); } catch (e) { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
   app.innerHTML = `<main class="tq-page staff-page">
     ${shown ? `<section class="card staff-pass"><h2>Вход для сотрудника: ${esc(shown.name)}</h2>
       <dl class="staff-cred"><div><dt>Логин</dt><dd class="mono">${esc(shown.login)}</dd></div><div><dt>Пароль</dt><dd class="mono" id="staffPass">${esc(shown.password)}</dd></div></dl>
       <button type="button" class="btn sm" id="staffCopy">Скопировать логин и пароль</button><p class="muted small">Передайте сотруднику сейчас: пароль показывается один раз. Кнопка копирует логин, пароль и ссылку для входа.</p></section>` : ''}
-    <section class="card"><div class="staff-list">${list.length ? list.map((s) => `<div class="staff-row${s.active ? '' : ' off'}">
+    <section class="card"><div class="staff-list">${list.length ? list.map((s) => s.id === editing ? `<form class="staff-row staff-edit" data-staff-save="${esc(s.id)}" novalidate>
+      <label class="field"><span>Имя</span><input class="input" name="name" value="${esc(s.name)}" autocomplete="off"></label>
+      <label class="field"><span>Роль</span><select class="input" name="role">${roleOptions(s.role)}</select></label>
+      <span class="staff-act"><button type="submit" class="btn sm">Сохранить</button><button type="button" class="text-btn" data-staff-cancel="1">Отмена</button></span></form>` : `<div class="staff-row${s.active ? '' : ' off'}">
       <span><b>${esc(s.name)}</b> <span class="muted small mono">${esc(s.login)}</span></span>
       <span class="muted small">${esc(ROLE[s.role] || s.role)} · ${s.active ? 'вход: ' + esc(when(s.lastLoginAt)) : 'отключён'}</span>
-      <span class="staff-act">${s.active ? `<button type="button" class="text-btn" data-staff-pass="${esc(s.id)}">Новый пароль</button><button type="button" class="text-btn" data-staff-off="${esc(s.id)}">Отключить</button>` : `<button type="button" class="text-btn" data-staff-on="${esc(s.id)}">Включить</button>`}</span></div>`).join('') : '<p class="note">Сотрудников пока нет. Добавьте первого учителя.</p>'}</div></section>
+      <span class="staff-act"><button type="button" class="text-btn" data-staff-edit="${esc(s.id)}">Изменить</button>${s.active ? `<button type="button" class="text-btn" data-staff-pass="${esc(s.id)}">Новый пароль</button><button type="button" class="text-btn" data-staff-off="${esc(s.id)}">Отключить</button>` : `<button type="button" class="text-btn" data-staff-on="${esc(s.id)}">Включить</button>`}</span></div>`).join('') : '<p class="note">Сотрудников пока нет. Добавьте первого учителя.</p>'}</div></section>
     <form class="card staff-form" id="staffForm" novalidate>
       <label class="field"><span>Имя</span><input class="input" name="name" autocomplete="off"></label>
       <label class="field"><span>Логин (латиницей)</span><input class="input" name="login" autocomplete="off" autocapitalize="none"></label>
-      <label class="field"><span>Роль</span><select class="input" name="role"><option value="teacher">Преподаватель</option><option value="support">Саппорт: второй учитель группы</option><option value="head">Руководитель обучения</option><option value="manager">Менеджер</option></select></label>
+      <label class="field"><span>Роль</span><select class="input" name="role">${roleOptions('teacher')}</select></label>
       <button type="submit" class="btn main">Добавить</button>
       <p class="error" id="staffErr" hidden></p>
     </form>
@@ -31,7 +38,15 @@ export async function render(shown = null) {
     const f = e.target;
     try { render(await api('/api/teacher/staff', { method: 'POST', body: { name: f.name.value, login: f.login.value, role: f.role.value } })); } catch (err) { const el = $('#staffErr'); el.textContent = err.message; el.hidden = false; }
   };
+  app.querySelector('[data-staff-save]')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    try { await api('/api/teacher/staff/' + f.dataset.staffSave, { method: 'POST', body: { name: f.name.value, role: f.role.value } }); toast('Сохранено'); render(); } catch (err) { toast(err.message); }
+  });
   app.onclick = async (e) => {
+    if (e.target.closest('[data-staff-cancel]')) return render();
+    const ed = e.target.closest('[data-staff-edit]');
+    if (ed) return render(null, ed.dataset.staffEdit);
     const b = e.target.closest('[data-staff-off], [data-staff-on], [data-staff-pass]');
     if (!b) return;
     try {

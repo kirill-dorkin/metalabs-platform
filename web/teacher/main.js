@@ -38,7 +38,7 @@ function renderLogin() {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', work: 'work', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff', pay: 'pay', subs: 'subs' };
+const NAV = { '': 'home', support: 'home', work: 'work', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff', pay: 'pay', subs: 'subs' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -82,7 +82,10 @@ async function routeInner() {
       else if (section === 'groups') await mgr.renderGroups(rest[0]);
       else return toHome();
     }
-    else if (!section) await (window.MLU?.role === 'support' ? work.renderSupport(app) : home.renderToday(app)); // у саппорта главная — кто требует внимания
+    // 23.12 (SPEC.md §7.36): роль одна — преподаватель; главная — «Сегодня» с его уроками и ссылкой на работу саппорта (#/support).
+    // Только саппорт, своих уроков нет — главная сразу работа саппорта: кто требует внимания
+    else if (!section) await (!window.MLU?.teachGroups?.length && window.MLU?.supportGroups?.length ? work.renderSupport(app) : home.renderToday(app));
+    else if (section === 'support') await work.renderSupport(app);
     else if (section === 'work') await work.renderQueue(app);
     else if (section === 'trials') await trial.render();
     else if (section === 'program') await (rest[0] === 'tree' ? tree.render(app, query) : rest[0] === 'l' ? course.renderLesson(app, rest.slice(1)) : rest[0] === 'review' ? course.renderReview(app, rest.slice(1)) : course.renderProgram(app));
