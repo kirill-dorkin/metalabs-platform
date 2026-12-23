@@ -538,6 +538,8 @@ body.light .conv-row .token.operator{color:#2a8aa5}
 .type-of{font-size:20px;flex-wrap:nowrap}
 .type-of code.ic{font-size:21px}
 .buttons{flex-wrap:nowrap}
+/* телефон: ряд кнопок по центру не уходит за край (22.12: «Тест урока» на итоговом слайде был обрезан слева) */
+.m-flow .buttons{flex-wrap:wrap}
 .key-hint{white-space:nowrap}
 .run-pair .code-pre{line-height:1.55}
 .guess-card:not(.open):not(.has-q) code .token{color:#e9ebf3!important}
