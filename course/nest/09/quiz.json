@@ -9,7 +9,7 @@
   },
   "questions": [
     { "id": "why", "skill": "migrations", "slide": "migrations", "type": "single",
-      "text": "Чем `prisma migrate dev` лучше `db push`, когда в проекте команда?",
+      "text": "Над проектом работает команда. Зачем менять схему через `prisma migrate dev`, а не через `db push`?",
       "options": ["Изменение в SQL-файле, его получат через git", "Миграции работают быстрее, чем db push", "Миграциям не нужна схема", "Миграция удаляет старые данные"],
       "correct": 0, "explain": "db push меняет только вашу базу и не оставляет файла. Миграция это SQL-файл: его получают через git и выполняют у всех." },
     { "id": "commit", "skill": "migrations", "slide": "migrations", "type": "single",

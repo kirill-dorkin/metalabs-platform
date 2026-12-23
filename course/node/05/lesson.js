@@ -5,8 +5,8 @@
    в Node #4). Ворота «кто остановит запрос» и типичные ошибки необязательные: движок покажет их, если останется время.
    Задания практики и домашнее задание прежние. */
 (() => {
-  const CODE = 'app.use(helmet());\napp.use(cors({ origin: config.origins }));\napp.use(express.json({ limit: "10kb" }));\n\nconst DrinkSchema = z.object({\n  title: z.string().trim().min(2, "Минимум 2 символа"),\n  price: z.number().int().positive("Цена больше 0"),\n});\n\napp.post("/menu", limit, requireKey, validateBody(DrinkSchema), create);\n\nfunction errorHandler(err, req, res, next) {\n  if (err.type === "entity.parse.failed") return res.status(400)…;\n  if (err.type === "entity.too.large") return res.status(413)…;\n  if (err instanceof HttpError) return res.status(err.status)…;\n  res.status(500).json({ error: "Ошибка сервера" });\n}';
-  const GATES = ['helmet', 'cors', 'json()', 'лимит', 'ключ', 'схема', 'маршрут'];
+  const CODE = 'app.use(helmet());\napp.use(cors({ origin: config.origins }));\napp.use(express.json({ limit: "10kb" }));\n\nconst DrinkSchema = z.object({\n  title: z.string().trim().min(2, "Минимум 2 символа"),\n  price: z.number().int().positive("Цена больше 0"),\n});\n\napp.post("/menu", writeLimit, requireKey, validateBody(DrinkSchema), create);\n\nfunction errorHandler(err, req, res, next) {\n  if (err.type === "entity.parse.failed") return res.status(400)…;\n  if (err.type === "entity.too.large") return res.status(413)…;\n  if (err instanceof HttpError) return res.status(err.status)…;\n  res.status(500).json({ error: "Ошибка сервера" });\n}';
+  const GATES = ['helmet', 'cors', 'json()', 'частота', 'ключ', 'схема', 'маршрут'];
   // g: на каждых воротах ok / stop / '' ; who: кто прислал
   const G = [
     { req: 'POST /menu · ключ ✓\n{"title":"Флэт уайт","price":260}', g: ['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok'], line: [1, 10], res: '201 · Флэт уайт', code: 201, extra: '+ защитные заголовки helmet',
@@ -126,7 +126,7 @@ API бронирования столиков, которому не страш�
       guard(s, st, h) {
         const i = Math.max(0, Math.min(st.step || 0, G.length - 1)), t = G[i];
         const gates = GATES.map((n, k) => '<div class="gd-gate ' + (t.g[k] || 'idle') + '"><b>' + n + '</b><span>' + (t.g[k] === 'ok' ? '✓' : t.g[k] === 'stop' ? '✋ стоп' : '') + '</span></div>' + (k < GATES.length - 1 ? '<i class="gd-arr">→</i>' : '')).join('');
-        return '<div class="pair gd-pair"><div class="pane left"><div class="pane-heading"><span>app.ts</span><span>ШАГ ' + (i + 1) + ' / ' + G.length + '</span></div>' + h.codeWindow(CODE, { active: t.line }) + h.stepButtons(i, G.length) + '</div>'
+        return '<div class="pair gd-pair"><div class="pane left"><div class="pane-heading"><span>app.ts</span><span>ШАГ ' + (i + 1) + ' / ' + G.length + '</span></div>' + h.codeWindow(CODE, { caption: 'app.ts', active: t.line }) + h.stepButtons(i, G.length) + '</div>'
           + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>'
           + '<div class="gd-req"><span class="caps">запрос</span><pre>' + h.esc(t.req) + '</pre></div>'
           + '<div class="gd-gates">' + gates + '</div>'
@@ -157,7 +157,7 @@ API бронирования столиков, которому не страш�
         type: 'guess', demo: 'zod', tag: 'как думаете', section: 'zod', title: 'Пройдёт <em>проверку</em>?',
         lead: 'z.number(): число, z.string(): строка, safeParse: сверить с описанием.', minutes: 2,
         notes: 'Пусть 2–3 человека скажут версии до открытия. На второй карточке вспомните разминку: ручная проверка "100" > 0 пропустила строку.' },
-      { self: 'Раньше проверку писали руками: if на каждое поле, и легко забыть про тип. Теперь форму данных описывают один раз схемой zod: какие поля, какого типа, какой длины. Тексты ошибок пишут прямо в схеме: вторым словом в min и positive, а invalid_type_error это текст, если пришёл не тот тип.\n\nz.infer даёт тип TypeScript из той же схемы: описывать форму дважды не нужно.\n\nsafeParse сверяет данные со схемой и ничего не бросает: возвращает success и data или error со списком полей.',
+      { self: 'Раньше проверку писали руками: if на каждое поле, и легко забыть про тип. Теперь форму данных описывают один раз схемой zod: какие поля, какого типа, какой длины. Тексты ошибок пишут прямо в схеме, в скобках: min(2, "Минимум 2 символа"), positive("Цена больше 0"). А invalid_type_error это текст на случай, когда пришёл не тот тип.\n\nz.infer даёт тип TypeScript из той же схемы: описывать форму дважды не нужно.\n\nsafeParse сверяет данные со схемой и ничего не бросает: возвращает success и data или error со списком полей.',
         id: 'zod', focus: [[3, 7], [8, 8], [10, 13]], type: 'theory', tag: 'тема 1 из 5', section: 'zod', title: 'Схема <em>zod</em>',
         lead: 'Форма данных одним описанием.', minutes: 3, file: 'schemas.ts',
         code: 'import { z } from "zod";\n\nexport const DrinkSchema = z.object({\n  title: z.string().trim().min(2, "Минимум 2 символа"),\n  price: z.number({ invalid_type_error: "Нужно число" })\n    .int().positive("Цена больше 0"),\n});\nexport type DrinkInput = z.infer<typeof DrinkSchema>;\n\n// пришло: { "title": "Ф", "price": "250" }\nconst result = DrinkSchema.safeParse(req.body);\nresult.success;   // false\nresult.error;     // ошибки у title и price: «Минимум 2 символа», «Нужно число»',
@@ -177,15 +177,15 @@ API бронирования столиков, которому не страш�
         type: 'guess', demo: 'validate', tag: 'как думаете', section: 'Тело запроса', title: 'Что <em>ответит</em> сервер?',
         lead: 'app.post("/menu", validateBody(DrinkSchema), create)', minutes: 2,
         notes: 'Последняя карточка подводит к текстам ошибок: «Required» по-английски клиенту не поможет, свой текст пишут в схеме.' },
-      { self: 'В Node #4 фабрика validate проверяла тело вашей функцией. Теперь проверяет схема: validateBody получает любую схему zod (тип z.ZodTypeAny) и возвращает middleware.\n\nНе прошло: ответ 400 и fields. flatten().fieldErrors собирает ошибки по полям, у каждого поля свой текст. Форма на сайте подсветит нужные поля.\n\nПроверка в форме на сайте сервер не защищает: запрос можно отправить и без сайта, напрямую.\n\nПрошло: в req.body кладут проверенные данные (пробелы уже обрезаны) и вызывают next(). Обработчик маршрута получает только чистое.',
+      { self: 'В Node #4 фабрика validate проверяла тело вашей функцией. Теперь проверяет схема: validateBody получает любую схему zod (тип z.ZodTypeAny) и возвращает middleware.\n\nНе прошло: ответ 400 и поле fields. flatten().fieldErrors собирает ошибки по полям, у каждого поля свой текст. Форма на сайте подсветит нужные поля.\n\nПроверка в форме на сайте сервер не защищает: запрос можно отправить и без сайта, напрямую.\n\nПрошло: в req.body кладут проверенные данные (пробелы уже обрезаны) и вызывают next(). Обработчик маршрута получает только чистое.',
         id: 'validate', focus: [[3, 9], [10, 11], [14, 14]], type: 'theory', tag: 'тема 2 из 5', section: 'Тело запроса', title: 'Проверка <em>тела запроса</em>',
         lead: 'Одна фабрика на все маршруты.', minutes: 3, file: 'validate.ts',
         code: 'export const validateBody = (schema: z.ZodTypeAny): RequestHandler =>\n  (req, res, next) => {\n    const result = schema.safeParse(req.body);\n    if (!result.success) {\n      return res.status(400).json({\n        error: "Ошибка в данных",\n        fields: result.error.flatten().fieldErrors,\n      });\n    }\n    req.body = result.data;   // дальше только проверенное\n    next();\n  };\n\napp.post("/menu", validateBody(DrinkSchema), create);',
-        items: [['400 и fields', 'У каждого поля свой текст ошибки.', 'field errors — ошибки полей'], ['result.data', 'Проверенное, пробелы обрезаны.', 'sanitized — очищенные'], ['validateBody', 'Фабрика из Node #4, меняется схема.', 'middleware factory — фабрика']],
+        items: [['400 и fields', 'У каждого поля свой текст ошибки.', 'field errors — ошибки полей'], ['result.data', 'Проверенное, пробелы обрезаны.', 'sanitized — очищенные'], ['validateBody', 'Одна на все маршруты: меняется схема.', 'middleware factory — фабрика']],
         notes: 'flatten().fieldErrors собирает ошибки по полям: { title: ["Минимум 2 символа"], price: ["Цена больше 0"] }. Спросите: «почему 400, а не 500?» Ошибся клиент, сервер в порядке.' },
       { self: 'Попробуйте сами: допишите проверку тела брони. Не прошло: 400, прошло: дальше чистые данные.', type: 'try', tag: 'пропуски', section: 'Тело запроса',
         title: 'Проверьте <em>бронь</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// POST /bookings:\n//   тело сверить со схемой\n//   не прошло: 400 и ошибки полей\n//   прошло: дальше чистые данные']], file: 'validate.ts',
+        code: [['задача', '// POST /bookings:\n//   тело сверить со схемой\n//   не прошло: ошибка клиента, ошибки полей\n//   прошло: дальше чистые данные']], file: 'validate.ts',
         task: 'Что вписать вместо каждого ___?',
         how: 'const result = BookingSchema.___(req.body);\nif (!result.___) {\n  return res.status(___).json({\n    fields: result.error.flatten().fieldErrors,\n  });\n}\nreq.body = result.___;\nnext();',
         answer: 'const result = BookingSchema.safeParse(req.body);\nif (!result.success) {\n  return res.status(400).json({\n    fields: result.error.flatten().fieldErrors,\n  });\n}\nreq.body = result.data;\nnext();',
@@ -217,7 +217,7 @@ API бронирования столиков, которому не страш�
         type: 'guess', demo: 'security', tag: 'как думаете', section: 'Защита', title: 'Кто <em>остановит</em>?',
         lead: 'helmet(), cors({ origin }), express.json({ limit }), rateLimit(…)', minutes: 2,
         notes: 'Подсказка по словам: rate это частота, limit это предел, origin это откуда пришёл запрос.' },
-      { self: 'helmet ставит заголовки защиты и убирает подпись X-Powered-By: Express, по которой видно, на чём сервер.\n\ncors решает, страницам каких сайтов браузер отдаст ответ. Указывают только свои сайты.\n\nЛимиты: размер тела и частота запросов. Тело больше 10 КБ express.json не читает и передаёт ошибку entity.too.large, обработчик ошибок отвечает 413. rateLimit считает запросы с одного IP-адреса и после лимита отвечает 429. В маршруте его ставят первым, до ключа и схемы: бот не тратит силы сервера.',
+      { self: 'helmet ставит заголовки защиты и убирает подпись X-Powered-By: Express, по которой видно, на чём сервер.\n\ncors решает, страницам каких сайтов браузер отдаст ответ. Указывают только свои сайты.\n\nЛимиты: размер тела и частота запросов. Тело больше 10 КБ express.json не читает и передаёт ошибку entity.too.large, обработчик ошибок отвечает 413. rateLimit считает запросы с одного IP-адреса (это номер устройства в интернете) и после лимита отвечает 429. В маршруте его ставят первым, до ключа и схемы: бот не тратит силы сервера.',
         id: 'security', focus: [[5, 5], [6, 6], [7, 13]], type: 'theory', tag: 'тема 4 из 5', section: 'Защита', title: 'Защита <em>сервера</em>',
         lead: 'Заголовки, CORS и два лимита.', minutes: 3, file: 'app.ts',
         code: 'import helmet from "helmet";\nimport cors from "cors";\nimport rateLimit from "express-rate-limit";\n\napp.use(helmet());\napp.use(cors({ origin: ["http://localhost:5173"] }));\napp.use(express.json({ limit: "10kb" }));\n\nconst writeLimit = rateLimit({\n  windowMs: 60_000, limit: 10,   // 10 запросов в минуту\n  message: { error: "Слишком много запросов" },\n});\napp.post("/orders", writeLimit, createOrder);',
@@ -328,8 +328,8 @@ API бронирования столиков, которому не страш�
       ['Проверка тела', 'validate', ['`safeParse`: `success`, `data` или `error`.', 'Не прошло: 400 и `fields`.', '`req.body = result.data`, потом `next()`.']],
       ['Числа из адреса', 'coerce', ['`req.query`, `req.params`: всегда строки.', '`z.coerce.number()`: строку в число.', '`.optional()`: можно не передавать.']],
       ['Защита', 'security', ['`helmet()`: заголовки защиты.', '`cors({ origin })`: только свои сайты.', '`json({ limit })`: 413, `rateLimit`: 429.']],
-      ['Секреты', 'env', ['`process.env.API_KEY`.', '`.env` записан в .gitignore.', 'Ключи не в коде и не в логах.']],
-      ['Ошибки', 'errors', ['Кривой JSON: 400, тело больше лимита: 413.', '`HttpError`: его статус.', 'Остальное: 500 без подробностей.']],
+      ['Секреты', 'env', ['`process.env.API_KEY`.', '`.env` записан в .gitignore.', 'Ключи не пишут в код и в журнал сервера.']],
+      ['Ошибки', 'errors', ['Кривой JSON: 400, тело больше лимита: 413.', '`HttpError` из Node #4: ответ с его статусом.', 'Остальное: 500 без подробностей.']],
     ],
     exceptions: [
       'Проверка «если есть» не ловит неправильный тип.',

@@ -6,8 +6,9 @@
    и действие после; первая тема показывает, где в коде стоит каждый этап; «без кода» на одном табло (аэропорт → запрос);
    @Public, «куда положить проверку» и конвейер стали необязательными: в 40 минут объяснения не помещаются. */
 (() => {
-  const CODE = '// AppModule\nconsumer.apply(RequestIdMiddleware)\n  .forRoutes("products");\n{ provide: APP_FILTER, useClass: HttpErrorFilter }\n\n@Controller("products")\n@UseGuards(ApiKeyGuard)\n@UseInterceptors(TimingInterceptor)\nexport class ProductsController {\n  @Get(":id")\n  findOne(@Param("id", ParseIdPipe) id: number) {\n    return this.products.findOne(id);\n  }\n}';
-  const STAGES = [['middleware', [2, 3]], ['guard', [7]], ['interceptor: до', [8]], ['pipe', [11]], ['обработчик', [12]], ['interceptor: после', [8]], ['filter', [4]]];
+  // код темы 1 «Путь запроса в коде»: конвейер подсвечивает в нём строку этапа
+  const CODE = '@Module({\n  providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],\n})\nexport class AppModule implements NestModule {\n  configure(consumer: MiddlewareConsumer) {\n    consumer.apply(RequestIdMiddleware).forRoutes("products");\n  }\n}\n// products.controller.ts\n@UseGuards(ApiKeyGuard)\n@UseInterceptors(TimingInterceptor)\n@Controller("products")\nexport class ProductsController {\n  @Get(":id") findOne(@Param("id", ParseIdPipe) id: number) {}\n}';
+  const STAGES = [['middleware', [6]], ['guard', [10]], ['interceptor: до', [11]], ['pipe', [14]], ['обработчик', [14]], ['interceptor: после', [11]], ['filter', [2]]];
   // st — состояние каждого этапа: o — прошёл, x — остановил, s — пропущен, h — ответил сам, f — поймал ошибку
   const C = [
     { req: 'GET /products/2', st: 'oooooos', at: 5, res: '200 · { id: 2, title: "Кофе" }', say: 'Полный путь: middleware, guard, interceptor, pipe, обработчик и снова interceptor. Ошибок нет, фильтр не нужен.', term: 'request lifecycle — жизненный цикл запроса' },
@@ -83,7 +84,7 @@
           const v = t.st[k] || '-';
           return '<div class="lc-stage ' + ({ o: 'ok', x: 'bad', s: 'skip', h: 'hit', f: 'flt', '-': 'off' }[v]) + (k === t.at ? ' now' : '') + '"><b>' + LABEL[v] + '</b><span>' + h.esc(name) + '</span></div>';
         }).join('');
-        return '<div class="pair ns-pair"><div class="pane left"><div class="pane-heading"><span>app.module · products.controller</span><span>ШАГ ' + (i + 1) + ' / ' + C.length + '</span></div>' + h.codeWindow(CODE, { active: STAGES[t.at][1], caption: 'products.controller.ts' }) + h.stepButtons(i, C.length) + '</div>'
+        return '<div class="pair ns-pair"><div class="pane left"><div class="pane-heading"><span>app.module · products.controller</span><span>ШАГ ' + (i + 1) + ' / ' + C.length + '</span></div>' + h.codeWindow(CODE, { active: STAGES[t.at][1], caption: 'app.module.ts · products.controller.ts' }) + h.stepButtons(i, C.length) + '</div>'
           + '<div class="pane right"><div class="cr-req"><span class="caps">запрос</span><b>' + h.esc(t.req) + '</b></div>'
           + '<div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>'
           + '<div class="lc-line">' + rows + '</div>'
@@ -95,7 +96,7 @@
       { self: 'Тема урока: путь запроса в Nest. В каком порядке работают его части, как guard не пускает без ключа, как interceptor засекает время, как свой pipe проверяет id и как фильтр отвечает на все ошибки одинаково.\n\nНа обложке пять умений: в конце урока проверьте по ним себя.',
         type: 'cover', section: 'Начало', minutes: 1, notes: 'Прочитайте вслух пять пунктов. Скажите: сегодня пишем пять маленьких классов, каждый встаёт в своё место пути запроса. Все они пригодятся в практике и в домашнем задании.' },
       { self: 'Разминка по уроку Node #4: ошибка из маршрута пропускает остальные middleware и попадает в обработчик ошибок с четырьмя аргументами.\n\nВ Nest у этого есть своё место: filter.',
-        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>Express</em>', lead: 'Урок Node #4: порядок цепочки.', minutes: 2,
+        type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>Express</em>', lead: 'Урок Node #4: порядок цепочки.', minutes: 2, file: 'app.js',
         code: 'app.use(logger);\napp.use(express.json());\napp.use("/products", productsRouter);\napp.use(notFound);\napp.use(errorHandler);   // (err, req, res, next)\n\n// в productsRouter бросили HttpError(404)',
         question: 'Кто ответит клиенту?', choices: ['logger', 'productsRouter', 'notFound', 'errorHandler'], correct: 3,
         explain: 'Ошибка ушла в next(err): Express пропускает обычные middleware и вызывает обработчик ошибок. Сегодня в Nest то же место займёт filter.', notes: 'Голосование. После ответа: «запомните, что ошибки идут в одно место, сегодня это будет filter».' },
@@ -109,34 +110,34 @@
         lead: 'Табло рейса и табло запроса.', minutes: 2, notes: 'Без кода. На втором шаге спросите: «пассажира не пустили на досмотре. Он сядет в самолёт?» Нет. На третьем: «запрос без ключа. Обработчик вызовется?» Нет, guard остановил раньше.' },
 
       // ── Тема 1. Порядок: где в коде стоит каждый этап
-      { self: 'Каждый этап это маленький класс, который вы напишете сегодня. Здесь видно, где его подключают.\n\nMiddleware подключают в модуле: он работает первым. Guard и interceptor ставят над контроллером, pipe у параметра. Потом вызывается обработчик.\n\nОшибку с любого этапа ловит filter: его подключают в модуле для всех.',
-        id: 'order', focus: [[1, 2], [5, 14], [3, 3]], type: 'theory', tag: 'тема 1 из 5', section: 'Путь запроса', title: 'Путь запроса <em>в коде</em>',
-        lead: 'Порядок всегда один.', minutes: 3, file: 'app.module.ts · products.controller.ts',
-        code: '// app.module.ts\nconsumer.apply(RequestIdMiddleware).forRoutes("products");\nproviders: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],\n\n// products.controller.ts\n@UseGuards(ApiKeyGuard)\n@UseInterceptors(TimingInterceptor)\n@Controller("products")\nexport class ProductsController {\n  @Get(":id")\n  findOne(@Param("id", ParseIdPipe) id: number) {\n    return this.products.findOne(id);\n  }\n}',
+      { self: 'Каждый этап это маленький класс, который вы напишете сегодня. Здесь видно, где его подключают.\n\nMiddleware вы знаете по Express (Node #4): функция use(req, res, next), в конце обязательно next(). В Nest его подключают в модуле, в методе configure, и он работает первым. Guard и interceptor ставят над контроллером, pipe у параметра. Потом вызывается обработчик.\n\nОшибку с любого этапа ловит filter: его подключают в модуле для всех.',
+        id: 'order', focus: [[4, 8], [9, 15], [1, 3]], type: 'theory', tag: 'тема 1 из 5', section: 'Путь запроса', title: 'Путь запроса <em>в коде</em>',
+        lead: 'Порядок один.', minutes: 3, file: 'app.module.ts · products.controller.ts',
+        code: CODE,
         items: [
-          ['Middleware', 'Подключают в модуле. Работает первым.', 'middleware — промежуточный обработчик'],
+          ['Middleware', 'Как в Express, с `next()`. Стоит в `configure`.', 'middleware — промежуточный обработчик'],
           ['Контроллер', 'guard → interceptor → pipe → обработчик.', 'request lifecycle — жизненный цикл'],
           ['Ошибки', 'Исключение с любого этапа ловит filter.', 'exception filter — фильтр исключений'],
         ],
         notes: 'Не объясняйте пока, как написан каждый класс: это следующие темы. Здесь только «где стоит» и «в каком порядке сработает». Спросите: «порядок зависит от того, в каком порядке написаны строки?» Нет, порядок задаёт Nest.' },
       { self: 'Проверьте себя: запрос без ключа API и с id «abc». Guard требует ключ, pipe проверяет id. Какой ответ получит клиент?', type: 'quiz', vote: true, tag: 'проверка', section: 'Путь запроса',
-        title: 'Кто <em>остановит</em>?', lead: 'Две ошибки в одном запросе.', minutes: 2,
+        title: 'Кто <em>остановит</em>?', lead: 'Две ошибки в одном запросе.', minutes: 2, file: 'products.controller.ts',
         code: '@UseGuards(ApiKeyGuard)          // нет ключа: 401\n@Controller("products")\nexport class ProductsController {\n  @Delete(":id")                  // не число: 400\n  remove(@Param("id", ParseIdPipe) id: number) {}\n}\n\n// DELETE /products/abc   (заголовка x-api-key нет)',
         question: 'Какой ответ получит клиент?', choices: ['401: нужен ключ', '400: id не число', 'Оба: 401 и 400', '404: нет товара'], correct: 0,
         explain: 'Guard стоит раньше pipe. Он остановил запрос, и до проверки id дело не дошло. Клиент получает одну ошибку: первую на пути.', notes: 'Голосование. Кто выбрал 400, спросите: «кто работает раньше, guard или pipe?»' },
 
       // ── Тема 2. Guard
       { self: 'Проверьте себя до объяснения: в запросе нет ключа API совсем. Какой код ответа вернуть?', type: 'quiz', vote: true, tag: 'как думаете',
-        section: 'Guard', title: 'Ключа <em>нет</em>', lead: 'Запрос без x-api-key.', minutes: 2,
-        code: '// POST /products\n// заголовка x-api-key нет совсем\n\n// POST /products\n// x-api-key: wrong  (ключ неверный)',
-        question: 'Какой код вернуть без ключа?', choices: ['401: кто вы?', '403', '404', '500'], correct: 0,
+        section: 'Guard', title: 'Ключа <em>нет</em>', lead: 'Запрос без x-api-key.', minutes: 2, file: 'запрос',
+        code: 'POST /products\nContent-Type: application/json\n\n{ "title": "Вафли" }\n\n// заголовка x-api-key нет совсем',
+        question: 'Какой код вернуть без ключа?', choices: ['401', '403', '404', '500'], correct: 0,
         explain: '401 значит «кто вы? представьтесь». 403 значит «знаю, кто вы, но нельзя»: это для неверного ключа.', notes: 'Голосование до объяснения. Пример из жизни: 401 это «покажите пропуск», 403 это «пропуск есть, но в этот кабинет вам нельзя».' },
       { self: 'Guard решает, пускать ли запрос. Nest вызывает его метод canActivate перед обработчиком.\n\nВернул true: запрос идёт дальше. Бросил исключение: запрос остановился, клиент получил ошибку. Нет ключа: 401, ключ не тот: 403.\n\nGuard подключают над контроллером: @UseGuards(ApiKeyGuard).',
         id: 'guard', focus: [[3, 5], [6, 9], [10, 14]], type: 'theory', tag: 'тема 2 из 5', section: 'Guard', title: 'Guard: <em>пускать или нет</em>',
         lead: 'true пускает дальше.', minutes: 3, file: 'api-key.guard.ts',
         code: '@Injectable()\nexport class ApiKeyGuard implements CanActivate {\n  canActivate(context: ExecutionContext): boolean {\n    const req = context.switchToHttp().getRequest();\n    if (req.method === "GET") return true;\n    const key = req.headers["x-api-key"];\n    if (!key) throw new UnauthorizedException("Нужен ключ API");\n    if (key !== "secret")\n      throw new ForbiddenException("Неверный ключ API");\n    return true;\n  }\n}\n\n// над контроллером: @UseGuards(ApiKeyGuard)',
         items: [
-          ['canActivate', 'На GET пускаем всех: `true`.', 'CanActivate — пропуск'],
+          ['canActivate', 'Nest вызывает до обработчика. `true` пускает.', 'CanActivate — «можно пройти?»'],
           ['401 и 403', 'Нет ключа: 401. Не тот ключ: 403.', 'Unauthorized / Forbidden'],
           ['@UseGuards', 'Над контроллером: проверяет все маршруты.', 'UseGuards — подключить guard'],
         ],
@@ -150,9 +151,9 @@
         lines: [['getRequest()', 'достать запрос, тот же req, что в Express.'], ['UnauthorizedException', '401: человек не представился.'], ['true', 'пустить запрос дальше.']],
         notes: 'Доп. вопрос: «почему не ForbiddenException?» 403 для того, кого знаем, но не пускаем. Здесь человек вообще не назвался.' },
       { optional: true, self: 'Свой декоратор @Public() помечает маршрут «сюда можно без ключа». SetMetadata записывает на метод метку isPublic.\n\nМетка сама ничего не делает. Guard читает её через Reflector и, если она есть, пропускает запрос без ключа.\n\nЭто понадобится в домашнем задании: там guard работает для всего приложения, а список товаров открыт всем.',
-        id: 'public', focus: [[1, 2], [4, 6], [8, 13]], type: 'theory', tag: 'свой декоратор', section: 'Guard', title: 'Метка <em>@Public()</em>',
+        id: 'public', focus: [[1, 2], [4, 6], [7, 14]], type: 'theory', tag: 'свой декоратор', section: 'Guard', title: 'Метка <em>@Public()</em>',
         lead: 'Маршрут без ключа.', minutes: 3, file: 'public.decorator.ts · api-key.guard.ts',
-        code: '// public.decorator.ts\nexport const Public = () => SetMetadata("isPublic", true);\n\n@Public()\n@Get()\nfindAll() { return this.products.findAll(); }\n\n// api-key.guard.ts\nconstructor(private reflector: Reflector) {}\ncanActivate(context: ExecutionContext): boolean {\n  const isPublic = this.reflector.getAllAndOverride("isPublic",\n    [context.getHandler(), context.getClass()]);\n  if (isPublic) return true;',
+        code: '// public.decorator.ts\nexport const Public = () => SetMetadata("isPublic", true);\n\n@Public()\n@Get()\nfindAll() { return this.products.findAll(); }\n// api-key.guard.ts\nconstructor(private reflector: Reflector) {}\ncanActivate(context: ExecutionContext): boolean {\n  const isPublic = this.reflector.getAllAndOverride("isPublic",\n    [context.getHandler(), context.getClass()]);\n  if (isPublic) return true;\n  // дальше проверка ключа, как раньше\n}',
         items: [
           ['SetMetadata', 'Записывает на метод метку `isPublic`.', 'metadata — метка'],
           ['@Public()', 'Над маршрутом, открытым без ключа.', 'decorator — декоратор'],
@@ -162,33 +163,33 @@
 
       // ── Тема 3. Interceptor
       { self: 'Проверьте себя до объяснения: нужно засечь время каждого запроса, до и после обработчика. Что подходит?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Interceptor', title: 'Засечь <em>время</em>', lead: 'До и после обработчика.', minutes: 2,
+        tag: 'как думаете', section: 'Interceptor', title: 'Засечь <em>время</em>', lead: 'До и после обработчика.', minutes: 2, file: 'журнал',
         code: '// журнал каждого запроса:\n// GET /products  12 мс\n// POST /orders   48 мс\n// время = после − до',
         question: 'Что умеет работать до и после обработчика?', choices: ['interceptor', 'guard', 'pipe', 'filter'], correct: 0,
         explain: 'Guard и pipe работают только до обработчика, filter только при ошибке. Interceptor оборачивает обработчик целиком.',
         notes: 'Голосование до объяснения.' },
-      { self: 'Interceptor оборачивает обработчик. Код до next.handle() выполняется до обработчика: запомнили время начала.\n\nnext.handle() вызывает обработчик. Его ответ приходит потоком (Observable из библиотеки rxjs), к потоку цепляют .pipe(…). Это слово совпало случайно: к нашим pipe для параметров оно отношения не имеет.\n\nВнутри tap код выполняется после обработчика: считаем, сколько прошло. map вместо tap заменяет ответ.',
+      { self: 'Interceptor оборачивает обработчик. Код до next.handle() выполняется до обработчика: запомнили время начала.\n\nnext.handle() вызывает обработчик. Его ответ приходит потоком (Observable из библиотеки rxjs), к потоку цепляют .pipe(…). Это слово совпало случайно: к нашим pipe для параметров оно отношения не имеет.\n\nВнутри tap код выполняется после обработчика: считаем, сколько прошло. map вместо tap заменяет ответ. А return of(cached) вместо next.handle() отвечает сам, и обработчик не вызывается: так делают кэш.',
         id: 'interceptor', focus: [[3, 4], [5, 5], [6, 14]], type: 'theory', tag: 'тема 3 из 5', section: 'Interceptor',
         title: 'Interceptor: <em>до и после</em>', lead: 'Обёртка вокруг обработчика.', minutes: 3, file: 'timing.interceptor.ts',
-        code: '@Injectable()\nexport class TimingInterceptor implements NestInterceptor {\n  intercept(context: ExecutionContext, next: CallHandler) {\n    const started = Date.now();          // до обработчика\n    return next.handle().pipe(\n      tap(() => {                        // после обработчика\n        const ms = Date.now() - started;\n        console.log("Ответ за " + ms + " мс");\n      }),\n    );\n  }\n}\n\n// заменить ответ: map((data) => ({ data }))',
+        code: '@Injectable()\nexport class TimingInterceptor implements NestInterceptor {\n  intercept(context: ExecutionContext, next: CallHandler) {\n    const started = Date.now();          // до обработчика\n    return next.handle().pipe(\n      tap(() => {                        // после обработчика\n        const ms = Date.now() - started;\n        console.log("Ответ за " + ms + " мс");\n      }),\n    );\n  }\n}\n// заменить ответ:   map((data) => ({ data }))\n// ответить из кэша: return of(cached)',
         items: [
           ['До next.handle()', 'Запоминаем время начала.', 'NestInterceptor — перехватчик'],
-          ['next.handle()', 'Вызывает обработчик. Его `.pipe(…)` не тот pipe, что проверяет id.', 'Observable — поток rxjs'],
-          ['tap и map', '`tap` смотрит ответ, `map` заменяет.', 'tap — подсмотреть'],
+          ['next.handle()', 'Вызывает обработчик. `.pipe(…)` здесь не pipe параметров.', 'Observable — поток rxjs'],
+          ['tap, map, of', '`tap` смотрит, `map` заменяет, `of` отвечает сам.', 'tap — подсмотреть'],
         ],
-        notes: 'tap, map и of из библиотеки rxjs, она уже есть в проекте Nest. Спросите: «если забыть return перед next.handle()?» Nest не получит ответ, клиент ждёт. Кэш: of(cached) отвечает сам, без обработчика, это в домашнем задании.' },
+        notes: 'tap, map и of из библиотеки rxjs, она уже есть в проекте Nest. Спросите: «если забыть return перед next.handle()?» Nest получит undefined вместо потока: обработчик не вызовется, клиент получит 500. Кэш через of(cached) будет в домашнем задании.' },
       { self: 'Попробуйте сами: оберните каждый ответ в { data }.', type: 'try', tag: 'пропуски', section: 'Interceptor', title: 'Оберните <em>ответ</em>',
         lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// ответ обработчика:\n//   [1, 2, 3]\n// клиент получает:\n//   { data: [1, 2, 3] }']], file: 'wrap.interceptor.ts',
         task: 'Что вписать вместо каждого ___?',
         how: 'intercept(context: ExecutionContext, next: CallHandler) {\n  return next.___().pipe(map((data) => ({ ___ })));\n}',
         answer: 'intercept(context: ExecutionContext, next: CallHandler) {\n  return next.handle().pipe(map((data) => ({ data })));\n}',
-        lines: [['next.handle()', 'вызвать обработчик.'], ['({ data })', 'новый ответ: объект с полем data.']],
+        lines: [['next.handle()', 'вызвать обработчик.'], ['({ data })', 'то же, что { data: data }: объект с полем data. Скобки вокруг, чтобы стрелка вернула объект.']],
         notes: 'Доп. вопрос: «а tap вместо map?» Ответ не изменится: tap только смотрит.' },
 
       // ── Тема 4. Свой pipe
       { self: 'Проверьте себя до объяснения: свой pipe проверил id и бросил BadRequestException. Вызовется ли обработчик?', type: 'quiz', vote: true,
-        tag: 'как думаете', section: 'Pipe', title: 'Pipe <em>бросил</em>', lead: 'id не прошёл проверку.', minutes: 2,
+        tag: 'как думаете', section: 'Pipe', title: 'Pipe <em>бросил</em>', lead: 'id не прошёл проверку.', minutes: 2, file: 'products.controller.ts',
         code: '// GET /products/abc\n@Get(":id")\nfindOne(@Param("id", ParseIdPipe) id: number) {}\n// ParseIdPipe: Number("abc") → NaN → throw',
         question: 'Вызовется ли обработчик?', choices: ['Нет: ответ 400, обработчик не вызывается', 'Да', 'Да, но без id', 'Ответ 500'], correct: 0,
         explain: 'Pipe работает до обработчика. Исключение останавливает запрос, и Nest отвечает кодом исключения.', notes: 'Голосование до объяснения.' },
@@ -209,11 +210,11 @@
         how: 'transform(value: string): ___ {\n  const qty = Number(value);\n  if (!Number.isInteger(qty) || qty < 1)\n    throw new ___Exception("qty: целое от 1");\n  return ___;\n}',
         answer: 'transform(value: string): number {\n  const qty = Number(value);\n  if (!Number.isInteger(qty) || qty < 1)\n    throw new BadRequestException("qty: целое от 1");\n  return qty;\n}',
         lines: [['number', 'pipe возвращает уже число.'], ['BadRequestException', '400: клиент прислал не то.'], ['qty', 'это значение получит обработчик.']],
-        notes: 'Доп. вопрос: «а если вернуть value?» Обработчик получит строку "3", хотя тип number: TypeScript в этом месте не проверит.' },
+        notes: 'Доп. вопрос: «а если вернуть value?» TypeScript подчеркнёт: метод обещал number, а value строка. Без `: number` ошибки не было бы, и обработчик получил бы строку "3".' },
 
       // ── Тема 5. Фильтр исключений
       { self: 'Проверьте себя до объяснения: фронтенду нужны все ошибки в одном формате { error: { status, message } }. Где это сделать?', type: 'quiz',
-        vote: true, tag: 'как думаете', section: 'Filter', title: 'Один <em>формат</em>', lead: 'Все ошибки одинаково.', minutes: 2,
+        vote: true, tag: 'как думаете', section: 'Filter', title: 'Один <em>формат</em>', lead: 'Все ошибки одинаково.', minutes: 2, file: 'ответы сервера',
         code: '// сейчас ошибки разные:\n{ "statusCode": 404, "message": "Not Found" }\n{ "message": "Нужен ключ" }\n\n// нужно всегда:\n{ "error": { "status": 404, "message": "…" } }',
         question: 'Где задать формат всех ошибок?', choices: ['В фильтре исключений, один раз', 'В каждом контроллере', 'В guard', 'В pipe'], correct: 0,
         explain: 'Фильтр ловит исключения из любого места и отвечает в одном формате. В контроллерах ничего менять не нужно.',
@@ -223,16 +224,16 @@
         lead: 'Один формат ошибок.', minutes: 3, file: 'http-error.filter.ts',
         code: '@Catch(HttpException)\nexport class HttpErrorFilter implements ExceptionFilter {\n  catch(exception: HttpException, host: ArgumentsHost) {\n    const ctx = host.switchToHttp();\n    const status = exception.getStatus();\n    ctx.getResponse().status(status).json({\n      error: { status, message: exception.message,\n               path: ctx.getRequest().url },\n    });\n  }\n}\n// app.module.ts: { provide: APP_FILTER, useClass: HttpErrorFilter }',
         items: [
-          ['@Catch', '`HttpException`: ошибки Nest с кодом.', 'Catch — поймать'],
+          ['@Catch', '`HttpException`: все ошибки Nest с кодом, от `NotFoundException` до `UnauthorizedException`.', 'Catch — поймать'],
           ['ArgumentsHost', 'Достаёт запрос и ответ.', 'host — доступ к запросу'],
           ['Один формат', 'Ответ `{ error: { status, message, path } }`.', 'APP_FILTER — для всех'],
         ],
         notes: 'Связь с Node #4: обработчик ошибок с четырьмя аргументами, только в Nest это класс. Покажите на примере: NotFoundException("Нет товара 99") → { error: { status: 404, message: "Нет товара 99", path: "/products/99" } }.' },
       { self: 'Проверьте себя: что ловит фильтр с @Catch() без аргумента?', type: 'quiz', vote: true, tag: 'проверка', section: 'Filter',
-        title: '@Catch <em>без аргумента</em>', lead: '@Catch()', minutes: 2,
+        title: '@Catch <em>без аргумента</em>', lead: 'Фильтр для всех ошибок.', minutes: 2, file: 'all-errors.filter.ts',
         code: '@Catch()\nexport class AllErrorsFilter implements ExceptionFilter {\n  catch(exception: unknown, host: ArgumentsHost) {}\n}\n\n// в сервисе: throw new Error("База не отвечает")',
         question: 'Что ловит @Catch() без аргумента?', choices: ['Все исключения', 'Только HttpException', 'Ничего', 'Только 404'], correct: 0,
-        explain: 'Без аргумента фильтр ловит всё, в том числе обычный Error. Клиенту отвечают 500 и «Ошибка сервера», подробности пишут в журнал.', notes: 'Голосование. Это нужно в домашнем задании: фильтр для всех ошибок и журнал неожиданных.' },
+        explain: 'Без аргумента фильтр ловит всё, в том числе обычный Error. Что ответить, решает его метод catch: обычно 500 «Ошибка сервера», а подробности в журнал.', notes: 'Голосование. Это нужно в домашнем задании: фильтр для всех ошибок и журнал неожиданных.' },
       { optional: true, self: 'Пройдите по шагам конвейер запроса: middleware, guard, interceptor до обработчика, pipe, обработчик, interceptor после и filter. Смотрите, где запрос может остановиться и кто отвечает клиенту.', type: 'cycle', tag: 'конвейер', section: 'Filter', title: 'Конвейер <em>запроса</em>', lead: 'Нажимайте «Следующий шаг»: какие этапы прошёл запрос и где остановился.', minutes: 3, steps: C.length, notes: 'Повторение всех тем, если осталось время. На каждом шаге спрашивайте до нажатия: «где остановится этот запрос?»' },
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала смотрим, на каком этапе остановился запрос.', minutes: 3,
@@ -252,12 +253,12 @@
     ],
 
     bugs: [
-      { title: 'Запрос повис', problem: 'Подключили middleware с заголовком, и все запросы повисли.', ask: 'Чего не хватает middleware?', bad: 'use(req, res, next) {\n  res.setHeader("X-Request-Id", id);\n}', good: 'use(req, res, next) {\n  res.setHeader("X-Request-Id", id);\n  next();\n}', why: 'Без next() запрос не идёт дальше: клиент ждёт, пока не кончится время ожидания.' },
-      { title: 'Guard вернул false', problem: 'Без ключа клиент получает непонятный 403 «Forbidden resource».', ask: 'Как вернуть понятную ошибку?', bad: 'if (!key) return false;\n// 403 «Forbidden resource», без объяснений', good: 'if (!key)\n  throw new UnauthorizedException("Нужен ключ API");', why: 'false даёт общий 403. Исключение даёт нужный код и понятный текст.' },
-      { title: 'Ответ не изменился', problem: 'Хотели обернуть ответ в { data }, а ответ не изменился.', ask: 'Что interceptor должен вернуть?', bad: 'intercept(ctx, next) {\n  next.handle().pipe(map((d) => ({ data: d })));\n}', good: 'intercept(ctx, next) {\n  return next.handle().pipe(\n    map((d) => ({ data: d })));\n}', why: 'Interceptor обязан вернуть поток. Без return Nest ничего не получит.' },
-      { title: '@Public не работает', problem: 'Пометили маршрут @Public, а guard всё равно требует ключ.', ask: 'Кто читает эту метку?', bad: 'export const Public = () => SetMetadata("isPublic", true);\n// guard не смотрит на метку', good: 'const isPublic = this.reflector\n  .getAllAndOverride("isPublic",\n    [context.getHandler(), context.getClass()]);\nif (isPublic) return true;', why: 'Метка это только данные. Читает её guard через Reflector.' },
-      { title: 'Фильтр поймал не всё', problem: 'Фильтр ошибок ловит HttpException, а обычный Error уходит стандартным 500.', ask: 'Что именно ловит @Catch(HttpException)?', bad: '@Catch(HttpException)\n// throw new Error("…") → стандартный 500', good: '@Catch()\n// не-HttpException → свой 500 + журнал', why: 'Обычный Error не HttpException: фильтр его пропустит.' },
-      { title: 'Права в guard', problem: 'Guard сам ищет заметку в данных, чтобы проверить владельца.', ask: 'Где место проверке по данным?', bad: 'canActivate(ctx) {\n  const note = notes.find(…);   // данные в guard\n  return note.owner === user;\n}', good: '// guard: кто пришёл\n// сервис: чья заметка → ForbiddenException', why: 'Guard решает по запросу. Решения по данным принимает сервис.' },
+      { title: 'Запрос повис', file: 'request-id.middleware.ts', problem: 'Подключили middleware с заголовком, и все запросы повисли.', ask: 'Чего не хватает middleware?', bad: 'use(req, res, next) {\n  res.setHeader("X-Request-Id", id);\n}', good: 'use(req, res, next) {\n  res.setHeader("X-Request-Id", id);\n  next();\n}', why: 'Без next() запрос не идёт дальше: клиент ждёт, пока не кончится время ожидания.' },
+      { title: 'Guard вернул false', file: 'api-key.guard.ts', problem: 'Без ключа клиент получает непонятный 403 «Forbidden resource».', ask: 'Как вернуть понятную ошибку?', bad: 'if (!key) return false;\n// 403 «Forbidden resource», без объяснений', good: 'if (!key)\n  throw new UnauthorizedException("Нужен ключ API");', why: 'false даёт общий 403. Исключение даёт нужный код и понятный текст.' },
+      { title: 'Ответ 500', file: 'wrap.interceptor.ts', problem: 'Подключили interceptor-обёртку { data }, и каждый запрос отвечает 500.', ask: 'Что interceptor должен вернуть?', bad: 'intercept(ctx, next) {\n  next.handle().pipe(map((d) => ({ data: d })));\n}', good: 'intercept(ctx, next) {\n  return next.handle().pipe(\n    map((d) => ({ data: d })));\n}', why: 'Interceptor обязан вернуть поток. Без return Nest получает undefined: обработчик не вызывается, клиент получает 500.' },
+      { title: '@Public не работает', file: 'api-key.guard.ts', problem: 'Пометили маршрут @Public, а guard всё равно требует ключ.', ask: 'Кто читает эту метку?', bad: 'export const Public = () => SetMetadata("isPublic", true);\n// guard не смотрит на метку', good: 'const isPublic = this.reflector\n  .getAllAndOverride("isPublic",\n    [context.getHandler(), context.getClass()]);\nif (isPublic) return true;', why: 'Метка это только данные. Читает её guard через Reflector.' },
+      { title: 'Фильтр поймал не всё', file: 'http-error.filter.ts', problem: 'Фильтр ошибок ловит HttpException, а обычный Error уходит стандартным 500.', ask: 'Что именно ловит @Catch(HttpException)?', bad: '@Catch(HttpException)\n// throw new Error("…") → стандартный 500', good: '@Catch()\n// не-HttpException → свой 500 + журнал', why: 'Обычный Error не HttpException: фильтр его пропустит.' },
+      { title: 'Права в guard', file: 'user.guard.ts', problem: 'Guard сам ищет заметку в данных, чтобы проверить владельца.', ask: 'Где место проверке по данным?', bad: 'canActivate(ctx) {\n  const note = notes.find(…);   // данные в guard\n  return note.owner === user;\n}', good: '// guard: кто пришёл\n// сервис: чья заметка → ForbiddenException', why: 'Guard решает по запросу. Решения по данным принимает сервис.' },
     ],
 
     practice: {
@@ -317,7 +318,7 @@
     exceptions: [
       'Middleware без next(): запрос висит.',
       'Guard с return false даёт общий 403. Бросайте исключение с текстом.',
-      'Interceptor обязан вернуть next.handle() (с pipe), иначе ответа нет.',
+      'Interceptor обязан вернуть next.handle() (с pipe), иначе 500 и обработчик не вызывается.',
       'Ошибки interceptor не оборачивает: их ловит фильтр.',
       'Middleware работает и для запросов, которые guard потом не пустит.',
       'Pipe бросил ошибку: обработчик не вызывается.',
