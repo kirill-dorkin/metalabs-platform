@@ -15,17 +15,19 @@ export default function App() {
   const [detailsStatus, setDetailsStatus] = useState<Status>("loading");
 
   useEffect(() => {
-    fetch("/products.json")
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then((data: Product[]) => {
+    async function load() {
+      try {
+        const res = await fetch("/products.json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data: Product[] = await res.json();
         setProducts(data);
         setStatus("ok");
         console.log("Загружено товаров: " + data.length);
-      })
-      .catch(() => setStatus("error"));
+      } catch {
+        setStatus("error");
+      }
+    }
+    load();
   }, []);
 
   useEffect(() => {
@@ -33,21 +35,21 @@ export default function App() {
     let ignore = false;
     setDetailsStatus("loading");
     console.log("Детали: " + selectedId);
-    fetch("/details/" + selectedId + ".json")
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then((data: Details) => {
+    async function load() {
+      try {
+        const res = await fetch("/details/" + selectedId + ".json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data: Details = await res.json();
         if (ignore) return;
         setDetails(data);
         setDetailsStatus("ok");
-      })
-      .catch(() => {
+      } catch {
         if (ignore) return;
         setDetailsStatus("error");
         console.log("Нет деталей: " + selectedId);
-      });
+      }
+    }
+    load();
     return () => {
       ignore = true;
     };

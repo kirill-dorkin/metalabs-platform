@@ -3,15 +3,9 @@ import http from "node:http";
 
 type Ctx = { method: string; path: string };
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
-};
-
-function send(res: http.ServerResponse, ctx: Ctx, status: number, type: string | null, body: string) {
+function send(res: http.ServerResponse, ctx: Ctx, status: number, type: string, body: string) {
   console.log("[сервер] " + ctx.method + " " + ctx.path + " " + status);
-  res.writeHead(status, type ? { ...CORS, "Content-Type": type } : CORS);
+  res.writeHead(status, { "Content-Type": type, "X-Server": "echo" });
   res.end(body);
 }
 
@@ -34,8 +28,6 @@ export function createAppServer() {
     const ctx: Ctx = { method: req.method ?? "GET", path: url.pathname };
     const text = url.searchParams.get("text");
 
-    if (ctx.method === "OPTIONS") return send(res, ctx, 204, null, "");
-
     if (ctx.method === "GET" && ["/echo", "/upper", "/reverse", "/repeat"].includes(ctx.path)) {
       if (!text) return sendText(res, ctx, 400, "Нужен параметр text");
       if (ctx.path === "/echo") return sendText(res, ctx, 200, text);
@@ -54,6 +46,8 @@ export function createAppServer() {
         return sendJson(res, ctx, 400, { error: "Неверный JSON" });
       }
     }
+
+    if (ctx.path === "/echo") return sendJson(res, ctx, 405, { error: "Метод не поддерживается" });
 
     if (ctx.method === "GET" && ctx.path === "/stats") return sendJson(res, ctx, 200, { requests });
 

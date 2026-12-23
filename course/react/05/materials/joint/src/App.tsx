@@ -27,11 +27,16 @@
 
 // ── ШАГ 2 · ЭФФЕКТ: ЗАГРУЗИТЬ ОДИН РАЗ (новое: useEffect) ──────
 // Что: useEffect(() => { … }, []) — пустой массив = один раз после
-//      первого показа. Внутри:
+//      первого показа. Внутри, как в теме 3 урока:
 //        const url = "/coffee.json";
-//        console.log("Загружаем: " + url);
-//        fetch(url) → .then((r) => r.json()) → .then((data: Item[]) =>
-//        { setItems(data); setStatus("ok"); console.log("Получено: " + data.length); })
+//        async function load() {
+//          console.log("Загружаем: " + url);
+//          const res = await fetch(url);
+//          const data: Item[] = await res.json();
+//          setItems(data); setStatus("ok");
+//          console.log("Получено: " + data.length);
+//        }
+//        load();
 // Проверка: Загружаем: /coffee.json
 //           Получено: 3
 
@@ -45,9 +50,9 @@
 
 
 // ── ШАГ 4 · ОШИБКА ─────────────────────────────────────────────
-// Что: в первом then: если !r.ok — throw new Error("HTTP " + r.status).
-//      В конце цепочки .catch((e: Error) => { setStatus("error");
-//      console.log("Ошибка: " + e.message); }).
+// Что: в load() после fetch: если !res.ok — throw new Error("HTTP " + res.status).
+//      Код после fetch оберните в try { … } catch (e) { setStatus("error");
+//      console.log("Ошибка: " + (e as Error).message); } (тема 4 урока).
 //      Если status === "error" — <p className="error">Не удалось загрузить меню</p>.
 // Подсказка: проверьте сами — поменяйте url на "/nope.json", потом верните.
 
@@ -85,8 +90,8 @@
 
 
 // ── ШАГ 8 · ГОНКА ОТВЕТОВ (новое: очистка эффекта) ─────────────
-// Что: в эффекте загрузки: let ignore = false; в then — если ignore,
-//      ничего не делаем (return). В конце эффекта:
+// Что: в эффекте загрузки: let ignore = false; в load() после await
+//      и в catch — если ignore, ничего не делаем (return). В конце эффекта:
 //      return () => { ignore = true; };
 // Зачем: быстро нажали «Чай», потом «Кофе» — ответ про чай может прийти
 //        позже и перезаписать кофе. Очистка «отменяет» старый ответ.

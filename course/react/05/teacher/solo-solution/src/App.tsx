@@ -27,17 +27,19 @@ export default function App() {
 
   useEffect(() => {
     setStatus("loading");
-    fetch("/users.json")
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then((data: User[]) => {
+    async function load() {
+      try {
+        const res = await fetch("/users.json");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data: User[] = await res.json();
         setUsers(data);
         setStatus("ok");
         console.log("Пользователей: " + data.length);
-      })
-      .catch(() => setStatus("error"));
+      } catch {
+        setStatus("error");
+      }
+    }
+    load();
   }, [reload]);
 
   const visible = users.filter((u) => u.name.toLowerCase().includes(query.toLowerCase()));

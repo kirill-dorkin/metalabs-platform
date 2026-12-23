@@ -52,24 +52,22 @@
 
 
 
-// ── ШАГ 7 · СВОЙ MIDDLEWARE (логгер) ───────────────────────────
-// Что: в store.ts:
-//        const logger: Middleware = () => (next) => (action) => {
-//          if (isAction(action)) console.log("→ " + action.type);
-//          return next(action);
-//        };
-//        configureStore({ reducer: …, middleware: (getDefault) => getDefault().concat(logger) })
-// Подсказка: middleware видит КАЖДОЕ действие до редьюсера.
+// ── ШАГ 7 · ПОДПИСКА (subscribe) ───────────────────────────────
+// Что: в main.ts, до всех dispatch:
+//        store.subscribe(() => {
+//          console.log("В корзине: " + selectCount(store.getState()));
+//        });
+// Подсказка: подписчик срабатывает после КАЖДОГО dispatch (тема 2 урока).
 
 
 
 // ── ШАГ 8 · СЦЕНАРИЙ ПОКУПКИ ───────────────────────────────────
 // Что: в main.ts: dispatch(loggedIn("Айпери")), added(1), added(1), added(4).
 //      Выведите каждую строку «название × qty = sum» и «Итого: N».
-// Проверка: → user/loggedIn
-//           → cart/added
-//           → cart/added
-//           → cart/added
+// Проверка: В корзине: 0
+//           В корзине: 1
+//           В корзине: 2
+//           В корзине: 3
 //           Наушники × 2 = 5000
 //           Uno × 1 = 450
 //           Итого: 5450
@@ -78,16 +76,15 @@
 
 // ── ШАГ 9 · ЦЕНА ИЗМЕНИЛАСЬ ────────────────────────────────────
 // Что: dispatch(priceChanged({ id: 1, price: 2400 })) и снова «Итого».
-// Проверка: → products/priceChanged
+// Проверка: В корзине: 3
 //           Итого: 5250
 // Подсказка: корзину не трогали — итог пересчитался сам.
 
 
 
 // ── ШАГ 10 · ВЫХОД ─────────────────────────────────────────────
-// Что: dispatch(loggedOut()); console.log("В корзине: " + selectCount(…)).
-// Проверка: → user/loggedOut
-//           В корзине: 0
+// Что: dispatch(loggedOut()). Печатать ничего не нужно: подписчик из шага 7.
+// Проверка: В корзине: 0
 
 
 

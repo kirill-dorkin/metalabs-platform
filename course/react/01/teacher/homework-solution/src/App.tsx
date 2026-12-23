@@ -8,7 +8,8 @@ function Delivery() {
   );
 }
 
-function OutOfStock({ inStock }: { inStock: boolean }) {
+function OutOfStock() {
+  const inStock = true;
   if (inStock) return null;
   return <p className="out">Нет в наличии</p>;
 }
@@ -27,7 +28,7 @@ export default function App() {
       <p className="rating">{product.rating >= 4.5 ? "Хит продаж" : "Рейтинг " + product.rating}</p>
       <Delivery />
       <button className="buy" style={{ background: "#61dafb", color: "#0b1a33" }}>В корзину</button>
-      <OutOfStock inStock={product.inStock} />
+      <OutOfStock />
       {/* подвал карточки */}
       <footer>Обновлено: 2026</footer>
     </main>

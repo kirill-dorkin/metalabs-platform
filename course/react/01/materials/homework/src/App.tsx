@@ -70,9 +70,9 @@
 
 
 // ── ШАГ 9 · НЕТ В НАЛИЧИИ (return null) ────────────────────────
-// Что: function OutOfStock({ inStock }: { inStock: boolean }) —
-//      если inStock — return null, иначе <p className="out">
-//      Нет в наличии</p>. Вставьте <OutOfStock inStock={product.inStock} />.
+// Что: function OutOfStock(), внутри const inStock = true (как
+//      isHoliday в Status на уроке). Если inStock — return null, иначе
+//      <p className="out">Нет в наличии</p>. Вставьте <OutOfStock />.
 // Страница: надписи «Нет в наличии» НЕТ.
 
 

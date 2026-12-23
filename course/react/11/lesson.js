@@ -37,7 +37,7 @@
     platform: {
       homework: `«Стор магазина»
 
-Архитектура данных магазина на Redux Toolkit — пока без React, в терминале: срезы товаров, корзины и пользователя, корзина хранит только id, селекторы считают строки и итог, выход очищает корзину (extraReducers), свой middleware-логгер печатает все действия.
+Архитектура данных магазина на Redux Toolkit — пока без React, в терминале: срезы товаров, корзины и пользователя, корзина хранит только id, селекторы считают строки и итог, выход очищает корзину (extraReducers), подписчик печатает размер корзины после каждого действия.
 
 Как делать:
 1. Скачайте homework.zip и распакуйте. Откройте папку в VS Code.
@@ -51,7 +51,7 @@
 • типы RootState и AppDispatch;
 • extraReducers: выход → корзина пуста;
 • селекторы строк, итога и количества;
-• middleware-логгер и сценарий покупки.
+• подписка subscribe и сценарий покупки.
 
 В конце main.ts письменно ответьте на 3 вопроса.
 Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
@@ -219,7 +219,7 @@
         code: 'store.dispatch(add(latte));\nstore.dispatch(add(raf));\nstore.dispatch(loggedOut());\nconsole.log(JSON.stringify(store.getState()));',
         question: 'Что выведется?', choices: ['Корзина пуста, name: null', 'В корзине латте и раф, name: null', 'Корзина пуста, name: "Айбек"', 'Ошибка: loggedOut не из среза корзины'], correct: 0,
         explain: 'Одно действие loggedOut получили оба среза: userSlice обнулил name, корзина через extraReducers вернула начальное состояние. Вывод: {"cart":{"items":[]},"user":{"name":null}}.', notes: 'Голосование.' },
-      { optional: true, self: 'middleware стоит между dispatch и редьюсером и видит каждое действие. Так пишут журнал действий, аналитику, сохранение.\n\nТри стрелки это формат Redux: сначала стор, потом next, потом само действие. Пишут по образцу.\n\nnext(action) передаёт действие дальше, к редьюсеру. Свой middleware подключают к стандартным в configureStore через concat. Он понадобится в домашнем задании.',
+      { optional: true, self: 'middleware стоит между dispatch и редьюсером и видит каждое действие. Так пишут журнал действий, аналитику, сохранение.\n\nТри стрелки это формат Redux: сначала стор, потом next, потом само действие. Пишут по образцу.\n\nnext(action) передаёт действие дальше, к редьюсеру. Свой middleware подключают к стандартным в configureStore через concat.',
         id: 'mw', focus: [[1, 4], [3, 3], [6, 12]], type: 'theory', tag: 'дополнительно', section: 'Связь срезов', title: 'middleware <em>видит каждое действие</em>',
         lead: 'Журнал действий: логгер.', minutes: 2, file: 'store.ts',
         code: 'const logger: Middleware = () => (next) => (action) => {\n  if (isAction(action)) console.log("→ " + action.type);\n  return next(action);\n};\n\nexport const store = configureStore({\n  reducer: { cart: cartReducer, user: userReducer },\n  middleware: (getDefault) => getDefault().concat(logger),\n});\n\nstore.dispatch(add(latte));    // → cart/add\nstore.dispatch(loggedOut());   // → user/loggedOut',
