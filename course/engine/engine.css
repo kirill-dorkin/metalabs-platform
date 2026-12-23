@@ -1051,6 +1051,7 @@ body.light .tk-card{background:color-mix(in srgb,var(--c) 10%,#fff)}
 .tk-h.on{border:2px solid var(--good);background:var(--good-soft)}.tk-h.on span{color:var(--good)}
 .tk-h.off{opacity:.45}
 .m-flow .tl-chart{padding:10px 14px 12px 12px;gap:0 10px}.m-flow .tl-name{font-size:19px}.m-flow .tl-bar b{font-size:18px;padding:0 6px}.m-flow .tl-axis span{font-size:15px}
+.m-flow .tl-bar.dot b{padding-left:30px} /* у точки «сразу» место под кружок, иначе он ложится на первую букву (24.12) */
 
 /* ═════════ Запрос и ответ ═════════ */
 .hp-pair .pane.right{gap:12px}
@@ -2322,6 +2323,9 @@ body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:1
 .m-flow .slide-content *{min-height:auto}
 .m-flow .bar,.m-flow .hud,.m-flow .live-rotate{display:none}
 .m-flow .intro{max-width:none}
+/* круглая кнопка темы (.theme-float) стоит поверх слайда справа вверху: шапка слайда и обложки не заходит под неё (24.12, TypeScript #1).
+   Кнопка 40px + отступ 12px + зазор 8px на экране; в слайде это делится на масштаб --s, минус поле слайда 28px */
+.m-flow .intro,.m-flow .cover-plain>h1{padding-right:max(0px,calc(60px / var(--s,.5) - 28px))}
 .m-flow .intro h2{font-size:50px;margin:12px 0 10px}
 .m-flow .intro p{font-size:25px}
 /* колонки → столбик */
@@ -2329,6 +2333,9 @@ body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:1
 .m-flow .pair>*,.m-flow [class*="-pair"]>*,.m-flow [class*="-layout"]>*{min-width:0;width:auto;max-width:100%;flex:none}
 .m-flow .code-window{flex:none!important;height:auto!important;max-height:none}
 .m-flow .code-pre{overflow-x:auto;overflow-y:visible;height:auto!important;font-size:22px!important}
+/* длинная строка кода на телефоне переносится, продолжение встаёт под начало строки, номер остаётся слева: слайд листают пальцем
+   вниз, а прокрутка куска кода вбок внутри него терялась (24.12). Печать кода (.tp-code) не трогаем: там набор поверх бледного кода */
+.m-flow .code-pre:not(.tp-code) .line-no+span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 .m-flow .gl-grid{display:flex!important}
 .m-flow .gl-row{grid-template-columns:1fr auto;padding:10px 0}
 .m-flow .gl-say{display:none}
@@ -3270,8 +3277,10 @@ body.light .guess-card.gfile .guess-why{border-top-color:var(--line);background:
 .guess-grid.cols-1 .guess-card.gfile.has-q.has-why .guess-why{height:calc(1.6em + 17px)!important}
 .gf-ans.gf-hide{visibility:hidden} /* место под ответ занято заранее — код не уменьшается при открытии */
 .m-flow .guess-card.gfile{overflow:visible!important}
-.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;font-size:22px!important} /* телефон: длинная строка — прокрутка вбок, как в окнах кода */
-.m-flow .guess-card.gfile .gf-line{width:max-content;min-width:100%}
+/* телефон: код карточки «Как думаете» того же размера, что в окнах кода (было 36px от .guess-grid.cols-1, строка уходила за край),
+   длинная строка переносится под начало строки, как в окнах кода (24.12) */
+.m-flow .guess-card.gfile>code.gf-code,body.m-flow .guess-grid.cols-1 .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;font-size:22px!important}
+.m-flow .guess-card.gfile .gf-line>i+span{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
 body.m-flow .guess-card.gfile>code.gf-code,body.light.m-flow .guess-card.gfile>code.gf-code{overflow-x:auto!important;overflow-y:hidden!important}
 /* ключ для расширения VS Code на слайде практики (18.11) */
 .vsc-key{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;font-size:22px;color:var(--muted)}.vsc-key span{font:700 16px var(--mono,monospace);letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}.vsc-key code{font:700 30px var(--mono,monospace);color:var(--text);padding:2px 10px;border-radius:8px;background:color-mix(in srgb,var(--accent,var(--bar-accent)) 35%,transparent)}.vsc-key a{color:inherit}
@@ -3423,7 +3432,8 @@ body.light .kx-m{box-shadow:0 0 0 2px var(--accent)}
 .m-flow .kx-steps li.has-link{grid-template-columns:minmax(0,1fr)}
 .m-flow .kx-step-link{min-height:88px;justify-content:center;font-size:30px}
 .m-flow .kx-stepbar{flex-wrap:wrap}
-.m-flow .kx-stepbar .key-hint{display:none}
+/* на телефоне клавиатуры нет: подсказки «Пробел — шаг» не нужны (24.12; раньше только у теста урока) */
+.m-flow .key-hint{display:none}
 .m-flow .kx-stepbar .primary,.m-flow .kx-stepbar .secondary{min-height:88px;font-size:30px}
 .kx-task .pane.right,.kx-indent .pane.right{justify-content:flex-start}
 /* явная кнопка перехода на слайде теста и практики; рядом код для камеры телефона (белая подложка: код читается и в тёмной теме) */
@@ -3487,7 +3497,6 @@ body.light .kx-m{box-shadow:0 0 0 2px var(--accent)}
 .m-flow .kx-sums li{grid-template-columns:minmax(0,1fr);font:inherit}
 .m-flow .kx-sums li button{grid-column:auto;justify-self:stretch;align-items:start}
 .m-flow .kx-endbar{flex-direction:column;align-items:flex-start}
-.m-flow .kx-endbar .key-hint{display:none}
 .m-flow .closing.kx-end h1{font-size:56px}
 .m-flow .kx-plus{grid-template-columns:1fr}
 .m-flow .kx-plus>i{justify-self:center}
