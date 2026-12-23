@@ -179,6 +179,8 @@ function nextInner(c) {
 // справа картинка цели; внизу — уроки курса с дорожкой блоков. Задания живут в разделе «Задания» (число несделанных — у пункта меню)
 const hello = () => { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; };
 const lessonsWord = (n) => plural(n, 'урок', 'урока', 'уроков');
+// пройдено самим учеником: у новичка в идущей группе уроки до его прихода не в счёт (cabinet.js before, 22.12); старый сервер — счёт группы
+const mineOf = (b) => b.mine ?? b.done;
 // через сколько дней урок: по календарным дням
 // «сегодня» и «завтра» уже есть в самой дате (when), их не повторяем
 const inDays = (ms) => { const d = Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 864e5); return d > 1 ? ` · через ${d} ${plural(d, 'день', 'дня', 'дней')}` : ''; };
@@ -205,8 +207,8 @@ function nextHtml(S) {
 // уроки курса: крупное число и дорожка из отрезков по блокам (ширина отрезка — число уроков блока), под каждым — название и счёт; ниже — следующая ступень работы
 function progHtml(c) {
   const h = c.house, cur = c.blocks.find((b) => b.done < b.total), next = c.income.rungs.find((r, i) => i > c.income.now && r.block);
-  return `<section class="me-prog"><div class="me-prog-top"><p class="me-count"><b>${h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p><a class="me-open" href="#/path">Открыть путь</a></div>
-    <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}><span class="me-seg-pic${b.done || b === cur ? '' : ' ahead'}">${houseSvg(b.stageEnd)}</span><i style="--p:${(b.done / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${b.done} из ${b.total}</small></li>`).join('')}</ol>
+  return `<section class="me-prog"><div class="me-prog-top"><p class="me-count"><b>${h.lessonsMine ?? h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p><a class="me-open" href="#/path">Открыть путь</a></div>
+    <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}><span class="me-seg-pic${b.done || b === cur ? '' : ' ahead'}">${houseSvg(b.stageEnd)}</span><i style="--p:${(mineOf(b) / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${mineOf(b)} из ${b.total}</small></li>`).join('')}</ol>
     <p class="me-cap me-curblk">${cur ? `Блок ${cur.n} из ${c.blocks.length} · ${esc(cur.title)}` : 'Курс пройден'}</p>
     <p class="me-rise">${next && next.left ? `<span>Через ${next.left} ${lessonsWord(next.left)}: ${esc(next.title)}${next.pay ? ` · <span class="me-nb">${esc(next.pay)}</span>` : ''}</span>` : ''}</p></section>`;
 }
@@ -232,15 +234,16 @@ function homeHtml(S) {
 // Строка пути — слева остановка на дорожке (web/me/path.js), справа подпись
 // блок курса — большая остановка с табличкой в начале блока; под названием — кем можно работать после блока; у пройденного — «это вы уже умеете»
 function blockHtml(b, rung) {
-  const done = b.done >= b.total;
-  const count = done ? 'пройден' : b.done ? `пройдено ${b.done} из ${b.total} ${plural(b.total, 'урока', 'уроков', 'уроков')}` : `${b.total} ${plural(b.total, 'урок', 'урока', 'уроков')}`;
+  const got = mineOf(b), done = got >= b.total;
+  const count = done ? 'пройден' : got ? `пройдено ${got} из ${b.total} ${plural(b.total, 'урока', 'уроков', 'уроков')}` : `${b.total} ${plural(b.total, 'урок', 'урока', 'уроков')}`;
   const pay = rung ? (done ? `${rung.title} · это вы уже умеете` : `После блока: ${rung.title} · ${rung.pay || rung.note}`) : '';
   // блок — как глава: картинка цели ученика такой, какой она станет к концу блока (stageEnd с сервера), под ней номер и название. Без плашек и рамок (docs/UX.md §5е2)
   return `<div class="me-blk"><div class="me-blk-pic">${houseSvg(b.stageEnd)}</div><span class="me-cap">Блок\u00a0${b.n} · ${count}</span><h3>${esc(b.title)}</h3></div>${pay ? `<p class="me-rung">${esc(pay)}</p>` : ''}`;
 }
 // у каждого урока справа — явная кнопка «Открыть урок»: открыть можно любой урок программы (docs/UX.md §5ж2)
 const openBtn = (id) => `<a class="me-open" href="#/lesson/${esc(id)}">Открыть урок</a>`;
-const plainRow = (l) => `<div class="me-st me-pl${l.done ? '' : ' ahead'}">${stop(l.done ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.done ? '<span class="me-state fine">Пройден</span>' : ''}${openBtn(l.id)}</div>`;
+// урок, пройденный группой до прихода ученика (before), — «До вас»: не его, без зелёного знака
+const plainRow = (l) => `<div class="me-st me-pl${l.done && !l.before ? '' : ' ahead'}">${stop(l.done && !l.before ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.before ? '<span class="me-state">До вас</span>' : l.done ? '<span class="me-state fine">Пройден</span>' : ''}${openBtn(l.id)}</div>`;
 
 // под путём — оговорка о заработке: откуда цифры и что это не обещание; ступени после курса (с опытом работы) — здесь же, одной строкой
 function payNote(inc) {
@@ -313,7 +316,7 @@ function pathHtml(S) {
     const flush = () => { if (run.length) out += fold(run.map((x) => x.html), run[0].type, some); run = []; };
     for (const x of rows) { if (x.open) { flush(); out += x.html; } else { if (run.length && run[0].type !== x.type) flush(); run.push(x); } }
     flush();
-    return `<section class="me-bsec${b.done >= b.total ? ' done' : b === cur ? ' cur' : b.done ? '' : ' ahead'}">${blockHtml(b, c.income.rungs.find((r) => r.block === b.id))}${out}</section>`;
+    return `<section class="me-bsec${mineOf(b) >= b.total ? ' done' : b === cur ? ' cur' : b.done ? '' : ' ahead'}">${blockHtml(b, c.income.rungs.find((r) => r.block === b.id))}${out}</section>`;
   }).join('');
   // небо то же, что на главной; путь одной колонкой по центру
   return `<section class="me-way">${fxHtml()}
@@ -375,7 +378,7 @@ function lessonPageHtml(S) {
     : `<p class="me-lp-novid">${l ? 'Записи урока пока нет: она появится здесь, когда преподаватель её добавит.' : info?.done ? 'У этого урока записи нет.' : 'Запись появится здесь после урока в вашей группе.'}</p>`; // без записи окно не занимает полэкрана: задание выше
 
   return `<section class="me-lp">${back}
-    <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${l ? `${esc(l.name)} · ${esc(day(l.date))}` : `${esc(info.name)} · ${info.done ? 'пройден' : 'ещё впереди'}`}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
+    <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${l ? `${esc(l.name)} · ${esc(day(l.date))}` : `${esc(info.name)} · ${info.before ? 'до вас' : info.done ? 'пройден' : 'ещё впереди'}`}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
     ${player}
     <div class="me-acts me-lp-acts">${pres ? `<a class="action" href="${esc(pres)}">Открыть презентацию</a>` : '<p class="me-lp-soon">Презентация откроется после урока в вашей группе</p>'}${test ? `<a class="action secondary" href="${esc(test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
     ${gradeLine(l)}
