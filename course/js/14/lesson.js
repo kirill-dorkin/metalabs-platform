@@ -168,9 +168,9 @@
     // одна аналогия на весь урок: страница это улица домов-объектов, селектор это табличка, null это «дома с такой табличкой нет»
     scene: { main: { steps: [
       { art: 'plan', tag: 'index.html', label: 'Чертёж: HTML', say: 'index.html это чертёж страницы, обычный текст: где заголовок, где карточки. Браузер читает его сверху вниз.' },
-      { art: 'houses', names: ['h1', '#count', '.card'], label: 'Дома: DOM', say: 'По чертежу браузер строит страницу из объектов, по одному на каждый тег. У каждого объекта своя табличка: тег, id или класс.' },
-      { art: 'editor', label: 'Найти по табличке', ok: true, lines: ['document', '  .querySelector(".card")'], bad: [2, 18, 23], tip: 'первая карточка', say: 'JavaScript ищет объект по табличке. Карточек на витрине три, querySelector отдаёт первую сверху.' },
-      { art: 'editor', label: 'Не нашлось: null', lines: ['document', '  .querySelector(".prise")'], bad: [2, 18, 24], tip: 'null: такого нет', say: 'Объекта с табличкой «.prise» на странице нет. Тогда поиск возвращает null, «ничего не нашлось».' },
+      { art: 'houses', mixed: true, names: ['h1', '#count', '.card', '.card', '.card'], label: 'Дома: DOM', say: 'По чертежу браузер строит страницу из объектов, по одному на каждый тег. У каждого объекта своя табличка: тег, id или класс.' },
+      { art: 'houses', mixed: true, names: ['h1', '#count', '.card', '.card', '.card'], mark: 2, label: 'Найти по табличке', ok: true, lines: ['document', '  .querySelector(".card")'], bad: [2, 18, 23], tip: 'первая карточка', say: 'JavaScript ищет объект по табличке. Карточек на витрине три, querySelector отдаёт первую сверху.' },
+      { art: 'houses', mixed: true, names: ['h1', '#count', '.card', '.card', '.prise'], empty: 4, label: 'Не нашлось: null', lines: ['document', '  .querySelector(".prise")'], bad: [2, 18, 24], tip: 'null: такого нет', say: 'Объекта с табличкой «.prise» на странице нет. Тогда поиск возвращает null, «ничего не нашлось».' },
     ], sum: 'Браузер строит DOM из HTML, JavaScript находит в нём элементы по селектору.', term: 'DOM — Document Object Model, модель документа' } },
 
     slides: [

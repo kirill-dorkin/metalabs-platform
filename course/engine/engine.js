@@ -1609,36 +1609,65 @@ const BOX_IN = {
   brick: '<rect x="96" y="50" width="114" height="56" rx="3" fill="#c0583f"/><path d="M96 78 H210 M134 50 V78 M172 50 V78 M115 78 V106 M153 78 V106 M191 78 V106" stroke="#e5a089" stroke-width="3"/>',
 };
 const ART = {
-  // телефон: сообщение, в котором неверное слово подчёркнуто волной
-  phone: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + '<rect x="131" y="17" width="146" height="236" rx="28" style="fill:' + SHADOW + '"/><rect x="124" y="10" width="146" height="236" rx="28" fill="#3a3550"/>'
-    + '<rect x="134" y="30" width="126" height="196" rx="14" fill="' + PAPER + '"/>'
-    // rows (01.12, HTML&CSS #12 «меню на телефоне»): на экране страница-список одной колонкой — [[название, цена]] под заголовком title
-    + (o.rows ? svgT(197, 62, o.title || 'МЕНЮ', { size: 15, w: 800, anchor: 'middle' }) + o.rows.map(([a, b], i) => '<rect x="144" y="' + (76 + i * 42) + '" width="106" height="34" rx="8" fill="#ece8f6"/>' + svgT(154, 99 + i * 42, a, { size: 15 }) + svgT(240, 99 + i * 42, b, { size: 15, w: 800, anchor: 'end' })).join('')
+  // телефон (01.12 сообщение с волной под ошибкой, rows — список под title; 23.12 JavaScript #24, React #15, #16, HTML&CSS #11): bad — волна под значением строки, stamp — наклейка (stale — серая, экран выцвел), notes — жёлтая заметка от руки, restart — «после выкл.», bar — полоса внизу экрана, scrolled — список прокручен
+  phone: (o) => { const nb = o.notes, sy = o.scrolled ? -8 : 0, hand = (s) => s.replace('Inter,system-ui,sans-serif', 'Marker Felt,Segoe Print,cursive'), scr = nb ? '#fff1a8' : PAPER;
+    const title = o.rows ? svgT(197, 62, o.title || 'МЕНЮ', { size: 15, w: 800, anchor: 'middle' }) : '';
+    const list = o.rows ? (nb ? [106, 148, 190].map((y) => '<path d="M144 ' + y + ' H250" stroke="#e3cf6a" stroke-width="2"/>').join('') : '') + o.rows.map(([a, b], i) => { const y = 76 + sy + i * 42;
+      return nb ? hand(svgT(150, y + 23, a, { size: Math.min(19, Math.floor(200 / String(a).length)) })) + (b ? hand(svgT(244, y + 23, b, { size: 19, anchor: 'end' })) : '')
+        : '<rect x="144" y="' + y + '" width="106" height="34" rx="8" fill="#ece8f6"/>' + svgT(154, y + 23, a, { size: 15 }) + svgT(240, y + 23, b, { size: 15, w: 800, anchor: 'end' })
+          + (o.bad === i + 1 ? wavy(236 - String(b).length * 9, 242, y + 30) : ''); }).join('')
       : '<rect x="146" y="58" width="96" height="40" rx="14" style="fill:var(--ml-brand)"/>' + svgT(158, 84, o.hello || 'Привет!', { fill: '#fff', size: 17 })
       + '<rect x="146" y="110" width="104" height="40" rx="14" fill="#ece8f6"/>' + svgT(158, 136, o.text || 'как дила?', { size: 17 }) + wavy(o.from || 195, o.to || 233, 143)
-      + '<rect x="146" y="168" width="104" height="44" rx="10" fill="#f1eee8"/><circle cx="162" cy="182" r="4" fill="#cfc8bb"/><circle cx="178" cy="182" r="4" fill="#cfc8bb"/><circle cx="194" cy="182" r="4" fill="#cfc8bb"/><circle cx="210" cy="182" r="4" fill="#cfc8bb"/><circle cx="226" cy="182" r="4" fill="#cfc8bb"/><rect x="160" y="194" width="72" height="8" rx="4" fill="#cfc8bb"/>')
-    + '</svg>',
+      + '<rect x="146" y="168" width="104" height="44" rx="10" fill="#f1eee8"/><circle cx="162" cy="182" r="4" fill="#cfc8bb"/><circle cx="178" cy="182" r="4" fill="#cfc8bb"/><circle cx="194" cy="182" r="4" fill="#cfc8bb"/><circle cx="210" cy="182" r="4" fill="#cfc8bb"/><circle cx="226" cy="182" r="4" fill="#cfc8bb"/><rect x="160" y="194" width="72" height="8" rx="4" fill="#cfc8bb"/>';
+    // при прокрутке шапка с title закрывает верх списка: первая строка срезана её краем
+    const screen = '<rect x="134" y="30" width="126" height="196" rx="14" fill="' + scr + '"/>'
+      + (o.scrolled ? list + '<rect x="134" y="30" width="126" height="44" rx="14" fill="' + scr + '"/><rect x="134" y="50" width="126" height="24" fill="' + scr + '"/><rect x="134" y="74" width="126" height="4" style="fill:' + SHADOW + '"/>' + title : title + list)
+      + (o.bar ? '<rect x="134" y="180" width="126" height="6" style="fill:' + SHADOW + '"/><path d="M134 186 H260 V212 A14 14 0 0 1 246 226 H148 A14 14 0 0 1 134 212 Z" style="fill:var(--ml-brand)"/>' + svgT(197, 212, o.bar, { size: 15, w: 700, anchor: 'middle', fill: '#fff' }) : '');
+    const sw = o.stamp ? String(o.stamp).length * 10 + 22 : 0, sc = o.stale ? '#cdbf86' : '#2fa77d';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="131" y="17" width="146" height="236" rx="28" style="fill:' + SHADOW + '"/><rect x="124" y="10" width="146" height="236" rx="28" fill="#3a3550"/>'
+      + (o.stale ? '<g opacity=".6">' + screen + '</g>' : screen)
+      + (o.stamp ? '<g transform="rotate(-8 240 196)"><rect x="' + (243 - sw / 2) + '" y="185" width="' + sw + '" height="30" rx="6" style="fill:' + SHADOW + '"/><rect x="' + (240 - sw / 2) + '" y="182" width="' + sw + '" height="30" rx="6" fill="' + sc + '"/>'
+        + svgT(240, 203, o.stamp, { size: 16, w: 800, anchor: 'middle', fill: o.stale ? INKC : '#fff' }) + '</g>' : '')
+      + (o.restart ? '<path d="M361 116 A26 26 0 1 1 348 93.5" fill="none" style="stroke:var(--ml-brand)" stroke-width="6" stroke-linecap="round"/><polygon points="359,99 352,85 343,101" style="fill:var(--ml-brand)"/>'
+        + svgT(335, 172, 'после выкл.', { size: 16, w: 700, anchor: 'middle' }) : '')
+      + (o.scrolled ? '<path d="M306 96 V170" stroke="#7d8698" stroke-width="5" stroke-linecap="round"/><path d="M294 106 L306 90 L318 106 M294 160 L306 176 L318 160" fill="none" stroke="#7d8698" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : '')
+      + '</svg>'; },
   // касса с экраном оплаты (01.12, TypeScript #3 «union»): ways — способы, которые касса принимает (кнопки на экране);
-  // рядом перечёркнут QR-код: этого способа в списке нет
-  till: (o) => { const ways = o.ways || ['Карта', 'Наличные'];
+  // рядом перечёркнут QR-код: этого способа в списке нет. pick (23.12, TypeScript #3 «Проверка») — номер выбранного способа (с 0):
+  // его кнопка фирменная, остальные бледные, вместо QR к кассе приложена карта с волнами бесконтактной оплаты
+  till: (o) => { const ways = o.ways || ['Карта', 'Наличные'], on = (i) => o.pick == null || o.pick === i;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + '<rect x="77" y="31" width="160" height="212" rx="20" style="fill:' + SHADOW + '"/><rect x="70" y="24" width="160" height="212" rx="20" fill="#3a3550"/>'
       + '<rect x="84" y="40" width="132" height="146" rx="10" fill="' + PAPER + '"/>' + svgT(150, 66, o.title || 'ОПЛАТА', { size: 15, w: 800, anchor: 'middle' })
-      + ways.map((w, i) => '<rect x="96" y="' + (80 + i * 48) + '" width="108" height="38" rx="10" style="fill:var(--ml-brand)"/>' + svgT(150, 105 + i * 48, w, { size: 16, w: 700, anchor: 'middle', fill: '#fff' })).join('')
+      + ways.map((w, i) => '<rect x="96" y="' + (80 + i * 48) + '" width="108" height="38" rx="10"' + (on(i) ? ' style="fill:var(--ml-brand)"' : ' fill="#ece8f6"') + '/>' + svgT(150, 105 + i * 48, w, { size: 16, w: 700, anchor: 'middle', fill: on(i) ? '#fff' : '#9a96ad' })).join('')
       + [0, 1, 2].map((c) => [0, 1].map((r) => '<rect x="' + (100 + c * 36) + '" y="' + (198 + r * 18) + '" width="28" height="12" rx="4" fill="#5d5675"/>').join('')).join('')
-      + '<rect x="289" y="161" width="66" height="66" rx="8" style="fill:' + SHADOW + '"/><rect x="284" y="156" width="66" height="66" rx="8" fill="' + PAPER + '"/>'
-      + [[292, 164], [324, 164], [292, 196]].map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="18" height="18" rx="2" fill="none" stroke="' + INKC + '" stroke-width="4"/><rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="6" height="6" fill="' + INKC + '"/>').join('')
-      + '<rect x="326" y="198" width="7" height="7" fill="' + INKC + '"/><rect x="336" y="206" width="7" height="7" fill="' + INKC + '"/><rect x="326" y="210" width="7" height="5" fill="' + INKC + '"/>'
-      + NO_SIGN(317, 132) + '</svg>'; },
-  // облако с сохранением (01.12, Git #2 «GitHub»): одно сохранение в облаке, его забирают с любого компьютера; places — подписи под ноутбуками
-  cloud: (o) => { const places = o.places || ['дома', 'у друга'], laptop = (cx) => '<rect x="' + (cx - 41) + '" y="167" width="82" height="54" rx="6" style="fill:' + SHADOW + '"/><rect x="' + (cx - 46) + '" y="160" width="82" height="54" rx="6" fill="#3a3550"/><rect x="' + (cx - 40) + '" y="166" width="70" height="42" rx="3" fill="#c7e6ff"/><rect x="' + (cx - 58) + '" y="214" width="106" height="9" rx="4" fill="#7d8698"/>';
+      + (o.pick != null
+        ? '<g transform="rotate(-14 290 150)"><rect x="243" y="123" width="104" height="66" rx="10" style="fill:' + SHADOW + '"/><rect x="236" y="116" width="104" height="66" rx="10" fill="#3d8fc4"/>'
+          + '<rect x="252" y="134" width="24" height="18" rx="4" fill="#f2b84b"/><rect x="252" y="162" width="70" height="8" rx="4" fill="#9fd3f2"/></g>'
+          + [22, 38].map((r) => '<path d="M' + (300 - r * 0.6) + ' ' + (92 - r * 0.8) + ' A' + r + ' ' + r + ' 0 0 1 ' + (300 + r * 0.6) + ' ' + (92 - r * 0.8) + '" fill="none" stroke="#7d8698" stroke-width="5" stroke-linecap="round"/>').join('')
+        : '<rect x="289" y="161" width="66" height="66" rx="8" style="fill:' + SHADOW + '"/><rect x="284" y="156" width="66" height="66" rx="8" fill="' + PAPER + '"/>'
+          + [[292, 164], [324, 164], [292, 196]].map(([x, y]) => '<rect x="' + x + '" y="' + y + '" width="18" height="18" rx="2" fill="none" stroke="' + INKC + '" stroke-width="4"/><rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="6" height="6" fill="' + INKC + '"/>').join('')
+          + '<rect x="326" y="198" width="7" height="7" fill="' + INKC + '"/><rect x="336" y="206" width="7" height="7" fill="' + INKC + '"/><rect x="326" y="210" width="7" height="5" fill="' + INKC + '"/>'
+          + NO_SIGN(317, 132))
+      + '</svg>'; },
+  // облако с сохранением (01.12, Git #2 «GitHub»): одно сохранение в облаке, его забирают с любого компьютера; places — подписи под ноутбуками.
+  // 23.12: off — подпись третьего ноутбука (автора) с погасшим экраном, к нему пунктира нет (HTML&CSS+ #26 «публикация»);
+  // alone — облака нет, tag на экране левого ноутбука, у правого запрет (Git #2 «только дома»); flow — 'push', 'pull' или
+  // 'both': толстые стрелки вместо пунктира (левый отправляет в облако, правый забирает)
+  cloud: (o) => { const places = o.places || ['дома', 'у друга'], laptop = (cx, scr = '#c7e6ff') => '<rect x="' + (cx - 41) + '" y="167" width="82" height="54" rx="6" style="fill:' + SHADOW + '"/><rect x="' + (cx - 46) + '" y="160" width="82" height="54" rx="6" fill="#3a3550"/><rect x="' + (cx - 40) + '" y="166" width="70" height="42" rx="3" fill="' + scr + '"/><rect x="' + (cx - 58) + '" y="214" width="106" height="9" rx="4" fill="#7d8698"/>';
+    const xs = o.off ? [70, 200, 330] : [100, 300];
+    const arrow = (x1, y1, x2, y2) => { const a = Math.atan2(y2 - y1, x2 - x1), p = (d, s) => (x2 + Math.cos(a) * d - Math.sin(a) * s).toFixed(1) + ',' + (y2 + Math.sin(a) * d + Math.cos(a) * s).toFixed(1), bx = x2 - Math.cos(a) * 16, by = y2 - Math.sin(a) * 16;
+      return '<path d="M' + x1 + ' ' + y1 + ' L' + bx.toFixed(1) + ' ' + by.toFixed(1) + '" style="stroke:var(--ml-brand)" stroke-width="10" stroke-linecap="round"/><polygon points="' + p(4, 0) + ' ' + p(-22, -17) + ' ' + p(-22, 17) + '" style="fill:var(--ml-brand)"/>'; };
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<path d="M150 106 L106 160 M250 106 L294 160" style="stroke:var(--ml-brand)" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/>'
-      + '<g style="fill:' + SHADOW + '" transform="translate(7 7)"><circle cx="160" cy="78" r="30"/><circle cx="202" cy="58" r="38"/><circle cx="244" cy="80" r="28"/><rect x="140" y="76" width="124" height="38" rx="19"/></g>'
-      + '<g fill="' + PAPER + '"><circle cx="160" cy="78" r="30"/><circle cx="202" cy="58" r="38"/><circle cx="244" cy="80" r="28"/><rect x="140" y="76" width="124" height="38" rx="19"/></g>'
-      + '<rect x="166" y="66" width="72" height="30" rx="8" style="fill:var(--ml-brand)"/>' + svgT(202, 87, o.tag || 'Слот 3', { size: 15, w: 700, anchor: 'middle', fill: '#fff' })
-      + laptop(100) + laptop(300) + svgT(95, 248, places[0], { size: 15, w: 700, anchor: 'middle', fill: '#7d8698' }) + svgT(295, 248, places[1], { size: 15, w: 700, anchor: 'middle', fill: '#7d8698' })
+      + (o.alone ? '' : o.flow ? (o.flow !== 'pull' ? arrow(xs[0] + 8, 150, 146, 112) : '') + (o.flow !== 'push' ? arrow(256, 112, xs[1] - 8, 150) : '')
+        : '<path d="M150 106 L' + (xs[0] + 6) + ' 160 M' + (o.off ? '202 118' : '250 106') + ' L' + (xs[1] - 6) + ' 160" style="stroke:var(--ml-brand)" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/>')
+      + (o.alone ? '' : '<g style="fill:' + SHADOW + '" transform="translate(7 7)"><circle cx="160" cy="78" r="30"/><circle cx="202" cy="58" r="38"/><circle cx="244" cy="80" r="28"/><rect x="140" y="76" width="124" height="38" rx="19"/></g>'
+        + '<g fill="' + PAPER + '"><circle cx="160" cy="78" r="30"/><circle cx="202" cy="58" r="38"/><circle cx="244" cy="80" r="28"/><rect x="140" y="76" width="124" height="38" rx="19"/></g>'
+        + '<rect x="166" y="66" width="72" height="30" rx="8" style="fill:var(--ml-brand)"/>' + svgT(202, 87, o.tag || 'Слот 3', { size: 15, w: 700, anchor: 'middle', fill: '#fff' }))
+      + laptop(xs[0]) + laptop(xs[1]) + svgT(xs[0] - 5, 248, places[0], { size: 15, w: 700, anchor: 'middle', fill: '#7d8698' }) + svgT(xs[1] - 5, 248, places[1], { size: 15, w: 700, anchor: 'middle', fill: '#7d8698' })
+      + (o.off ? laptop(xs[2], '#5d5675') + svgT(xs[2] - 5, 248, o.off, { size: 15, w: 700, anchor: 'middle', fill: '#7d8698' }) : '')
+      + (o.alone ? '<rect x="' + (xs[0] - 38) + '" y="175" width="66" height="24" rx="6" style="fill:var(--ml-brand)"/>' + svgT(xs[0] - 5, 192, o.tag || 'Слот 3', { size: 13, w: 700, anchor: 'middle', fill: '#fff' }) + NO_SIGN(xs[1] - 5, 112) : '')
       + '</svg>'; },
   // сортер (01.12, TypeScript #2 «interface»): доска с отверстиями круг, квадрат, треугольник; квадратный кубик входит в своё
   // отверстие, звезда не подходит ни к одному и перечёркнута — пролезает только то, что совпало по форме
@@ -1652,66 +1681,145 @@ const ART = {
   // JavaScript #1 «переменная»), sealed — коробка заклеена лентой: внутрь ничего не положить (const).
   // 01.12 (Кирилл: «та же кастрюля, хотя про одежду речь»): inside — что видно в открытой коробке (BOX_IN: books, shirts, toys,
   // cups, brick), no — чужой размер на футболке вместо кастрюли, pad — мягкая прокладка между вещами и стенкой (Box Model)
-  box: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+  // 23.12 (TypeScript #4 и #6, JavaScript #1 и #20, HTML&CSS #7): verdict 'ok' | 'no' — галочка или запрет у открытой коробки; center — коробка посередине, табличка по длине tag; taken — номер вещи (с 0), её держит рука над коробкой, hold — бирка у неё; inside 'tallbooks' — четыре высокие книги; wrap — пупырчатая плёнка вокруг книг
+  box: (o) => { const tall = (x, top, c) => '<rect x="' + x + '" y="' + top + '" width="24" height="' + (120 - top) + '" rx="3" fill="' + c + '"/><rect x="' + x + '" y="' + (top + 12) + '" width="24" height="6" fill="#fff" fill-opacity=".55"/>';
+    // вещи наборов по одной: вместе это те же строки, что BOX_IN.books, toys, cups; [вещь, середина по x, низ]
+    const IT = {
+      books: [['<rect x="84" y="62" width="22" height="58" rx="3" style="fill:var(--ml-brand)"/>', 95, 120], ['<rect x="110" y="72" width="18" height="48" rx="3" fill="#2fa77d"/>', 119, 120], ['<rect x="132" y="56" width="20" height="64" rx="3" fill="#f2b84b"/>', 142, 120]],
+      tallbooks: [[tall(80, 40, '#4c9be8'), 92, 120], [tall(108, 34, '#2fa77d'), 120, 120], [tall(136, 44, '#f2b84b'), 148, 120], [tall(164, 38, '#ef6b6b'), 176, 120]],
+      toys: [['<circle cx="100" cy="86" r="22" fill="#ef6b6b"/><path d="M80 80 Q100 92 120 80" fill="none" stroke="#fff" stroke-width="4"/>', 100, 108],
+        ['<rect x="132" y="62" width="40" height="40" rx="6" fill="#4c9be8"/>' + svgT(152, 90, 'A', { size: 22, w: 800, anchor: 'middle', fill: '#fff' }), 152, 102],
+        ['<polygon points="206,52 230,104 182,104" fill="#f2b84b"/><rect x="194" y="74" width="24" height="7" fill="#2fa77d"/>', 206, 104]],
+      cups: ['#8a6fd8', '#2fa77d', '#f2b84b'].map((c, i) => { const x = 82 + i * 52; return ['<path d="M' + (x + 30) + ' 58 q14 0 14 12 t-14 12" fill="none" stroke="' + c + '" stroke-width="5"/><rect x="' + x + '" y="50" width="32" height="44" rx="6" fill="' + c + '"/>', x + 20, 94]; }),
+    };
+    const list = IT[o.inside] || (BOX_IN[o.inside] ? null : IT.books), held = list && list[o.taken], X = o.center && !held ? 72 : 0;
+    const tag = o.tag || 'КНИГИ', pw = o.center ? Math.max(114, tag.length * 17 + 30) : 114;
+    const bub = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" fill="#bfe0f2"/>' + [...Array(Math.max(1, Math.floor((h - 4) / 14)))].map((_, r) => [...Array(Math.max(1, Math.floor((w - 4) / 14)))].map((_, c) => '<circle cx="' + (x + 9 + c * 14 + (r % 2) * 4) + '" cy="' + (y + 9 + r * 14) + '" r="4.5" fill="#e6f4fb"/>').join('')).join('');
+    const inner = list ? list.filter((it) => it !== held).map((it) => it[0]).join('') : BOX_IN[o.inside];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">' + (X ? '<g transform="translate(' + X + ' 0)">' : '')
     + '<rect x="65" y="111" width="190" height="136" rx="8" style="fill:' + SHADOW + '"/>'
     + (o.sealed ? '' : '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_D + '"/>' // задняя стенка изнутри: вещи стоят в коробке
       + (o.pad ? '<rect x="64" y="40" width="178" height="66" rx="10" fill="#bfe0f2"/>' + [0, 1, 2].map((r) => [76, 98, 120, 142, 164, 186, 208, 230].map((x) => '<circle cx="' + (x + (r % 2) * 11) + '" cy="' + (52 + r * 18) + '" r="6" fill="#e6f4fb"/>').join('')).join('') : '')
-      + (BOX_IN[o.inside] || BOX_IN.books))
+      + (o.wrap ? bub(64, 50, 50, 70) + bub(192, 50, 50, 70) + '<g transform="translate(35 0)">' + inner + '</g>' + bub(64, 40, 178, 16) : inner))
     + '<rect x="58" y="104" width="190" height="136" rx="8" fill="' + CARDB + '"/><rect x="58" y="104" width="190" height="14" fill="' + CARDB_D + '"/>' // передняя стенка закрывает низ книг
     + (o.sealed ? '<polygon points="58,104 76,86 230,86 248,104" fill="' + CARDB_T + '"/><rect x="140" y="86" width="26" height="18" fill="#efe2b4"/><rect x="140" y="104" width="26" height="40" fill="#efe2b4"/>'
       : '<polygon points="58,104 34,82 120,82 140,104" fill="' + CARDB_T + '"/><polygon points="248,104 272,82 186,82 166,104" fill="' + CARDB_T + '"/>')
-    + '<rect x="96" y="150" width="114" height="46" rx="8" fill="' + PAPER + '"/>' + svgT(153, 181, o.tag || 'КНИГИ', { size: 22, w: 800, anchor: 'middle' })
-    + (o.alone ? '' : '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/>'
+    + '<rect x="' + (153 - pw / 2) + '" y="150" width="' + pw + '" height="46" rx="8" fill="' + PAPER + '"/>' + svgT(153, 181, tag, { size: 22, w: 800, anchor: 'middle' })
+    + (o.alone || o.verdict || held ? '' : '<ellipse cx="320" cy="214" rx="46" ry="12" style="fill:' + SHADOW + '"/>'
       + (o.no ? tee(320, 156, 1.35, '#ef6b6b') + svgT(320, 200, o.no, { size: 20, w: 800, anchor: 'middle', fill: '#fff' }) // чужой размер: футболка с биркой
         : '<rect x="282" y="158" width="76" height="54" rx="10" fill="#9aa3b5"/><rect x="276" y="152" width="88" height="12" rx="6" fill="#b8c0cf"/><rect x="358" y="172" width="26" height="8" rx="4" fill="#7d8698"/>')
       + NO_SIGN(320, 140))
-    + '</svg>',
-  // ячейки с номерами (27.11, JavaScript #8 «строки», #9 «массивы», #11 «объекты»): значения по порядку на полке, под каждым
-  // номер с нуля; mark — номер ячейки, обведённой фирменным цветом
+    + (o.verdict === 'ok' ? '<circle cx="313" cy="73" r="26" style="fill:' + SHADOW + '"/><circle cx="308" cy="68" r="26" fill="#2fa77d"/><path d="M295 68 L304 78 L322 58" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+      : o.verdict === 'no' ? NO_SIGN(308, 68) : '')
+    // вынутая вещь: рука справа держит её над коробкой, дуга от коробки к ней
+    + (held ? '<path d="M176 74 Q228 -2 282 70" fill="none" style="stroke:var(--ml-brand)" stroke-width="5" stroke-linecap="round"/><path d="M268 62 L283 72 L285 54" fill="none" style="stroke:var(--ml-brand)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<rect x="291" y="135" width="120" height="26" rx="13" style="fill:' + SHADOW + '"/><rect x="286" y="130" width="120" height="26" rx="13" fill="#f2c39b"/><rect x="356" y="124" width="50" height="38" rx="6" fill="#8a6fd8"/>'
+      + '<g transform="translate(' + (322 - held[1]) + ' ' + (132 - held[2]) + ')">' + held[0] + '</g>'
+      + '<rect x="296" y="110" width="16" height="34" rx="8" fill="#f2c39b"/>'
+      + (o.hold ? (() => { const w = String(o.hold).length * 12 + 26; return '<path d="M322 50 V66" stroke="#8a6a3c" stroke-width="3"/><rect x="' + (327 - w / 2) + '" y="23" width="' + w + '" height="30" rx="8" style="fill:' + SHADOW + '"/><rect x="' + (322 - w / 2) + '" y="18" width="' + w + '" height="30" rx="8" fill="' + PAPER + '"/>' + svgT(322, 39, o.hold, { size: 17, w: 800, anchor: 'middle' }); })() : '') : '')
+    + (X ? '</g>' : '') + '</svg>'; },
+  // ячейки на полке (27.11, JavaScript #8 «строки», #9, #11; 23.12 #13 «поиск», Nest #10 «транзакции»): items с номерами с нуля (nums: false без них), mark обведена, title над полкой, seen — последняя проверенная (правее бледные, «не смотрели»), back — вещь из корзины стрелкой обратно в ячейку
   cells: (o) => { const items = o.items || ['К', 'О', 'Ф', 'Е'], w = Math.max(52, Math.max(...items.map((v) => String(v).length)) * 12 + 18), gap = 8, x0 = (400 - items.length * w - (items.length - 1) * gap) / 2;
+    const dim = (i) => o.seen != null && i > o.seen, xa = x0 + (o.seen + 1) * (w + gap), xb = x0 + items.length * (w + gap) - gap;
+    const bc = o.back != null ? x0 + o.back * (w + gap) + w / 2 : 0, bx = bc > 200 ? 64 : 336, sx = bc > 200 ? bx + 36 : bx - 36;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + (o.title ? svgT(200, 64, o.title, { size: 16, w: 800, anchor: 'middle' }) : '')
       + '<rect x="' + (x0 - 12) + '" y="170" width="' + (items.length * w + (items.length - 1) * gap + 24) + '" height="12" rx="4" fill="#b98552"/>'
       + items.map((v, i) => { const x = x0 + i * (w + gap), cx = x + w / 2;
-        return '<rect x="' + (x + 6) + '" y="104" width="' + w + '" height="66" rx="8" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="98" width="' + w + '" height="66" rx="8" fill="' + PAPER + '"'
-          + (o.mark === i ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>' + svgT(cx, 138, String(v), { size: 18, w: 700, anchor: 'middle', mono: true })
-          + (o.nums === false ? '' : svgT(cx, 210, String(i), { size: 16, w: 700, anchor: 'middle', mono: true, fill: '#8a6fd8' })); }).join('')
+        const cell = '<rect x="' + (x + 6) + '" y="104" width="' + w + '" height="66" rx="8" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="98" width="' + w + '" height="66" rx="8" fill="' + PAPER + '"'
+          + (o.mark === i || o.back === i ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>' + svgT(cx, 138, String(v), { size: 18, w: 700, anchor: 'middle', mono: true });
+        return (dim(i) ? '<g opacity=".35">' + cell + '</g>' : cell)
+          + (o.nums === false || dim(i) ? '' : svgT(cx, 210, String(i), { size: 16, w: 700, anchor: 'middle', mono: true, fill: '#8a6fd8' })); }).join('')
+      + (o.seen != null && o.seen < items.length - 1 ? '<path d="M' + xa + ' 190 V198 H' + xb + ' V190" fill="none" stroke="#7d8698" stroke-width="3" stroke-linejoin="round"/>' + svgT((xa + xb) / 2, 226, 'не смотрели', { size: 17, w: 700, anchor: 'middle' }) : '')
+      + (o.back != null ? '<polygon points="' + (bx - 27) + ',39 ' + (bx + 37) + ',39 ' + (bx + 31) + ',71 ' + (bx - 21) + ',71" style="fill:' + SHADOW + '"/>'
+        + '<path d="M' + (bx - 22) + ' 32 Q' + bx + ' 4 ' + (bx + 22) + ' 32" fill="none" stroke="#c94a4f" stroke-width="5" stroke-linecap="round"/>'
+        + '<polygon points="' + (bx - 32) + ',34 ' + (bx + 32) + ',34 ' + (bx + 26) + ',66 ' + (bx - 26) + ',66" fill="#ef6b6b"/>'
+        + [-14, 0, 14].map((d) => '<rect x="' + (bx + d - 3) + '" y="42" width="6" height="16" rx="3" fill="#c94a4f"/>').join('')
+        + '<path d="M' + sx + ' 44 Q' + bc + ' 14 ' + bc + ' 80" fill="none" style="stroke:var(--ml-brand)" stroke-width="5" stroke-linecap="round"/>'
+        + '<path d="M' + (bc - 10) + ' 76 L' + bc + ' 90 L' + (bc + 10) + ' 76 Z" style="fill:var(--ml-brand)"/>' : '')
       + '</svg>'; },
   // машинка (27.11, JavaScript #6 «функции»): положили одно, получили другое; name — подпись на машинке
-  machine: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + '<rect x="26" y="114" width="92" height="40" rx="12" fill="#ece8f6"/>' + svgT(72, 140, o.input || 'яблоки', { size: 16, w: 700, anchor: 'middle' })
+  // 23.12 (JavaScript #6): apples — сколько яблок положили, cups — сколько стаканов сока вышло (вместо плашек input и output)
+  machine: (o) => { const grid = (n, cx, f) => { const per = n <= 2 ? n : Math.ceil(n / 2), rows = n <= 2 ? 1 : 2;
+      return [...Array(n)].map((_, k) => { const r = Math.floor(k / per), inRow = r === rows - 1 ? n - per * r : per; return f(cx + ((k % per) - (inRow - 1) / 2) * 38, 134 + (r - (rows - 1) / 2) * 38); }).join(''); };
+    const apple = (x, y) => '<circle cx="' + (x + 4) + '" cy="' + (y + 4) + '" r="16" style="fill:' + SHADOW + '"/><circle cx="' + x + '" cy="' + y + '" r="16" fill="' + REDC + '"/><rect x="' + (x - 1.5) + '" y="' + (y - 22) + '" width="3" height="9" rx="1.5" fill="#8a6a3c"/><ellipse cx="' + (x + 7) + '" cy="' + (y - 18) + '" rx="7" ry="3.5" fill="#2fa77d" transform="rotate(-25 ' + (x + 7) + ' ' + (y - 18) + ')"/>';
+    const cup = (x, y) => '<polygon points="' + (x - 11) + ',' + (y - 13) + ' ' + (x + 19) + ',' + (y - 13) + ' ' + (x + 15) + ',' + (y + 27) + ' ' + (x - 7) + ',' + (y + 27) + '" style="fill:' + SHADOW + '"/>'
+      + '<polygon points="' + (x - 15) + ',' + (y - 18) + ' ' + (x + 15) + ',' + (y - 18) + ' ' + (x + 11) + ',' + (y + 22) + ' ' + (x - 11) + ',' + (y + 22) + '" fill="#f4ead8"/><rect x="' + (x - 14) + '" y="' + (y - 2) + '" width="28" height="10" fill="' + CARDB + '"/><ellipse cx="' + x + '" cy="' + (y - 18) + '" rx="15" ry="5" fill="#f2b84b"/>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + (o.apples ? grid(o.apples, 72, apple) : '<rect x="26" y="114" width="92" height="40" rx="12" fill="#ece8f6"/>' + svgT(72, 140, o.input || 'яблоки', { size: 16, w: 700, anchor: 'middle' }))
     + '<path d="M124 134 H146" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M140 126 L150 134 L140 142" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round"/>'
     + '<rect x="161" y="77" width="96" height="120" rx="14" style="fill:' + SHADOW + '"/><rect x="154" y="70" width="96" height="120" rx="14" fill="#8a6fd8"/><polygon points="174,70 230,70 216,52 188,52" fill="#6f55c2"/>'
     + '<circle cx="202" cy="114" r="18" fill="' + PAPER + '"/><circle cx="202" cy="114" r="7" fill="#6f55c2"/>' + svgT(202, 172, o.name || 'функция', { size: 13, w: 700, anchor: 'middle', fill: '#fff', mono: true })
     + '<path d="M256 134 H278" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M272 126 L282 134 L272 142" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round"/>'
-    + '<rect x="288" y="114" width="92" height="40" rx="12" fill="#f2b84b"/>' + svgT(334, 140, o.output || 'сок', { size: 16, w: 700, anchor: 'middle' })
-    + '</svg>',
+    + (o.cups ? grid(o.cups, 336, cup) : '<rect x="288" y="114" width="92" height="40" rx="12" fill="#f2b84b"/>' + svgT(334, 140, o.output || 'сок', { size: 16, w: 700, anchor: 'middle' }))
+    + '</svg>'; },
   // документ и копия (27.11, JavaScript #13 «ссылка или копия»): copy — у каждого свой лист, иначе два человека смотрят в один;
-  // edit — на листе b дописана строка (при общем листе она видна обоим)
-  docs: (o) => { const sheet = (x, mine) => '<rect x="' + (x + 7) + '" y="97" width="104" height="134" rx="8" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="90" width="104" height="134" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
-      + [112, 132, 152].map((y) => '<rect x="' + (x + 14) + '" y="' + y + '" width="76" height="8" rx="4" fill="#e9e4d8"/>').join('') + (mine && o.edit ? '<rect x="' + (x + 14) + '" y="172" width="60" height="8" rx="4" style="fill:var(--ml-brand)"/>' : '');
-    const who = (x, t, to) => '<circle cx="' + x + '" cy="40" r="16" fill="#ece8f6"/>' + svgT(x, 46, t, { size: 17, w: 800, anchor: 'middle', mono: true }) + '<path d="M' + x + ' 58 L' + to + ' 86" stroke="#8a6fd8" stroke-width="3" stroke-linecap="round"/>';
+  // edit — на листе b дописана строка (при общем листе она видна обоим).
+  // 23.12 (NestJS #3 «экспорт модуля»): who — два слова под кружками вместо a и b; rows — строки на листе вместо серых полос;
+  // editRow — дописанная строка словами (фирменным цветом, при edit)
+  docs: (o) => { const rows = o.rows, sheet = (x, mine) => '<rect x="' + (x + 7) + '" y="97" width="104" height="134" rx="8" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="90" width="104" height="134" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+      + (rows ? rows.map((t, i) => svgT(x + 14, 124 + i * 26, t, { size: 17, w: 700 })).join('') + (mine && o.edit && o.editRow ? svgT(x + 14, 124 + rows.length * 26, o.editRow, { size: 17, w: 800, fill: 'var(--ml-brand)' }) : '')
+        : [112, 132, 152].map((y) => '<rect x="' + (x + 14) + '" y="' + y + '" width="76" height="8" rx="4" fill="#e9e4d8"/>').join(''))
+      + (mine && o.edit && !rows ? '<rect x="' + (x + 14) + '" y="172" width="60" height="8" rx="4" style="fill:var(--ml-brand)"/>' : '');
+    const who = (x, t, to) => o.who
+      ? '<circle cx="' + x + '" cy="24" r="14" fill="#ece8f6"/><circle cx="' + x + '" cy="20" r="5" fill="#8a6fd8"/><path d="M' + (x - 8) + ' 33 Q' + x + ' 24 ' + (x + 8) + ' 33 Z" fill="#8a6fd8"/>'
+        + svgT(x, 56, t, { size: 14, w: 800, anchor: 'middle' }) + '<path d="M' + x + ' 64 L' + to + ' 86" stroke="#8a6fd8" stroke-width="3" stroke-linecap="round"/>'
+      : '<circle cx="' + x + '" cy="40" r="16" fill="#ece8f6"/>' + svgT(x, 46, t, { size: 17, w: 800, anchor: 'middle', mono: true }) + '<path d="M' + x + ' 58 L' + to + ' 86" stroke="#8a6fd8" stroke-width="3" stroke-linecap="round"/>';
+    const [a, b] = o.who || ['a', 'b'];
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + (o.copy ? sheet(70, false) + sheet(226, true) + who(122, 'a', 122) + who(278, 'b', 278) : sheet(148, true) + who(110, 'a', 176) + who(290, 'b', 224))
+      + (o.copy ? sheet(70, false) + sheet(226, true) + who(122, a, 122) + who(278, b, 278) : sheet(148, true) + who(110, a, 176) + who(290, b, 224))
       + '</svg>'; },
-  // табличка на двери (27.11, JavaScript #15 «изменение страницы»): text — надпись, closed — красная сторона
-  sign: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + '<circle cx="200" cy="40" r="6" fill="#7d8698"/><path d="M200 40 L130 100 M200 40 L270 100" stroke="#7d8698" stroke-width="3"/>'
-    + '<rect x="97" y="107" width="220" height="100" rx="14" style="fill:' + SHADOW + '"/><rect x="90" y="100" width="220" height="100" rx="14" fill="' + (o.closed ? REDC : '#2fa77d') + '"/>'
-    + svgT(200, 160, o.text || (o.closed ? 'ЗАКРЫТО' : 'ОТКРЫТО'), { size: 26, w: 800, anchor: 'middle', fill: '#fff' })
-    + '</svg>',
-  // дверь со звонком (27.11, JavaScript #16 «события»): ring — звонок звенит, вокруг кнопки волны
-  door: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + '<rect x="137" y="37" width="140" height="210" rx="6" style="fill:' + SHADOW + '"/><rect x="130" y="30" width="140" height="210" rx="6" fill="#b98552"/>'
-    + '<rect x="146" y="48" width="108" height="78" rx="4" fill="#a8743f"/><rect x="146" y="140" width="108" height="84" rx="4" fill="#a8743f"/><circle cx="250" cy="136" r="7" fill="#f2b84b"/>'
-    + '<rect x="300" y="110" width="30" height="40" rx="6" fill="#3a3550"/><circle cx="315" cy="130" r="8" fill="' + (o.ring ? '#f2b84b' : '#d9d3c4') + '"/>'
-    + (o.ring ? [16, 28].map((r) => '<path d="M' + (315 + r * 0.7) + ' ' + (130 - r * 0.7) + ' A' + r + ' ' + r + ' 0 0 1 ' + (315 + r * 0.7) + ' ' + (130 + r * 0.7) + '" fill="none" style="stroke:var(--ml-brand)" stroke-width="4" stroke-linecap="round"/>').join('') : '')
-    + '</svg>',
-  // светофор (27.11, JavaScript #5 «условия»): on — какой свет горит: green, yellow или red
-  lights: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + '<rect x="197" y="200" width="12" height="52" fill="#7d8698"/><rect x="167" y="27" width="80" height="180" rx="18" style="fill:' + SHADOW + '"/><rect x="160" y="20" width="80" height="180" rx="18" fill="#3a3550"/>'
-    + [['red', REDC, 56], ['yellow', '#f2b84b', 110], ['green', '#2fa77d', 164]].map(([k, c, y]) => '<circle cx="200" cy="' + y + '" r="20" fill="' + c + '"' + (o.on === k ? '' : ' fill-opacity=".22"') + '/>').join('')
-    + '</svg>',
+  // табличка на двери (27.11, JavaScript #15 «изменение страницы»): text — надпись, closed — красная сторона.
+  // 23.12: flip (JavaScript #15) — табличку переворачивают: она сжата, за ней край другой стороны, под ней стрелка поворота;
+  // window (HTML+ #23 «куда сдать») — картонная табличка над окошком приёма, в щель окошка вставлен бланк
+  sign: (o) => { const face = o.closed ? REDC : '#2fa77d', back = o.closed ? '#2fa77d' : REDC, text = o.text || (o.closed ? 'ЗАКРЫТО' : 'ОТКРЫТО');
+    if (o.window) return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="47" y="85" width="320" height="168" rx="12" style="fill:' + SHADOW + '"/><rect x="40" y="78" width="320" height="168" rx="12" fill="#b98552"/>'
+      + '<rect x="112" y="100" width="176" height="96" rx="8" fill="#c7e6ff"/><path d="M128 110 L150 110 M128 122 L140 122" stroke="#fff" stroke-width="5" stroke-linecap="round"/>'
+      + '<rect x="146" y="188" width="108" height="20" rx="6" fill="#3a3550"/><rect x="90" y="206" width="220" height="14" rx="4" fill="#a8743f"/>'
+      + '<rect x="166" y="194" width="68" height="62" rx="3" fill="' + PAPER + '"/>' + [208, 222, 236].map((y) => '<rect x="176" y="' + y + '" width="48" height="5" rx="2.5" fill="#d9d3c4"/>').join('')
+      + '<circle cx="200" cy="12" r="5" fill="#7d8698"/><path d="M200 12 L150 30 M200 12 L250 30" stroke="#7d8698" stroke-width="3"/>'
+      + '<rect x="125" y="35" width="160" height="50" rx="10" style="fill:' + SHADOW + '"/><rect x="120" y="30" width="160" height="50" rx="10" fill="' + CARDB + '"/>'
+      + svgT(200, 64, text, { size: 24, w: 800, anchor: 'middle' })
+      + '</svg>';
+    const k = o.flip ? 0.6 : 1, l = 200 - 110 * k, r = 200 + 110 * k;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<circle cx="200" cy="40" r="6" fill="#7d8698"/><path d="M200 40 L' + (l + 40 * k) + ' 100 M200 40 L' + (r - 40 * k) + ' 100" stroke="#7d8698" stroke-width="3"/>'
+      + (o.flip ? '<rect x="' + (l + 7) + '" y="107" width="' + (r - l + 18) + '" height="100" rx="14" style="fill:' + SHADOW + '"/><rect x="' + (l + 18) + '" y="96" width="' + (r - l) + '" height="100" rx="14" fill="' + back + '"/>'
+        : '<rect x="97" y="107" width="220" height="100" rx="14" style="fill:' + SHADOW + '"/>')
+      + '<rect x="' + l + '" y="100" width="' + (r - l) + '" height="100" rx="14" fill="' + face + '"/>'
+      + (o.flip ? '<g transform="translate(200 0) scale(' + k + ' 1) translate(-200 0)">' + svgT(200, 160, text, { size: 26, w: 800, anchor: 'middle', fill: '#fff' }) + '</g>'
+        + '<path d="M118 214 Q200 252 282 214" fill="none" style="stroke:var(--ml-brand)" stroke-width="5" stroke-linecap="round"/><path d="M266 208 L284 213 L276 230" fill="none" style="stroke:var(--ml-brand)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'
+        : svgT(200, 160, text, { size: 26, w: 800, anchor: 'middle', fill: '#fff' }))
+      + '</svg>'; },
+  // дверь со звонком (27.11, JavaScript #16 «события»; 23.12 люди для js/16): ring — звонок звенит, вокруг кнопки волны; host 'busy' — хозяин за столиком спиной к двери, 'go' — идёт к двери; guest — гость жмёт кнопку
+  door: (o) => { const shirt = (x, y, w, h, c) => '<rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="' + w + '" height="' + h + '" rx="12" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="12" fill="' + c + '"/>';
+    const limb = (d, c, wd) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + wd + '" stroke-linecap="round" stroke-linejoin="round"/>', head = (cx, cy) => '<circle cx="' + cx + '" cy="' + cy + '" r="14" fill="#3a3550"/>';
+    const host = o.host === 'busy'
+      ? '<rect x="12" y="150" width="64" height="9" rx="4" fill="#a8743f"/><rect x="40" y="158" width="9" height="86" fill="#a8743f"/><rect x="24" y="132" width="18" height="18" rx="4" fill="' + PAPER + '"/><path d="M42 136 q8 0 8 6 t-8 6" fill="none" stroke="' + PAPER + '" stroke-width="3"/>'
+        + limb('M92 182 H66 V240', '#3a3550', 13) + '<rect x="80" y="180" width="40" height="9" rx="4" fill="#a8743f"/><rect x="112" y="128" width="9" height="116" rx="4" fill="#a8743f"/><rect x="84" y="188" width="7" height="56" fill="#a8743f"/>'
+        + shirt(80, 116, 30, 70, '#2fa77d') + limb('M88 128 L64 146 L46 142', '#2fa77d', 11) + head(96, 98)
+      : o.host === 'go'
+        ? limb('M12 120 H44 M4 142 H40 M14 164 H46', '#7d8698', 5) + limb('M86 178 L70 240 M96 178 L112 240', '#3a3550', 13)
+          + shirt(72, 112, 34, 74, '#2fa77d') + limb('M80 124 L62 160 M100 124 L118 156', '#2fa77d', 11) + head(89, 94) : '';
+    const guest = o.guest ? limb('M360 178 L352 240 M370 178 L380 240', '#3a3550', 13) + shirt(348, 112, 34, 74, '#f2b84b') + limb('M352 126 L326 132', '#f2b84b', 11) + head(366, 94) : '';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">' + host + guest + (o.host ? '<g transform="translate(14 0)">' : '')
+      + '<rect x="137" y="37" width="140" height="210" rx="6" style="fill:' + SHADOW + '"/><rect x="130" y="30" width="140" height="210" rx="6" fill="#b98552"/>'
+      + '<rect x="146" y="48" width="108" height="78" rx="4" fill="#a8743f"/><rect x="146" y="140" width="108" height="84" rx="4" fill="#a8743f"/><circle cx="250" cy="136" r="7" fill="#f2b84b"/>'
+      + '<rect x="300" y="110" width="30" height="40" rx="6" fill="#3a3550"/><circle cx="315" cy="130" r="8" fill="' + (o.ring ? '#f2b84b' : '#d9d3c4') + '"/>'
+      + (o.ring ? [16, 28].map((r) => '<path d="M' + (315 + r * 0.7) + ' ' + (130 - r * 0.7) + ' A' + r + ' ' + r + ' 0 0 1 ' + (315 + r * 0.7) + ' ' + (130 + r * 0.7) + '" fill="none" style="stroke:var(--ml-brand)" stroke-width="4" stroke-linecap="round"/>').join('') : '')
+      + (o.host ? '</g>' : '') + '</svg>'; },
+  // светофор (27.11, JavaScript #5 «условия»): on — какой свет горит: green, yellow или red; tag (23.12, JavaScript #5) — табличка
+  // справа цветом горящего света, что делаем (до 10 знаков), светофор сдвинут влево; off — все огни погасли (светофор сломан)
+  lights: (o) => { const dx = o.tag ? -70 : 0, lamps = [['red', REDC, 56], ['yellow', '#f2b84b', 110], ['green', '#2fa77d', 164]], lit = o.off ? null : lamps.find(([k]) => k === o.on);
+    const tw = Math.min(200, String(o.tag || '').length * 17 + 40), tc = lit ? lit[1] : '#7d8698';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="' + (197 + dx) + '" y="200" width="12" height="52" fill="#7d8698"/><rect x="' + (167 + dx) + '" y="27" width="80" height="180" rx="18" style="fill:' + SHADOW + '"/><rect x="' + (160 + dx) + '" y="20" width="80" height="180" rx="18" fill="#3a3550"/>'
+      + lamps.map(([k, c, y]) => '<circle cx="' + (200 + dx) + '" cy="' + y + '" r="20" fill="' + c + '"' + (lit && lit[0] === k ? '' : ' fill-opacity=".22"') + '/>').join('')
+      // на жёлтой табличке белый текст не читается с последней парты: на ней текст тёмный
+      + (o.tag ? '<rect x="' + (297 - tw / 2) + '" y="85" width="' + tw + '" height="64" rx="12" style="fill:' + SHADOW + '"/><rect x="' + (290 - tw / 2) + '" y="78" width="' + tw + '" height="64" rx="12" fill="' + tc + '"/>'
+        + svgT(290, 120, o.tag, { size: 26, w: 800, anchor: 'middle', fill: tc === '#f2b84b' ? INKC : '#fff' }) : '')
+      + '</svg>'; },
   // чертёж (27.11, TypeScript #5 «Классы»): синий лист с контуром дома и подписью — один чертёж для многих объектов
   plan: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
     + '<rect x="67" y="37" width="270" height="196" rx="12" style="fill:' + SHADOW + '"/><rect x="60" y="30" width="270" height="196" rx="12" fill="#2f5fa8"/>'
@@ -1719,42 +1827,98 @@ const ART = {
     + '<g fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"><path d="M130 176 L130 118 L195 74 L260 118 L260 176 Z"/><rect x="182" y="134" width="28" height="42"/><rect x="144" y="128" width="26" height="22"/><rect x="222" y="128" width="26" height="22"/></g>'
     + svgT(76, 208, o.tag || 'class House', { fill: '#ffffff', mono: true, size: 15, w: 600 })
     + '</svg>',
-  // дома по одному чертежу: одинаковые, у каждого своя дверь и своя подпись — у каждого объекта свои данные
-  houses: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + [[22, '#ef6b6b'], [142, '#46c08a'], [262, '#f2b84b']].map(([x, c], i) => '<rect x="' + (x + 7) + '" y="117" width="102" height="92" rx="6" style="fill:' + SHADOW + '"/>'
-      + '<rect x="' + x + '" y="110" width="102" height="92" rx="6" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
-      + '<polygon points="' + (x - 8) + ',112 ' + (x + 51) + ',62 ' + (x + 110) + ',112" fill="#8a6fd8"/>'
-      + '<rect x="' + (x + 40) + '" y="152" width="22" height="50" rx="3" fill="' + c + '"/><rect x="' + (x + 12) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/><rect x="' + (x + 70) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/>'
-      + svgT(x + 51, 234, (o.names || ['a', 'b', 'c'])[i], { size: 17, w: 700, anchor: 'middle', mono: true })).join('')
-    + '</svg>',
+  // 23.12 (JavaScript #14 «DOM»): mark: дом (с 0) в фирменной рамке и лупа над ним, дома с той же подписью приглушены; empty: вместо дома пустой участок с перечёркнутой табличкой; mixed: дома разной формы, по одному виду на подпись
+  houses: (o) => { const names = o.names || ['a', 'b', 'c'], doors = ['#ef6b6b', '#46c08a', '#f2b84b', '#4c9be8', '#8a6fd8'], dim = (i) => o.mark != null && i !== o.mark && names[i] === names[o.mark];
+    const kinds = { tall: [58, 118], low: [104, 62], porch: [80, 84], base: [84, 80] }, uniq = [...new Set(names)];
+    const list = o.mixed ? names.map((t) => ['tall', 'low', 'porch', 'base'][uniq.indexOf(t) % 4]) : [];
+    const sum = list.reduce((a, k) => a + kinds[k][0], 0), sc = Math.min(1, (372 - 18 * (list.length - 1)) / (sum || 1));
+    const slots = o.mixed ? list.map((k, i) => ({ x: Math.round((400 - sum * sc - 18 * (list.length - 1)) / 2 + list.slice(0, i).reduce((a, q) => a + kinds[q][0] * sc + 18, 0)), w: Math.round(kinds[k][0] * sc), h: kinds[k][1], k }))
+      : [22, 142, 262].map((x) => ({ x, w: 102, h: 92 }));
+    const top = (s) => (o.mixed ? 202 - s.h - Math.min(50, Math.round(s.w * 0.49)) : 62);
+    // прежний дом по чертежу: без mixed строки те же, что до 23.12
+    const same = (i) => { const x = slots[i].x, c = doors[i];
+      return '<rect x="' + (x + 7) + '" y="117" width="102" height="92" rx="6" style="fill:' + SHADOW + '"/>'
+        + '<rect x="' + x + '" y="110" width="102" height="92" rx="6" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+        + '<polygon points="' + (x - 8) + ',112 ' + (x + 51) + ',62 ' + (x + 110) + ',112" fill="#8a6fd8"/>'
+        + '<rect x="' + (x + 40) + '" y="152" width="22" height="50" rx="3" fill="' + c + '"/><rect x="' + (x + 12) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/><rect x="' + (x + 70) + '" y="128" width="20" height="18" rx="2" fill="#c7e6ff"/>'; };
+    const hut = (i) => { const { x, w, h, k } = slots[i], c = doors[i % 5], dw = Math.min(22, Math.round(w * 0.3)), dh = Math.min(k === 'porch' ? 40 : 50, h - 24), dx = x + (w - dw) / 2;
+      return '<rect x="' + (x + 7) + '" y="' + (209 - h) + '" width="' + w + '" height="' + h + '" rx="6" style="fill:' + SHADOW + '"/>'
+        + '<rect x="' + x + '" y="' + (202 - h) + '" width="' + w + '" height="' + h + '" rx="6" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+        + '<polygon points="' + (x - 8) + ',' + (204 - h) + ' ' + (x + w / 2) + ',' + top(slots[i]) + ' ' + (x + w + 8) + ',' + (204 - h) + '" fill="#8a6fd8"/>'
+        + '<rect x="' + dx + '" y="' + (202 - dh) + '" width="' + dw + '" height="' + dh + '" rx="3" fill="' + c + '"/>'
+        + (k === 'porch' ? '<rect x="' + (dx - 10) + '" y="' + (194 - dh) + '" width="' + (dw + 20) + '" height="8" rx="2" fill="#8a6fd8"/><rect x="' + (dx - 8) + '" y="198" width="' + (dw + 16) + '" height="8" rx="2" fill="#a8743f"/>' : '')
+        + (k === 'tall' ? '<rect x="' + (x + w / 2 - 10) + '" y="' + (216 - h) + '" width="20" height="18" rx="2" fill="#c7e6ff"/>'
+          : '<rect x="' + (x + 7) + '" y="' + (214 - h) + '" width="' + (k === 'porch' ? 14 : 18) + '" height="16" rx="2" fill="#c7e6ff"/><rect x="' + (x + w - (k === 'porch' ? 21 : 25)) + '" y="' + (214 - h) + '" width="' + (k === 'porch' ? 14 : 18) + '" height="16" rx="2" fill="#c7e6ff"/>'); };
+    const lot = (i) => { const s = slots[i], t = String(names[i]), tw = t.length * 11 + 22, cx = Math.min(Math.max(s.x + s.w / 2, tw / 2 + 6), 394 - tw / 2);
+      return '<ellipse cx="' + (s.x + s.w / 2) + '" cy="204" rx="' + (s.w / 2 + 4) + '" ry="9" fill="#c99a63"/><rect x="' + (s.x + s.w / 2 - 4) + '" y="140" width="8" height="64" rx="2" fill="#a8743f"/>'
+        + '<rect x="' + (cx - tw / 2 + 5) + '" y="113" width="' + tw + '" height="40" rx="6" style="fill:' + SHADOW + '"/><rect x="' + (cx - tw / 2) + '" y="108" width="' + tw + '" height="40" rx="6" fill="' + PAPER + '"/>'
+        + svgT(cx, 135, t, { size: 18, w: 700, anchor: 'middle', mono: true }) + '<path d="M' + (cx - tw / 2 + 4) + ' 129 H' + (cx + tw / 2 - 4) + '" stroke="' + REDC + '" stroke-width="4" stroke-linecap="round"/>'; };
+    const glass = (s) => { const cx = s.x + s.w / 2, cy = top(s) - 30;
+      return '<g transform="rotate(-20 ' + cx + ' ' + cy + ')"><rect x="' + (cx - 4) + '" y="' + (cy + 14) + '" width="8" height="20" rx="3" fill="#3a3550"/><circle cx="' + cx + '" cy="' + cy + '" r="17" fill="#3a3550"/><circle cx="' + cx + '" cy="' + cy + '" r="11" fill="#c7e6ff"/></g>'; };
+    const m = o.mark != null && o.mark !== o.empty ? slots[o.mark] : null;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + slots.map((s, i) => { if (o.empty === i) return lot(i); const one = (o.mixed ? hut(i) : same(i)) + svgT(s.x + s.w / 2, 234, names[i], { size: 17, w: 700, anchor: 'middle', mono: true });
+        return dim(i) ? '<g opacity=".35">' + one + '</g>' : one; }).join('')
+      + (m ? '<rect x="' + (m.x - 12) + '" y="' + (top(m) - 8) + '" width="' + (m.w + 24) + '" height="' + (254 - top(m)) + '" rx="12" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' + glass(m) : '')
+      + '</svg>'; },
   // табло меню (27.11, React #1 «экран из данных»): мелом его переписывают руками и забывают строку (старая цена подчёркнута
   // волной, bad — номер строки), экранное (screen) показывает цены из кассы само. Одна раскладка у обоих: меняется только материал
-  board: (o) => { const rows = o.rows || [['Латте', '250'], ['Капучино', '230'], ['Чай', '120']], ink = o.screen ? PAPER : '#f4f1e6';
+  // 23.12 (JavaScript #15, #19, #24, Git #1, #3, React #1, #13, Node #3, NestJS #5, #8, HTML&CSS #5, #17 второго месяца): mark — новая строка в рамке, ok — подошла (зелёная), warn — красная с «!», stray — дописана от руки мимо блокнота, wiped — доску стёрли, rows до пяти, bg — фон экрана, from — касса слева шлёт строку, source — карточка справа даёт значение всем строкам (справа, чтобы пунктиры не зачёркивали названия), game — джойстик
+  board: (o) => { const rows = o.wiped ? [] : o.rows || [['Латте', '250'], ['Капучино', '230'], ['Чай', '120']], ink = o.screen ? PAPER : '#f4f1e6';
+    const side = o.from || o.source, x0 = o.source ? 20 : o.from ? 130 : 40, w = side ? 230 : 320, cx = x0 + w / 2, nx = x0 + 38, vx = x0 + w - 38;
+    const small = rows.length >= 4, fs = small ? 16 : 18, y = (i) => (small ? 96 : 116) + i * (small ? 26 : 32), HAND = '#ffd166';
+    const fr = (i, c) => '<rect x="' + (x0 + 22) + '" y="' + (y(i) - fs - 5) + '" width="' + (w - 44) + '" height="' + (fs + 14) + '" rx="6" fill="none" ' + (c ? 'stroke="' + c + '"' : 'style="stroke:var(--ml-brand)"') + ' stroke-width="3"/>';
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<rect x="47" y="37" width="320" height="190" rx="14" style="fill:' + SHADOW + '"/><rect x="40" y="30" width="320" height="190" rx="14" fill="' + (o.screen ? '#3a3550' : '#b98552') + '"/>'
-      + '<rect x="54" y="44" width="292" height="162" rx="6" fill="' + (o.screen ? INKC : '#34453d') + '"/>'
-      + svgT(200, 78, o.title || 'МЕНЮ', { fill: ink, size: 18, w: 800, anchor: 'middle' })
-      + rows.map(([name, price], i) => svgT(78, 116 + i * 32, name, { fill: ink, size: 18, w: 600 }) + svgT(322, 116 + i * 32, price, { fill: o.screen ? '#f2b84b' : ink, size: 18, w: 700, anchor: 'end', mono: true })
-        + (o.bad === i + 1 ? wavy(286, 324, 124 + i * 32) : '')).join('')
-      + (o.screen ? '<rect x="186" y="220" width="28" height="20" fill="#3a3550"/><rect x="160" y="238" width="80" height="10" rx="5" fill="#3a3550"/>' : '')
+      + '<rect x="' + (x0 + 7) + '" y="37" width="' + w + '" height="190" rx="14" style="fill:' + SHADOW + '"/><rect x="' + x0 + '" y="30" width="' + w + '" height="190" rx="14" fill="' + (o.screen ? '#3a3550' : '#b98552') + '"/>'
+      + '<rect x="' + (x0 + 14) + '" y="44" width="' + (w - 28) + '" height="162" rx="6" fill="' + (o.bg || (o.screen ? INKC : '#34453d')) + '"/>'
+      + (o.source ? '<rect x="298" y="106" width="96" height="54" rx="8" style="fill:' + SHADOW + '"/><rect x="292" y="100" width="96" height="54" rx="8" fill="' + PAPER + '"/>' + svgT(340, 134, o.source, { size: 18, w: 800, anchor: 'middle', mono: true })
+        + rows.map(([, v], i) => '<path d="M292 127 L' + (vx + 6) + ' ' + (y(i) - 6) + '" fill="none" style="stroke:var(--ml-brand)" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>').join('') : '')
+      + (o.from ? '<path d="M110 176 Q124 176 132 160" fill="none" style="stroke:var(--ml-brand)" stroke-width="5" stroke-linecap="round"/><rect x="20" y="98" width="94" height="104" rx="12" style="fill:' + SHADOW + '"/><rect x="14" y="92" width="94" height="104" rx="12" fill="#3a3550"/>'
+        + '<rect x="22" y="102" width="78" height="32" rx="5" fill="' + PAPER + '"/>' + svgT(61, 123, o.from, { size: 13, w: 700, anchor: 'middle', mono: true })
+        + [0, 1, 2].map((c) => [0, 1].map((r) => '<rect x="' + (26 + c * 25) + '" y="' + (146 + r * 20) + '" width="19" height="13" rx="4" fill="#5d5675"/>').join('')).join('') : '')
+      + svgT(cx, small ? 68 : 78, o.title || 'МЕНЮ', { fill: ink, size: 18, w: 800, anchor: 'middle' })
+      + (o.wiped ? '<g fill="none" stroke="' + ink + '" stroke-opacity=".07" stroke-width="30" stroke-linecap="round"><path d="M' + (x0 + 44) + ' 118 q' + (w / 4) + ' -22 ' + (w / 2) + ' 0 t' + (w / 2 - 88) + ' 0"/><path d="M' + (x0 + 60) + ' 160 q' + (w / 4) + ' 20 ' + (w / 2) + ' 0 t' + (w / 2 - 110) + ' 0"/></g>'
+        + '<rect x="' + (cx + 46) + '" y="204" width="70" height="30" rx="7" style="fill:' + SHADOW + '"/><rect x="' + (cx + 40) + '" y="198" width="70" height="30" rx="7" fill="#f2b84b"/><rect x="' + (cx + 40) + '" y="198" width="70" height="9" rx="4" fill="#2fa77d"/>'
+        + [[52, 216], [68, 222], [84, 214], [98, 221]].map(([dx, yy]) => '<circle cx="' + (cx + dx) + '" cy="' + yy + '" r="3" fill="#d99a2b"/>').join('') : '')
+      + rows.map(([name, price], i) => { const k = i + 1, ok = o.ok === k, warn = o.warn === k, hit = o.from && (o.from === name || String(o.from).startsWith(name + ' '));
+        const text = svgT(warn ? nx + 14 : nx, y(i), name, { fill: o.stray === k ? HAND : ink, size: fs, w: 600 })
+          + svgT(ok ? vx - 30 : vx, y(i), price, { fill: o.stray === k ? HAND : ok ? '#46c08a' : warn ? '#ff6b6b' : o.screen ? '#f2b84b' : ink, size: fs, w: 700, anchor: 'end', mono: true });
+        return (o.mark === k || hit ? fr(i) : '') + (ok ? fr(i, '#46c08a') + '<path d="M' + (vx - 16) + ' ' + (y(i) - 7) + ' l5 6 l10 -12" fill="none" stroke="#46c08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' : '')
+          + (warn ? '<circle cx="' + (nx - 4) + '" cy="' + (y(i) - 6) + '" r="11" fill="' + REDC + '"/>' + svgT(nx - 4, y(i), '!', { size: 16, w: 800, anchor: 'middle', fill: '#fff' }) : '')
+          + (o.stray === k ? '<g transform="rotate(-3 ' + cx + ' ' + y(i) + ')">' + text + '</g>' + wavy(nx, vx, y(i) + 9) : text)
+          + (o.bad === k ? wavy(vx - 36, vx + 2, y(i) + 8) : ''); }).join('')
+      + (o.stray && rows[o.stray - 1] ? '<g transform="rotate(5 ' + (x0 + w - 70) + ' 214)"><rect x="' + (x0 + w - 138) + '" y="203" width="136" height="32" rx="4" style="fill:' + SHADOW + '"/><rect x="' + (x0 + w - 142) + '" y="198" width="136" height="32" rx="4" fill="#f9d65c"/>' + svgT(x0 + w - 74, 219, 'нет в блокноте', { size: 14, w: 800, anchor: 'middle' }) + '</g>' : '')
+      + (o.screen ? '<rect x="' + (cx - 14) + '" y="220" width="28" height="20" fill="#3a3550"/><rect x="' + (cx - 40) + '" y="238" width="80" height="10" rx="5" fill="#3a3550"/>' : '')
+      + (o.game ? '<rect x="304" y="196" width="88" height="50" rx="22" style="fill:' + SHADOW + '"/><rect x="298" y="190" width="88" height="50" rx="22" fill="#5d5675"/><rect x="312" y="209" width="24" height="8" rx="2" fill="' + PAPER + '"/><rect x="320" y="201" width="8" height="24" rx="2" fill="' + PAPER + '"/><circle cx="358" cy="207" r="6" fill="' + REDC + '"/><circle cx="371" cy="219" r="6" fill="#f2b84b"/>' : '')
       + '</svg>'; },
   // ценники на рейке (27.11, React #2 «props»): один бланк, в него вписывают разные данные. items — [[название, цена]],
-  // пустые строки рисуют бланк (места для названия и цены); один ценник шире и стоит по центру
+  // пустые строки рисуют бланк (места для названия и цены); один ценник шире и стоит по центру.
+  // loose (23.12, React #18 «создать элемент»): рейка пустая, ценник items[0] ещё не повешен — его держит рука
   tags: (o) => { const items = o.items || [['', '']], n = items.length, w = n === 1 ? 150 : 108, gap = 20, x0 = (400 - n * w - (n - 1) * gap) / 2, BLANK = '#e9e4d8';
-    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<rect x="28" y="34" width="352" height="12" rx="6" style="fill:' + SHADOW + '"/><rect x="20" y="26" width="360" height="12" rx="6" fill="#b98552"/>'
+    const face = (x, y, w, name, price, cx) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="140" rx="10" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/><circle cx="' + cx + '" cy="' + (y + 16) + '" r="6" fill="' + BLANK + '"/>'
+      + (name ? svgT(cx, y + 62, name, { size: 18, w: 700, anchor: 'middle' }) : '<rect x="' + (cx - 40) + '" y="' + (y + 48) + '" width="80" height="14" rx="7" fill="' + BLANK + '"/>')
+      + (price ? svgT(cx, y + 106, price, { size: 28, w: 800, anchor: 'middle' }) : '<rect x="' + (cx - 30) + '" y="' + (y + 82) + '" width="60" height="24" rx="8" fill="' + BLANK + '"/>')
+      + svgT(cx, y + 128, 'сом', { size: 14, w: 600, anchor: 'middle', fill: '#8a6fd8' });
+    const rail = '<rect x="28" y="34" width="352" height="12" rx="6" style="fill:' + SHADOW + '"/><rect x="20" y="26" width="360" height="12" rx="6" fill="#b98552"/>';
+    if (o.loose) { const [name, price] = items[0], SKIN = '#f1c6a0', SKIN_D = '#d9a27c';
+      const hand = (dx, fill) => '<g transform="translate(' + dx + ' ' + dx + ') rotate(-28 300 212)" fill="' + fill + '"><rect x="262" y="186" width="160" height="62" rx="28"/>'
+        + [0, 1, 2, 3].map((i) => '<rect x="' + (214 + i * 6) + '" y="' + (176 + i * 16) + '" width="80" height="20" rx="10"/>').join('') + '</g>';
+      return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">' + rail
+        + hand(6, SKIN_D) + hand(0, SKIN)
+        + '<g transform="rotate(-8 200 168)"><rect x="132" y="105" width="150" height="140" rx="10" style="fill:' + SHADOW + '"/>' + face(125, 98, 150, name, price, 200) + '</g>'
+        + '<g transform="rotate(-40 268 216)"><rect x="244" y="212" width="58" height="22" rx="11" fill="' + SKIN_D + '"/><rect x="240" y="208" width="58" height="22" rx="11" fill="' + SKIN + '"/></g>'
+        + '</svg>'; }
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">' + rail
       + items.map(([name, price], i) => { const x = x0 + i * (w + gap), cx = x + w / 2, y = 70;
         return '<path d="M' + cx + ' 38 L' + cx + ' ' + (y + 16) + '" stroke="#8a6fd8" stroke-width="3"/>'
           + '<rect x="' + (x + 7) + '" y="' + (y + 7) + '" width="' + w + '" height="140" rx="10" style="fill:' + SHADOW + '"/>'
-          + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="140" rx="10" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/><circle cx="' + cx + '" cy="' + (y + 16) + '" r="6" fill="' + BLANK + '"/>'
-          + (name ? svgT(cx, y + 62, name, { size: 18, w: 700, anchor: 'middle' }) : '<rect x="' + (cx - 40) + '" y="' + (y + 48) + '" width="80" height="14" rx="7" fill="' + BLANK + '"/>')
-          + (price ? svgT(cx, y + 106, price, { size: 28, w: 800, anchor: 'middle' }) : '<rect x="' + (cx - 30) + '" y="' + (y + 82) + '" width="60" height="24" rx="8" fill="' + BLANK + '"/>')
-          + svgT(cx, y + 128, 'сом', { size: 14, w: 600, anchor: 'middle', fill: '#8a6fd8' }); }).join('')
+          + face(x, y, w, name, price, cx); }).join('')
       + '</svg>'; },
-  // дом с роутером (27.11, React #9 «контекст»): wire — провод тянут через все комнаты к ноутбуку в дальней (props сквозь
-  // всех), без wire — роутер раздаёт Wi-Fi, ноутбуки в комнатах подключены сами (контекст)
+  // дом с роутером (27.11, React #9 «контекст»; 23.12 подписи): wire — провод через все комнаты, без него Wi-Fi; rooms — бирки комнат, router — ярлык роутера, devices — подписи под домом у ноутбуков (считая от дальней комнаты)
   wifi: (o) => { const laptop = (cx) => '<rect x="' + (cx - 20) + '" y="168" width="40" height="28" rx="3" fill="#3a3550"/><rect x="' + (cx - 16) + '" y="172" width="32" height="20" rx="2" fill="#c7e6ff"/><rect x="' + (cx - 26) + '" y="196" width="52" height="7" rx="3" fill="#7d8698"/>';
     const arcs = (cx, cy, rs) => rs.map((r) => '<path d="M' + (cx - r * 0.87) + ' ' + (cy - r * 0.5) + ' A' + r + ' ' + r + ' 0 0 1 ' + (cx + r * 0.87) + ' ' + (cy - r * 0.5) + '" fill="none" style="stroke:var(--ml-brand)" stroke-width="4" stroke-linecap="round"/>').join('');
+    const tag = (cx, t, y, fill, ink) => { const tw = String(t).length * 10 + 18; return '<rect x="' + (cx - tw / 2 + 3) + '" y="' + (y + 3) + '" width="' + tw + '" height="26" rx="6" style="fill:' + SHADOW + '"/><rect x="' + (cx - tw / 2) + '" y="' + y + '" width="' + tw + '" height="26" ' + fill + ' rx="6"/>' + svgT(cx, y + 19, t, { size: 16, w: 800, anchor: 'middle', mono: true, fill: ink }); };
+    const lap = o.wire ? [305] : [199, 305], dev = o.devices || [];
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + '<rect x="47" y="57" width="316" height="180" rx="12" style="fill:' + SHADOW + '"/><rect x="40" y="50" width="316" height="180" rx="12" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
       + '<rect x="143" y="50" width="6" height="180" fill="#d9d3c4"/><rect x="249" y="50" width="6" height="180" fill="#d9d3c4"/>'
@@ -1762,35 +1926,63 @@ const ART = {
       + (o.wire
         ? '<path d="M118 198 Q132 214 150 214 L286 214 Q300 214 300 204" fill="none" stroke="' + REDC + '" stroke-width="5" stroke-linecap="round"/><circle cx="146" cy="214" r="6" fill="#8a6a3c"/><circle cx="252" cy="214" r="6" fill="#8a6a3c"/>' + laptop(305)
         : arcs(90, 170, [26, 44, 62]) + laptop(199) + laptop(305) + arcs(199, 160, [10, 18]) + arcs(305, 160, [10, 18]))
+      + (o.rooms || []).map((t, i) => tag([92, 199, 305][i], t, 62, 'fill="#f6e7c8"', INKC)).join('')
+      + (o.router ? tag(90, o.router, 206, 'style="fill:var(--ml-brand)"', '#fff') : '')
+      + dev.map((t, i) => svgT(lap[lap.length - dev.length + i], 254, t, { size: 15, w: 700, anchor: 'middle', mono: true })).join('')
       + '</svg>'; },
-  // бланк заказа на планшете (27.11, React #6 «формы»): rows — [[подпись, значение]], пустое значение рисует пустую строку;
-  // edit — номер строки (с 1), которую сейчас заполняют: она обведена фирменным цветом
-  form: (o) => { const rows = o.rows || [['Имя', ''], ['Напиток', ''], ['Сахар', '']];
+  // 23.12 (ts/02, js/17, node/04–05, nest/04, html/05, html/13, htmlx/23): bad: строки с ошибкой (красная рамка и волна), note: красная метка у первой, stamp: печать ('ok' ПРИНЯТО, 'back' ВЕРНУТЬ), strike: перечёркнутая строка, stop: строка, где всё встало, tall: поле на 3 линейки, group и legend: рамка вокруг строк, big: подписи крупнее
+  form: (o) => { const rows = o.rows || [['Имя', ''], ['Напиток', ''], ['Сахар', '']], bad = [].concat(o.bad || []), ys = [];
+    rows.reduce((y, _, i) => (ys.push(y), y + (o.tall ? 36 : 44) + (o.tall === i + 1 ? 40 : 0)), (o.tall ? 92 : 100) + (o.group ? 8 : 0));
+    const box = (y, h, attr) => '<rect x="128" y="' + (y - 20) + '" width="144" height="' + h + '" rx="8" ' + attr + '/>';
+    const wrap = (t) => String(t).split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; if (l && (l + ' ' + w).length <= 12) ls[ls.length - 1] = l + ' ' + w; else ls.push(w); return ls; }, []).slice(0, 3);
+    const word = { ok: 'ПРИНЯТО', back: 'ВЕРНУТЬ' }[o.stamp] || o.stamp, sc = word === 'ПРИНЯТО' ? '#2fa77d' : REDC;
+    const note = (y) => { const t = String(o.note), ls = t.length > 9 && t.includes(' ') ? t.split(' ') : [t], w = Math.round(Math.max(...ls.map((l) => l.length)) * 9.6 + 24), h = ls.length * 20 + 12, top = y - 16;
+      return '<rect x="289" y="' + (top + 5) + '" width="' + w + '" height="' + h + '" rx="8" style="fill:' + SHADOW + '"/><rect x="284" y="' + top + '" width="' + w + '" height="' + h + '" rx="8" fill="' + REDC + '"/>'
+        + '<polygon points="285,' + (top + 8) + ' 274,' + (top + 16) + ' 285,' + (top + 24) + '" fill="' + REDC + '"/>' + ls.map((l, k) => svgT(296, top + 22 + k * 20, l, { size: 15, w: 800, fill: '#fff' })).join(''); };
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + '<rect x="117" y="25" width="180" height="228" rx="12" style="fill:' + SHADOW + '"/><rect x="110" y="18" width="180" height="228" rx="12" fill="#b98552"/>'
       + '<rect x="122" y="40" width="156" height="196" rx="6" fill="' + PAPER + '"/><rect x="170" y="10" width="60" height="22" rx="6" fill="#7d8698"/>'
       + svgT(200, 70, o.title || 'ЗАКАЗ', { size: 16, w: 800, anchor: 'middle' })
-      + rows.map(([name, value], i) => { const y = 100 + i * 44;
-        return (o.edit === i + 1 ? '<rect x="128" y="' + (y - 20) + '" width="144" height="48" rx="8" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
-          + svgT(136, y, name, { size: 12, w: 700, fill: '#8a6a3c' })
-          + '<path d="M136 ' + (y + 22) + ' H264" stroke="#d9d3c4" stroke-width="2"/>' + (value ? svgT(136, y + 19, value, { size: 17, w: 700 }) : ''); }).join('')
+      + (o.group ? '<rect x="125" y="' + (ys[o.group[0] - 1] - 24) + '" width="150" height="' + (ys[o.group[1] - 1] - ys[o.group[0] - 1] + (o.tall === o.group[1] ? 92 : 52)) + '" rx="10" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>'
+        + '<rect x="132" y="' + (ys[o.group[0] - 1] - 32) + '" width="' + (String(o.legend || '').length * 8.6 + 12) + '" height="16" fill="' + PAPER + '"/>'
+        + svgT(138, ys[o.group[0] - 1] - 19, o.legend || '', { size: 13, w: 800 }).replace('fill="' + INKC + '"', 'style="fill:var(--ml-brand)"') : '')
+      + rows.map(([name, value], i) => { const y = ys[i], n = i + 1, tall = o.tall === n, h = tall ? 88 : 48, wrong = bad.includes(n);
+        const row = (o.stop === n ? box(y, h, 'fill="#fbe0e0"') : '')
+          + (o.edit === n ? box(y, h, 'fill="none" style="stroke:var(--ml-brand)" stroke-width="3"') : '')
+          + (wrong ? box(y, h, 'fill="none" stroke="' + REDC + '" stroke-width="3"') : '')
+          + svgT(136, y, name, { size: o.big ? 15 : 12, w: 700, fill: '#8a6a3c' })
+          + (tall ? [0, 1, 2] : [0]).map((k) => '<path d="M136 ' + (y + 22 + k * 20) + ' H264" stroke="#d9d3c4" stroke-width="2"/>').join('')
+          + (value ? (tall ? wrap(value).map((l, k) => svgT(136, y + 19 + k * 20, l, { size: 17, w: 700 })).join('') : svgT(136, y + 19, value, { size: 17, w: 700 })) : '')
+          + (wrong ? (value ? wavy(136, Math.min(264, 136 + String(value).length * 10), y + 26) : wavy(136, 264, y + 22)) : '')
+          + (o.strike === n ? '<path d="M132 ' + (y + 12) + ' H268" stroke="' + REDC + '" stroke-width="4" stroke-linecap="round"/>' : '')
+          + (o.stop === n ? '<path d="M' + 250 + ' ' + (y - 6) + ' l14 14 m0 -14 l-14 14" stroke="' + REDC + '" stroke-width="4" stroke-linecap="round"/>' : '');
+        return o.stop && n > o.stop ? '<g opacity=".35">' + row + '</g>' : row; }).join('')
+      + (word ? '<g transform="rotate(-12 264 204)"><circle cx="269" cy="209" r="43" style="fill:' + SHADOW + '"/><circle cx="264" cy="204" r="43" fill="' + PAPER + '" fill-opacity=".9" stroke="' + sc + '" stroke-width="5"/>'
+        + '<circle cx="264" cy="204" r="35" fill="none" stroke="' + sc + '" stroke-width="2"/>' + svgT(264, 209, word, { size: String(word).length > 7 ? 12 : 14, w: 800, anchor: 'middle', fill: sc }) + '</g>' : '')
+      + (o.note && bad.length ? note(ys[bad[0] - 1]) : '')
       + '</svg>'; },
-  // гардероб (27.11, React #4 «ключи»): у каждой куртки свой номерок; gone — номер вешалки (с 1), с которой куртку забрали:
-  // вешалка пустая, номерки остальных прежние
-  cloak: (o) => { const nums = o.nums || ['12', '7', '31'], colors = ['#ef6b6b', '#46c08a', '#f2b84b'];
+  // гардероб: куртки на вешалках, номерки снизу; gone — номер места (с 1), с которого куртку забрали (React #4 «ключи»).
+  // 23.12: shift — куртки правее ушедшей сдвинулись влево, последняя вешалка пустая, номерки остались на местах;
+  // miss — номер места (с 1), где номерок теперь от чужой куртки: обведён красным, метка «чужая»
+  cloak: (o) => { const nums = o.nums || ['12', '7', '31'], colors = ['#ef6b6b', '#46c08a', '#f2b84b'], sh = o.shift && o.gone;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + '<rect x="28" y="38" width="352" height="10" rx="5" style="fill:' + SHADOW + '"/><rect x="20" y="30" width="360" height="10" rx="5" fill="#b98552"/>'
-      + nums.map((num, i) => { const cx = 80 + i * 120, here = o.gone !== i + 1;
+      + nums.map((num, i) => { const cx = 80 + i * 120, src = sh && i >= o.gone - 1 ? i + 1 : i, here = sh ? src < nums.length : o.gone !== i + 1, bad = o.miss === i + 1;
         return '<path d="M' + cx + ' 40 v14 M' + (cx - 40) + ' 92 L' + cx + ' 58 L' + (cx + 40) + ' 92 Z" fill="none" stroke="#3a3550" stroke-width="4" stroke-linejoin="round"/>'
           + (here ? '<polygon points="' + (cx - 27) + ',99 ' + (cx + 41) + ',99 ' + (cx + 51) + ',203 ' + (cx - 37) + ',203" style="fill:' + SHADOW + '"/>'
-            + '<polygon points="' + (cx - 34) + ',92 ' + (cx + 34) + ',92 ' + (cx + 44) + ',196 ' + (cx - 44) + ',196" fill="' + colors[i % 3] + '"/>'
-            + '<polygon points="' + (cx - 12) + ',92 ' + cx + ',114 ' + (cx + 12) + ',92" fill="' + PAPER + '"/>'
-            + '<rect x="' + (cx - 22) + '" y="206" width="44" height="30" rx="6" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>' + svgT(cx, 227, num, { size: 17, w: 800, anchor: 'middle', mono: true }) : ''); }).join('')
+            + '<polygon points="' + (cx - 34) + ',92 ' + (cx + 34) + ',92 ' + (cx + 44) + ',196 ' + (cx - 44) + ',196" fill="' + colors[src % 3] + '"/>'
+            + '<polygon points="' + (cx - 12) + ',92 ' + cx + ',114 ' + (cx + 12) + ',92" fill="' + PAPER + '"/>' : '')
+          + (here || sh ? '<rect x="' + (cx - 22) + '" y="206" width="44" height="30" rx="6" fill="' + PAPER + '" stroke="' + (bad ? REDC + '" stroke-width="4"' : '#d9d3c4" stroke-width="2"') + '/>' + svgT(cx, 227, num, { size: 17, w: 800, anchor: 'middle', mono: true }) : '')
+          + (bad ? '<rect x="' + (cx - 40) + '" y="136" width="80" height="30" rx="15" fill="' + REDC + '"/>' + svgT(cx, 157, 'чужая', { size: 16, w: 800, anchor: 'middle', fill: '#fff' }) : ''); }).join('')
       + '</svg>'; },
-  // карта гостя со штампами (27.11, React #3 «состояние»): карта помнит, сколько чашек выпито; n — сколько штампов из шести
-  stamps: (o) => { const n = o.n || 0;
+  // карта гостя со штампами (27.11, React #3 «состояние»; 23.12): n — штампов из шести, tick — галочки вместо чашек, pile — стопка новых карт веером, fresh — последний штамп только что поставлен: кольцо и штемпель рядом
+  stamps: (o) => { const n = o.n || 0, card = (fill) => '<rect x="67" y="47" width="270" height="176" rx="16" style="fill:' + SHADOW + '"/><rect x="60" y="40" width="270" height="176" rx="16" fill="' + fill + '"/>';
+    const k = n - 1, fx = 120 + (k % 3) * 75, fy = 118 + Math.floor(k / 3) * 58, right = k % 3 === 2, hx = right ? 364 : 32;
+    const stamper = (d, f) => '<g transform="translate(' + (hx + d) + ' ' + (fy + 30 + d) + ') rotate(' + (right ? -12 : 12) + ')">'
+      + '<rect x="-20" y="-8" width="40" height="9" rx="3" ' + (f || 'fill="#3a3550"') + '/><rect x="-17" y="-28" width="34" height="21" rx="4" ' + (f || 'fill="#b98552"') + '/><rect x="-5" y="-44" width="10" height="17" ' + (f || 'fill="#8a6a3c"') + '/><circle cx="0" cy="-52" r="12" ' + (f || 'fill="#b98552"') + '/></g>';
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<rect x="67" y="47" width="270" height="176" rx="16" style="fill:' + SHADOW + '"/><rect x="60" y="40" width="270" height="176" rx="16" fill="#f6e7c8"/>'
+      + (o.pile ? '<g transform="rotate(-8 195 128)">' + card('#ecd9b2') + '</g><g transform="rotate(6 195 128)">' + card('#f1e0bd') + '</g>' : '')
+      + card('#f6e7c8')
       + svgT(195, 76, o.title || 'КАРТА ГОСТЯ', { size: 16, w: 800, anchor: 'middle', fill: '#8a6a3c' })
       + [0, 1, 2, 3, 4, 5].map((k) => { const cx = 120 + (k % 3) * 75, cy = 118 + Math.floor(k / 3) * 58;
         return k < n
@@ -1798,62 +1990,103 @@ const ART = {
             ? '<path d="M' + (cx - 10) + ' ' + cy + ' L' + (cx - 3) + ' ' + (cy + 8) + ' L' + (cx + 11) + ' ' + (cy - 8) + '" fill="none" stroke="' + PAPER + '" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>'
             : '<rect x="' + (cx - 9) + '" y="' + (cy - 8) + '" width="15" height="16" rx="3" fill="' + PAPER + '"/><circle cx="' + (cx + 8) + '" cy="' + cy + '" r="4.5" fill="none" stroke="' + PAPER + '" stroke-width="2.6"/>')
           : '<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="' + PAPER + '" stroke="#d9b98a" stroke-width="3" stroke-dasharray="6 5"/>'; }).join('')
+      + (o.fresh && n ? '<circle cx="' + fx + '" cy="' + fy + '" r="29" fill="none" style="stroke:var(--ml-brand)" stroke-width="5"/>' + stamper(5, 'style="fill:' + SHADOW + '"') + stamper(0) : '')
       + '</svg>'; },
-  // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора; ok — строка верная, волна и подсказка зелёные
   // картина в рамке (27.11, HTML&CSS #15 «Картинки, подписи и фон»): caption — табличка под картиной, как в музее (figure и figcaption);
   // wall — узор обоев за картиной: украшение, которое не подписывают и не разглядывают (фон блока);
-  // glass — полоса тонированного стекла с надписью поверх картины: сквозь неё видны горы (#16, rgba);
+  // glass — полоса тонированного стекла с надписью поверх картины: сквозь неё видны горы (#16, rgba); glassY — верх полосы;
+  // pane (23.12, #16) — у стекла светлая кромка и тень, надпись плотнее; dim (23.12, #15, с wall) — картина приглушена, обои крупнее, рядом лампа;
   // faded — выцветший плакат: бледный целиком, с табличкой (#16, opacity)
-  frame: (o) => '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-    + (o.wall ? '<g fill="#8a6fd8" fill-opacity=".18">' + [...Array(40)].map((_, i) => '<circle cx="' + (20 + (i % 10) * 40) + '" cy="' + (22 + Math.floor(i / 10) * 64 + (i % 2) * 32) + '" r="7"/>').join('') + '</g>' : '')
-    + '<g' + (o.faded ? ' opacity=".4"' : '') + '>'
+  frame: (o) => { const gy = o.glassY ?? 68, dim = o.wall && o.dim;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+    + (o.wall ? '<g fill="#8a6fd8" fill-opacity="' + (dim ? '.4' : '.18') + '">' + [...Array(40)].map((_, i) => '<circle cx="' + (20 + (i % 10) * 40) + '" cy="' + (22 + Math.floor(i / 10) * 64 + (i % 2) * 32) + '" r="' + (dim ? 11 : 7) + '"/>').join('') + '</g>' : '')
+    + (dim ? '<polygon points="330,62 300,250 398,250 370,62" fill="#fff3c4" fill-opacity=".6"/><rect x="347" y="60" width="6" height="190" fill="#7d8698"/><rect x="326" y="244" width="48" height="10" rx="4" fill="#7d8698"/><polygon points="326,64 374,64 364,28 336,28" fill="#f2b84b"/>' : '') // торшер светит на обои
+    + '<g' + (o.faded ? ' opacity=".4"' : dim ? ' opacity=".5"' : '') + '>'
     + '<rect x="122" y="27" width="170" height="130" rx="6" style="fill:' + SHADOW + '"/><rect x="115" y="20" width="170" height="130" rx="6" fill="#b98552"/>'
     + '<rect x="129" y="34" width="142" height="102" fill="#c7e6ff"/><polygon points="129,110 165,70 190,95 220,60 271,110" fill="#7d8698"/><rect x="129" y="108" width="142" height="28" fill="#3d8fc4"/><circle cx="246" cy="56" r="11" fill="#f2b84b"/>'
-    + (o.glass ? '<rect x="129" y="68" width="142" height="34" fill="#ffffff" fill-opacity=".55"/>' + svgT(200, 92, o.glass, { size: 18, w: 800, anchor: 'middle' }) : '')
+    + (o.glass ? (o.pane ? '<rect x="129" y="' + (gy + 6) + '" width="142" height="34" fill="#3a3550" fill-opacity=".25"/><rect x="129" y="' + gy + '" width="142" height="34" fill="#ffffff" fill-opacity=".6"/><rect x="129" y="' + gy + '" width="142" height="4" fill="#ffffff"/>'
+        + svgT(200, gy + 25, o.glass, { size: 20, w: 900, anchor: 'middle' })
+      : '<rect x="129" y="' + gy + '" width="142" height="34" fill="#ffffff" fill-opacity=".55"/>' + svgT(200, gy + 24, o.glass, { size: 18, w: 800, anchor: 'middle' })) : '')
     + (o.caption ? '<rect x="129" y="179" width="156" height="44" rx="8" style="fill:' + SHADOW + '"/><rect x="122" y="172" width="156" height="44" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>' + svgT(200, 200, o.caption, { size: 16, w: 700, anchor: 'middle' }) : '')
-    + '</g></svg>',
+    + '</g></svg>'; },
+  // редактор кода: строка с ошибкой подчёркнута волной, рядом короткая подсказка редактора; ok — строка верная, волна и подсказка зелёные.
   // 27.11 (Кирилл: «видно на странице» в HTML #2 вылезала за низ окна и за край своей плашки): плашка-подсказка всегда внутри
   // окна — под последней строкой (не закрывает строки ниже подчёркнутой), шириной по своему тексту и не за правым краем;
-  // при четырёх строках они плотнее, окно ниже растёт под плашку
+  // при четырёх строках они плотнее, окно ниже растёт под плашку.
+  // notes (23.12, JavaScript #10 «циклы»): подписи строк — фирменные плашки у правого края, код мельче; волны и подсказки нет
   editor: (o) => { const lines = o.lines || ['let price: number = 250;', 'price = "дорого";'], bad = o.bad || [2, 8, 16], mark = o.ok ? '#2fa77d' : REDC, tip = o.tip || 'строка ≠ число';
-    const n = lines.length, gap = n >= 4 ? 30 : 34, y = (i) => (n >= 4 ? 96 : 100) + i * gap;
-    const tw = Math.round(tip.length * 9.2 + 26), tx = Math.min(Math.max(66 + bad[1] * 10.8 - 6, 34), 366 - tw), ty = y(n - 1) + 18, h = Math.max(224, ty + 46) - 28;
+    const n = lines.length, gap = o.notes ? 44 : n >= 4 ? 30 : 34, y = (i) => (o.notes ? 106 : n >= 4 ? 96 : 100) + i * gap;
+    const tw = Math.round(tip.length * 9.2 + 26), tx = Math.min(Math.max(66 + bad[1] * 10.8 - 6, 34), 366 - tw), ty = y(n - 1) + 18, h = o.notes ? 196 : Math.max(224, ty + 46) - 28;
+    const fs = o.notes ? 14 : 18, cx = o.notes ? 40 : 66, fx = o.notes ? 8 : 20, fw = o.notes ? 384 : 356;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<rect x="27" y="35" width="356" height="' + h + '" rx="16" style="fill:' + SHADOW + '"/><rect x="20" y="28" width="356" height="' + h + '" rx="16" fill="' + PAPER + '"/>'
-      + '<rect x="20" y="28" width="356" height="34" rx="16" fill="#ece8f6"/><rect x="20" y="46" width="356" height="16" fill="#ece8f6"/>'
-      + '<circle cx="42" cy="45" r="5" fill="#ef6b6b"/><circle cx="58" cy="45" r="5" fill="#f2b84b"/><circle cx="74" cy="45" r="5" fill="#46c08a"/>'
-      + lines.map((l, i) => svgT(40, y(i), (i + 1) + '', { mono: true, size: 16, w: 500, fill: '#9a96ad' }) + svgT(66, y(i), l, { mono: true, size: 18, w: 500 })).join('')
-      + wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, y(bad[0] - 1) + 8, mark)
-      + '<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="32" rx="8" fill="' + mark + '"/>' + svgT(tx + 12, ty + 22, tip, { fill: '#fff', size: 16 })
+      + '<rect x="' + (fx + 7) + '" y="35" width="' + fw + '" height="' + h + '" rx="16" style="fill:' + SHADOW + '"/><rect x="' + fx + '" y="28" width="' + fw + '" height="' + h + '" rx="16" fill="' + PAPER + '"/>'
+      + '<rect x="' + fx + '" y="28" width="' + fw + '" height="34" rx="16" fill="#ece8f6"/><rect x="' + fx + '" y="46" width="' + fw + '" height="16" fill="#ece8f6"/>'
+      + '<circle cx="' + (fx + 22) + '" cy="45" r="5" fill="#ef6b6b"/><circle cx="' + (fx + 38) + '" cy="45" r="5" fill="#f2b84b"/><circle cx="' + (fx + 54) + '" cy="45" r="5" fill="#46c08a"/>'
+      + lines.map((l, i) => svgT(o.notes ? 20 : 40, y(i), (i + 1) + '', { mono: true, size: o.notes ? 14 : 16, w: 500, fill: '#9a96ad' }) + svgT(cx, y(i), l, { mono: true, size: fs, w: 500 })).join('')
+      + (o.notes
+        ? o.notes.map((t, i) => { const w = Math.round(String(t).length * 8.6 + 20), x = 382 - w; return '<rect x="' + x + '" y="' + (y(i) - 22) + '" width="' + w + '" height="32" rx="8" style="fill:var(--ml-brand)"/>' + svgT(x + w / 2, y(i) - 1, t, { fill: '#fff', size: 15, w: 700, anchor: 'middle' }); }).join('')
+        : wavy(66 + bad[1] * 10.8, 66 + bad[2] * 10.8, y(bad[0] - 1) + 8, mark)
+          + '<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="32" rx="8" fill="' + mark + '"/>' + svgT(tx + 12, ty + 22, tip, { fill: '#fff', size: 16 }))
       + '</svg>'; },
   // ───── HTML&CSS #18–21 второго месяца (28.11)
-  // ниша полки (HTML&CSS #18 «Шапка сайта на flex»): вещи стоят в ряд, пунктир показывает свободное место; spread — место
-  // между вещами (space-between), иначе они слиплись у левого края и место справа; low — номер вещи (с 0), которая стоит
-  // у нижнего края (align-self), остальные по центру; mark — номер вещи, обведённой фирменным цветом
-  shelf: (o) => { const items = o.items || ['Лого', 'Меню', 'Бронь'], ws = items.map((t) => Math.max(72, String(t).length * 12 + 24)), sum = ws.reduce((a, b) => a + b, 0);
-    const gap = o.spread && items.length > 1 ? (316 - sum) / (items.length - 1) : 12, pos = ws.map((_, i) => 42 + ws.slice(0, i).reduce((a, b) => a + b, 0) + i * gap);
-    const dash = (a, b) => (b - a > 16 ? '<line x1="' + a + '" y1="194" x2="' + b + '" y2="194" stroke="#8a6fd8" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/>' : '');
+  // 23.12 (JavaScript #20, HTML&CSS #7, #9, #18): look 'toys' или 'boxes'; tip: подпись к месту между вещами; tall и align: высота и выравнивание; from: прежнее место вещи mark; squeeze и keep: узкая ниша сжимает вещи, кроме keep
+  shelf: (o) => { const items = o.items || ['Лого', 'Меню', 'Бронь'], look = o.look, tall = o.tall || [], sq = !!o.squeeze, n = items.length;
+    const base = items.map((t) => (look === 'toys' ? 64 : look === 'boxes' ? Math.max(96, String(t).length * 13 + 36) : Math.max(72, String(t).length * 12 + 24)));
+    const ws = sq ? base.map((w, i) => (i === o.keep ? w : Math.max(40, Math.round(w * 0.55)))) : base, sum = ws.reduce((a, b) => a + b, 0);
+    const inner = sq ? sum + 6 * (n - 1) + 24 : 340, L = 200 - inner / 2, R = L + inner, x0 = sq ? L + 12 : 42;
+    const gap = sq ? 6 : o.spread && n > 1 ? (316 - sum) / (n - 1) : 12, pos = ws.map((_, i) => x0 + ws.slice(0, i).reduce((a, b) => a + b, 0) + i * gap);
+    const hs = items.map((_, i) => (o.align === 'stretch' ? 124 : tall.includes(i) ? 104 : look === 'boxes' ? 72 : 64));
+    const ys = items.map((_, i) => (o.align || o.tall ? (o.align === 'start' || o.align === 'stretch' ? 60 : o.align === 'end' ? 184 - hs[i] : 122 - hs[i] / 2) : (o.low === i ? 136 : 98) + (o.from != null ? 14 : 0)));
+    const head = (x, y, d) => '<polygon points="' + x + ',' + (y - 8) + ' ' + (x + d * 10) + ',' + y + ' ' + x + ',' + (y + 8) + '" fill="#8a6fd8"/>';
+    const dash = (a, b) => (b - a > 16 ? '<line x1="' + a + '" y1="194" x2="' + b + '" y2="194" stroke="#8a6fd8" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/>'
+      + (o.tip ? head(a - 2, 194, -1) + head(b + 2, 194, 1) + svgT((a + b) / 2, 182, o.tip, { size: 15, w: 700, anchor: 'middle', fill: '#8a6fd8' }) : '') : '');
+    const label = (t, x, y, w, h) => (sq && w < base[items.indexOf(t)] ? (() => { const s = String(t), k = Math.ceil(s.length / 2); return svgT(x + w / 2, y + h / 2 - 3, s.slice(0, k) + '-', { size: 16, w: 800, anchor: 'middle' }) + svgT(x + w / 2, y + h / 2 + 17, s.slice(k), { size: 16, w: 800, anchor: 'middle' }); })()
+      : svgT(x + w / 2, y + h / 2 + 7, String(t), { size: 19, w: 800, anchor: 'middle' }));
+    const ring = (i, x, y, w, h) => (o.mark === i ? '<rect x="' + (x - 6) + '" y="' + (y - 6) + '" width="' + (w + 12) + '" height="' + (h + 12) + '" rx="14" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : '');
+    const toy = (i, x, y) => [
+      '<circle cx="' + (x + 37) + '" cy="' + (y + 37) + '" r="28" style="fill:' + SHADOW + '"/><circle cx="' + (x + 32) + '" cy="' + (y + 32) + '" r="28" fill="#ef6b6b"/><path d="M' + (x + 8) + ' ' + (y + 24) + ' Q' + (x + 32) + ' ' + (y + 40) + ' ' + (x + 56) + ' ' + (y + 24) + '" fill="none" stroke="#fff" stroke-width="5"/>',
+      '<rect x="' + (x + 11) + '" y="' + (y + 11) + '" width="54" height="54" rx="7" style="fill:' + SHADOW + '"/><rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="54" height="54" rx="7" fill="#4c9be8"/>' + svgT(x + 32, y + 42, 'А', { size: 28, w: 800, anchor: 'middle', fill: '#fff' }),
+      '<polygon points="' + (x + 37) + ',' + (y + 4) + ' ' + (x + 68) + ',' + (y + 68) + ' ' + (x + 6) + ',' + (y + 68) + '" style="fill:' + SHADOW + '"/><polygon points="' + (x + 32) + ',' + (y - 2) + ' ' + (x + 63) + ',' + (y + 62) + ' ' + (x + 1) + ',' + (y + 62) + '" fill="#f2b84b"/><rect x="' + (x + 16) + '" y="' + (y + 28) + '" width="32" height="9" fill="#2fa77d"/>'][i % 3];
+    const crate = (t, x, y, w, h) => '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="' + h + '" rx="4" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="' + CARDB + '"/>'
+      + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="14" rx="4" fill="' + CARDB_D + '"/><rect x="' + (x + w / 2 - 9) + '" y="' + y + '" width="18" height="22" fill="' + CARDB_T + '"/>'
+      + '<rect x="' + (x + 10) + '" y="' + (y + 28) + '" width="' + (w - 20) + '" height="32" rx="4" fill="' + PAPER + '"/>' + svgT(x + w / 2, y + 51, String(t), { size: 17, w: 800, anchor: 'middle' });
+    const m = o.mark, gx = o.from != null && m != null ? pos[o.from] : 0;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
-      + '<rect x="23" y="43" width="368" height="188" rx="14" style="fill:' + SHADOW + '"/><rect x="16" y="36" width="368" height="188" rx="14" fill="#b98552"/><rect x="30" y="50" width="340" height="160" rx="8" fill="#f4ead8"/>'
-      + (o.spread ? pos.slice(1).map((p, i) => dash(pos[i] + ws[i] + 8, p - 8)).join('') : dash(pos[pos.length - 1] + ws[ws.length - 1] + 8, 356))
-      + items.map((t, i) => { const y = o.low === i ? 136 : 98, w = ws[i], x = pos[i];
-        return '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="64" rx="12" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="64" rx="12" fill="' + PAPER + '"'
-          + (o.mark === i ? ' style="stroke:var(--ml-brand)" stroke-width="5"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>' + svgT(x + w / 2, y + 39, String(t), { size: 19, w: 800, anchor: 'middle' }); }).join('')
+      + '<rect x="' + (L - 7) + '" y="43" width="' + (inner + 28) + '" height="188" rx="14" style="fill:' + SHADOW + '"/><rect x="' + (L - 14) + '" y="36" width="' + (inner + 28) + '" height="188" rx="14" fill="#b98552"/><rect x="' + L + '" y="50" width="' + inner + '" height="160" rx="8" fill="#f4ead8"/>'
+      + (sq ? '' : o.spread ? pos.slice(1).map((p, i) => dash(pos[i] + ws[i] + 8, p - 8)).join('') : dash(pos[n - 1] + ws[n - 1] + 8, 356))
+      + (o.align === 'center' ? '<path d="M' + (L + 6) + ' 122 H' + (R - 6) + '" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
+      + items.map((t, i) => { const y = ys[i], w = ws[i], h = hs[i], x = pos[i];
+        return look === 'toys' ? toy(i, x, y) + ring(i, x, y, w, h) : look === 'boxes' ? crate(t, x, y, w, h) + ring(i, x, y, w, h)
+          : '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="' + h + '" rx="12" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="12" fill="' + PAPER + '"'
+          + (o.mark === i ? ' style="stroke:var(--ml-brand)" stroke-width="5"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>' + label(t, x, y, w, h); }).join('')
+      + (gx ? '<rect x="' + gx + '" y="58" width="' + ws[m] + '" height="40" rx="10" fill="none" stroke="#8a6fd8" stroke-width="3" stroke-dasharray="7 6"/>'
+        + '<path d="M' + (gx + ws[m] + 4) + ' 78 Q' + (pos[m] + ws[m] / 2) + ' 78 ' + (pos[m] + ws[m] / 2) + ' ' + (ys[m] - 12) + '" fill="none" stroke="#8a6fd8" stroke-width="4" stroke-linecap="round"/>'
+        + '<polygon points="' + (pos[m] + ws[m] / 2 - 8) + ',' + (ys[m] - 14) + ' ' + (pos[m] + ws[m] / 2 + 8) + ',' + (ys[m] - 14) + ' ' + (pos[m] + ws[m] / 2) + ',' + (ys[m] - 3) + '" fill="#8a6fd8"/>' : '')
+      + (sq ? '<path d="M' + (L - 58) + ' 130 H' + (L - 30) + ' M' + (R + 58) + ' 130 H' + (R + 30) + '" stroke="#8a6fd8" stroke-width="5" stroke-linecap="round"/>' + head(L - 30, 130, 1) + head(R + 30, 130, -1) : '')
       + '</svg>'; },
   // план этажа (HTML&CSS #19 «Сетка разделов и галерея»): синий чертёж, комнаты подписаны словами. areas — строки как
   // в grid-template-areas («кухня спальня»): строка это ряд, слово это клетка, одно имя в соседних клетках — одна комната;
-  // mark — имя комнаты, обведённой жёлтым; put — [имя комнаты, вещь]: жёлтая карточка вещи стоит в этой комнате
+  // mark — имя комнаты, обведённой жёлтым; put — [имя комнаты, вещь]: жёлтая карточка вещи стоит в этой комнате;
+  // arrow (23.12, HTML #14 «меню к разделу») — [откуда, куда]: жёлтая стрелка идёт сбоку справа от подписей, конечная комната обведена
   floor: (o) => { const rows = (o.areas || ['кухня спальня', 'гостиная гостиная']).map((r) => r.trim().split(/\s+/)), cw = 344 / rows[0].length, ch = 182 / rows.length, box = {};
     rows.forEach((r, y) => r.forEach((n, x) => { const b = box[n] || (box[n] = { x0: x, x1: x, y0: y, y1: y }); b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y); }));
     const rect = (b) => [28 + b.x0 * cw + 5, 42 + b.y0 * ch + 5, (b.x1 - b.x0 + 1) * cw - 10, (b.y1 - b.y0 + 1) * ch - 10], put = o.put && box[o.put[0]] ? o.put : null;
+    const arrow = o.arrow && box[o.arrow[0]] && box[o.arrow[1]] ? o.arrow : null;
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + (o.title ? svgT(200, 34, o.title, { size: 16, w: 800, anchor: 'middle' }) : '')
       + '<rect x="23" y="37" width="368" height="206" rx="14" style="fill:' + SHADOW + '"/><rect x="16" y="30" width="368" height="206" rx="14" fill="#2f5fa8"/>'
-      + Object.entries(box).map(([n, b]) => { const [x, y, w, h] = rect(b), on = o.mark === n;
+      + Object.entries(box).map(([n, b]) => { const [x, y, w, h] = rect(b), on = o.mark === n || (arrow && arrow[1] === n);
         return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="#ffffff" fill-opacity="' + (on ? '.2' : '.06') + '" stroke="' + (on ? '#f2b84b' : '#ffffff') + '" stroke-width="' + (on ? 4 : 2.5) + '"/>'
           + svgT(x + w / 2, put && put[0] === n ? y + 28 : y + h / 2 + 7, n, { size: 20, w: 800, anchor: 'middle', fill: '#ffffff' }); }).join('')
       + (put ? (() => { const [x, y, w, h] = rect(box[put[0]]), tw = String(put[1]).length * 12 + 28, bx = x + (w - tw) / 2, by = y + h / 2 + 2;
         return '<rect x="' + (bx + 4) + '" y="' + (by + 4) + '" width="' + tw + '" height="34" rx="9" fill="#1d3f75"/><rect x="' + bx + '" y="' + by + '" width="' + tw + '" height="34" rx="9" fill="#f2b84b"/>' + svgT(bx + tw / 2, by + 23, put[1], { size: 18, w: 800, anchor: 'middle' }); })() : '')
+      // стрелка от правого края подписи «откуда» вбок, по полосе у правого края комнат, к правому краю подписи «куда»
+      + (arrow ? (() => { const end = (n) => { const [x, y, w, h] = rect(box[n]); return [x + w / 2 + String(n).length * 6.5 + 14, y + h / 2, x + w]; };
+        // shortcut: подпись «куда» у самой полосы (узкая комната справа): наконечник ложится на полосу; встретится в уроке — вести стрелку слева
+        const [sx, sy, sr] = end(arrow[0]), [ex, ey, er] = end(arrow[1]), lane = Math.max(sr, er) - 20, d = 'M' + sx + ' ' + sy + ' H' + lane + ' V' + ey + ' H' + (ex + 10);
+        const head = (dx, dy) => '<polygon points="' + (ex + dx) + ',' + (ey + dy) + ' ' + (ex + 16 + dx) + ',' + (ey - 11 + dy) + ' ' + (ex + 16 + dx) + ',' + (ey + 11 + dy) + '"';
+        return '<path d="' + d + '" transform="translate(3 3)" fill="none" stroke="#1d3f75" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' + head(3, 3) + ' fill="#1d3f75"/>'
+          + '<path d="' + d + '" fill="none" stroke="#f2b84b" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' + head(0, 0) + ' fill="#f2b84b"/>'; })() : '')
       + '</svg>'; },
   // фото-карточка (HTML&CSS #20 «Метки, затемнение и окно поверх страницы»): бумажная карточка со светлым фото гор.
   // sticker — текст наклейки в углу фото (метка); text — белая надпись на фото; shade — тёмная полупрозрачная плёнка
@@ -1871,16 +2104,629 @@ const ART = {
   // три экрана (HTML&CSS #21 «Адаптив глубже: rem и max-width»): телефон, планшет и ноутбук с одной и той же страницей.
   // cols — сколько колонок карточек на каждом экране [телефон, планшет, ноутбук]; mark — номера экранов (с 0), где работает
   // правило: рамка фирменным цветом; под экранами их ширина в пикселях
+  // 23.12 (HTML&CSS #12 «Медиазапрос»): dim — экраны без правила бледные, у экранов с правилом рамка толще и с тенью
   screens: (o) => { const cols = o.cols || [3, 3, 3], mark = o.mark || [];
     return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
       + [[34, 74, 70, 128, '375'], [128, 58, 110, 144, '768'], [262, 68, 120, 96, '1280']].map(([x, y, w, h, px], i) => {
-        const ix = x + 6, iy = y + 8, iw = w - 12, n = cols[i], cw = (iw - (n - 1) * 4) / n, on = mark.includes(i);
-        return '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="' + h + '" rx="10" style="fill:' + SHADOW + '"/>'
+        const ix = x + 6, iy = y + 8, iw = w - 12, n = cols[i], cw = (iw - (n - 1) * 4) / n, on = mark.includes(i), dim = o.dim && !on, bold = o.dim && on;
+        return (dim ? '<g opacity=".45">' : '') + '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="' + h + '" rx="10" style="fill:' + SHADOW + '"' + (bold ? ' stroke="var(--art-shadow)" stroke-width="6"' : '') + '/>'
           + (i === 2 ? '<rect x="' + (x - 10) + '" y="' + (y + h) + '" width="' + (w + 20) + '" height="9" rx="4" fill="#3a3550"/>' : '')
-          + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="#3a3550"' + (on ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : '') + '/>'
+          + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="#3a3550"' + (on ? ' style="stroke:var(--ml-brand)" stroke-width="' + (bold ? 6 : 4) + '"' : '') + '/>'
           + '<rect x="' + ix + '" y="' + iy + '" width="' + iw + '" height="' + (h - 16) + '" rx="4" fill="' + PAPER + '"/><rect x="' + ix + '" y="' + iy + '" width="' + iw + '" height="10" rx="3" fill="#8a6fd8"/>'
           + [0, 1, 2].map((r) => [...Array(n)].map((_, c) => '<rect x="' + (ix + c * (cw + 4)) + '" y="' + (iy + 16 + r * 20) + '" width="' + cw + '" height="15" rx="3" fill="#e2d9f3"/>').join('')).join('')
-          + svgT(x + w / 2, 236, px, { size: 15, w: 700, anchor: 'middle', mono: true, fill: on ? '#8a6fd8' : '#7d8698' }); }).join('')
+          + svgT(x + w / 2, 236, px, { size: 15, w: bold ? 800 : 700, anchor: 'middle', mono: true, fill: on ? '#8a6fd8' : '#7d8698' }) + (dim ? '</g>' : ''); }).join('')
+      + '</svg>'; },
+  // полка и вопросы «да или нет» (23.12, JavaScript #13 «some и every»): items — подписи на корешках, marks — номера книг (с 0),
+  // обведённых фирменным цветом; rows — [[вопрос, 'да' | 'нет']]: карточки справа, на каждой штамп-ответ
+  answers: (o) => { const items = o.items || ['стихи', 'роман', 'сказки', 'роман'], marks = o.marks || [], rows = o.rows || [['Хоть один роман?', 'да'], ['Все романы?', 'нет']];
+    const n = items.length, gap = 8, w = Math.min(38, (156 - (n - 1) * gap) / n), x0 = 30 + (156 - n * w - (n - 1) * gap) / 2, colors = ['#2fa77d', '#f2b84b', '#ef6b6b', '#4c9be8', '#b98552'];
+    const wrap = (q) => String(q).split(' ').reduce((ls, word) => { const last = ls[ls.length - 1]; if (last && (last + ' ' + word).length <= 15) ls[ls.length - 1] = last + ' ' + word; else ls.push(word); return ls; }, []);
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="21" y="217" width="180" height="12" rx="4" style="fill:' + SHADOW + '"/><rect x="14" y="210" width="180" height="12" rx="4" fill="#b98552"/>'
+      + items.map((t, i) => { const x = x0 + i * (w + gap), h = [156, 136, 148, 128][i % 4], y = 210 - h, cx = x + w / 2, cy = y + h / 2, c = colors[i % colors.length];
+        return '<rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="' + w + '" height="' + (h - 5) + '" rx="4" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="' + c + '"/>'
+          + '<g transform="rotate(-90 ' + cx + ' ' + cy + ')">' + svgT(cx, cy + 6, t, { size: 17, w: 800, anchor: 'middle', fill: c === '#f2b84b' ? INKC : '#fff' }) + '</g>'
+          + (marks.includes(i) ? '<rect x="' + (x - 5) + '" y="' + (y - 5) + '" width="' + (w + 10) + '" height="' + (h + 10) + '" rx="8" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : ''); }).join('')
+      + rows.slice(0, 2).map(([q, a], i) => { const y = 24 + i * 112, yes = a === 'да';
+        return '<rect x="219" y="' + (y + 7) + '" width="168" height="100" rx="12" style="fill:' + SHADOW + '"/><rect x="212" y="' + y + '" width="168" height="100" rx="12" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+          + wrap(q).slice(0, 2).map((l, k) => svgT(226, y + 30 + k * 22, l, { size: 17, w: 800 })).join('')
+          + '<circle cx="342" cy="' + (y + 72) + '" r="23" fill="' + (yes ? '#2fa77d' : REDC) + '"/><circle cx="342" cy="' + (y + 72) + '" r="17" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>'
+          + svgT(342, y + 78, a, { size: 17, w: 800, anchor: 'middle', fill: '#fff' }); }).join('')
+      + '</svg>'; },
+  // окно выдачи кухни (23.12, JavaScript #21 «модули», NestJS #1): tag — табличка над окном; inside — за окном бледно кастрюля,
+  // доска с ножом, банка (true — всё, или список из 'кастрюля', 'доска', 'банка'); cook — за окном повар; out — подписи на
+  // стаканах на подоконнике; take — номер стакана (с 0), его забирает рука официанта, наклейка обведена фирменным цветом
+  kitchen: (o) => { const out = o.out || [], n = out.length, step = o.cook ? 84 : 104, x0 = (o.cook ? 252 : 200) - (n - 1) * step / 2, BACK = '#5b4636';
+    const has = (k) => o.inside === true || (Array.isArray(o.inside) && o.inside.includes(k));
+    const cup = (cx, t, take) => { const dy = take ? -16 : 0, y = 120 + dy, k = cx > 200 ? -1 : 1, s = String(t).length > 6 ? 13 : 16;
+      return '<polygon points="' + (cx - 30) + ',' + (y + 5) + ' ' + (cx + 40) + ',' + (y + 5) + ' ' + (cx + 33) + ',' + (y + 71) + ' ' + (cx - 23) + ',' + (y + 71) + '" fill="#3e2f24"/>'
+        + '<polygon points="' + (cx - 35) + ',' + y + ' ' + (cx + 35) + ',' + y + ' ' + (cx + 28) + ',' + (y + 66) + ' ' + (cx - 28) + ',' + (y + 66) + '" fill="' + PAPER + '"/><rect x="' + (cx - 39) + '" y="' + (y - 10) + '" width="78" height="14" rx="5" fill="#3a3550"/>'
+        + '<rect x="' + (cx - 34) + '" y="' + (y + 18) + '" width="68" height="28" rx="6" fill="' + CARDB_T + '"' + (take ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : '') + '/>' + svgT(cx, y + 38, t, { size: s, w: 800, anchor: 'middle' })
+        + (take ? '<polygon points="' + (cx - 15 * k) + ',186 ' + (cx + 15 * k) + ',186 ' + (cx + 65 * k) + ',262 ' + (cx + 31 * k) + ',262" fill="#3a3550"/><polygon points="' + (cx - 15 * k) + ',186 ' + (cx + 15 * k) + ',186 ' + (cx + 21 * k) + ',196 ' + (cx - 9 * k) + ',196" fill="' + PAPER + '"/>'
+          + '<rect x="' + (cx - 32) + '" y="' + (y + 56) + '" width="64" height="20" rx="10" fill="#f0c3a0"/><rect x="' + (k > 0 ? cx - 32 : cx + 16) + '" y="' + (y + 50) + '" width="16" height="16" rx="8" fill="#f0c3a0"/>' : ''); };
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="21" y="21" width="372" height="236" rx="10" style="fill:' + SHADOW + '"/><rect x="14" y="14" width="372" height="236" rx="10" fill="' + CARDB + '"/>'
+      + '<rect x="48" y="64" width="304" height="126" rx="6" fill="#b98552"/><rect x="56" y="72" width="288" height="118" fill="' + BACK + '"/>'
+      + '<g fill="#ffffff" opacity=".22">'
+      + (has('кастрюля') ? '<rect x="76" y="130" width="64" height="44" rx="8"/><rect x="70" y="122" width="76" height="10" rx="5"/><rect x="100" y="112" width="16" height="10" rx="4"/>' : '')
+      + (has('доска') ? '<rect x="168" y="104" width="64" height="74" rx="12"/><circle cx="200" cy="114" r="4" fill="' + BACK + '"/><rect x="178" y="146" width="34" height="9" rx="3" fill="' + BACK + '"/><rect x="210" y="147" width="16" height="7" rx="3" fill="' + BACK + '"/>' : '')
+      + (has('банка') ? '<rect x="268" y="124" width="46" height="52" rx="10"/><rect x="272" y="112" width="38" height="12" rx="3"/>' : '')
+      + '</g>'
+      + (o.cook ? '<rect x="72" y="146" width="76" height="50" rx="18" fill="' + PAPER + '"/><circle cx="110" cy="130" r="18" fill="#f0c3a0"/>'
+        + '<rect x="92" y="96" width="36" height="22" rx="4" fill="' + PAPER + '"/><circle cx="97" cy="96" r="12" fill="' + PAPER + '"/><circle cx="110" cy="88" r="14" fill="' + PAPER + '"/><circle cx="123" cy="96" r="12" fill="' + PAPER + '"/>' : '')
+      + '<rect x="40" y="186" width="320" height="18" rx="4" fill="#8a6a3c"/><rect x="40" y="180" width="320" height="16" rx="4" fill="#b98552"/>'
+      + (() => { const w = String(o.tag || 'КУХНЯ').length * 15 + 40; return '<rect x="' + (205 - w / 2) + '" y="25" width="' + w + '" height="34" rx="8" style="fill:' + SHADOW + '"/><rect x="' + (200 - w / 2) + '" y="20" width="' + w + '" height="34" rx="8" fill="' + PAPER + '"/>' + svgT(200, 44, o.tag || 'КУХНЯ', { size: 19, w: 800, anchor: 'middle' }); })()
+      + out.map((t, i) => (o.take === i ? '' : cup(x0 + i * step, t, false))).join('') + out.map((t, i) => (o.take === i ? cup(x0 + i * step, t, true) : '')).join('')
+      + '</svg>'; },
+  // касса кофейни (23.12, React #11 «useReducer»): бланк заказа form — [[подпись, значение]]; справа счёт стола title до заказа
+  // (before, бледный) и после (after, в рамке фирменного цвета) — [[название, число]], последняя строка за чертой (итог)
+  register: (o) => { const form = o.form || [['Латте', '+1']], before = o.before || [['Латте', '1']], after = o.after || [['Латте', '2']];
+    const sheet = (x, rows, now) => '<g' + (now ? '' : ' opacity=".45"') + '><rect x="' + (x + 6) + '" y="64" width="110" height="164" rx="8" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="58" width="110" height="164" rx="8" fill="' + PAPER + '"'
+      + (now ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>'
+      + rows.map(([a, b], i) => { const y = 94 + i * 36 + (i && i === rows.length - 1 ? 10 : 0);
+        return (i && i === rows.length - 1 ? '<path d="M' + (x + 10) + ' ' + (y - 26) + ' H' + (x + 100) + '" stroke="' + INKC + '" stroke-width="2" stroke-dasharray="5 4"/>' : '')
+          + svgT(x + 10, y, a, { size: 15, w: 600 }) + svgT(x + 100, y, b, { size: 18, w: 800, anchor: 'end', mono: true }); }).join('') + '</g>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="21" y="47" width="104" height="196" rx="10" style="fill:' + SHADOW + '"/><rect x="14" y="40" width="104" height="196" rx="10" fill="#b98552"/>'
+      + '<rect x="24" y="58" width="84" height="168" rx="5" fill="' + PAPER + '"/><rect x="42" y="32" width="48" height="18" rx="5" fill="#7d8698"/>'
+      + svgT(66, 84, 'ЗАКАЗ', { size: 14, w: 800, anchor: 'middle' })
+      + form.map(([a, b], i) => { const y = 114 + i * 46; return svgT(34, y, a, { size: 12, w: 700, fill: '#8a6a3c' }) + '<path d="M34 ' + (y + 24) + ' H98" stroke="#d9d3c4" stroke-width="2"/>' + svgT(34, y + 21, b, { size: 18, w: 800 }); }).join('')
+      + svgT(260, 34, o.title || 'СЧЁТ', { size: 16, w: 800, anchor: 'middle' })
+      + sheet(132, before, false)
+      + '<path d="M248 140 H268" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M262 132 L272 140 L262 148" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'
+      + sheet(278, after, true)
+      + '</svg>'; },
+  // сцена и секундомер (23.12, React #18 «Demo Day»): tag — лист плана на стойке, time — время на секундомере над сценой
+  // ('м:сс', стрелка стоит на секундах), ok — уложились: стрелка и время зелёные
+  stage: (o) => { const time = String(o.time || '3:00'), sec = Number(time.split(':').pop()) || 0, a = sec / 60 * 2 * Math.PI, c = o.ok ? '#2fa77d' : INKC, CUR = '#8e2b3a', FOLD = '#74202e';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="27" y="27" width="360" height="226" rx="10" style="fill:' + SHADOW + '"/><rect x="20" y="20" width="360" height="226" rx="10" fill="#2b2742"/>'
+      + '<rect x="20" y="200" width="360" height="46" fill="#b98552"/><path d="M20 216 H380 M20 231 H380" stroke="#a8743f" stroke-width="3"/><rect x="20" y="200" width="360" height="6" fill="#8a6a3c"/>'
+      + [[20, 1], [380, -1]].map(([x, s]) => '<polygon points="' + x + ',20 ' + (x + s * 82) + ',20 ' + (x + s * 52) + ',200 ' + x + ',200" fill="' + CUR + '"/>'
+        + [24, 48].map((d) => '<polygon points="' + (x + s * d) + ',20 ' + (x + s * (d + 8)) + ',20 ' + (x + s * (d * 0.6 + 6)) + ',200 ' + (x + s * d * 0.6) + ',200" fill="' + FOLD + '"/>').join('')).join('')
+      + '<rect x="20" y="20" width="360" height="22" rx="10" fill="' + CUR + '"/>' + [...Array(9)].map((_, i) => '<circle cx="' + (40 + i * 40) + '" cy="46" r="18" fill="' + FOLD + '"/><circle cx="' + (40 + i * 40) + '" cy="40" r="18" fill="' + CUR + '"/>').join('')
+      + '<rect x="193" y="56" width="14" height="12" rx="3" fill="#7d8698"/><circle cx="205" cy="107" r="36" fill="#1b1830"/><circle cx="200" cy="102" r="36" fill="#3a3550"/><circle cx="200" cy="102" r="28" fill="' + PAPER + '"/>'
+      + '<path d="M200 102 L' + (200 + 22 * Math.sin(a)).toFixed(1) + ' ' + (102 - 22 * Math.cos(a)).toFixed(1) + '" stroke="' + c + '" stroke-width="5" stroke-linecap="round"/><circle cx="200" cy="102" r="5" fill="' + c + '"/>'
+      + '<rect x="249" y="87" width="76" height="34" rx="10" fill="#1b1830"/><rect x="244" y="82" width="76" height="34" rx="10" fill="' + (o.ok ? '#2fa77d' : PAPER) + '"/>' + svgT(282, 106, time, { size: 21, w: 800, anchor: 'middle', mono: true, fill: o.ok ? '#fff' : INKC })
+      + '<rect x="196" y="186" width="8" height="34" fill="#3a3550"/><polygon points="176,226 224,226 206,216 194,216" fill="#3a3550"/>'
+      + '<rect x="151" y="149" width="108" height="48" rx="6" fill="#1b1830"/><rect x="146" y="144" width="108" height="48" rx="6" fill="' + PAPER + '"/>' + svgT(200, 175, o.tag || 'ПЛАН', { size: 19, w: 800, anchor: 'middle' })
+      + '</svg>'; },
+  // касса в три шага (23.12, React #6 «формы»): гость говорит say, кассир пишет в бланк, экран показывает записанное.
+  // wrote — записали: строка «Имя» и экран заполнены value; wrote: false — строка пустая в красной рамке, экран пуст,
+  // стрелка от гостя перечёркнута (сказанное не попало в бланк)
+  order: (o) => { const value = o.value || o.say || '', arrow = (x1, x2, y) => '<path d="M' + x1 + ' ' + y + ' H' + (x2 - 2) + '" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M' + (x2 - 8) + ' ' + (y - 8) + ' L' + x2 + ' ' + y + ' L' + (x2 - 8) + ' ' + (y + 8) + '" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="20" y="40" width="124" height="54" rx="16" style="fill:' + SHADOW + '"/><rect x="14" y="34" width="124" height="54" rx="16" fill="' + PAPER + '"/><polygon points="48,86 70,86 54,110" fill="' + PAPER + '"/>'
+      + svgT(76, 68, o.say || 'Айгуль', { size: 18, w: 800, anchor: 'middle' })
+      + '<rect x="40" y="183" width="62" height="64" rx="24" style="fill:' + SHADOW + '"/><rect x="34" y="176" width="62" height="64" rx="24" fill="#4c9be8"/><circle cx="65" cy="148" r="21" fill="#f0c3a0"/><path d="M44 146 A21 21 0 0 1 86 146 Q65 134 44 146 Z" fill="#3a3550"/>'
+      + arrow(104, 146, 200) + (o.wrote === false ? '<path d="M114 214 L136 186" stroke="' + REDC + '" stroke-width="6" stroke-linecap="round"/>' : '')
+      + '<rect x="162" y="63" width="100" height="180" rx="10" style="fill:' + SHADOW + '"/><rect x="156" y="56" width="100" height="180" rx="10" fill="#b98552"/>'
+      + '<rect x="164" y="72" width="84" height="154" rx="5" fill="' + PAPER + '"/><rect x="186" y="48" width="40" height="16" rx="5" fill="#7d8698"/>' + svgT(206, 96, 'ЗАКАЗ', { size: 13, w: 800, anchor: 'middle' })
+      + '<rect x="168" y="108" width="76" height="52" rx="8" fill="none"' + (o.wrote === false ? ' stroke="' + REDC + '" stroke-width="3" stroke-dasharray="6 5"' : ' style="stroke:var(--ml-brand)" stroke-width="3"') + '/>'
+      + svgT(176, 126, 'Имя', { size: 12, w: 700, fill: '#8a6a3c' }) + '<path d="M176 150 H236" stroke="#d9d3c4" stroke-width="2"/>' + (o.wrote === false ? '' : svgT(176, 147, value, { size: 16, w: 800 }))
+      + '<rect x="176" y="178" width="60" height="8" rx="4" fill="#e9e4d8"/><rect x="176" y="200" width="44" height="8" rx="4" fill="#e9e4d8"/>'
+      + arrow(262, 286, 140)
+      + '<rect x="299" y="107" width="90" height="70" rx="8" style="fill:' + SHADOW + '"/><rect x="292" y="100" width="90" height="70" rx="8" fill="#3a3550"/><rect x="299" y="107" width="76" height="56" rx="4" fill="' + PAPER + '"/>'
+      + '<rect x="331" y="170" width="12" height="18" fill="#3a3550"/><rect x="313" y="186" width="48" height="8" rx="4" fill="#3a3550"/>'
+      + (o.wrote === false ? '' : svgT(337, 141, value, { size: 16, w: 800, anchor: 'middle' }))
+      + '</svg>'; },
+  // окно раздачи между залом и кухней (23.12, Node #2 «HTTP», NestJS #14): note — строки записки гостя (до трёх), status — табло над окном,
+  // bad — ответ «нет»: табло красное с волной; back — что вернулось в окно: тарелка с подписью, при bad записка
+  hatch: (o) => { const note = (o.note || ['POST', '/orders']).slice(0, 3), nh = 42 + note.length * 24, ny = 152 - nh / 2, back = o.status || o.back, bc = o.bad ? REDC : '#2fa77d';
+    const arrow = (x0, x1, yy, c, cs) => '<path d="M' + x0 + ' ' + yy + ' H' + x1 + '" ' + cs + ' stroke-width="5" stroke-linecap="round"/><path d="M' + (x1 - 10 * Math.sign(x1 - x0)) + ' ' + (yy - 9) + ' L' + x1 + ' ' + yy + ' L' + (x1 - 10 * Math.sign(x1 - x0)) + ' ' + (yy + 9) + '" fill="none" ' + cs + ' stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      // стена с окном и табло
+      + '<rect x="147" y="27" width="126" height="220" rx="10" style="fill:' + SHADOW + '"/><rect x="140" y="20" width="126" height="220" rx="10" fill="#e9dcc3"/>'
+      + '<rect x="150" y="30" width="106" height="62" rx="8" fill="' + INKC + '"' + (o.bad ? ' stroke="' + REDC + '" stroke-width="4"' : '') + '/>'
+      + (o.status ? svgT(203, 74, o.status, { size: 32, w: 800, anchor: 'middle', mono: true, fill: o.bad ? '#ff6b6b' : '#46c08a' }) + (o.bad ? wavy(172, 234, 84, '#ff6b6b') : '') : [190, 203, 216].map((x) => '<circle cx="' + x + '" cy="61" r="4" fill="#5d5675"/>').join(''))
+      + '<rect x="154" y="106" width="98" height="80" rx="4" fill="#4a4466"/><rect x="146" y="184" width="114" height="12" rx="4" fill="#b98552"/>'
+      // кухня: плита с кастрюлей
+      + '<rect x="291" y="157" width="98" height="86" rx="8" style="fill:' + SHADOW + '"/><rect x="284" y="150" width="98" height="86" rx="8" fill="#9aa3b5"/><rect x="284" y="150" width="98" height="12" rx="6" fill="#7d8698"/>'
+      + '<rect x="298" y="174" width="70" height="46" rx="5" fill="#3a3550"/><rect x="304" y="114" width="58" height="36" rx="6" fill="#ef6b6b"/><rect x="298" y="110" width="70" height="9" rx="4" fill="#c94f56"/><rect x="326" y="102" width="14" height="9" rx="3" fill="#c94f56"/>'
+      + '<path d="M318 94 q-6 -8 0 -16 t0 -16 M346 94 q-6 -8 0 -16 t0 -16" fill="none" stroke="#d9d3c4" stroke-width="4" stroke-linecap="round"/>'
+      // записка гостя и рука
+      + '<rect x="18" y="' + (ny + 6) + '" width="118" height="' + nh + '" rx="6" style="fill:' + SHADOW + '"/><rect x="12" y="' + ny + '" width="118" height="' + nh + '" rx="6" fill="' + PAPER + '"/>'
+      + note.map((t, i) => svgT(24, ny + 32 + i * 24, t, { size: 15, w: 700, mono: true })).join('')
+      + '<rect x="4" y="' + (ny + nh - 4) + '" width="54" height="24" rx="12" style="fill:' + SHADOW + '"/><rect x="-6" y="' + (ny + nh - 10) + '" width="58" height="24" rx="12" fill="#f2c39b"/><rect x="36" y="' + (ny + nh - 22) + '" width="16" height="34" rx="8" fill="#f2c39b"/><rect x="-6" y="' + (ny + nh - 14) + '" width="20" height="32" rx="4" fill="#8a6fd8"/>'
+      + arrow(22, 128, ny - 18, '', 'style="stroke:var(--ml-brand)"')
+      + (back ? arrow(132, 40, 230, '', 'stroke="' + bc + '"') : '')
+      // что вернулось
+      + (o.back ? (o.bad ? '<rect x="166" y="146" width="80" height="40" rx="5" style="fill:' + SHADOW + '"/><rect x="162" y="142" width="80" height="40" rx="5" fill="' + PAPER + '"/>' + svgT(202, 167, o.back, { size: 14, w: 800, anchor: 'middle' })
+        : '<ellipse cx="207" cy="183" rx="44" ry="9" style="fill:' + SHADOW + '"/><path d="M180 178 a24 20 0 0 1 48 0 Z" fill="#e9a23b"/><ellipse cx="204" cy="180" rx="44" ry="9" fill="' + PAPER + '"/><path d="M184 176 a20 16 0 0 1 40 0 Z" fill="#e9a23b"/>'
+          + (() => { const tw = String(o.back).length * 11 + 24; return '<rect x="' + (203 - tw / 2) + '" y="203" width="' + tw + '" height="28" rx="7" fill="' + PAPER + '"/>' + svgT(203, 223, o.back, { size: 16, w: 800, anchor: 'middle' }); })()) : '')
+      + '</svg>'; },
+  // касса и телефоны (23.12, React #12 «WebSocket»): касса шлёт по тонким линиям; tables — подписи телефонов, on — номер (с 0) того,
+  // кому пришло: он яркий, с пузырём text, остальные бледные и пустые
+  notify: (o) => { const tables = o.tables || ['Стол 4', 'Стол 7', 'Стол 9'], on = o.on ?? 0, text = o.text || 'Латте × 2', xs = [70, 200, 330];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + xs.map((x, i) => '<path d="M200 166 L' + x + ' 140" fill="none" ' + (i === on ? 'style="stroke:var(--ml-brand)" stroke-width="4"' : 'stroke="#d9d3c4" stroke-width="3"') + ' stroke-linecap="round"/>').join('')
+      + '<rect x="160" y="172" width="96" height="70" rx="12" style="fill:' + SHADOW + '"/><rect x="152" y="164" width="96" height="70" rx="12" fill="#3a3550"/><rect x="164" y="174" width="72" height="22" rx="4" fill="' + PAPER + '"/>'
+      + [0, 1, 2].map((c) => '<rect x="' + (166 + c * 24) + '" y="206" width="18" height="12" rx="4" fill="#5d5675"/>').join('')
+      + xs.map((x, i) => '<g' + (i === on ? '' : ' opacity=".35"') + '>' + svgT(x, 30, tables[i] || '', { size: 16, w: 800, anchor: 'middle' })
+        + '<rect x="' + (x - 26) + '" y="46" width="64" height="96" rx="12" style="fill:' + SHADOW + '"/><rect x="' + (x - 32) + '" y="40" width="64" height="96" rx="12" fill="#3a3550"/><rect x="' + (x - 26) + '" y="52" width="52" height="72" rx="5" fill="' + PAPER + '"/>'
+        + (i === on ? (() => { const bw = String(text).length * 9.5 + 24; return '<rect x="' + (x - bw / 2) + '" y="66" width="' + bw + '" height="34" rx="10" style="fill:var(--ml-brand)"/><polygon points="' + (x - 8) + ',99 ' + (x + 8) + ',99 ' + x + ',109" style="fill:var(--ml-brand)"/>' + svgT(x, 89, text, { size: 16, w: 800, anchor: 'middle', fill: '#fff' }); })() : '') + '</g>').join('')
+      + '</svg>'; },
+  // досмотр посылки (23.12, NestJS #6 «Загрузка файла»): коробка с наклейкой tag едет по ленте сквозь рамку, на экране рамки видно,
+  // что внутри (inside, наборы BOX_IN), рядом весы показывают weight; bad — экран обведён красным: внутри не то, что на наклейке
+  xray: (o) => { const sil = (BOX_IN[o.inside] || BOX_IN.books).replace(/style="fill:[^"]*"/g, 'fill="#bfe6ff"').replace(/fill="(?!none)[^"]*"/g, 'fill="#bfe6ff"').replace(/stroke="[^"]*"/g, 'stroke="#1f2a44"');
+    const tw = String(o.tag || 'КНИГА').length * 12 + 20;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="141" y="21" width="148" height="88" rx="10" style="fill:' + SHADOW + '"/><rect x="134" y="14" width="148" height="88" rx="10" fill="#1f2a44"' + (o.bad ? ' stroke="' + REDC + '" stroke-width="6"' : '') + '/>'
+      + '<g transform="translate(208 58) scale(.8) translate(-156 -84)">' + sil + '</g>'
+      + '<rect x="150" y="102" width="16" height="104" fill="#9aa3b5"/><rect x="250" y="102" width="16" height="104" fill="#9aa3b5"/>'
+      + '<rect x="22" y="202" width="290" height="18" rx="9" style="fill:' + SHADOW + '"/><rect x="16" y="196" width="290" height="18" rx="9" fill="#3a3550"/>' + [36, 76, 116, 156, 196, 236, 276].map((x) => '<circle cx="' + x + '" cy="205" r="4" fill="#7d8698"/>').join('')
+      + '<rect x="181" y="141" width="80" height="55" rx="5" style="fill:' + SHADOW + '"/><rect x="174" y="134" width="80" height="62" rx="5" fill="' + CARDB + '"/><rect x="174" y="134" width="80" height="10" rx="4" fill="' + CARDB_D + '"/>'
+      + '<rect x="' + (214 - tw / 2) + '" y="154" width="' + tw + '" height="28" rx="5" fill="' + PAPER + '"/>' + svgT(214, 174, o.tag || 'КНИГА', { size: 16, w: 800, anchor: 'middle' })
+      + '<rect x="160" y="102" width="96" height="10" fill="#9aa3b5"/>'
+      + (o.weight ? '<rect x="327" y="129" width="62" height="40" rx="8" style="fill:' + SHADOW + '"/><rect x="320" y="122" width="62" height="40" rx="8" fill="#3a3550"/>' + svgT(351, 149, o.weight, { size: 17, w: 800, anchor: 'middle', mono: true, fill: '#46c08a' })
+        + '<rect x="347" y="162" width="8" height="34" fill="#7d8698"/><rect x="316" y="196" width="70" height="10" rx="4" fill="#9aa3b5"/><rect x="324" y="206" width="54" height="14" rx="4" fill="#7d8698"/>' : '')
+      + '</svg>'; },
+  // коробку высыпали (23.12, JavaScript #20 «перебор»): та же коробка лежит на боку, пустая, вещи inside (BOX_IN) выкатились вправо в ряд; tag — надпись на коробке
+  spill: (o) => { const sets = { books: [[95, 120, 14], [119, 120, 12], [142, 120, 13]], shirts: [[98, 95, 30], [153, 85, 30], [208, 95, 30]], toys: [[100, 108, 24], [152, 102, 22], [206, 104, 26]], cups: [[100, 94, 22], [152, 94, 22], [204, 94, 22]], brick: [[153, 106, 60]] };
+    const kind = BOX_IN[o.inside] ? o.inside : 'books', at = sets[kind], dx = 228 - Math.min(...at.map(([x, , w]) => x - w)), dy = 226 - Math.max(...at.map(([, b]) => b));
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="27" y="131" width="130" height="104" rx="6" style="fill:' + SHADOW + '"/><polygon points="157,235 181,213 211,221 189,243" style="fill:' + SHADOW + '"/>'
+      + '<polygon points="150,228 174,206 204,214 182,236" fill="' + CARDB_T + '"/>' // нижний клапан лёг на пол
+      + '<rect x="20" y="124" width="130" height="104" rx="6" fill="' + CARDB + '"/><polygon points="20,124 44,102 174,102 150,124" fill="' + CARDB_T + '"/>'
+      + '<polygon points="150,124 174,102 174,206 150,228" fill="#8a6a3c"/><polygon points="155,126 170,112 170,200 155,214" fill="#6e5233"/>' // открытый бок: внутри пусто
+      + '<polygon points="174,102 150,124 168,80 196,62" fill="' + CARDB_T + '"/>' // верхний клапан откинут
+      + (o.tag ? '<rect x="32" y="152" width="106" height="44" rx="8" fill="' + PAPER + '"/>' + svgT(85, 182, o.tag, { size: 18, w: 800, anchor: 'middle' }) : '')
+      + at.map(([x, b, w]) => '<ellipse cx="' + (x + dx) + '" cy="' + (b + dy + 2) + '" rx="' + w + '" ry="7" style="fill:' + SHADOW + '"/>').join('')
+      + '<g transform="translate(' + dx + ' ' + dy + ')">' + BOX_IN[kind] + '</g>'
+      + '</svg>'; },
+  // бумажные полоски (23.12, JavaScript #8 «строки»): from — исходная строка (пробелы светлыми клетками), по стрелке с ярлыком tip — новая строка to в рамке; исходная остаётся целой
+  strips: (o) => { const from = String(o.from ?? '  Кофе '), to = String(o.to ?? 'кофе'), tip = o.tip || 'trim', cw = 16, fw = from.length * cw + 20, tw = to.length * cw + 20, aw = Math.max(76, tip.length * 10 + 24), x0 = (400 - fw - tw - aw - 24) / 2, x1 = x0 + fw + 12 + aw + 12;
+    const strip = (x, s, mine) => '<rect x="' + (x + 6) + '" y="112" width="' + (s.length * cw + 20) + '" height="56" rx="4" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="106" width="' + (s.length * cw + 20) + '" height="56" rx="4" fill="' + PAPER + '"'
+      + (mine ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : '') + '/>'
+      + [...s].map((c, i) => { const cx = x + 10 + i * cw + cw / 2; return c === ' ' ? '<rect x="' + (cx - 6) + '" y="122" width="12" height="24" rx="3" fill="#e4ddf7"/>' : svgT(cx, 142, c, { size: 20, w: 700, anchor: 'middle', mono: true }); }).join('');
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + strip(x0, from, false)
+      + '<path d="M' + (x0 + fw + 14) + ' 134 H' + (x1 - 14) + '" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M' + (x1 - 22) + ' 125 L' + (x1 - 12) + ' 134 L' + (x1 - 22) + ' 143" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'
+      + '<rect x="' + (x0 + fw + 12 + aw / 2 - (tip.length * 10 + 20) / 2) + '" y="76" width="' + (tip.length * 10 + 20) + '" height="32" rx="8" fill="#ece8f6"/>' + svgT(x0 + fw + 12 + aw / 2, 98, tip, { size: 17, w: 700, anchor: 'middle', mono: true })
+      + strip(x1, to, true)
+      + '</svg>'; },
+  // ящички для писем (23.12, Node #3 «маршруты»): ячейки с этикетками slots, нижняя шире (всё другое); конверт letter по пунктиру попадает в ячейку hit (с 1); stamp404 — красный штамп на нижней
+  pigeonholes: (o) => { const slots = o.slots || ['GET /menu', 'GET /menu/:id', 'POST /menu', 'всё другое'], n = slots.length, h = n > 3 ? 44 : 56, gap = 10, top = (260 - n * h - (n - 1) * gap) / 2;
+    const cell = (i) => { const last = i === n - 1; return { x: last ? 200 : 222, w: last ? 180 : 136, y: top + i * (h + gap) }; }, hit = cell((o.hit || 1) - 1);
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="197" y="' + (top - 7) + '" width="196" height="' + (n * h + (n - 1) * gap + 28) + '" rx="10" style="fill:' + SHADOW + '"/><rect x="190" y="' + (top - 14) + '" width="200" height="' + (n * h + (n - 1) * gap + 28) + '" rx="10" fill="#b98552"/>'
+      + slots.map((s, i) => { const c = cell(i); return '<rect x="' + c.x + '" y="' + c.y + '" width="' + c.w + '" height="' + h + '" rx="4" fill="#6e5233"/><rect x="' + (c.x + 5) + '" y="' + (c.y + 12) + '" width="' + (c.w - 10) + '" height="' + (h - 17) + '" rx="3" fill="' + PAPER + '"/>'
+        + svgT(c.x + 12, c.y + h - 12, s, { size: 15, w: 700, mono: true }); }).join('')
+      + '<rect x="' + (hit.x - 4) + '" y="' + (hit.y - 4) + '" width="' + (hit.w + 8) + '" height="' + (h + 8) + '" rx="7" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>'
+      + (o.stamp404 ? (({ x, y }) => '<g transform="rotate(-10 ' + (x + 148) + ' ' + (y + h / 2) + ')"><rect x="' + (x + 120) + '" y="' + (y + h / 2 - 16) + '" width="56" height="32" rx="5" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="3.5"/>' + svgT(x + 148, y + h / 2 + 8, '404', { size: 21, w: 900, anchor: 'middle', fill: REDC }) + '</g>')(cell(n - 1)) : '')
+      + '<rect x="25" y="97" width="140" height="92" rx="6" style="fill:' + SHADOW + '"/><rect x="18" y="90" width="140" height="92" rx="6" fill="' + PAPER + '"/><polygon points="18,90 158,90 88,128" fill="#ece5d4"/>'
+      + svgT(88, 164, o.letter || 'GET /menu/2', { size: 15, w: 700, anchor: 'middle', mono: true })
+      + '<path d="M150 136 Q' + (hit.x - 30) + ' 136 ' + (hit.x - 10) + ' ' + (hit.y + h / 2) + '" fill="none" style="stroke:var(--ml-brand)" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/>'
+      + '<circle cx="' + (hit.x - 10) + '" cy="' + (hit.y + h / 2) + '" r="6" style="fill:var(--ml-brand)"/>'
+      + '</svg>'; },
+  // столик кафе (23.12, JavaScript #22 «async», Nest #1): номерок num, чашка cup ('empty' | 'full'), телефон экраном вверх с сообщением text, сзади бледно пустая стойка; waiter — строки бланка [[поле, значение]] у официанта, edit — строка (с 1) в рамке
+  table: (o) => { const w = !!o.waiter, tx = w ? 14 : 24, tw = w ? 214 : 352, cupX = w ? 156 : 196;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + (w ? '' : '<g opacity=".28"><rect x="20" y="34" width="360" height="14" rx="5" fill="#8a6a3c"/><rect x="34" y="48" width="332" height="70" fill="#b98552"/></g>') // пустая стойка
+      + '<rect x="' + (tx + 7) + '" y="167" width="' + tw + '" height="54" rx="12" style="fill:' + SHADOW + '"/><rect x="' + tx + '" y="160" width="' + tw + '" height="54" rx="12" fill="#d9a56b"/><rect x="' + tx + '" y="204" width="' + tw + '" height="14" rx="6" fill="#b98552"/>'
+      + '<rect x="' + (tx + 30) + '" y="218" width="12" height="38" fill="#8a6a3c"/><rect x="' + (tx + tw - 42) + '" y="218" width="12" height="38" fill="#8a6a3c"/>'
+      // номерок: табличка-домик
+      + '<polygon points="' + (tx + 24) + ',186 ' + (tx + 37) + ',102 ' + (tx + 93) + ',102 ' + (tx + 106) + ',186" style="fill:' + SHADOW + '"/><polygon points="' + (tx + 18) + ',180 ' + (tx + 31) + ',96 ' + (tx + 87) + ',96 ' + (tx + 100) + ',180" fill="' + PAPER + '"/>'
+      + svgT(tx + 59, 152, o.num || '12', { size: 36, w: 800, anchor: 'middle' })
+      // чашка на блюдце
+      + '<ellipse cx="' + (cupX + 4) + '" cy="184" rx="44" ry="11" style="fill:' + SHADOW + '"/><ellipse cx="' + cupX + '" cy="180" rx="42" ry="10" fill="' + PAPER + '"/>'
+      + '<path d="M' + (cupX + 22) + ' 140 q20 0 20 14 t-20 14" fill="none" stroke="' + PAPER + '" stroke-width="6"/><path d="M' + (cupX - 24) + ' 134 H' + (cupX + 24) + ' L' + (cupX + 20) + ' 174 Q' + cupX + ' 180 ' + (cupX - 20) + ' 174 Z" fill="' + PAPER + '"/>'
+      + '<rect x="' + (cupX - 24) + '" y="168" width="48" height="5" fill="#e9e4d8"/><ellipse cx="' + cupX + '" cy="134" rx="24" ry="6" fill="' + (o.cup === 'full' ? '#6b4426' : '#e9e4d8') + '"/>'
+      + (o.cup === 'full' ? '<path d="M' + (cupX - 8) + ' 122 q-6 -10 0 -20 t0 -20 M' + (cupX + 8) + ' 122 q-6 -10 0 -20 t0 -20" fill="none" stroke="#cfc8bb" stroke-width="4" stroke-linecap="round"/>' : '')
+      + (w ? (() => { const rows = o.waiter, bx = 248, by = 108;
+        return '<circle cx="320" cy="44" r="24" fill="#e8b98f"/><path d="M296 40 Q298 16 320 16 Q342 16 344 40 Q332 28 320 30 Q306 30 296 40 Z" fill="#3a3550"/>' // голова
+          + '<path d="M280 256 L284 96 Q286 74 320 74 Q354 74 356 96 L360 256 Z" fill="#3a3550"/><polygon points="306,74 320,92 334,74" fill="' + PAPER + '"/>' // официант: тёмная одежда, белый воротник
+          + '<rect x="' + (bx + 6) + '" y="' + (by + 6) + '" width="128" height="' + (rows.length * 46 + 22) + '" rx="8" style="fill:' + SHADOW + '"/><rect x="' + bx + '" y="' + by + '" width="128" height="' + (rows.length * 46 + 22) + '" rx="8" fill="#b98552"/><rect x="' + (bx + 8) + '" y="' + (by + 10) + '" width="112" height="' + (rows.length * 46 + 4) + '" rx="4" fill="' + PAPER + '"/>'
+          + rows.map(([name, value], i) => { const y = by + 28 + i * 46;
+            return (o.edit === i + 1 ? '<rect x="' + (bx + 10) + '" y="' + (y - 16) + '" width="108" height="44" rx="6" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
+              + svgT(bx + 16, y, name, { size: 12, w: 700, fill: '#8a6a3c' }) + '<path d="M' + (bx + 16) + ' ' + (y + 22) + ' H' + (bx + 112) + '" stroke="#d9d3c4" stroke-width="2"/>' + (value ? svgT(bx + 16, y + 19, value, { size: 17, w: 700 }) : ''); }).join('')
+          + '<circle cx="' + (bx + 4) + '" cy="' + (by + 60) + '" r="9" fill="#e8b98f"/>'; })() // рука держит планшет
+        : '<rect x="260" y="156" width="124" height="44" rx="9" style="fill:' + SHADOW + '"/><rect x="254" y="150" width="124" height="44" rx="9" fill="#3a3550"/><rect x="262" y="155" width="108" height="34" rx="5" fill="' + PAPER + '"/>'
+          + '<rect x="267" y="159" width="98" height="26" rx="8" style="fill:var(--ml-brand)"/>' + svgT(316, 178, o.text || 'Жду кофе', { size: 16, w: 700, anchor: 'middle', fill: '#fff' }))
+      + '</svg>'; },
+  // блокнот на пружине (23.12, React #10 «useRef», HTML #1, Git #4): title сверху, rows — [[подпись, значение]] от руки; margin — подпись карандашом на полях; edit — строка (с 1) в рамке;
+  // bad — [строка, начало, конец]: слово подчёркнуто красной волной; note — жёлтая наклейка; who — кружок с буквой проверяющего
+  notebook: (o) => { const rows = o.rows || [['Чеков за смену', '37']], PEN = '#2c4a8c', hand = "'Segoe Print','Bradley Hand','Comic Sans MS',cursive", lx = o.margin ? 122 : 62, y0 = o.title ? 112 : 92;
+    const ht = (x, y, t, size, fill, len) => '<text xml:space="preserve" x="' + x + '" y="' + y + '" font-size="' + size + '" font-weight="700" font-family="' + hand + '" fill="' + fill + '"' + (len ? ' textLength="' + len + '" lengthAdjust="spacingAndGlyphs"' : '') + '>' + esc(t) + '</text>';
+    const line = (r) => (r[0] && !o.margin ? r[0] + ': ' : '') + r[1], cw = 11; // ширина знака от руки при размере 20: строку с волной растягиваем ровно по ней
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="37" y="37" width="290" height="208" rx="10" style="fill:' + SHADOW + '"/><rect x="30" y="30" width="290" height="208" rx="10" fill="' + PAPER + '"/>'
+      + [...Array(13)].map((_, i) => '<rect x="' + (46 + i * 21) + '" y="20" width="7" height="22" rx="3.5" fill="#7d8698"/>').join('') // пружина
+      + rows.map((_, i) => '<path d="M46 ' + (y0 + 10 + i * 44) + ' H304" stroke="#c7e6ff" stroke-width="2"/>').join('')
+      + (o.margin ? '<path d="M112 46 V226" stroke="#f3b3b6" stroke-width="2"/>' : '')
+      + (o.title ? svgT(175, 74, o.title, { size: 16, w: 800, anchor: 'middle' }) : '')
+      + rows.map((r, i) => { const y = y0 + i * 44, t = line(r), bad = o.bad && o.bad[0] === i + 1;
+        return (o.edit === i + 1 ? '<rect x="' + (lx - 10) + '" y="' + (y - 28) + '" width="' + (308 - lx) + '" height="40" rx="8" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
+          + (o.margin && r[0] ? ht(40, y, r[0], 12, '#7d8698') : '') + ht(lx, y, t, 20, PEN, bad ? t.length * cw : 0)
+          + (bad ? wavy(lx + o.bad[1] * cw, lx + o.bad[2] * cw, y + 7) : ''); }).join('')
+      + '<g transform="rotate(14 360 140)"><rect x="356" y="56" width="20" height="160" rx="3" style="fill:' + SHADOW + '"/><rect x="350" y="50" width="20" height="150" rx="3" fill="#f2b84b"/><rect x="350" y="50" width="20" height="16" rx="3" fill="#ef9aa6"/>'
+      + '<polygon points="350,200 370,200 360,226" fill="' + CARDB_T + '"/><polygon points="356,216 364,216 360,226" fill="' + INKC + '"/></g>' // карандаш
+      + (o.note ? '<g transform="rotate(-5 250 196)"><rect x="200" y="176" width="112" height="50" rx="3" style="fill:' + SHADOW + '"/><rect x="194" y="170" width="112" height="50" rx="3" fill="#f7dc6f"/>' + svgT(250, 201, o.note, { size: 16, w: 800, anchor: 'middle' }) + '</g>' : '')
+      + (o.who ? '<circle cx="' + (o.note ? 196 : 296) + '" cy="' + (o.note ? 168 : 60) + '" r="16" fill="#ece8f6"/>' + svgT(o.note ? 196 : 296, o.note ? 174 : 66, o.who, { size: 17, w: 800, anchor: 'middle', mono: true }) : '')
+      + '</svg>'; },
+  // блендер (23.12, Nest #11 «хэширование»): input — яблоко слева, output — миска пюре справа; salt — солонка сыплет щепотку в чашу (текст на солонке);
+  // check — рядом две одинаковые миски, «=» и галочка; check: 'bad' — «≠» и красный крестик
+  blender: (o) => { const bowl = (cx, fill, label) => '<ellipse cx="' + (cx + 4) + '" cy="204" rx="34" ry="7" style="fill:' + SHADOW + '"/><ellipse cx="' + cx + '" cy="168" rx="28" ry="8" fill="' + fill + '"/><path d="M' + (cx - 34) + ' 170 H' + (cx + 34) + ' Q' + (cx + 32) + ' 200 ' + cx + ' 202 Q' + (cx - 32) + ' 200 ' + (cx - 34) + ' 170 Z" fill="#8a6fd8"/>'
+      + (label ? svgT(cx, 232, label, { size: 16, w: 700, anchor: 'middle' }) : '');
+    const arrow = (x) => '<path d="M' + x + ' 150 H' + (x + 16) + '" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round"/><path d="M' + (x + 12) + ' 143 L' + (x + 20) + ' 150 L' + (x + 12) + ' 157" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>';
+    const out = o.output || 'пюре', mash = '#f3dc8a', ok = o.check === true, bad = o.check === 'bad';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      // яблоко
+      + '<ellipse cx="60" cy="196" rx="34" ry="7" style="fill:' + SHADOW + '"/><circle cx="48" cy="164" r="24" fill="#ef6b6b"/><circle cx="70" cy="164" r="24" fill="#ef6b6b"/><rect x="57" y="126" width="5" height="16" rx="2" fill="#8a6a3c"/><ellipse cx="72" cy="132" rx="11" ry="6" fill="#2fa77d" transform="rotate(-25 72 132)"/>'
+      + svgT(60, 232, o.input || 'яблоко', { size: 16, w: 700, anchor: 'middle' }) + arrow(96)
+      // блендер: прозрачная чаша на подставке фирменного цвета
+      + '<rect x="129" y="203" width="86" height="40" rx="10" style="fill:' + SHADOW + '"/><rect x="122" y="196" width="86" height="40" rx="10" style="fill:var(--ml-brand)"/><circle cx="165" cy="216" r="8" fill="' + PAPER + '"/>'
+      + '<path d="M196 104 q22 0 22 22 v26 q0 20 -22 20" fill="none" stroke="#bfe0f2" stroke-width="8"/><polygon points="128,92 202,92 192,196 138,196" fill="#bfe0f2" fill-opacity=".75"/><rect x="124" y="86" width="82" height="10" rx="4" fill="#9ccbe6"/>'
+      + '<rect x="138" y="104" width="7" height="72" rx="3" fill="#fff" fill-opacity=".8"/><path d="M150 184 L180 176 M150 176 L180 184" stroke="#7d8698" stroke-width="5" stroke-linecap="round"/><rect x="161" y="180" width="8" height="16" fill="#7d8698"/>'
+      + (o.salt ? '<g transform="rotate(32 90 54)"><rect x="66" y="28" width="48" height="58" rx="10" fill="' + PAPER + '"/><rect x="70" y="16" width="40" height="16" rx="6" fill="#9aa3b5"/>' + svgT(90, 66, o.salt === true ? 'соль' : o.salt, { size: 14, w: 800, anchor: 'middle' }) + '</g>'
+        + [[134, 62], [144, 74], [138, 82], [150, 66], [154, 80]].map(([x, y]) => '<circle cx="' + x + '" cy="' + y + '" r="3" fill="#9aa3b5"/>').join('') : '')
+      + arrow(220)
+      + (ok || bad ? bowl(274, mash, out) + bowl(356, bad ? '#e9a0a0' : mash, out) + svgT(315, 178, bad ? '≠' : '=', { size: 30, w: 800, anchor: 'middle' })
+        + (ok ? '<circle cx="315" cy="96" r="24" fill="#2fa77d"/><path d="M303 96 L312 106 L328 86" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+          : '<circle cx="315" cy="96" r="24" fill="' + REDC + '"/><path d="M305 86 L325 106 M325 86 L305 106" stroke="#fff" stroke-width="6" stroke-linecap="round"/>')
+        : bowl(310, mash, out))
+      + '</svg>'; },
+  // машина с тонированным стеклом у светофора (23.12, JavaScript #7 «область видимости»): look 'out' — водитель изнутри видит
+  // светофор (стрелка, галочка), look 'in' — прохожий снаружи не видит, что в салоне (стрелка упирается в стекло, знак запрета)
+  car: (o) => { const inside = o.look === 'in';
+    const body = (dx, dy, fill) => '<g transform="translate(' + dx + ' ' + dy + ')"' + fill + '><polygon points="118,140 152,82 252,82 286,140"/><rect x="66" y="132" width="246" height="66" rx="18"/></g>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="349" y="150" width="10" height="96" fill="#7d8698"/><rect x="335" y="35" width="44" height="120" rx="12" style="fill:' + SHADOW + '"/><rect x="330" y="30" width="44" height="120" rx="12" fill="#3a3550"/>'
+      + '<circle cx="352" cy="56" r="11" fill="' + REDC + '" fill-opacity=".22"/><circle cx="352" cy="90" r="11" fill="#f2b84b" fill-opacity=".22"/><circle cx="352" cy="124" r="11" fill="#2fa77d"/>'
+      + body(7, 7, ' style="fill:' + SHADOW + '"') + body(0, 0, ' style="fill:var(--ml-brand)"')
+      + '<polygon points="132,134 158,92 246,92 272,134" fill="#2b2742"/><rect x="198" y="90" width="9" height="46" style="fill:var(--ml-brand)"/><path d="M168 98 L150 128" stroke="#4a4466" stroke-width="6" stroke-linecap="round"/>'
+      + '<rect x="296" y="146" width="16" height="12" rx="4" fill="#f2b84b"/>'
+      + [118, 260].map((x) => '<circle cx="' + x + '" cy="200" r="24" fill="#3a3550"/><circle cx="' + x + '" cy="200" r="9" fill="#d9d3c4"/>').join('')
+      + (inside
+        ? '<circle cx="36" cy="102" r="13" fill="' + CARDB + '"/><rect x="20" y="118" width="32" height="66" rx="12" fill="#2fa77d"/><rect x="22" y="178" width="11" height="58" rx="5" fill="#3a3550"/><rect x="39" y="178" width="11" height="58" rx="5" fill="#3a3550"/>'
+          + '<path d="M54 106 L136 106" stroke="' + INKC + '" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/><path d="M128 97 L140 106 L128 115" fill="none" stroke="' + INKC + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+          + NO_SIGN(178, 112)
+        : '<circle cx="232" cy="108" r="10" fill="#7d74a0"/><path d="M216 134 Q216 120 232 120 Q248 120 248 134 Z" fill="#7d74a0"/>'
+          + '<path d="M244 106 L318 116" stroke="#2fa77d" stroke-width="4" stroke-dasharray="8 7" stroke-linecap="round"/><path d="M308 106 L322 117 L306 124" fill="none" stroke="#2fa77d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+          + '<circle cx="286" cy="62" r="18" fill="#2fa77d"/><path d="M277 62 L284 69 L296 55" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>')
+      + '</svg>'; },
+  // бейдж на шнурке (23.12, NestJS #12 «токен», HTML #6 «класс»): один — крупно: title, кружок-лицо, name, until; seal 'ok' — печать
+  // на имени и галочка, 'broken' — имя переписано, печать разорвана, крестик; expired — время на часах, until зачёркнут, крестик;
+  // check 'passport' — паспорт с галочкой охраны. items — [[имя, роль]] 2–4 бейджа в ряд; mark — роль: эти бейджи в рамке
+  // и на фирменном шнурке
+  badge: (o) => { const ok = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="22" fill="#2fa77d"/><path d="M' + (x - 10) + ' ' + y + ' L' + (x - 2) + ' ' + (y + 8) + ' L' + (x + 11) + ' ' + (y - 8) + '" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+    const no = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="22" fill="' + REDC + '"/><path d="M' + (x - 8) + ' ' + (y - 8) + ' L' + (x + 8) + ' ' + (y + 8) + ' M' + (x + 8) + ' ' + (y - 8) + ' L' + (x - 8) + ' ' + (y + 8) + '" stroke="#fff" stroke-width="5" stroke-linecap="round"/>';
+    const face = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#ece8f6"/><circle cx="' + x + '" cy="' + (y - r * 0.22) + '" r="' + (r * 0.36) + '" fill="#8a6fd8"/><path d="M' + (x - r * 0.62) + ' ' + (y + r * 0.72) + ' Q' + x + ' ' + (y + r * 0.05) + ' ' + (x + r * 0.62) + ' ' + (y + r * 0.72) + ' Z" fill="#8a6fd8"/>';
+    const cord = (x, top, y, brand) => '<path d="M' + (x - 34) + ' ' + top + ' L' + (x - 5) + ' ' + y + ' M' + (x + 34) + ' ' + top + ' L' + (x + 5) + ' ' + y + '" ' + (brand ? 'style="stroke:var(--ml-brand)"' : 'stroke="#9a96ad"') + ' stroke-width="6" stroke-linecap="round"/><rect x="' + (x - 11) + '" y="' + (y - 4) + '" width="22" height="16" rx="4" fill="#7d8698"/>';
+    const open = '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">';
+    if (o.check === 'passport') return open
+      + '<rect x="137" y="37" width="126" height="176" rx="12" style="fill:' + SHADOW + '"/><rect x="130" y="30" width="126" height="176" rx="12" fill="#8a3b4a"/>'
+      + '<circle cx="193" cy="98" r="26" fill="none" stroke="#f2b84b" stroke-width="5"/><circle cx="193" cy="98" r="9" fill="#f2b84b"/>' + svgT(193, 166, 'ПАСПОРТ', { size: 17, w: 800, anchor: 'middle', fill: '#f2b84b' })
+      + ok(296, 118) + '</svg>';
+    if (o.items) { const n = o.items.length, w = n >= 4 ? 84 : 100, gap = n >= 4 ? 14 : 22, x0 = (400 - n * w - (n - 1) * gap) / 2;
+      return open + o.items.map(([name, role], i) => { const x = x0 + i * (w + gap), cx = x + w / 2, on = o.mark != null && role === o.mark;
+        return cord(cx, 0, 62, on) + '<rect x="' + (x + 6) + '" y="76" width="' + w + '" height="150" rx="12" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="70" width="' + w + '" height="150" rx="12" fill="' + PAPER + '"'
+          + (on ? ' style="stroke:var(--ml-brand)" stroke-width="5"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>'
+          + face(cx, 110, 20) + svgT(cx, 156, name, { size: 13, w: 600, anchor: 'middle', fill: '#7d8698' }) + svgT(cx, 192, role, { size: 19, w: 800, anchor: 'middle' }); }).join('') + '</svg>'; }
+    const broken = o.seal === 'broken', bad = broken || o.expired;
+    return open + cord(200, 0, 46, false)
+      + '<rect x="137" y="61" width="140" height="190" rx="14" style="fill:' + SHADOW + '"/><rect x="130" y="54" width="140" height="190" rx="14" fill="' + PAPER + '"/>'
+      + '<rect x="130" y="54" width="140" height="34" rx="14" fill="#3a3550"/><rect x="130" y="74" width="140" height="14" fill="#3a3550"/>' + svgT(200, 78, o.title || 'ПРОПУСК', { size: 15, w: 800, anchor: 'middle', fill: '#fff' })
+      + face(200, 124, 26) + svgT(200, 186, o.name || '', { size: 24, w: 800, anchor: 'middle', fill: broken ? '#3d8fc4' : INKC })
+      + (o.until ? svgT(200, 222, o.until, { size: 16, w: 700, anchor: 'middle', fill: '#7d8698' }) + (o.expired ? '<path d="M152 216 L248 216" stroke="' + REDC + '" stroke-width="4" stroke-linecap="round"/>' : '') : '')
+      + (o.seal ? '<g style="stroke:var(--ml-brand)" fill="none" opacity=".85">' + (broken
+        ? '<g transform="translate(-10 9)"><path d="M252 152 A24 24 0 0 0 252 200" stroke-width="4"/><path d="M252 161 A15 15 0 0 0 252 191" stroke-width="2.5"/></g>'
+        + '<g transform="translate(10 -9)"><path d="M252 152 A24 24 0 0 1 252 200" stroke-width="4"/><path d="M252 161 A15 15 0 0 1 252 191" stroke-width="2.5"/></g>'
+        : '<circle cx="252" cy="176" r="24" stroke-width="4"/><circle cx="252" cy="176" r="15" stroke-width="2.5"/>') + '</g>' : '')
+      + (o.expired ? '<rect x="292" y="196" width="84" height="38" rx="8" fill="#3a3550"/>' + svgT(334, 222, o.expired, { size: 19, w: 700, anchor: 'middle', mono: true, fill: '#f2b84b' }) : '')
+      + (bad ? no(318, 120) : o.seal === 'ok' ? ok(318, 120) : '')
+      + '</svg>'; },
+  // ростомер у батута (23.12, HTML+ #21 «условие по ширине»): планка со шкалой, жёлтая отметка limit; people — фигурки 'low',
+  // 'edge', 'high' (ниже, вровень, выше отметки): пропущенным галочка, остальным знак запрета; без min пускают не выше
+  // отметки, min — табличка «от limit», пускают не ниже; mark — номер фигурки (с 0) в фирменной рамке
+  height: (o) => { const people = o.people || ['low', 'edge', 'high'], limit = o.limit || '120 см', LY = 118, G = 238, tops = { low: 150, edge: LY, high: 84 }, colors = ['#ef6b6b', '#46c08a', '#f2b84b'];
+    const step = 250 / people.length, x0 = 138 + step / 2;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="47" y="' + (o.min ? 63 : 37) + '" width="38" height="' + (o.min ? 182 : 208) + '" rx="6" style="fill:' + SHADOW + '"/><rect x="40" y="' + (o.min ? 56 : 30) + '" width="38" height="' + (o.min ? 182 : 208) + '" rx="6" fill="' + CARDB + '"/>'
+      + [...Array(o.min ? 9 : 10)].map((_, i) => '<rect x="40" y="' + (G - 12 - i * 20) + '" width="' + (i % 2 ? 12 : 20) + '" height="4" fill="' + CARDB_D + '"/>').join('')
+      + '<line x1="80" y1="' + LY + '" x2="388" y2="' + LY + '" stroke="#f2b84b" stroke-width="4" stroke-dasharray="10 8"/>'
+      + '<rect x="28" y="' + (LY - 16) + '" width="84" height="32" rx="8" fill="#f2b84b"/>' + svgT(70, LY + 7, limit, { size: 17, w: 800, anchor: 'middle' })
+      + (o.min ? '<rect x="17" y="13" width="114" height="34" rx="8" style="fill:' + SHADOW + '"/><rect x="12" y="8" width="114" height="34" rx="8" fill="' + PAPER + '"/>' + svgT(69, 31, 'от ' + limit, { size: 17, w: 800, anchor: 'middle' }) : '')
+      + people.map((p, i) => { const cx = x0 + i * step, t = tops[p] || tops.edge, pass = o.min ? p !== 'low' : p !== 'high', bh = G - t - 62;
+        return (o.mark === i ? '<rect x="' + (cx - 32) + '" y="' + (t - 10) + '" width="64" height="' + (G - t + 16) + '" rx="12" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : '')
+          + '<g transform="translate(5 5)" style="fill:' + SHADOW + '"><circle cx="' + cx + '" cy="' + (t + 13) + '" r="13"/><rect x="' + (cx - 17) + '" y="' + (t + 28) + '" width="34" height="' + bh + '" rx="10"/></g>'
+          + '<circle cx="' + cx + '" cy="' + (t + 13) + '" r="13" fill="' + CARDB + '"/><rect x="' + (cx - 17) + '" y="' + (t + 28) + '" width="34" height="' + bh + '" rx="10" fill="' + colors[i % 3] + '"/>'
+          + '<rect x="' + (cx - 13) + '" y="' + (t + 22 + bh) + '" width="11" height="' + (G - t - 22 - bh) + '" rx="5" fill="#3a3550"/><rect x="' + (cx + 2) + '" y="' + (t + 22 + bh) + '" width="11" height="' + (G - t - 22 - bh) + '" rx="5" fill="#3a3550"/>'
+          + (pass ? '<circle cx="' + cx + '" cy="44" r="22" fill="#2fa77d"/><path d="M' + (cx - 10) + ' 44 L' + (cx - 2) + ' 52 L' + (cx + 11) + ' 36" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' : NO_SIGN(cx, 44)); }).join('')
+      + '</svg>'; },
+  // очередь у кассы кафе (23.12, JavaScript #9 «массив»): people: подписи, у каждого табличка с номером с 0; mark: номер в фирменной рамке; join: новый у хвоста; leave: первый уходит, номера остальных на 1 меньше
+  queue: (o) => { const people = o.people || ['Аня', 'Бек', 'Вика'], n = people.length + (o.join ? 1 : 0), dx = Math.min(78, (o.join ? 182 : 226) / Math.max(1, n - 1)), colors = ['#ef6b6b', '#46c08a', '#f2b84b', '#4c9be8', '#8a6fd8'];
+    const man = (cx, c, op) => '<g' + (op ? ' opacity="' + op + '"' : '') + '><rect x="' + (cx - 17) + '" y="146" width="46" height="60" rx="16" style="fill:' + SHADOW + '"/><circle cx="' + (cx + 6) + '" cy="125" r="18" style="fill:' + SHADOW + '"/>'
+      + '<rect x="' + (cx - 15) + '" y="196" width="12" height="34" rx="5" fill="#3a3550"/><rect x="' + (cx + 3) + '" y="196" width="12" height="34" rx="5" fill="#3a3550"/>'
+      + '<rect x="' + (cx - 23) + '" y="140" width="46" height="62" rx="16" fill="' + c + '"/><circle cx="' + cx + '" cy="119" r="18" fill="#f0c39b"/><path d="M' + (cx - 18) + ' 117 a18 18 0 0 1 36 0 q-18 -8 -36 0" fill="#3a3550"/></g>';
+    const tag = (cx, t, on) => '<rect x="' + (cx - 15) + '" y="68" width="36" height="32" rx="7" style="fill:' + SHADOW + '"/><rect x="' + (cx - 20) + '" y="62" width="40" height="32" rx="7" fill="' + PAPER + '"'
+      + (on ? ' style="stroke:var(--ml-brand)" stroke-width="4"' : ' stroke="#d9d3c4" stroke-width="2"') + '/>' + svgT(cx, 85, String(t), { size: 19, w: 800, anchor: 'middle', mono: true });
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="330" y="98" width="62" height="150" rx="8" style="fill:' + SHADOW + '"/><rect x="322" y="92" width="70" height="150" rx="8" fill="#b98552"/><rect x="322" y="92" width="70" height="14" rx="6" fill="#a8743f"/>'
+      + '<rect x="338" y="58" width="42" height="34" rx="5" fill="#3a3550"/><rect x="344" y="64" width="30" height="14" rx="2" fill="#c7e6ff"/>'
+      + people.map((name, i) => { const cx = 266 - i * dx, gone = o.leave && i === 0, k = o.leave ? i - 1 : i;
+        return gone ? man(cx, colors[0], '.35') + '<path d="M' + (cx + 14) + ' 96 Q' + (cx + 40) + ' 40 ' + (cx + 52) + ' 26" fill="none" stroke="#8a6fd8" stroke-width="4" stroke-dasharray="7 7" stroke-linecap="round"/><polygon points="' + (cx + 44) + ',28 ' + (cx + 58) + ',16 ' + (cx + 58) + ',36" fill="#8a6fd8"/>' + svgT(cx, 250, name, { size: 16, w: 700, anchor: 'middle', fill: '#b9b4c6' })
+          : man(cx, colors[i % 5]) + tag(cx, k, o.mark === k) + svgT(cx, 250, name, { size: 16, w: 700, anchor: 'middle' }); }).join('')
+      + (o.join ? (() => { const cx = 266 - people.length * dx, k = people.length - (o.leave ? 1 : 0);
+        return man(cx, colors[people.length % 5]) + tag(cx, k, o.mark === k) + '<path d="M' + (cx - 66) + ' 172 H' + (cx - 34) + '" stroke="#8a6fd8" stroke-width="4" stroke-dasharray="7 6" stroke-linecap="round"/><polygon points="' + (cx - 34) + ',164 ' + (cx - 24) + ',172 ' + (cx - 34) + ',180" fill="#8a6fd8"/>'; })() : '')
+      + '</svg>'; },
+  // кухня с двумя кофемашинами (23.12, React #14 «свой хук»): один рецепт на стене на всех, а чашка у каждого своя; names: бариста, nums: наклейки на чашках, mark: чашка в фирменной рамке
+  baristas: (o) => { const names = o.names || ['Айбек', 'Нурай'], nums = o.nums || ['12', '13'], cups = ['#ef6b6b', '#46c08a'];
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="105" y="15" width="200" height="58" rx="8" style="fill:' + SHADOW + '"/><rect x="100" y="10" width="200" height="58" rx="8" fill="' + PAPER + '"/><circle cx="200" cy="19" r="5" style="fill:var(--ml-brand)"/>'
+      + svgT(200, 44, o.title || 'РЕЦЕПТ', { size: 18, w: 800, anchor: 'middle' }) + '<rect x="134" y="53" width="132" height="7" rx="3" fill="#e9e4d8"/>'
+      + [104, 296].map((cx, i) => '<path d="M' + (200 + (i ? 50 : -50)) + ' 72 L' + (cx + (i ? -20 : 20)) + ' 90" stroke="#8a6fd8" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>'
+        + '<rect x="' + (cx - 57) + '" y="97" width="128" height="124" rx="12" style="fill:' + SHADOW + '"/><rect x="' + (cx - 64) + '" y="90" width="128" height="124" rx="12" fill="#3a3550"/>'
+        + '<rect x="' + (cx - 50) + '" y="100" width="100" height="22" rx="4" fill="#7d8698"/><rect x="' + (cx - 14) + '" y="122" width="28" height="12" rx="3" fill="#7d8698"/><rect x="' + (cx - 50) + '" y="200" width="100" height="8" rx="3" fill="#7d8698"/>'
+        + '<path d="M' + (cx + 22) + ' 158 q16 0 16 14 t-16 14" fill="none" stroke="' + cups[i] + '" stroke-width="6"/><rect x="' + (cx - 26) + '" y="146" width="50" height="54" rx="7" fill="' + cups[i] + '"/>'
+        + '<rect x="' + (cx - 19) + '" y="160" width="36" height="26" rx="4" fill="' + PAPER + '"/>' + svgT(cx - 1, 179, nums[i] || '', { size: 17, w: 800, anchor: 'middle', mono: true })
+        + (o.mark === i ? '<rect x="' + (cx - 35) + '" y="137" width="80" height="72" rx="10" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : '')
+        + svgT(cx, 244, names[i] || '', { size: 18, w: 700, anchor: 'middle' })).join('')
+      + '</svg>'; },
+  // двери с замком на карту (23.12, Nest #13 «права», #15, #16): items: таблички над дверями, open: открытые (с 0): лампа зелёная и свет, card и tag: карта у считывателя (не открыла: знак «нельзя»), gate: турникет с табло text
+  doors: (o) => { const items = o.items || ['101', '102', '103'], open = o.open || [], n = items.length, sw = 380 / n, dw = n === 1 ? 120 : Math.min(96, sw - 40), dh = n === 1 ? 168 : 150;
+    const lamp = (x, y, on) => '<rect x="' + x + '" y="' + y + '" width="22" height="40" rx="5" fill="#3a3550"/><circle cx="' + (x + 11) + '" cy="' + (y + 11) + '" r="7" fill="' + (on ? '#2fa77d' : REDC) + '"/><rect x="' + (x + 5) + '" y="' + (y + 23) + '" width="12" height="10" rx="2" fill="#7d8698"/>';
+    const pass = (x, y) => { const w = Math.max(70, String(o.tag || '').length * 9 + 22);
+      return '<g transform="rotate(-10 ' + (x + w) + ' ' + y + ')"><rect x="' + (x + 5) + '" y="' + (y + 5) + '" width="' + w + '" height="44" rx="6" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="44" rx="6" fill="' + PAPER + '"/>'
+        + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="12" rx="5" style="fill:var(--ml-brand)"/>' + svgT(x + w / 2, y + 34, o.tag || '', { size: 14, w: 800, anchor: 'middle' }) + '</g>'; };
+    const passW = Math.max(70, String(o.tag || '').length * 9 + 22);
+    if (o.gate) { const on = open.includes(0), sign = items[0] || '';
+      return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+        + '<rect x="97" y="21" width="210" height="50" rx="8" style="fill:' + SHADOW + '"/><rect x="92" y="16" width="210" height="50" rx="8" fill="#2b2742"/>' + svgT(197, 50, o.text || '', { size: 22, w: 800, anchor: 'middle', fill: on ? '#46c08a' : '#ff7a7a' })
+        + (sign ? '<rect x="321" y="95" width="68" height="34" rx="6" style="fill:' + SHADOW + '"/><rect x="316" y="90" width="68" height="34" rx="6" fill="' + PAPER + '"/>' + svgT(350, 113, sign, { size: 16, w: 800, anchor: 'middle' }) : '')
+        + '<rect x="0" y="226" width="400" height="34" fill="#e9e4d8"/>'
+        + [118, 248].map((x) => '<rect x="' + (x + 6) + '" y="104" width="34" height="126" rx="6" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="98" width="34" height="128" rx="6" fill="#7d8698"/>').join('')
+        + lamp(124, 108, on)
+        + (on ? '<rect x="152" y="136" width="14" height="88" rx="6" fill="#f2b84b"/>' : '<rect x="152" y="150" width="96" height="14" rx="6" fill="#f2b84b"/>')
+        + (o.card === 0 ? (on ? '' : NO_SIGN(200, 196)) + pass(136 - passW, 134) : '')
+        + '</svg>'; }
+    const xs = items.map((_, i) => Math.round(10 + i * sw + (sw - dw - 28) / 2)), y = 222 - dh;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="0" y="222" width="400" height="38" fill="#e9e4d8"/>'
+      + items.map((t, i) => { const x = xs[i], on = open.includes(i), pw = String(t).length * 10 + 20, px = Math.min(Math.max(x + dw / 2 - pw / 2, 4), 396 - pw);
+        return '<rect x="' + (px + 4) + '" y="' + (y - 44) + '" width="' + pw + '" height="32" rx="6" style="fill:' + SHADOW + '"/><rect x="' + px + '" y="' + (y - 48) + '" width="' + pw + '" height="32" rx="6" fill="' + PAPER + '"/>' + svgT(px + pw / 2, y - 26, t, { size: 16, w: 800, anchor: 'middle' })
+          + '<rect x="' + (x - 6) + '" y="' + (y - 6) + '" width="' + (dw + 12) + '" height="' + (dh + 6) + '" rx="6" fill="#3a3550"/>'
+          + (on ? '<rect x="' + x + '" y="' + y + '" width="' + dw + '" height="' + dh + '" fill="#ffe6a3"/><polygon points="' + x + ',222 ' + (x + dw) + ',222 ' + (x + dw + 26) + ',258 ' + (x - 10) + ',258" fill="#ffe6a3" fill-opacity=".7"/>'
+            + '<polygon points="' + x + ',' + y + ' ' + (x + dw * 0.6) + ',' + (y + 10) + ' ' + (x + dw * 0.6) + ',' + (y + dh - 6) + ' ' + x + ',' + (y + dh) + '" fill="#b98552"/>'
+            : '<rect x="' + x + '" y="' + y + '" width="' + dw + '" height="' + dh + '" fill="#b98552"/><rect x="' + (x + 10) + '" y="' + (y + 12) + '" width="' + (dw - 20) + '" height="' + (dh * 0.38) + '" rx="3" fill="#a8743f"/><circle cx="' + (x + dw - 12) + '" cy="' + (y + dh * 0.55) + '" r="5" fill="#f2b84b"/>')
+          + lamp(x + dw + 10, y + dh * 0.4, on); }).join('')
+      + (o.card != null && items[o.card] != null ? (open.includes(o.card) ? '' : NO_SIGN(xs[o.card] + dw / 2, y + 12 + dh * 0.19)) + pass(xs[o.card] + dw + 30 - passW, y + dh * 0.4 + 36) : '')
+      + '</svg>'; },
+  // кинолента (23.12, HTML&CSS #22 «анимация»): frames: сколько кадров, keys: главные кадры в фирменной рамке, fill: промежуточные кадры дорисованы, move 'up' или 'fade', play и tip: кнопка ▶ и плашка
+  film: (o) => { const n = Math.min(6, Math.max(4, o.frames || 5)), keys = o.keys || [0, n - 1], gap = 10, w = (352 - gap * (n - 1)) / n, y0 = 52;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="21" y="' + (y0 + 7) + '" width="372" height="140" rx="8" style="fill:' + SHADOW + '"/><rect x="14" y="' + y0 + '" width="372" height="140" rx="8" fill="#2b2742"/>'
+      + [...Array(17)].map((_, k) => '<rect x="' + (24 + k * 21.6) + '" y="' + (y0 + 8) + '" width="12" height="10" rx="2" fill="#e9e4d8"/><rect x="' + (24 + k * 21.6) + '" y="' + (y0 + 122) + '" width="12" height="10" rx="2" fill="#e9e4d8"/>').join('')
+      + [...Array(n)].map((_, i) => { const x = 24 + i * (w + gap), y = y0 + 26, h = 88, key = keys.includes(i), t = i / (n - 1), show = key || o.fill;
+        const cy = o.move === 'fade' ? y + h / 2 : y + h - 18 - t * (h - 36), op = o.move === 'fade' ? 1 - t * 0.85 : 1;
+        return (key || o.fill ? '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="#c7e6ff"' + (key ? '' : ' fill-opacity=".6"') + '/>'
+            : '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + (w - 4) + '" height="' + (h - 4) + '" rx="4" fill="none" stroke="#7d8698" stroke-width="2.5" stroke-dasharray="6 5"/>')
+          + (show ? '<circle cx="' + (x + w / 2) + '" cy="' + cy + '" r="14" style="fill:var(--ml-brand)" opacity="' + (key ? op : op * 0.45) + '"/>' : '')
+          + (key ? '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="' + (w + 6) + '" height="' + (h + 6) + '" rx="6" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : ''); }).join('')
+      + (o.play ? (() => { const tw = String(o.tip || '').length * 9.4 + 28, x = 200 - (52 + tw) / 2;
+        return '<circle cx="' + (x + 24) + '" cy="224" r="22" style="fill:var(--ml-brand)"/><polygon points="' + (x + 17) + ',212 ' + (x + 35) + ',224 ' + (x + 17) + ',236" fill="#fff"/>'
+          + (o.tip ? '<rect x="' + (x + 61) + '" y="209" width="' + tw + '" height="36" rx="8" style="fill:' + SHADOW + '"/><rect x="' + (x + 56) + '" y="204" width="' + tw + '" height="36" rx="8" fill="' + PAPER + '"/>' + svgT(x + 56 + tw / 2, 228, o.tip, { size: 16, w: 700, anchor: 'middle' }) : ''); })() : '')
+      + '</svg>'; },
+  // лист проверки на планшете (23.12, JavaScript #4 «условия», HTML&CSS+ #25 «лендинг по плану»): rows [подпись, true|false] с галочкой или крестиком, result итог под чертой, mark строка (с 1) в рамке
+  checklist: (o) => { const rows = o.rows || [['Есть 18', true], ['Билет', false]], res = o.result, bottom = res ? 190 : 232, step = Math.min(46, (bottom - 76) / rows.length);
+    const sign = (cx, cy, ok, r, on) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (on ? PAPER : ok ? '#2fa77d' : REDC) + '"/><path d="' + (ok
+      ? 'M' + (cx - r * 0.45) + ' ' + cy + ' L' + (cx - r * 0.12) + ' ' + (cy + r * 0.38) + ' L' + (cx + r * 0.48) + ' ' + (cy - r * 0.36)
+      : 'M' + (cx - r * 0.38) + ' ' + (cy - r * 0.38) + ' L' + (cx + r * 0.38) + ' ' + (cy + r * 0.38) + ' M' + (cx + r * 0.38) + ' ' + (cy - r * 0.38) + ' L' + (cx - r * 0.38) + ' ' + (cy + r * 0.38))
+      + '" fill="none" stroke="' + (on ? (ok ? '#2fa77d' : REDC) : PAPER) + '" stroke-width="' + r * 0.3 + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="47" y="23" width="320" height="232" rx="14" style="fill:' + SHADOW + '"/><rect x="40" y="16" width="320" height="232" rx="14" fill="#b98552"/>'
+      + '<rect x="54" y="36" width="292" height="202" rx="6" fill="' + PAPER + '"/><rect x="168" y="8" width="64" height="22" rx="6" fill="#7d8698"/>'
+      + svgT(200, 64, o.title || 'ПРОВЕРКА', { size: 18, w: 800, anchor: 'middle' })
+      + rows.map(([name, ok], i) => { const cy = 76 + step * (i + 0.5);
+        return (o.mark === i + 1 ? '<rect x="62" y="' + (cy - step / 2 + 1) + '" width="276" height="' + (step - 2) + '" rx="8" fill="none" style="stroke:var(--ml-brand)" stroke-width="3"/>' : '')
+          + svgT(74, cy + 5, name, { size: 18, w: 700 }) + (ok ? '' : wavy(74, 74 + String(name).length * 10.5, cy + 13)) + sign(318, cy, ok, Math.min(13, step * 0.4)); }).join('')
+      + (res ? '<path d="M66 ' + (bottom + 4) + ' H334" stroke="' + INKC + '" stroke-width="3" stroke-linecap="round"/><rect x="66" y="' + (bottom + 12) + '" width="268" height="34" rx="8" fill="' + (res[1] ? '#2fa77d' : REDC) + '"/>'
+        + svgT(80, bottom + 35, res[0], { size: 18, w: 800, fill: '#ffffff' }) + sign(318, bottom + 29, res[1], 11, true) : '')
+      + '</svg>'; },
+  // беговая дорожка (23.12, JavaScript #10 «циклы»): бегун на дорожке и табличка «КРУГ done из total»; total по умолчанию 6, title над табличкой
+  track: (o) => { const total = o.total || 6, done = o.done || 0, limb = (d) => '<path d="' + d + '" fill="none" stroke="#3a3550" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="21" y="75" width="236" height="176" rx="88" style="fill:' + SHADOW + '"/><rect x="14" y="68" width="236" height="176" rx="88" fill="#c9694a"/>'
+      + '<rect x="35" y="89" width="194" height="134" rx="67" fill="none" stroke="' + PAPER + '" stroke-opacity=".55" stroke-width="2.5" stroke-dasharray="10 8"/>'
+      + '<rect x="56" y="110" width="152" height="92" rx="46" fill="#46c08a"/><rect x="129" y="202" width="7" height="42" fill="' + PAPER + '"/>'
+      + '<path d="M132 198 V150" stroke="#3a3550" stroke-width="4" stroke-linecap="round"/><polygon points="134,150 166,160 134,171" fill="#f2b84b"/>'
+      + limb('M106 62 L120 74 L114 94 M106 62 L90 74 L76 70') + limb('M116 30 L128 42 L140 34 M116 30 L102 38 L96 50')
+      + '<path d="M117 28 L106 62" stroke="#4c9be8" stroke-width="15" stroke-linecap="round"/><circle cx="123" cy="13" r="10" fill="#3a3550"/>'
+      + (o.title ? svgT(328, 46, o.title, { size: 18, w: 800, anchor: 'middle' }) : '')
+      + '<rect x="279" y="65" width="112" height="152" rx="12" style="fill:' + SHADOW + '"/><rect x="272" y="58" width="112" height="152" rx="12" fill="' + PAPER + '"/>'
+      + svgT(328, 90, 'КРУГ', { size: 18, w: 800, anchor: 'middle', fill: '#8a6a3c' })
+      + svgT(328, 156, String(done), { size: 64, w: 800, anchor: 'middle' }).replace(/fill="[^"]*"/, 'style="fill:var(--ml-brand)"')
+      + svgT(328, 194, 'из ' + total, { size: 22, w: 700, anchor: 'middle' })
+      + '</svg>'; },
+  // кладовая кухни (23.12, Node.js #1 «что такое Node.js»): стеллаж в две полки, банки и мешки с этикетками items (до 4), mark — этикетка (с 0) фирменным цветом
+  pantry: (o) => { const items = (o.items || ['Молоко', 'Зёрна', 'Сахар']).slice(0, 4), up = Math.ceil(items.length / 2), JAM = ['#f4f1e6', '#c98a4b', '#ffffff', '#e8c98f'];
+    const sack = (cx, b) => 'M' + (cx - 38) + ' ' + b + ' Q' + (cx - 48) + ' ' + (b - 50) + ' ' + (cx - 18) + ' ' + (b - 74) + ' L' + (cx - 26) + ' ' + (b - 92) + ' L' + (cx + 26) + ' ' + (b - 92) + ' L' + (cx + 18) + ' ' + (b - 74) + ' Q' + (cx + 48) + ' ' + (b - 50) + ' ' + (cx + 38) + ' ' + b + ' Z';
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="27" y="23" width="270" height="228" rx="4" style="fill:' + SHADOW + '"/><rect x="20" y="16" width="270" height="228" rx="4" fill="#b98552"/><rect x="32" y="26" width="246" height="208" fill="#efe2c8"/>'
+      + '<rect x="20" y="118" width="270" height="12" fill="#a8743f"/>'
+      + items.map((t, i) => { const top = i < up, cx = 94 + (top ? i : i - up) * 122, b = top ? 118 : 234, w = Math.max(64, String(t).length * 10 + 20), on = o.mark === i;
+        return (i % 2 ? '<path d="' + sack(cx, b) + '" transform="translate(5 0)" style="fill:' + SHADOW + '"/><path d="' + sack(cx, b) + '" fill="#d8b07a"/><rect x="' + (cx - 18) + '" y="' + (b - 80) + '" width="36" height="9" rx="4" fill="#a8743f"/>'
+          : '<rect x="' + (cx - 31) + '" y="' + (b - 84) + '" width="72" height="84" rx="12" style="fill:' + SHADOW + '"/><rect x="' + (cx - 36) + '" y="' + (b - 84) + '" width="72" height="84" rx="12" fill="#d3e8ea"/>'
+            + '<rect x="' + (cx - 30) + '" y="' + (b - 58) + '" width="60" height="52" rx="8" fill="' + JAM[i] + '"/><rect x="' + (cx - 28) + '" y="' + (b - 96) + '" width="56" height="15" rx="4" fill="#7d8698"/>')
+          + '<rect x="' + (cx - w / 2) + '" y="' + (b - 48) + '" width="' + w + '" height="28" rx="4" ' + (on ? 'style="fill:var(--ml-brand)"' : 'fill="' + PAPER + '"') + '/>'
+          + svgT(cx, b - 28, String(t), { size: 16, w: 800, anchor: 'middle', fill: on ? '#ffffff' : INKC }); }).join('')
+      + '<rect x="309" y="21" width="84" height="230" rx="4" style="fill:' + SHADOW + '"/><rect x="302" y="14" width="84" height="230" rx="4" fill="#b98552"/><rect x="310" y="24" width="68" height="220" fill="#f8dd94"/>'
+      + '<polygon points="378,24 340,36 340,236 378,244" fill="#a8743f"/><circle cx="348" cy="138" r="5" fill="#f2b84b"/>'
+      + '</svg>'; },
+  // электрощиток (23.12, React #14 «Error Boundary»): автоматы с подписями rooms и комнаты с лампами; off — выбитый автомат (с 1): рычаг вниз, его комната тёмная; all — тёмные все
+  fuses: (o) => { const rooms = (o.rooms || ['Кухня', 'Спальня', 'Зал']).slice(0, 4), h = 196 / rooms.length;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="21" y="23" width="152" height="226" rx="10" style="fill:' + SHADOW + '"/><rect x="14" y="16" width="152" height="226" rx="10" fill="#a9aebb"/><rect x="24" y="26" width="132" height="206" rx="6" fill="#e9eaee"/>'
+      + rooms.map((name, i) => { const cy = 30 + h * (i + 0.5), bh = Math.min(44, h * 0.74), down = o.off === i + 1 || (o.all && !o.off), dark = o.all || o.off === i + 1, sh = Math.min(46, h * 0.8);
+        return '<rect x="32" y="' + (cy - bh / 2) + '" width="28" height="' + bh + '" rx="4" fill="#3a3550"/><rect x="38" y="' + (down ? cy + bh / 2 - 17 : cy - bh / 2 + 3) + '" width="16" height="14" rx="3" fill="' + (down ? REDC : PAPER) + '"/>'
+          + svgT(68, cy + 6, name, { size: 17, w: 700 }) + '<path d="M166 ' + cy + ' H190" stroke="#7d8698" stroke-width="4"/>'
+          + '<rect x="195" y="' + (cy - sh / 2 + 5) + '" width="190" height="' + sh + '" rx="8" style="fill:' + SHADOW + '"/><rect x="190" y="' + (cy - sh / 2) + '" width="190" height="' + sh + '" rx="8" fill="' + (dark ? '#3a3550' : '#f8dd94') + '"/>'
+          + (dark ? '' : '<circle cx="285" cy="' + (cy + 4) + '" r="' + sh * 0.42 + '" fill="#fff6d6"/>')
+          + '<path d="M285 ' + (cy - sh / 2) + ' V' + (cy - 6) + '" stroke="' + (dark ? '#7d8698' : '#3a3550') + '" stroke-width="2.5"/><polygon points="' + (285 - 13) + ',' + (cy + 2) + ' ' + (285 - 6) + ',' + (cy - 8) + ' ' + (285 + 6) + ',' + (cy - 8) + ' ' + (285 + 13) + ',' + (cy + 2) + '" fill="' + (dark ? '#5a5470' : '#b98552') + '"/>'
+          + '<circle cx="285" cy="' + (cy + 4) + '" r="5" fill="' + (dark ? '#7d8698' : '#f2b84b') + '"/>'; }).join('')
+      + '</svg>'; },
+  // открытая книга с оглавлением (23.12, HTML #3 «заголовки»): rows [уровень 1–3, текст, номер]: отступ по уровню, номер справа через отточие; bad — строка (с 1), под номером волна
+  book: (o) => { const rows = o.rows || [[1, 'Завтраки', '1'], [2, 'Сырники', '1.1'], [1, 'Напитки', '2']], step = Math.min(38, 148 / rows.length);
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="31" y="25" width="352" height="228" rx="12" style="fill:' + SHADOW + '"/><rect x="24" y="18" width="352" height="228" rx="12" fill="#3a3550"/><rect x="24" y="18" width="30" height="228" rx="8" style="fill:var(--ml-brand)"/>'
+      + '<rect x="54" y="28" width="312" height="212" rx="4" fill="#ece6d8"/><rect x="54" y="28" width="308" height="206" rx="4" fill="' + PAPER + '"/>'
+      + svgT(208, 64, o.title || 'ОГЛАВЛЕНИЕ', { size: 18, w: 800, anchor: 'middle', fill: '#8a6a3c' })
+      + rows.map(([lvl, text, num], i) => { const cy = 80 + step * (i + 0.5), x = 74 + (lvl - 1) * 26, nw = String(num).length * 10.2, tx = x + String(text).length * (lvl === 1 ? 11 : 10.3);
+        return svgT(x, cy + 6, text, { size: 18, w: lvl === 1 ? 800 : 600 }) + svgT(346, cy + 6, num, { size: 17, w: 700, mono: true, anchor: 'end' })
+          + (346 - nw - 8 > tx + 8 ? '<path d="M' + (tx + 8) + ' ' + (cy + 5) + ' H' + (346 - nw - 8) + '" stroke="#b8ad98" stroke-width="3" stroke-dasharray="0 7" stroke-linecap="round"/>' : '')
+          + (o.bad === i + 1 ? wavy(346 - nw, 346, cy + 14) : ''); }).join('')
+      + '</svg>'; },
+  // папка с копиями файлов (23.12, Git #1 «коммит»): картонная папка, в ней листы с подписями items (3–4), ask — над ними большой знак вопроса
+  files: (o) => { const items = (o.items || ['сайт.html', 'финал.html', 'финал_2.html']).slice(0, 4), step = items.length > 3 ? 30 : 38;
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">' + '<g transform="translate(' + (o.ask ? 0 : 38) + ' 0)">'
+      + '<rect x="41" y="79" width="270" height="168" rx="10" style="fill:' + SHADOW + '"/><rect x="34" y="58" width="92" height="30" rx="8" fill="' + CARDB_D + '"/><rect x="34" y="72" width="270" height="168" rx="10" fill="' + CARDB_D + '"/>'
+      + items.map((t, i) => { const y = 40 + i * step, x = 56, w = 226;
+        return '<polygon points="' + (x + 5) + ',' + (y + 5) + ' ' + (x + w - 17) + ',' + (y + 5) + ' ' + (x + w + 5) + ',' + (y + 27) + ' ' + (x + w + 5) + ',236 ' + (x + 5) + ',236" style="fill:' + SHADOW + '"/>'
+          + '<polygon points="' + x + ',' + y + ' ' + (x + w - 22) + ',' + y + ' ' + (x + w) + ',' + (y + 22) + ' ' + (x + w) + ',236 ' + x + ',236" fill="' + PAPER + '"/>'
+          + '<polygon points="' + (x + w - 22) + ',' + y + ' ' + (x + w - 22) + ',' + (y + 22) + ' ' + (x + w) + ',' + (y + 22) + '" fill="#e2dccd"/>'
+          + svgT(x + 16, y + 23, String(t), { size: 17, w: 700, mono: true }); }).join('')
+      + '<polygon points="29,181 319,181 311,251 37,251" style="fill:' + SHADOW + '"/><polygon points="22,174 314,174 306,246 30,246" fill="' + CARDB + '"/><polygon points="22,174 314,174 313,182 23,182" fill="' + CARDB_T + '"/>'
+      + '</g>'
+      + (o.ask ? svgT(357, 145, '?', { size: 120, w: 800, anchor: 'middle', fill: SHADOW }).replace(/fill="[^"]*"/, 'style="fill:' + SHADOW + '" transform="translate(5 5)"')
+        + svgT(357, 145, '?', { size: 120, w: 800, anchor: 'middle' }).replace(/fill="[^"]*"/, 'style="fill:var(--ml-brand)"') : '')
+      + '</svg>'; },
+  // конфеты по коробкам (23.12, JavaScript #3 «остаток от деления»): total конфет раскладывают по per; полные коробки открыты,
+  // остаток total % per лежит справа в рамке; extra — рядом пустая пунктирная коробка для остатка (Math.ceil); title сверху
+  candies: (o) => { const total = o.total ?? 17, per = Math.max(1, o.per || 5), nb = Math.floor(total / per), rest = total % per;
+    const k = Math.max(1, nb + (rest ? 1 : 0) + (o.extra ? 1 : 0)), gap = 14, W = Math.min(112, (380 - gap * (k - 1)) / k), x0 = (400 - k * W - (k - 1) * gap) / 2;
+    let fit = { r: 0 }; for (let c = 1; c <= per; c++) { const rows = Math.ceil(per / c), r = Math.min(16, (W - 20) / (c * 2.5), 140 / (rows * 2.5)); if (r > fit.r) fit = { r, c, rows }; }
+    const { r, c, rows } = fit, H = rows * r * 2.5 + 22, y0 = 50 + (170 - H) / 2, xs = (i) => x0 + i * (W + gap);
+    const dots = (x, m, sh) => [...Array(m)].map((_, i) => { const cx = x + (W - c * r * 2.5) / 2 + r * 1.25 + (i % c) * r * 2.5, cy = y0 + 11 + r * 1.25 + Math.floor(i / c) * r * 2.5;
+      return '<circle cx="' + (cx + 2.5) + '" cy="' + (cy + 2.5) + '" r="' + r + '" fill="' + sh + '"/><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" style="fill:var(--ml-brand)"/>'; }).join('');
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + (o.title ? svgT(200, 32, o.title, { size: 20, w: 800, anchor: 'middle' }) : '')
+      + [...Array(nb)].map((_, i) => '<rect x="' + (xs(i) + 6) + '" y="' + (y0 + 6) + '" width="' + W + '" height="' + H + '" rx="8" style="fill:' + SHADOW + '"/><rect x="' + xs(i) + '" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="8" fill="' + CARDB + '"/>'
+        + '<rect x="' + (xs(i) + 7) + '" y="' + (y0 + 7) + '" width="' + (W - 14) + '" height="' + (H - 14) + '" rx="4" fill="' + CARDB_D + '"/>' + dots(xs(i), per, '#a87a45')).join('')
+      + (rest ? '<rect x="' + xs(nb) + '" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="10" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' + dots(xs(nb), rest, SHADOW)
+        + svgT(xs(nb) + W / 2, y0 + H + 28, 'остаток', { size: 17, w: 800, anchor: 'middle' }) : '')
+      + (o.extra ? '<rect x="' + xs(k - 1) + '" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="8" fill="none" stroke="' + CARDB_D + '" stroke-width="4" stroke-dasharray="9 7"/>' : '')
+      + '</svg>'; },
+  // кошелёк и самсы (23.12, JavaScript #10 «цикл while»): в открытом кошельке money, на бумажке items самс с биркой price;
+  // money < price — последней купюры нет (пунктир перечёркнут), метка «не хватает»
+  wallet: (o) => { const money = o.money ?? 100, price = o.price ?? 150, n = Math.min(6, Math.max(1, o.items || 2)), short = money < price;
+    const row = (i) => (i < 3 ? [i, 0, Math.min(n, 3)] : i < 5 ? [i - 3, 1, Math.min(n - 3, 2)] : [0, 2, 1]);
+    const samsa = (i) => { const [j, lv, m] = row(i), cx = 296 + (j - (m - 1) / 2) * 46, by = 196 - lv * 34;
+      return '<polygon points="' + (cx - 23 + 4) + ',' + (by + 4) + ' ' + (cx + 23 + 4) + ',' + (by + 4) + ' ' + (cx + 4) + ',' + (by - 36 + 4) + '" fill="#c98f3c" stroke="#c98f3c" stroke-width="8" stroke-linejoin="round"/>'
+        + '<polygon points="' + (cx - 23) + ',' + by + ' ' + (cx + 23) + ',' + by + ' ' + cx + ',' + (by - 36) + '" fill="#ecb65e" stroke="#ecb65e" stroke-width="8" stroke-linejoin="round"/>'; };
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="33" y="83" width="160" height="136" rx="16" style="fill:' + SHADOW + '"/><rect x="26" y="76" width="160" height="136" rx="16" fill="#7a4a2e"/>'
+      + (short ? '<g transform="rotate(14 170 90)"><rect x="112" y="40" width="96" height="62" rx="6" fill="' + PAPER + '" stroke="' + REDC + '" stroke-width="4" stroke-dasharray="8 6"/><path d="M146 52 L196 90 M196 52 L146 90" stroke="' + REDC + '" stroke-width="5" stroke-linecap="round"/></g>' : '')
+      + '<rect x="46" y="42" width="120" height="78" rx="6" fill="#7fbf8c"/><rect x="40" y="36" width="120" height="78" rx="6" fill="#b5e0b9"/><circle cx="100" cy="66" r="15" fill="#7fbf8c"/>'
+      + svgT(100, 102, String(money), { size: 22, w: 800, anchor: 'middle', mono: true })
+      + '<rect x="26" y="120" width="160" height="92" rx="16" fill="#a86b45"/><rect x="26" y="120" width="160" height="12" fill="#8f5a38"/><circle cx="106" cy="168" r="9" fill="#e2b27a"/>'
+      + (short ? '<rect x="40" y="224" width="132" height="30" rx="15" fill="' + REDC + '"/>' + svgT(106, 245, 'не хватает', { size: 16, w: 800, anchor: 'middle', fill: '#fff' }) : '')
+      + '<rect x="221" y="203" width="160" height="22" rx="8" style="fill:' + SHADOW + '"/><rect x="214" y="196" width="160" height="22" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/>'
+      + [...Array(n)].map((_, i) => samsa(i)).join('')
+      + '<g transform="rotate(8 330 60)"><rect x="295" y="37" width="84" height="50" rx="8" style="fill:' + SHADOW + '"/><rect x="290" y="32" width="84" height="50" rx="8" fill="' + PAPER + '" stroke="#d9d3c4" stroke-width="2"/><circle cx="302" cy="57" r="5" fill="#e9e4d8"/>'
+      + svgT(338, 64, String(price), { size: 24, w: 800, anchor: 'middle' }) + svgT(338, 78, 'сом', { size: 12, w: 600, anchor: 'middle', fill: '#8a6fd8' }) + '</g>'
+      + '</svg>'; },
+  // окно браузера (23.12, HTML&CSS #2 «head и body», #4 «смысловая разметка», HTML&CSS+ #19 «сетка страницы», React #7 «адреса»):
+  // вкладка tab, адресная строка url (reload — значок перезагрузки). Внутри одно из: page [заголовок, строка]; nav + rows —
+  // шапка сайта с пунктами (on — подсвеченный) и строки [[название, цена]]; areas — строки как в grid-template-areas
+  // (как у floor), у каждой области бумажный ярлык, '?' — пустой ярлык с вопросом (div), put [область, надпись].
+  // mark — 'tab', 'page' или имя области: рамка фирменного цвета; tip — плашка внизу, как у editor
+  browser: (o) => { const tip = o.tip, bot = tip ? 194 : 236, BR = ' style="stroke:var(--ml-brand)" stroke-width="5"';
+    const tab = o.tab || '', tw = tab ? Math.min(250, tab.length * 10.5 + 34) : 110, ux = o.reload ? 66 : 34;
+    let body = '';
+    if (o.page) body = svgT(52, 142, o.page[0], { size: 26, w: 800 }) + svgT(52, 178, o.page[1] || '', { size: 20, w: 600 })
+      + (tip ? '' : '<rect x="52" y="198" width="220" height="12" rx="6" fill="#e9e4d8"/><rect x="52" y="218" width="150" height="12" rx="6" fill="#e9e4d8"/>');
+    else if (o.nav) { let nx = 46;
+      body = '<rect x="34" y="102" width="328" height="34" rx="6" fill="#ece8f6"/>' + o.nav.map((t, i) => { const w = String(t).length * 9.6 + 22, x = nx; nx += w + 6;
+        return (o.on === i ? '<rect x="' + x + '" y="107" width="' + w + '" height="24" rx="12" style="fill:var(--ml-brand)"/>' : '') + svgT(x + w / 2, 124, t, { size: 15, w: 700, anchor: 'middle', fill: o.on === i ? '#fff' : INKC }); }).join('')
+        + (o.rows || []).filter((_, i) => 146 + i * 38 + 30 <= bot).map(([a, b], i) => '<rect x="34" y="' + (146 + i * 38) + '" width="328" height="30" rx="8" fill="#f4f1e6"/>' + svgT(48, 167 + i * 38, a, { size: 17 }) + svgT(348, 167 + i * 38, b, { size: 17, w: 800, anchor: 'end', mono: true })).join(''); }
+    else if (o.areas) { let q = 0; const rows = o.areas.map((r) => r.trim().split(/\s+/).map((n) => (n === '?' ? '?' + q++ : n))), cw = 336 / rows[0].length, ch = (bot - 100) / rows.length, box = {};
+      rows.forEach((r, y) => r.forEach((n, x) => { const b = box[n] || (box[n] = { x0: x, x1: x, y0: y, y1: y }); b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y1 = Math.max(b.y1, y); }));
+      const put = o.put && box[o.put[0]] ? o.put : null;
+      body = Object.entries(box).map(([n, b]) => { const x = 30 + b.x0 * cw + 4, y = 100 + b.y0 * ch + 3, w = (b.x1 - b.x0 + 1) * cw - 8, h = (b.y1 - b.y0 + 1) * ch - 6, ask = n[0] === '?' && n !== '?';
+        const lh = Math.min(30, put && put[0] === n ? (h - 18) / 2 : h - 8), t = ask ? '?' : n, lw = String(t).length * 11 + 30, ly = put && put[0] === n ? y + 6 : y + (h - lh) / 2, lx = x + (w - lw) / 2;
+        return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="#f4f1e6"' + (o.mark === n ? BR : '') + '/>'
+          + (ask ? svgT(x + 8, y + 16, 'div', { size: 13, w: 600, mono: true, fill: '#7d8698' }) : '')
+          + '<rect x="' + (lx + 3) + '" y="' + (ly + 3) + '" width="' + lw + '" height="' + lh + '" rx="6" style="fill:' + SHADOW + '"/><rect x="' + lx + '" y="' + ly + '" width="' + lw + '" height="' + lh + '" rx="6" fill="' + PAPER + '"' + (ask ? ' stroke="#b9b2a3" stroke-width="2" stroke-dasharray="5 4"' : '') + '/>'
+          + svgT(x + w / 2, ly + lh / 2 + 6, t, { size: ask ? 19 : 16, w: 800, anchor: 'middle' })
+          + (put && put[0] === n ? (() => { const pw = String(put[1]).length * 11 + 26, px = x + (w - pw) / 2, py = ly + lh + 6; return '<rect x="' + px + '" y="' + py + '" width="' + pw + '" height="' + lh + '" rx="8" fill="#f2b84b"/>' + svgT(px + pw / 2, py + lh / 2 + 6, put[1], { size: 15, w: 800, anchor: 'middle' }); })() : ''); }).join(''); }
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="27" y="23" width="356" height="226" rx="16" style="fill:' + SHADOW + '"/><rect x="20" y="16" width="356" height="226" rx="16" fill="' + PAPER + '"/>'
+      + '<rect x="20" y="16" width="356" height="80" rx="16" fill="#ece8f6"/><rect x="20" y="60" width="356" height="36" fill="#ece8f6"/>'
+      + '<circle cx="40" cy="36" r="5" fill="#ef6b6b"/><circle cx="56" cy="36" r="5" fill="#f2b84b"/><circle cx="72" cy="36" r="5" fill="#46c08a"/>'
+      + '<rect x="88" y="22" width="' + tw + '" height="34" rx="8" fill="' + PAPER + '"' + (o.mark === 'tab' ? BR : '') + '/>' + (o.mark === 'tab' ? '' : '<rect x="88" y="44" width="' + tw + '" height="14" fill="' + PAPER + '"/>')
+      + (tab ? svgT(102, 45, tab, { size: 16, w: 700 }) : '<rect x="102" y="34" width="' + (tw - 28) + '" height="10" rx="5" fill="#e9e4d8"/>')
+      + (o.reload ? '<path d="M50 66 A10 10 0 1 0 54 74" fill="none" stroke="#5d5675" stroke-width="3.5" stroke-linecap="round"/><polygon points="46,62 56,64 50,72" fill="#5d5675"/>' : '')
+      + '<rect x="' + ux + '" y="62" width="' + (362 - ux) + '" height="26" rx="13" fill="' + PAPER + '"/>'
+      + (o.url ? svgT(ux + 14, 81, o.url, { size: 16, w: 600, mono: true }) : '<rect x="' + (ux + 14) + '" y="71" width="120" height="8" rx="4" fill="#e9e4d8"/>')
+      + body
+      + (o.mark === 'page' ? '<rect x="28" y="98" width="340" height="' + (bot - 96) + '" rx="8" fill="none"' + BR + '/>' : '')
+      + (tip ? (() => { const w = Math.round(tip.length * 9.2 + 28); return '<rect x="' + (198 - w / 2) + '" y="202" width="' + w + '" height="32" rx="8" style="fill:var(--ml-brand)"/>' + svgT(198, 224, tip, { size: 16, anchor: 'middle', fill: '#fff' }); })() : '')
+      + '</svg>'; },
+  // настенный календарь (23.12, HTML&CSS #10 «Grid»): лист с кольцами, полоса title, пн–вс, числа 1..days по cols в ряд;
+  // mark — число в рамке фирменного цвета; event [первое число, сколько дней, подпись] — полоса бумаги поверх клеток
+  calendar: (o) => { const days = o.days || 14, cols = o.cols || 7, rows = Math.ceil(days / cols), cw = 316 / cols, ch = Math.min(56, 138 / rows), gy = 98 + (138 - rows * ch) / 2;
+    const red = (c) => cols === 7 && c >= 5, cell = (d) => [42 + ((d - 1) % cols) * cw, gy + Math.floor((d - 1) / cols) * ch], ev = o.event;
+    const strip = ev ? [...Array(Math.min(ev[1], days - ev[0] + 1))].map((_, i) => ev[0] + i).reduce((a, d) => { const r = Math.floor((d - 1) / cols); (a[r] = a[r] || []).push(d); return a; }, {}) : {};
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="37" y="29" width="340" height="222" rx="12" style="fill:' + SHADOW + '"/><rect x="30" y="22" width="340" height="222" rx="12" fill="' + PAPER + '"/>'
+      + '<rect x="30" y="22" width="340" height="44" rx="12" fill="#3a3550"/><rect x="30" y="50" width="340" height="16" fill="#3a3550"/>' + svgT(200, 53, o.title || 'ДЕКАБРЬ', { size: 20, w: 800, anchor: 'middle', fill: '#fff' })
+      + [120, 280].map((x) => '<rect x="' + (x - 5) + '" y="10" width="10" height="24" rx="5" fill="#7d8698"/>').join('')
+      + (cols === 7 ? ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map((t, c) => svgT(42 + c * cw + cw / 2, 88, t, { size: 15, w: 700, anchor: 'middle', fill: red(c) ? REDC : '#7d8698' })).join('') : '')
+      + [...Array(rows * cols)].map((_, i) => { const d = i + 1, [x, y] = cell(d), on = o.mark === d;
+        return '<rect x="' + (x + 3) + '" y="' + (y + 3) + '" width="' + (cw - 6) + '" height="' + (ch - 6) + '" rx="6" fill="' + (d > days ? '#f6f2ea' : '#efe9dd') + '"' + (on ? ' style="stroke:var(--ml-brand)" stroke-width="5"' : '') + '/>'
+          + (d > days ? '' : svgT(x + cw / 2, y + ch / 2 + 7, String(d), { size: 19, w: 700, anchor: 'middle', fill: red((d - 1) % cols) ? REDC : INKC })); }).join('')
+      + Object.values(strip).map((ds, k, all) => { const [x, y] = cell(ds[0]), w = ds.length * cw - 4;
+        return '<rect x="' + (x + 6) + '" y="' + (y + 6) + '" width="' + w + '" height="' + (ch - 4) + '" rx="8" fill="#4a3a9c" fill-opacity=".35"/><rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="' + w + '" height="' + (ch - 4) + '" rx="8" style="fill:var(--ml-brand)"/>'
+          + ds.map((d, i) => svgT(x + i * cw + 8, y + 16, String(d), { size: 11, w: 700, fill: '#ffffffb0' })).join('')
+          + (ds.length === Math.max(...all.map((z) => z.length)) && all.findIndex((z) => z.length === ds.length) === k && ev[2] ? svgT(x + 2 + w / 2, y + ch / 2 + 8, ev[2], { size: 17, w: 800, anchor: 'middle', fill: '#fff' }) : ''); }).join('')
+      + '</svg>'; },
+  // кассовый чек (23.12, JavaScript #3 «порядок действий»): rows — [[что, сумма]], total — итог жирно, mark — строка (с 1) на подложке фирменного цвета
+  receipt: (o) => { const rows = o.rows || [['Хлеб', '20'], ['Чай', '60']], x = 90, w = 220, h = 84 + rows.length * 36, y0 = Math.round((252 - h) / 2), yd = y0 + 30 + rows.length * 36;
+    const strip = (d, fill) => { let p = 'M' + (x + d) + ' ' + (y0 + d) + ' H' + (x + w + d) + ' V' + (y0 + h + d); for (let i = 1; i <= 22; i++) p += ' L' + (x + w + d - i * 10 + 5) + ' ' + (y0 + h + d + 8) + ' L' + (x + w + d - i * 10) + ' ' + (y0 + h + d); return '<path d="' + p + ' Z" ' + fill + '/>'; };
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + strip(7, 'style="fill:' + SHADOW + '"') + strip(0, 'fill="' + PAPER + '"')
+      + rows.map(([a, b], i) => { const y = y0 + 48 + i * 36, on = o.mark === i + 1, ink = on ? '#fff' : INKC;
+        return (on ? '<rect x="' + (x + 8) + '" y="' + (y - 25) + '" width="' + (w - 16) + '" height="35" rx="6" style="fill:var(--ml-brand)"/>' : '')
+          + svgT(x + 18, y, a, { size: 17, fill: ink }) + svgT(x + w - 18, y, b, { size: 17, w: 700, anchor: 'end', mono: true, fill: ink }); }).join('')
+      + '<path d="M' + (x + 16) + ' ' + yd + ' H' + (x + w - 16) + '" stroke="' + INKC + '" stroke-width="2.5" stroke-dasharray="7 6"/>'
+      + svgT(x + 18, yd + 34, 'ИТОГО', { size: 18, w: 800 }) + svgT(x + w - 18, yd + 34, o.total || '', { size: 20, w: 800, anchor: 'end', mono: true })
+      + '</svg>'; },
+  // слова на тетрадном листе (23.12, HTML&CSS #8 «display»): words идут подряд и переносятся; block — слово (с 0) отдельной строкой во всю ширину, box — картонка выше соседей в строке, mark — слово фирменным цветом
+  words: (o) => { const ws = o.words || ['Латте', 'с', 'корицей'], X0 = 60, X1 = 352, LY = [96, 162, 228]; let x = X0, line = 0;
+    const plates = ws.map((t, i) => { const bw = i === o.block ? X1 - X0 : String(t).length * 11 + 24;
+      if (x > X0 && (i === o.block || x + bw > X1)) { line++; x = X0; }
+      const y = LY[line] || LY[2], tall = i === o.box, top = y - (tall ? 62 : 40), hh = tall ? 58 : 36, on = i === o.mark;
+      const p = '<rect x="' + (x + 4) + '" y="' + (top + 4) + '" width="' + bw + '" height="' + hh + '" rx="6" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + top + '" width="' + bw + '" height="' + hh + '" rx="6" '
+        + (on ? 'style="fill:var(--ml-brand)"' : 'fill="' + (tall ? CARDB : '#ece8f6') + '"') + '/>' + svgT(x + bw / 2, top + hh / 2 + 7, t, { size: 19, w: 700, anchor: 'middle', fill: on ? '#fff' : INKC });
+      x += bw + 10; if (i === o.block) { line++; x = X0; } return p; });
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + '<rect x="35" y="25" width="344" height="226" rx="8" style="fill:' + SHADOW + '"/><rect x="28" y="18" width="344" height="226" rx="8" fill="' + PAPER + '"/>'
+      + LY.map((y) => '<path d="M28 ' + (y + 2) + ' H372" stroke="#c7e6ff" stroke-width="2"/>').join('') + '<path d="M48 18 V244" stroke="#f2a0a0" stroke-width="2"/>'
+      + plates.join('') + '</svg>'; },
+  // журнал учёта (23.12, Nest #8 «база данных», #9 «миграции»): head — графы, rows — записи, mark — строка (с 1) в рамке, markHead — рамка вокруг граф, types — типы под графами; twin — [левый, правый] два журнала, lack — графа (с 1), которой нет у правого, edit — графа левого в рамке
+  ledger: (o) => { const head = o.head || ['№', 'Товар', 'Цена'], rows = o.rows || [], types = o.types || [];
+    const cols = (x0, W) => { const wt = head.map((h, j) => Math.max(String(h).length, String(types[j] || '').length, ...rows.map((r) => String(r[j] || '').length)) + 2), s = wt.reduce((a, b) => a + b, 0); let x = x0; return wt.map((v) => { const c = [x, v / s * W]; x += c[1]; return c; }); };
+    const book = (x, y, w, h, top) => '<rect x="' + (x + 7) + '" y="' + (y + 7) + '" width="' + w + '" height="' + h + '" rx="10" style="fill:' + SHADOW + '"/><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" fill="' + CARDB + '"/>'
+      + '<rect x="' + (x + 8) + '" y="' + (y + top) + '" width="' + (w - 16) + '" height="' + (h - top - 8) + '" rx="4" fill="' + PAPER + '"/><rect x="' + (x + w / 2 - 3) + '" y="' + (y + top) + '" width="6" height="' + (h - top - 8) + '" fill="#ece6d8"/>';
+    if (o.twin) { const cs = cols(0, 262);
+      const one = (y, who, left) => book(96, y, 290, 106, 8) + [y + 70, y + 92].map((ly) => '<path d="M104 ' + ly + ' H378" stroke="#c7e6ff" stroke-width="2"/>').join('')
+        + '<path d="M104 ' + (y + 46) + ' H378" stroke="#cfc8bb" stroke-width="2"/>'
+        + cs.map(([cx, cw], j) => { const a = 110 + cx;
+          return !left && o.lack === j + 1 ? '<rect x="' + (a + 2) + '" y="' + (y + 14) + '" width="' + (cw - 4) + '" height="80" rx="5" fill="none" stroke="#b9b1a1" stroke-width="2.5" stroke-dasharray="7 6"/>'
+            : (left && o.edit === j + 1 ? '<rect x="' + (a + 1) + '" y="' + (y + 12) + '" width="' + (cw - 2) + '" height="84" rx="6" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : '')
+              + svgT(a + cw / 2, y + 38, head[j], { size: 15, w: 800, anchor: 'middle', fill: '#8a6a3c' }); }).join('')
+        + svgT(50, y + 60, who, { size: 17, w: 800, anchor: 'middle' });
+      return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">' + one(16, o.twin[0], true) + one(140, o.twin[1], false) + '</svg>'; }
+    const cs = cols(46, 308);
+    return '<svg viewBox="0 0 400 260" role="img" aria-label="' + esc(o.label || '') + '">'
+      + book(20, 8, 360, 238, 36) + svgT(200, 32, o.title || 'ЖУРНАЛ', { size: 17, w: 800, anchor: 'middle' })
+      + [128, 158, 188, 218].map((y) => '<path d="M28 ' + y + ' H372" stroke="#c7e6ff" stroke-width="2"/>').join('') + '<path d="M28 98 H372" stroke="#cfc8bb" stroke-width="2.5"/>'
+      + cs.slice(1).map(([cx]) => '<path d="M' + cx + ' 50 V232" stroke="#efc2c2" stroke-width="2"/>').join('')
+      + (o.markHead ? '<rect x="36" y="48" width="328" height="46" rx="6" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : '')
+      + cs.map(([cx], j) => svgT(cx + 8, 70, head[j], { size: 16, w: 800, fill: '#8a6a3c' }) + (types[j] ? svgT(cx + 8, 89, types[j], { size: 14, w: 700, fill: '#8a6fd8' }) : '')).join('')
+      + rows.slice(0, 4).map((r, i) => { const y = 122 + i * 30;
+        return (o.mark === i + 1 ? '<rect x="36" y="' + (y - 22) + '" width="328" height="31" rx="6" fill="none" style="stroke:var(--ml-brand)" stroke-width="4"/>' : '')
+          + cs.map(([cx], j) => svgT(cx + 8, y, String(r[j] == null ? '' : r[j]), { size: 17, mono: j === 0 })).join(''); }).join('')
       + '</svg>'; },
 };
 // Перерыв: большой таймер и время, когда продолжаем. Обратный отсчёт видно с любого места в классе; время возвращения нужно тем,
