@@ -905,9 +905,15 @@ ui('вход ученика: регистрация по логину, акти�
     await fill('login', 'nurlan@mail.kg'); await fill('password', 'ui-secret-1');
     await tap('#enForm .action');
     assert.ok(await waitFor("/латинских/.test(document.querySelector('#enErr_login').innerText)"), 'почта вместо логина — отказ у поля');
+    assert.equal(await evaluate("(document.querySelector('#enForm').innerText.match(/латинск/gi) || []).length"), 1, '22.12: правило логина один раз — ошибка заменяет подсказку');
+    await fill('login', 'nurlan.ui'); await fill('password', '1234567');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/не короче 8/.test(document.querySelector('#enErr_password').innerText)"), 'короткий пароль — отказ у поля');
+    assert.equal(await evaluate("(document.querySelector('#enForm').innerText.match(/не короче 8/gi) || []).length"), 1, '22.12: «не короче 8 знаков» один раз, а не в ошибке и в подсказке');
     await fill('login', 'nurlan.ui'); await fill('password', 'ui-secret-1');
     await tap('#enForm .action');
-    assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && /Активируйте/.test(document.querySelector('.en-q')?.innerText || '')"), 'после регистрации — активация кодом из CRM');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && document.querySelector('.en-head h1')?.innerText === 'Активируйте аккаунт'"), 'после регистрации — активация кодом из CRM, заголовок страницы о ней, а не «Вход»');
+    assert.match(await evaluate('document.title'), /^Активируйте аккаунт/, 'и во вкладке');
     await fill('code', 'UI7NR4'); // регистр важен
     await tap('#enForm .action');
     assert.ok(await waitFor("/Такого кода нет/.test(document.querySelector('#enErr_code').innerText)"), 'код в другом регистре не подходит — отказ у поля');
@@ -918,6 +924,7 @@ ui('вход ученика: регистрация по логину, акти�
     // 3) «Выйти» — вторым нажатием; дальше вход по логину и паролю
     await evaluate("location.hash = '#/profile'");
     assert.ok(await waitFor("document.querySelector('#meOutSlot #meOut') && !document.querySelector('#meOut').hidden"), 'в «Профиле» есть «Выйти на этом устройстве»');
+    assert.doesNotMatch(await evaluate("document.querySelector('#app').innerText"), /личная ссылка|Не пересылайте/, '22.12: с аккаунтом вход по логину — про личную ссылку ни слова');
     await tap('#meOut button');
     assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /логин и пароль/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
     await tap('#meOut button');

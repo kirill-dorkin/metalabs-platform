@@ -28,6 +28,7 @@
 .en-code::placeholder { color: var(--line-2); }
 .en-err { color: var(--bad); font-size: 13px; line-height: 1.45; }
 .en-err:empty { display: none; }
+.en-err:not(:empty) + .en-tip { display: none; } /* ошибка у поля уже говорит правило */
 .en .action { width: 100%; }
 .en .action:disabled { opacity: .6; cursor: default; }
 /* двое на одном телефоне: имя — первой строкой, группа — второй */

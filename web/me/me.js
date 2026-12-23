@@ -571,7 +571,7 @@ function profileHtml(S) {
     </section>
     ${gradesHtml(c)}
     <section class="me-card"><h2>Если что-то мешает учиться</h2><p class="me-hint">Вопрос по оплате, расписанию или учёбе: пишите менеджеру, он ответит и, если нужно, передаст преподавателю.</p><p><a class="me-link" href="https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(`Здравствуйте! Я ${c.student.name}, группа ${c.student.group}. `)}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>
-    <section class="me-card"><p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p><div id="meOutSlot"></div></section>
+    <section class="me-card">${ls.get('mlp_acc') /* с аккаунтом вход по логину и паролю: про пересылку ссылки ученику говорить нечего (22.12) */ ? '' : '<p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p>'}<div id="meOutSlot"></div></section>
     <p class="me-by">${creditLine()}</p>
     ${goalDlg(c.student.goal)}`;
 }

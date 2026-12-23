@@ -55,7 +55,8 @@ async function show(note = '') {
 // Ключ аккаунта — mlp_acc; кабинет открывается тем же ключом личной ссылки (mlp_me), что и раньше
 const MANAGER_WA = '996990311113';
 const waLink = (text) => `https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(text)}`;
-const field = (name, label, attrs = '') => `<div class="en-f"><label class="field"><span>${label}</span><input class="input" name="${name}" ${attrs} aria-describedby="enErr_${name}"></label><p class="en-err" id="enErr_${name}"></p></div>`;
+// tip — правило поля под ним; пока у поля ошибка, правило скрыто (enter.css), чтобы не писать одно и то же дважды (22.12)
+const field = (name, label, attrs = '', tip = '') => `<div class="en-f"><label class="field"><span>${label}</span><input class="input" name="${name}" ${attrs} aria-describedby="enErr_${name}${tip ? ` enTip_${name}` : ''}"></label><p class="en-err" id="enErr_${name}"></p>${tip ? `<p class="me-hint en-tip" id="enTip_${name}">${tip}</p>` : ''}</div>`;
 function wire(box, onSubmit) {
   const f = box.querySelector('form'), btn = f.querySelector('button.action'), msg = box.querySelector('#enMsg'), label = btn.textContent;
   const clean = () => { box.querySelectorAll('.en-err').forEach((e) => { e.textContent = ''; }); f.querySelectorAll('[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid')); };
@@ -79,12 +80,11 @@ function signIn(box, mode = 'login') {
   title(reg ? 'Регистрация' : 'Вход');
   sub(reg ? 'Один раз: логин и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.'); // 22.12: ФИО приходит из CRM с кодом
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      ${field('login', 'Логин', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ''}`)}
-      ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`)}
+      ${field('login', 'Логин', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ''}`, reg ? 'Латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание.' : '')}
+      ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`, reg ? 'Не короче 8 знаков.' : '')}
       <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
-      ${reg ? '<p class="me-hint">Логин: латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание. Пароль — не короче 8 знаков.</p>'
-    : `<p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>`}
+      ${reg ? '' : `<p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>`}
     </form>`;
   wire(box, async (f) => {
     const body = { login: f.login.value, password: f.password.value };
@@ -109,13 +109,13 @@ async function account(box, given) {
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
   if (s.step === 'ready') return open(s.k);
   if (s.step === 'blocked') {
-    sub(s.name);
+    title('Вход'); sub(s.name); // заголовок прошлого шага («Регистрация», «Активируйте аккаунт») не остаётся
     box.innerHTML = `<h2 class="en-q">Доступ приостановлен</h2><p class="me-hint">Причина: ${esc(s.reason)}. Ваш прогресс сохранён: доступ вернётся, как только вопрос решится.</p>
       <a class="action" href="${waLink(me + ' Доступ к кабинету приостановлен.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
     return;
   }
   if (s.step === 'group') {
-    sub(s.name);
+    title('Вход'); sub(s.name);
     box.innerHTML = `<h2 class="en-q">Аккаунт активирован</h2><p class="me-hint">Менеджер поставит вас в группу, и здесь откроются уроки, презентации и задания. Обычно это занимает день.</p>
       <a class="action secondary" href="${waLink(me + ' Аккаунт активирован, жду группу.')}" target="_blank" rel="noopener">Написать менеджеру</a>
       <details class="en-old"><summary class="me-link">Я уже учусь в MetaLabs</summary>
@@ -145,9 +145,8 @@ async function account(box, given) {
     wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), name: f.name.value, device: device() })));
     return;
   }
-  title('Вход'); sub(s.name);
+  title('Активируйте аккаунт'); sub(s.name);
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      <h2 class="en-q">Активируйте аккаунт</h2>
       ${field('code', 'Код от менеджера', 'maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="например, aB3xZ9"')}
       <p class="me-hint">6 латинских букв и цифр, большие и маленькие буквы различаются. Код присылает менеджер после оплаты.</p>
       ${field('oldCode', 'Уже учились у нас? Прежний код из 6 цифр', 'inputmode="numeric" maxlength="6" autocomplete="off" placeholder="необязательно"')}
@@ -171,8 +170,8 @@ async function verifyLink(box, verify) {
 }
 // Новый пароль по ссылке (/me/?reset=…): из письма или от менеджера
 function resetForm(box, reset) {
-  sub('Придумайте новый пароль: не короче 8 знаков.');
-  box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"')}
+  sub('Придумайте новый пароль.');
+  box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"', 'Не короче 8 знаков.')}
       <button class="action">Сохранить и войти</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>`;
   wire(box, async (f) => {
     const { a } = await post('/api/account/reset', { reset, password: f.password.value });
@@ -187,7 +186,7 @@ async function student(box) {
   signIn(box);
 }
 const sub = (text) => { const s = app.querySelector('.en-sub'); if (s) s.textContent = text; };
-const title = (text) => { const h = app.querySelector('.en-head h1'); if (h) h.textContent = text; };
+const title = (text) => { const h = app.querySelector('.en-head h1'); if (h) { h.textContent = text; document.title = text + ' · MetaLabs'; } }; // и вкладка: шаг виден и в списке вкладок
 function alt(html, onClick) {
   const a = document.getElementById('enAlt'); if (!a) return;
   a.innerHTML = html; a.querySelector('button').onclick = onClick;
