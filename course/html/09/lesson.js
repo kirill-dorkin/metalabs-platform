@@ -179,9 +179,9 @@
         cols: 3,
         lang: 'css',
         items: [
-          ['.menu {\n  display: flex;\n  justify-content:\n    flex-end;\n}', 'у правого края', 'string', 'Где встанут пункты?', 'end значит «конец». Главная ось в ряду идёт слева направо, её конец справа.'],
-          ['.menu {\n  display: flex;\n  justify-content:\n    center;\n}', 'в середине ряда', 'string', 'Где встанут пункты?', 'Вся группа в середине, свободное место поровну слева и справа.'],
-          ['.menu {\n  display: flex;\n  justify-content:\n    space-between;\n}', 'крайние к краям', 'string', 'Где встанут пункты?', 'between значит «между»: свободное место ушло в промежутки между пунктами.'],
+          ['.menu {\n  justify-content:\n    flex-end;\n}', 'у правого края', 'string', 'Меню уже flex. Где встанут пункты?', 'end значит «конец». Главная ось в ряду идёт слева направо, её конец справа.'],
+          ['.menu {\n  justify-content:\n    center;\n}', 'в середине ряда', 'string', 'Меню уже flex. Где встанут пункты?', 'Вся группа в середине, свободное место поровну слева и справа.'],
+          ['.menu {\n  justify-content:\n    space-between;\n}', 'крайние к краям', 'string', 'Меню уже flex. Где встанут пункты?', 'between значит «между»: свободное место ушло в промежутки между пунктами.'],
         ],
       },
       flow: {
@@ -189,9 +189,9 @@
         cols: 3,
         lang: 'css',
         items: [
-          ['.hero {\n  display: flex;\n  flex-direction:\n    column;\n}', 'столбиком', 'string', 'Как встанут заголовок и кнопка?', 'column значит «столбец»: элементы идут сверху вниз, как без flex.'],
-          ['.hero {\n  display: flex;\n  flex-direction: column;\n  justify-content: center;\n  height: 400px;\n}', 'в середину по высоте', 'string', 'Куда их сдвинет justify?', 'В столбике главная ось идёт сверху вниз, и justify-content двигает по ней.'],
-          ['.cards {\n  display: flex;\n}\n.card { width: 250px; }\n/* 8 карточек, ряд 1200px */', 'сожмутся в одну строку', 'string', 'Что будет с карточками?', '8 × 250px это 2000px. Без переноса flex сжимает карточки, чтобы все влезли в одну строку.'],
+          ['.hero {\n  flex-direction:\n    column;\n}', 'столбиком', 'string', 'Блок уже flex. Как встанут заголовок и кнопка?', 'column значит «столбец»: элементы идут сверху вниз, как без flex.'],
+          ['.hero {\n  flex-direction: column;\n  justify-content: center;\n}', 'в середину по высоте', 'string', 'Блок flex, высота 400px. Куда их сдвинет justify?', 'В столбике главная ось идёт сверху вниз, и justify-content двигает по ней.'],
+          ['.cards { display: flex; }\n.card { width: 250px; }\n/* 8 карточек, ряд 1200px */', 'сожмутся в одну строку', 'string', 'Что будет с карточками?', '8 × 250px это 2000px. Без переноса flex сжимает карточки, чтобы все влезли в одну строку.'],
         ],
       },
     },

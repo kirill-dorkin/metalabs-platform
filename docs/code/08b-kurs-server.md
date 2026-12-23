@@ -20,7 +20,7 @@ engine/kit/packs/fullstack.json      собранный пакет (в git не 
                └─► dist/course.js         window.COURSE для страниц
 ```
 
-Сейчас в пакете **101 урок, 646 навыков, 1750 упражнений** (вывод команды `npm run kit -- check courses/fullstack`).
+Сейчас в пакете **101 урок, 648 навыков, 1915 упражнений** (вывод команды `npm run kit -- check courses/fullstack`).
 
 Правило, записанное 27.11 словами Кирилла: «всё с базы данных в движок, с движка в LMS». Источник правды о курсе один: `courses/fullstack/`.
 

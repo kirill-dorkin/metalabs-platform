@@ -338,8 +338,8 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
     assert.deepEqual(map.points.slice(0, 4).map((p) => [p.lesson, p.state]), [['start/01', 'done'], ['start/02', 'done'], ['html/01', 'done'], ['html/02', 'next']]);
 
     const plan = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/html/01`)).data;
-    assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [30, 10, 10, 40]);
-    assert.equal(plan.presentation.scenes.filter((s) => s.must).length, 12, 'план настоящего урока: 12 обязательных сцен (28.11 по эталону TypeScript #1: разминки и вопрос после каждой темы, те же 30 минут)');
+    assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [33, 10, 10, 37]); // 23.12: HTML #1 доработан, объяснение 33 минуты
+    assert.equal(plan.presentation.scenes.filter((s) => s.must).length, 14, 'план настоящего урока: 14 обязательных сцен (28.11 по эталону TypeScript #1: разминки и вопрос после каждой темы; 23.12 пять тем, 33 минуты)');
     // первый урок: слайды собраны из навыков; упражнение «расставьте отступы» приходит строками без отступов и проверяется по уровням
     const first = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/start/01`)).data;
     assert.deepEqual(first.timeline.parts.map((p) => p.minutes), [32.5, 10, 10, 37.5]);
@@ -370,9 +370,9 @@ test('презентация урока, собранная движком: пр
     assert.deepEqual(Object.keys(start.views), [], 'старой презентации у первого урока нет: всё от движка');
     assert.ok(start.slides.every((s) => s.type), 'у каждого слайда есть вид');
     const html = (await run('html/01')).LESSON;
-    assert.equal(html.slides.length, 20); // 12.12: «Печатаем код» первым в практике; 26.11: перерыв не слайд, а кнопка; 28.11 по эталону TypeScript #1: две разминки, «без кода», вопрос после каждой темы, одна шпаргалка
+    assert.equal(html.slides.length, 22); // 23.12: пять тем вместо четырёх; 12.12: «Печатаем код» первым в практике; 26.11: перерыв не слайд, а кнопка; 28.11 по эталону TypeScript #1: две разминки, «без кода», вопрос после каждой темы, одна шпаргалка
     assert.equal(typeof html.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
-    assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '5 + 21 + 14 + 0', 'задания третьего занятия шагами по навыкам: кофейня, визитка, домашнее');
+    assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '5 + 19 + 13 + 0', 'задания третьего занятия шагами по навыкам: кофейня, визитка, домашнее');
     // занятие как нарезка темы: продолжить первый урок с табуляции
     const cont = (await run('start/01', '?from=html.indent')).LESSON;
     assert.deepEqual([[...cont.cover.skills].map((x) => x[0]).join(), /Продолжение темы/.test(cont.plan.why[0])], ['Табуляция', true]);
@@ -408,8 +408,9 @@ test('навыки урока для преподавателя: обязате�
     assert.equal(v.core[0].trap, 'Оба правят одну страницу и тонут в конфликтах');
     assert.deepEqual([(await call('GET', '/api/teacher/kit/lessons/html/03/skills')).data.extra.length], [0], 'у урока HTML&CSS дополнительных нет: они стали уроками второго месяца');
     assert.equal((await call('GET', '/api/teacher/kit/lessons/html/99/skills')).status, 404);
-    const plan = async (q) => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', '/api/kit/deck/git/04.js' + q)).data, ctx, { timeout: 3000 }); return ctx.window.LESSON.plan; };
-    assert.deepEqual([(await plan('')).skills, (await plan('?part=extra')).skills, (await plan('?part=all')).skills], [8, 8, 10], 'занятие из обязательных; второго занятия нет; весь урок со всеми дополнительными');
+    // 23.12: у Git #4 объяснение заняло все 40 минут, запас под дополнительный навык есть у React #17 (4 обязательных и 1 дополнительный)
+    const plan = async (q) => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', '/api/kit/deck/react/17.js' + q)).data, ctx, { timeout: 3000 }); return ctx.window.LESSON.plan; };
+    assert.deepEqual([(await plan('')).skills, (await plan('?part=extra')).skills, (await plan('?part=all')).skills], [4, 4, 5], 'занятие из обязательных; второго занятия нет; весь урок со всеми дополнительными');
     // ученик группы, которой дополнительные не ставили: в «Моих навыках» их нет, и счёт «подтверждено N из M» их не считает
     const g = (await call('POST', '/api/teacher/groups', { title: 'Быстрая-' + Math.random().toString(36).slice(2, 6), position: 'js/01', students: 'Асанова Алина' })).data;
     const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
@@ -450,15 +451,16 @@ test('презентация под группу: понятие прошлог�
     // поэтому основа повторяется всегда, по одному опорному слайду на навык. «Не знают» без данных движок не утверждает
     const plain = (await run(url)).LESSON;
     assert.equal(plain.plan.group, g.title);
-    assert.deepEqual(recall(plain).map((x) => [x.type, x.tag, x.section]), [['stage', 'Вспомнить', 'Элемент'], ['stage', 'Вспомнить', 'Каркас: html, head и body']]);
-    assert.match(plain.plan.why[0], /Первое занятие после ознакомительной недели: в группе могут быть новые люди\. В начало поставлено повторение: «Элемент», «Каркас: html, head и body»/);
+    // 23.12: каркас HTML #2 объясняет сам (тема 1 «Скелет документа»), второй раз движок его не ставит
+    assert.deepEqual(recall(plain).map((x) => [x.type, x.tag, x.section]), [['stage', 'Вспомнить', 'Элемент']]);
+    assert.match(plain.plan.why[0], /Первое занятие после ознакомительной недели: в группе могут быть новые люди\. В начало поставлено повторение: «Элемент»\./);
     assert.equal(plain.plan.parts.reduce((a, p) => a + p.minutes, 0), 90);
 
     // оба ученика в тренировке ошиблись в вопросе «чем элемент отличается от тега»
     for (const t of tokens) assert.equal((await call('POST', `/api/me/${t}/learn/answer`, { item: 'start/01#el3', answer: 'не знаю' }, stu)).data.ok, false);
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const L = (await run(url)).LESSON;
-    assert.deepEqual(recall(L).map((x) => [x.type, x.tag, x.section]), [['stage', 'Вспомнить', 'Элемент'], ['quiz', 'Вспомнить', 'Элемент'], ['stage', 'Вспомнить', 'Каркас: html, head и body']], 'к опорному слайду «Элемента» добавлен его вопрос классу: сразу за ним');
+    assert.deepEqual(recall(L).map((x) => [x.type, x.tag, x.section]), [['stage', 'Вспомнить', 'Элемент'], ['quiz', 'Вспомнить', 'Элемент']], 'к опорному слайду «Элемента» добавлен его вопрос классу: сразу за ним');
     assert.deepEqual([L.slides[0].type, L.slides[1].tag, L.slides[2].tag], ['cover', 'Вспомнить', 'Вспомнить'], 'повторение стоит сразу после обложки, до нового материала');
     assert.equal(L.slides[1].title, '<em>Тег</em> и <em>элемент</em>: не одно и то же');
     assert.ok([...L.plan.why].some((w) => /«Элемент» знают 0% группы: в начало урока поставлено объяснение заново/.test(w)));
@@ -466,12 +468,12 @@ test('презентация под группу: понятие прошлог�
     assert.ok(L.plan.parts[0].minutes <= 40 && L.plan.parts[3].minutes >= 30, 'объяснение не больше 40 минут, практике не меньше 30');
     assert.ok(L.slides.length > plain.slides.length - 6 && typeof L.views === 'object', 'остальной урок на месте');
     // та же презентация без группы: знаний группы движок не знает
-    assert.deepEqual(recall((await run('/api/kit/deck/html/02.js')).LESSON).map((x) => x.section), ['Элемент', 'Каркас: html, head и body'], 'без группы: только повторение, которое ставится всегда');
+    assert.deepEqual(recall((await run('/api/kit/deck/html/02.js')).LESSON).map((x) => x.section), ['Элемент'], 'без группы: только повторение, которое ставится всегда');
     // один из двоих ответил верно на другое упражнение того же навыка: знает половина → только вопрос с обсуждением в парах
     assert.equal((await call('POST', `/api/me/${tokens[0]}/learn/answer`, { item: 'start/01#el2', answer: '<p>Привет</p>' }, stu)).data.ok, true);
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const half = (await run(url)).LESSON;
-    assert.deepEqual(recall(half).map((x) => [x.type, x.tag]), [['stage', 'Вспомнить'], ['quiz', 'Вспомнить: обсудите в парах'], ['stage', 'Вспомнить']]);
+    assert.deepEqual(recall(half).map((x) => [x.type, x.tag]), [['stage', 'Вспомнить'], ['quiz', 'Вспомнить: обсудите в парах']]);
     assert.ok([...half.plan.why].some((w) => /«Элемент» знают 50% группы: в начало поставлен вопрос с обсуждением в парах/.test(w)));
     assert.equal((await run(`/api/teacher/groups/${g.id}/kit/deck/html/99.js`)).LESSON_ACCESS.missing, true);
     assert.equal((await call('GET', '/api/teacher/groups/нет-такой/kit/deck/html/02.js')).status, 404);

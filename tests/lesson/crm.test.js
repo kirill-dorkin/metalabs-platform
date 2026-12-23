@@ -68,7 +68,7 @@ test('CRM: ключ, группы с учениками, посещаемост�
     assert.ok(mat.links.some((l) => l.url.includes('/quiz/?lesson=js/21')));
     assert.deepEqual(mat.groupLinks.map((x) => [x.groupId, x.url.endsWith('?live=' + code), x.test.endsWith(`/quiz/?lesson=js/21&g=${code}`)]), [[g.id, true, true]], 'презентация и тест — за группой');
     assert.match(mat.description, /script\.js делим на файлы/, 'описание урока — с обложки');
-    assert.equal(mat.goals.length, 4); assert.ok(!mat.goals.join(' ').includes('`'), 'цели без разметки');
+    assert.equal(mat.goals.length, 5); assert.ok(!mat.goals.join(' ').includes('`'), 'цели без разметки');
     assert.ok(mat.presentation.endsWith('/js/21/'));
     assert.equal((await crm('/lessons/js/99')).status, 404);
 

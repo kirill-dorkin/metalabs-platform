@@ -125,6 +125,8 @@ function run(code) {
 }
 const canRun = (code) => !/\b(document|window|fetch|localStorage|setTimeout|setInterval|await|import|export|prompt|alert)\b/.test(code);
 const norm = (s) => String(s).replace(/^"(.*)"$/, '$1').replace(/\s+/g, ' ').trim();
+// JSON.stringify печатает массив без пробелов, а в комментарии урока пишут как в консоли браузера: [92, 85].
+const flat = (s) => norm(s).replace(/([,:])\s+/g, '$1');
 
 // Код и `код` из текста. inCode — поле целиком код.
 const CODE_KEYS = new Set(['code', 'answer', 'how', 'bad', 'good', 'input', 'console', 'tags', 'pills', 'cards', 'items', 'rows', 'tasks', 'fn', 'realCode']);
@@ -167,7 +169,7 @@ export function lintLesson(id) {
         const m = l.match(/\/\/\s*(.+)$/);
         if (!m || /✗|✓|ошибка/i.test(m[1]) || out[i] === undefined) return;
         const said = norm(m[1].split(/\s{2,}| — /)[0]);
-        if (said && norm(out[i]) !== said) errors.push(`${where}: в комментарии «${said}», а выводится «${out[i]}»`);
+        if (said && flat(out[i]) !== flat(said)) errors.push(`${where}: в комментарии «${said}», а выводится «${out[i]}»`);
       });
     }
   };
@@ -184,7 +186,9 @@ export function lintLesson(id) {
       if (s.type === 'try') {
         // «Попробуйте сами»: данные + решение запускаются, вывод должен совпасть с «Проверкой»
         // HTML и CSS в окне «Данные» (страница DOM-урока) — не JavaScript: запускаем только js-файлы
-        const code = (Array.isArray(s.code) ? s.code.filter((f) => !/\.(html|css)$/.test(f[0])).map((f) => f[1]).join('\n') : s.code || '') + '\n' + (s.answer || '');
+        const data = Array.isArray(s.code) ? s.code.filter((f) => !/\.(html|css)$/.test(f[0])).map((f) => f[1]).join('\n') : s.code || '';
+        // решение на живой странице (page) — вся программа вместе с данными: его же запускает tests/lesson/dom-tries.test.js
+        const code = data && (s.answer || '').startsWith(data) ? s.answer : data + '\n' + (s.answer || '');
         if (!s.answer || (canRun(code) && !Array.isArray(s.expect))) errors.push(`${where}: нужны answer и expect`);
         else {
           checkCode(where + ' (решение)', code, lint);
