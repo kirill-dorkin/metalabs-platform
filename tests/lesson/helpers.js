@@ -36,7 +36,7 @@ export async function startServer() {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
     const set = res.headers.get('set-cookie');
-    if (set && !set.startsWith('mlp_dev=')) cookie = set.split(';')[0]; // mlp_dev (устройство ученика, 23.12) не подменяет вход учителя: тесты шлют его сами
+    if (set) cookie = set.split(';')[0];
     const type = res.headers.get('content-type') || '';
     return { status: res.status, data: type.includes('json') ? await res.json() : await res.text() };
   }

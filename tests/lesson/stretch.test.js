@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { startServer } from './helpers.js';
-import { bindDevice } from '../../server/services/groups.js';
 
 const lessonOf = (text) => { const ctx = { window: {} }; vm.runInNewContext(text, ctx, { timeout: 3000 }); return JSON.parse(JSON.stringify({ ...ctx.window.LESSON, views: undefined })); };
 
@@ -48,8 +47,7 @@ test('растяжка: после HTML&CSS #13 у растянутой груп
     // 27.11: у #14 своя презентация (course/htmlx/14/lesson.js), её и отдаёт сервер, как у HTML #1–13; без неё слайды собирал бы движок
     assert.deepEqual([!!T.kit, T.lid, T.track, T.n, T.title], [false, 'htmlx/14', 'html', 14, 'План лендинга и разделы'], 'урок второго месяца: своя презентация, свой адрес для трансляции, номер 14');
     assert.ok(T.slides.length > 3 && T.slides.some((s) => s.type === 'task' || s.type === 'practice'));
-    await bindDevice(g.students[0].id, g.id, 'st-dev'); // с 23.12 урок открывается с устройства ученика
-    const S = lessonOf(await (await fetch(`${base}/api/slides/htmlx/14.js?k=${room.data.code}`, { headers: { cookie: 'mlp_dev=st-dev' } })).text());
+    const S = lessonOf(await (await fetch(`${base}/api/slides/htmlx/14.js?k=${room.data.code}`)).text());
     assert.deepEqual(S.slides.map((s) => s.type), T.slides.map((s) => s.type), 'у ученика тот же набор слайдов');
 
     // убрать растяжку можно, пока второй месяц не начали; после первого проведённого урока второго месяца — нет

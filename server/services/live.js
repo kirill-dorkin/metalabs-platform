@@ -154,16 +154,7 @@ export async function deckOf(code) {
   return row?.deck ? JSON.parse(row.deck) : null;
 }
 
-// Уроки, открытые без входа (23.12, Кирилл: «Там доступ к паре бесплатных уроков без регистрации только должен быть»):
-// два вводных «Старт» — первая неделя ознакомительная, в неё ещё записываются. Пробный урок (/free/01/) — отдельная страница, открыт и так.
-// Остальные уроки ученик открывает с устройства, которое знает платформа (вход в кабинет или на уроке → student_devices)
-export const FREE_LESSONS = new Set(['start/01', 'start/02']);
-async function knownDevice(device) {
-  const d = String(device || '').trim().slice(0, 80);
-  return !!d && !!(await (await getDb()).get('SELECT 1 AS x FROM student_devices v JOIN students s ON s.id = v.student_id WHERE v.device = ? AND s.archived = 0', [d]));
-}
-
-export async function slidesAccess(lessonId, code, teacher, device) {
+export async function slidesAccess(lessonId, code, teacher) {
   const id = checkLesson(lessonId);
   let room = null;
   if (code) {
@@ -175,7 +166,6 @@ export async function slidesAccess(lessonId, code, teacher, device) {
   if (!room) throw new HttpError(403, 'Урок открывается по ссылке от преподавателя');
   // старые 4-значные коды легко перебрать — после трансляции они урок не открывают (ссылки групп — 8 знаков)
   if (/^\d{4}$/.test(room.code) && (mode === 'closed' || mode === 'ready')) throw new HttpError(403, 'Ссылка устарела — попросите у преподавателя новую');
-  if (!FREE_LESSONS.has(id) && !(await knownDevice(device))) throw new HttpError(403, 'Войдите, чтобы открыть урок', { login: true });
   return { variant: mode === 'ready' || mode === 'live' ? 'live' : 'full', access: { role: 'student', code: room.code, mode } };
 }
 
