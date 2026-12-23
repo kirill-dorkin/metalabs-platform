@@ -16,7 +16,7 @@
 
 // ── ШАГ 1 · ЗАГРУЗКА ───────────────────────────────────────────
 // Что: <main>, <h1>Пользователи</h1>. Состояния status и users.
-//      useEffect с [] → fetch("/users.json"), проверка r.ok,
+//      useEffect с [] → async load() с await fetch("/users.json"), проверка res.ok,
 //      setUsers, setStatus("ok"), console.log("Пользователей: " + data.length).
 //      Пока загрузка — <p className="status">Загрузка…</p>.
 // Проверка: Пользователей: 4

@@ -44,8 +44,8 @@ await show("GET", "/repeat?text=ab&times=3");
 await show("GET", "/repeat?text=ab&times=99");
 await show("POST", "/echo", { a: 1 }, json);
 await show("POST", "/echo", "{oops", json);
-await showHeader("GET", "/upper?text=x", "access-control-allow-origin");
-await showHeader("OPTIONS", "/echo", "access-control-allow-methods");
+await showHeader("GET", "/upper?text=x", "x-server");
+await show("DELETE", "/echo", undefined, json);
 await show("GET", "/stats", undefined, json);
 await show("GET", "/nope", undefined, json);
 

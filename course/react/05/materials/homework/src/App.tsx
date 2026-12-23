@@ -25,7 +25,7 @@
 
 
 // ── ШАГ 2 · ЗАГРУЗКА СПИСКА ────────────────────────────────────
-// Что: useEffect с [] → fetch("/products.json"), проверка r.ok,
+// Что: useEffect с [] → async load() с await fetch("/products.json"), проверка res.ok,
 //      потом setProducts, setStatus("ok") и
 //      console.log("Загружено товаров: " + data.length).
 // Проверка: Загружено товаров: 6
@@ -76,7 +76,7 @@
 
 
 // ── ШАГ 8 · ОШИБКА ДЕТАЛЕЙ ─────────────────────────────────────
-// Что: при !r.ok — ошибка → detailsStatus "error" и
+// Что: при !res.ok — throw, в catch → detailsStatus "error" и
 //      console.log("Нет деталей: " + selectedId).
 //      Показ: <div className="details">Описание недоступно</div>.
 // Действие: кликните «Колонка».

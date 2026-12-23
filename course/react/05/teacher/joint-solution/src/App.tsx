@@ -20,23 +20,23 @@ export default function App() {
     let ignore = false;
     const url = "/" + category + ".json";
     setStatus("loading");
-    console.log("Загружаем: " + url);
-    fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then((data: Item[]) => {
+    async function load() {
+      console.log("Загружаем: " + url);
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data: Item[] = await res.json();
         if (ignore) return;
         setItems(data);
         setStatus("ok");
         console.log("Получено: " + data.length);
-      })
-      .catch((e: Error) => {
+      } catch (e) {
         if (ignore) return;
         setStatus("error");
-        console.log("Ошибка: " + e.message);
-      });
+        console.log("Ошибка: " + (e as Error).message);
+      }
+    }
+    load();
     return () => {
       ignore = true;
     };
