@@ -3,44 +3,44 @@
 ## Поле (controlled)
 - `value={x}` из состояния.
 - `onChange={(e) => setX(e.target.value)}`.
-- Очистить — `setX("")`.
+- Очистить: `setX("")`.
 
 ## Типы полей (inputs)
-- number → `Number(e.target.value)`.
-- checkbox → `checked`, `e.target.checked`.
-- select, textarea — как input.
+- number: `Number(e.target.value)`.
+- checkbox: `checked` и `e.target.checked`.
+- select и textarea: `value` и `onChange`.
 
 ## Отправка (submit)
 - `<form onSubmit={handleSubmit}>`.
 - `e.preventDefault()` первой строкой.
-- Кнопка-не-отправка: `type="button"`.
+- Кнопка, которая не отправляет: `type="button"`.
 
 ## Объект формы (form state)
-- `useState<FormState>(emptyForm)`.
+- `useState<Form>(empty)`.
 - `setForm({ ...form, title })`.
-- Сброс — `setForm(emptyForm)`.
+- Сброс: `setForm(empty)`.
 
 ## Ошибки (validation)
-- Вычисление, не состояние.
-- `disabled` пока есть ошибки.
-- Или показ после попытки — `submitted`.
+- `errors` считают из формы, без useState.
+- `{errors.title && <p>…</p>}` под полем.
+- `disabled={!ok}` или показ после попытки: `submitted`.
 
 ## На лету (live)
 - Счётчик символов, предпросмотр.
-- Всё из состояния формы.
-- Каждая буква — рендер.
+- Всё считается из состояния формы.
+- Каждая буква вызывает отрисовку.
 
 ## Исключения и ловушки
-1. value без onChange — поле не печатается (warning).
-2. e.target.value — всегда строка, даже у number.
-3. У чекбокса — checked, не value.
-4. Без preventDefault страница перезагрузится — состояние пропадёт.
-5. Кнопка в form без type — это submit.
-6. setForm({ title }) стирает остальные поля — нужен spread.
-7. onSubmit — на form, не onClick на кнопке (иначе Enter не работает).
-8. select: value на select, не selected на option.
-9. Ошибки не храните в useState — вычисляйте.
-10. value={undefined} делает поле неуправляемым — начинайте с "".
+1. value без onChange: поле не печатается, в консоли предупреждение.
+2. e.target.value всегда строка, даже у type="number".
+3. У галочки checked, а не value.
+4. Без preventDefault страница перезагрузится, состояние пропадёт.
+5. Кнопка в form без type отправляет форму.
+6. setForm({ title }) стирает остальные поля: нужен spread.
+7. onSubmit пишут на form, а не onClick на кнопке: иначе Enter не отправит.
+8. У select value пишут на самом select, а не selected на option.
+9. Ошибки не хранят в useState, а считают из формы.
+10. value={undefined} делает поле неуправляемым: начинайте с "".
 
 ## Словарь разработчика
 | Термин | English | Как говорят | Пример |
@@ -56,6 +56,6 @@
 | Отмечен | checked | «чекд» | `e.target.checked` |
 | Выпадающий список | select | «селект» | `<select value>` |
 | Многострочное поле | textarea | «текстэрия» | `<textarea value>` |
-| Сброс формы | reset | «ресет» | `setForm(emptyForm)` |
+| Сброс формы | reset | «ресет» | `setForm(empty)` |
 | Тип события | React.FormEvent | «форм ивент» | `handleSubmit(e)` |
-| Неактивная кнопка | disabled | «дизейблд» | `disabled={!!error}` |
+| Неактивная кнопка | disabled | «дизейблд» | `disabled={!ok}` |

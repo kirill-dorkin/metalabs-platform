@@ -7,13 +7,13 @@
 
 ## База (database)
 - SQLite: `.env` → `file:./dev.db`.
-- `npm run db` — таблицы и клиент.
-- `npm run studio` — посмотреть.
+- `npm run db` создаёт таблицы и клиент.
+- `npm run studio` показывает таблицы.
 
 ## Nest (service)
 - `PrismaService extends PrismaClient`.
 - `@Global` PrismaModule.
-- В сервисе — `this.prisma.model…`.
+- В сервисе: `this.prisma.product…`.
 
 ## Запросы (queries)
 - `findMany({ where, orderBy, skip, take })`.
@@ -23,24 +23,24 @@
 ## Связи (relations)
 - `include: { category: true }`.
 - `_count: { select: { products: true } }`.
-- `onDelete: Cascade` — удалить вместе.
+- `onDelete: Cascade` удаляет вместе.
 
 ## Ошибки (errors)
-- P2002 — unique → 409.
-- P2003 — нет связи → 404/409.
-- P2025 — нет записи → 404.
+- P2002: повтор `@unique` → 409.
+- P2003: нет связанной записи → 404/409.
+- P2025: нет записи → 404.
 
 ## Исключения и ловушки
-1. Все запросы Prisma асинхронные — без await получите Promise.
-2. return await внутри try — иначе catch не поймает ошибку.
-3. Изменили схему — npm run db, иначе клиент старый.
+1. Все запросы Prisma асинхронные: без await получите Promise.
+2. Внутри try пишите return await, иначе catch не поймает ошибку.
+3. Изменили схему: npm run db, иначе клиент старый.
 4. findUnique ищет только по @id или @unique, иначе findFirst.
-5. findUnique не нашёл — null, а update/delete — ошибка P2025.
+5. findUnique не нашёл: null, а update и delete бросают P2025.
 6. Связи без include не загружаются.
 7. Путь SQLite считается от папки prisma/: file:./dev.db.
-8. npm run check:api очищает базу — не держите там важное.
+8. npm run check:api очищает базу: все записи из неё пропадут.
 9. Удалить родителя с детьми нельзя (P2003), если нет onDelete: Cascade.
-10. Данные в базе переживают перезапуск, массивы в сервисе — нет.
+10. Данные в базе переживают перезапуск, массив в сервисе нет.
 
 ## Словарь разработчика
 | Термин | English | Как говорят | Пример |

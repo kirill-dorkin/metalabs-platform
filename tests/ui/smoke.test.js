@@ -7,9 +7,21 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+// слайды урока с диска и номер слайда (с 1) по содержимому: номера сдвигаются, когда урок дорабатывают (23.12 доработка всех уроков)
+function lessonSlides(lesson) {
+  const c = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'course', lesson, 'lesson.js'), 'utf8'), c);
+  return c.window.LESSON.slides;
+}
+function slideNo(lesson, pick) {
+  const i = lessonSlides(lesson).findIndex(pick);
+  if (i < 0) throw new Error(lesson + ': нужный слайд не найден');
+  return i + 1;
+}
 const CHROME = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser']
   .find((p) => p && fs.existsSync(p));
 // тесты не трогают настоящие базы и не ведут себя как сайт на Vercel (сборка на Vercel запускает тесты)
@@ -54,6 +66,16 @@ async function open(url, { teacher = true } = {}) {
 const errors = () => events.filter((e) => e.method === 'Runtime.exceptionThrown').map((e) => e.params.exceptionDetails.exception?.description || e.params.exceptionDetails.text);
 
 let seed = {};
+// 23.12: в JS #14 после доработки один вопрос после разминки, на нём голосуют несколько тестов; выбор времени и разбор
+// голосований проверяем на JS #2 в трансляции второй группы (у группы одна трансляция)
+let js02 = null;
+async function js02Room() {
+  if (js02) return js02;
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI группа JS #2', students: 'Орозова Айпери\nСыдыков Нурбек', position: 'js/02' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/02', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  return (js02 = { g, code: room.code });
+}
 before(async () => {
   if (!CHROME) return;
   execFileSync('node', [path.join(ROOT, 'scripts', 'build-site.mjs')], { stdio: 'ignore' });
@@ -243,7 +265,7 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
 });
 
 ui('режим «сам»: ответ — только после своего варианта («Как думаете», «Заполните пропуски»)', async () => {
-  await open('/html/11/?self#10'); // 27.11: слайд «без кода» сдвинул номера на один. «Как видит ученик» (без ссылки группы ученику урок не открывается)
+  await open('/html/11/?self#' + slideNo('html/11', (x) => x.type === 'guess')); // «Как видит ученик» (без ссылки группы ученику урок не открывается)
   assert.ok(await waitFor("document.querySelector('.guess-card')"));
   assert.equal(await evaluate("!!document.querySelector('[data-action=\"guess-all\"]')"), false, '«Открыть все» в режиме «сам» нет');
   await evaluate("document.querySelector('.guess-card').click()");
@@ -254,7 +276,7 @@ ui('режим «сам»: ответ — только после своего �
   assert.ok(await waitFor("document.querySelector('.guess-card.open .gc-mine')"), 'карточка открылась, свой ответ рядом');
   assert.match(await evaluate("document.querySelector('.guess-card.open .gc-mine').textContent"), /стоит на месте/);
   // «Заполните пропуски»: заготовка без изменений не принимается
-  await open('/html/11/?self#12');
+  await open('/html/11/?self#' + slideNo('html/11', (x) => x.type === 'try' && /position: ___;\n  top: ___;/.test(x.how || '')));
   assert.ok(await waitFor("document.querySelector('[data-action=\"try-open\"]')"));
   await evaluate("document.querySelector('[data-action=\"try-open\"]').click()");
   assert.ok(await waitFor("document.querySelector('.try-modal textarea')"));
@@ -293,23 +315,24 @@ ui('преподаватель открыл слайд-вопрос на тра�
 ui('голосование: время 1–5 минут на выбор, запоминается для слайда', async () => {
   // слайды-вопросы — из плана урока, не по номеру: урок переделывают, номера меняются (19.11)
   const { lessonPlan } = await import('../../server/services/pace.js');
-  const [q1, q2] = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).filter((i) => i > 1);
-  await open(`/js/14/?live=${seed.code}#${q1 + 1}`);
+  const [q1, q2] = lessonPlan('js/02').slides.filter((s) => s.type === 'quiz').map((s) => s.i).filter((i) => i > 1);
+  const { code } = await js02Room();
+  await open(`/js/02/?live=${code}#${q1 + 1}`);
   assert.ok(await waitFor("document.querySelectorAll('[data-action=\"poll-min\"]').length === 5", 8000), 'пять кнопок: 1–5 минут');
   await tap('[data-action="poll-min"][data-value="3"]');
   assert.ok(await waitFor("/3 мин/.test(document.querySelector('[data-action=\"poll-start\"]').textContent)"), 'на кнопке — 3 мин');
   await tap('[data-action="poll-start"]');
   let on = { open: false };
-  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${seed.code}/poll?slide=${q1}&peek=1`); }
+  for (let i = 0; i < 40 && !on.open; i++) { await sleep(250); on = await call('GET', `/api/live/${code}/poll?slide=${q1}&peek=1`); }
   assert.equal(on.open, true, 'началось');
   assert.ok(Math.abs(on.endsAt - on.startedAt - 180_000) < 2000, 'таймер — 3 минуты');
   // другой слайд-вопрос: время не выбирали — предлагается последнее выбранное
-  await open(`/js/14/?live=${seed.code}#${q2 + 1}`);
+  await open(`/js/02/?live=${code}#${q2 + 1}`);
   assert.ok(await waitFor("/3 мин/.test((document.querySelector('[data-action=\"poll-start\"]') || {}).textContent)", 8000), 'на новом слайде — последнее выбранное');
   await tap('[data-action="poll-min"][data-value="5"]');
   // вернулись к первому слайду в новой вкладке: для него запомнены 3 минуты (а не 5)
-  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:" + q1 + "'); } catch (e) { return null; } })()"), '3');
-  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/14:" + q2 + "'); } catch (e) { return null; } })()"), '5');
+  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/02:" + q1 + "'); } catch (e) { return null; } })()"), '3');
+  assert.equal(await evaluate("(() => { try { return localStorage.getItem('ml-poll-min:js/02:" + q2 + "'); } catch (e) { return null; } })()"), '5');
   assert.deepEqual(errors(), []);
 });
 
@@ -940,7 +963,9 @@ ui('группа: широкая таблица не выводит страни
 // 16.11: ссылка «к слайду» из теста урока — /html/12/#media; раньше открывалась обложка (презентация понимала только номер)
 ui('презентация: #media — открывается слайд с этой темой, а не обложка', async () => {
   await open('/html/12/#media'); // ученику без ссылки урок закрыт — открываем как преподаватель
-  assert.ok(await waitFor('/^0?7\\b/.test(document.getElementById("slideCounter")?.textContent || "")'), 'слайд 7 (27.11: перед темами слайд «без кода»): ' + await evaluate('location.href + " | " + document.body.innerText.slice(0, 160)'));
+  // тот же поиск, что в движке (fromHash): сначала по id, потом по метке, потом по разделу
+  const S = lessonSlides('html/12'), want = ['id', 'tag', 'section'].map((f) => S.findIndex((x) => String(x[f] || '').toLowerCase() === 'media')).find((i) => i >= 0) + 1;
+  assert.ok(want > 1 && await waitFor(`/^0?${want}\\b/.test(document.getElementById("slideCounter")?.textContent || "")`), 'слайд ' + want + ': ' + await evaluate('location.href + " | " + document.body.innerText.slice(0, 160)'));
   assert.deepEqual(errors(), []);
 });
 
@@ -1101,22 +1126,22 @@ ui('фон вокруг слайда — того же цвета, что сла
 // ученик — «Мои ответы»: что нажимал, верный ответ, объяснение
 ui('голосования: у преподавателя — разбор «ученики × вопросы», у ученика — «Мои ответы»', async () => {
   const { lessonPlan } = await import('../../server/services/pace.js');
-  const q = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).slice(-1)[0];
-  const st = seed.g.students[0];
-  await call('POST', `/api/live/${seed.code}/go`, { state: { slide: q } });
-  await call('POST', `/api/live/${seed.code}/beat`, { device: 'pv-dev', pin: st.pin, visible: true });
-  await call('POST', `/api/live/${seed.code}/poll/start`, { slide: q, correct: 0, seconds: 60, round: 1 });
-  await call('POST', `/api/live/${seed.code}/poll/answer`, { device: 'pv-dev', slide: q, choice: 1 });
-  await call('POST', `/api/live/${seed.code}/poll/answer`, { device: 'pv-dev', slide: q, choice: 0 });
-  await call('POST', `/api/live/${seed.code}/poll/close`, { slide: q, force: true });
-  await open(`/teacher/l/js/14?g=${seed.g.id}`);
+  const q = lessonPlan('js/02').slides.filter((s) => s.type === 'quiz').map((s) => s.i).slice(-1)[0];
+  const { code, g } = await js02Room(), st = g.students[0];
+  await call('POST', `/api/live/${code}/go`, { state: { slide: q } });
+  await call('POST', `/api/live/${code}/beat`, { device: 'pv-dev', pin: st.pin, visible: true });
+  await call('POST', `/api/live/${code}/poll/start`, { slide: q, correct: 0, seconds: 60, round: 1 });
+  await call('POST', `/api/live/${code}/poll/answer`, { device: 'pv-dev', slide: q, choice: 1 });
+  await call('POST', `/api/live/${code}/poll/answer`, { device: 'pv-dev', slide: q, choice: 0 });
+  await call('POST', `/api/live/${code}/poll/close`, { slide: q, force: true });
+  await open(`/teacher/l/js/02?g=${g.id}`);
   await tap('[data-tab=after]');
   assert.ok(await waitFor('document.querySelector("#lpPollsCard:not([hidden]) .pv-table .pv-fixed")', 10000), 'разбор: «исправился»');
   assert.match(await evaluate('document.querySelector(".pv-fixed").title'), /нажимал: B → A/);
   // ученик на том же уроке
-  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await open(`/js/02/?live=${code}`, { teacher: false });
   await evaluate("localStorage.setItem('mlp_device', 'pv-dev')");
-  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  await open(`/js/02/?live=${code}`, { teacher: false });
   assert.ok(await waitFor('document.querySelector(".att-chip [data-a=my]")', 12000), 'кнопка «Мои ответы»');
   await tap('.att-chip [data-a=my]');
   assert.ok(await waitFor('/Вы: B → A/.test(document.querySelector(".att-my")?.innerText || "")'), 'путь ответа');
@@ -1367,7 +1392,7 @@ ui('дерево навыков: открывается из «Программ�
   await open('/teacher/program/tree');
   assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 19'), 'раздел «Старт»: 19 навыков двух вводных занятий');
   assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
-  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 646\. Начальных 4: с них начинают/);
+  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 648\. Начальных 4: с них начинают/);
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19', 'HTML&CSS 175', 'Git & GitHub 43']);
   assert.equal(await evaluate('document.querySelector("#pace").hidden'), true, 'у раздела без дополнительных навыков строки про темп нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#list details.sk summary")].slice(0, 2).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Тег начальный навык с него начинают', 'Закрывающий тег стоит на: Тег']);
@@ -1508,21 +1533,21 @@ ui('программа курса: блоки с уроками, тестиро�
   for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: 'left', clickCount: 1 });
   // урок HTML&CSS: все навыки обязательные, урок целиком в одном занятии (27.11: fixed, sticky и z-index на самом уроке)
   assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 8 && !document.querySelector("#lpExtra")'), 'урок: 8 обязательных, дополнительных нет');
-  assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 37 мин, тест 10, перерыв 10, практика 33.');
+  assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 39 мин, тест 10, перерыв 10, практика 31.');
   assert.equal(await evaluate('!!document.querySelector("#plSecond")'), false, 'ссылки «Второе занятие урока» нет');
-  // урок с дополнительными (Git #4): дополнительный ставится галочкой, движок пересчитывает время
-  await open('/teacher/program/l/git/04');
-  assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 8 && document.querySelectorAll("#lpExtra .pl-x").length === 2'), 'урок: 8 обязательных и 2 дополнительных навыка');
-  assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 31 мин, тест 10, перерыв 10, практика 39.');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpExtra [data-x]")].map((i) => i.disabled)'), [false, false], 'у каждого дополнительного навыка есть слайды: поставить в занятие можно любой');
-  await evaluate('document.querySelector("[data-x=\'git.issues\']").click()');
-  assert.ok(await waitFor('document.querySelector("#plPlan").innerText === "Занятие: объяснение 34 мин, тест 10, перерыв 10, практика 36."'), 'движок пересчитал занятие с дополнительным навыком');
-  assert.equal(await evaluate('document.querySelector("#plDeck").getAttribute("href")'), '/kit/?l=git/04&extra=git.issues');
+  // урок с дополнительными: 23.12 у Git #4 объяснение заняло все 40 минут, запас под дополнительный навык есть у React #17 (35 минут): дополнительный ставится галочкой, движок пересчитывает время
+  await open('/teacher/program/l/react/17');
+  assert.ok(await waitFor('document.querySelectorAll("#lpCore details.sk").length === 4 && document.querySelectorAll("#lpExtra .pl-x").length === 1'), 'урок: 4 обязательных и 1 дополнительный навык');
+  assert.equal(await evaluate('document.querySelector("#plPlan").innerText'), 'Занятие: объяснение 35 мин, тест 10, перерыв 10, практика 35.');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpExtra [data-x]")].map((i) => i.disabled)'), [false], 'у каждого дополнительного навыка есть слайды: поставить в занятие можно любой');
+  await evaluate('document.querySelector("[data-x=\'react.project.board\']").click()');
+  assert.ok(await waitFor('document.querySelector("#plPlan").innerText === "Занятие: объяснение 40 мин, тест 10, перерыв 10, практика 30."'), 'движок пересчитал занятие с дополнительным навыком');
+  assert.equal(await evaluate('document.querySelector("#plDeck").getAttribute("href")'), '/kit/?l=react/17&extra=react.project.board');
   // 26.11 выбор запомнен у группы: страницу открыли заново, галочка и расклад на месте
   assert.match(await evaluate('document.querySelector("#plSaved").innerText'), /^Выбор запоминается для группы «.+»: тренажёр даст её ученикам упражнения по этим навыкам\.$/);
   await open('/teacher/program');
-  await open('/teacher/program/l/git/04');
-  assert.ok(await waitFor('document.querySelector("[data-x=\'git.issues\']")?.checked === true && document.querySelector("#plPlan")?.innerText === "Занятие: объяснение 34 мин, тест 10, перерыв 10, практика 36."'), 'галочка и расклад восстановлены из сохранённого выбора группы');
+  await open('/teacher/program/l/react/17');
+  assert.ok(await waitFor('document.querySelector("[data-x=\'react.project.board\']")?.checked === true && document.querySelector("#plPlan")?.innerText === "Занятие: объяснение 40 мин, тест 10, перерыв 10, практика 30."'), 'галочка и расклад восстановлены из сохранённого выбора группы');
   // запись: поле ждёт ссылку YouTube; сохранили: ссылка на месте
   assert.ok(await waitFor('!!document.querySelector("#plWait") && !!document.querySelector("#recUrl")'), 'поле ждёт ссылку на запись');
   await evaluate(`(() => { const s = document.querySelector('#plGroup'); if (s) { s.value = ${JSON.stringify(g.id)}; s.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
@@ -1678,10 +1703,10 @@ async function typeKeys(t) {
 }
 ui('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); // тесты до этого меняют размер окна
-  await open('/js/04/?self');
+  await open('/js/02/?self'); // 23.12: второй код урока с кавычкой и русским словом теперь у JS #2
   const n = await evaluate("slides.findIndex((s) => s.type === 'type') + 1");
   assert.ok(n > 0 && await evaluate(`slides[${n}].type === 'practice'`), 'слайд стоит прямо перед практикой');
-  await open('/js/04/?self#' + n);
+  await open('/js/02/?self#' + n);
   assert.ok(await waitFor("document.querySelectorAll('.tp-dot').length >= 3 && document.querySelector('#tpIn[readonly]')"), 'несколько кодов; до «Старт» поле закрыто');
   const code = await evaluate('typeItems()[0].code');
   assert.ok(!/\/\//.test(code) && code.length >= 12, 'код без комментариев: ' + code);
@@ -3787,7 +3812,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-sums li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'открытый пункт итога: одна лаймовая обводка без тёмной рамки');
   await space(); await space(); await space();
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 4 && getComputedStyle(document.querySelector("${active} .kx-endbar .key-hint")).visibility === "hidden"`), 'все четыре ответа открыты, подсказка про пробел убрана');
-  const html = await walk('html/01', 20); // 28.11 по эталону TypeScript #1; 12.12 «Печатаем код» первым в практике
+  const html = await walk('html/01', 22); // 23.12 пять тем; 28.11 по эталону TypeScript #1; 12.12 «Печатаем код» первым в практике
   assert.equal(html.filter(([t]) => t === 'task').length, 4, 'тест и три задания: кофейня, визитка, домашнее; все шагами по навыкам');
   // 25.11 урок под группу: оба ученика группы в тренировке ошиблись в «Элементе» из первого урока. Преподаватель открывает
   // HTML #2 для этой группы: сразу после обложки стоит слайд из карточки навыка и его вопрос, в «Составе урока» названа причина
@@ -3800,7 +3825,7 @@ test('презентация урока, собранная движком: пе
   assert.ok(await waitFor(`(() => { const s = document.querySelector("${active}"); return s.classList.contains("type-quiz") && /вспомнить/i.test(s.innerText) && /Что здесь является элементом/.test(s.querySelector("h2.quiz-question")?.textContent || ""); })()`), 'слайд 3: вопрос классу из той же карточки; он и есть заголовок');
   await evaluate('document.getElementById("outlineBtn").click()');
   assert.ok(await waitFor('/Собрано для группы «Повторение UI»/.test(document.querySelector("#outlineOverlay .kx-plan")?.innerText || "") && /«Элемент» знают 0% группы: в начало урока поставлено объяснение заново/.test(document.querySelector("#outlineOverlay .kx-plan").innerText)'), '«Состав урока» называет группу и причину повторения');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#outlineOverlay .kx-ol-head b")].slice(0, 3).map((e) => e.textContent)'), ['Обложка', 'Элемент', 'Каркас: html, head и body']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#outlineOverlay .kx-ol-head b")].slice(0, 3).map((e) => e.textContent)'), ['Обложка', 'Элемент', 'Разминка']); // 23.12: каркас HTML #2 объясняет сам
   assert.deepEqual(errors(), []);
   // чужая или несуществующая группа: страница уходит в кабинет
   await open('/kit/?l=html/02&g=net-takoy');

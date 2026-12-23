@@ -1,19 +1,14 @@
 # JavaScript #23. fetch, API и JSON — шпаргалка
 
 ## Клиент и сервер (API)
-- Клиент шлёт запрос, сервер отвечает.
-- API — адреса, по которым сервер отдаёт данные.
-- Данные ходят в формате JSON.
+- Клиент (браузер) шлёт запрос, сервер отвечает.
+- API: адреса, по которым сервер отдаёт данные.
+- Через file:// fetch не работает, нужен Live Server.
 
 ## JSON (формат)
-- Ключи — в двойных кавычках.
-- Нет функций, undefined, комментариев.
-- Хвостовая запятая запрещена.
-
-## stringify / parse (преобразование)
-- `JSON.stringify(obj)` — объект → строка.
-- `JSON.parse(text)` — строка → объект.
-- Так же сохраняют в localStorage.
+- Ключи и строки в двойных кавычках, запятой в конце нет.
+- `JSON.stringify(obj)`: объект → текст.
+- `JSON.parse(text)`: текст → объект.
 
 ## fetch (запрос)
 - `const res = await fetch(url)`.
@@ -21,26 +16,32 @@
 - `const data = await res.json()`.
 
 ## Ошибки (errors)
-- 404/500 — fetch не падает, `res.ok` false.
+- 404 и 500: fetch не падает, `res.ok` равно false.
 - Проверяем и `throw new Error(…)`.
-- Нет сети — fetch падает сам.
+- Нет сети: fetch падает сам.
 
-## getJSON (helper)
-- fetch + проверка ok + json в одной функции.
-- `Promise.all` — несколько запросов сразу.
-- try / catch / finally вокруг.
+## getJSON и Promise.all (helper)
+- fetch, проверка ok и json в одной функции.
+- `Promise.all` запускает несколько запросов сразу.
+- try / catch вокруг.
+
+## POST (отправка)
+- `fetch(url, { method: "POST", … })`.
+- Заголовок `"Content-Type": "application/json"`.
+- `body: JSON.stringify(obj)`, ответ 201.
 
 ## Исключения и ловушки
 1. Два await: `await fetch(…)` и `await res.json()`.
-2. fetch НЕ бросает ошибку на 404 и 500 — проверяйте `res.ok`.
-3. Через file:// fetch не работает — нужен Live Server.
-4. В JSON ключи — только в двойных кавычках.
-5. Хвостовая запятая в JSON — SyntaxError.
-6. `JSON.parse` невалидного текста — SyntaxError.
-7. «Unexpected token <» — пришёл HTML вместо JSON (часто это 404).
-8. Данные доступны только после await — не снаружи функции.
+2. fetch не бросает ошибку на 404 и 500: проверяйте `res.ok`.
+3. Через file:// fetch не работает, нужен Live Server.
+4. В JSON ключи только в двойных кавычках.
+5. Запятая в конце JSON даёт SyntaxError.
+6. `JSON.parse` неправильного текста даёт SyntaxError.
+7. «Unexpected token <»: пришёл HTML вместо JSON (часто это 404).
+8. Данные доступны только после await, не снаружи функции.
 9. `JSON.stringify` теряет функции и undefined.
 10. Promise.all падает, если упал хоть один запрос.
+11. Объект в `body` без `JSON.stringify` уходит как «[object Object]».
 
 ## Словарь разработчика
 | Термин | English | Как говорят | Пример |

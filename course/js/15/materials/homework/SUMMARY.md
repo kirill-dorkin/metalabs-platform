@@ -1,46 +1,46 @@
 # JavaScript #15. DOM: изменение страницы — шпаргалка
 
 ## Текст (textContent)
-- `el.textContent = "…"` — заменить текст.
+- `el.textContent = "…"` заменяет текст.
 - Теги в строке показываются как текст.
-- Для любого ввода пользователя.
+- Подходит для любого ввода пользователя.
 
 ## HTML (innerHTML)
-- `el.innerHTML = "<b>…</b>"` — вставить разметку.
+- `el.innerHTML = "<b>…</b>"` вставляет разметку.
 - Строка разбирается как HTML.
-- Только свой текст — иначе XSS.
+- Только свой текст, иначе XSS.
 
 ## Классы (classList)
-- `add` / `remove` — добавить / убрать.
-- `toggle` — переключить, `contains` — проверить.
+- `add` добавляет, `remove` убирает.
+- `toggle` переключает, `contains` проверяет.
 - `className =` заменяет ВСЕ классы.
 
 ## Стили (style)
 - `el.style.color = "tomato"`.
 - camelCase: `backgroundColor`, `fontSize`.
-- Значение — строка с единицами: `"40px"`.
+- Значение строкой с единицами: `"40px"`.
 
 ## Атрибуты (attributes)
 - `img.src`, `img.alt`, `link.href`.
 - `btn.disabled = true`, `box.hidden = true`.
-- Редкие — `setAttribute(имя, значение)`.
+- Редкие: `setAttribute(имя, значение)`.
 
 ## Данные в HTML (dataset)
 - `data-price="180"` → `card.dataset.price`.
 - `data-old-price` → `dataset.oldPrice`.
-- Значение — строка → `Number()`.
+- Приходит строка: нужен `Number()`.
 
 ## Исключения и ловушки
-1. `style.fontSize = 40` не работает — нужно `"40px"`.
-2. `style.background-color` — синтаксическая ошибка. Пишем `backgroundColor`.
+1. `style.fontSize = 40` не работает, нужно `"40px"`.
+2. `style.background-color` даёт синтаксическую ошибку. Пишем `backgroundColor`.
 3. `className = "hit"` стирает все остальные классы.
 4. `classList.toggle` возвращает `true`, если класс ПОЯВИЛСЯ, и `false`, если исчез.
 5. `style.color` читает только встроенный стиль, а не цвет из CSS-файла.
-6. У NodeList нет `textContent` и `classList` — меняем каждый через `forEach`.
+6. У NodeList нет `textContent` и `classList`: меняем каждый через `forEach`.
 7. `dataset` всегда отдаёт строку: `"180" + 20` → `"18020"`.
 8. `card.querySelector(".price")` ищет только внутри карточки.
-9. Текст от пользователя — только через `textContent`, не `innerHTML`.
-10. Изменения в DOM не сохраняются в файле — после F5 страница снова исходная.
+9. Текст от пользователя выводят только через `textContent`, не `innerHTML`.
+10. Изменения в DOM не сохраняются в файле: после F5 страница снова исходная.
 
 ## Словарь разработчика
 | Термин | English | Как говорят | Пример |

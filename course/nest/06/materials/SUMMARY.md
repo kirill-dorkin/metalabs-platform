@@ -3,44 +3,44 @@
 ## Защита (security)
 - `app.use(helmet())`.
 - `app.enableCors({ origin: [...] })`.
-- Настройки — в setupApp, вызвать в main.ts.
+- Настройки в setupApp, вызвать в main.ts.
 
 ## Лимит (throttler)
 - `ThrottlerModule.forRoot([{ ttl, limit }])`.
 - `APP_GUARD` + `ThrottlerGuard`.
-- `@Throttle` — строже, `@SkipThrottle` — без.
+- `@Throttle` строже, `@SkipThrottle` без лимита.
 
 ## Принять (upload)
 - `@UseInterceptors(FileInterceptor("file"))`.
 - `@UploadedFile() file: Express.Multer.File`.
-- Несколько — `FilesInterceptor("files", 3)`.
+- Несколько: `FilesInterceptor("files", 3)`.
 
 ## Проверить (validate)
 - `ParseFilePipe` или `ParseFilePipeBuilder`.
 - MaxFileSize + FileType.
-- Подпись файла — в сервисе.
+- Подпись файла проверяет сервис.
 
 ## Хранить (storage)
 - Имя `randomUUID() + ext`.
-- Заменили — старый файл удалить.
-- Расширение — по подписи.
+- Заменили: старый файл удалить.
+- Расширение по подписи.
 
 ## Отдать (serve)
-- `express.static` — открытые файлы.
-- `StreamableFile` — через свой маршрут.
-- `attachment` — скачать.
+- `express.static`: открытые файлы.
+- `StreamableFile`: через свой маршрут.
+- `attachment`: скачать файлом.
 
 ## Исключения и ловушки
-1. cors() / enableCors() без origin — разрешено всем сайтам.
+1. cors() и enableCors() без origin разрешают всем сайтам.
 2. ThrottlerModule без APP_GUARD ничего не ограничивает.
 3. Лимит считает и неудачные запросы.
-4. originalname и mimetype присылает клиент — им нельзя верить.
-5. FileTypeValidator смотрит только mimetype — нужна подпись файла.
-6. Без MaxFileSizeValidator большой файл займёт всю память.
-7. Имя на диске — только своё: randomUUID() + ext.
-8. Заменили картинку — удалите старый файл.
+4. originalname и mimetype присылает клиент: им нельзя верить.
+5. FileTypeValidator в NestJS 10 смотрит только mimetype: нужна подпись файла.
+6. MaxFileSizeValidator проверяет уже принятый файл. Предел в памяти: FileInterceptor("file", { limits: { fileSize } }), ответ 413.
+7. Имя на диске только своё: randomUUID() + ext.
+8. Заменили картинку: удалите старый файл.
 9. Для Express.Multer.File нужен @types/multer в tsconfig types.
-10. helmet по умолчанию запрещает картинки с другого origin — crossOriginResourcePolicy.
+10. helmet по умолчанию не даёт показывать картинки на другом origin: настройка crossOriginResourcePolicy.
 
 ## Словарь разработчика
 | Термин | English | Как говорят | Пример |
@@ -53,6 +53,7 @@
 | Загрузка файла | file upload | «аплоуд» | `FileInterceptor` |
 | Тип содержимого | MIME type | «майм тайп» | `image/png` |
 | Подпись формата | magic bytes | «мэджик байтс» | `89 50 4E 47` |
+| Шестнадцатеричная запись | hex | «хекс» | `0x89` |
 | Выход из папки | path traversal | «пас траверсал» | `../../` |
 | Уникальный идентификатор | UUID | «ю-ю-ай-ди» | `randomUUID()` |
 | Раздача файлов | static files | «статик» | `express.static` |

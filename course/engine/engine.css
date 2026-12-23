@@ -3685,9 +3685,10 @@ body:not(.is-teacher) .break-pick,body:not(.is-teacher) .break-box .buttons{disp
 .fin-open:disabled{cursor:default}
 .fin-n{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font:800 22px var(--sans)}
 .fin-text{flex:1;display:grid;grid-template-columns:min(var(--fin-name,330px),46%) minmax(0,1fr);align-items:center;gap:36px;min-width:0}
-/* пять пунктов и больше: строки плотнее, чтобы итог с кнопками помещался в слайд (27.11, JavaScript #15) */
-.fin-end.many .fin-list{margin-top:22px;gap:10px}
-.fin-end.many .fin-open{padding:16px 28px}
+/* пять пунктов и больше: строки плотнее, чтобы итог с кнопками помещался в слайд (27.11, JavaScript #15; 23.12 HTML #1 в широком
+   низком окне: заголовок в две строки, пять тем, тест и ДЗ вылезали на 20px) */
+.fin-end.many .fin-list{margin-top:18px;gap:10px}
+.fin-end.many .fin-open{padding:14px 28px}
 .fin-end.many .fin-text b{font-size:25px}
 .fin-end.many .fin-gist{font-size:24px;line-height:1.35}
 .fin-end.many .fin-bar{margin-top:20px}

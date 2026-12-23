@@ -11,12 +11,17 @@
 - `border-radius: 50%`: круг.
 
 ## Затемнение (inset)
-- У блока `relative`, у слоя `absolute`.
-- `inset: 0` и `rgba(0, 0, 0, 0.45)`.
-- У текста `relative`: он над слоем.
+- Слой это пустой `div` внутри блока с фото.
+- У блока `relative`, у слоя `absolute` и `inset: 0`.
+- Цвет `rgba(0, 0, 0, 0.45)`: фото темнее.
+
+## Надпись (relative)
+- Слой с `position` закрывает обычные элементы.
+- У надписи `position: relative`.
+- Из двух с position выше тот, кто ниже в HTML.
 
 ## Окно (fixed)
-- `position: fixed` и `inset: 0`.
+- Слой `.modal` на весь экран: `fixed` и `inset: 0`.
 - `display: flex` и центр: карточка посередине.
 - `z-index` больше, чем у шапки.
 

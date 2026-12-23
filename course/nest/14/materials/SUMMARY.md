@@ -1,46 +1,46 @@
 # NestJS #14. Связка React и NestJS — шпаргалка
 
 ## Две программы (fullstack)
-- api/ — NestJS, :3000, префикс /api.
-- web/ — React + Vite, :5173.
-- Между ними — HTTP и JSON.
+- api/: NestJS на :3000, префикс /api.
+- web/: React и Vite на :5173.
+- Между ними только HTTP и JSON.
 
 ## CORS (CORS)
-- Origin = протокол + домен + порт.
+- Origin: протокол, домен и порт.
 - `app.enableCors({ origin: [...] })`.
-- POST с JSON → сначала OPTIONS.
+- POST с JSON: сначала OPTIONS.
 
 ## Клиент (api.ts)
 - Один `request<T>(method, path, body)`.
-- Адрес — `import.meta.env.VITE_API_URL`.
-- `Content-Type: application/json`.
+- Адрес: `import.meta.env.VITE_API_URL`.
+- Есть тело: `Content-Type: application/json`.
 
 ## Ошибки (errors)
-- fetch не бросает на 400 — `res.ok`.
-- message Nest — строка или массив.
-- Failed to fetch — сервер не ответил.
+- fetch не бросает на 400: проверяем `res.ok`.
+- `ApiError`: статус и `[data.message].flat()`.
+- 204 без тела. Failed to fetch: сервер не ответил.
 
 ## Кэш (React Query)
-- Параметры — в `queryKey`.
-- После изменений — `invalidateQueries`.
-- `keepPreviousData` — без мигания.
+- Параметры в `queryKey`.
+- После изменения `invalidateQueries`.
+- `keepPreviousData`: без мигания.
 
 ## Адреса (URL)
 - `encodeURIComponent` или `URLSearchParams`.
-- 204 — без тела, json() не вызываем.
-- Поиск — с первой страницы.
+- Поиск сменился: снова страница 1.
+- Адрес API в `web/.env`, а не в коде.
 
 ## Исключения и ловушки
-1. Разные порты — разный origin: без enableCors браузер прячет ответ.
-2. CORS — защита браузера; Postman и curl её не проверяют.
-3. fetch не бросает ошибку на 400 и 500 — проверяем res.ok.
-4. У ответа 204 нет тела — res.json() упадёт.
+1. Разные порты дают разный origin: без enableCors браузер прячет ответ.
+2. CORS проверяет браузер. Postman и curl его не проверяют.
+3. fetch не бросает ошибку на 400 и 500: проверяем res.ok.
+4. У ответа 204 нет тела, res.json() упадёт.
 5. Без Content-Type: application/json Nest не разберёт тело.
-6. В .env для Vite — только с префиксом VITE_, иначе undefined.
-7. Значение select и input — строка: Number(...) перед отправкой.
-8. Кириллицу и пробелы в адресе — через encodeURIComponent.
-9. После изменения данных — invalidateQueries, иначе старый список.
-10. Проверка формы на клиенте — для удобства, решает сервер.
+6. Переменная из .env попадает в Vite только с приставкой VITE_, иначе undefined.
+7. Значение select и input это строка: Number(...) перед отправкой.
+8. Кириллицу и пробелы в адресе передают через encodeURIComponent.
+9. После изменения данных нужен invalidateQueries, иначе список старый.
+10. Проверка формы на странице только подсказывает, решает сервер.
 
 ## Словарь разработчика
 | Термин | English | Как говорят | Пример |
