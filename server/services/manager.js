@@ -7,6 +7,8 @@ import * as sessions from './sessions.js';
 import { program, lessonTitle } from './program.js';
 import { studentReport } from './analytics.js';
 import { ofStudent } from './accounts.js';
+import * as contacts from './contacts.js';
+import * as grades from './grades.js';
 
 // Полный расклад успеваемости (21.12, Кирилл: «если спросят про посещаемость или про успехи, максимально подробная картина: столько дз сдал
 // и насколько правильно, столько тестов к урокам прошёл, насколько сдавал промежуточные тесты, насколько корректно отвечает на вопросы внутри
@@ -66,6 +68,10 @@ export async function card(studentId, now = Date.now()) {
     progress: progressOf(r),
     byLesson: r.byLesson, // по каждому уроку: был ли, вопросы, «сам», практика и домашка, тест, вывод (как у учителя)
     attention: r.attention,
+    // 22.12 (SPEC.md §7.35): кто и когда связывался (саппорт, учитель, менеджер); оценки за уроки и модули, рекомендации
+    contacts: await contacts.history(st.id),
+    grades: await grades.ofStudent(st.id, (r.skills || []).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName })), now),
+    support: g.supportId ? (await staff.byId(g.supportId))?.name || null : null,
     next: next ? { at: next.at, title: next.lessonId ? lessonTitle(next.lessonId) : null } : null,
     updatedAt: now,
   };

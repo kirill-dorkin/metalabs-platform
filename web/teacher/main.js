@@ -20,6 +20,7 @@ import * as tree from './tree.js';
 import * as course from './course.js';
 import * as mgr from './manager.js';
 import * as trial from './trial.js';
+import * as work from './work.js';
 import { mountShell } from '/app/shell.js';
 import { pageTour } from '/app/tours.js';
 
@@ -37,7 +38,7 @@ function renderLogin() {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff', pay: 'pay', subs: 'subs' };
+const NAV = { '': 'home', work: 'work', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff', pay: 'pay', subs: 'subs' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -70,7 +71,7 @@ async function routeInner() {
   const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : !section && mgr0 ? 'trials' : NAV[section || '']; // урок группы — раздел «Группы»; у менеджера главная — «Пробный урок»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ work: 'Работы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     // менеджер (23.11; 28.11 записи на пробный нет — записывает CRM): «Пробный урок» (кто пришёл, главная) и «Ученики» (поиск и карточка без журнала)
     if (window.MLU?.role === 'manager') {
@@ -81,7 +82,8 @@ async function routeInner() {
       else if (section === 'groups') await mgr.renderGroups(rest[0]);
       else return toHome();
     }
-    else if (!section) await home.renderToday(app);
+    else if (!section) await (window.MLU?.role === 'support' ? work.renderSupport(app) : home.renderToday(app)); // у саппорта главная — кто требует внимания
+    else if (section === 'work') await work.renderQueue(app);
     else if (section === 'trials') await trial.render();
     else if (section === 'program') await (rest[0] === 'tree' ? tree.render(app, query) : rest[0] === 'l' ? course.renderLesson(app, rest.slice(1)) : rest[0] === 'review' ? course.renderReview(app, rest.slice(1)) : course.renderProgram(app));
     else if (section === 'l') await lessonPage.route(rest, query);
@@ -92,8 +94,8 @@ async function routeInner() {
     else if (section === 'bank') await exams.renderBank(rest[1]);
     else if (section === 'admin') await admin.render();
     else if (section === 'staff') await staffPage.render();
-    else if (section === 'pay' && window.MLU?.role !== 'teacher') await mgr.renderRetention(); // руководитель и владелец (сервер: учителю 403)
-    else if (section === 'subs' && window.MLU?.role !== 'teacher') await mgr.renderSubs(); // подмены: руководитель и владелец тоже (сервер: учителю 403)
+    else if (section === 'pay' && !['teacher', 'support'].includes(window.MLU?.role)) await mgr.renderRetention(); // руководитель и владелец (сервер: учителю 403)
+    else if (section === 'subs' && !['teacher', 'support'].includes(window.MLU?.role)) await mgr.renderSubs(); // подмены: руководитель и владелец тоже (сервер: учителю 403)
     else return toHome();
     if (warn) app.querySelector('main')?.insertAdjacentHTML('afterbegin', warn);
     pageTour(section, rest); // «что здесь и зачем»: только по кнопке «?» (с 02.12 сами не всплывают)

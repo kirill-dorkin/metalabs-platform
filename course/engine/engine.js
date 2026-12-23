@@ -37,7 +37,12 @@ const TR = TRACKS[L.track] || TRACKS.js;
 // NO — номер урока у группы для показа: у второго занятия растянутой группы свой (14), материалы и адреса — урока L.n (27.11)
 const NO = L.no || L.n;
 const FULL = TR.name + ' #' + NO + '. ' + L.title;
-const slides = L.slides;
+// дополнительное задание (бывшее «сами», practice: 'solo') в презентации не показывается (22.12, SPEC.md §7.35: «в презентации только
+// самостоятельное задание»): оно в кабинете ученика, по желанию. Убираются только слайды solo после итогового (так у уроков курса):
+// номера остальных слайдов не меняются, ссылки «слайд N» из разбора теста и трансляция не сдвигаются. В презентациях движка-конструктора
+// (/kit/) дополнительное стоит внутри урока с пометкой «по желанию» и остаётся
+const END_AT = L.slides.findIndex((s) => s.type === 'end');
+const slides = L.slides.filter((s, i) => !(s.practice === 'solo' && END_AT >= 0 && i > END_AT));
 
 // ───────── Рамка презентации
 // Меню презентации (15.11): пункт — карточка целиком кнопка: значок, название, пояснение, клавиша.
@@ -155,6 +160,10 @@ let SELF = false;
 const LID = L.lid || L.track + '/' + String(L.n).padStart(2, '0');
 const KIT_PAGE = location.pathname.startsWith('/kit'); // страница собранной движком презентации учителя: /kit/?l=…
 const MAT = '/' + LID + '/materials/'; // файлы урока: шпаргалка, практика, домашнее задание
+// Домашнее задание и сдача работ — в кабинете ученика (22.12, SPEC.md §7.35; Кирилл: «чтобы не в презентациях это было, а с lms полностью
+// связано»): ДЗ открывается там после теста урока на все верные ответы; самостоятельное с урока сдаётся там же архивом или файлами
+const CABINET = '/me/lesson/' + LID;
+const cabinetBtn = (text, cls) => '<a class="' + (cls || 'secondary') + '" href="' + CABINET + '" target="_blank" rel="noopener">' + text + '</a>';
 // включается по ?self или у ученика на трансляции, когда преподаватель отпустил на практику (без перезагрузки)
 function selfOn() {
   SELF = true;
@@ -243,7 +252,8 @@ function selfPanel(s) {
   const part = s.practice, links = [];
   if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
-  if (s.type === 'end') links.push(['Пройти тест урока', QUIZ_URL], ['Домашнее задание', '/view/?l=' + LID + '&p=homework']);
+  if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
+  if (s.type === 'end') links.push(['Пройти тест урока', QUIZ_URL], ['Домашнее задание в кабинете', CABINET]);
   const text = (s.type === 'type' ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
@@ -568,7 +578,7 @@ function finish() {
         return '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" class="fin-open" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span class="fin-n">' + (i + 1) + '</span><span class="fin-text"><b>' + esc(name) + '</b><span class="fin-gist">' + rich(g[2] || '') + '</span></span></button>'
           + (SELF && go >= 0 ? '<button class="secondary fin-go" data-action="goto" data-value="' + go + '">К слайду ' + (go + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
       + '<div class="fin-bar" data-fix="низ">' + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: открыть следующий пункт</span>')
-      + (e.links === false ? '' : '<div class="buttons"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + liveBtn('homework') + '<a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a></div>')
+      + (e.links === false ? '' : '<div class="buttons"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + cabinetBtn('Домашнее задание в кабинете ↗') + '</div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div></div>';
   }
   // Финал-эталон: те же цели, что на обложке, — «Проверьте себя». Не уверены — кнопка ведёт к слайду темы (goal[1] = id слайда).
@@ -576,11 +586,11 @@ function finish() {
     const at = (id) => slides.findIndex((x) => x.id === id);
     return '<div class="closing check"><span class="tag">' + (L.look === 'pill' ? esc(TR.name) + ' #' + NO + ' · итог' : esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ') + '</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
-      + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + liveBtn('homework') + '<a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
+      + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + cabinetBtn('Домашнее задание в кабинете ↗') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
   }
   return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
-    + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + liveBtn('homework') + '<a class="secondary" href="' + MAT + 'homework.zip" download>↓ Домашнее задание</a>' + pcheckBtn('homework') + '<a class="secondary" href="' + viewUrl('homework') + '" target="_blank" rel="noopener">ТЗ домашки</a><a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
+    + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + cabinetBtn('Домашнее задание в кабинете ↗') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
 const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;
@@ -1332,10 +1342,10 @@ function practice(s, st) {
     // подпись словами («Самостоятельно · 12 минут», а не имя папки), шаги для своего направления (TypeScript запускают npm start, а не
     // index.html), ссылки на задание рядом с шагами, одна яркая кнопка — таймер учителя; код задания для расширения VS Code — сноской.
     // Названия практики в карточке нет: оно уже в заголовке слайда
-    + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (extra ? 'Дополнительно · по желанию' : (joint ? 'Практика урока' : 'Домашнее задание') + ' · ' + s.minutes + ' ' + minutesWord(s.minutes)) + '</span>'
+    + '<div class="task-side"><div class="goal task-card"><span class="caps">' + (extra ? 'Дополнительно · по желанию' : (joint ? 'Самостоятельное задание' : 'Домашнее задание') + ' · ' + s.minutes + ' ' + minutesWord(s.minutes)) + '</span>'
     + '<ol class="flow">' + (p.flow || practiceFlow(s.practice)).map((x) => '<li>' + x + '</li>').join('') + '</ol>'
     // уроки Git: тренажёр команд в браузере (29.11, web/gitsim) — у кого Git на ноутбуке ещё не стоит, и чтобы руки запомнили команды
-    + '<div class="task-links">' + liveBtn(s.practice) + (L.track === 'git' && Number(L.n) <= 4 ? '<a class="secondary" href="/gitsim/?m=' + LID + (LIVE ? '&live=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">Тренажёр Git ↗</a>' : '') + '<a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + '</div>'
+    + '<div class="task-links">' + liveBtn(s.practice) + (L.track === 'git' && Number(L.n) <= 4 ? '<a class="secondary" href="/gitsim/?m=' + LID + (LIVE ? '&live=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">Тренажёр Git ↗</a>' : '') + '<a class="secondary" href="' + MAT + s.practice + '.zip" download>↓ Задание (ZIP)</a><a class="secondary" href="' + viewUrl(s.practice) + '" target="_blank" rel="noopener">ТЗ ↗</a>' + pcheckBtn(s.practice, 'secondary pc-btn') + (joint ? cabinetBtn('Сдать в кабинете ↗') : '') + '</div>'
     // у дополнительного задания своего времени нет: его делают те, кто успел практику урока, остальные дома по желанию
     + (extra ? '<p class="task-extra">Для тех, кто сделал практику урока. Не успели: сделайте дома, если хочется.</p>'
       : '<div class="task-timer"><div class="minutes" id="timerDisplay" role="timer">' + formatTime(remaining) + '</div><div class="buttons"><button class="primary" data-action="timer">' + (st.running ? 'Пауза' : 'Старт таймера') + '</button><button class="secondary" data-action="timer-reset">Сброс</button></div></div>')

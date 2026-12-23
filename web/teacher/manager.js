@@ -10,6 +10,8 @@ import { formatPhone, LEAVE } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { lessonOptions } from './program.js';
+import { contactText, askContact } from '/app/contact.js';
+import { gradesCard } from '/app/grades-view.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 
 // Полный расклад успеваемости (21.12, server/services/manager.js progressOf): строка на вид работы — цифра и что за ней
@@ -148,8 +150,9 @@ export async function renderCard(id) {
     <a class="mg-back" href="#/students">← Ученики</a>
     <header class="mg-head">
       <h1 class="title">${esc(s.fullName)}</h1>
-      <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''} · ${s.mode === 'online' ? 'онлайн' : 'очно'}${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill('ушёл', 'red') : ''}</p>
-      <div class="mg-acts">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}<button type="button" class="btn" id="mgCopy">Скопировать сводку</button></div>
+      <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''}${c.support ? ' · саппорт ' + esc(c.support) : ''} · ${s.mode === 'online' ? 'онлайн' : 'очно'}${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill('ушёл', 'red') : ''}</p>
+      <div class="mg-acts">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}<button type="button" class="btn" id="mgCopy">Скопировать сводку</button><button type="button" class="btn" id="mgContact">Связался</button></div>
+      ${c.contacts?.length ? `<p class="care-contact">${esc(contactText(c.contacts[0]))}${c.contacts.length > 1 ? ` <span class="muted">· всего отметок ${c.contacts.length}</span>` : ''}</p>` : ''}
       ${s.groupArchived ? '' : `<div class="mg-acts">${s.archived ? '<button type="button" class="btn" id="mgBack">Вернуть в группу</button>' : '<button type="button" class="btn" id="mgMove">Перевести в группу</button><button type="button" class="btn mg-out" id="mgOut">Отчислить</button>'}</div>`}
     </header>
     ${whyHtml({ ...s, archived: s.archived && !s.groupArchived })}
@@ -175,6 +178,7 @@ export async function renderCard(id) {
         </dl>
       </section>
     </div>
+    ${gradesCard(c.grades)}
     ${c.byLesson.length ? `<section class="card mg-lessons"><h2>По урокам</h2>
       <div class="table-wrap"><table class="t sm-table"><thead><tr><th>Урок</th>${SM_COLS.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
       <tbody>${c.byLesson.map((r) => `<tr><td><b>${esc(r.name)}</b>${r.date ? `<small class="muted" style="display:block">${esc(short(r.date))}</small>` : ''}</td>${rowCells(r).map((x) => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
@@ -187,6 +191,7 @@ export async function renderCard(id) {
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
   $('#mgBack')?.addEventListener('click', async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
   $('#mgMove')?.addEventListener('click', () => moveDialog(s, c.group, again));
+  $('#mgContact')?.addEventListener('click', async () => { if (await askContact(s.id, s.fullName, B)) again(); }); // 22.12: отметку видят учитель и саппорт
   // 21.12: забытый пароль — ссылка от менеджера (писем платформа не шлёт)
   $('#mgReset')?.addEventListener('click', async () => {
     try {
@@ -426,6 +431,7 @@ async function renderGroup(id) {
     <section class="card mg-form">
       <form id="mgTitle" class="mg-inline"><label class="field"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label><button class="action secondary">Сохранить</button></form>
       <label class="field"><span>Учитель группы</span><select class="input" id="mgTeacher">${teacherSelect(g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }], g.teacherId)}</select><small>Группа у учителя в кабинете сразу после выбора.</small></label>
+      <label class="field"><span>Саппорт группы</span><select class="input" id="mgSupport">${teacherSelect(g.supports || [], g.supportId)}</select><small>Второй учитель: проверяет работы и связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают учитель и менеджер.</small></label>
       <form id="mgSched">${schedFields(g.slots, g.schedule)}<button class="action secondary">Сохранить расписание</button></form>
       <p class="muted small">Старт группы, кто остался и зарплата учителя — в <a class="me-link" href="#/pay">«Удержании»</a>.</p>
     </section>
@@ -438,6 +444,7 @@ async function renderGroup(id) {
   const send = async (path, method, body, ok) => { try { await api('/api/manager/groups/' + g.id + path, { method, body }); toast(ok); again(); } catch (x) { toast(x.message); } };
   $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
   $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Учитель группы сохранён' : 'Учитель снят с группы');
+  $('#mgSupport').onchange = (e) => send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы');
   $('#mgSched').onsubmit = (e) => { e.preventDefault(); const sch = schedOf(e.target); if (!sch) return toast('Выберите смену'); send('/schedule', 'PUT', { schedule: sch }, 'Расписание сохранено'); };
   $('#mgAdd').onsubmit = (e) => { e.preventDefault(); if (e.target.students.value.trim()) send('/students', 'POST', { students: e.target.students.value }, 'Ученики добавлены'); };
   // архив вторым нажатием: группа пропадёт у учителя и в списках, ученики и их прогресс остаются

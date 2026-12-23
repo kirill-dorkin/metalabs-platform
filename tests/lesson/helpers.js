@@ -42,3 +42,18 @@ export async function startServer() {
   }
   return { server, call };
 }
+
+// Тест урока js/14 из кабинета ученика (ключ кабинета token): right — сколько вопросов из трёх ответить верно → итог попытки
+export async function takeTest(call, token, right) {
+  const s = await call('POST', '/api/lesson/start', { lessonId: 'js/14', me: token, device: 'w-dev' });
+  if (s.status !== 200) throw new Error('тест не начался: ' + JSON.stringify(s.data));
+  const tk = { 'x-attempt-token': s.data.token };
+  const st = (await call('GET', '/api/lesson/state', undefined, tk)).data;
+  const want = Object.fromEntries(BANK.lessons[0].questions.map((q) => [q.id, [].concat(q.correct).map((i) => q.options[i])]));
+  let n = 0;
+  for (const q of st.questions) {
+    const good = want[q.id].map((t) => q.options.indexOf(t));
+    await call('PUT', '/api/lesson/answer', { id: q.id, choice: n++ < right ? good : [q.options.findIndex((_, i) => !good.includes(i))] }, tk);
+  }
+  return (await call('POST', '/api/lesson/finish', {}, tk)).data;
+}

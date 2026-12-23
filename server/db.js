@@ -27,6 +27,9 @@
 //   class_battles, class_battle_answers — батл группы на уроке: вопросы с проектора, ответы с телефонов (server/services/classbattle.js)
 //   typing_results, typing_live — «Печатаем код»: итог набора ученика и ход набора на трансляции (server/services/typing.js)
 //   speed_results            — «Скорость кода» в приложении: набор куска кода, свой рекорд (server/services/speed.js)
+//   work_submissions         — сданные работы: самостоятельное с урока и домашнее, архивом; оценка 2–5 и комментарий (server/services/work.js)
+//   student_contacts         — «связался»: кто из сотрудников и когда связался с учеником (server/services/contacts.js)
+//   attendance_checks        — саппорт проверил посещаемость урока: «Всё верно», кто и когда (server/services/checks.js)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -756,6 +759,54 @@ const SCHEMA = (big) => [
     created_at ${big} NOT NULL,
     last_login_at ${big}
   )`,
+  // сданные работы (22.12, SPEC.md §7.35): самостоятельное задание с урока (part joint) и домашнее (homework) — архив .zip
+  // как прислал ученик (data: base64; отдельного хранилища файлов нет). Каждая сдача — новая строка, старые не переписываются:
+  // действует последняя. Оценка 2–5 и комментарий — у той сдачи, которую проверили (graded_by: имя сотрудника или «авто»)
+  `CREATE TABLE IF NOT EXISTS work_submissions (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    group_id TEXT,
+    lesson_id TEXT NOT NULL,
+    part TEXT NOT NULL,
+    files TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    hash TEXT NOT NULL,
+    data TEXT NOT NULL,
+    auto TEXT,
+    status TEXT NOT NULL,
+    grade INTEGER,
+    comment TEXT,
+    graded_by TEXT,
+    graded_role TEXT,
+    graded_at ${big},
+    created_at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS work_submissions_student ON work_submissions(student_id, lesson_id, part, created_at)`,
+  `CREATE INDEX IF NOT EXISTS work_submissions_status ON work_submissions(status, created_at)`,
+  // «Связался» (22.12, SPEC.md §7.35): кто из сотрудников (саппорт, учитель, менеджер) связался с учеником или родителем и когда —
+  // чтобы второй не звонил о том же. Строки не удаляются: это журнал
+  `CREATE TABLE IF NOT EXISTS student_contacts (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    by_uid TEXT NOT NULL,
+    by_name TEXT NOT NULL,
+    by_role TEXT NOT NULL,
+    note TEXT,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS student_contacts_student ON student_contacts(student_id, at)`,
+  // проверка посещаемости саппортом (22.12, SPEC.md §7.35): «Всё верно» по уроку — кто и когда. Строки не удаляются: действует
+  // последняя. Исправления — обычные ручные отметки (attendance_marks) с автором и тем, что было до исправления (was)
+  `CREATE TABLE IF NOT EXISTS attendance_checks (
+    id TEXT PRIMARY KEY,
+    meeting_id TEXT NOT NULL,
+    by_uid TEXT NOT NULL,
+    by_name TEXT NOT NULL,
+    by_role TEXT NOT NULL,
+    fixes INTEGER NOT NULL DEFAULT 0,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS attendance_checks_meeting ON attendance_checks(meeting_id, at)`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают
@@ -891,6 +942,13 @@ const MIGRATIONS = [
   ['notices', 'to_uid', 'TEXT'],
   ['notices', 'group_id', 'TEXT'],
   ['notices', 'sub_id', 'TEXT'],
+  // саппорт группы (22.12, SPEC.md §7.35): второй учитель — проверяет работы и связывается с теми, кому нужно внимание; пусто — саппорта нет
+  ['study_groups', 'support_id', 'TEXT'],
+  // ручная отметка посещаемости: кто поставил и что было до неё (22.12, SPEC.md §7.35: где система ошибается — по исправлениям саппорта)
+  ['attendance_marks', 'by_uid', 'TEXT'],
+  ['attendance_marks', 'by_name', 'TEXT'],
+  ['attendance_marks', 'by_role', 'TEXT'],
+  ['attendance_marks', 'was', 'TEXT'],
 ];
 
 // Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):

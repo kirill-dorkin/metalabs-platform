@@ -1,4 +1,5 @@
-// Сотрудники со своим входом (23.11, docs/TZ.md §1): учитель, руководитель обучения, менеджер (пробные уроки и поиск учеников). Владелец — общий пароль TEACHER_PASSWORD (id 'root').
+// Сотрудники со своим входом (23.11, docs/TZ.md §1): учитель, руководитель обучения, менеджер (пробные уроки и поиск учеников),
+// саппорт (22.12, SPEC.md §7.35: второй учитель группы — проверяет работы, связывается с теми, кому нужно внимание). Владелец — общий пароль TEACHER_PASSWORD (id 'root').
 // Пароль хранится только отпечатком scrypt с солью; сам пароль показывается один раз — при создании или сбросе.
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
@@ -6,7 +7,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 
 const scrypt = promisify(crypto.scrypt);
-export const ROLES = ['teacher', 'head', 'manager'];
+export const ROLES = ['teacher', 'head', 'manager', 'support'];
 const LOGIN_RE = /^[a-z0-9._-]{3,32}$/;
 const ABC = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // без похожих: l/1, O/0
 

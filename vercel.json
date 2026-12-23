@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{server/**,engine/**,web/app/**,course/*/*/lesson.js,course/*/*/HOMEWORK.md}",
+      "includeFiles": "{server/**,engine/**,web/app/**,course/*/*/lesson.js,course/*/*/HOMEWORK.md,course/*/*/meta.js,course/*/*/materials/homework.zip,course/*/*/materials/homework/**}",
       "maxDuration": 30
     }
   },

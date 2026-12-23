@@ -1,7 +1,7 @@
 // Сборка сайта платформы в dist/:
 //   1. курс из course/ — всё, КРОМЕ того, что ученикам видеть нельзя или не нужно:
 //      lesson.js (слайды отдаёт сервер — /api/slides, по ссылке группы), teacher/ (решения и сценарии),
-//      quiz.json (ответы тестов), scripts/, HANDOFF.md, служебные файлы;
+//      quiz.json (ответы тестов), scripts/, HANDOFF.md, служебные файлы, домашние задания (materials/homework: их отдаёт сервер после теста);
 //   2. страницы тестов и кабинета из web/ (quiz/, exam/, teacher/, app/);
 //   3. банк тестов уроков: course/*/quiz.json → engine/banks/lessons.json (слайды — на этом же сайте);
 //   4. список уроков для сервера и кабинета — из пакета движка (один источник: courses/fullstack): engine/course.json, dist/course.js;
@@ -34,7 +34,9 @@ for (const track of fs.readdirSync(SRC)) {
 if (broken.length) { console.error('✗ уроки не разбираются (версия без ответов):\n  ' + broken.join('\n  ')); process.exit(1); }
 
 fs.rmSync(OUT, { recursive: true, force: true });
-fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basename(f)) });
+// домашнее задание (папка и архив) — не на сайте: его отдаёт сервер ученику после теста урока на все верные ответы (22.12, SPEC.md §7.35)
+const HOMEWORK = /[\\/]materials[\\/]homework(\.zip)?$/;
+fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basename(f)) && !HOMEWORK.test(f) });
 
 // страницы уроков, собранных движком из навыков (вводные «Старт», уроки второго месяца htmlx/14…, 27.11): своей папки в course/ у них нет. Та же страница урока,
 // слайды по адресу урока собирает сервер (server/api.js, /slides)
@@ -51,7 +53,7 @@ fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basen
 
 // проверка: ни решений, ни ответов в dist/
 const leaks = [];
-const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (SKIP_NAMES.has(e.name)) leaks.push(path.relative(OUT, p)); else if (e.isDirectory()) walk(p); } };
+const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (SKIP_NAMES.has(e.name) || HOMEWORK.test(p)) leaks.push(path.relative(OUT, p)); else if (e.isDirectory()) walk(p); } };
 walk(OUT);
 if (leaks.length) { console.error('✗ В dist/ попало лишнее:\n  ' + leaks.join('\n  ')); process.exit(1); }
 

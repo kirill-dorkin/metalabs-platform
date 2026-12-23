@@ -8,6 +8,7 @@ import * as groups from './groups.js';
 import { groupOfCode } from './live.js';
 import * as settings from './settings.js';
 import { fixTwins } from '../../web/app/validate.js';
+import { partsOf } from './work.js';
 
 const now = () => Date.now();
 const uid = () => crypto.randomUUID();
@@ -100,11 +101,21 @@ export function lessons() {
 // g — код ссылки урока группы (ученик пришёл к тесту из урока): попытка относится к этой группе,
 // а если в группе есть ученики — ученик выбирает себя из списка (studentId): попытка привязана к его записи и ФИО
 // В группе с учениками ученик подтверждает себя: устройство уже привязано — или код ученика (pin) при первом входе
-export async function start({ lessonId, fullName, device, g, pin }, ip) {
+// me — ключ кабинета ученика (22.12): тест открыт из кабинета, ученик уже известен — ни кода, ни фамилии не спрашиваем
+// (тест урока обязателен и открывает домашнее задание: попытка должна встать за ним, server/services/work.js)
+export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
   const lesson = await lessonOf(String(lessonId ?? ''));
-  const group = g ? await groupOfCode(g) : null;
+  let group = g && !me ? await groupOfCode(g) : null;
   let name = capitalize(fullName), student = null;
-  if (group && group.students.length) {
+  if (me) {
+    const r = /^[A-Za-z0-9_-]{16,64}$/.test(String(me)) && await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE report_token = ?', [String(me)]);
+    if (!r) throw new HttpError(404, 'Ссылка кабинета не найдена: войдите в кабинет заново');
+    const why = await (await import('./accounts.js')).blockedByStudentToken(String(me)); // доступ закрыт из CRM — как у всего кабинета
+    if (why) throw new HttpError(403, `Доступ приостановлен: ${why}. Напишите менеджеру.`, { blocked: true });
+    group = await groups.get(r.group_id, { withArchived: true });
+    student = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
+    name = student.fullName;
+  } else if (group && group.students.length) {
     try { student = await groups.identify(group, { device, pin }, ip); name = student.fullName; }
     catch (e) { if (pin || !groups.namesAllowed(group)) throw e; } // переходный режим: без кода — по фамилии и имени
   }
@@ -170,7 +181,8 @@ async function history(a) {
 export async function studentState(token) {
   const a = await attemptByToken(token);
   const lesson = await lessonOf(a.lesson_id);
-  const base = { name: a.full_name, title: lesson.title, lessonId: lesson.id, lessonUrl: lesson.review ? null : slideUrl(lesson.id) };
+  // homework: у урока есть домашнее задание — после разбора тест говорит, открыто ли оно (нужны все верные, SPEC.md §7.35)
+  const base = { name: a.full_name, title: lesson.title, lessonId: lesson.id, lessonUrl: lesson.review ? null : slideUrl(lesson.id), homework: !lesson.review && !!partsOf(lesson.id).homework };
   if (a.status === 'done') return { ...base, status: 'done', review: buildReview(a, lesson), history: await history(a) };
   const qs = qById(lesson);
   const answers = JSON.parse(a.answers);

@@ -374,7 +374,10 @@ export function confirmDialog({ title, text, ok = 'Да', cancel = 'Отмена
         <button class="action ${danger ? 'danger' : ''}" data-r="1">${esc(ok)}</button>
       </div></div>`;
     document.body.append(wrap);
-    const done = (v) => { wrap.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+    // окно убираем после того, как вызвавший прочитал поля окна (причина отметки и т. п.): await продолжается раньше setTimeout;
+    // до удаления оно уже не «.overlay» и скрыто (в фоновой вкладке таймер может ждать секунду: следующее окно не спутать со старым).
+    // 22.12: раньше окно удалялось до ответа, и «Отметить» на странице урока всегда отправляло пустую причину (сервер отказывал)
+    const done = (v) => { wrap.className = ''; wrap.hidden = true; document.removeEventListener('keydown', onKey, true); resolve(v); setTimeout(() => wrap.remove()); };
     const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
     document.addEventListener('keydown', onKey, true);
     wrap.addEventListener('click', (e) => {

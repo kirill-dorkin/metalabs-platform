@@ -12,6 +12,7 @@ import * as admin from './services/admin.js';
 import * as live from './services/live.js';
 import * as groups from './services/groups.js';
 import * as attendance from './services/attendance.js';
+import * as checks from './services/checks.js';
 import * as settings from './services/settings.js';
 import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
@@ -53,6 +54,9 @@ import * as battles from './services/battles.js';
 import * as push from './services/push.js';
 import * as classbattle from './services/classbattle.js';
 import * as speed from './services/speed.js';
+import * as work from './services/work.js';
+import * as grades from './services/grades.js';
+import * as contacts from './services/contacts.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -78,7 +82,19 @@ const OWNER_SQL = {
   sessions: 'SELECT group_id AS g FROM exam_sessions WHERE id = ?',
   'lesson-attempts': 'SELECT group_id AS g FROM quiz_attempts WHERE id = ?',
   'exam-attempts': 'SELECT s.group_id AS g FROM exam_attempts a JOIN exam_sessions s ON s.id = a.session_id WHERE a.id = ?',
+  // сданная работа (22.12): чья — по нынешней группе ученика (перевели в другую группу — проверяет её учитель)
+  work: 'SELECT s.group_id AS g FROM work_submissions w JOIN students s ON s.id = w.student_id WHERE w.id = ?',
 };
+// что саппорт не получает (22.12): код ученика и дату рождения; родителя видит — он связывается с семьёй (SPEC.md §7.35)
+const SUPPORT_HIDDEN = new Set(['pin', 'birthDate']);
+// файл домашнего задания: архив целиком или файл из папки (страницы «Практика в браузере» и «ТЗ онлайн»)
+const sendHomework = (res, lessonId, file) => {
+  const abs = work.homeworkFile(lessonId, file);
+  res.set('Cache-Control', 'private, no-store');
+  if (file === 'homework.zip') res.attachment(lessonId.replace('/', '-') + '-homework.zip');
+  res.sendFile(abs, { dotfiles: 'allow' }); // путь уже проверен (work.homeworkFile); локальная копия может лежать в папке с точкой
+};
+const fileParam = (req) => [].concat(req.params.file || []).join('/');
 // /api/health: видит ли сервер файлы уроков (на Vercel — includeFiles) и делает ли версию без ответов
 const slidesProbe = () => { try { return /correct: -1/.test(lessonSource('js/20', 'live') || '') ? 'ok' : 'нет файлов уроков'; } catch (e) { return 'ошибка: ' + e.message; } };
 
@@ -163,11 +179,13 @@ export function createApi() {
   const LV = express.Router();
   // учитель — только трансляции своих групп и тех, что сегодня подменяет (08.12, перепроверка: по ссылке чужой группы открывались
   // присутствие с именами, практика, вопросы учеников; ссылки всех групп — в /rooms). Ссылка без группы — общая, как раньше
+  // саппорт (22.12) — так же, только свои группы
+  const ownIds = (u) => (u.role === 'teacher' ? groups.idsOfTeacher(u.id) : u.role === 'support' ? groups.idsOfSupport(u.id) : null);
   const ownRoom = (req, res, next) => requireTeacher(req, res, async () => {
     try {
-      if (req.user.role === 'teacher') {
+      if (req.user.role === 'teacher' || req.user.role === 'support') {
         const g = req.params.code ? await live.roomInfo(req.params.code).then((r) => r.group, () => null) : req.body?.group || null;
-        if (g && !(await groups.idsOfTeacher(req.user.id)).includes(String(g))) throw new HttpError(404, 'Не найдено');
+        if (g && !(await ownIds(req.user)).includes(String(g))) throw new HttpError(404, 'Не найдено');
       }
       next();
     } catch (e) { next(e); }
@@ -249,7 +267,7 @@ export function createApi() {
   LV.get('/:code/recording', wrap(async (req, res) => res.json(await recordings.forRoom(req.params.code))));
   LV.get('/rooms', ownRoom, wrap(async (req, res) => {
     const list = await live.rooms(req.query.lesson);
-    const own = req.user.role === 'teacher' ? new Set(await groups.idsOfTeacher(req.user.id)) : null;
+    const ids = await ownIds(req.user), own = ids ? new Set(ids) : null;
     res.json(own ? list.filter((r) => !r.group || own.has(String(r.group))) : list);
   }));
   LV.post('/:code/go', ownRoom, wrap(async (req, res) => {
@@ -366,8 +384,9 @@ export function createApi() {
 
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
-  const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived });
+  const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived });
   const mgrTeachers = async () => (await staff.list()).filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
+  const mgrSupports = async () => (await staff.list()).filter((t) => t.role === 'support' && t.active).map((t) => ({ id: t.id, name: t.name }));
   M.use(requireStaff, requireRole('manager', 'head', 'owner'));
   M.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
@@ -394,8 +413,8 @@ export function createApi() {
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
   // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
-  M.get('/groups', wrap(async (req, res) => res.json({ groups: (await groups.list({ archived: req.query.archived === '1' })).map(mgrGroup), teachers: await mgrTeachers(), slots: await groups.slots() })));
-  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode })), teachers: await mgrTeachers(), slots: await groups.slots(g.id) }); }));
+  M.get('/groups', wrap(async (req, res) => res.json({ groups: (await groups.list({ archived: req.query.archived === '1' })).map(mgrGroup), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
+  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
@@ -411,6 +430,10 @@ export function createApi() {
   M.put('/groups/:id/schedule', wrap(async (req, res) => res.json(mgrGroup(await groups.setSchedule(req.params.id, await groups.checkSlot(req.body?.schedule, (await groups.get(req.params.id)).id))))));
   M.post('/groups/:id/students', wrap(async (req, res) => { const g = await groups.addStudents(req.params.id, { students: req.body?.students, mode: req.body?.mode === 'online' ? 'online' : 'class' }); await exam.syncGroupRoster(g); res.json(mgrGroup(g)); }));
   M.put('/groups/:id/teacher', wrap(async (req, res) => { const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true }); res.json({ id: g.id, teacherId: g.teacherId ?? null }); }));
+  // 22.12, Кирилл: «Есть второй учитель, его называют саппортом»: менеджер ставит саппорта группе так же, как учителя
+  M.put('/groups/:id/support', wrap(async (req, res) => { const g = await groups.setSupport(req.params.id, req.body?.supportId || null); res.json({ id: g.id, supportId: g.supportId ?? null }); }));
+  // «связался» (22.12): менеджер отмечает, что связался с учеником или родителем — саппорт и учитель это видят
+  M.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
   M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId))));
   M.patch('/students/:id', wrap(async (req, res) => {
     const { archived, leftReason, leftNote } = req.body || {};
@@ -475,6 +498,18 @@ export function createApi() {
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => res.json(await cabinet.check(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files), clientIp(req)))));
+  // работы в LMS (22.12, SPEC.md §7.35): тест урока, самостоятельное и домашнее — что сдано и какая оценка; сдать архивом .zip;
+  // файлы домашнего задания — только после теста урока на все верные ответы (иначе 403)
+  api.get('/me/:token/work/:track/:n', rateLimit(600), wrap(async (req, res) => res.json(await work.lessonWork(req.params.token, lessonId(req)))));
+  api.post('/me/:token/work/:track/:n/:part', dbLimit('work', 60),
+    express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
+    wrap(async (req, res) => res.json(await work.submit(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? req.body : null))));
+  api.get('/me/:token/homework/:track/:n/*file', rateLimit(600), wrap(async (req, res) => {
+    const w = await work.lessonWork(req.params.token, lessonId(req));
+    if (!w.homework) throw new HttpError(404, 'У этого урока нет домашнего задания');
+    if (w.homework.locked) throw new HttpError(403, 'Домашнее задание откроется после теста урока: ответьте верно на все вопросы', { reason: 'test' });
+    sendHomework(res, w.lessonId, fileParam(req));
+  }));
   // учёба по движку-конструктору (docs/ENGINE-API.md): тренировка на сегодня, ответ на упражнение, мои навыки, карта курса.
   // Ответов с одного адреса много: класс из 40 человек тренируется за одним Wi-Fi школы
   api.get('/me/:token/learn', rateLimit(600), wrap(async (req, res) => res.json(await learn.home(req.params.token, { extra: req.query.more === '1', lesson: req.query.lesson, testing: req.query.testing === '1' }))));
@@ -519,6 +554,8 @@ export function createApi() {
   api.post('/practice/:track/:n/:part/check', dbLimit('practice', 120),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => {
+      // домашнее задание проверяется только из кабинета ученика: там знают, пройден ли тест урока (22.12, SPEC.md §7.35)
+      if (req.params.part === 'homework') throw new HttpError(403, 'Домашнее задание сдаётся в кабинете ученика, после теста урока', { reason: 'test' });
       const files = Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files);
       res.json(await practice.check({ lessonId: lessonId(req), part: req.params.part, files, code: String(req.query.code || '') || null, device: String(req.query.device || '') || null, ip: clientIp(req) }));
     }));
@@ -592,12 +629,13 @@ export function createApi() {
   T.use(requireTeacher);
   // учитель — только свои группы (23.11, docs/TZ.md §1): область на весь запрос, группы её соблюдают (server/scope.js)
   T.use(wrap(async (req, res, next) => {
-    if (req.user.role !== 'teacher') return next();
+    if (req.user.role !== 'teacher' && req.user.role !== 'support') return next();
+    const sup = req.user.role === 'support'; // саппорт (22.12): свои группы — где он саппорт; родителя видит, код ученика нет
     // 21.12, Кирилл: учителю «успеваемость и посещаемость, и возможность быстро написать в вацап. Больше учителю ничего не надо»;
     // коды учеников и родители — у менеджера. Вырезаем из любого ответа кабинета, чтобы новый маршрут не открыл их случайно
     const json = res.json.bind(res);
-    res.json = (body) => json(body && JSON.parse(JSON.stringify(body, (k, v) => (TEACHER_HIDDEN.has(k) || (k === 'parent' && typeof v === 'string') ? undefined : v))));
-    const ids = new Set(await groups.idsOfTeacher(req.user.id));
+    res.json = (body) => json(body && JSON.parse(JSON.stringify(body, (k, v) => (sup ? SUPPORT_HIDDEN.has(k) : TEACHER_HIDDEN.has(k) || (k === 'parent' && typeof v === 'string')) ? undefined : v)));
+    const ids = new Set(sup ? await groups.idsOfSupport(req.user.id) : await groups.idsOfTeacher(req.user.id));
     // группа названа в запросе (?group=…, в теле group или groupId) — только своя (24.11: посещаемость урока чужой группы открывалась по её номеру)
     for (const g of [req.query.group, req.body?.group, req.body?.groupId]) if (g && !ids.has(String(g))) throw new HttpError(404, 'Группа не найдена');
     // запись чужой группы по её номеру (28.11: личная ссылка чужому ученику, его заметка, чужие попытки и тестирования) — «не найдено».
@@ -605,7 +643,7 @@ export function createApi() {
     const db = await getDb();
     const owners = [];
     // как маршрутизатор: без учёта регистра и с раскодированным номером (иначе /STUDENTS/… и %61bc проходили мимо проверки)
-    const m = /^\/(groups|students|meetings|invites|sessions|lesson-attempts|exam-attempts)\/([^/]+)/i.exec(req.path);
+    const m = /^\/(groups|students|meetings|invites|sessions|lesson-attempts|exam-attempts|work)\/([^/]+)/i.exec(req.path);
     if (m) {
       let id; try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'Неверный адрес'); }
       owners.push(OWNER_SQL[m[1].toLowerCase()], id);
@@ -729,8 +767,29 @@ export function createApi() {
   T.post('/invites/:token/sent', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await enroll.mark(req.params.token, req.body?.what))));
   T.delete('/invites/:token', requireRole('head', 'owner'), wrap(async (req, res) => res.json(await enroll.revoke(req.params.token))));
   T.get('/groups/:id/anketa.csv', requireRole('head', 'owner'), wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Анкеты ' + g.title, await enroll.csv(g.id)); }));
-  T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}))));
+  T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}, Date.now(), req.user))));
+  // проверка посещаемости урока саппортом (22.12, SPEC.md §7.35): «Всё верно» после окончания урока; исправления — ручной отметкой выше
+  T.post('/meetings/:id/confirm', requireRole('support', 'head', 'owner'), wrap(async (req, res) => res.json(await checks.confirm(req.params.id, req.user))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
+  // оценки ученика за уроки и модули, рекомендации (22.12, SPEC.md §7.35); «связался» — отметка, чтобы второй не звонил о том же
+  T.get('/students/:id/grades', wrap(async (req, res) => res.json(await grades.ofStudent(req.params.id, (await (await import('./services/skills.js')).studentSkills(req.params.id)).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName }))))));
+  T.get('/students/:id/contacts', wrap(async (req, res) => res.json({ list: await contacts.history(req.params.id) })));
+  T.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
+  // проверка работ (22.12): очередь «На проверке» по своим группам, работа, её архив, оценка 2–5 с комментарием
+  T.get('/work', wrap(async (req, res) => res.json({ list: await work.queue() })));
+  T.get('/work/:id', wrap(async (req, res) => res.json(await work.detail(req.params.id))));
+  T.get('/work/:id/download', wrap(async (req, res) => { const f = await work.download(req.params.id); res.attachment(f.name).type('application/zip').send(f.buf); }));
+  T.post('/work/:id/grade', wrap(async (req, res) => res.json(await work.grade(req.params.id, req.user, req.body || {}))));
+  // домашнее задание для сотрудника: «ТЗ онлайн» и архив со стартовыми файлами (ученикам — через кабинет после теста)
+  T.get('/homework/:track/:n/*file', wrap(async (req, res) => sendHomework(res, lessonId(req), fileParam(req))));
+  // кабинет саппорта (22.12): кому нужно внимание во всех его группах (с отметкой «связался»), сколько работ ждёт проверки и уроки,
+  // посещаемость которых он ещё не подтвердил (checks: идут, не проверены, проверены)
+  T.get('/support', wrap(async (req, res) => {
+    const list = await groups.list();
+    const per = await Promise.all(list.map(async (g) => { const a = await analytics.groupAnalytics(g); const tag = (x) => ({ ...x, groupId: g.id, group: g.title }); return { attention: a.attention.map(tag), watch: a.watch.map(tag), snoozed: a.snoozed.map(tag) }; }));
+    const by = (k) => per.flatMap((x) => x[k]).sort((a, b) => (!!a.contact - !!b.contact) || b.level - a.level || a.name.localeCompare(b.name, 'ru'));
+    res.json({ attention: by('attention'), watch: by('watch'), snoozed: by('snoozed'), review: (await work.queue()).length, groups: list.map((g) => ({ id: g.id, title: g.title, count: g.count })), checks: await checks.overview(list) });
+  }));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
   T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам
   T.get('/feedback', wrap(async (req, res) => res.json(await groups.feedback()))); // «Группы» внизу: почему пришли и почему ушли
@@ -744,6 +803,7 @@ export function createApi() {
   // ответ на просьбу о подмене кнопкой в колокольчике (08.12): { answer: 'yes' } — «Согласен» / «Беру», иначе «Не могу»
   T.post('/subs/:id', wrap(async (req, res) => res.json(await subs.answer(req.user, req.params.id, req.body?.answer === 'yes'))));
   T.get('/groups/:id/analytics', wrap(async (req, res) => res.json(await analytics.groupAnalytics(await groups.get(req.params.id)))));
+  T.get('/groups/:id/grades', wrap(async (req, res) => res.json(await grades.ofGroup(await groups.get(req.params.id)))));
   // «Не закончили, продолжим на следующем» (docs/TZ.md 3.2 п. 4)
   T.post('/groups/:id/lessons/:track/:n/continue', wrap(async (req, res) => res.json(await program.markContinue(req.params.id, lessonId(req)))));
   // запись урока группы (docs/TZ.md 3.5): часть, «записи нет», запись другой группы; others — у кого ещё есть запись этого урока
@@ -800,7 +860,7 @@ export function createApi() {
     res.json(g);
   }));
   T.patch('/students/:id', wrap(async (req, res) => {
-    if (req.body?.newCode && req.user.role === 'teacher') throw new HttpError(403, 'Новый код выдаёт менеджер'); // 21.12
+    if (req.body?.newCode && (req.user.role === 'teacher' || req.user.role === 'support')) throw new HttpError(403, 'Новый код выдаёт менеджер'); // 21.12
     const st = await groups.updateStudent(req.params.id, req.body || {});
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);

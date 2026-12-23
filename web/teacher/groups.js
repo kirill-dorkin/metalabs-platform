@@ -10,10 +10,13 @@ if (!document.getElementById('smCss')) { const st = document.createElement('styl
 import { programSetup, bindProgram, lessonOptions, editHtml } from './program.js';
 import * as GR from '/app/group-rows.js';
 import { pickNow, inNow } from '/app/today.js';
+import { contactHtml, contactText, askContact } from '/app/contact.js';
+import { gradesCard } from '/app/grades-view.js';
 import { presenceState, testsState, paceState, careState } from '/app/group-state.js';
 import { feedbackBox, bindFeedback } from './people.js';
 // 21.12: учителю коды учеников, родители и личные ссылки не нужны (их ведёт менеджер); сервер их учителю и не отдаёт
-const isTeacher = () => window.MLU?.role === 'teacher';
+// учитель и саппорт (22.12) — без кодов учеников, «Кабинета ученика» и выдачи кодов (это у менеджера); родителю саппорт пишет (careWrite)
+const isTeacher = () => window.MLU?.role === 'teacher' || window.MLU?.role === 'support';
 
 const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -134,8 +137,9 @@ function careCard(an) {
       <div class="care-who"><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a>${x.mode === 'online' ? ' <span class="muted small">онлайн</span>' : ''}
         ${off ? `<span class="muted small">${x.until >= FOREVER ? '· убран из списка' : '· отложен до ' + esc(dayMonth(x.until))}</span>` : ''}</div>
       <ul class="care-why">${x.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
-      ${x.note ? `<p class="care-note">📝 ${esc(x.note)}</p>` : ''}
+      ${x.note ? `<p class="care-note">📝 ${esc(x.note)}</p>` : ''}${contactHtml(x.contact)}
       <div class="actions care-acts">${off ? `<button type="button" class="action ghost sm" data-care-back="${esc(x.studentId)}">Вернуть в список</button>` : `<button type="button" class="action secondary sm" data-care-write="${esc(x.studentId)}">Написать</button>`}
+        <button type="button" class="action ghost sm" data-care-contact="${esc(x.studentId)}">Связался</button>
         <button type="button" class="action ghost sm" data-care-note="${esc(x.studentId)}">${x.note ? 'Заметка / отложить' : 'Добавить заметку / отложить'}</button></div></li>`;
   return `<section class="card" id="careCard">
     <div class="gp-card-head"><h3>Нужно внимание${an.attention.length ? ' — ' + an.attention.length : ''}</h3>${an.attention.length ? '<button type="button" class="action secondary sm" data-care-write="' + esc(an.attention[0].studentId) + '">Написать всем по очереди</button>' : ''}</div>
@@ -158,7 +162,7 @@ async function careWrite(list, i) {
       ${x.note ? `<p class="care-note">📝 Ваша заметка: ${esc(x.note)}</p>` : ''}
       <div class="row care-to" role="radiogroup" style="gap:14px;margin:10px 0 6px">
         <label><input type="radio" name="careTo" value="student"${to === 'student' ? ' checked' : ''}> Ученику${x.phone ? ' · ' + esc(formatPhone(x.phone)) : ' · номера нет'}</label>
-        ${isTeacher() ? '' : `<label><input type="radio" name="careTo" value="parent"${to === 'parent' ? ' checked' : ''}> Родителю${x.parentPhone ? ' · ' + esc(formatPhone(x.parentPhone)) : ' · номера нет'}</label>`}</div>
+        ${window.MLU?.role === 'teacher' ? '' : `<label><input type="radio" name="careTo" value="parent"${to === 'parent' ? ' checked' : ''}> Родителю${x.parentPhone ? ' · ' + esc(formatPhone(x.parentPhone)) : ' · номера нет'}</label>`}</div>
       <textarea class="input" id="careText" rows="6" style="width:100%">${esc(x.texts[to])}</textarea>
       <div class="actions" style="margin-top:10px;flex-wrap:wrap;gap:8px"><a class="action sm" id="careWa" target="_blank" rel="noopener">Отправить в WhatsApp</a><button type="button" class="action ghost sm" id="careCopy">Копировать текст</button></div>
       <p class="note hidden" id="careNoPhone" style="margin-top:6px">Номера нет — анкета не заполнена. Скопируйте текст и отправьте, где удобно.</p>`,
@@ -483,6 +487,8 @@ async function renderGroup(id) {
     if (cw) { careWrite(an.attention, an.attention.findIndex((x) => x.studentId === cw.dataset.careWrite)); return; }
     const cn = e.target.closest('[data-care-note]');
     if (cn) { const x = [...an.attention, ...an.snoozed].find((y) => y.studentId === cn.dataset.careNote); if (x && await careNote(x)) again(); return; }
+    const cc = e.target.closest('[data-care-contact]');
+    if (cc) { const x = [...an.attention, ...an.snoozed].find((y) => y.studentId === cc.dataset.careContact); if (x && await askContact(x.studentId, x.name)) again(); return; }
     const cb = e.target.closest('[data-care-back]');
     if (cb) { try { await api('/api/teacher/students/' + cb.dataset.careBack + '/care', { method: 'PUT', body: { until: 0 } }); toast('Ученик снова в списке «Нужно внимание»'); again(); } catch (err) { toast(err.message); } return; }
     const m = e.target.closest('[data-mode]');
@@ -791,7 +797,10 @@ function testsCard(g, j) {
 const ST = { present: 'был', partial: 'частично', excused: 'отпросился', absent: 'не был' };
 export async function renderStudent(id) {
   let d;
+  // оценки и «связался» (22.12) — тем же заходом, без второго круга до сервера
+  const extraP = Promise.all([api('/api/teacher/students/' + id + '/grades').catch(() => null), api('/api/teacher/students/' + id + '/contacts').catch(() => ({ list: [] }))]);
   try { d = await api('/api/teacher/students/' + id + '/report'); } catch (e) { return fail(e); }
+  const [gr, cts] = await extraP;
   const s = d.student, sum = d.attendance.summary;
   const rows = d.attendance.meetings;
   const real = rows.filter((m) => !m.nodata && !m.live && m.cell);
@@ -814,6 +823,7 @@ export async function renderStudent(id) {
   setTimeout(() => {
     const l = document.getElementById('lookMe'); if (l) l.onclick = () => lookCabinet(s.id);
     const ed = document.getElementById('whyEdit'); if (ed) ed.onclick = () => leaveStudent(s, () => renderStudent(id));
+    const cm = document.getElementById('contactMe'); if (cm) cm.onclick = async () => { if (await askContact(id, s.fullName)) renderStudent(id); };
     const ask = document.getElementById('whyAsk'); if (ask) ask.onclick = () => askWhy(s, window.open('', '_blank'));
   }, 0);
   app.innerHTML = `<main class="tq-page">
@@ -822,6 +832,8 @@ export async function renderStudent(id) {
       <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div>
       <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}${isTeacher() ? '' : '<button type="button" class="action secondary" id="lookMe">Кабинет ученика</button>'}</div></section>
     ${d.attention.length ? `<div class="callout orange"><b>На что обратить внимание:</b> ${d.attention.map(esc).join(' · ')}</div>` : ''}
+    <section class="card st-contact"><div class="gp-card-head"><h3>Связь с учеником</h3><button type="button" class="action secondary sm" id="contactMe">Связался</button></div>
+      ${cts.list.length ? `<ul class="care-why">${cts.list.slice(0, 5).map((c) => `<li>${esc(contactText(c))}</li>`).join('')}</ul>` : '<p class="note" style="margin:0">Отметок нет. Связались с учеником или родителем: нажмите «Связался», отметку увидят учитель, саппорт и менеджер.</p>'}</section>
     ${whyHtml(s)}
     <section class="kpis">
       <div class="kpi"><span>Присутствие</span><b class="${sum && sum.percent !== null && sum.percent < 75 ? 'pg-low' : 'lime'}">${sum && sum.percent !== null ? sum.percent + '%' : '—'}</b><small class="muted">${real.length} ${plural(real.length, 'занятие', 'занятия', 'занятий')}: в классе ${classN}, онлайн ${onlineN}</small></div>
@@ -829,6 +841,7 @@ export async function renderStudent(id) {
       <div class="kpi"><span>Опоздания</span><b>${lateN}</b><small class="muted">ушёл раньше: ${leftN}</small></div>
       <div class="kpi"><span>Уроки пройдены</span><b>${d.lessonsTotal ? `${d.passed} <small>из ${d.lessonsTotal}</small>` : '—'}</b><small class="muted">${d.avg !== null ? `тест в среднем ${d.avg}%` : 'тестов нет'} · порог ${d.passPercent}%</small></div>
     </section>
+    ${gradesCard(gr)}
     ${d.byLesson && d.byLesson.length ? `<section class="card"><h3>Уроки <span class="muted small" style="font-weight:400">— по каждому: был ли, вопросы на уроке, «сам», практика, тест и вывод</span></h3>
       <div class="table-wrap"><table class="t sm-table"><thead><tr><th>Урок</th>${SM_COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
       <tbody>${d.byLesson.map((r) => `<tr><td><a href="#/l/${esc(r.lessonId)}?g=${d.group.id}"><b>${esc(r.name)}</b></a>${r.date ? `<small class="muted" style="display:block">${esc(dateLong(r.date))}</small>` : ''}</td>${rowCells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}

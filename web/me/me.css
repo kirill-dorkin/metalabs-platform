@@ -678,3 +678,29 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .tr-battle li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tr-battle li em { font-style: normal; color: var(--muted); font-size: 14px; text-align: right; }
 .tr-battle .action { width: auto; min-height: 44px; padding: 8px 16px; }
+
+/* ───────── работы и оценки в кабинете (22.12, SPEC.md §7.35; docs/UX.md §5з57) ───────── */
+/* оценка с комментарием проверяющего: цифра крупно слева, слова справа; цвет цифры — по оценке (5 и 4 фирменный, 3 жёлтый, 2 красный) */
+.me-mark { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); }
+.me-mark > b { min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--surface); color: var(--brand-text); font: 700 22px/1 var(--font); }
+.me-mark[data-g="3"] > b, .me-mark-n[data-g="3"] { color: var(--warn); }
+.me-mark[data-g="2"] > b, .me-mark-n[data-g="2"] { color: var(--bad); }
+.me-mark p { margin: 0; color: var(--text); font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.me-mark span { color: var(--muted); font-size: 13px; line-height: 18px; }
+.me-mark-n { color: var(--brand-text); font-weight: 700; }
+.me-send { display: grid; gap: 10px; }
+.me-send .me-hw-res:empty { display: none; }
+.me-hw-res { margin: 0; font-size: 15px; line-height: 22px; }
+.me-lp-grade { margin: 0; padding: 12px 16px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 72%, transparent); color: var(--text); font-size: 16px; line-height: 24px; }
+.me-lp-grade .me-mark-n { font-size: 20px; }
+.me-grades { gap: 12px; }
+.me-mods { list-style: none; padding: 0; margin: 0; display: grid; }
+.me-mod { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.me-mod:first-child { border-top: 0; padding-top: 0; }
+.me-mod > div { display: grid; gap: 2px; min-width: 0; }
+.me-mod > div > span { color: var(--muted); font-size: 13px; line-height: 18px; }
+.me-mod > .me-mark-n { font-size: 24px; }
+.me-h3 { margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 600; }
+.me-recs { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 15px; line-height: 22px; }
+.me-recs a { color: var(--text); text-decoration-color: color-mix(in srgb, var(--brand-text) 50%, transparent); text-underline-offset: 3px; }
+.me-recs a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }

@@ -7,6 +7,9 @@ import { groupAttendance, scheduledSlots, LESSON_MIN } from './attendance.js';
 import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
 import { available as practiceOf_ } from './practice.js';
+import { partsOf, stateOf, WORK_SINCE } from './work.js';
+import { DUE_DAYS } from './grades.js';
+import * as contacts from './contacts.js';
 import { getDb } from '../db.js';
 import * as sessions from './sessions.js';
 import * as recordings from './recordings.js';
@@ -83,6 +86,11 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
     const rows2 = await db.all(`SELECT DISTINCT student_id, lesson_id FROM practice_attempts WHERE student_id IN (${roster.map(() => '?').join(', ')})`, roster.map((x) => x.id)).catch(() => []);
     for (const r of rows2) tried.add(r.student_id + '|' + r.lesson_id);
   }
+  // домашнее задание (22.12, SPEC.md §7.35; Кирилл: «кто требует внимания. Типо не ходят или не сдают дз»): уроки на платформе после
+  // начала сдачи в LMS, у которых есть ДЗ и прошла неделя (grades.DUE_DAYS), — без единой сдачи
+  const hwLessons = all.filter((l) => onPlatform(l) && l.date && l.date >= WORK_SINCE && now - l.date > DUE_DAYS * DAY && partsOf(l.id).homework).sort((a, b) => a.date - b.date);
+  const work = hwLessons.length && roster.length ? await stateOf(roster.map((x) => x.id)) : {};
+  const contactOf = roster.length ? await contacts.latest(roster.map((x) => x.id), now) : {};
   const anketaUsed = roster.some((x) => x.enrolledAt);
   const attention = [], snoozed = [], watch = [];
   for (const s of roster) {
@@ -99,20 +107,24 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
     }
     const noPrac = pracLessons.filter((l) => owes(s, l) && !tried.has(s.id + '|' + l.id));
     if (noPrac.length >= 2) { reasons.push(`не сдана практика ${noPrac.length} ${plural(noPrac.length, 'урока', 'уроков', 'уроков')}: ${noPrac.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += 1; }
+    const noHw = hwLessons.filter((l) => owes(s, l) && !work[`${s.id}|${l.id}|homework`]);
+    if (noHw.length >= 2) { reasons.push(`не сдано домашнее задание ${noHw.length} ${plural(noHw.length, 'урока', 'уроков', 'уроков')}: ${noHw.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += noHw.length; }
     if (!reasons.length) continue;
     // 20.11 (Кирилл: «Нужно внимание: 34 из 35» — сигнал перестал что-то значить; «усталость от тревог»): в список — только
     // серьёзное: пропуски подряд, присутствие ниже 60% или две разные проблемы сразу (ранние сигналы отсева — посещаемость
     // и неуспеваемость вместе: Balfanz и др., 2007). Одна слабая причина — только в карточке ученика («на заметке»)
     // 21.11: «две проблемы» — посещаемость и учёба вместе; тесты и практика — обе учёба (было: тесты + практика = «серьёзно» у всех без ДЗ)
     const attendProblem = !!(a && a.percent !== null && a.percent < cfg.presentPercent);
-    const studyProblem = debt.length >= 2 || noPrac.length >= 2;
-    const serious = a?.streak >= 2 || (a && a.percent !== null && a.percent < 60) || (attendProblem && studyProblem);
+    const studyProblem = debt.length >= 2 || noPrac.length >= 2 || noHw.length >= 2;
+    // ДЗ не сдано за 2 урока и больше — само по себе повод (Кирилл 22.12: «не ходят или не сдают дз»)
+    const serious = a?.streak >= 2 || (a && a.percent !== null && a.percent < 60) || (attendProblem && studyProblem) || noHw.length >= 2;
     // анкета — только дополнением (сама по себе не повод): без неё нет номеров для WhatsApp
     if (anketaUsed && !s.enrolledAt) reasons.push('анкета не заполнена — номеров WhatsApp нет');
     const item = {
       studentId: s.id, name: s.fullName, mode: s.mode, reasons, level, debt: debt.map((l) => l.id),
       phone: s.phone || '', parentPhone: s.parentPhone || '', parentName: s.parentName || '',
       note: s.careNote || '', until: s.careUntil || 0, noteAt: s.careAt || 0,
+      contact: contactOf[s.id] || null, // «связался»: кто и когда (server/services/contacts.js), чтобы второй не звонил о том же
     };
     item.texts = careTexts(s, reasons.filter((x) => !x.startsWith('анкета')));
     if (!serious) { watch.push(item); continue; }

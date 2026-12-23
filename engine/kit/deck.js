@@ -42,7 +42,8 @@ const LADDER = [['build', 'Собрать код из кусочков, вста
 function taskSlide(pack, lesson, t, skip = new Set()) {
   const steps = (t.steps || []).map((st) => (typeof st === 'string' ? st : st.do));
   // ссылка шага: сайт или файл, который нужен ученику именно на этом шаге (скачать редактор, скачать материалы)
-  const links = (t.steps || []).map((st) => (typeof st === 'object' && st.link) || null);
+  // архив домашнего задания на сайте больше не лежит: его выдаёт кабинет ученика после теста урока (22.12, SPEC.md §7.35)
+  const links = (t.steps || []).map((st) => (typeof st === 'object' && st.link) || null).map((l) => (l && /\/materials\/homework(\.zip|\/)/.test(l[1]) ? ['Домашнее задание в кабинете', '/me/lesson/' + lesson.id] : l));
   // на ознакомительном занятии домашнее задание по желанию (2.10)
   const free = lesson.intro && t.step === 'home';
   // «своя страница» (own): своё дело, увлечение или сам ученик; страница растёт с каждым уроком, дома по желанию

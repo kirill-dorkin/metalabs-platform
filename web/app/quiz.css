@@ -662,3 +662,45 @@ a.sc-item:hover { background: var(--surface); }
 .sc-item > span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-item.missed { opacity: .6; }
 @media (max-width: 760px) { .sc-day { grid-template-columns: 44px minmax(0, 1fr); padding: 10px 12px; } .sc-item { grid-template-columns: 46px minmax(0, 1fr); } .sc-item > span:nth-child(3) { grid-column: 2; white-space: normal; } .sc-item > span:last-child { grid-column: 2; } }
+/* тест открывает домашнее задание (22.12, SPEC.md §7.35): строка под счётом, открыто — фирменным цветом со ссылкой в кабинет */
+.qz-hw { margin-top: 12px; color: var(--text); font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.qz-hw.open { color: var(--brand-text); font-weight: 600; }
+.qz-hw a { color: inherit; }
+/* «Связался» (22.12, web/app/contact.js): кто и когда уже связался — спокойной строкой, цвет «хорошо» */
+.care-contact { margin: 0; font-size: 13px; color: var(--ok); }
+/* оценки ученика у сотрудников (web/app/grades-view.js): цифра цветом по оценке, как в кабинете ученика */
+.gr-n { font-weight: 700; color: var(--brand-text); }
+.gr-n[data-g="3"] { color: var(--warn); }
+.gr-n[data-g="2"] { color: var(--bad); }
+.gr-rec { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
+/* «Работы» (web/teacher/work.js, docs/UX.md §5з57): строка работы раскрывается на месте; оценка кнопками 5–2 */
+.wk-what { margin: 4px 0 0; font-size: 14px; }
+.wk-box { display: grid; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wk-box[hidden] { display: none; }
+.wk-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.wk-names { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.wk-form { display: grid; gap: 10px; }
+.wk-grades { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
+.wk-grades legend { margin-bottom: 6px; font-size: 13px; color: var(--muted); }
+.wk-g { position: relative; }
+.wk-g input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.wk-g span { display: grid; place-items: center; width: 48px; height: 44px; border: 1px solid var(--line); border-radius: 12px; font: 700 18px var(--font); }
+.wk-g input:checked + span { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); }
+.wk-g input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.wk-review { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+/* Проверка посещаемости саппортом (web/teacher/work.js, docs/UX.md §5з58): урок раскрывается списком учеников; строка ученика:
+   имя, как решила система, «Исправить». На телефоне кнопка уходит под имя, ничего не вылезает вбок */
+.ac-card { margin-bottom: 16px; }
+.ac-lesson { border-top: 1px solid var(--line); padding: 10px 0; }
+.ac-lesson > summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-height: 44px; align-content: center; }
+.ac-sum { margin-left: auto; font-size: 13px; color: var(--muted); }
+.ac-warn { color: var(--warn); font-weight: 600; }
+.ac-list, .ac-fixes, .ac-done { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.ac-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name btn" "seen btn"; gap: 2px 12px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.ac-name { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.ac-seen { grid-area: seen; display: flex; flex-wrap: wrap; gap: 4px; }
+.ac-row > button { grid-area: btn; }
+.ac-fixes { font-size: 14px; }
+.ac-done > li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.ac-opts { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; border: 0; }
+.ac-opts label { display: flex; gap: 8px; align-items: center; min-height: 32px; }

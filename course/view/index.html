@@ -46,6 +46,12 @@
     .replace(/(^|\s)(Что|Зачем|Как|Действие|Повторяем|Подсказка):/gm, '$1<span class="lb">$2:</span>')
     .replace(/(^|\s)(Проверка|Ответы|Вопрос):/gm, '$1<span class="ok">$2:</span>')
     .replace(/(^|\s)(Нельзя|ВНИМАНИЕ):/gm, '$1<span class="no">$2:</span>');
+  // домашнее задание лежит не на сайте, а у сервера (22.12, SPEC.md §7.35): ученику из кабинета (me=1) — после теста урока,
+  // сотруднику — по входу в кабинет. Остальные задания — файлы урока, как раньше
+  let me = ''; try { me = localStorage.getItem('mlp_me') || ''; } catch (e) { /* приватный режим */ }
+  const fromMe = new URLSearchParams(location.search).get('me') === '1' && me;
+  const BASE = part !== 'homework' ? '/' + lesson + '/materials/' + part + '/' : fromMe ? '/api/me/' + encodeURIComponent(me) + '/homework/' + lesson + '/' : '/api/teacher/homework/' + lesson + '/';
+  const ZIP = part !== 'homework' ? '/' + lesson + '/materials/' + part + '.zip' : BASE + 'homework.zip';
   const s = document.createElement('script');
   s.src = '/' + lesson + '/meta.js'; // открытые сведения урока: название и файлы заданий (слайды отдаёт только сервер)
   s.onload = () => {
@@ -55,14 +61,17 @@
     document.getElementById('kicker').textContent = full;
     document.getElementById('title').textContent = set.title;
     document.title = set.title + ' · ' + full;
-    document.getElementById('zip').href = '/' + lesson + '/materials/' + part + '.zip';
+    document.getElementById('zip').href = ZIP;
     document.getElementById('back').href = '/' + lesson + '/';
     const box = document.getElementById('files');
     set.files.forEach(async (f) => {
       const h = document.createElement('h2'); h.textContent = part + '/' + f;
       const pre = document.createElement('pre');
       box.append(h, pre);
-      try { pre.innerHTML = paint(await (await fetch('/' + lesson + '/materials/' + part + '/' + f)).text()); } catch (e) { pre.textContent = 'Не удалось загрузить файл'; }
+      try {
+        const r = await fetch(BASE + f, { credentials: 'same-origin' });
+        pre.innerHTML = r.ok ? paint(await r.text()) : esc(r.status === 403 ? 'Домашнее задание откроется после теста урока: ответьте верно на все вопросы' : r.status === 401 ? 'Домашнее задание открывается в кабинете ученика' : 'Не удалось загрузить файл');
+      } catch (e) { pre.textContent = 'Не удалось загрузить файл'; }
     });
   };
   s.onerror = () => { document.getElementById('title').textContent = 'Урок не найден'; };

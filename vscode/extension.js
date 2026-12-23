@@ -73,6 +73,11 @@ async function openTask(ctx, given) {
     part = pick.p;
   }
   if (!PART_NAMES[part]) return fail('Неизвестное задание: ' + part);
+  // домашнее задание выдаёт кабинет ученика после теста урока на все верные ответы (22.12): там же его и сдают
+  if (part === 'homework') {
+    vscode.env.openExternal(vscode.Uri.parse(server() + '/me/lesson/' + k.track + '/' + pad(k.n)));
+    return fail('Домашнее задание открывается в кабинете ученика после теста урока: ссылка открылась в браузере. Скачайте архив там и откройте папку в VS Code.');
+  }
   const files = meta.materials[part].files || [];
   const dir = path.join(os.homedir(), 'MetaLabs', k.track + '-' + pad(k.n) + '-' + part);
   if (fs.existsSync(path.join(dir, '.metalabs.json')) && !(given && given.fresh)) {
