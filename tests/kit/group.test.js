@@ -329,7 +329,10 @@ test('рейтинг недели: первые трое и своё место 
   assert.deepEqual(r.near.map((x) => [x.place, x.name, x.me]), [[4, 'Г', false], [5, 'Д', true], [6, 'Е', false]], 'весь список ученику не показывается: только соседи');
   assert.deepEqual(rating(rows, 'u0').near.map((x) => x.place), []);
   assert.deepEqual(rating(rows.map((x) => (x.id === 'u4' ? { ...x, out: true } : x)), 'u4'), { on: false, out: true });
-  assert.deepEqual(rating(rows.slice(0, 3), 'u0'), { on: false, few: true });
+  // 02.12: в группе из трёх рейтинг не появится никогда, а подсказка обещала «появится, когда наберут четверо»
+  assert.deepEqual(rating(rows.slice(0, 3), 'u0'), { on: false, few: true, small: true }, 'в группе меньше четырёх: рейтинга не будет и при баллах у всех');
+  assert.deepEqual(rating(rows.slice(0, 4).map((x, i) => (i === 3 ? { ...x, out: true } : x)), 'u0'), { on: false, few: true, small: true }, 'четверо, но один отказался: тоже не наберётся');
+  assert.deepEqual(rating(rows.slice(0, 4).map((x, i) => (i === 3 ? { ...x, score: 0 } : x)), 'u0'), { on: false, few: true, small: false }, 'четверо в группе, у одного пока нет баллов: появится');
   assert.deepEqual(rating(rows, 'u4', { enabled: false }), { on: false, out: false });
   // равный счёт: выше тот, кто набрал раньше
   assert.deepEqual(rating([{ id: 'a', name: 'А', score: 5, at: 9 }, { id: 'b', name: 'Б', score: 5, at: 2 }, { id: 'c', name: 'В', score: 1, at: 1 }, { id: 'd', name: 'Г', score: 1, at: 3 }], 'a').top.map((x) => x.name), ['Б', 'А', 'В']);
