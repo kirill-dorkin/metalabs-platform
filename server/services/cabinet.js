@@ -79,6 +79,11 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
   const me = [...full.students, ...(full.archivedStudents || [])].find((x) => x.id === st.id);
   const gr = await grades.forStudent(me, full, now, { p });
   const grOf = Object.fromEntries(gr.lessons.map((x) => [x.lessonId, x]));
+  // новичок в идущей группе (22.12): уроки, пройденные группой до его прихода, — «до вас», не его счёт. Новичок — пришёл позже суток
+  // от создания группы (те, кто в списке с начала, проходили и уроки до платформы); граница прихода — как у долгов (grades.js)
+  const joined = me.joinedAt || me.createdAt || 0, DAY = 864e5;
+  const before = (l) => !!(l.done && joined > full.createdAt + DAY && (!l.date || l.date + DAY < joined));
+  const lessonsMine = p.tracks.reduce((s, t) => s + t.lessons.filter((l) => l.done && !before(l)).length, 0);
   // дом (docs/UX.md §5ч): этап — по шагам ученика; не уменьшается, даже если расчёт стал меньше (поменяли место группы, добавили проверки ДЗ)
   const house = houseOf(p, rep.lessons);
   const stage = Math.max(house.stage, Number(st.house_stage) || 0);
@@ -109,15 +114,16 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет
     left: Number(st.archived) ? { answered: !!Number(st.exit_at) } : null,
     student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
-    house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total }, income: incomeOf(p), streak: await streakOf(st, now, visit),
+    house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total, lessonsMine }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
-    // lessons — вся программа блока по порядку (страница «Путь»): done — группа урок прошла (в том числе до платформы)
+    // lessons — вся программа блока по порядку (страница «Путь»): done — группа урок прошла (в том числе до платформы), before — до прихода ученика;
+    // mine у блока и lessonsMine у дома — пройденные без «до вас» (счёт ученика)
     // stageEnd — этап картинки цели, когда сделаны все шаги по конец блока: «Путь» показывает у главы, что будет построено к её концу
     blocks: p.blocks.map((b) => { const ls = b.tracks.flatMap((id) => p.tracks.find((t) => t.id === id).lessons);
-      return { id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done, stageEnd: house.ends[ls.at(-1)?.id] ?? stage,
+      return { id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done, mine: ls.filter((l) => l.done && !before(l)).length, stageEnd: house.ends[ls.at(-1)?.id] ?? stage,
         // пройденный урок открывается со страницы урока с кодом группы, даже если прошёл до платформы (02.12, Кирилл: «чтобы автоматически
         // код группы, всё как надо было»): та же ссылка «сам», что у преподавателя в «Ссылках на пройденные уроки»
-        lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done,
+        lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done, ...(before(l) ? { before: true } : {}),
           ...(passed[l.id] ? { path: passed[l.id].path, test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}&me=1` } : { path: `/api/me/${encodeURIComponent(token)}/open/${l.id}` }) })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),

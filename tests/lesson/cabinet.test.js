@@ -135,6 +135,38 @@ test('кабинет: блоки курса для пути к цели — че
 // 02.12, Кирилл по снимкам «Урок открывается по ссылке от преподавателя» и страницы урока: «чтобы автоматически код группы, всё как надо
 // было… чтобы ученик мог спокойно сдать дз». Урок, пройденный до платформы (своих данных у ученика нет): презентация и тест с кодом группы,
 // домашнее задание сдаётся, и страница урока видит, что сдано и какие шаги
+// 22.12, проход глазами ученика: новичок в идущей группе видел уроки до своего прихода «Пройден» и «7 из 88 уроков пройдено».
+// Уроки группы до его прихода — «до вас»: не его счёт; счёт группы (done) остаётся для места в программе и «Группа прошла …»
+test('кабинет: новичок в идущей группе — уроки до его прихода «до вас», в его счёт «пройдено» не идут', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, token } = await setup(call);
+    const db = await getDb(), DAY = 864e5;
+    await db.run('UPDATE study_groups SET created_at = ? WHERE id = ?', [Date.now() - 20 * DAY, g.id]);
+    await db.run('UPDATE students SET created_at = ? WHERE group_id = ?', [Date.now() - 20 * DAY, g.id]);
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const added = (await call('POST', `/api/teacher/groups/${g.id}/students`, { students: 'Новиков Никита' })).data;
+    const nik = added.students.find((s) => s.name === 'Новиков Никита' || /Новиков/.test(s.fullName || s.name || ''));
+    const nikToken = (await call('POST', `/api/teacher/students/${nik.id}/report-link`, {})).data.token;
+    const cab = async (t) => (await call('GET', `/api/me/${t}/cabinet`, undefined, { cookie: '' })).data;
+    let c = await cab(nikToken);
+    const all = c.blocks.flatMap((b) => b.lessons);
+    assert.ok(c.house.lessonsDone > 0, 'группа уроки прошла');
+    assert.equal(c.house.lessonsMine, 0, 'у новичка своих пройденных уроков нет');
+    assert.ok(all.filter((l) => l.done).every((l) => l.before), 'все пройденные группой уроки — до него');
+    assert.deepEqual(c.blocks.map((b) => b.mine), c.blocks.map(() => 0), 'и в счёте блоков');
+    // урок, пройденный после его прихода, — его
+    await call('POST', `/api/teacher/groups/${g.id}/program`, { done: 'js/15' });
+    c = await cab(nikToken);
+    assert.equal(c.house.lessonsMine, 1);
+    assert.ok(!c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'js/15').before);
+    // ученик, который в группе с начала: всё пройденное группой — его
+    const a = await cab(token);
+    assert.equal(a.house.lessonsMine, a.house.lessonsDone);
+    assert.ok(!a.blocks.flatMap((b) => b.lessons).some((l) => l.before));
+  } finally { server.close(); }
+});
+
 test('кабинет: урок, пройденный до платформы, открывается с кодом группы; сданное домашнее задание видно на странице урока', async () => {
   const fs = await import('node:fs');
   const { call, server } = await startServer();
