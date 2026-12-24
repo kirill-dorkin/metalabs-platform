@@ -44,6 +44,8 @@ const pill = (text, cls) => `<span class="pill${cls ? ' ' + cls : ''}">${esc(tex
 
 // Аккаунт ученика (21.12): логин (с 23.12 вместо почты), код из CRM, оплата по данным CRM. Нет аккаунта — прежний код из 6 цифр: он нужен один раз, чтобы перенести прогресс
 const STAGE = { prepayment: 'предоплата', paid: 'оплачено' };
+// оплата по CRM (24.12, Кирилл: «список учеников именно с активацией из crm типо оплачено или нет»)
+const payPill = (x) => x.blocked ? pill('доступ закрыт' + (x.reason ? ': ' + x.reason : ''), 'red') : x.stage ? pill(STAGE[x.stage] || x.stage, x.stage === 'paid' ? 'lime' : '') : '';
 function accountRows(a, s) {
   if (!a) {
     const text = `Здравствуйте! Кабинет MetaLabs теперь по логину и паролю: зарегистрируйтесь на ${location.origin}/me/, введите код из CRM и прежний код ${s.code || ''}, чтобы перенести прогресс.`;
@@ -102,8 +104,11 @@ function codeBlocks(c) {
   const free = list.filter((x) => !x.login).length;
   all.hidden = !list.length;
   const text = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш код MetaLabs: ${x.code}. Зарегистрируйтесь на ${location.origin}/me/: придумайте логин и пароль и введите этот код.`;
-  all.innerHTML = `<details><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free}</span></summary>`
-    + list.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'}${x.blocked ? ' · заблокирован' : ''}</small></span>
+  const unpaid = list.filter((x) => x.blocked).length;
+  all.innerHTML = `<details open><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free}${unpaid ? ' · доступ закрыт ' + unpaid : ''}</span></summary>
+    <p class="mg-none">Оплату присылает CRM. Заблокировала (не оплатил): кабинет ученика закрыт, пока CRM не разблокирует; потом открывается сам, код заново не нужен.</p>`
+    + list.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'}</small></span>
+      ${payPill(x)}
       ${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить код', text(x))}</span></div>`).join('') + '</details>';
 }
 

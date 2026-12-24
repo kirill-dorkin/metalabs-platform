@@ -173,6 +173,8 @@ test('менеджер видит учеников CRM с кодами (кто �
     const a1 = (await call('POST', '/api/account/register', { login: 'aibek', password: 'secret-123' })).data.a;
     await call('POST', '/api/account/activate', { a: a1, code: 'Cd4Ef5', lastName: 'Осмонов' });
     await call('POST', '/api/account/register', { login: 'bez.koda', password: 'secret-123' });
+    // 24.12, Кирилл: «список учеников именно с активацией из crm типо оплачено или нет. Если не оплачивает то активация сбрасывается»
+    await crm.apply('students', 'student.sale.blocked', ev(5003, 'student.sale.blocked', 'Zx8Cv9', { name: 'Бек', status: 'blocked', reason: 'payment_overdue' }));
 
     const t = await staff.create({ name: 'Учитель', login: 'codes-t', role: 'teacher' });
     await call('POST', '/api/teacher/login', { login: 'codes-t', password: t.password });
@@ -185,6 +187,8 @@ test('менеджер видит учеников CRM с кодами (кто �
     const aib = d.crm.find((x) => x.code === 'Cd4Ef5'), meer = d.crm.find((x) => x.code === 'Gh6Jk7');
     assert.deepEqual([aib.name, aib.phone, aib.login, aib.stage], ['Айбек', '996555123456', 'aibek', 'paid'], 'код активирован: видно, чей логин');
     assert.deepEqual([meer.login, meer.stage], [null, 'prepayment'], 'ещё не зарегистрировался: код надо отправить');
+    const bek = d.crm.find((x) => x.code === 'Zx8Cv9');
+    assert.deepEqual([bek.blocked, bek.reason, aib.blocked, aib.reason], [true, 'просрочена оплата', false, null], 'не оплатил: менеджер видит, что доступ закрыт и почему');
     const noCode = d.noCode.map((x) => x.login); // в базе могут быть аккаунты соседних тестов этого файла
     assert.ok(noCode.includes('bez.koda') && !noCode.includes('aibek'), 'зарегистрировался без кода: ждёт код от менеджера; активировавший — нет');
   } finally { server.close(); }

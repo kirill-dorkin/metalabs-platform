@@ -180,10 +180,10 @@ export async function waiting() {
 // если код уже активирован; отдельно — зарегистрировались, а кода ещё нет (пишут менеджеру в WhatsApp). Телефон — только цифры, для wa.me
 export async function codes() {
   const db = await getDb();
-  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, a.email FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code ORDER BY c.name, c.code`);
+  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, c.reason, a.email FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code ORDER BY c.name, c.code`);
   const noCode = await db.all('SELECT id, email, created_at FROM student_accounts WHERE crm_code IS NULL ORDER BY created_at');
   return {
-    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, login: r.email || null })),
+    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, reason: r.blocked && r.reason ? crmEvents.REASON_TEXT[r.reason] || null : null, login: r.email || null })),
     noCode: noCode.map((r) => ({ id: r.id, login: r.email, at: Number(r.created_at) })),
   };
 }
