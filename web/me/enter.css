@@ -58,3 +58,10 @@
 .me-out .me-link { color: var(--muted); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 @media (hover: hover) and (pointer: fine) { .me-out .me-link:hover, .en-other:hover { color: var(--text); text-decoration: underline; } }
 .en-box > .action { display: flex; margin-top: 12px; }
+/* формат обучения (24.12): три карточки-варианта одна под другой; выбранная обведена цветом бренда, раскладка не меняется */
+.en-modes { display: grid; gap: 8px; }
+.en-mode { position: relative; display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--r-ctl); cursor: pointer; }
+.en-mode input { position: absolute; opacity: 0; pointer-events: none; }
+.en-mode small { color: var(--muted); font-size: 13px; }
+.en-mode:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.en-mode:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }

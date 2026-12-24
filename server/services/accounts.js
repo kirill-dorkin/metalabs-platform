@@ -15,7 +15,7 @@ import { hash, verify } from './staff.js';
 import * as crmEvents from './crm-events.js';
 import * as enter from './enter.js';
 import { reportLink } from './summary.js';
-import { bindDevice, parseName, fullOf, forgetGroup } from './groups.js';
+import { bindDevice, parseName, fullOf, forgetGroup, MODES, updateStudent } from './groups.js';
 import { nameKey } from './lesson.js';
 import * as mail from './mail.js';
 
@@ -141,10 +141,24 @@ export async function state(a, { device } = {}) {
   // в CRM только имя без фамилии (ТЗ: name — «отображаемое имя»): группе и журналу нужны фамилия и имя — один раз спросить
   if (!r.student_id && !parseName(r.name)) return { ...base, step: 'name', crmName: crm?.name || '' };
   if (crm?.blocked) return { ...base, step: 'blocked', reason: crmEvents.REASON_TEXT[crm.reason] || 'доступ приостановлен' };
-  const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE id = ?', [r.student_id]) : null;
+  const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, mode_set FROM students WHERE id = ?', [r.student_id]) : null;
   if (!st || st.archived) return { ...base, step: 'group' };
   if (cut(device)) await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
-  return { ...base, step: 'ready', k: (await reportLink(st.id)).token };
+  // chooseMode (24.12): формат обучения ещё никто не указал — кабинет один раз спрашивает; урок от этого не ждёт
+  return { ...base, step: 'ready', k: (await reportLink(st.id)).token, chooseMode: !Number(st.mode_set) };
+}
+
+// Формат обучения выбирает сам ученик, один раз (24.12, Кирилл: «Пусть это указывает ученик, а менеджер имеет возможность менять формат»).
+// Указанный формат меняет только менеджер: иначе ученик переключал бы себя в «онлайн» перед каждым прогулом
+export async function setMode(a, { mode } = {}) {
+  const r = await need(a);
+  if (!r.student_id) throw new HttpError(409, 'Сначала менеджер поставит вас в группу');
+  if (!Object.hasOwn(MODES, mode)) throw new HttpError(400, 'Выберите формат', { field: 'mode' });
+  const db = await getDb();
+  const st = await db.get('SELECT mode_set FROM students WHERE id = ?', [r.student_id]);
+  if (Number(st?.mode_set)) throw new HttpError(403, 'Формат уже указан. Поменять его может менеджер.');
+  await updateStudent(r.student_id, { mode });
+  return { ok: true, mode };
 }
 
 // Активация кодом CRM. oldCode (6 цифр) — у нынешнего ученика: прогресс из старой записи переходит в аккаунт

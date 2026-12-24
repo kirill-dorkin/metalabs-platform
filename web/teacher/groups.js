@@ -22,7 +22,7 @@ const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const students = (n) => `${n} ${plural(n, 'ученик', 'ученика', 'учеников')}`;
 const fail = (e) => { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; };
-const MODE = { class: 'Очно', online: 'Онлайн' };
+const MODE = { class: 'Очно', online: 'Онлайн', hybrid: 'Гибрид' }; // гибрид (24.12): то в классе, то онлайн
 const listHint = 'По одному в строке: Фамилия Имя Отчество. Можно вставить список из таблицы.';
 
 // Урок по id: «JavaScript #14» и полное название (из карты курса)
@@ -134,7 +134,7 @@ const FOREVER = 32503680000000; // как в server/services/groups.js — «у�
 const dayMonth = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 function careCard(an) {
   const row = (x, off) => `<li class="care-row" data-care-row="${esc(x.studentId)}">
-      <div class="care-who"><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a>${x.mode === 'online' ? ' <span class="muted small">онлайн</span>' : ''}
+      <div class="care-who"><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a>${x.mode === 'online' || x.mode === 'hybrid' ? ` <span class="muted small">${MODE[x.mode].toLowerCase()}</span>` : ''}
         ${off ? `<span class="muted small">${x.until >= FOREVER ? '· убран из списка' : '· отложен до ' + esc(dayMonth(x.until))}</span>` : ''}</div>
       <ul class="care-why">${x.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
       ${x.note ? `<p class="care-note">📝 ${esc(x.note)}</p>` : ''}${contactHtml(x.contact)}
@@ -394,13 +394,13 @@ async function renderGroup(id) {
     const pres = p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий не было'}</span>`;
     const done = t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>';
     return `<div class="gp-st${isTeacher() ? ' no-code' : ''}" data-name="${esc(s.fullName.toLowerCase())}">
-      <div class="gp-who"><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a>${s.mode === 'online' ? ' <span class="pill">онлайн</span>' : ''}${contactLine(s)}</div>
+      <div class="gp-who"><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a>${s.mode !== 'class' ? ` <span class="pill">${MODE[s.mode].toLowerCase()}</span>` : ''}${contactLine(s)}</div>
       ${isTeacher() ? '' : `<div class="gp-code"><span class="gp-l">Код</span><button type="button" class="gp-pin" data-pin="${esc(s.id)}" title="Нажмите — показать код ученика">${esc(s.pin || '')}</button><span class="muted small gp-sub">${devs[s.id] ? `введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'ещё не вводил'}</span></div>`}
       <div class="gp-pres"><span class="gp-l">Присутствие</span>${pres}${p && p.streak >= 2 ? `<span class="pill red gp-sub">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</div>
       <div class="gp-done"><span class="gp-l">Уроков пройдено</span>${done}</div>
       <div class="gp-act"><details class="gp-menu"><summary class="text-btn">Действия ▾</summary><div class="gp-menu-list">
         ${isTeacher() ? '' : `<button type="button" data-look="${s.id}">Кабинет ученика</button>`}
-        <button type="button" data-mode="${s.mode === 'online' ? 'class' : 'online'}" data-id="${s.id}">${s.mode === 'online' ? 'Учится очно' : 'Учится онлайн'}</button>
+        ${Object.keys(MODE).filter((x) => x !== s.mode).map((x) => `<button type="button" data-mode="${x}" data-id="${s.id}">Формат: ${MODE[x].toLowerCase()}</button>`).join('')}
         <button type="button" data-edit="${s.id}">Изменить ФИО</button>
         ${isTeacher() ? '' : `<button type="button" data-code="${s.id}">Выдать новый код</button>`}
         ${devs[s.id] ? `<button type="button" data-reset="${s.id}">Сбросить устройства</button>` : ''}

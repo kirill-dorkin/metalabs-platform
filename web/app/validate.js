@@ -161,7 +161,7 @@ export function checkEnroll(input = {}, { hint = '', now = new Date() } = {}) {
   const errors = {}, warnings = {};
   const v = {
     lastName: cleanPart(input.lastName), firstName: cleanPart(input.firstName), middleName: cleanPart(input.middleName),
-    mode: input.mode === 'online' ? 'online' : input.mode === 'class' ? 'class' : '',
+    mode: ['class', 'online', 'hybrid'].includes(input.mode) ? input.mode : '',
   };
   const part = (k, label, required = true) => {
     const e = nameError(v[k], { label, required });

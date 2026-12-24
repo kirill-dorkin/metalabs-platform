@@ -83,7 +83,7 @@
 }
 ```
 
-- `mode`: `class` (очно) или `online`. `schedule.d`: день недели, 1 это понедельник.
+- `mode`: `class` (очно), `online` или `hybrid` (гибрид: то в классе, то онлайн; с 24.12). `schedule.d`: день недели, 1 это понедельник.
 - `next` равен `null`, если у группы нет расписания. `next.live: true`: урок идёт прямо сейчас.
 - `path`, `test`, `repeat`, `task`, `cheat`: адреса страниц сайта без домена. Приложение открывает их во встроенном браузере: урок, тест и задание это страницы сайта.
 - Могут быть `null`: `income.rungs[].pay`, `lessons[].test`, `lessons[].repeat`, `lessons[].homework`, `progress.attendance`.

@@ -966,6 +966,8 @@ const MIGRATIONS = [
   ['study_groups', 'crm_mentor', 'TEXT'],
   ['study_groups', 'crm_support', 'TEXT'],
   ['staff', 'crm_id', 'TEXT'],
+  // 24.12: формат обучения указан (учеником в кабинете или анкете, менеджером); 0 — кабинет при входе спросит ученика: очно, онлайн или гибрид
+  ['students', 'mode_set', 'INTEGER NOT NULL DEFAULT 0'],
 ];
 
 // Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):

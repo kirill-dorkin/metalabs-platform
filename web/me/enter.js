@@ -108,7 +108,6 @@ async function account(box, given) {
   if (!box.isConnected) return;
   const me = `Здравствуйте! Я ${s.name || 'логин ' + s.login}${s.code ? `, код ${s.code}` : ''}.`; // до активации имени ещё нет: оно приходит из CRM
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
-  if (s.step === 'ready') return open(s.k);
   if (s.step === 'blocked') {
     title('Вход'); sub(s.name); // заголовок прошлого шага («Регистрация», «Активируйте аккаунт») не остаётся
     box.innerHTML = `<h2 class="en-q">Доступ приостановлен</h2><p class="me-hint">Причина: ${esc(s.reason)}. Ваш прогресс сохранён: доступ вернётся, как только вопрос решится.</p>
@@ -141,6 +140,20 @@ async function account(box, given) {
     wire(box, async (f) => { const { a } = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); ls.set('mlp_acc', a); await account(box); });
     return;
   }
+  if (s.step === 'ready' && s.chooseMode) { // 24.12: формат обучения один раз выбирает сам ученик; поменять потом может менеджер
+    title('Как вы учитесь'); sub(s.name);
+    const opt = (v, b, t) => `<label class="en-mode"><input type="radio" name="mode" value="${v}"><b>${b}</b><small>${t}</small></label>`;
+    box.innerHTML = `<form class="en-form" id="enForm" novalidate>
+      <h2 class="en-q">Как вы будете учиться?</h2>
+      <div class="en-modes" role="radiogroup" aria-label="Формат обучения">${opt('class', 'В классе', 'прихожу на занятия очно')}${opt('online', 'Онлайн', 'подключаюсь из дома или из другого города')}${opt('hybrid', 'Гибрид', 'то в классе, то онлайн')}</div>
+      <p class="me-hint">Выбирается один раз. Если формат поменяется, скажите менеджеру.</p>
+      <button class="action">Готово</button>
+      <p class="en-err" id="enMsg" aria-live="polite"></p>
+    </form>`;
+    wire(box, async (f) => { await post('/api/account/mode', { a: ls.get('mlp_acc'), mode: f.mode.value }); open(s.k); });
+    return;
+  }
+  if (s.step === 'ready') return open(s.k);
   if (s.step === 'name') { // в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
     title('Вход'); sub('');
     box.innerHTML = `<form class="en-form" id="enForm" novalidate>

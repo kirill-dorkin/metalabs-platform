@@ -112,7 +112,7 @@ export async function renderSupport(app) {
   const s = await api('/api/teacher/support');
   const wa = (phone, text) => `https://wa.me/${esc(phone)}?text=${encodeURIComponent(text)}`;
   const row = (x) => `<li class="care-row">
-      <div class="care-who"><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a> <span class="muted small">${esc(x.group)}${x.mode === 'online' ? ' · онлайн' : ''}</span></div>
+      <div class="care-who"><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a> <span class="muted small">${esc(x.group)}${x.mode === 'online' ? ' · онлайн' : x.mode === 'hybrid' ? ' · гибрид' : ''}</span></div>
       <ul class="care-why">${x.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
       ${x.note ? `<p class="care-note">📝 ${esc(x.note)}</p>` : ''}${contactHtml(x.contact)}
       <div class="actions care-acts">${x.phone ? `<a class="action secondary sm" href="${wa(x.phone, x.texts.student)}" target="_blank" rel="noopener">Ученику · ${esc(formatPhone(x.phone))}</a>` : ''}${x.parentPhone ? `<a class="action secondary sm" href="${wa(x.parentPhone, x.texts.parent)}" target="_blank" rel="noopener">Родителю${x.parentName ? ' ' + esc(x.parentName) : ''} · ${esc(formatPhone(x.parentPhone))}</a>` : ''}${!x.phone && !x.parentPhone ? '<span class="muted small">Номеров нет: спросите у менеджера</span>' : ''}
