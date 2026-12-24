@@ -16,7 +16,7 @@ export const waiting = (text = 'Загружаю…', small = false) => `<p clas
 // на любой такой адрес: vercel.json, server/app.js), переходы внутри меняют адрес без перезагрузки (history.pushState).
 // В разметке ссылки на разделы по-прежнему пишутся «#/раздел»: cleanUrls сам делает из них обычные адреса, а смену «#»
 // из кода (location.hash = '#/…') и старые ссылки с «#/» (WhatsApp, закладки, уведомления) переписывает в чистый адрес.
-export const BASE = typeof location === 'undefined' ? '/' : (location.pathname.match(/^\/(me|teacher|manager)\//) || ['/'])[0]; // в тестах на Node адреса нет
+export const BASE = typeof location === 'undefined' ? '/' : (location.pathname.match(/^\/(me|teacher|manager|clients)\//) || ['/'])[0]; // в тестах на Node адреса нет
 // раздел без начала адреса: «groups/7» (то, что раньше стояло после «#/», без ?…)
 export const here = () => decodeURI(location.pathname.slice(BASE.length));
 // «#/x?y», «/teacher/#/x?y» или «/teacher/x?y» → «/teacher/x?y»; чужой адрес, файл или ссылка с другим началом → null

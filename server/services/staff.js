@@ -7,7 +7,8 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 
 const scrypt = promisify(crypto.scrypt);
-export const ROLES = ['teacher', 'head', 'manager'];
+// 24.12 client — менеджер по работе с клиентами (Кирилл: «Менеджер и менеджер по работе с клиентами - разные роли»): «С кем связаться», server/services/clients.js
+export const ROLES = ['teacher', 'head', 'manager', 'client'];
 // 23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт» — роли «саппорт» больше нет;
 // старые строки с role = 'support' (22.12) и старые клиенты читаются как преподаватель, данные не переписываем
 const roleOf = (r) => (r === 'support' ? 'teacher' : r);

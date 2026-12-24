@@ -36,11 +36,11 @@ const short = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, day
 const MODE = { class: 'очно', online: 'онлайн', hybrid: 'гибрид' }; // как groups.MODES на сервере
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const lessonShort = (title) => String(title || '').split('. ')[0]; // «JavaScript #14. DOM: поиск элементов» → «JavaScript #14»
-const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+export const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
 const WA_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.5z"/></svg>';
-const wa = (phone, label, text, attrs = '') => (phone ? `<a class="wa-btn"${attrs} href="https://wa.me/${esc(phone)}${text ? '?text=' + encodeURIComponent(text) : ''}" target="_blank" rel="noopener">${WA_ICON}<span>${esc(label)}</span></a>` : '');
+export const wa = (phone, label, text, attrs = '') => (phone ? `<a class="wa-btn"${attrs} href="https://wa.me/${esc(phone)}${text ? '?text=' + encodeURIComponent(text) : ''}" target="_blank" rel="noopener">${WA_ICON}<span>${esc(label)}</span></a>` : '');
 // телефон — ссылкой: с телефона звонок в одно касание; номера нет — что оставил гость (место в строке остаётся, колонки не съезжают)
-const tel = (phone, none = '') => (phone ? `<a class="mg-tel" href="tel:+${esc(phone)}">${esc(formatPhone(phone))}</a>` : `<span class="mg-tel">${esc(none)}</span>`);
+export const tel = (phone, none = '') => (phone ? `<a class="mg-tel" href="tel:+${esc(phone)}">${esc(formatPhone(phone))}</a>` : `<span class="mg-tel">${esc(none)}</span>`);
 const pill = (text, cls) => `<span class="pill${cls ? ' ' + cls : ''}">${esc(text)}</span>`;
 
 // Аккаунт ученика (21.12): логин (с 23.12 вместо почты), код из CRM, оплата по данным CRM. Нет аккаунта — прежний код из 6 цифр: он нужен один раз, чтобы перенести прогресс

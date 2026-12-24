@@ -5,7 +5,9 @@ import { $, api, esc, toast } from '/app/core.js';
 const app = $('#app');
 // 23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт»: роли «Саппорт» нет,
 // саппорта ставит менеджер в группе (SPEC.md §7.36); старые строки 'support' сервер отдаёт как 'teacher'
-const ROLE = { teacher: 'Преподаватель', head: 'Руководитель обучения', manager: 'Менеджер' };
+// 24.12 «Менеджер по работе с клиентами» — отдельная роль (Кирилл: «Менеджер и менеджер по работе с клиентами - разные роли»): «С кем связаться» на /clients/
+const ROLE = { teacher: 'Преподаватель', head: 'Руководитель обучения', manager: 'Менеджер', client: 'Менеджер по работе с клиентами' };
+const HOME = { manager: '/manager/', client: '/clients/' };
 const roleOptions = (cur) => Object.entries(ROLE).map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${t}</option>`).join('');
 const when = (t) => (t ? new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : 'ещё не входил');
 
@@ -32,7 +34,7 @@ export async function render(shown = null, editing = null) {
       <p class="error" id="staffErr" hidden></p>
     </form>
   </main>`;
-  $('#staffCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(`Логин: ${shown.login}\nПароль: ${shown.password}\n${location.origin}${shown.role === 'manager' ? '/manager/' : '/teacher/'}`); toast('Скопировано'); } catch { /* выделить вручную */ } });
+  $('#staffCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(`Логин: ${shown.login}\nПароль: ${shown.password}\n${location.origin}${HOME[shown.role] || '/teacher/'}`); toast('Скопировано'); } catch { /* выделить вручную */ } });
   $('#staffForm').onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;

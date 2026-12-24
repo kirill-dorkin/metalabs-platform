@@ -220,7 +220,7 @@ function alt(html, onClick) {
 const STAFF = () => new URLSearchParams(location.search).get('staff') === '1';
 function nextUrl() {
   const n = new URLSearchParams(location.search).get('next') || '';
-  return /^\/(teacher|manager)\/[^\s]*$/.test(n) && !n.startsWith('//') ? n : '/teacher/';
+  return /^\/(teacher|manager|clients)\/[^\s]*$/.test(n) && !n.startsWith('//') ? n : '/teacher/';
 }
 async function staff(box) {
   box.onclick = null;

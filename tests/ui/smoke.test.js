@@ -2605,7 +2605,7 @@ test('«Сотрудники»: добавить учителя — пароль
   // 23.12, Кирилл: «неправильно добавил и ничего не могу исправить» — «Изменить»: имя и роль на месте строки; роли «Саппорт» в выборе нет
   await tap(`[data-staff-edit="${id}"]`);
   assert.ok(await waitFor(`document.querySelector('[data-staff-save="${id}"]')`), 'поля имени и роли на месте строки');
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#staffForm select[name=role] option")].map((o) => o.value)'), ['teacher', 'head', 'manager']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#staffForm select[name=role] option")].map((o) => o.value)'), ['teacher', 'head', 'manager', 'client']); // 24.12 «Менеджер по работе с клиентами» — своя роль
   await evaluate(`(() => { const f = document.querySelector('[data-staff-save="${id}"]'); f.name.value = 'Нурлан Исправленный'; })()`);
   await tap(`[data-staff-save="${id}"] button[type=submit]`);
   assert.ok(await waitFor('[...document.querySelectorAll(".staff-row")].some((r) => /Нурлан Исправленный/.test(r.textContent) && /Преподаватель/.test(r.textContent))'), 'имя исправлено');
@@ -4018,6 +4018,50 @@ test('ученик на первом уроке с телефона: тест у
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'страница не уезжает вбок');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
+});
+
+// 24.12 менеджер по работе с клиентами (docs/SCENARIOS.md «Менеджер по работе с клиентами: с кем связаться», docs/UX.md §5з60):
+// с телефона /clients/: строка с причиной и датами, WhatsApp с готовым текстом, «Связался» с итогом → «Сделано сегодня»
+test('менеджер по работе с клиентами: «С кем связаться» с телефона, WhatsApp с текстом, «Связался» с итогом', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const staff = await import('../../server/services/staff.js');
+  const { getDb } = await import('../../server/db.js');
+  const c = await staff.create({ name: 'Айшоола', login: 'ui-client', role: 'client' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI связаться', students: 'Пропусков Азамат', position: 'js/14' });
+  const db = await getDb(), now = Date.now(), st = g.students[0];
+  await db.run('UPDATE students SET created_at = ?, phone = ?, parent_phone = ? WHERE id = ?', [now - 30 * 864e5, '996555123456', '996700654321', st.id]);
+  for (const [id, d] of [['uicl1', 4], ['uicl2', 2]]) {
+    const t = now - d * 864e5;
+    await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, 'r-' + id, g.id, 'js/14', t, t + 80 * 60_000, t + 80 * 60_000]);
+  }
+  const saved = cookie;
+  try {
+    await call('POST', '/api/teacher/login', { login: 'ui-client', password: c.password });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await open('/teacher/');
+    assert.ok(await waitFor("location.pathname === '/clients/' && document.querySelector('#clCalls')"), 'менеджер по клиентам — на /clients/');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['С кем связаться']);
+    assert.equal(await evaluate('!!document.querySelector(".shell-find")'), false, 'поиска нет');
+    const row = '#clCalls [data-st="' + st.id + '"]';
+    assert.ok(await waitFor(`/Пропусков Азамат[\\s\\S]*UI связаться[\\s\\S]*2 занятия подряд/.test(document.querySelector('${row}')?.innerText || '')`), 'строка: кто, группа, сколько подряд');
+    const href = await evaluate(`document.querySelector('${row} .cl-wa').href`);
+    assert.match(decodeURIComponent(href), /^https:\/\/wa\.me\/996555123456\?text=Здравствуйте, Азамат! Это MetaLabs\. Вы пропустили занятия/);
+    assert.ok(await evaluate(`!!document.querySelector('${row} a.wa-btn[href^="https://wa.me/996700654321"]')`), '«Родителю» рядом');
+    await evaluate('document.querySelector("main")?.classList.remove("page-in")');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты на «С кем связаться»');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок на телефоне');
+    await tap(`${row} [data-done]`);
+    assert.ok(await waitFor("document.querySelector('.overlay #clT')"), 'окно «Связался»');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor('/Выберите/.test(document.querySelector("#clErr")?.textContent || "")'), 'без итога не отметить');
+    await tap('.overlay [name=outcome][value=coming]');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor(`!document.querySelector('${row}') && /Сделано сегодня[\\s\\S]*Пропусков Азамат[\\s\\S]*Дозвонился, придёт/.test(document.querySelector('#clCalls').innerText)`), 'ушёл в «Сделано сегодня»');
+    assert.deepEqual(errors(), []);
+  } finally {
+    cookie = saved;
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    await staff.setActive(c.id, false); // остальные тесты: «надо связаться» снова у менеджеров
+  }
 });
 
 // 24.11: у менеджера свой адрес /manager/ — преподаватель и владелец, открывшие его, попадают в свой кабинет /teacher/ с тем же разделом

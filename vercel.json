@@ -92,6 +92,13 @@
       }
     },
     {
+      "src": "^/clients$",
+      "status": 301,
+      "headers": {
+        "Location": "/clients/"
+      }
+    },
+    {
       "src": "^/teacher$",
       "status": 301,
       "headers": {
@@ -99,7 +106,7 @@
       }
     },
     {
-      "src": "^/(me|teacher|manager)/[^.]+$",
+      "src": "^/(me|teacher|manager|clients)/[^.]+$",
       "dest": "/$1/index.html"
     },
     {

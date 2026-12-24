@@ -137,5 +137,5 @@
     poll();
   }
 
-  fetch('/api/teacher/me', opts).then((r) => (r.ok ? r.json() : {})).then((me) => (me.teacher && me.user?.role !== 'manager' ? lead() : follow())).catch(follow);
+  fetch('/api/teacher/me', opts).then((r) => (r.ok ? r.json() : {})).then((me) => (me.teacher && !['manager', 'client'].includes(me.user?.role) ? lead() : follow())).catch(follow);
 })();

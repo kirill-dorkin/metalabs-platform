@@ -93,7 +93,7 @@ function readCookie(req) {
   return exp && uid && sig && more === undefined && Number(exp) >= Date.now() && safeEqual(sig, sign(exp + '.' + uid)) ? uid : null;
 }
 // вошёл ли сотрудник, который ведёт уроки (видит ответы в презентации) — с проверкой по базе; менеджер — нет (23.11: только пробные и ученики)
-export const isTeacher = async (req) => { const u = await currentUser(req).catch(() => null); return !!u && u.role !== 'manager'; };
+export const isTeacher = async (req) => { const u = await currentUser(req).catch(() => null); return !!u && u.role !== 'manager' && u.role !== 'client'; };
 
 // владелец в ключе устройства — с версией общего пароля: сменили TEACHER_PASSWORD — телефоны владельца вышли (cookie живёт 12 часов, ключ — месяц).
 // Версия — подпись секретом сервера, а не просто хэш: по записи в базе пароль владельца не подобрать
@@ -113,7 +113,7 @@ export async function currentUser(req) {
 
 export async function requireTeacher(req, res, next) {
   const u = await currentUser(req).catch(() => null);
-  if (u && u.role === 'manager') return res.status(403).json({ error: 'Нет доступа' }); // менеджер — только /api/manager
+  if (u && (u.role === 'manager' || u.role === 'client')) return res.status(403).json({ error: 'Нет доступа' }); // менеджер — только /api/manager, по клиентам — /api/clients
   if (u) { req.user = u; return next(); }
   res.status(401).json({ error: 'Требуется вход преподавателя' });
 }

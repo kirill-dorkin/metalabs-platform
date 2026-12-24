@@ -107,7 +107,7 @@ export async function mentor(code, user) {
     const t = room.teacher_id === 'root' ? { id: 'root', name: '' } : await staff.byId(room.teacher_id);
     return t ? about(t) : null;
   }
-  return user && user.role !== 'manager' ? about(user) : null;
+  return user && user.role !== 'manager' && user.role !== 'client' ? about(user) : null;
 }
 
 // ───────── «Пробный урок» в кабинете: показы и кто пришёл. Учитель — свои показы и имена (связывается CRM);
