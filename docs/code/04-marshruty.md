@@ -212,7 +212,7 @@
 | POST `/students/:id/code` | `groups.updateStudent(id, { newCode: true })` | новый код ученика (21.12: коды выдаёт менеджер, учитель их не видит); ответ `{ code }` |
 | GET `/accounts/waiting` | `accounts.waiting()` | аккаунты, активированные кодом из CRM, но без группы |
 | GET `/accounts/codes` | `accounts.codes()` | все ученики из CRM с кодами (чей логин, если код активирован) и аккаунты без кода; экран «Ученики» менеджера: «Ждут код», «Ученики из CRM» (23.12) |
-| POST `/accounts/:id/place` | `accounts.placeInGroup`, `groups.addStudents`, `exam.syncGroupRoster` | поставить ученика в группу (`groupId`, `mode`) |
+| POST `/accounts/:id/place` | `accounts.placeInGroup`, `groups.addStudents`, `exam.syncGroupRoster` | поставить ученика в группу (`groupId`, `mode`, `name`: фамилия и имя, если в CRM было только имя) |
 | POST `/accounts/:id/reset` | `accounts.resetLink(id)` | ссылка для нового пароля (3 дня); менеджер отправляет её в WhatsApp |
 | GET `/crm/reminders` | `crmEvents.reminders()` | напоминания об оплате из CRM (последние) |
 | POST `/crm/sync` | `crmEvents.sync()` | забрать новое из CRM (не чаще раза в минуту на весь сайт) |
@@ -245,10 +245,10 @@
 
 | Метод и адрес | Защита | Что делает |
 |---|---|---|
-| POST `/account/register` | база 20 | регистрация: логин и пароль (с 23.12; ФИО приходит из CRM при активации); ответ `{ a }` |
+| POST `/account/register` | база 100 (класс за одним Wi-Fi; было 20) | регистрация: логин и пароль (с 23.12; ФИО приходит из CRM при активации); ответ `{ a }` |
 | POST `/account/login` | база 120, плюс счётчики по логину и адресу | вход по логину (или почте старого аккаунта) и паролю |
 | POST `/account/state` | память 600 | шаг: `code` / `blocked` / `group` / `ready` (с ключом кабинета `k`); перед ответом забирает новое из CRM |
-| POST `/account/activate` | база 60, плюс счётчики | код из CRM и, у нынешнего ученика, прежний код из 6 цифр; на шаге `name` фамилия и имя |
+| POST `/account/activate` | база 60, плюс счётчики | код из CRM (прежний код из 6 цифр `oldCode` сервер принимает, сайт с 24.12 не спрашивает); на шаге `name` фамилия и имя |
 | POST `/account/reset` | база 20 | новый пароль по ссылке (из письма или от менеджера); прежние входы закрываются, почта считается подтверждённой |
 | POST `/account/verify` | база 30 | подтвердить почту по ссылке из письма (22.12) |
 | POST `/account/verify/resend` | база 20 | письмо подтверждения ещё раз, не чаще раза в минуту |
@@ -379,7 +379,7 @@
 | PATCH `/groups/:id` | рук. | `groups.update`, `exam.syncGroupRoster` | изменить группу |
 | GET, POST `/groups/:id/students` | | `groups.get`, `groups.addStudents` | ученики группы; добавить списком |
 | PUT `/groups/:id/teacher` | рук. | `groups.setTeacher` | назначить учителя |
-| PUT `/groups/:id/schedule` | рук. | `groups.setSchedule` | расписание пар |
+| PUT `/groups/:id/schedule` | рук. | `groups.setSchedule` | расписание пар; смена, где обе аудитории заняты, 409 (с 24.12); своё время вне смен можно |
 | GET `/groups/:id/sessions` | | `sessions.plan`, `sessions.changes` | занятия на две недели |
 | POST `/groups/:id/sessions/:slot/cancel`, `/groups/:id/sessions/:slot/move`, `/groups/:id/sessions/:slot/restore` | | `sessions.cancel`, `move`, `restore` | отменить, перенести, вернуть пару |
 | GET, POST `/groups/:id/program` | | `program.program`, `setPosition`, `setTrack`, `markDone`, `setStretch` | программа группы и её правка |

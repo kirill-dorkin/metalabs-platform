@@ -69,7 +69,7 @@ export function groupRetention(start, people, now) {
 // Все группы, которые сейчас учатся: удержание, оплата учителя за текущий месяц и по месяцам
 export async function overview(now = Date.now()) {
   const db = await getDb();
-  const rows = (await db.all('SELECT id, title, created_at, started_at, teacher_id, archived FROM study_groups')).filter((g) => !Number(g.archived));
+  const rows = (await db.all('SELECT id, title, created_at, started_at, teacher_id, archived, is_test FROM study_groups')).filter((g) => !Number(g.archived) && !Number(g.is_test)); // без тестовой группы преподавателя
   const starts = new Map();
   for (const g of rows) starts.set(g.id, await startOf(db, g));
   // старт групп, из которых переводили (они могут быть и в архиве)

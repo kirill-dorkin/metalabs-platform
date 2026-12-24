@@ -15,13 +15,15 @@ import { hash, verify } from './staff.js';
 import * as crmEvents from './crm-events.js';
 import * as enter from './enter.js';
 import { reportLink } from './summary.js';
-import { bindDevice, parseName, fullOf } from './groups.js';
+import { bindDevice, parseName, fullOf, forgetGroup } from './groups.js';
+import { nameKey } from './lesson.js';
 import * as mail from './mail.js';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export const LOGIN_RE = /^[a-z0-9._-]{3,32}$/; // латиница, цифры, точка, дефис, подчёркивание; большие буквы приводятся к маленьким
 export const MIN_PASSWORD = 8;
-const TRIES = { login: 8, code: 10, WINDOW: 15 * 60_000 };
+// IP — с запасом на класс за одним Wi-Fi школы (24.12: при 30 и 32 чужие ошибки закрывали вход и верные коды всему классу); подбор держат счётчики аккаунта и логина
+const TRIES = { login: 8, code: 10, IP: 300, WINDOW: 15 * 60_000 };
 export const RESET_MS = 3 * 24 * 3600_000;
 const newToken = () => crypto.randomBytes(24).toString('base64url');
 export const normEmail = (s) => String(s || '').trim().toLowerCase();
@@ -80,7 +82,7 @@ export async function forgot({ email } = {}, now = Date.now()) {
 
 export async function login({ login, email, password } = {}, ip, now = Date.now()) {
   const e = normEmail(login ?? email); // логин или (у старых аккаунтов) почта
-  const keys = [[`acc:login:${e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.login * 4]];
+  const keys = [[`acc:login:${e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.IP]];
   for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут.');
   const db = await getDb();
   const r = e ? await db.get('SELECT id, token, pass_hash FROM student_accounts WHERE email = ?', [e]) : null;
@@ -117,16 +119,20 @@ export async function state(a, { device } = {}) {
 }
 
 // Активация кодом CRM. oldCode (6 цифр) — у нынешнего ученика: прогресс из старой записи переходит в аккаунт
-export async function activate(a, { code, oldCode, lastName, device, name } = {}, ip, now = Date.now()) {
+// io — поддельное соединение с CRM для тестов
+export async function activate(a, { code, oldCode, lastName, device, name } = {}, ip, now = Date.now(), io = {}) {
   const r = await need(a);
   const c = String(code || '').trim();
-  const keys = [[`acc:code:${r.id}`, TRIES.code], [`acc:codeip:${ip || 'x'}`, TRIES.code * 3]];
+  const keys = [[`acc:code:${r.id}`, TRIES.code], [`acc:codeip:${ip || 'x'}`, TRIES.IP]];
   for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут или напишите менеджеру.');
   const miss = async (text, field = 'code') => { for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now); throw new HttpError(400, text, { field }); };
   const db = await getDb();
   if (!r.crm_code) {
     if (!crmEvents.validCode(c)) return miss('Код из CRM: 6 латинских букв и цифр. Большие и маленькие буквы различаются.');
-    await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
+    const synced = await crmEvents.sync(io).catch((e) => console.error('CRM sync', e.message));
+    // код выдали только что, а CRM забирали меньше минуты назад: забрать ещё раз, а не считать попыткой подбора (24.12).
+    // Лишний поход в CRM — только у неверного кода, а их держат счётчики выше
+    if (synced?.skipped && !(await crmEvents.codeState(c))) await crmEvents.sync({ ...io, force: true }).catch((e) => console.error('CRM sync', e.message));
     if (!(await crmEvents.codeState(c))) return miss('Такого кода нет. Проверьте большие и маленькие буквы; если код выдали только что, попробуйте через минуту.');
     const other = await db.get('SELECT id FROM student_accounts WHERE crm_code = ?', [c]);
     if (other && other.id !== r.id) return miss('Этот код уже активирован другим аккаунтом. Напишите менеджеру.');
@@ -148,6 +154,7 @@ export async function activate(a, { code, oldCode, lastName, device, name } = {}
     await db.run('UPDATE student_accounts SET student_id = ?, name = (SELECT full_name FROM students WHERE id = ?) WHERE id = ?', [st.id, st.id, r.id]);
   }
   await clear(keys[0][0]);
+  await copyPhone(db, r.id);
   return state(a, { device });
 }
 
@@ -165,7 +172,8 @@ export async function waiting() {
     FROM student_accounts a LEFT JOIN crm_codes c ON c.code = a.crm_code
     LEFT JOIN students s ON s.id = a.student_id
     WHERE a.crm_code IS NOT NULL AND (a.student_id IS NULL OR s.archived = 1) ORDER BY a.created_at`);
-  return rows.map((r) => ({ id: r.id, name: r.name, login: r.email, code: r.crm_code, crmName: r.crm_name, stage: r.stage, blocked: !!r.blocked, at: Number(r.created_at) }));
+  // needsName: в CRM только имя, а ученик ещё не дописал фамилию — менеджер впишет её при постановке в группу (docs/UX.md)
+  return rows.map((r) => ({ id: r.id, name: r.name, login: r.email, code: r.crm_code, crmName: r.crm_name, stage: r.stage, blocked: !!r.blocked, needsName: !parseName(r.name), at: Number(r.created_at) }));
 }
 
 // 23.12 (Кирилл: «у менеджеров что бы ученики именно с crm были с кодами и отдельно без кодов»): все ученики из CRM с кодом и логином,
@@ -180,16 +188,43 @@ export async function codes() {
   };
 }
 
-export async function placeInGroup(accountId, groupId, addStudent) {
+// Телефон из CRM — ученику, если своего нет: по нему кнопки WhatsApp у учителя, саппорта и менеджера (24.12).
+// Чей телефон: 24.12, Кирилл: «Ученика» — это телефон самого ученика (кнопка «Ученику»), не родителя
+async function copyPhone(db, accountId) {
+  const r = await db.get(`SELECT a.student_id, s.group_id, c.phone FROM student_accounts a JOIN crm_codes c ON c.code = a.crm_code
+    JOIN students s ON s.id = a.student_id WHERE a.id = ? AND c.phone IS NOT NULL AND (s.phone IS NULL OR s.phone = '')`, [accountId]);
+  if (!r) return;
+  await db.run('UPDATE students SET phone = ? WHERE id = ?', [String(r.phone).slice(0, 40), r.student_id]);
+  forgetGroup(r.group_id);
+}
+
+// «Иванов Пётр» и «Пётр Иванов» — один человек: CRM пишет имя первым, менеджер в списке группы — фамилию (24.12)
+const anyOrder = (s) => nameKey(s).split(' ').sort().join(' ');
+
+// name — фамилия и имя, которые вписал менеджер (в CRM было только имя); тестовая группа преподавателя — не для учеников
+export async function placeInGroup(accountId, groupId, addStudent, name) {
   const db = await getDb();
   const r = await db.get('SELECT id, name, crm_code, student_id FROM student_accounts WHERE id = ?', [String(accountId)]);
   if (!r) throw new HttpError(404, 'Аккаунт не найден');
   if (!r.crm_code) throw new HttpError(409, 'Аккаунт ещё не активирован кодом из CRM');
-  const st = await addStudent(groupId, r.name);
+  if (!(await db.get('SELECT 1 AS x FROM study_groups WHERE id = ? AND archived = 0 AND (is_test IS NULL OR is_test = 0)', [String(groupId)]))) throw new HttpError(404, 'Группа не найдена');
+  if (name !== undefined && name !== null && String(name).trim()) {
+    const p = parseName(String(name).replace(/\s+/g, ' ').trim().slice(0, 80));
+    if (!p) throw new HttpError(400, 'Впишите фамилию и имя: например, Асанов Айбек', { field: 'name' });
+    r.name = fullOf(p);
+    await db.run('UPDATE student_accounts SET name = ? WHERE id = ?', [r.name, r.id]);
+  }
+  if (!parseName(r.name)) throw new HttpError(400, `У «${r.name || r.email}» нет фамилии: впишите фамилию и имя`, { field: 'name' });
+  // уже в списке группы (менеджер вписал заранее, порядок слов любой) и без своего аккаунта — связать с этой записью, второго не заводить
+  const same = (await db.all(`SELECT s.id, s.full_name FROM students s LEFT JOIN student_accounts a ON a.student_id = s.id
+    WHERE s.group_id = ? AND a.id IS NULL`, [String(groupId)])).filter((s) => anyOrder(s.full_name) === anyOrder(r.name));
+  const st = same.length === 1 ? { id: same[0].id, fullName: same[0].full_name } : await addStudent(groupId, r.name);
   if (!st) throw new HttpError(409, 'Не получилось поставить в группу: проверьте ФИО в аккаунте');
   const other = await db.get('SELECT id FROM student_accounts WHERE student_id = ? AND id <> ?', [st.id, r.id]);
   if (other) throw new HttpError(409, `В этой группе уже есть «${st.fullName}» со своим аккаунтом. Если это тот же человек, он уже может войти; если тёзка, допишите отчество в аккаунте`);
   await db.run('UPDATE student_accounts SET student_id = ? WHERE id = ?', [st.id, r.id]);
+  if (same.length === 1) { await db.run('UPDATE students SET archived = 0 WHERE id = ?', [st.id]); forgetGroup(groupId); } // был убран из группы — вернуть, как addStudents
+  await copyPhone(db, r.id);
   return { studentId: st.id };
 }
 

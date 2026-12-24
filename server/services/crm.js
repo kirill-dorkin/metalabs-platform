@@ -18,7 +18,7 @@ const MIN_LESSON_MIN = 15; // короткая трансляция (прове�
 
 export async function groupsList() {
   return {
-    groups: (await groups.list()).map((g) => ({
+    groups: (await groups.list({ noTest: true })).map((g) => ({ // тестовая группа преподавателя — не учёт CRM
       id: g.id, title: g.title, schedule: g.schedule || [],
       students: g.students.map((s) => ({ id: s.id, fullName: s.fullName, mode: s.mode, phone: s.phone, parentName: s.parentName, parentPhone: s.parentPhone })),
     })),
