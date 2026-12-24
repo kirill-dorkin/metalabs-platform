@@ -140,6 +140,7 @@ function notesOf(S) {
   const c = S.c, out = [];
   if (S.live) out.push({ text: 'Урок идёт: ' + c.next.name, href: c.next.path, go: 'Подключиться' });
   else if (c.next) out.push({ text: 'Следующий урок: ' + when(c.next.at), sub: c.next.name + (c.next.title ? '. ' + c.next.title : '') });
+  (c.extra || []).forEach((x) => out.push({ text: extraText(x) }));
   S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
   learn.pending(S.duels).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
   return out;
@@ -192,9 +193,12 @@ const fxHtml = () => `<div class="me-fx" aria-hidden="true"><i class="cl"></i><i
 const still = () => ls.get('mlp_motion') === 'off';
 const motionBtn = () => `<button type="button" class="me-motion" id="motionBtn" aria-pressed="${still()}" aria-label="${still() ? 'Включить движение' : 'Остановить движение'}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path class="pause" d="M7 5v10M13 5v10"/><path class="play" d="M7 4.5v11l9-5.5z"/></svg></button>`;
 // урок — главное в сцене: статус, когда и какой, «Подключиться к уроку». Кнопка включается, когда урок начался: до этого подключаться некуда
+// доп. занятия, назначенные менеджером (24.12): строкой под уроком, когда, где и с кем
+const extraText = (x) => `Доп. занятие: ${cap(when(x.at))}, ${x.place === 'online' ? 'онлайн' : 'в аудитории'}, ведёт ${x.teacher}. ${x.topic}`;
+const extraHtml = (c) => (c.extra || []).map((x) => `<p class="me-hint me-extra">${esc(extraText(x))}</p>`).join('');
 function nextHtml(S) {
   const n = S.c.next;
-  if (!n) return '<section class="me-do"><span class="me-label">Следующий урок</span><h2>Уроков по расписанию пока нет</h2></section>';
+  if (!n) return `<section class="me-do"><span class="me-label">Следующий урок</span><h2>Уроков по расписанию пока нет</h2>${extraHtml(S.c)}</section>`;
   const name = n.name + (n.title ? '. ' + n.title : '');
   if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
   return `<section class="me-do"><div class="me-do-head">${stop('next')}<div><span class="me-label">Следующий урок${inDays(n.at)}</span><h2>${esc(cap(when(n.at)))}</h2></div></div>
@@ -202,7 +206,7 @@ function nextHtml(S) {
     <div class="me-join"><button type="button" class="action secondary" disabled><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.2l2.8 1.8"/></svg>Подключиться к уроку</button><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
     <p class="me-hint">Кнопка включится, когда урок начнётся.</p>
     <form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
-      <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form></section>`;
+      <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form>${extraHtml(S.c)}</section>`;
 }
 // уроки курса: крупное число и дорожка из отрезков по блокам (ширина отрезка — число уроков блока), под каждым — название и счёт; ниже — следующая ступень работы
 function progHtml(c) {

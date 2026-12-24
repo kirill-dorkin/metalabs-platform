@@ -124,7 +124,7 @@ function tzParts(ms) {
   return { y: +p.year, mo: +p.month, d: +p.day, h: +p.hour, mi: +p.minute, wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday) + 1 };
 }
 // момент «день dayMs (местный), время hh:mm» в UTC
-function localAt(dayMs, t) {
+export function localAt(dayMs, t) {
   const p = tzParts(dayMs), [h, mi] = String(t).split(':').map(Number);
   const guess = Date.UTC(p.y, p.mo - 1, p.d, h, mi);
   const q = tzParts(guess);

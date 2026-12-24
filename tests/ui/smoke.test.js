@@ -2936,6 +2936,19 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'карточка ученика');
     assert.match(await evaluate("document.querySelector('#app').innerText"), /UI пробная[\s\S]*Посещаемость[\s\S]*Учёба[\s\S]*Следующее занятие[\s\S]*Контакты[\s\S]*Данные на/);
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'карточка с телефона — без прокрутки вбок');
+    // 24.12, Кирилл: «назначение доп. занятий через менеджера ученику и его подтверждение так же через менеджера»
+    await staff.create({ name: 'Доп Преподаватель', login: 'ui-extra-teacher', role: 'teacher' }); // при запуске одного этого теста других преподавателей нет
+    await evaluate('location.reload()');
+    assert.ok(await waitFor("document.querySelector('#mgExtraAdd')"));
+    await tap('#mgExtraAdd');
+    assert.ok(await waitFor("document.querySelector('.overlay #exT') && document.querySelector('.overlay select[name=teacherId] option[value]:not([value=\"\"])')"), 'окно доп. занятия с преподавателями');
+    await evaluate(`(() => { const f = document.querySelector('.overlay form'); f.date.value = new Date(Date.now() + 2 * 864e5 + 6 * 36e5).toISOString().slice(0, 10); f.time.value = '07:00';
+      f.teacherId.selectedIndex = 1; f.place.value = 'online'; f.topic.value = 'Циклы'; })()`);
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor("!document.querySelector('.overlay') && /Циклы[\\s\\S]*назначено/.test(document.querySelector('#mgExtra')?.innerText || '')"), 'доп. занятие в карточке: назначено');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'доп. занятие с телефона — без прокрутки вбок');
+    await tap('#mgExtra [data-ex^="cancelled|"]');
+    assert.ok(await waitFor("/отменено/.test(document.querySelector('#mgExtra')?.innerText || '')"), 'отменено менеджером');
     // 29.11: перевести в другую группу (окно со списком групп) и отчислить — только с причиной
     await tap('#mgMove');
     assert.ok(await waitFor("document.querySelector('.overlay #mvT') && document.querySelector('.overlay select[name=to] option')"), 'окно перевода со списком групп');

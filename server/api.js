@@ -19,6 +19,7 @@ import * as analytics from './services/analytics.js';
 import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
 import * as subs from './services/substitutions.js';
+import * as extra from './services/extra.js';
 import * as sessions from './services/sessions.js';
 import * as scope from './scope.js';
 import * as staff from './services/staff.js';
@@ -474,6 +475,9 @@ export function createApi() {
   M.get('/subs', wrap(async (req, res) => res.json(await subs.board())));
   M.post('/subs', wrap(async (req, res) => res.json(await subs.ask(req.user, req.body || {}))));
   M.post('/subs/:id/cancel', wrap(async (req, res) => res.json(await subs.cancel(req.user, req.params.id))));
+  // доп. занятие ученику (24.12, Кирилл: «назначение доп. занятий через менеджера ученику и его подтверждение так же через менеджера»)
+  M.post('/students/:id/extra', wrap(async (req, res) => res.json(await extra.create(req.user, req.params.id, req.body || {}))));
+  M.post('/extra/:id', wrap(async (req, res) => res.json(await extra.mark(req.user, req.params.id, req.body || {}))));
   // колокольчик менеджера (08.12): ответы учителей на его просьбы
   M.get('/notices', wrap(async (req, res) => res.json(await notices.list(req.user))));
   M.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll(req.user))));
@@ -844,6 +848,7 @@ export function createApi() {
   }));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
   T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам
+  T.get('/extra', wrap(async (req, res) => res.json({ list: await extra.ofTeacher(req.user.id) }))); // мои доп. занятия (24.12): «Сегодня»
   T.get('/feedback', wrap(async (req, res) => res.json(await groups.feedback()))); // «Группы» внизу: почему пришли и почему ушли
   // пробный урок (28.11, docs/UX.md §5з22): «Провести» — показ презентации ml-free с трансляцией; кто пришёл; «О себе» для слайда знакомства
   T.post('/trial', wrap(async (req, res) => res.json(await trials.start(req.user))));

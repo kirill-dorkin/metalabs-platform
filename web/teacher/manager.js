@@ -239,6 +239,7 @@ export async function renderCard(id) {
         </dl>
       </section>
     </div>
+    ${extraCard(c.extra)}
     ${gradesCard(c.grades)}
     ${c.byLesson.length ? `<section class="card mg-lessons"><h2>По урокам</h2>
       <div class="table-wrap"><table class="t sm-table"><thead><tr><th>Урок</th>${SM_COLS.map((x) => `<th>${x}</th>`).join('')}</tr></thead>
@@ -262,7 +263,64 @@ export async function renderCard(id) {
       else { await navigator.clipboard.writeText(url).catch(() => {}); toast('Ссылка скопирована: телефона ученика нет, отправьте её сами', 8000); }
     } catch (e) { toast(e.message); }
   });
+  extraClicks(s, c.extra, again);
   $('#mgCopy').onclick = async () => { try { await navigator.clipboard.writeText(summary); toast('Сводка скопирована: вставьте в WhatsApp'); } catch { toast('Не удалось скопировать'); } };
+}
+
+// ───────── Доп. занятие (24.12, Кирилл: «назначение доп. занятий через менеджера ученику и его подтверждение так же через менеджера»):
+// назначить (сервер проверяет, что преподаватель и аудитория свободны), после занятия отметить, чем кончилось. server/services/extra.js
+const EXTRA = { planned: ['назначено', ''], done: ['прошло', 'green'], absent: ['не пришёл', 'red'], moved: ['перенесено', ''], cancelled: ['отменено', ''] };
+const PLACE = { room: 'в аудитории', online: 'онлайн' };
+function extraCard(x) {
+  const now = Date.now();
+  const acts = (e) => (e.status !== 'planned' ? '' : `<span class="mg-act">${e.at <= now ? `<button type="button" class="btn" data-ex="done|${esc(e.id)}">Прошло</button><button type="button" class="btn" data-ex="absent|${esc(e.id)}">Не пришёл</button>` : ''}<button type="button" class="text-btn" data-ex="moved|${esc(e.id)}">Перенести</button><button type="button" class="text-btn" data-ex="cancelled|${esc(e.id)}">Отменить</button></span>`);
+  const row = (e) => `<div class="mg-row"><span class="mg-who"><b>${esc(cap(date(e.at)))}, ${time(e.at)} · ${esc(e.teacher.name)}, ${PLACE[e.place]}</b><small>${esc([e.topic, e.note, e.movedTo ? 'перенесено на ' + short(e.movedTo) + ', ' + time(e.movedTo) : ''].filter(Boolean).join(' · '))}</small></span>
+    <span class="sb-st">${pill(...EXTRA[e.status])}</span>${acts(e)}</div>`;
+  return `<section class="card" id="mgExtra"><div class="mg-lesson-h"><b>Доп. занятия</b><button type="button" class="btn" id="mgExtraAdd">Назначить доп. занятие</button></div>
+    ${x.list.length ? x.list.map(row).join('') : '<p class="muted">Доп. занятий не было.</p>'}</section>`;
+}
+function extraClicks(s, x, again) {
+  $('#mgExtraAdd')?.addEventListener('click', () => extraDialog(s, x.teachers, null, again));
+  $('#mgExtra')?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-ex]');
+    if (!b) return;
+    const [status, id] = b.dataset.ex.split('|');
+    if (status === 'moved') return extraDialog(s, x.teachers, x.list.find((y) => y.id === id), again);
+    b.disabled = true;
+    try { await api('/api/manager/extra/' + id, { method: 'POST', body: { status } }); toast('Отмечено: ' + EXTRA[status][0]); again(); } catch (er) { b.disabled = false; toast(er.message); }
+  });
+}
+// old — перенос: только новая дата и время, остальное как было
+function extraDialog(s, teachers, old, after) {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="exT">
+    <h2 id="exT">${old ? 'Перенести доп. занятие' : 'Доп. занятие'}</h2><p><b>${esc(s.fullName)}</b>${old ? `, было ${esc(date(old.at))}, ${time(old.at)}` : ''}. Занятие идёт час.</p>
+    <label class="field"><span>Дата</span><input class="input" type="date" name="date" required min="${iso(Date.now())}"></label>
+    <label class="field"><span>Начало</span><input class="input" type="time" name="time" required></label>
+    ${old ? '' : `<label class="field"><span>Преподаватель</span><select class="input" name="teacherId" required><option value="">Выберите</option>${teachers.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
+    <label class="field"><span>Где</span><select class="input" name="place"><option value="room">В аудитории</option><option value="online">Онлайн</option></select></label>
+    <label class="field"><span>Что отработать</span><input class="input" name="topic" required maxlength="200"></label>
+    <label class="field"><span>Заметка</span><input class="input" name="note" maxlength="500"></label>`}
+    <p class="field-error" id="exErr" aria-live="polite"></p>
+    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${old ? 'Перенести' : 'Назначить'}</button></div></form>`;
+  document.body.append(wrap);
+  const f = wrap.querySelector('form'), close = () => wrap.remove();
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  f.date.focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    const body = Object.fromEntries(new FormData(f));
+    try {
+      if (old) await api('/api/manager/extra/' + old.id, { method: 'POST', body: { ...body, status: 'moved' } });
+      else await api('/api/manager/students/' + s.id + '/extra', { method: 'POST', body });
+      close();
+      toast(old ? 'Перенесено: преподаватель узнает в колокольчике' : 'Назначено: ученик увидит в кабинете, преподаватель в колокольчике', 6000);
+      after();
+    } catch (er) { btn.disabled = false; const el = wrap.querySelector('#exErr'); el.textContent = er.message; el.classList.add('show'); }
+  };
 }
 
 // ───────── Перевести в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»): история остаётся при ученике;
