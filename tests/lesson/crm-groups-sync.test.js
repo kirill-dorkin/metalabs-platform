@@ -109,3 +109,17 @@ test('действие менеджера уходит в CRM командой �
     assert.equal(await crmGroups.push(gid, 'title', null), null);
   } finally { server.close(); }
 });
+
+// Кирилл 24.12: «что бы ученики могли спокойно сразу войти и их не просило связаться с менеджером для назначения группы»
+test('ученик вошёл по телефону и 0000 до прихода группы: группа из CRM сажает его сама, без «напишите менеджеру»', async () => {
+  const { server } = await startServer();
+  try {
+    const acc = await import('../../server/services/accounts.js');
+    await crm.apply('students', 'student.sale', { ...sale(9801, 'Sg1Ph2', 'Бекова Айжан'), phone: '0555 777 888' });
+    const { a } = await acc.login({ login: '0555777888', password: '0000' }, '10.9.9.1');
+    assert.equal((await acc.state(a)).step, 'group', 'группы ещё нет');
+    await crm.apply('groups', 'group.snapshot', ev(9802, 'group.snapshot', { id: '44444444-5555-4666-8777-888888888888', name: '19 группа', studentCodes: ['Sg1Ph2'] }));
+    assert.equal((await crm.seatAll()).placed, 1);
+    assert.equal((await acc.state(a)).step, 'ready', 'сразу кабинет с уроками');
+  } finally { server.close(); }
+});

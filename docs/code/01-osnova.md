@@ -80,14 +80,14 @@ Vercel это хостинг: он берёт код из GitHub, собирае
 |---|---|---|
 | `framework` | `null` | не угадывать, что это за проект (Next.js и т. п.). Мы сами говорим, что делать |
 | `installCommand` | `npm install` | поставить зависимости |
-| `buildCommand` | `env -u VERCEL -u DATABASE_URL -u EXAM_SOURCE_DATABASE_URL -u ABLY_API_KEY npm test && node scripts/build-site.mjs` | сначала тесты, потом сборка. Упали тесты: сайт не обновится |
+| `buildCommand` | `env -u VERCEL -u DATABASE_URL -u EXAM_SOURCE_DATABASE_URL -u ABLY_API_KEY -u STUDENT_EVENTS_TOKEN npm test && node scripts/build-site.mjs` | сначала тесты, потом сборка. Упали тесты: сайт не обновится |
 | `outputDirectory` | `dist` | готовые страницы лежат в `dist/` |
 | `functions["api/index.js"].includeFiles` | `{server/**,engine/**,web/app/**,course/*/*/lesson.js,course/*/*/HOMEWORK.md}` | какие файлы положить рядом с функцией сервера |
 | `functions["api/index.js"].maxDuration` | `30` | один запрос к серверу живёт не дольше 30 секунд |
 
 Про `buildCommand` подробнее. `env -u ИМЯ` запускает команду **без** этой переменной окружения.
 Тесты во время сборки идут с настоящими секретами Vercel в окружении. Если их не убрать, тесты пошли бы в настоящую базу учеников.
-Поэтому на время тестов убираются `DATABASE_URL` (тесты берут временный файл SQLite), `ABLY_API_KEY`, адрес старой базы и признак `VERCEL`.
+Поэтому на время тестов убираются `DATABASE_URL` (тесты берут временный файл SQLite), `ABLY_API_KEY`, адрес старой базы, признак `VERCEL` и ключ CRM `STUDENT_EVENTS_TOKEN` (24.12: без этого тесты сборки слали команды в настоящую CRM; `tests/lesson/helpers.js` убирает его же).
 
 Про `includeFiles` подробнее. Функция Vercel это отдельная маленькая упаковка кода. В неё попадает только то, что перечислено:
 сервер, движок проверок, общие помощники страниц (`web/app`, там лежит `validate.js`, которым сервер проверяет те же поля, что и страница),

@@ -130,8 +130,9 @@ async function need(a) {
 // Где ученик сейчас: нужен код / заблокирован / ждёт группу / готов (k — ключ кабинета, тот же, что у личной ссылки).
 // Перед ответом — свежие события CRM (не чаще раза в минуту на весь сайт)
 export async function state(a, { device } = {}) {
-  const r = await need(a);
-  if (r.crm_code) await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
+  let r = await need(a);
+  // после sync перечитать: группа из CRM могла только что посадить ученика (seatAll), иначе первый вход покажет «ждёт группу»
+  if (r.crm_code) { await crmEvents.sync().catch((e) => console.error('CRM sync', e.message)); r = await need(a); }
   const crm = r.crm_code ? await crmEvents.codeState(r.crm_code) : null;
   // newPassword: вошёл с 0000 — кабинет просит свой пароль (одноклассники знают номер и 0000), а урок отмечает сразу, не задерживая класс
   const base = { name: r.name, login: r.email, code: r.crm_code || null, newPassword: !!Number(r.pass_default) };
