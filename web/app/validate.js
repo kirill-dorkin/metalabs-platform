@@ -216,7 +216,7 @@ export const CHOSE = { program: 'Программа обучения', terms: '�
 // Для оплаты учителя (server/services/retention.js): freeze — в пользу учителя (как остался), mistake — не ученик группы
 export const LEAVE = {
   time: 'Нет времени', money: 'Дорого, нет денег', hard: 'Сложно, не успевает', expect: 'Не то, что ожидал(а)', quality: 'Не устроило обучение',
-  life: 'Переезд, здоровье, семья', freeze: 'Заморозил(а) обучение', silent: 'Не выходит на связь', moved: 'Перешёл(ла) в другую группу', mistake: 'Добавлен(а) по ошибке', other: 'Другое',
+  life: 'Переезд, здоровье, семья', freeze: 'Заморозил(а) обучение', silent: 'Не выходит на связь', moved: 'Перешёл(ла) в другую группу', mistake: 'Добавлен(а) по ошибке', done: 'Закончил(а) курс', other: 'Другое',
 };
 export const LEAVE_SELF = ['time', 'money', 'hard', 'expect', 'quality', 'life', 'other'];
 // причина ухода: код из LEAVE (или только из LEAVE_SELF — от самого ученика) и пояснение; «Другое» без пояснения — ошибка
@@ -225,4 +225,17 @@ export function checkLeave(input = {}, { self = false } = {}) {
   const note = String(input.note ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
   const error = !reason ? 'Выберите причину.' : reason === 'other' && !note ? 'Напишите причину в поле ниже.' : '';
   return { reason, note, error };
+}
+
+// Заморозка (24.12, Кирилл: «заморозка ( с причинами и со сроком )»): причина из списка, заметка и дата, до которой заморожен.
+// until — начало этого дня по Бишкеку (мс); срок не дальше года. С этого дня менеджер видит «срок заморозки вышел»
+export const FREEZE = { health: 'Здоровье', money: 'Деньги', time: 'Нет времени: работа, учёба', trip: 'Уезжает', family: 'Семья', other: 'Другое' };
+export function checkFreeze(input = {}, now = Date.now()) {
+  const why = FREEZE[input.why] ? input.why : '';
+  const note = String(input.note ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  const until = Number(input.until) || 0;
+  const error = !why ? 'Выберите причину заморозки.' : why === 'other' && !note ? 'Напишите причину в поле ниже.'
+    : !until ? 'Укажите, до какого числа заморозка.' : until <= now ? 'Дата окончания заморозки должна быть в будущем.'
+    : until > now + 366 * 864e5 ? 'Заморозить можно не больше чем на год.' : '';
+  return { why, note, until, error };
 }

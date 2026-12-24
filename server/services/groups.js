@@ -15,6 +15,7 @@ import { HttpError } from '../http.js';
 import { limit, clear, exhausted } from '../limits.js';
 import { capitalize, nameKey } from './lesson.js';
 import { checkLeave } from '../../web/app/validate.js';
+import * as history from './history.js';
 
 const MAX_STUDENTS = 80;
 export const MODES = { class: 'очно', online: 'онлайн' };
@@ -326,7 +327,8 @@ export async function setCare(studentId, { note, until } = {}) {
   return studentView(await db.get('SELECT * FROM students WHERE id = ?', [r.id]));
 }
 
-export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices, leftReason, leftNote }, now = Date.now()) {
+// ev — для истории обучения (history.js): by — кто (сотрудник или CRM), why и until — причина и срок заморозки
+export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices, leftReason, leftNote }, now = Date.now(), ev = {}) {
   const db = await getDb();
   const r = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId)]);
   if (!r) throw new HttpError(404, 'Ученик не найден');
@@ -355,6 +357,11 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
   }
   await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, archived = ?, pin = ?, left_reason = ?, left_note = ?, left_at = ? WHERE id = ?',
     [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, a, pin, left.reason, left.note, left.at, r.id]);
+  if (a !== Number(r.archived)) {
+    const kind = a ? history.leaveKind(left.reason) : r.left_reason === 'freeze' ? 'unfreeze' : 'return';
+    await history.add(db, { studentId: r.id, kind, from: r.group_id, reason: !a ? null : kind === 'freeze' ? ev.why : left.reason, note: a ? left.note : null,
+      since: kind === 'freeze' && ev.until ? now : null, until: kind === 'freeze' ? ev.until : null, by: ev.by }, now);
+  }
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается
   if (newCode || resetDevices || a) await forgetDevices(r.id);
   forget(r.group_id);
@@ -549,7 +556,7 @@ export async function feedback() {
     aim: count(rows.map((r) => r.aim).filter(Boolean)),
     chose: count(rows.flatMap((r) => (r.chose ? r.chose.split(',') : []))),
     left: count(left.map((r) => r.left_reason)), leftTotal: left.length,
-    exit: count(rows.map((r) => r.exit_reason).filter(Boolean)), asked: left.filter((r) => !['moved', 'mistake'].includes(r.left_reason)).length,
+    exit: count(rows.map((r) => r.exit_reason).filter(Boolean)), asked: left.filter((r) => !['moved', 'mistake', 'done'].includes(r.left_reason)).length,
     words: words.slice(0, 60),
   };
 }

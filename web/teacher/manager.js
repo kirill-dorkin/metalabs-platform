@@ -6,7 +6,7 @@
 // Общее для списков: телефон — ссылкой; WhatsApp — кнопкой в строке.
 import { $, api, esc, toast } from '/app/core.js';
 import { findStudents } from '/app/find-student.js';
-import { formatPhone, LEAVE } from '/app/validate.js';
+import { formatPhone, LEAVE, FREEZE, checkFreeze } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { lessonOptions } from './program.js';
@@ -150,6 +150,9 @@ export async function renderPeople(query) {
   app.innerHTML = `<main class="tq-page mg-page" id="mgPeople">
     <label class="mg-search"><input class="input" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон, логин, код или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона, логин, код CRM или группа" autocomplete="off" spellcheck="false">
       <small>Ищутся ушедшие ученики, ученики из CRM и гости без кода.</small></label>
+    ${data.frozenOver?.length ? `<section class="pairs-card" id="mgFrozen"><div class="mg-lesson-h"><b>Срок заморозки вышел</b><span>${data.frozenOver.length}</span></div>
+      <p class="mg-none">Ученик сам в группу не возвращается: свяжитесь с ним, затем в карточке «Разморозить» или «Новый срок заморозки».</p>
+      ${data.frozenOver.map((x) => row({ ...x, ...(data.groups.flatMap((g) => g.students).find((s) => s.id === x.id) || {}) }, 'заморожен(а) до ' + day(x.until))).join('')}</section>` : ''}
     <section class="pairs-card" id="mgWait" hidden></section>
     <section class="pairs-card" id="mgNoCode" hidden></section>
     <section class="pairs-card" id="mgFound"></section>
@@ -206,17 +209,23 @@ export async function renderCard(id) {
     ...progressLines(c.progress).map(([k, v]) => `${k}: ${v}`),
     c.next ? `Следующее занятие: ${date(c.next.at)}, ${time(c.next.at)}${c.next.title ? ', ' + c.next.title : ''}` : '',
   ].filter(Boolean).join('\n');
+  // 24.12: как ушёл — по причине; заморожен — до какого числа (последняя заморозка в истории обучения)
+  const frozen = s.archived && s.leftReason === 'freeze', fz = frozen ? c.history.find((e) => e.kind === 'freeze' && e.studentId === s.id) : null;
+  const gone = frozen ? (fz?.until ? (fz.until <= Date.now() ? 'срок заморозки вышел ' : 'заморожен(а) до ') + day(fz.until) : 'заморожен(а)')
+    : s.leftReason === 'done' ? 'закончил(а) курс' : s.leftReason === 'silent' ? 'пропал(а)' : 'ушёл';
   const more = (m) => [m.status === 'present' && m.late ? `опоздал на ${m.lateMin} мин` : '', m.status === 'present' && m.place === 'online' ? 'онлайн' : '', m.reason || ''].filter(Boolean).join(', ');
   app.innerHTML = `<main class="tq-page mg-page" id="mgCard">
     <a class="mg-back" href="#/students">← Ученики</a>
     <header class="mg-head">
       <h1 class="title">${esc(s.fullName)}</h1>
-      <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''}${c.support ? ' · саппорт ' + esc(c.support) : ''} · ${s.mode === 'online' ? 'онлайн' : 'очно'}${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill('ушёл', 'red') : ''}</p>
+      <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''}${c.support ? ' · саппорт ' + esc(c.support) : ''} · ${s.mode === 'online' ? 'онлайн' : 'очно'}${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill(gone, 'red') : ''}</p>
       <div class="mg-acts">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}<button type="button" class="btn" id="mgCopy">Скопировать сводку</button><button type="button" class="btn" id="mgContact">Связался</button></div>
       ${c.contacts?.length ? `<p class="care-contact">${esc(contactText(c.contacts[0]))}${c.contacts.length > 1 ? ` <span class="muted">· всего отметок ${c.contacts.length}</span>` : ''}</p>` : ''}
-      ${s.groupArchived ? '' : `<div class="mg-acts">${s.archived ? '<button type="button" class="btn" id="mgBack">Вернуть в группу</button>' : '<button type="button" class="btn" id="mgMove">Перевести в группу</button><button type="button" class="btn mg-out" id="mgOut">Отчислить</button>'}</div>`}
+      ${s.groupArchived || s.leftReason === 'done' ? '' : `<div class="mg-acts">${s.archived ? `<button type="button" class="btn" id="mgBack">${frozen ? 'Разморозить' : 'Вернуть в группу'}</button>${frozen ? '<button type="button" class="btn" id="mgFreeze">Новый срок заморозки</button>' : ''}`
+    : '<button type="button" class="btn" id="mgMove">Перевести в группу</button><button type="button" class="btn" id="mgRe">Повторное обучение</button><button type="button" class="btn" id="mgFreeze">Заморозить</button><button type="button" class="btn" id="mgLost">Пропал</button><button type="button" class="btn mg-out" id="mgOut">Отчислить</button>'}</div>`}
     </header>
-    ${whyHtml({ ...s, archived: s.archived && !s.groupArchived })}
+    ${frozen ? '' : whyHtml({ ...s, archived: s.archived && !s.groupArchived })}
+    ${historyCard(c.history, s.id)}
     <div class="mg-grid">
       <section class="card"><h2>Посещаемость</h2>
         ${counted ? `<p class="mg-big ${a.percent >= 80 ? 'ok' : a.percent >= 60 ? 'mid' : 'bad'}">${a.percent}%</p><p class="muted">был на ${a.present + a.partial} из ${counted} занятий${a.partial ? ` (частично ${a.partial})` : ''}${a.excused ? ` · отпрашивался ${a.excused}` : ''}</p>${a.streak >= 2 ? `<p class="mg-warn">${pill(`пропустил ${a.streak} подряд`, 'red')}</p>` : ''}` : '<p class="muted">Занятий ещё не было.</p>'}
@@ -247,11 +256,19 @@ export async function renderCard(id) {
   </main>`;
   // 29.11 (Кирилл: «если отчисляется, это фиксирует менеджер; обязательно узнавал причину»): отчислить — только с причиной
   const again = () => renderCard(id), B = '/api/manager';
-  $('#mgOut')?.addEventListener('click', () => leaveStudent(s, again, B));
+  $('#mgOut')?.addEventListener('click', () => leaveStudent(s, again, B, { omit: ['freeze', 'silent', 'done'] }));
   $('#whyEdit')?.addEventListener('click', () => leaveStudent(s, again, B));
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
   $('#mgBack')?.addEventListener('click', async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
   $('#mgMove')?.addEventListener('click', () => moveDialog(s, c.group, again));
+  $('#mgRe')?.addEventListener('click', () => moveDialog(s, c.group, again, { restudy: true }));
+  $('#mgFreeze')?.addEventListener('click', () => freezeDialog(s, again));
+  // пропал: не выходит на связь — из группы с причиной «Не выходит на связь», отменить можно сразу из уведомления
+  $('#mgLost')?.addEventListener('click', async () => {
+    try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: 'silent' } }); } catch (e) { return toast(e.message); }
+    toast(s.fullName + ': отмечен(а) как пропавший(ая)', 9000, { label: 'Отменить', run: async () => { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); again(); } });
+    again();
+  });
   $('#mgContact')?.addEventListener('click', async () => { if (await askContact(s.id, s.fullName, B)) again(); }); // 22.12: отметку видят учитель и саппорт
   // 21.12: забытый пароль — ссылка от менеджера (писем платформа не шлёт)
   $('#mgReset')?.addEventListener('click', async () => {
@@ -265,19 +282,65 @@ export async function renderCard(id) {
   $('#mgCopy').onclick = async () => { try { await navigator.clipboard.writeText(summary); toast('Сводка скопирована: вставьте в WhatsApp'); } catch { toast('Не удалось скопировать'); } };
 }
 
+// ───────── История обучения (24.12, Кирилл: «История обучения ученика должна быть»): server/services/history.js, свежие сверху
+const day = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
+const KIND = { move: 'Перевод', restudy: 'Повторное обучение', freeze: 'Заморозка', unfreeze: 'Разморозка', expel: 'Отчислен(а)', lost: 'Пропал(а): не выходит на связь', return: 'Возвращён(а) в группу' };
+function historyCard(list, id) {
+  if (!list?.length) return '';
+  const line = (e) => {
+    const route = e.fromTitle && e.toTitle ? `«${e.fromTitle}» → «${e.toTitle}»` : '';
+    const why = e.kind === 'freeze' ? [e.until ? 'до ' + day(e.until) : '', FREEZE[e.reason] || '', e.note].filter(Boolean).join(', ')
+      : ['expel', 'lost'].includes(e.kind) ? [e.kind === 'expel' ? LEAVE[e.reason] : '', e.note].filter(Boolean).join(': ') : '';
+    const link = e.kind === 'restudy' ? (id === e.other ? ` <a href="#/students/${esc(e.studentId)}">новая запись</a>` : id === e.studentId && e.other ? ` <a href="#/students/${esc(e.other)}">прежняя запись</a>` : '') : '';
+    const sub = [route, why, e.by ? (e.role === 'crm' ? 'из CRM' : e.by) : ''].filter(Boolean).join(' · ');
+    return `<div><time>${esc(day(e.at))}</time><span><b>${esc(KIND[e.kind] || e.kind)}</b>${link}${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>`;
+  };
+  return `<section class="card mg-lessons mg-history"><h2>История обучения</h2><div class="mg-last">${list.map(line).join('')}</div></section>`;
+}
+
+// ───────── Заморозить (24.12): причина из списка, заметка, до какой даты (обязательно). После даты ученик сам не возвращается:
+// менеджер видит «срок заморозки вышел» в «Учениках» и в карточке, связывается и размораживает (server/services/history.js overdue)
+function freezeDialog(s, after) {
+  const min = iso(Date.now() + 864e5), max = iso(Date.now() + 365 * 864e5);
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="fzT" style="max-height:calc(100dvh - 32px);overflow:auto">
+    <h2 id="fzT">Заморозить обучение</h2><p><b>${esc(s.fullName)}</b>. Тесты и посещаемость сохранятся; для удержания учителя заморозка в его пользу.</p>
+    <div class="lv-list">${Object.entries(FREEZE).map(([k, t]) => `<label class="check-row"><input type="radio" name="why" value="${k}"><span>${esc(t)}</span></label>`).join('')}</div>
+    <label class="field" style="margin-top:12px"><span>Подробнее</span><textarea class="input" name="note" rows="2" maxlength="500"></textarea></label>
+    <label class="field" style="margin-top:12px"><span>Заморожен(а) до</span><input class="input" type="date" name="until" min="${min}" max="${max}"></label>
+    <p class="field-error" id="fzErr" aria-live="polite"></p>
+    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">Заморозить</button></div></form>`;
+  document.body.append(wrap);
+  const f = wrap.querySelector('form'), close = () => wrap.remove(), er = wrap.querySelector('#fzErr');
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  f.why[0].focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const body = { why: f.why.value, note: f.note.value, until: f.until.value ? Date.parse(f.until.value + 'T00:00:00+06:00') : 0 }; // начало дня по Бишкеку
+    const F = checkFreeze(body);
+    if (F.error) { er.textContent = F.error; er.classList.add('show'); return; }
+    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    try { await api('/api/manager/students/' + s.id + '/freeze', { method: 'POST', body }); close(); toast(`${s.fullName}: обучение заморожено до ${day(F.until)}`); after(); }
+    catch (x) { btn.disabled = false; er.textContent = x.message; er.classList.add('show'); }
+  };
+}
+
 // ───────── Перевести в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»): история остаётся при ученике;
 // для удержания учителя в старой группе он слился, в новой — переведённый (server/services/retention.js)
-async function moveDialog(s, from, after) {
+async function moveDialog(s, from, after, { restudy = false } = {}) {
   let list;
   try { list = (await api('/api/manager/people')).groups.filter((g) => !g.archived && g.id !== from.id).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true })); } catch (e) { return toast(e.message); }
   if (!list.length) return toast('Других групп нет');
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
   wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="mvT">
-    <h2 id="mvT">Перевести в группу</h2><p><b>${esc(s.fullName)}</b> из группы «${esc(from.title)}». Тесты, посещаемость и код ученика сохранятся.</p>
+    ${restudy ? `<h2 id="mvT">Повторное обучение</h2><p><b>${esc(s.fullName)}</b> закончил(а) курс в группе «${esc(from.title)}» и проходит его заново. В новой группе курс с нуля и новый код ученика; прежние тесты, посещаемость и прогресс остаются в истории.</p>`
+    : `<h2 id="mvT">Перевести в группу</h2><p><b>${esc(s.fullName)}</b> из группы «${esc(from.title)}». Тесты, посещаемость и код ученика сохранятся.</p>`}
     <label class="field"><span>В группу</span><select class="input" name="to">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('')}</select></label>
     <p class="field-error" id="mvErr" aria-live="polite"></p>
-    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">Перевести</button></div></form>`;
+    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${restudy ? 'Записать заново' : 'Перевести'}</button></div></form>`;
   document.body.append(wrap);
   const f = wrap.querySelector('form'), close = () => wrap.remove();
   wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
@@ -287,8 +350,9 @@ async function moveDialog(s, from, after) {
     e.preventDefault();
     const btn = f.querySelector('button:not([type])'); btn.disabled = true;
     try {
-      const r = await api('/api/manager/students/' + s.id + '/move', { method: 'POST', body: { groupId: f.to.value } });
+      const r = await api('/api/manager/students/' + s.id + (restudy ? '/restudy' : '/move'), { method: 'POST', body: { groupId: f.to.value } });
       close();
+      if (restudy) { toast(`${s.fullName}: записан(а) заново в группу «${r.title}». Код ученика: ${r.pin}`, 12000); location.hash = '#/students/' + r.id; return; }
       toast(`${s.fullName}: теперь в группе «${r.title}»${r.newPin ? '. Новый код ученика: ' + r.newPin : ''}`, r.newPin ? 12000 : 5000);
       after();
     } catch (x) { btn.disabled = false; const er = wrap.querySelector('#mvErr'); er.textContent = x.message; er.classList.add('show'); }
@@ -299,7 +363,7 @@ async function moveDialog(s, from, after) {
 // По группе: сколько новых пришло в первый месяц и сколько осталось; оплата учителя за текущий месяц и по месяцам. Как считаем —
 // server/services/retention.js. Старт группы — по первому занятию на платформе; если группа начала раньше, менеджер задаёт дату сам
 const som = (n) => n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' сом';
-const ST = { in: ['учится', 'green'], frozen: ['заморозил(а), в пользу учителя', ''], left: ['ушёл', 'red'], moved: ['переведён в другую группу', 'red'] };
+const ST = { in: ['учится', 'green'], frozen: ['заморозил(а), в пользу учителя', ''], done: ['закончил(а) курс, в пользу учителя', 'green'], left: ['ушёл', 'red'], moved: ['переведён в другую группу', 'red'] };
 const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
 const iso = (t) => new Date(t + 6 * 3600_000).toISOString().slice(0, 10);
 export async function renderRetention() {

@@ -30,6 +30,7 @@
 //   work_submissions         — сданные работы: самостоятельное с урока и домашнее, архивом; оценка 2–5 и комментарий (server/services/work.js)
 //   student_contacts         — «связался»: кто из сотрудников и когда связался с учеником (server/services/contacts.js)
 //   attendance_checks        — саппорт проверил посещаемость урока: «Всё верно», кто и когда (server/services/checks.js)
+//   study_events             — история обучения ученика: перевод, повторное обучение, заморозка, отчислен, пропал (server/services/history.js)
 // Схема только растёт: CREATE IF NOT EXISTS и добавление колонок. Данные учеников не удаляются и не переписываются
 // (из login_attempts строка удаляется после верного пароля, из app_sessions — после «Выйти» и по сроку: это служебные записи, не данные учеников).
 import crypto from 'node:crypto';
@@ -813,6 +814,26 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS attendance_checks_meeting ON attendance_checks(meeting_id, at)`,
+  // история обучения ученика (24.12, Кирилл: «История обучения ученика должна быть»): перевод, повторное обучение, заморозка
+  // (причина и срок since..until), разморозка, отчислен, пропал, возвращён. other_student — прежняя запись при повторном обучении.
+  // by_* — сотрудник или CRM. Строки не удаляются и не правятся: это журнал (server/services/history.js)
+  `CREATE TABLE IF NOT EXISTS study_events (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    from_group TEXT,
+    to_group TEXT,
+    reason TEXT,
+    note TEXT,
+    since ${big},
+    until ${big},
+    other_student TEXT,
+    by_uid TEXT,
+    by_name TEXT,
+    by_role TEXT,
+    at ${big} NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS study_events_student ON study_events(student_id, at)`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают

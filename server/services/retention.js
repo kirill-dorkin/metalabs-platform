@@ -38,7 +38,7 @@ export function groupRetention(start, people, now) {
   const firstMonth = addMonths(start, 1);
   const status = (p, t) => {
     if (p.movedOutAt && p.movedOutAt <= t) return 'moved';
-    if (p.leftAt !== null && p.leftAt <= t) return p.leftReason === 'freeze' ? 'frozen' : 'left';
+    if (p.leftAt !== null && p.leftAt <= t) return p.leftReason === 'freeze' ? 'frozen' : p.leftReason === 'done' ? 'done' : 'left';
     return 'in';
   };
   const out = { cohort: [], late: [], transferred: [] };
@@ -48,7 +48,8 @@ export function groupRetention(start, people, now) {
     else if (p.joinedAt > firstMonth) out.late.push(p);
     else out.cohort.push(p);
   }
-  const kept = (t) => out.cohort.filter((p) => p.joinedAt <= t && ['in', 'frozen'].includes(status(p, t))).length;
+  // закончил курс (24.12, повторное обучение: merge.js restudy) — тоже в пользу учителя: он довёл ученика до конца
+  const kept = (t) => out.cohort.filter((p) => p.joinedAt <= t && ['in', 'frozen', 'done'].includes(status(p, t))).length;
   const base = (t) => out.cohort.filter((p) => p.joinedAt <= t).length;
   const months = [];
   for (let k = 1, raised = false; addMonths(start, k - 1) <= now && k <= 36; k++) {

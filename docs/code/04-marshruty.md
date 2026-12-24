@@ -3,7 +3,7 @@
 Один файл на 790 строк. В нём **нет логики**: только «какой адрес → какая защита → какая функция сервиса».
 Логика живёт в `server/services/*` (главы 5–8). Это главное правило устройства сервера: маршрут тонкий, сервис толстый.
 
-Всего 280 маршрутов. Они собраны в восемь роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 58 маршрутов висят прямо на главном.
+Всего 282 маршрута. Они собраны в восемь роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 58 маршрутов висят прямо на главном.
 
 | Роутер в коде | Начало адреса | Маршрутов | Кто пользуется |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | `LV` | `/api/live` | 51 | урок: трансляция, посещаемость, голосования |
 | `C` | `/api/crm/v1` | 7 | CRM компании |
 | `A` | `/api/app/v1` | 3 | приложение: вход |
-| `M` | `/api/manager` | 30 | кабинет менеджера: ученики и их коды, аккаунты и CRM, удержание, подмены |
+| `M` | `/api/manager` | 32 | кабинет менеджера: ученики и их коды, аккаунты и CRM, удержание, подмены |
 | `T` | `/api/teacher` | 116 | кабинет учителя |
 | `api` | `/api` | 58 | кабинет и аккаунт ученика, анкета, слайды, практика, служебное |
 
@@ -206,8 +206,10 @@
 | PUT `/groups/:id/teacher` | `groups.setTeacher(id, teacherId, { onlyTeachers: true })` | основной преподаватель группы (22.12); только преподаватель (`teacher`, старый `support` тоже), не саппорт этой же группы (400), `null` снимает |
 | PUT `/groups/:id/support` | `groups.setSupport(id, supportId)` | саппорт группы (22.12, SPEC.md §7.35); с 23.12 (§7.36) любой преподаватель, кроме основного этой группы (400), `null` снимает. В `GET /groups` и `GET /groups/:id` для выбора приходят `teachers` и `supports`: один и тот же список преподавателей |
 | POST `/students/:id/contact` | `contacts.mark(id, user, note)`, база 120 | «Связался» с учеником или родителем (22.12): отметку видят учитель, саппорт, менеджер; в карточке (`GET /students/:id`) поля `contacts`, `grades`, `support` |
-| POST `/students/:id/move` | `merges.moveStudent(id, groupId)` | перевести в другую группу |
-| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (только поля `archived`, `leftReason`, `leftNote`) |
+| POST `/students/:id/move` | `merges.moveStudent(id, groupId, now, user)` | перевести в другую группу (в истории обучения: кто перевёл) |
+| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной, «Пропал» (`leftReason: 'silent'`), вернуть или разморозить (только поля `archived`, `leftReason`, `leftNote`); пишет историю обучения |
+| POST `/students/:id/freeze` | `merges.freeze(id, { why, note, until }, user)`, `exam.syncGroupRoster` | заморозить (24.12): причина из `FREEZE`, срок `until` обязателен (400); уже замороженному: новый срок |
+| POST `/students/:id/restudy` | `merges.restudy(id, groupId, user)` | повторное обучение (24.12): новая запись в другой группе, ответ `{ id, title, pin }` |
 | POST `/students/:id/report-link` | `summary.reportLink(id)` | личная ссылка ученика |
 | POST `/students/:id/code` | `groups.updateStudent(id, { newCode: true })` | новый код ученика (21.12: коды выдаёт менеджер, учитель их не видит); ответ `{ code }` |
 | GET `/accounts/waiting` | `accounts.waiting()` | аккаунты, активированные кодом из CRM, но без группы |

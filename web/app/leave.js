@@ -6,15 +6,15 @@ import { AIMS, CHOSE, LEAVE, checkLeave } from '/app/validate.js';
 // ───────── Почему ушёл (29.11, Кирилл: «если ушёл раньше, почему, обязательно узнавать»): «Убрать из группы» — только с причиной.
 // Ушёл с курса — можно сразу спросить самого ученика в WhatsApp: ссылка на его кабинет, там один вопрос (web/me/me.js exitHtml).
 // Окно для нажатия открывается сразу, до запроса: иначе Safari его не откроет (как lookCabinet).
-const NOT_LEFT = ['moved', 'mistake']; // не ушёл с курса: спрашивать ученика не о чем
-function leaveDialog(s, { ask = true } = {}) {
+const NOT_LEFT = ['moved', 'mistake', 'done']; // не ушёл с курса: спрашивать ученика не о чем
+function leaveDialog(s, { ask = true, omit = [] } = {}) {
   return new Promise((resolve) => {
     const wrap = document.createElement('div');
     wrap.className = 'overlay';
     const to = s.phone || s.parentPhone;
     wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="lvT" style="max-height:calc(100dvh - 32px);overflow:auto">
       <h2 id="lvT">Почему уходит?</h2><p><b>${esc(s.fullName)}</b>. Тесты и посещаемость сохранятся.</p>
-      <div class="lv-list">${Object.entries(LEAVE).map(([k, t]) => `<label class="check-row"><input type="radio" name="reason" value="${k}" ${s.leftReason === k ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+      <div class="lv-list">${Object.entries(LEAVE).filter(([k]) => !omit.includes(k)).map(([k, t]) => `<label class="check-row"><input type="radio" name="reason" value="${k}" ${s.leftReason === k ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
       <label class="field" style="margin-top:12px"><span>Подробнее</span><textarea class="input" name="note" rows="2" maxlength="500">${esc(s.leftNote || '')}</textarea></label>
       ${ask && to ? `<label class="check-row" id="lvAsk" style="margin-top:12px"><input type="checkbox" name="ask" checked><span>Спросить ученика в WhatsApp, почему ушёл</span></label>` : ''}
       <p class="field-error" id="lvErr" aria-live="polite"></p>
@@ -47,8 +47,9 @@ export async function askWhy(s, w, base = '/api/teacher') {
   } catch (e) { w?.close(); toast(e.message); }
 }
 // убрать из группы (или у убранного поправить причину); результат — ученик или null (отменили)
-export async function leaveStudent(s, after, base = '/api/teacher') {
-  const r = await leaveDialog(s, { ask: !s.exitAt });
+// omit — причины, у которых своя кнопка (у менеджера с 24.12: «Заморозить» со сроком, «Пропал», «Повторное обучение»)
+export async function leaveStudent(s, after, base = '/api/teacher', { omit = [] } = {}) {
+  const r = await leaveDialog(s, { ask: !s.exitAt, omit });
   if (!r) return null;
   try { await api(base + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: r.leftReason, leftNote: r.leftNote } }); } catch (e) { r.win?.close(); toast(e.message); return null; }
   if (r.win) askWhy(s, r.win, base);

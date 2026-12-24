@@ -9,6 +9,7 @@ import { studentReport } from './analytics.js';
 import { ofStudent } from './accounts.js';
 import * as contacts from './contacts.js';
 import * as grades from './grades.js';
+import * as history from './history.js';
 
 // Полный расклад успеваемости (21.12, Кирилл: «если спросят про посещаемость или про успехи, максимально подробная картина: столько дз сдал
 // и насколько правильно, столько тестов к урокам прошёл, насколько сдавал промежуточные тесты, насколько корректно отвечает на вопросы внутри
@@ -42,6 +43,7 @@ export async function people(now = Date.now()) {
   return {
     groups: full.filter(Boolean).map((g) => ({ id: g.id, title: g.title, archived: g.archived,
       students: [...g.students, ...(g.archivedStudents || [])].map((s) => ({ id: s.id, fullName: s.fullName, phone: s.phone, parentPhone: s.parentPhone, archived: !!s.archived || g.archived })) })),
+    frozenOver: await history.overdue(now), // 24.12: срок заморозки вышел — менеджер связывается и размораживает или продлевает
   };
 }
 
@@ -70,6 +72,7 @@ export async function card(studentId, now = Date.now()) {
     attention: r.attention,
     // 22.12 (SPEC.md §7.35): кто и когда связывался (саппорт, учитель, менеджер); оценки за уроки и модули, рекомендации
     contacts: await contacts.history(st.id),
+    history: await history.list(st.id), // 24.12: история обучения — перевод, повторное обучение, заморозка, отчислен, пропал
     grades: await grades.ofStudent(st.id, (r.skills || []).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName })), now),
     support: g.supportId ? (await staff.byId(g.supportId))?.name || null : null,
     next: next ? { at: next.at, title: next.lessonId ? lessonTitle(next.lessonId) : null } : null,
