@@ -32,7 +32,7 @@
 #mgFound .mg-name::after { content: ""; position: absolute; inset: 0; border-radius: calc(var(--r-panel) - 8px); }
 #mgFound .mg-name:focus-visible { outline: none; }
 #mgFound .mg-name:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
-#mgFound :is(a.mg-tel, .wa-btn) { position: relative; z-index: 1; }
+#mgFound :is(a.mg-tel, .wa-btn, .btn, .input) { position: relative; z-index: 1; } /* 24.12: и «Скопировать код», группа, «В группу» в строке CRM */
 #mgFound .mg-act { justify-content: flex-start; } /* кнопки WhatsApp — в одну колонку, с одного края */
 #mgFound .mg-lesson { content-visibility: auto; contain-intrinsic-size: auto 320px; } /* учеников сотни: группы за краем экрана браузер не рисует, пока до них не долистали */
 .mg-who { display: grid; gap: 2px; min-width: 0; justify-items: start; }
@@ -41,6 +41,7 @@
 .mg-who small { font: 400 13px var(--font); color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .mg-tel { font: 500 13px var(--font); color: var(--text); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; justify-self: start; }
 span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overflow-wrap: anywhere; min-width: 0; } /* гость без телефона мог оставить длинный текст: переносится в своей колонке, а не наезжает на плашку */
+.mg-place { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; } .mg-place .input { width: auto; min-width: 0; flex: 1 1 140px; max-width: 220px; } /* 24.12: ученик CRM в группу — строкой под ним, ничего не сдвигает */
 .mg-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
 .mg-page .pill { justify-self: start; font-variant-numeric: tabular-nums; }
 /* «Подмены» (08.12): занятие · что с подменой · кнопка. Колонки постоянной ширины: после ответа учителя строка меняет только плашку и кнопку, ничего не съезжает */

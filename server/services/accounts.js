@@ -139,6 +139,13 @@ export async function activate(a, { code, oldCode, lastName, device, name } = {}
     await db.run('UPDATE student_accounts SET crm_code = ? WHERE id = ?', [c, r.id]);
     // имя из CRM, если при регистрации его не дали (с 22.12 не спрашиваем); без фамилии — шаг 'name' в state
     if (!parseName(r.name)) await db.run('UPDATE student_accounts SET name = ? WHERE id = ?', [String((await crmEvents.codeState(c)).name || '').trim().slice(0, 80), r.id]);
+    // менеджер уже поставил этот код в группу (placeCode): аккаунт — сразу этот ученик, без «Ждут группу»
+    const pre = await db.get(`SELECT s.id FROM crm_codes c JOIN students s ON s.id = c.student_id
+      WHERE c.code = ? AND NOT EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id)`, [c]);
+    if (pre && !r.student_id) {
+      await db.run('UPDATE student_accounts SET student_id = ?, name = (SELECT full_name FROM students WHERE id = ?) WHERE id = ?', [pre.id, pre.id, r.id]);
+      r.student_id = pre.id;
+    }
   } else if (name !== undefined && !r.student_id) {
     const p = parseName(String(name).replace(/\s+/g, ' ').trim().slice(0, 80));
     if (!p) throw new HttpError(400, 'Напишите фамилию и имя: например, Иванова Асель', { field: 'name' });
@@ -180,10 +187,17 @@ export async function waiting() {
 // если код уже активирован; отдельно — зарегистрировались, а кода ещё нет (пишут менеджеру в WhatsApp). Телефон — только цифры, для wa.me
 export async function codes() {
   const db = await getDb();
-  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, c.reason, a.email FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code ORDER BY c.name, c.code`);
+  // группа: ученик аккаунта или запись, которую менеджер поставил по коду до регистрации (24.12). Убран из группы — left: причина
+  // (freeze — заморозил обучение; остальное — прекратил), 24.12, Кирилл: «либо в группе… Либо замораживают обучение… либо прекращают»
+  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, c.reason, a.email, s.archived AS gone, s.left_reason, g.id AS group_id, g.title AS group_title, g.archived AS group_gone
+    FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code
+    LEFT JOIN students s ON s.id = COALESCE(a.student_id, c.student_id)
+    LEFT JOIN study_groups g ON g.id = s.group_id ORDER BY c.name, c.code`);
+  const inGroup = (r) => r.group_id && !Number(r.gone) && !Number(r.group_gone);
   const noCode = await db.all('SELECT id, email, created_at FROM student_accounts WHERE crm_code IS NULL ORDER BY created_at');
   return {
-    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, reason: r.blocked && r.reason ? crmEvents.REASON_TEXT[r.reason] || null : null, login: r.email || null })),
+    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, reason: r.blocked && r.reason ? crmEvents.REASON_TEXT[r.reason] || null : null, login: r.email || null,
+      groupId: inGroup(r) ? r.group_id : null, group: inGroup(r) ? r.group_title : null, left: Number(r.gone) ? r.left_reason || 'other' : null })),
     noCode: noCode.map((r) => ({ id: r.id, login: r.email, at: Number(r.created_at) })),
   };
 }
@@ -225,6 +239,38 @@ export async function placeInGroup(accountId, groupId, addStudent, name) {
   await db.run('UPDATE student_accounts SET student_id = ? WHERE id = ?', [st.id, r.id]);
   if (same.length === 1) { await db.run('UPDATE students SET archived = 0 WHERE id = ?', [st.id]); forgetGroup(groupId); } // был убран из группы — вернуть, как addStudents
   await copyPhone(db, r.id);
+  return { studentId: st.id };
+}
+
+// 24.12, Кирилл: «надо учеников из crm распределить по группам в lms. Только ученики из crm могут состоять в группах»:
+// менеджер ставит в группу по коду CRM, даже если ученик ещё не зарегистрировался. Запись ученика связывается с кодом
+// (crm_codes.student_id); кто потом активирует аккаунт этим кодом, сразу в своей группе (activate). Уже в группе — второй раз не ставим
+export async function placeCode(code, groupId, addStudent, name) {
+  const db = await getDb();
+  const c = await db.get('SELECT code, name, student_id FROM crm_codes WHERE code = ?', [String(code || '')]);
+  if (!c) throw new HttpError(404, 'Такого кода нет в CRM');
+  const acc = await db.get('SELECT id, student_id FROM student_accounts WHERE crm_code = ?', [c.code]);
+  const now = await db.get(`SELECT g.title FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.id = ? AND s.archived = 0 AND g.archived = 0`, [acc ? acc.student_id : c.student_id]);
+  if (now) throw new HttpError(409, `Уже в группе «${now.title}». Перевести в другую — в карточке ученика`);
+  if (acc) { // уже зарегистрировался и активировал: как из «Ждут группу»
+    const out = await placeInGroup(acc.id, groupId, addStudent, name);
+    await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [out.studentId, c.code]);
+    return out;
+  }
+  if (!(await db.get('SELECT 1 AS x FROM study_groups WHERE id = ? AND archived = 0 AND (is_test IS NULL OR is_test = 0)', [String(groupId)]))) throw new HttpError(404, 'Группа не найдена');
+  const p = parseName(String((name !== undefined && name !== null && String(name).trim()) ? name : c.name || '').replace(/\s+/g, ' ').trim().slice(0, 80));
+  if (!p) throw new HttpError(400, `В CRM «${c.name || c.code}» без фамилии: впишите фамилию и имя`, { field: 'name' });
+  const full = fullOf(p);
+  // тёзка в группе (порядок слов любой) уже со своим аккаунтом или кодом — не склеивать двух людей в одну запись
+  const twin = (await db.all(`SELECT s.full_name FROM students s WHERE s.group_id = ? AND (EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id)
+    OR EXISTS (SELECT 1 FROM crm_codes k WHERE k.student_id = s.id AND k.code <> ?))`, [String(groupId), c.code])).some((s) => anyOrder(s.full_name) === anyOrder(full));
+  if (twin) throw new HttpError(409, `В этой группе уже есть «${full}» с другим кодом. Если это тёзка, впишите фамилию и имя с отчеством`, { field: 'name' });
+  const st = await addStudent(groupId, full); // запись без аккаунта под этим именем (старый список группы) — связывается, а не задваивается
+  if (!st) throw new HttpError(409, 'Не получилось поставить в группу: проверьте фамилию и имя');
+  await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [st.id, c.code]);
+  const ph = await db.get('SELECT phone FROM crm_codes WHERE code = ?', [c.code]);
+  if (ph?.phone) await db.run(`UPDATE students SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = '')`, [String(ph.phone).slice(0, 40), st.id]);
+  forgetGroup(groupId);
   return { studentId: st.id };
 }
 

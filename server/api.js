@@ -386,6 +386,7 @@ export function createApi() {
 
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
+  const ONLY_CRM = 'В группе только ученики из CRM: поставьте ученика в группу по его коду на странице «Ученики»';
   const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived });
   const mgrTeachers = async () => (await staff.list()).filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
   const mgrSupports = mgrTeachers; // 23.12 (SPEC.md §7.36): саппорт группы — любой преподаватель, кроме основного этой группы
@@ -396,17 +397,17 @@ export function createApi() {
   // аккаунты учеников и CRM (21.12): ждут группу; поставить в группу; ссылка сброса пароля; напоминания об оплате; принять новое из CRM
   M.get('/accounts/waiting', wrap(async (req, res) => res.json({ list: await accounts.waiting() })));
   M.get('/accounts/codes', wrap(async (req, res) => res.json(await accounts.codes()))); // ученики CRM с кодами и аккаунты без кода (23.12)
-  M.post('/accounts/:id/place', wrap(async (req, res) => {
-    const groupId = String(req.body?.groupId || '');
-    const out = await accounts.placeInGroup(req.params.id, groupId, async (gid, name) => {
-      const before = new Set((await groups.get(gid, { withArchived: true })).students.map((x) => x.id));
-      const g = await groups.addStudents(gid, { students: name, mode: req.body?.mode === 'online' ? 'online' : 'class' });
-      await exam.syncGroupRoster(g);
-      // 22.12: ученик уже есть в группе под этим именем (активировал аккаунт без прежнего кода) — связываем с ним, второго не заводим
-      return g.students.find((x) => !before.has(x.id)) || g.students.find((x) => x.key === lesson.nameKey(name));
-    }, req.body?.name);
-    res.json(out);
-  }));
+  // добавить одного ученика в группу по имени из аккаунта или CRM; единственный путь в группу у менеджера (24.12)
+  const addOne = (req) => async (gid, name) => {
+    const before = new Set((await groups.get(gid, { withArchived: true })).students.map((x) => x.id));
+    const g = await groups.addStudents(gid, { students: name, mode: req.body?.mode === 'online' ? 'online' : 'class' });
+    await exam.syncGroupRoster(g);
+    // 22.12: ученик уже есть в группе под этим именем (активировал аккаунт без прежнего кода) — связываем с ним, второго не заводим
+    return g.students.find((x) => !before.has(x.id)) || g.students.find((x) => x.key === lesson.nameKey(name));
+  };
+  M.post('/accounts/:id/place', wrap(async (req, res) => res.json(await accounts.placeInGroup(req.params.id, String(req.body?.groupId || ''), addOne(req), req.body?.name))));
+  // 24.12, Кирилл: «учеников из crm распределить по группам в lms»: в группу по коду CRM, ещё до регистрации ученика
+  M.post('/accounts/codes/:code/place', wrap(async (req, res) => res.json(await accounts.placeCode(req.params.code, String(req.body?.groupId || ''), addOne(req), req.body?.name))));
   M.post('/accounts/:id/reset', wrap(async (req, res) => res.json(await accounts.resetLink(req.params.id))));
   M.get('/crm/reminders', wrap(async (req, res) => res.json({ list: await crmEvents.reminders() })));
   M.post('/crm/sync', wrap(async (req, res) => res.json(await crmEvents.sync())));
@@ -422,7 +423,9 @@ export function createApi() {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
     if (b.schedule) await groups.checkSlot(b.schedule); // расписание с ошибкой или занятое время — отказ до того, как группа появится
-    const g = await groups.create({ title: b.title, students: b.students || '' });
+    // 24.12, Кирилл: «Только ученики из crm могут состоять в группах» — список имён не принимаем, учеников ставят по коду CRM («Ученики»)
+    if (String(b.students || '').trim()) throw new HttpError(400, ONLY_CRM, { field: 'students' });
+    const g = await groups.create({ title: b.title });
     await program.setPosition(g.id, b.position);
     if (b.teacherId) await groups.setTeacher(g.id, b.teacherId, { onlyTeachers: true });
     if (b.schedule) await groups.setSchedule(g.id, b.schedule);
@@ -431,7 +434,7 @@ export function createApi() {
   }));
   M.patch('/groups/:id', wrap(async (req, res) => res.json(mgrGroup(await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived })))));
   M.put('/groups/:id/schedule', wrap(async (req, res) => res.json(mgrGroup(await groups.setSchedule(req.params.id, await groups.checkSlot(req.body?.schedule, (await groups.get(req.params.id)).id))))));
-  M.post('/groups/:id/students', wrap(async (req, res) => { const g = await groups.addStudents(req.params.id, { students: req.body?.students, mode: req.body?.mode === 'online' ? 'online' : 'class' }); await exam.syncGroupRoster(g); res.json(mgrGroup(g)); }));
+  M.post('/groups/:id/students', wrap(async () => { throw new HttpError(400, ONLY_CRM, { field: 'students' }); })); // прежний адрес «Добавить учеников» (до 24.12)
   M.put('/groups/:id/teacher', wrap(async (req, res) => { const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true }); res.json({ id: g.id, teacherId: g.teacherId ?? null }); }));
   // 22.12, Кирилл: «Есть второй учитель, его называют саппортом»: менеджер ставит саппорта группе так же, как учителя
   M.put('/groups/:id/support', wrap(async (req, res) => { const g = await groups.setSupport(req.params.id, req.body?.supportId || null); res.json({ id: g.id, supportId: g.supportId ?? null }); }));

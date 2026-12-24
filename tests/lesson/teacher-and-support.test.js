@@ -3,7 +3,7 @@
 // Сценарий: docs/SCENARIOS.md «Преподаватель: основной в одной группе, саппорт в другой»
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer } from './helpers.js';
+import { startServer, managerGroup } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import * as staff from '../../server/services/staff.js';
 
@@ -23,8 +23,8 @@ test('преподаватель: основной в группе 1 и сапп
     assert.equal((await staff.byId(old.id)).role, 'teacher', 'роль «саппорт» из старой базы — преподаватель');
 
     await call('POST', '/api/teacher/login', { login: 'ts-m', password: mgr.password });
-    const g1 = (await call('POST', '/api/manager/groups', { title: 'Своя 1', position: 'js/14', students: 'Первый Ученик' })).data;
-    const g2 = (await call('POST', '/api/manager/groups', { title: 'Саппорт 2', position: 'js/14', students: 'Второй Ученик' })).data;
+    const g1 = (await managerGroup(call, { title: 'Своя 1', position: 'js/14', students: 'Первый Ученик' })).data;
+    const g2 = (await managerGroup(call, { title: 'Саппорт 2', position: 'js/14', students: 'Второй Ученик' })).data;
     assert.equal((await call('PUT', `/api/manager/groups/${g1.id}/teacher`, { teacherId: a.id })).status, 200);
     assert.equal((await call('PUT', `/api/manager/groups/${g2.id}/teacher`, { teacherId: b.id })).status, 200);
     const r = await call('PUT', `/api/manager/groups/${g2.id}/support`, { supportId: a.id });

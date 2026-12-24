@@ -949,6 +949,9 @@ const MIGRATIONS = [
   ['attendance_marks', 'by_name', 'TEXT'],
   ['attendance_marks', 'by_role', 'TEXT'],
   ['attendance_marks', 'was', 'TEXT'],
+  // ученик, которого менеджер поставил в группу по коду CRM ещё до регистрации (24.12, Кирилл: «учеников из crm распределить по группам в lms»):
+  // аккаунт, активированный этим кодом, сразу связывается с этой записью (server/services/accounts.js placeCode, activate)
+  ['crm_codes', 'student_id', 'TEXT'],
 ];
 
 // Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):

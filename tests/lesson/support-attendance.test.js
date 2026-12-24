@@ -2,7 +2,7 @@
 // и он проерял и поддтверждал правильно ли работает система на всякий случай»). Сценарий: docs/SCENARIOS.md «Саппорт проверяет посещаемость»
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer } from './helpers.js';
+import { startServer, managerGroup } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import * as staff from '../../server/services/staff.js';
 import { order } from '../../server/services/checks.js';
@@ -17,7 +17,7 @@ test('саппорт: кого система посчитала на уроке
     const sup = await staff.create({ name: 'Саппорт Нурлан', login: 'sa-s', role: 'support' });
     const tch = await staff.create({ name: 'Учитель Азамат', login: 'sa-t', role: 'teacher' });
     await call('POST', '/api/teacher/login', { login: 'sa-m', password: mgr.password });
-    const made = await call('POST', '/api/manager/groups', { title: 'Проверка 1', position: 'js/14', students: 'Пропускова Айсулуу\nХодоков Бакыт\nНовенькая Алия' });
+    const made = await managerGroup(call, { title: 'Проверка 1', position: 'js/14', students: 'Пропускова Айсулуу\nХодоков Бакыт\nНовенькая Алия' });
     assert.equal(made.status, 200, 'группа создана: ' + JSON.stringify(made.data));
     const g = made.data;
     await call('PUT', `/api/manager/groups/${g.id}/support`, { supportId: sup.id });

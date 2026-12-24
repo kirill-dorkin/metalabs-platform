@@ -24,6 +24,17 @@ export const BANK = {
 };
 setBankForTests(BANK);
 
+// 24.12, Кирилл: «Только ученики из crm могут состоять в группах» — менеджер больше не вписывает имена списком (сервер отвечает 400).
+// Тестам, где важен готовый список группы, а не путь через код CRM, группа создаётся у менеджера, а ученики — напрямую, как старый список
+export async function managerGroup(call, { students, ...body }) {
+  const r = await call('POST', '/api/manager/groups', body);
+  if (r.status === 200 && students) {
+    const groups = await import('../../server/services/groups.js');
+    await (await import('../../server/services/exam.js')).syncGroupRoster(await groups.addStudents(r.data.id, { students }));
+  }
+  return r;
+}
+
 export async function startServer() {
   const server = createPlatform().listen(0);
   await new Promise((ok) => server.once('listening', ok));

@@ -3,7 +3,7 @@
 // Что бы они связывались. Либо они, либо менеджер»). Сценарий: docs/SCENARIOS.md «Саппорт: кто требует внимания, связался»
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer } from './helpers.js';
+import { startServer, managerGroup } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import * as staff from '../../server/services/staff.js';
 import { setWorkSince } from '../../server/services/work.js';
@@ -19,8 +19,8 @@ test('саппорт: менеджер ставит его группе; в ка
     const sup = await staff.create({ name: 'Саппорт Нурлан', login: 'sp-s', role: 'support' });
     const tch = await staff.create({ name: 'Учитель Азамат', login: 'sp-t', role: 'teacher' });
     await call('POST', '/api/teacher/login', { login: 'sp-m', password: mgr.password });
-    const g = (await call('POST', '/api/manager/groups', { title: 'Саппорт 1', position: 'js/14', students: 'Пропускова Айсулуу\nХодоков Бакыт' })).data;
-    const other = (await call('POST', '/api/manager/groups', { title: 'Саппорт 2', position: 'js/14', students: 'Чужой Ученик' })).data;
+    const g = (await managerGroup(call, { title: 'Саппорт 1', position: 'js/14', students: 'Пропускова Айсулуу\nХодоков Бакыт' })).data;
+    const other = (await managerGroup(call, { title: 'Саппорт 2', position: 'js/14', students: 'Чужой Ученик' })).data;
     // саппорт — преподаватель (23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт»);
     // менеджер саппортом быть не может. Преподаватель-учитель саппортом другой группы — tests/lesson/teacher-and-support.test.js
     assert.equal((await call('PUT', `/api/manager/groups/${g.id}/support`, { supportId: mgr.id })).status, 400);

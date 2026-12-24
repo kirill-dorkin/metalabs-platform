@@ -2924,6 +2924,10 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor('document.querySelector("#mgQ")'));
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'поиско'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Из CRM[\\s\\S]*Жылдыз Поискова[\\s\\S]*Ui3Sr7[\\s\\S]*оплачено/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM с кодом');
+    // 24.12, Кирилл: «Должна быть кнопка не только отправить код но и скопировать код просто ученика»
+    await evaluate("navigator.clipboard.writeText = async (t) => { window.__copied = t; }");
+    await tap('#mgFound [data-code="Ui3Sr7"] [data-copy]');
+    assert.ok(await waitFor("window.__copied === 'Ui3Sr7' && /Код скопирован/.test(document.body.innerText)"), '«Скопировать код»: только код');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*Токторов Нурс/.test(document.querySelector('#mgFound').innerText)"), 'по названию группы — вся группа');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
@@ -2961,12 +2965,22 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: «Группы» → «Создать группу» с телефона
     await evaluate("location.hash = '#/groups'");
     assert.ok(await waitFor("document.querySelector('#mgNewForm')"), '«Создать группу»');
-    await evaluate(`(() => { document.querySelector('#mgNew').open = true; const f = document.querySelector('#mgNewForm'); f.title.value = 'UI группа менеджера'; f.slot.value = '246-17:00'; f.students.value = 'Омурова Жылдыз'; })()`);
+    await evaluate(`(() => { document.querySelector('#mgNew').open = true; const f = document.querySelector('#mgNewForm'); f.title.value = 'UI группа менеджера'; f.slot.value = '246-17:00'; })()`);
+    // 24.12, Кирилл: «Только ученики из crm могут состоять в группах» — имён списком нет ни при создании, ни на странице группы
+    assert.equal(await evaluate("!!document.querySelector('#mgNewForm [name=students]')"), false, 'при создании группы имён не вписывают');
     await tap('#mgNewForm .action');
-    assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgTitle').title.value === 'UI группа менеджера' && /Омурова Жылдыз/.test(document.querySelector('#mgGroup').innerText)"), 'группа создана, её страница');
+    assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgTitle').title.value === 'UI группа менеджера' && /Учеников пока нет/.test(document.querySelector('#mgGroup').innerText)"), 'группа создана, её страница');
+    assert.equal(await evaluate("!!document.querySelector('#mgGroup textarea')"), false, 'на странице группы имён не вписывают');
     assert.equal(await evaluate("document.querySelector('#mgSched [name=slot]').value"), '246-17:00', 'расписание сохранилось');
     assert.ok(await evaluate("[...document.querySelectorAll('#mgSched option')].every((o) => !/аудитории заняты/.test(o.textContent) || o.disabled)"), 'занятая смена не выбирается');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'группа без прокрутки вбок на телефоне');
+    // «учеников из crm распределить по группам»: ученик CRM без аккаунта — в группу прямо из строки CRM
+    await evaluate("location.hash = '#/students?q=' + encodeURIComponent('поиско')");
+    assert.ok(await waitFor("document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'у ученика CRM без группы — «В группу»');
+    await evaluate("(() => { const s = document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] select'); s.value = [...s.options].find((o) => o.text === 'UI группа менеджера').value; })()");
+    await tap('#mgFound [data-code="Ui3Sr7"] [data-to-group]');
+    assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*UI группа менеджера/.test(document.querySelector('#mgFound')?.innerText || '') && !document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'в строке CRM — группа, кнопки больше нет');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'строки CRM без прокрутки вбок на телефоне');
     // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на его главную
     await evaluate("location.hash = '#/exams'");
     assert.ok(await waitFor("location.pathname === '/manager/' && document.querySelector('#trialShows')"), 'чужой раздел — на главную менеджера');

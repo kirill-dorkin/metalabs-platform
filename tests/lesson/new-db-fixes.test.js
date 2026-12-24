@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { startServer } from './helpers.js';
+import { startServer, managerGroup } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import * as crm from '../../server/services/crm-events.js';
 import * as acc from '../../server/services/accounts.js';
@@ -58,7 +58,7 @@ test('менеджер: тот же человек с другим порядк�
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    const g = (await call('POST', '/api/manager/groups', { title: 'Группа П', position: 'js/14', students: 'Петров Пётр' })).data;
+    const g = (await managerGroup(call, { title: 'Группа П', position: 'js/14', students: 'Петров Пётр' })).data;
     // CRM пишет «Пётр Петров» (имя первым)
     await crm.apply('students', 'student.sale', ev(9201, 'Pt1Pt2', 'Пётр Петров', { phone: '+996 555 12-34-56' }));
     const { a } = await acc.register({ login: 'petr', password: 'secret-123' });
@@ -85,7 +85,7 @@ test('менеджер: тот же человек с другим порядк�
     assert.ok((await call('GET', '/api/manager/groups/' + g.id)).data.students.some((x) => x.fullName === 'Асанов Айбек'));
 
     // аккаунт уже связан с учеником (прежний код), активирует код CRM позже: телефон тоже доходит
-    const g2 = (await call('GET', '/api/manager/groups/' + (await call('POST', '/api/manager/groups', { title: 'Группа Т', position: 'js/14', students: 'Тен Алия' })).data.id)).data;
+    const g2 = (await call('GET', '/api/manager/groups/' + (await managerGroup(call, { title: 'Группа Т', position: 'js/14', students: 'Тен Алия' })).data.id)).data;
     await crm.apply('students', 'student.sale', ev(9203, 'Tn1Al2', 'Алия Тен', { phone: '+996700111222' }));
     const { a: c } = await acc.register({ login: 'aliya', password: 'secret-123' });
     await (await getDb()).run('UPDATE student_accounts SET student_id = ? WHERE token = ?', [g2.students[0].id, c]);
