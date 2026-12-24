@@ -2917,7 +2917,13 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // 28.11 группа «UI группа без лишнего» по алфавиту встала раньше «UI пробной» и унесла её за край
     assert.ok(await waitFor("/UI пробная[\\s\\S]*2 ученика[\\s\\S]*Сапарова Айым/.test(document.querySelector('#mgFound').textContent)"), 'без запроса — все ученики по группам');
     // 24.12, Кирилл (снимок с пустыми полосами): «Что это за полосы сделай что бы красиво было» — скрытый блок не виден
-    assert.equal(await evaluate('[...document.querySelectorAll("#mgPeople .pairs-card[hidden]")].filter((s) => s.offsetHeight > 0).length'), 0, 'пустые блоки «Ждут код», «Ждут группу» скрыты, а не полосы');
+    assert.equal(await evaluate('[...document.querySelectorAll("#mgPeople .pairs-card[hidden]")].filter((s) => s.offsetHeight > 0).length'), 0, 'пустые блоки «Гости», «Ждут группу» скрыты, а не полосы');
+    // 24.12, Кирилл: «Надо что бы поиск был и по студентам которые есть в crm» — ученик CRM без аккаунта находится по имени
+    await (await import('../../server/services/crm-events.js')).apply('students', 'student.sale', { id: 900301, type: 'student.sale', at: '2026-12-24T01:00:00Z', code: 'Ui3Sr7', name: 'Жылдыз Поискова', phone: null, status: 'paid', reason: null });
+    await evaluate("location.reload()");
+    assert.ok(await waitFor('document.querySelector("#mgQ")'));
+    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'поиско'; i.dispatchEvent(new Event('input')); })()");
+    assert.ok(await waitFor("/Из CRM[\\s\\S]*Жылдыз Поискова[\\s\\S]*Ui3Sr7[\\s\\S]*оплачено/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM с кодом');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*Токторов Нурс/.test(document.querySelector('#mgFound').innerText)"), 'по названию группы — вся группа');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");

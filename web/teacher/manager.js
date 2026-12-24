@@ -93,23 +93,28 @@ async function crmBlocks(groups, again) {
 // 23.12 (Кирилл: «ученики именно с crm были с кодами и отдельно без кодов. Чтобы писали насчёт кода и код менеджер отправлял для активации»):
 // «Ждут код» — зарегистрировались, кода нет: ученик пишет в WhatsApp со своим логином, менеджер находит его в «Учениках из CRM» и шлёт код.
 // «Ученики из CRM» — все коды; сверху те, кто ещё не зарегистрировался: им «Отправить код» с готовым текстом
+// 24.12, Кирилл: «поиск был и по студентам которые есть в crm, а те кого нет это неактивированные гости» — поиск «Учеников» смотрит и в коды CRM
+let crmSeen = null, peopleRedraw = null;
+const crmText = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш код MetaLabs: ${x.code}. Зарегистрируйтесь на ${location.origin}/me/: придумайте логин и пароль и введите этот код.`;
+const crmRow = (x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'}</small></span>
+      ${payPill(x)}${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить код', crmText(x))}</span></div>`;
+const guestRow = (x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name" translate="no">${esc(x.login)}</b><small>гость: зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}, кода CRM нет</small></span></div>`;
 function codeBlocks(c) {
+  crmSeen = c;
   const no = $('#mgNoCode'), all = $('#mgCrm');
   if (!no || !all) return;
   no.hidden = !c.noCode.length;
-  no.innerHTML = `<div class="mg-lesson-h"><b>Ждут код</b><span>${c.noCode.length}</span></div>
-    <p class="mg-none">Зарегистрировались, кода ещё нет. Ученик напишет в WhatsApp со своим логином: найдите его ниже в «Учениках из CRM» и отправьте код.</p>`
-    + c.noCode.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name" translate="no">${esc(x.login)}</b><small>зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}</small></span></div>`).join('');
+  no.innerHTML = `<div class="mg-lesson-h"><b>Гости: не активированы</b><span>${c.noCode.length}</span></div>
+    <p class="mg-none">Зарегистрировались сами, кода из CRM нет. Если это ученик, он напишет в WhatsApp свой логин: найдите его в поиске по имени и отправьте код.</p>`
+    + c.noCode.map(guestRow).join('');
   const list = [...c.crm].sort((a, b) => Number(!!a.login) - Number(!!b.login));
   const free = list.filter((x) => !x.login).length;
   all.hidden = !list.length;
-  const text = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш код MetaLabs: ${x.code}. Зарегистрируйтесь на ${location.origin}/me/: придумайте логин и пароль и введите этот код.`;
+  peopleRedraw?.();
   const unpaid = list.filter((x) => x.blocked).length;
   all.innerHTML = `<details open><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free}${unpaid ? ' · доступ закрыт ' + unpaid : ''}</span></summary>
     <p class="mg-none">Оплату присылает CRM. Заблокировала (не оплатил): кабинет ученика закрыт, пока CRM не разблокирует; потом открывается сам, код заново не нужен.</p>`
-    + list.map((x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'}</small></span>
-      ${payPill(x)}
-      ${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить код', text(x))}</span></div>`).join('') + '</details>';
+    + list.map(crmRow).join('') + '</details>';
 }
 
 // ───────── Ученики: все по группам и поиск
@@ -123,8 +128,8 @@ export async function renderPeople(query) {
   const row = (s, sub) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     ${tel(s.phone, 'нет телефона')}<span class="mg-act">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
   app.innerHTML = `<main class="tq-page mg-page" id="mgPeople">
-    <label class="mg-search"><input class="input" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона или группа" autocomplete="off" spellcheck="false">
-      <small>Ищутся и ушедшие ученики.</small></label>
+    <label class="mg-search"><input class="input" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон, логин, код или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона, логин, код CRM или группа" autocomplete="off" spellcheck="false">
+      <small>Ищутся ушедшие ученики, ученики из CRM и гости без кода.</small></label>
     <section class="pairs-card" id="mgWait" hidden></section>
     <section class="pairs-card" id="mgNoCode" hidden></section>
     <section class="pairs-card" id="mgFound"></section>
@@ -146,10 +151,17 @@ export async function renderPeople(query) {
     const all = data.groups.map((g) => ({ ...g, students: g.students.map((s) => ({ ...s, archived: false, gone: s.archived })) }));
     const hit = new Map(findStudents(all, q, 50).map((x) => [x.student.id, x]));
     for (const g of all) if (norm(g.title).includes(norm(q))) for (const s of g.students) if (!s.gone && !hit.has(s.id)) hit.set(s.id, { student: s, group: g }); // «16» → вся 16 группа
-    out.innerHTML = hit.size
+    const nq = norm(q), dq = q.replace(/\D/g, '');
+    const has = (s) => norm(s).includes(nq);
+    const crm = (crmSeen?.crm || []).filter((x) => has(x.name) || has(x.login) || norm(x.code) === nq || (dq.length >= 3 && String(x.phone || '').includes(dq))).slice(0, 50);
+    const guests = (crmSeen?.noCode || []).filter((x) => has(x.login));
+    const part = (title, n, html) => n ? `<div class="mg-lesson"><div class="mg-lesson-h"><b>${title}</b><span>${n}</span></div>${html}</div>` : '';
+    out.innerHTML = (hit.size || crm.length || guests.length)
       ? [...hit.values()].map(({ student: s, group: g }) => row(s, g.title + (s.gone ? ' · ушёл' : ''))).join('')
-      : '<p class="mg-none">Никого не нашли. Проверьте букву или наберите цифры телефона.</p>';
+        + part('Из CRM', crm.length, crm.map(crmRow).join('')) + part('Гости: не активированы', guests.length, guests.map(guestRow).join(''))
+      : '<p class="mg-none">Никого не нашли ни среди учеников, ни в CRM. Проверьте букву или наберите цифры телефона.</p>';
   };
+  peopleRedraw = () => { if (input.isConnected && input.value.trim()) draw(); };
   input.addEventListener('input', draw);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = out.querySelector('a.mg-name'); if (a) a.click(); } }); // переход как по самой ссылке: кабинет откроет карточку без перезагрузки (web/app/core.js cleanUrls)
   draw();
