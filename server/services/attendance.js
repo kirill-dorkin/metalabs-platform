@@ -300,14 +300,12 @@ export async function guest(code, { device, name, contact, notMe, qr }, now = Da
 // Код не меняется (это не отметка «в классе»), показывать можно на проекторе. Сколько гостей уже на занятии — для преподавателя
 export async function guestQr(code, base, now = Date.now()) {
   const { db, room } = await roomOf(code);
-  const trial = trials.isTrial(room); // показ пробного урока (28.11): гости — все, кто пришёл; показ идёт, пока открыт
-  if (!room.group_id && !trial) throw new HttpError(400, 'QR для гостей — для ссылки группы');
+  if (!room.group_id) throw new HttpError(400, 'QR для гостей — для ссылки группы'); // пробный урок с 24.12 без QR: короткая ссылка /p/код
   const url = `${base}/${room.lesson_id}/?live=${room.code}&guest=1`;
   const q = qrcode(0, 'M');
   q.addData(url);
   q.make();
   const svg = q.createSvgTag({ cellSize: 8, margin: 4, scalable: true });
-  if (trial) return { url, svg, guests: await trials.count(room.code), live: true, trial };
   const m = await openMeeting(db, room.code, now);
   const guests = m ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND guest_id IS NOT NULL', [m.id])).n) : 0;
   return { url, svg, guests, live: !!m };

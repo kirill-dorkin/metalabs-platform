@@ -1,5 +1,5 @@
 // Пробный урок по презентации ml-free (28.11, docs/SCENARIOS.md «Пробный урок», docs/UX.md §5з22): людей записывает CRM;
-// учитель в кабинете → «Провести пробный урок» → презентация с трансляцией → гости сканируют QR «Для гостей», вписывают фамилию, имя
+// учитель в кабинете → «Провести пробный урок» → презентация с трансляцией → гости открывают короткую ссылку /p/код (24.12: без QR и Wi-Fi), вписывают фамилию, имя
 // и телефон → учитель видит, сколько пришло, руководитель и менеджер — все показы с телефонами. «О себе» учителя — на слайде знакомства.
 // Записи на пробный в платформе больше нет. Менеджер по-прежнему находит любого ученика и видит его карточку.
 import { test } from 'node:test';
@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import * as sites from '../../server/services/trial-sites.js';
 import { getDb } from '../../server/db.js';
+import fs from 'node:fs';
 
 function client(base) {
   let cookie = '';
@@ -18,7 +19,7 @@ function client(base) {
   };
 }
 
-test('Пробный урок: учитель проводит показ → гости по QR с телефоном → сколько пришло видят учитель, руководитель и менеджер', async () => {
+test('Пробный урок: учитель проводит показ → гости по короткой ссылке с телефона → сколько пришло видят учитель, руководитель и менеджер', async () => {
   const { call: owner, server } = await startServer();
   const base = `http://localhost:${server.address().port}`;
   const [aidai, other, mgr, guest] = [client(base), client(base), client(base), client(base)];
@@ -49,10 +50,16 @@ test('Пробный урок: учитель проводит показ → г
     assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows[0].at, started[0].at, 'повторное «Начать» время начала не меняет');
     assert.equal((await mgr('POST', '/api/teacher/trial')).status, 403, 'менеджер урок не ведёт');
 
-    // QR «Для гостей» со слайда: ссылка на презентацию пробного с guest=1
-    const qr = (await aidai('GET', `/api/live/${code}/guest-qr`)).data;
-    assert.ok(qr.url.endsWith(`/free/01/?live=${code}&guest=1`) && qr.svg.startsWith('<svg') && qr.trial);
-    assert.equal(qr.guests, 0);
+    // 24.12 (Кирилл: «Пробные занятия надо упростить. Убрать qr, убрать отметку по wifi что бы просто по ссылке пройти»):
+    // короткая ссылка /p/код открывает презентацию показа; QR для пробного больше нет
+    const short = await fetch(`${base}/p/${code}`, { redirect: 'manual' });
+    assert.equal(short.status, 302);
+    assert.equal(short.headers.get('location'), `/free/01/?live=${code}`, 'короткая ссылка ведёт на презентацию показа');
+    assert.equal((await fetch(`${base}/p/${code}x`, { redirect: 'manual' })).status, 404, 'чужой адрес — не ссылка показа');
+    const vercel = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')).routes.find((r) => r.status && new RegExp(r.src).test(`/p/${code}`));
+    assert.equal(vercel?.headers?.Location.replace('$1', code), `/free/01/?live=${code}`, 'на сайте (vercel.json) то же правило');
+    assert.equal((await aidai('GET', `/api/live/${code}/guest-qr`)).status, 400, 'QR для гостей у пробного нет');
+    assert.equal((await aidai('GET', `/api/live/${code}/trial-guests`)).data.guests, 0);
 
     // гость: все на показе — гости (кода ученика нет); телефон обязателен
     const who = (await guest('GET', `/api/live/${code}/who?device=g1`)).data;
@@ -66,11 +73,11 @@ test('Пробный урок: учитель проводит показ → г
     // тот же человек с ноутбука (практика) — тот же человек; другой гость — второй
     await guest('POST', `/api/live/${code}/guest`, { device: 'g1-laptop', name: 'Сыдыков Айбек', contact: '+996700123456', qr: true });
     await guest('POST', `/api/live/${code}/guest`, { device: 'g2', name: 'Орлова Мира', contact: '0555 987 654', qr: true });
-    assert.equal((await aidai('GET', `/api/live/${code}/guest-qr`)).data.guests, 2, 'пришли — люди, а не устройства');
+    assert.equal((await aidai('GET', `/api/live/${code}/trial-guests`)).data.guests, 2, 'пришли — люди, а не устройства');
     // «не вы?» — устройство больше не узнаётся, но человек приходил
     await guest('POST', `/api/live/${code}/forget`, { device: 'g2' });
     assert.equal((await guest('GET', `/api/live/${code}/who?device=g2`)).data.me, null);
-    assert.equal((await aidai('GET', `/api/live/${code}/guest-qr`)).data.guests, 2);
+    assert.equal((await aidai('GET', `/api/live/${code}/trial-guests`)).data.guests, 2);
 
     // учитель: свои показы и имена, без телефонов (связывается CRM)
     const mine = (await aidai('GET', '/api/teacher/trials')).data;
@@ -91,7 +98,7 @@ test('Пробный урок: учитель проводит показ → г
     const code2 = (await aidai('POST', '/api/teacher/trial')).data.code;
     assert.notEqual(code2, code);
     assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows.length, 1, 'второй открыт, но не начат: показ по-прежнему один');
-    // гость отметился по QR до начала (гости приходят заранее), а учитель «Начать урок» так и не нажал: человек пришёл — показ есть
+    // гость пришёл по ссылке до начала (гости приходят заранее), а учитель «Начать урок» так и не нажал: человек пришёл — показ есть
     assert.equal((await guest('POST', `/api/live/${code2}/guest`, { device: 'g9', name: 'Ибраимов Тилек', contact: '0705 111 222', qr: true })).data.name, 'Ибраимов Тилек');
     assert.equal((await aidai('GET', '/api/teacher/trials')).data.shows.length, 2, 'показ, на который пришли, виден и без нажатия «Начать»');
 

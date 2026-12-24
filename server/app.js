@@ -17,6 +17,9 @@ export function createPlatform({ staticDir } = {}) {
     next();
   });
   app.use('/api', createApi());
+  // короткая ссылка пробного урока (24.12, Кирилл: «у пробного урока простая ссылка должна быть, которую легко открыть»):
+  // /p/код → презентация показа; то же правило в vercel.json
+  app.get(/^\/p\/([a-z0-9]{8})\/?$/, (req, res) => res.redirect(302, '/free/01/?live=' + req.params[0]));
   if (staticDir) {
     // те же правила, что routes в vercel.json
     app.get(/^\/(quiz|exam)\/teacher\/?$/, (req, res) => res.redirect(301, '/teacher/' + (req.path.startsWith('/quiz') ? 'lessons' : 'exams')));

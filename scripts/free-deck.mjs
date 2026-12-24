@@ -1,5 +1,5 @@
 // Пробный урок (28.11, docs/UX.md §5з22): презентация из репозитория ml-free → web/free/01/ — обычная страница сайта платформы.
-// Свой вид ml-free не меняется; платформа добавляет к ней одно: /app/free-live.js (трансляция, QR для гостей, слайд «о преподавателе»).
+// Свой вид ml-free не меняется; платформа добавляет к ней одно: /app/free-live.js (трансляция, «Ссылка для гостей», слайд «о преподавателе»).
 // Публикация сайта гостя идёт на сервер платформы (/api/free/publish), отдельного сайта ml-free для урока не нужно.
 // Запуск (нужен bun): node scripts/free-deck.mjs <папка с ml-free>
 //   git clone https://github.com/kirill-dorkin/ml-free /tmp/ml-free && node scripts/free-deck.mjs /tmp/ml-free

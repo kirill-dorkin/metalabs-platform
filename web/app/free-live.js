@@ -1,16 +1,17 @@
 // Пробный урок (28.11, docs/UX.md §5з22): презентация ml-free (web/free/01/ — её страница и вид как есть, scripts/free-deck.mjs)
 // и то, что платформа даёт уроку:
 //  · слайд знакомства — о том, кто ведёт показ («О себе» в кабинете, «Пробный урок»); без показа вошедший учитель видит свой;
-//  · учитель по ссылке показа (?live=код, кнопка «Провести пробный урок»): в панели листания «▶ Начать урок» и «QR для гостей» с числом
-//    пришедших; урок начал — его слайд уходит гостям (02.12: начинает учитель сам, а не открытие презентации);
-//  · гость по ссылке показа (QR со слайда): один раз фамилия, имя и телефон (web/app/attend.js), слайды идут за учителем.
+//  · учитель по ссылке показа (?live=код, кнопка «Провести пробный урок»): в панели листания «▶ Начать урок» и «Ссылка для гостей»
+//    с числом пришедших; урок начал — его слайд уходит гостям (02.12: начинает учитель сам, а не открытие презентации);
+//  · гость по короткой ссылке /p/код (24.12, без QR и без проверки Wi-Fi): один раз фамилия, имя и телефон (web/app/attend.js),
+//    слайды идут за учителем.
 // Презентация листается через адрес #slide-N (её собственный способ) — сама она платформу не знает.
 (function () {
   const code = new URLSearchParams(location.search).get('live') || '';
   const slideNo = () => Number((/^#slide-(\d+)$/.exec(location.hash) || [])[1] || 1) - 1;
   const opts = { credentials: 'same-origin', cache: 'no-store' };
   const css = document.createElement('link');
-  css.rel = 'stylesheet'; css.href = '/app/colors.css'; // цвета окон входа гостя и QR — те же, что на уроках
+  css.rel = 'stylesheet'; css.href = '/app/colors.css'; // цвета окон входа гостя и экрана ссылки — те же, что на уроках
   document.head.append(css);
 
   // ───────── слайд знакомства: имя, подпись, рассказ, ссылки — того, кто ведёт; пустое имя — слайд как в ml-free
@@ -38,7 +39,7 @@
 
   // ───────── учитель: ведёт показ
   function lead() {
-    let sent = -1, on = false; // on — урок начат. До этого слайды гостям не уходят: гости отмечаются по QR и листают сами
+    let sent = -1, on = false; // on — урок начат. До этого слайды гостям не уходят: гости приходят по ссылке и листают сами
     const push = (force) => {
       if (!on) return;
       const i = slideNo();
@@ -72,22 +73,46 @@
       go.disabled = false;
     });
     fetch('/api/live/' + encodeURIComponent(code), opts).then((r) => (r.ok ? r.json() : null)).then((d) => { on = !!d && (d.mode === 'live' || d.mode === 'free'); paint(); push(true); }).catch(paint);
-    // «QR для гостей» — тот же экран, что на уроке группы (web/app/checkin-qr.js): крупно, для проектора; на кнопке — сколько пришло
-    // кнопка — в панели листания ml-free рядом с «весь экран»: её вид, ничего не закрывает (сверху справа стоит номер слайда)
+    // 24.12 (Кирилл: «Пробные занятия надо упростить. Убрать qr, убрать отметку по wifi что бы просто по ссылке пройти», «у пробного
+    // урока простая ссылка должна быть, которую легко открыть»): «Ссылка для гостей» — короткий адрес /p/код крупно, для проектора
+    // и чтобы продиктовать, и «Скопировать» (отправить в WhatsApp). Кнопка — в панели листания ml-free рядом с «весь экран»; на ней — сколько пришло
+    const link = location.host + '/p/' + code;
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'ml-free-qr control-icon'; b.title = 'QR для гостей: крупно, для проектора';
+    b.type = 'button'; b.className = 'ml-free-link control-icon'; b.title = 'Короткая ссылка для гостей: показать на экране, продиктовать или отправить';
     b.style.cssText = 'width:auto;padding:0 12px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600';
-    b.innerHTML = '<span>QR для гостей</span><b style="font-weight:700"></b>';
+    b.innerHTML = '<span>Ссылка для гостей</span><b style="font-weight:700"></b>';
     const nav = document.querySelector('.lesson-controls');
     if (nav) { for (const x of [go, lamp, b]) nav.insertBefore(x, document.getElementById('fullscreenBtn')); nav.style.gridAutoFlow = 'column'; } // у панели сетка на свои кнопки: лишние — новыми колонками, не второй строкой
     else document.body.append(go, lamp, b);
-    const count = () => fetch('/api/live/' + encodeURIComponent(code) + '/guest-qr', opts).then((r) => (r.ok ? r.json() : null)).then((d) => {
-      if (d) b.querySelector('b').textContent = '· пришли ' + d.guests;
+    let ov = null;
+    const count = () => fetch('/api/live/' + encodeURIComponent(code) + '/trial-guests', opts).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d) return;
+      b.querySelector('b').textContent = '· пришли ' + d.guests;
+      if (ov) ov.querySelector('.n').textContent = d.guests;
     }).catch(() => {});
     count(); setInterval(() => { if (!document.hidden) count(); }, 20_000); // скрытая вкладка не опрашивает сервер (23.12, лимит базы)
-    const open = () => (window.MLQR ? window.MLQR.guest(code) : (() => { const sc = document.createElement('script'); sc.src = '/app/checkin-qr.js'; sc.onload = () => window.MLQR.guest(code); document.head.append(sc); })());
-    b.addEventListener('click', () => { b.blur(); open(); });
-    document.addEventListener('mlqr:close', count);
+    const close = () => { ov?.remove(); ov = null; };
+    const open = () => {
+      ov = document.createElement('div');
+      ov.className = 'ml-free-linkov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Ссылка для гостей');
+      // тёмный экран, как остальные экраны для проектора (web/app/checkin-qr.js); адрес — самым крупным, его читают с задних рядов
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9800;background:#0d0e12;color:#f1f2f4;display:grid;place-content:center;justify-items:center;gap:4vh;padding:6vh 5vw;text-align:center;font-family:Inter,system-ui,sans-serif';
+      ov.innerHTML = '<h2 style="margin:0;color:inherit;font-size:clamp(28px,4vw,64px);line-height:1.05;letter-spacing:-.03em">Откройте на телефоне</h2>'
+        + '<p class="u" style="margin:0;font:800 clamp(30px,6vw,110px)/1.1 \'JetBrains Mono\',monospace;color:var(--ml-brand-dual-dark);overflow-wrap:anywhere;user-select:all"></p>'
+        + '<p style="margin:0;font-size:clamp(16px,1.8vw,28px);color:#c9ccd5">Напишите фамилию, имя и телефон, и урок у вас</p>'
+        + '<p style="margin:0;font-size:clamp(18px,2vw,32px);font-weight:700">Пришли: <span class="n" style="color:var(--ml-brand-dual-dark)">0</span></p>'
+        + '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button type="button" class="c" style="border:0;border-radius:12px;padding:12px 22px;font:700 17px Inter,sans-serif;cursor:pointer;background:var(--ml-brand);color:var(--ml-on-brand)">Скопировать</button>'
+        + '<button type="button" class="x" style="background:none;border:1px solid #474b56;color:#f1f2f4;border-radius:12px;padding:12px 22px;font:600 17px Inter,sans-serif;cursor:pointer">Закрыть</button></div>';
+      ov.querySelector('.u').textContent = link;
+      const c = ov.querySelector('.c');
+      c.onclick = () => navigator.clipboard.writeText(location.protocol + '//' + link).then(() => { c.textContent = 'Скопировано'; setTimeout(() => { c.textContent = 'Скопировать'; }, 2000); }, () => { c.textContent = 'Выделите ссылку и скопируйте'; });
+      ov.querySelector('.x').onclick = close;
+      document.body.append(ov);
+      c.focus();
+      count();
+    };
+    b.addEventListener('click', () => { b.blur(); if (ov) close(); else open(); });
+    document.addEventListener('keydown', (e) => { if (ov && e.key === 'Escape') close(); });
   }
 
   // ───────── гость: «кто вы?» один раз; за слайдом учителя — только когда учитель его сменил (на практике гость листает сам)

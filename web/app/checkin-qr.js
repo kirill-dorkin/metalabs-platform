@@ -98,7 +98,6 @@
       if (!box.firstChild) box.innerHTML = d.svg;
       el.querySelector('.cnt').innerHTML = d.live ? `Подключились гости: <i>${d.guests}</i>` : 'Гости подключатся сейчас, а на уроке будут отмечены, когда вы начнёте трансляцию';
       el.querySelector('.err').textContent = '';
-      el.querySelector('.note').hidden = !!d.trial; // пробный урок (28.11): учеников группы там нет
     } catch (e) { el.querySelector('.err').textContent = e.message; }
     clearTimeout(timer); timer = setTimeout(loadGuest, 10000);
   }
