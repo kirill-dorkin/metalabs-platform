@@ -409,7 +409,7 @@ function attendanceHtml(list) {
     s.gaps > 1 ? `связь прерывалась ${s.gaps} ${plural(s.gaps, 'раз', 'раза', 'раз')}` : '',
     s.status === 'excused' && s.reason ? 'причина: «' + esc(s.reason) + '»' : '',
     !m.live && (s.status === 'absent' || s.status === 'excused') && S.results?.students.find((x) => x.studentId && x.studentId === s.studentId)?.passed ? 'прошёл урок сам' : '',
-    s.mode === 'online' ? 'учится онлайн' : '',
+    s.mode === 'online' ? 'учится онлайн' : s.mode === 'hybrid' ? 'учится гибридно' : '',
     s.inRoster ? '' : 'нет в списке группы',
   ].filter(Boolean).join(' · ');
   return `<div class="att-head"><b>Присутствие на занятии</b>

@@ -56,7 +56,7 @@ export async function card(studentId, now = Date.now()) {
   const last = r.attendance.meetings.filter((m) => !m.nodata && !m.live && m.cell && (m.minutes ?? 0) >= 15).slice(0, 8)
     .map((m) => ({ at: m.startedAt, name: m.name, status: m.cell.status, place: m.cell.place, late: !!m.cell.late, lateMin: m.cell.lateMin || 0, reason: m.cell.reason || null, group: m.groupTitle || null }));
   return {
-    student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: !!st.archived || g.archived, phone: st.phone, parentName: st.parentName, parentPhone: st.parentPhone,
+    student: { id: st.id, fullName: st.fullName, mode: st.mode, modeSet: st.modeSet, archived: !!st.archived || g.archived, phone: st.phone, parentName: st.parentName, parentPhone: st.parentPhone,
       birthDate: st.birthDate, code: st.pin, since: st.joinedAt || st.createdAt, enrolledAt: st.enrolledAt, groupArchived: g.archived,
       // 29.11: анкета (зачем пришёл) и почему ушёл — со слов учителя или менеджера и самого ученика
       aim: st.aim, chose: st.chose, choseNote: st.choseNote, leftReason: st.leftReason, leftNote: st.leftNote, leftAt: st.leftAt, exitReason: st.exitReason, exitNote: st.exitNote, exitAt: st.exitAt },

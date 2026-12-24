@@ -561,7 +561,7 @@ function profileHtml(S) {
   const c = S.c, p = c.progress;
   const sched = (c.student.schedule || []).map((x) => ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'][x.d] + ' ' + x.t).join(', ');
   const repeatOf = (x) => c.lessons.find((l) => l.name === x.lesson)?.repeat; // «Что повторить» ведёт на урок, а не просто сообщает
-  return `<section class="me-card me-prof"><h1 class="me-h1">Профиль</h1><div><span>Ученик</span><b>${esc(c.student.name)}</b></div><div><span>Группа</span><b>${esc(c.student.group)}</b></div><div><span>Моя цель</span><b>${esc(c.student.goal || 'не выбрана')} <button type="button" class="me-link" data-goal-edit>Изменить</button></b></div><div><span>Формат</span><b>${c.student.mode === 'online' ? 'онлайн' : 'очно'}</b></div>${sched ? `<div><span>Расписание</span><b>${esc(sched)}</b></div>` : ''}</section>
+  return `<section class="me-card me-prof"><h1 class="me-h1">Профиль</h1><div><span>Ученик</span><b>${esc(c.student.name)}</b></div><div><span>Группа</span><b>${esc(c.student.group)}</b></div><div><span>Моя цель</span><b>${esc(c.student.goal || 'не выбрана')} <button type="button" class="me-link" data-goal-edit>Изменить</button></b></div><div><span>Формат</span><b>${{ online: 'онлайн', hybrid: 'гибрид: то в классе, то онлайн' }[c.student.mode] || 'очно'}</b></div>${sched ? `<div><span>Расписание</span><b>${esc(sched)}</b></div>` : ''}</section>
     <section class="me-card"><h2>Мой прогресс</h2>
       <div class="me-kpis">
         <div class="me-kpi"><b>${p.attendance !== null ? p.attendance + '%' : '—'}</b><span>посещаемость</span></div>

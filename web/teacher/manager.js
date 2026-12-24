@@ -33,6 +33,7 @@ const fail = (e) => { app.innerHTML = `<main class="tq-page mg-page"><div class=
 const time = (t) => new Date(t).toLocaleTimeString('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const date = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
 const short = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long' });
+const MODE = { class: 'очно', online: 'онлайн', hybrid: 'гибрид' }; // как groups.MODES на сервере
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const lessonShort = (title) => String(title || '').split('. ')[0]; // «JavaScript #14. DOM: поиск элементов» → «JavaScript #14»
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many);
@@ -211,7 +212,7 @@ export async function renderCard(id) {
     <a class="mg-back" href="#/students">← Ученики</a>
     <header class="mg-head">
       <h1 class="title">${esc(s.fullName)}</h1>
-      <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''}${c.support ? ' · саппорт ' + esc(c.support) : ''} · ${s.mode === 'online' ? 'онлайн' : 'очно'}${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill('ушёл', 'red') : ''}</p>
+      <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''}${c.support ? ' · саппорт ' + esc(c.support) : ''} ${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill('ушёл', 'red') : ''}</p>
       <div class="mg-acts">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}<button type="button" class="btn" id="mgCopy">Скопировать сводку</button><button type="button" class="btn" id="mgContact">Связался</button></div>
       ${c.contacts?.length ? `<p class="care-contact">${esc(contactText(c.contacts[0]))}${c.contacts.length > 1 ? ` <span class="muted">· всего отметок ${c.contacts.length}</span>` : ''}</p>` : ''}
       ${s.groupArchived ? '' : `<div class="mg-acts">${s.archived ? '<button type="button" class="btn" id="mgBack">Вернуть в группу</button>' : '<button type="button" class="btn" id="mgMove">Перевести в группу</button><button type="button" class="btn mg-out" id="mgOut">Отчислить</button>'}</div>`}
@@ -234,6 +235,7 @@ export async function renderCard(id) {
           <dt>Телефон</dt><dd>${s.phone ? tel(s.phone) : '<span class="muted">нет: анкета не заполнена</span>'}</dd>
           ${s.birthDate ? `<dt>Дата рождения</dt><dd>${esc(new Date(s.birthDate).toLocaleDateString('ru-RU', { timeZone: 'UTC' }))} · ${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}</dd>` : ''}
           <dt>Родитель</dt><dd>${s.parentName || s.parentPhone ? `${esc(s.parentName || '')} ${s.parentPhone ? tel(s.parentPhone) : ''}` : '<span class="muted">нет</span>'}</dd>
+          <dt>Формат</dt><dd><select class="input mg-mode" id="mgMode" aria-label="Формат обучения">${Object.entries(MODE).map(([k, t]) => `<option value="${k}"${k === s.mode ? ' selected' : ''}>${t}</option>`).join('')}</select>${s.modeSet ? '' : ' <span class="muted">ученик ещё не выбирал: кабинет спросит при входе</span>'}</dd>
           ${s.since ? `<dt>В группе с</dt><dd>${esc(short(s.since))}</dd>` : ''}
           ${accountRows(c.account, s)}
         </dl>
@@ -252,6 +254,8 @@ export async function renderCard(id) {
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
   $('#mgBack')?.addEventListener('click', async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
   $('#mgMove')?.addEventListener('click', () => moveDialog(s, c.group, again));
+  // 24.12, Кирилл: «Пусть это указывает ученик, а менеджер имеет возможность менять формат»
+  $('#mgMode')?.addEventListener('change', async (e) => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { mode: e.target.value } }); toast(`${s.fullName}: формат ${MODE[e.target.value]}`); again(); } catch (x) { toast(x.message); again(); } });
   $('#mgContact')?.addEventListener('click', async () => { if (await askContact(s.id, s.fullName, B)) again(); }); // 22.12: отметку видят учитель и саппорт
   // 21.12: забытый пароль — ссылка от менеджера (писем платформа не шлёт)
   $('#mgReset')?.addEventListener('click', async () => {
@@ -499,7 +503,7 @@ async function renderGroup(id) {
       <p class="muted small">Старт группы, кто остался и зарплата учителя — в <a class="me-link" href="#/pay">«Удержании»</a>.</p>
     </section>
     <section class="card"><div class="mg-lesson-h"><b>Ученики</b><span>${g.students.length}</span></div>
-      ${g.students.map((s) => `<a class="mg-row mg-grow" href="#/students/${esc(s.id)}"><span class="mg-who"><b class="mg-name">${esc(s.fullName)}</b><small>${s.mode === 'online' ? 'онлайн' : 'очно'} · перевести или отчислить — в карточке</small></span></a>`).join('') || '<p class="mg-none">Учеников пока нет.</p>'}
+      ${g.students.map((s) => `<a class="mg-row mg-grow" href="#/students/${esc(s.id)}"><span class="mg-who"><b class="mg-name">${esc(s.fullName)}</b><small>${MODE[s.mode] || 'очно'}${s.modeSet ? '' : ' (ученик ещё не выбирал)'} · формат, перевод, отчисление — в карточке</small></span></a>`).join('') || '<p class="mg-none">Учеников пока нет.</p>'}
       <p class="muted small">${g.crm ? 'Состав приходит из CRM: добавить или перевести ученика — в CRM.' : 'Добавить ученика: <a class="me-link" href="#/students">«Ученики»</a>, ученик из CRM, «В группу».'}</p>
     </section>
     <button type="button" class="text-btn" id="mgArchive">${g.archived ? 'Вернуть группу из архива' : 'Отправить группу в архив'}</button>

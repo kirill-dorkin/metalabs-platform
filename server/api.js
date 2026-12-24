@@ -404,7 +404,7 @@ export function createApi() {
   // добавить одного ученика в группу по имени из аккаунта или CRM; единственный путь в группу у менеджера (24.12)
   const addOne = (req) => async (gid, name) => {
     const before = new Set((await groups.get(gid, { withArchived: true })).students.map((x) => x.id));
-    const g = await groups.addStudents(gid, { students: name, mode: req.body?.mode === 'online' ? 'online' : 'class' });
+    const g = await groups.addStudents(gid, { students: name, mode: req.body?.mode });
     await exam.syncGroupRoster(g);
     // 22.12: ученик уже есть в группе под этим именем (активировал аккаунт без прежнего кода) — связываем с ним, второго не заводим
     return g.students.find((x) => !before.has(x.id)) || g.students.find((x) => x.key === lesson.nameKey(name));
@@ -422,7 +422,7 @@ export function createApi() {
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
   // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
   M.get('/groups', wrap(async (req, res) => res.json({ groups: (await groups.list({ archived: req.query.archived === '1', noTest: true })).map(mgrGroup), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
-  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
+  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
@@ -462,8 +462,8 @@ export function createApi() {
   M.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
   M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId))));
   M.patch('/students/:id', wrap(async (req, res) => {
-    const { archived, leftReason, leftNote } = req.body || {};
-    const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote });
+    const { archived, leftReason, leftNote, mode } = req.body || {};
+    const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote, mode });
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));
@@ -505,6 +505,7 @@ export function createApi() {
   api.post('/account/state', rateLimit(600), wrap(async (req, res) => res.json(await accounts.state(req.body?.a, { device: req.body?.device }))));
   api.post('/account/activate', dbLimit('acc-act', 60), wrap(async (req, res) => res.json(await accounts.activate(req.body?.a, req.body || {}, clientIp(req)))));
   api.post('/account/password', dbLimit('acc-pass', 60), wrap(async (req, res) => res.json(await accounts.setPassword(req.body?.a, req.body || {}))));
+  api.post('/account/mode', dbLimit('acc-mode', 60), wrap(async (req, res) => res.json(await accounts.setMode(req.body?.a, req.body || {})))); // формат обучения, один раз (24.12)
   api.post('/account/reset', dbLimit('acc-reset', 20), wrap(async (req, res) => res.json(await accounts.resetPassword(req.body || {}))));
   api.post('/account/verify', dbLimit('acc-verify', 30), wrap(async (req, res) => res.json(await accounts.confirmEmail(req.body || {}))));
   api.post('/account/verify/resend', dbLimit('acc-mail', 20), wrap(async (req, res) => res.json(await accounts.resendVerify(req.body?.a))));

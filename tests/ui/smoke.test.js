@@ -886,6 +886,10 @@ ui('вход ученика: регистрация по логину, акти�
     const accId = (await (await getDb()).get("SELECT id FROM student_accounts WHERE email = 'nurlan.ui'")).id;
     assert.ok((await call('POST', `/api/manager/accounts/${accId}/place`, { groupId: g.id })).studentId === nur.id, 'менеджер ставит в группу: та же запись, что в списке');
     await cdp('Page.reload');
+    // 24.12: в группе — один раз формат обучения, потом кабинет
+    assert.ok(await waitFor("document.querySelector('#enForm .en-mode')"), 'в группе — сначала формат обучения');
+    await tap('#enForm .en-mode:nth-child(1)');
+    await tap('#enForm .action');
     assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'в группе — его кабинет');
     assert.equal(await evaluate('location.pathname + location.search'), '/me/', 'ключа кабинета в адресе нет');
     // 3) «Выйти» — вторым нажатием; дальше вход по логину и паролю
@@ -929,6 +933,45 @@ ui('вход ученика: регистрация по логину, акти�
     await fill('name', 'Маматов Айбек');
     await tap('#enForm .action');
     assert.ok(await waitFor("/Аккаунт активирован/.test(document.querySelector('.en-q')?.innerText || '')"), 'дальше ждёт группу');
+    assert.deepEqual(errors(), []);
+  } finally {
+    if (keep) await evaluate(`(() => { const [me, dev, acc] = ${keep}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev], ['mlp_acc', acc]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});
+
+// 24.12 (Кирилл: «дать ученику выбрать формат самому при первом входе считаю нужным»): вход по телефону и 0000 → свой пароль
+// (раньше ученик в группе проскакивал этот шаг) → формат один раз → кабинет. Сценарий: docs/SCENARIOS.md «Ученик сам выбирает формат обучения»
+ui('вход по телефону: свой пароль, затем формат обучения один раз, затем кабинет', async () => {
+  const crm = await import('../../server/services/crm-events.js');
+  const g = await call('POST', '/api/manager/groups', { title: 'UI формат', position: 'js/14' });
+  await crm.apply('students', 'student.sale', { id: 900301, type: 'student.sale', at: '2026-12-24T10:00:00Z', code: 'Ui9Fm2', name: 'Жумабаева Алина', phone: '+996 555 909 101', status: 'paid', reason: null });
+  await call('POST', '/api/manager/accounts/codes/Ui9Fm2/place', { groupId: g.id });
+  let keep = null;
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await open('/me/', { teacher: false });
+    keep = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device'), localStorage.getItem('mlp_acc')])");
+    const { a } = await call('POST', '/api/account/login', { login: '0555909101', password: '0000' });
+    await evaluate(`localStorage.removeItem('mlp_me'); localStorage.setItem('mlp_acc', ${JSON.stringify(a)})`);
+    await cdp('Page.reload');
+    assert.ok(await waitFor("/вместо 0000/.test(document.querySelector('.en-q')?.innerText || '')"), 'сначала свой пароль, хотя ученик уже в группе');
+    await evaluate("(() => { const i = document.querySelector('#enForm [name=password]'); i.value = 'alina-ui-2026'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
+    await tap('#enForm .action');
+    assert.ok(await waitFor("document.querySelectorAll('#enForm .en-mode input[name=mode]').length === 3"), 'потом формат: три варианта');
+    assert.equal(await evaluate("[...document.querySelectorAll('#enForm .en-mode b')].map((b) => b.innerText).join(', ')"), 'В классе, Онлайн, Гибрид');
+    assert.equal(await evaluate("!!document.querySelector('#enForm input[name=mode]:checked')"), false, 'ничего не выбрано заранее');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("/Выберите формат/.test(document.querySelector('#enMsg').innerText)"), 'не выбрал — просим выбрать');
+    const box = "JSON.stringify([...document.querySelectorAll('#enForm .en-mode')].map((l) => { const r = l.getBoundingClientRect(); return [r.top, r.height]; }))";
+    const before = await evaluate(box);
+    await tap('#enForm .en-mode:nth-child(3)');
+    assert.equal(await evaluate(box), before, 'выбор ничего не сдвигает');
+    assert.ok(await evaluate("document.querySelector('#enForm .action').getBoundingClientRect().bottom <= innerHeight"), 'кнопка «Готово» на первом экране телефона');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("localStorage.getItem('mlp_me') && !document.querySelector('#enForm .en-mode')"), 'выбрал — кабинет');
+    const id = (await call('GET', `/api/manager/groups/${g.id}`)).students[0].id;
+    assert.equal((await call('GET', `/api/manager/students/${id}`)).student.mode, 'hybrid');
     assert.deepEqual(errors(), []);
   } finally {
     if (keep) await evaluate(`(() => { const [me, dev, acc] = ${keep}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev], ['mlp_acc', acc]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
@@ -1620,7 +1663,7 @@ ui('меню слева: Сегодня · Тесты · Группы · Уче�
 // 28.11 (Кирилл: «Надо доработать страницу группы… не надо никуда данные и прочее перекидывать и записывать и отправлять, так что
 // много можно убрать»; docs/UX.md §5з23): на странице группы нет анкеты, ссылок на пройденные уроки, исправления латиницы, записи
 // гостей, выгрузок CSV, «Копировать сообщение» и «Ссылки ученику и родителю»; ученики строками, имя ведёт в карточку;
-// формат «очно / онлайн» — в «Действиях», у онлайн-ученика метка; в окне 370 ничего не уезжает вбок
+// формат «очно / онлайн / гибрид» (гибрид с 24.12) — в «Действиях», у онлайн-ученика метка; в окне 370 ничего не уезжает вбок
 ui('страница группы: без пересылки данных; ученики строками; формат в «Действиях»; окно 370 без прокрутки вбок', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI группа без лишнего', students: 'Константинопольский-Задунайский Александр Владиславович\nОнлайнова Ольга', position: 'js/14' });
   const st = g.students.find((x) => x.lastName === 'Онлайнова');
@@ -1630,9 +1673,9 @@ ui('страница группы: без пересылки данных; уч�
   assert.ok(!/анкет|саппорт|латиниц|CSV/i.test(await evaluate('document.querySelector("main").innerText')), 'и слов о нём нет');
   assert.equal(await evaluate(`document.querySelector('.gp-st[data-name] .gp-st-link').getAttribute('href')`), `/teacher/students/${g.students[0].id}`, 'имя ведёт в карточку');
   // формат меняют редко: в «Действиях»; онлайн-ученик с меткой у имени
-  await evaluate(`document.querySelector('[data-mode][data-id="${st.id}"]').closest('details').open = true`);
-  assert.equal(await evaluate(`document.querySelector('[data-mode][data-id="${st.id}"]').innerText`), 'Учится онлайн');
-  await tap(`[data-mode][data-id="${st.id}"]`);
+  await evaluate(`document.querySelector('[data-mode="online"][data-id="${st.id}"]').closest('details').open = true`);
+  assert.equal(await evaluate(`[...document.querySelectorAll('[data-mode][data-id="${st.id}"]')].map((b) => b.innerText).join(', ')`), 'Формат: онлайн, Формат: гибрид');
+  await tap(`[data-mode="online"][data-id="${st.id}"]`);
   assert.ok(await waitFor(`[...document.querySelectorAll('.gp-st')].find((r) => r.querySelector('[data-id="${st.id}"]'))?.querySelector('.gp-who .pill')?.innerText === 'онлайн'`), 'стала онлайн: метка у имени');
   // окно 370 (у Кирилла окно просмотра узкое): страница не шире окна, строка ученика не шире списка
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });

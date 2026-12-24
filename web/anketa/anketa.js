@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 document.getElementById('credit').innerHTML = credit(); // подпись разработчика, как на страницах теста и отметки
 const key = new URLSearchParams(location.search).get('k') || '';
 const DRAFT = 'mlp_anketa:' + key;
-const MODE = { class: 'В классе (очно)', online: 'Онлайн' };
+const MODE = { class: 'В классе (очно)', online: 'Онлайн', hybrid: 'Гибрид: то в классе, то онлайн' };
 // пояснения к целям (подпись под кнопкой); сами названия — в validate.js, их видит и преподаватель
 const AIM_HINT = { job: 'найти работу в IT', own: 'делать свои сайты и приложения', switch: 'перейти в IT из другой сферы', self: 'для себя, интересно' };
 let info = null;
@@ -72,6 +72,7 @@ function form(prev) {
         <div class="ak-modes" id="modes">
           <label class="ak-mode"><input type="radio" name="mode" value="class" ${d.mode === 'class' ? 'checked' : ''}><b>В классе</b><small>прихожу на занятия очно</small></label>
           <label class="ak-mode"><input type="radio" name="mode" value="online" ${d.mode === 'online' ? 'checked' : ''}><b>Онлайн</b><small>подключаюсь из дома или из другого города</small></label>
+          <label class="ak-mode"><input type="radio" name="mode" value="hybrid" ${d.mode === 'hybrid' ? 'checked' : ''}><b>Гибрид</b><small>то в классе, то онлайн</small></label>
         </div><small class="field-error" data-err="mode"></small>
       </fieldset>
       <fieldset><legend>Связь</legend>

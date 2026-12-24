@@ -127,7 +127,7 @@ async function groupOf(db, groupId) {
 }
 
 const filled = (st) => ({
-  lastName: st.last_name, firstName: st.first_name, middleName: st.middle_name || '', mode: st.study_mode === 'online' ? 'online' : 'class',
+  lastName: st.last_name, firstName: st.first_name, middleName: st.middle_name || '', mode: groups.modeOf(st.study_mode),
   birth: st.birth_date || '', phone: st.phone || '', noPhone: !st.phone, parentName: st.parent_name || '', parentPhone: st.parent_phone || '',
   aim: st.aim || '', chose: st.chose ? st.chose.split(',') : [], choseNote: st.chose_note || '',
 });
@@ -171,15 +171,15 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
   // ученик, анкета и телефон — целиком или никак (28.11): сбой посередине оставлял ученика без привязанной анкеты
   st = await db.tx(async () => {
     if (st) {
-      await db.run(`UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, phone = ?, birth_date = ?, parent_name = ?, parent_phone = ?,
+      await db.run(`UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, mode_set = 1, phone = ?, birth_date = ?, parent_name = ?, parent_phone = ?,
         aim = ?, chose = ?, chose_note = ?, archived = 0, enrolled_at = COALESCE(enrolled_at, ?) WHERE id = ?`, [...cols, now, st.id]);
     } else {
       if (g.count >= 80) throw new HttpError(400, 'В группе уже 80 учеников — напишите преподавателю');
       const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [g.id])).map((x) => x.pin));
       let pin; do pin = groups.newPin(); while (taken.has(pin));
       const id = groups.uid();
-      await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, phone, birth_date, parent_name, parent_phone, aim, chose, chose_note, archived, created_at, pin, enrolled_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`, [id, g.id, ...cols, now, pin, now]);
+      await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, phone, birth_date, parent_name, parent_phone, aim, chose, chose_note, archived, created_at, pin, enrolled_at, mode_set)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, 1)`, [id, g.id, ...cols, now, pin, now]);
       st = { id, group_id: g.id };
     }
     await db.run('UPDATE enroll_invites SET student_id = ?, done_at = COALESCE(done_at, ?), updated_at = ? WHERE token = ?', [st.id, now, now, r.token]);

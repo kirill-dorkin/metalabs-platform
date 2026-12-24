@@ -17,7 +17,9 @@ import { capitalize, nameKey } from './lesson.js';
 import { checkLeave } from '../../web/app/validate.js';
 
 const MAX_STUDENTS = 80;
-export const MODES = { class: 'очно', online: 'онлайн' };
+// гибрид (24.12): то в классе, то из дома; отметка по факту, без вопроса «где вы» (attendance.js)
+export const MODES = { class: 'очно', online: 'онлайн', hybrid: 'гибрид' };
+export const modeOf = (m) => (Object.hasOwn(MODES, m) ? m : 'class');
 export const uid = () => crypto.randomBytes(6).toString('base64url');
 export const newPin = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 
@@ -57,7 +59,7 @@ const cleanTitle = (t) => {
 
 const studentView = (r, devices = 0) => ({
   id: r.id, groupId: r.group_id, lastName: r.last_name, firstName: r.first_name, middleName: r.middle_name || '',
-  fullName: r.full_name, key: r.name_key, mode: r.study_mode === 'online' ? 'online' : 'class', archived: !!Number(r.archived),
+  fullName: r.full_name, key: r.name_key, mode: modeOf(r.study_mode), modeSet: !!Number(r.mode_set), archived: !!Number(r.archived),
   pin: r.pin, devices, createdAt: Number(r.created_at) || 0, joinedAt: Number(r.joined_at) || 0,
   // из анкеты ученика (только для преподавателя): WhatsApp, дата рождения, родитель
   phone: r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
@@ -74,7 +76,7 @@ async function insertStudent(db, groupId, p, mode, taken = new Set()) {
   let pin; do pin = newPin(); while (taken.has(pin));
   taken.add(pin);
   await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, archived, created_at, pin)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`, [uid(), groupId, p.lastName, p.firstName, p.middleName || null, full, nameKey(full), mode === 'online' ? 'online' : 'class', Date.now(), pin]);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`, [uid(), groupId, p.lastName, p.firstName, p.middleName || null, full, nameKey(full), modeOf(mode), Date.now(), pin]);
 }
 
 // Группы с учениками — одним набором запросов (а не по запросу на группу).
@@ -339,7 +341,8 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
   const full = fullOf(p);
   const clash = await db.get('SELECT id FROM students WHERE group_id = ? AND name_key = ? AND id <> ?', [r.group_id, nameKey(full), r.id]);
   if (clash) throw new HttpError(409, 'В группе уже есть ученик с такими фамилией и именем', { field: 'lastName' });
-  const m = mode === undefined ? r.study_mode : mode === 'online' ? 'online' : 'class';
+  if (mode !== undefined && !Object.hasOwn(MODES, mode)) throw new HttpError(400, 'Неизвестный формат обучения', { field: 'mode' });
+  const m = mode === undefined ? r.study_mode : mode;
   const a = archived === undefined ? Number(r.archived) : archived ? 1 : 0;
   // убрать из группы — только с причиной (29.11, Кирилл: «почему ушёл, обязательно узнавать»); у убранного её можно поправить; вернули — причины нет
   let left = a ? { reason: r.left_reason, note: r.left_note, at: r.left_at } : { reason: null, note: null, at: null };
@@ -353,8 +356,8 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [r.group_id])).map((x) => x.pin));
     do pin = newPin(); while (taken.has(pin));
   }
-  await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, archived = ?, pin = ?, left_reason = ?, left_note = ?, left_at = ? WHERE id = ?',
-    [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, a, pin, left.reason, left.note, left.at, r.id]);
+  await db.run('UPDATE students SET last_name = ?, first_name = ?, middle_name = ?, full_name = ?, name_key = ?, study_mode = ?, mode_set = ?, archived = ?, pin = ?, left_reason = ?, left_note = ?, left_at = ? WHERE id = ?',
+    [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, mode === undefined ? Number(r.mode_set) || 0 : 1, a, pin, left.reason, left.note, left.at, r.id]);
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается
   if (newCode || resetDevices || a) await forgetDevices(r.id);
   forget(r.group_id);

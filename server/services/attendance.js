@@ -419,7 +419,7 @@ export async function beat(code, body, ip, now = Date.now(), geo = {}) {
   // ученику: отметился ли «в классе» и не идёт ли вторая отметка (тогда страница попросит код с экрана ещё раз)
   const checkedIn = !!row?.checkin_at, check2 = Number(m.check2_at || 0) > 0;
   // не в Wi-Fi класса и не отмечен — предложить подтвердить «в классе» местоположением (если место класса известно; ученику-онлайн — не надо)
-  const askPlace = !inClass && !checkedIn && !who.guestId && who.mode !== 'online' && !!placeOf(m);
+  const askPlace = !inClass && !checkedIn && !who.guestId && who.mode === 'class' && !!placeOf(m); // онлайн и гибрид не спрашиваем: гибрид отмечается по факту (сеть класса или QR = очно)
   return { tracking: true, next: BEAT_MS, place: inClass || checkedIn ? 'class' : 'online', name: who.name, guest: !!who.guestId, checkedIn, needCheck2: check2 && checkedIn && !row?.check2_at, vpn: !!vpn, askPlace };
 }
 
@@ -448,7 +448,7 @@ export async function forgetDevice(code, device) {
 
 // ───────── Итоги
 // Статус ученика на занятии (считается при показе — пороги из настроек можно менять без пересчёта базы).
-// mode — формат обучения ученика (class / online): онлайн у очного — «онлайн вместо очного».
+// mode — формат обучения ученика (class / online / hybrid): онлайн у очного — «онлайн вместо очного»; у гибрида онлайн — обычное дело.
 export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'class', cfg = settings.DEFAULTS, ctx = {}) {
   const m = meeting.active ? meeting : effective(meeting, now);
   // начало урока: более позднее из «начала пары по расписанию» и «начала трансляции» (начали трансляцию позже — раньше неё никто не опоздал)
@@ -694,7 +694,7 @@ export async function checkinQr(code, base, now = Date.now()) {
   const checked = Number((await db.get(`SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND ${second ? 'check2_at' : 'checkin_at'} IS NOT NULL`, [m.id])).n);
   const expected = second
     ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND checkin_at IS NOT NULL', [m.id])).n)
-    : g ? g.students.filter((s) => s.mode === 'class').length : 0;
+    : g ? g.students.filter((s) => s.mode !== 'online').length : 0; // гибрид может прийти в класс
   return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), classCode: classCode(room.code, step), refreshIn: (step + 1) * QR_STEP_MS - now, checked, expected, second, group: g?.title || '' };
 }
 
