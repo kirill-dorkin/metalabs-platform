@@ -317,12 +317,15 @@ export async function resetLink(accountId, now = Date.now()) {
   return { path: `/me/?reset=${t}` };
 }
 
-// свой пароль вместо 0000 (шаг 'password' в state)
+// свой пароль вместо 0000 (newPassword в state). Только пока пароль 0000: иначе чужой ключ устройства менял бы пароль без старого.
+// Новый ключ устройства закрывает входы, сделанные с 0000 до этого (кто-то мог войти по чужому номеру)
 export async function setPassword(a, { password } = {}) {
   const r = await need(a), p = String(password || '');
+  if (!Number(r.pass_default)) throw new HttpError(403, 'Пароль уже задан. Новый пароль даёт менеджер ссылкой.');
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
-  await (await getDb()).run('UPDATE student_accounts SET pass_hash = ?, pass_default = 0 WHERE id = ?', [await hash(p), r.id]);
-  return { ok: true };
+  const token = newToken();
+  await (await getDb()).run('UPDATE student_accounts SET pass_hash = ?, token = ?, pass_default = 0 WHERE id = ? AND pass_default = 1', [await hash(p), token, r.id]);
+  return { a: token };
 }
 
 export async function resetPassword({ reset, password } = {}, now = Date.now()) {

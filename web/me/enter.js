@@ -138,7 +138,7 @@ async function account(box, given) {
       <button class="action">Сохранить</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
     </form>`;
-    wire(box, async (f) => { await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); await account(box); });
+    wire(box, async (f) => { const { a } = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); ls.set('mlp_acc', a); await account(box); });
     return;
   }
   if (s.step === 'name') { // в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)

@@ -31,8 +31,11 @@ test('оплаченный ученик: телефон и 0000 → свой п�
     assert.equal(s1.newPassword, true, 'кабинет просит свой пароль вместо 0000');
     assert.equal(s1.login, '996555000222');
     assert.equal((await call('POST', '/api/account/password', { a, password: '12' })).status, 400);
-    assert.equal((await call('POST', '/api/account/password', { a, password: 'bermet-2026' })).status, 200);
-    assert.equal((await call('POST', '/api/account/state', { a })).data.newPassword, false, 'свой пароль задан');
+    const set = await call('POST', '/api/account/password', { a, password: 'bermet-2026' });
+    assert.equal(set.status, 200);
+    assert.equal((await call('POST', '/api/account/state', { a })).status, 401, 'вход с 0000 закрыт новым ключом');
+    assert.equal((await call('POST', '/api/account/state', { a: set.data.a })).data.newPassword, false, 'свой пароль задан');
+    assert.equal((await call('POST', '/api/account/password', { a: set.data.a, password: 'chuzhoy-2026' })).status, 403, 'второй раз без старого пароля не меняется');
     // 0000 больше не подходит, свой пароль — да; номер в другом виде тоже
     assert.equal((await call('POST', '/api/account/login', { login: '+996555000222', password: '0000' })).status, 401);
     assert.equal((await call('POST', '/api/account/login', { login: '555000222', password: 'bermet-2026' })).status, 200);
@@ -40,8 +43,8 @@ test('оплаченный ученик: телефон и 0000 → свой п�
     // не оплачено: войти можно, но кабинет закрыт с причиной
     const b = await call('POST', '/api/account/login', { login: '0700 111 333', password: '0000' });
     assert.equal(b.status, 200);
-    await call('POST', '/api/account/password', { a: b.data.a, password: 'ilyas-2026' });
-    const sb = (await call('POST', '/api/account/state', { a: b.data.a })).data;
+    const nb = (await call('POST', '/api/account/password', { a: b.data.a, password: 'ilyas-2026' })).data.a;
+    const sb = (await call('POST', '/api/account/state', { a: nb })).data;
     assert.equal(sb.step, 'blocked');
     assert.match(sb.reason, /оплат/);
   } finally { server.close(); }
