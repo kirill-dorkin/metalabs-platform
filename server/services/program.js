@@ -247,6 +247,11 @@ const upsert = (db, groupId, lessonId, state, source, at) => upsertMany(db, grou
 const markSet = (db, groupId, at) => db.run('UPDATE study_groups SET program_at = ? WHERE id = ?', [at, groupId]);
 
 // «Группа сейчас на уроке X»: всё, что раньше X по курсу, — пройдено; X и дальше — нет
+// 24.12: у группы нет места в программе (ни отметок уроков, ни занятий): так приходят новые группы из CRM, у их учеников «0 уроков пройдено»
+export async function unplaced(groupId) {
+  const db = await getDb();
+  return !(await db.get('SELECT 1 AS x FROM group_lessons WHERE group_id = ? LIMIT 1', [groupId])) && !(await db.get('SELECT 1 AS x FROM class_meetings WHERE group_id = ? LIMIT 1', [groupId]));
+}
 export async function setPosition(groupId, lessonId, now = Date.now()) {
   const group = await groups.get(groupId);
   const id = canon(String(lessonId || ''));

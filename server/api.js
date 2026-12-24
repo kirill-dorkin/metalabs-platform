@@ -428,8 +428,8 @@ export function createApi() {
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
   // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
-  M.get('/groups', wrap(async (req, res) => res.json({ groups: (await groups.list({ archived: req.query.archived === '1', noTest: true })).map(mgrGroup), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
-  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
+  M.get('/groups', wrap(async (req, res) => res.json({ groups: await Promise.all((await groups.list({ archived: req.query.archived === '1', noTest: true })).map(async (g) => ({ ...mgrGroup(g), unplaced: await program.unplaced(g.id) }))), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
+  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), unplaced: await program.unplaced(g.id), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
@@ -446,6 +446,8 @@ export function createApi() {
   }));
   M.patch('/groups/:id', wrap(async (req, res) => {
     const before = await groups.get(req.params.id, { withArchived: true });
+    // 24.12: на каком уроке группа (у группы из CRM места в программе нет, пока менеджер его не укажет)
+    if (req.body?.position !== undefined) { if (!program.isLesson(req.body.position)) throw new HttpError(400, 'Выберите урок, который у группы следующий', { field: 'position' }); await program.setPosition(before.id, req.body.position); }
     const g = await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived });
     const crm = g.title !== before.title ? await toCrm(g.id, 'title') : g.archived !== before.archived ? await toCrm(g.id, 'archive') : null;
     res.json({ ...mgrGroup(g), ...(crm ? { crmReply: crm } : {}) });
@@ -459,6 +461,9 @@ export function createApi() {
     res.json({ id: g.id, teacherId: g.teacherId ?? null, ...(crm ? { crmReply: crm } : {}) });
   }));
   // 22.12, Кирилл: «Есть второй учитель, его называют саппортом»: менеджер ставит саппорта группе так же, как учителя
+  // 25.12: группа CRM с другим названием, чем прежняя группа LMS: связать (crm-groups.js linkLms); подсказка — по совпавшим именам
+  M.get('/groups/:id/lms-match', wrap(async (req, res) => res.json({ groups: await crmGroups.candidates((await groups.get(req.params.id)).id) })));
+  M.post('/groups/:id/link', wrap(async (req, res) => res.json(await crmGroups.linkLms((await groups.get(req.params.id)).id, String(req.body?.groupId || '')))));
   M.put('/groups/:id/support', wrap(async (req, res) => {
     const g = await groups.setSupport(req.params.id, req.body?.supportId || null);
     await crmGroups.learnStaff(g.id, 'support');

@@ -123,3 +123,63 @@ test('ученик вошёл по телефону и 0000 до прихода 
     assert.equal((await acc.state(a)).step, 'ready', 'сразу кабинет с уроками');
   } finally { server.close(); }
 });
+
+// 24.12, Кирилл: «разные группы на разных стадиях»; «Да, сделай подсказку»: новая группа из CRM без места в программе — менеджер видит
+// «укажите урок» и сигнал, выбирает урок в карточке группы
+test('новая группа из CRM без места в программе: «укажите урок» и сигнал менеджеру; урок выбран — подсказка уходит', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const G = '55555555-6666-4777-8888-999999999999';
+    await crm.apply('groups', 'group.created', ev(9901, 'group.created', { id: G, name: '20 группа' }));
+    const db = await getDb();
+    const gid = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G])).id;
+    assert.equal((await call('GET', '/api/manager/groups/' + gid)).data.unplaced, true);
+    assert.ok((await call('GET', '/api/manager/groups')).data.groups.find((g) => g.id === gid).unplaced);
+    assert.ok(await db.get("SELECT id FROM notices WHERE id = ?", ['crm-new-group:' + G]), 'сигнал менеджеру');
+    assert.equal((await call('PATCH', '/api/manager/groups/' + gid, { position: 'нет-такого' })).status, 400);
+    assert.equal((await call('PATCH', '/api/manager/groups/' + gid, { position: 'js/10' })).status, 200);
+    assert.equal((await call('GET', '/api/manager/groups/' + gid)).data.unplaced, false);
+    const made = (await call('POST', '/api/manager/groups', { title: 'Своя', position: 'js/14' })).data;
+    assert.equal((await call('GET', '/api/manager/groups/' + made.id)).data.unplaced, false, 'группа, заведённая с уроком');
+  } finally { server.close(); }
+});
+
+// 25.12, Кирилл: «Ученики пришли, но распределились будто криво»; «прогресс … по тем что я в lms создавал просто названия друие у групп были».
+// Группа CRM с другим названием завелась новой и пустой, ученики встали в неё новыми записями. Менеджер связывает её с прежней группой LMS
+test('группа CRM с другим названием: менеджер связывает её с прежней группой LMS — прогресс, вход и код CRM у прежней записи', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const old = (await call('POST', '/api/manager/groups', { title: 'Группа 15 вечер', position: 'js/10' })).data;
+    await call('POST', `/api/teacher/groups/${old.id}/students`, { students: 'Асанова Бермет\nКасымов Эмир' });
+    const G = '66666666-7777-4888-8999-aaaaaaaaaaaa';
+    await crm.apply('students', 'student.sale', { ...sale(9951, 'Lk1Aa1', 'Бермет Асанова'), phone: '0555 111 951' });
+    await crm.apply('students', 'student.sale', sale(9952, 'Lk2Bb2', 'Новикова Ая'));
+    await crm.apply('groups', 'group.snapshot', ev(9953, 'group.snapshot', { id: G, name: 'Fullstack-15', studentCodes: ['Lk1Aa1', 'Lk2Bb2'] }));
+    const db = await getDb();
+    const neu = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G])).id;
+    assert.notEqual(neu, old.id, 'названия разные, учеников с кодами в прежней группе нет: завелась новая');
+    await crm.seatAll();
+    const acc = await import('../../server/services/accounts.js');
+    const { a } = await acc.login({ login: '0555111951', password: '0000' }, '10.9.9.2');
+    const oldBermet = (await db.get("SELECT id FROM students WHERE group_id = ? AND full_name = 'Асанова Бермет'", [old.id])).id;
+    // подсказка: прежняя группа первой, совпало одно имя
+    const m = (await call('GET', `/api/manager/groups/${neu}/lms-match`)).data.groups;
+    assert.equal(m[0].id, old.id); assert.equal(m[0].same, 1);
+    const r = (await call('POST', `/api/manager/groups/${neu}/link`, { groupId: old.id })).data;
+    assert.deepEqual([r.id, r.moved, r.joined], [old.id, 1, 1]);
+    const g = await db.get('SELECT title, crm_id FROM study_groups WHERE id = ?', [old.id]);
+    assert.deepEqual([g.title, g.crm_id], ['Fullstack-15', G], 'прежняя группа связана с CRM');
+    assert.equal(Number((await db.get('SELECT archived FROM study_groups WHERE id = ?', [neu])).archived), 1);
+    assert.equal((await db.get("SELECT student_id FROM crm_codes WHERE code = 'Lk1Aa1'")).student_id, oldBermet, 'код CRM у прежней записи');
+    assert.equal((await db.get('SELECT student_id FROM student_accounts WHERE token = ?', [a])).student_id, oldBermet, 'вход у прежней записи');
+    assert.equal((await acc.state(a)).step, 'ready');
+    const roster = (await call('GET', '/api/manager/groups/' + old.id)).data.students.map((x) => x.fullName).sort();
+    assert.deepEqual(roster, ['Асанова Бермет', 'Касымов Эмир', 'Новикова Ая']);
+    assert.equal((await call('GET', '/api/manager/groups/' + old.id)).data.unplaced, false, 'урок группы сохранён');
+    const again = await crm.seatAll();
+    assert.deepEqual([again.placed, again.moved], [0, 0], 'обмен с CRM больше ничего не двигает');
+    assert.equal((await call('POST', `/api/manager/groups/${old.id}/link`, { groupId: neu })).status, 400, 'повторно нельзя');
+  } finally { server.close(); }
+});

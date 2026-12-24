@@ -590,7 +590,7 @@ export async function renderGroups(id, { archived = false } = {}) {
         <button class="action">Создать группу</button>
       </form></details>
     <section class="card"><div class="mg-lesson-h"><b>Группы</b><span>${d.groups.length}</span></div>
-      ${d.groups.map((g) => `<a class="mg-row mg-grow" href="#/groups/${esc(g.id)}"><span class="mg-who"><b class="mg-name">${esc(g.title)}</b><small>${esc([g.archived ? 'в архиве' : '', name(g.teacherId), schedLine(g.schedule), people(g.count)].filter(Boolean).join(' · '))}</small></span></a>`).join('') || '<p class="mg-none">Групп пока нет.</p>'}
+      ${d.groups.map((g) => `<a class="mg-row mg-grow" href="#/groups/${esc(g.id)}"><span class="mg-who"><b class="mg-name">${esc(g.title)}</b><small>${esc([g.archived ? 'в архиве' : '', name(g.teacherId), schedLine(g.schedule), people(g.count)].filter(Boolean).join(' · '))}</small></span>${g.unplaced && !g.archived ? pill('укажите урок', 'red') : ''}${!g.archived && !(g.schedule || []).length ? pill('укажите расписание', 'red') : ''}</a>`).join('') || '<p class="mg-none">Групп пока нет.</p>'}
     </section>
     <button type="button" class="text-btn" id="mgArch">${archived ? 'Скрыть группы в архиве' : 'Показать группы в архиве'}</button>
   </main>`;
@@ -618,9 +618,12 @@ async function renderGroup(id) {
   app.innerHTML = `<main class="tq-page mg-page" id="mgGroup">
     <a class="text-btn" href="#/groups">← Все группы</a>
     <section class="card mg-form">
+      ${g.unplaced ? '<p class="field-error show" role="alert">Не указано, на каком уроке группа: у учеников «0 уроков пройдено». Выберите урок ниже.</p>' : ''}
+      ${!g.archived && !g.schedule.length ? '<p class="field-error show" role="alert">Нет расписания: у учеников «Следующее занятие: не запланировано». CRM расписание не присылает: выберите смену ниже.</p>' : ''}
       <form id="mgTitle" class="mg-inline"><label class="field"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label><button class="action secondary">Сохранить</button></form>
       <label class="field"><span>Основной преподаватель</span><select class="input" id="mgTeacher">${teacherSelect((g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }]).filter((t) => t.id !== g.supportId), g.teacherId)}</select><small>Ведёт уроки. Группа у него в кабинете сразу после выбора.${crmWho(g.crmMentor, g.teacherId)}</small></label>
       <label class="field"><span>Саппорт</span><select class="input" id="mgSupport">${teacherSelect((g.supports || []).filter((t) => t.id !== g.teacherId), g.supportId)}</select><small>Второй преподаватель (23.12: любой, кроме основного): проверяет работы, подтверждает посещаемость, связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают основной преподаватель и менеджер.${crmWho(g.crmSupport, g.supportId)}</small></label>
+      <form id="mgPos" class="mg-inline"><label class="field"><span>${g.unplaced ? 'На каком уроке группа (следующий урок)' : 'Сменить урок группы (следующий урок)'}</span><select class="input" name="position" required><option value="">Выберите урок</option>${lessonOptions('')}</select></label><button class="action secondary">Сохранить</button></form>
       <form id="mgSched">${schedFields(g.slots, g.schedule)}<button class="action secondary">Сохранить расписание</button></form>
       <p class="muted small">Старт группы, кто остался и зарплата учителя — в <a class="me-link" href="#/pay">«Удержании»</a>.</p>
     </section>
@@ -628,11 +631,29 @@ async function renderGroup(id) {
       ${g.students.map((s) => `<a class="mg-row mg-grow" href="#/students/${esc(s.id)}"><span class="mg-who"><b class="mg-name">${esc(s.fullName)}</b><small>${MODE[s.mode] || 'очно'}${s.modeSet ? '' : ' (ученик ещё не выбирал)'} · формат, перевод, отчисление — в карточке</small></span></a>`).join('') || '<p class="mg-none">Учеников пока нет.</p>'}
       <p class="muted small">${g.crm ? 'Состав приходит из CRM: добавить или перевести ученика — в CRM.' : 'Добавить ученика: <a class="me-link" href="#/students">«Ученики»</a>, ученик из CRM, «В группу».'}</p>
     </section>
+    ${g.crm && !g.archived ? `<section class="card" id="mgLink"><b>Эта группа уже была в LMS под другим названием?</b>
+      <p class="muted small">Свяжите её с прежней группой: прежняя получит название и связь с CRM, сохранит уроки и прогресс; ученики перейдут в неё, совпавшие по имени склеятся с прежней записью (вход и код CRM переходят к ней). Эта группа уйдёт в архив.</p>
+      <form id="mgLinkF" class="mg-inline"><label class="field"><span>Прежняя группа LMS</span><select class="input" name="groupId" required><option value="">Загрузка…</option></select></label><button class="action secondary">Связать</button></form></section>` : ''}
     <button type="button" class="text-btn" id="mgArchive">${g.archived ? 'Вернуть группу из архива' : 'Отправить группу в архив'}</button>
   </main>`;
   // crmReply: изменение сохранено в LMS, а CRM его не приняла — сказать об этом, а не молча разойтись
   const send = async (path, method, body, ok) => { try { const r = await api('/api/manager/groups/' + g.id + path, { method, body }); toast(r?.crmReply && !r.crmReply.ok ? ok + '. В CRM не ушло: ' + r.crmReply.error : ok); again(); } catch (x) { toast(x.message); } };
   $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
+  if ($('#mgLinkF')) {
+    api('/api/manager/groups/' + g.id + '/lms-match').then((r) => {
+      $('#mgLinkF').groupId.innerHTML = r.groups.length ? '<option value="">Выберите группу</option>' + r.groups.map((x) => `<option value="${esc(x.id)}">${esc(x.title)} · ${people(x.students)}${x.same ? ' · совпали ' + x.same : ''}</option>`).join('') : '<option value="">Прежних групп без связи с CRM нет</option>';
+    }).catch((x) => toast(x.message));
+    $('#mgLinkF').onsubmit = async (e) => {
+      e.preventDefault();
+      const b = e.target.querySelector('button');
+      if (!e.target.groupId.value) return toast('Выберите прежнюю группу');
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Да, связать: отменить нельзя'; return; }
+      b.disabled = true;
+      try { const r = await api('/api/manager/groups/' + g.id + '/link', { method: 'POST', body: { groupId: e.target.groupId.value } }); toast(`Связано: перешли ${r.moved}, склеены ${r.joined}`, 7000); location.hash = '#/groups/' + r.id; }
+      catch (x) { b.disabled = false; toast(x.message); }
+    };
+  }
+  $('#mgPos').onsubmit = (e) => { e.preventDefault(); if (!e.target.position.value) return toast('Выберите урок'); send('', 'PATCH', { position: e.target.position.value }, 'Урок группы сохранён: у учеников пройденное посчитано'); };
   $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Основной преподаватель сохранён' : 'Основной преподаватель снят с группы');
   $('#mgSupport').onchange = (e) => send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы');
   $('#mgSched').onsubmit = (e) => { e.preventDefault(); const sch = schedOf(e.target); if (!sch) return toast('Выберите смену'); send('/schedule', 'PUT', { schedule: sch }, 'Расписание сохранено'); };
