@@ -35,7 +35,9 @@ test('родитель с двумя детьми: вход номером и 00
     assert.ok(first.data.p && !first.data.a, 'вход родителя, а не ученика');
     const s1 = (await call('POST', '/api/parent/state', { p: first.data.p })).data;
     assert.equal(s1.newPassword, true);
-    assert.deepEqual(s1.children.map((c) => c.name).sort(), ['Асанов Бакыт', 'Асанова Айпери']);
+    // 25.12: с общим 0000 ни имён, ни данных детей (кто знает номер родителя, не увидит учёбу ребёнка)
+    assert.deepEqual(s1.children, []);
+    assert.equal((await call('POST', '/api/parent/child', { p: first.data.p, id: ids.Pa1Rn1 })).status, 403);
 
     // свой пароль вместо 0000; прежний ключ закрыт
     assert.equal((await call('POST', '/api/parent/password', { p: first.data.p, password: '12' })).status, 400);
@@ -44,6 +46,7 @@ test('родитель с двумя детьми: вход номером и 00
     assert.equal((await call('POST', '/api/parent/state', { p: first.data.p })).status, 401);
     const p = set.data.p;
     assert.equal((await call('POST', '/api/parent/state', { p })).data.newPassword, false);
+    assert.deepEqual((await call('POST', '/api/parent/state', { p })).data.children.map((c) => c.name).sort(), ['Асанов Бакыт', 'Асанова Айпери']);
     assert.equal((await call('POST', '/api/account/login', { login: '+996700555111', password: '0000' })).status, 401, '0000 больше не подходит');
     assert.equal((await call('POST', '/api/account/login', { login: '700555111', password: 'mama-2026!' })).data.p, p);
 

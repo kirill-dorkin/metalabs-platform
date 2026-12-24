@@ -39,3 +39,11 @@ test('список группы, название, минуты, баллы', ()
   assert.ok(pointsError('-1', 10));
   assert.equal(pointsError('7,5', 10), '');
 });
+
+// 25.12: номер, сохранённый с плюсом («+996555123456»), показывался как «++996555123456»
+test('formatPhone: номер с плюсом и без показывается одинаково, без двойного плюса', async () => {
+  const { formatPhone } = await import('../../web/app/validate.js');
+  assert.equal(formatPhone('+996555123456'), '+996 555 123 456');
+  assert.equal(formatPhone('996555123456'), '+996 555 123 456');
+  assert.equal(formatPhone(''), '');
+});

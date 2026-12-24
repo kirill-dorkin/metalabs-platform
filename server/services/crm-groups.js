@@ -279,9 +279,10 @@ export async function swapLms(aId, bId) {
   const now = Date.now();
   for (const id of inA) await moveStudent(id, b.id, now);
   for (const id of inB) await moveStudent(id, a.id, now);
-  const set = 'UPDATE study_groups SET crm_id = ?, crm_revision = ?, crm_mentor = ?, crm_support = ?, title = ?, teacher_id = ?, support_id = ? WHERE id = ?';
-  await db.run(set, [b.crm_id, b.crm_revision, b.crm_mentor, b.crm_support, b.title, b.teacher_id, b.support_id, a.id]);
-  await db.run(set, [a.crm_id, a.crm_revision, a.crm_mentor, a.crm_support, a.title, a.teacher_id, a.support_id, b.id]);
+  // дата старта — тоже группы CRM (startsOn), а не записи
+  const set = 'UPDATE study_groups SET crm_id = ?, crm_revision = ?, crm_mentor = ?, crm_support = ?, title = ?, teacher_id = ?, support_id = ?, started_at = ? WHERE id = ?';
+  await db.run(set, [b.crm_id, b.crm_revision, b.crm_mentor, b.crm_support, b.title, b.teacher_id, b.support_id, b.started_at, a.id]);
+  await db.run(set, [a.crm_id, a.crm_revision, a.crm_mentor, a.crm_support, a.title, a.teacher_id, a.support_id, a.started_at, b.id]);
   groups.forgetGroup(a.id); groups.forgetGroup(b.id);
   return { a: a.id, b: b.id, movedToB: inA.length, movedToA: inB.length };
 }

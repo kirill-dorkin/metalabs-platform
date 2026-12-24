@@ -116,7 +116,7 @@ export function normalizePhone(raw) {
 }
 // +996 555 123 456 — для показа
 export function formatPhone(digits) {
-  const d = String(digits || '');
+  const d = String(digits || '').replace(/\D/g, ''); // «+996…» с плюсом давало «++996»
   if (d.startsWith('996') && d.length === 12) return `+996 ${d.slice(3, 6)} ${d.slice(6, 9)} ${d.slice(9)}`;
   if (d.startsWith('7') && d.length === 11) return `+7 ${d.slice(1, 4)} ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9)}`;
   return d ? '+' + d : '';

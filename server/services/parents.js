@@ -46,8 +46,10 @@ async function need(p) {
 
 export async function state(p) {
   const r = await need(p);
+  // 25.12: с 0000 (общий для всех) — ни имён, ни данных детей, пока родитель не задаст свой пароль
+  if (Number(r.pass_default)) return { phone: r.phone, newPassword: true, children: [] };
   const list = await kids(await getDb(), r.phone.slice(3));
-  return { phone: r.phone, newPassword: !!Number(r.pass_default), children: list.map((s) => ({ id: s.id, name: s.full_name })) };
+  return { phone: r.phone, newPassword: false, children: list.map((s) => ({ id: s.id, name: s.full_name })) };
 }
 
 // свой пароль вместо 0000, как у ученика (accounts.setPassword): новый ключ закрывает входы, сделанные с 0000
@@ -63,6 +65,7 @@ export async function setPassword(p, { password } = {}) {
 // Один ребёнок: оплата из CRM, посещения и успеваемость (то же главное, что в кабинете ученика). Чужой ребёнок — 404, как несуществующий
 export async function child(p, id, now = Date.now()) {
   const r = await need(p), db = await getDb();
+  if (Number(r.pass_default)) throw new HttpError(403, 'Сначала задайте свой пароль');
   const st = (await kids(db, r.phone.slice(3))).find((s) => s.id === String(id || ''));
   if (!st) throw new HttpError(404, 'Ученик не найден');
   const { group_id: groupId } = await db.get('SELECT group_id FROM students WHERE id = ?', [st.id]);

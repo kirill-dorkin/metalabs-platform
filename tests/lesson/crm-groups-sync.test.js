@@ -236,12 +236,15 @@ test('перепутанные группы CRM меняются местами;
     await crm.seatAll();
     const other = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [B])).id;
     assert.equal((await db.get('SELECT crm_id FROM study_groups WHERE id = ?', [old.id])).crm_id, A);
+    await db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [111, old.id]);
+    await db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [222, other]);
     const r = await call('POST', `/api/manager/groups/${old.id}/swap`, { groupId: other });
     assert.equal(r.status, 200, JSON.stringify(r.data));
     const g1 = (await call('GET', '/api/manager/groups/' + old.id)).data, g2 = (await call('GET', '/api/manager/groups/' + other)).data;
     assert.deepEqual([g1.title, g1.students.length, g1.unplaced], ['Fullstack-35', 0, false], 'история осталась при записи, связь Fullstack-35');
     assert.deepEqual([g2.title, g2.students.map((s) => s.fullName)], ['Fullstack-34', ['Иванов Олег']]);
     assert.equal((await db.get('SELECT crm_id FROM study_groups WHERE id = ?', [old.id])).crm_id, B);
+    assert.deepEqual([Number((await db.get('SELECT started_at FROM study_groups WHERE id = ?', [old.id])).started_at), Number((await db.get('SELECT started_at FROM study_groups WHERE id = ?', [other])).started_at)], [222, 111], 'дата старта переходит с группой CRM');
     await crm.seatAll();
     assert.equal((await call('GET', '/api/manager/groups/' + other)).data.students.length, 1, 'обмен с CRM ученика не двигает');
     // запланированная
