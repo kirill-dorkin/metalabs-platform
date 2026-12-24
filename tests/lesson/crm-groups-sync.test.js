@@ -123,3 +123,24 @@ test('ученик вошёл по телефону и 0000 до прихода 
     assert.equal((await acc.state(a)).step, 'ready', 'сразу кабинет с уроками');
   } finally { server.close(); }
 });
+
+// 24.12, Кирилл: «разные группы на разных стадиях»; «Да, сделай подсказку»: новая группа из CRM без места в программе — менеджер видит
+// «укажите урок» и сигнал, выбирает урок в карточке группы
+test('новая группа из CRM без места в программе: «укажите урок» и сигнал менеджеру; урок выбран — подсказка уходит', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const G = '55555555-6666-4777-8888-999999999999';
+    await crm.apply('groups', 'group.created', ev(9901, 'group.created', { id: G, name: '20 группа' }));
+    const db = await getDb();
+    const gid = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G])).id;
+    assert.equal((await call('GET', '/api/manager/groups/' + gid)).data.unplaced, true);
+    assert.ok((await call('GET', '/api/manager/groups')).data.groups.find((g) => g.id === gid).unplaced);
+    assert.ok(await db.get("SELECT id FROM notices WHERE id = ?", ['crm-new-group:' + G]), 'сигнал менеджеру');
+    assert.equal((await call('PATCH', '/api/manager/groups/' + gid, { position: 'нет-такого' })).status, 400);
+    assert.equal((await call('PATCH', '/api/manager/groups/' + gid, { position: 'js/10' })).status, 200);
+    assert.equal((await call('GET', '/api/manager/groups/' + gid)).data.unplaced, false);
+    const made = (await call('POST', '/api/manager/groups', { title: 'Своя', position: 'js/14' })).data;
+    assert.equal((await call('GET', '/api/manager/groups/' + made.id)).data.unplaced, false, 'группа, заведённая с уроком');
+  } finally { server.close(); }
+});

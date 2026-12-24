@@ -62,6 +62,7 @@ async function card(db, g, now) {
     else {
       r = { id: crypto.randomUUID(), title, teacher_id: null, support_id: null, crm_revision: 0 };
       await db.run('INSERT INTO study_groups (id, title, roster, created_at, archived, crm_id) VALUES (?, ?, ?, ?, ?, ?)', [r.id, title, '[]', now, g.archived ? 1 : 0, g.id]);
+      if (!g.archived) await notify({ id: `crm-new-group:${g.id}`, kind: 'pay', title: 'Новая группа из CRM: на каком она уроке?', text: `Группа «${title}» пришла из CRM. Укажите, на каком уроке группа: без этого у её учеников «0 уроков пройдено».`, href: `/manager/#/groups/${r.id}`, at: now, to: 'managers', group: r.id }, db);
     }
   }
   if (Number(r.crm_revision) > g.revision) return r.id; // старая карточка (ответ команды пришёл раньше события) — не откатывать

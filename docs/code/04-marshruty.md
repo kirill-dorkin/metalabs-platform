@@ -200,7 +200,7 @@
 | GET `/groups` | `groups.list` | группы для «Групп» менеджера (22.12): название, учитель, расписание, число учеников; `?archived=1` вместе с архивными; плюс `teachers` для выбора и `slots` (4 смены, сколько аудиторий занято, `groups.slots`) |
 | GET `/groups/:id` | `groups.get` | группа: то же и ученики (ФИО, формат); `slots` без этой группы |
 | POST `/groups` | `groups.create`, `program.setPosition`, `groups.setTeacher`, `groups.setSchedule` | создать группу: название, урок начала (`position`, обязателен), учитель, расписание (до создания проверяется, что это свободная смена: `groups.checkSlot`, 400 или 409). С 24.12 без учеников: непустое `students` — отказ 400 (Кирилл: «Только ученики из crm могут состоять в группах»), учеников ставят по коду CRM |
-| PATCH `/groups/:id` | `groups.update` | название и архив (`archived`) |
+| PATCH `/groups/:id` | `groups.update`, `program.setPosition` | название, архив (`archived`) и с 24.12 урок группы (`position`: у новой группы из CRM места в программе нет; `GET /groups` и `/groups/:id` отдают `unplaced` от `program.unplaced`) |
 | PUT `/groups/:id/schedule` | `groups.checkSlot`, `groups.setSchedule` | расписание пар: только свободная смена или пусто |
 | POST `/groups/:id/students` | | с 24.12 всегда отказ 400 «В группе только ученики из CRM…»: имена списком менеджер не добавляет (прежний адрес оставлен, чтобы старая страница получила понятный ответ) |
 | PUT `/groups/:id/teacher` | `groups.setTeacher(id, teacherId, { onlyTeachers: true })` | основной преподаватель группы (22.12); только преподаватель (`teacher`, старый `support` тоже), не саппорт этой же группы (400), `null` снимает |
