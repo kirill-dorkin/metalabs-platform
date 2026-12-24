@@ -25,6 +25,7 @@
 .mg-none { margin: 0; padding: 8px 16px 16px; font: 500 14px var(--font); color: var(--muted); text-wrap: pretty; }
 
 /* строка человека: имя и уточнение · телефон · плашка · действия. Колонки — у широких списков, чтобы глаз шёл по линии */
+.mg-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } /* 25.12: метки группы в одну строку справа */
 .mg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; box-sizing: border-box; padding: 10px 16px; border-radius: calc(var(--r-panel) - 8px); } /* одна высота: есть телефон и кнопки или нет — ритм списка ровный */
 #mgFound .mg-lesson-h i { margin-left: 0; } /* в широком списке состояние урока — сразу за его названием, не у дальнего края */
 #mgFound .mg-row { grid-template-columns: minmax(0, 420px) 150px auto; position: relative; }

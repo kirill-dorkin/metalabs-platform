@@ -590,7 +590,7 @@ export async function renderGroups(id, { archived = false } = {}) {
         <button class="action">Создать группу</button>
       </form></details>
     <section class="card"><div class="mg-lesson-h"><b>Группы</b><span>${d.groups.length}</span></div>
-      ${d.groups.map((g) => `<a class="mg-row mg-grow" href="#/groups/${esc(g.id)}"><span class="mg-who"><b class="mg-name">${esc(g.title)}</b><small>${esc([g.archived ? 'в архиве' : '', name(g.teacherId), schedLine(g.schedule), people(g.count)].filter(Boolean).join(' · '))}</small></span>${g.planned && !g.archived ? pill('запланирована', '') : ''}${g.unplaced && !g.archived ? pill('укажите урок', 'red') : ''}${!g.archived && !(g.schedule || []).length ? pill('укажите расписание', 'red') : ''}</a>`).join('') || '<p class="mg-none">Групп пока нет.</p>'}
+      ${d.groups.map((g) => `<a class="mg-row mg-grow" href="#/groups/${esc(g.id)}"><span class="mg-who"><b class="mg-name">${esc(g.title)}</b><small>${esc([g.archived ? 'в архиве' : '', name(g.teacherId), schedLine(g.schedule), people(g.count)].filter(Boolean).join(' · '))}</small></span><span class="mg-pills">${g.planned && !g.archived ? pill('запланирована с ' + new Date(g.startsAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Asia/Bishkek' }), '') : ''}${g.unplaced && !g.archived ? pill('укажите урок', 'red') : ''}${!g.archived && !(g.schedule || []).length ? pill('укажите расписание', 'red') : ''}</span></a>`).join('') || '<p class="mg-none">Групп пока нет.</p>'}
     </section>
     <button type="button" class="text-btn" id="mgArch">${archived ? 'Скрыть группы в архиве' : 'Показать группы в архиве'}</button>
   </main>`;
@@ -645,7 +645,7 @@ async function renderGroup(id) {
   $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
   if ($('#mgLinkF')) {
     api('/api/manager/groups/' + g.id + '/lms-match').then((r) => {
-      $('#mgLinkF').groupId.innerHTML = r.groups.length ? '<option value="">Выберите группу</option>' + r.groups.map((x) => `<option value="${esc(x.id)}">${esc(x.title)} · ${people(x.students)}${x.same ? ' · совпали ' + x.same : ''}</option>`).join('') : '<option value="">Прежних групп без связи с CRM нет</option>';
+      $('#mgLinkF').groupId.innerHTML = r.groups.length ? '<option value="">Выберите группу</option>' + r.groups.map((x) => `<option value="${esc(x.id)}">${esc(x.title)} · ${people(x.students)}${x.same ? ' · совпали ' + x.same : ''}</option>`).join('') : '<option value="">Прежних групп нет</option>';
     }).catch((x) => toast(x.message));
     $('#mgLinkF').onsubmit = async (e) => {
       e.preventDefault();
