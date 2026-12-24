@@ -242,6 +242,7 @@ export function createApi() {
   // «Я гость, пришёл посмотреть» — имя и, по желанию, контакт (в статистику группы не входит)
   // весь класс выходит через один Wi-Fi (один адрес), а «Нет, это не я» — вторая попытка (19.11)
   // QR «Для гостей» (23.11): пришли посмотреть — с телефона, имя и телефон обязательно; менеджер видит, кто пришёл на пробный
+  LV.get('/:code/trial-guests', ownRoom, wrap(async (req, res) => res.json({ guests: await trials.count(req.params.code) }))); // пробный: сколько пришло по ссылке
   LV.get('/:code/guest-qr', ownRoom, wrap(async (req, res) => res.json(await attendance.guestQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   LV.post('/:code/guest', dbLimit('guest', 40), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)

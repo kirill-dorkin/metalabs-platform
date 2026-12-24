@@ -2990,11 +2990,12 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
 });
 
 // 28.11 пробный урок по презентации ml-free (docs/SCENARIOS.md «Пробный урок», docs/UX.md §5з22): учитель пишет «О себе» → «Провести
-// пробный урок» → презентация ml-free с его слайдом знакомства и кнопкой «QR для гостей» → гость по QR: фамилия, имя, телефон → слайды
+// пробный урок» → презентация ml-free с его слайдом знакомства и кнопкой «Ссылка для гостей» (24.12: вместо QR короткая ссылка /p/код,
+// крупно и «Скопировать») → гость открыл ссылку: фамилия, имя, телефон → слайды
 // идут за учителем → в кабинете «пришли 1». С телефона (окно 370) — без прокрутки вбок; страница записи /trial/ больше не открывается
 // 02.12 (Кирилл по снимку «Пробного»): показ начинается не от открытия презентации, а когда учитель сам нажал в ней «▶ Начать урок»;
 // «Кто пришёл» и «О себе» стоят рядом, страница помещается в один экран
-test('пробный урок: «О себе» → «Провести» → в презентации «▶ Начать урок» → гость по QR → «пришли 1» в кабинете', { skip: !CHROME && 'нет Chrome' }, async () => {
+test('пробный урок: «О себе» → «Провести» → в презентации «▶ Начать урок» → гость по короткой ссылке → «пришли 1» в кабинете', { skip: !CHROME && 'нет Chrome' }, async () => {
   const staff = await import('../../server/services/staff.js');
   const t = await staff.create({ name: 'Айдай Учитель', login: 'ui-trial-t', role: 'teacher' });
   const saved = cookie;
@@ -3020,16 +3021,18 @@ test('пробный урок: «О себе» → «Провести» → в �
     assert.match(await evaluate("document.querySelector('#trialShows').innerText"), /Пробных пока не было/, 'пока урок не начинали, в «Кто пришёл» пусто');
     // «Провести пробный урок» → презентация ml-free по ссылке показа, слайд знакомства — о ней
     await tap('#trialGo [data-go]');
-    assert.ok(await waitFor("location.pathname === '/free/01/' && /^\\?live=[a-z0-9]{8}$/.test(location.search) && document.querySelector('.ml-free-qr')", 15000), 'презентация пробного с кнопкой «QR для гостей»');
+    assert.ok(await waitFor("location.pathname === '/free/01/' && /^\\?live=[a-z0-9]{8}$/.test(location.search) && document.querySelector('.ml-free-link') && !document.querySelector('.ml-free-qr')", 15000), 'презентация пробного с кнопкой «Ссылка для гостей», без QR');
     const code = await evaluate("new URLSearchParams(location.search).get('live')");
     // урок ещё не идёт: открытие презентации показ не начинает
     assert.ok(await waitFor("getComputedStyle(document.querySelector('.ml-free-go')).display !== 'none' && document.querySelector('.ml-free-go').textContent === '▶ Начать урок'"), 'в панели листания — «▶ Начать урок»');
     assert.deepEqual(JSON.parse(await evaluate(`Promise.all([fetch('/api/live/${code}').then((r) => r.json()), fetch('/api/teacher/trials').then((r) => r.json())]).then(([d, t]) => JSON.stringify([d.mode, t.shows.length]))`)), ['ready', 0], 'презентация открыта, урок не начат, показа в кабинете нет');
     assert.ok(await waitFor("document.querySelector('.speaker-title h3').innerText === 'Айдай' && /Atractor/.test(document.querySelector('.speaker-bio__text').innerText) && !/MicroStudio/.test(document.querySelector('.speaker-bio-card').innerText)"), 'слайд знакомства — о том, кто ведёт');
     assert.ok(await evaluate("!document.querySelector('.social-pill--insta').hidden && document.querySelector('.social-pill--insta').href === 'https://www.instagram.com/aidai.dev/' && document.querySelector('.social-pill--site').hidden"), 'ссылки — только заполненные');
-    await tap('.ml-free-qr');
-    assert.ok(await waitFor("document.querySelector('.mlqr .box svg') && /Подключились гости: 0/.test(document.querySelector('.mlqr').innerText) && document.querySelector('.mlqr .note').hidden"), 'экран QR для гостей — тот же, что на уроке; без строки про учеников группы');
-    await evaluate("document.querySelector('.mlqr .x').click()");
+    await tap('.ml-free-link');
+    assert.ok(await waitFor(`(() => { const o = document.querySelector('.ml-free-linkov'); return o && o.querySelector('.u').innerText === location.host + '/p/${code}' && /Пришли: 0/.test(o.innerText) && o.querySelector('.c').innerText === 'Скопировать' && !o.querySelector('svg, img'); })()`), 'экран «Ссылка для гостей»: короткий адрес крупно, «Скопировать», без QR');
+    assert.ok(await evaluate("parseFloat(getComputedStyle(document.querySelector('.ml-free-linkov .u')).fontSize) >= 30"), 'адрес крупно: читается с задних рядов');
+    await evaluate("document.querySelector('.ml-free-linkov .x').click()");
+    assert.equal(await evaluate("!!document.querySelector('.ml-free-linkov')"), false, 'закрылся');
     // учитель начинает урок сам: кнопка сменилась на «Урок идёт», показ появился в кабинете
     await tap('.ml-free-go');
     assert.ok(await waitFor("getComputedStyle(document.querySelector('.ml-free-go')).display === 'none' && getComputedStyle(document.querySelector('.ml-free-on')).display !== 'none'"), 'нажал — «Урок идёт»');
@@ -3038,12 +3041,13 @@ test('пробный урок: «О себе» → «Провести» → в �
     assert.ok(await waitFor(`fetch('/api/live/${code}').then((r) => r.json()).then((d) => d.state.slide === 3)`), 'слайд учителя ушёл на сервер');
     assert.deepEqual(errors(), []);
 
-    // гость по QR со слайда: сразу фамилия, имя и телефон, без кода ученика → слайды идут за учителем
+    // гость открыл короткую ссылку /p/код: сразу фамилия, имя и телефон, без кода ученика и проверки Wi-Fi → слайды идут за учителем
     await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 800, deviceScaleFactor: 2, mobile: true });
     await evaluate("localStorage.clear()");
-    await open(`/free/01/?live=${code}&guest=1`, { teacher: false });
+    await open(`/p/${code}`, { teacher: false });
+    assert.ok(await waitFor(`location.pathname === '/free/01/' && location.search === '?live=${code}'`), 'короткая ссылка открыла презентацию показа');
     assert.ok(await waitFor("document.querySelector('#gName') && document.querySelector('#gContact[type=tel]') && /пробный урок/.test(document.querySelector('.att-card h2').innerText)"), 'сразу имя и телефон');
-    assert.equal(await evaluate("!!document.querySelector('#gBack') || !!document.querySelector('.ml-free-qr')"), false, 'без «У меня есть код ученика» и без кнопок учителя');
+    assert.equal(await evaluate("!!document.querySelector('#gBack') || !!document.querySelector('.ml-free-link')"), false, 'без «У меня есть код ученика» и без кнопок учителя');
     await evaluate("document.querySelector('#gName').value = 'Орлова Мира'; document.querySelector('#gContact').value = '0555 987 654'; document.querySelector('#gOk').click()");
     assert.ok(await waitFor("/гость урока/.test(document.querySelector('.att-chip')?.innerText || '') && location.hash === '#slide-4'"), 'гость на показе, слайд — как у учителя');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'презентация с телефона — без прокрутки вбок');

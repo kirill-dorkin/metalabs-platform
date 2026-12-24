@@ -60,6 +60,13 @@
       }
     },
     {
+      "src": "^/p/([a-z0-9]{8})/?$",
+      "status": 302,
+      "headers": {
+        "Location": "/free/01/?live=$1"
+      }
+    },
+    {
       "src": "^/(quiz|exam)/test/?$",
       "dest": "/$1/test.html"
     },
