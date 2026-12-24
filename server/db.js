@@ -966,6 +966,11 @@ const MIGRATIONS = [
   ['study_groups', 'crm_mentor', 'TEXT'],
   ['study_groups', 'crm_support', 'TEXT'],
   ['staff', 'crm_id', 'TEXT'],
+  // 24.12, менеджер по работе с клиентами (server/services/clients.js): чем закончилась связь (contacts.OUTCOMES; пусто — отметка без итога, как до 24.12)
+  ['student_contacts', 'outcome', 'TEXT'],
+  // договор подписан по данным CRM: 1 да, 0 нет, пусто — CRM ещё не сообщала (причина «договор» в «С кем связаться» только при 0).
+  // Событие CRM о договоре ещё не согласовано: пишет в столбец только будущий приём события (docs/STATUS.md)
+  ['crm_codes', 'contract_signed', 'INTEGER'],
 ];
 
 // Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):

@@ -165,3 +165,16 @@ a.mg-grow { color: inherit; text-decoration: none; grid-template-columns: minmax
 a.mg-grow:hover .mg-name { text-decoration: underline; }
 #mgGroup > .text-btn, #mgArchive { justify-self: start; }
 @media (max-width: 600px) { .mg-inline { flex-direction: column; align-items: stretch; } }
+
+/* «С кем связаться» (24.12, web/teacher/clients.js, docs/UX.md §5з60): строка — кто и почему слева, действия справа;
+   главное действие — WhatsApp (первая и крупнее, но не яркая: строк много, яркая на странице одна), «Связался» рядом; на телефоне действия строкой ниже, во всю ширину, под палец */
+#clCalls .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
+#clCalls .cl-again { color: var(--warn); }
+#clCalls .cl-acts { margin-top: 0; justify-content: flex-end; }
+.mg-page .cl-wa { height: 44px; padding: 0 18px; font-size: 16px; }
+.mg-page .cl-acts > .btn:not(.cl-wa) { height: 44px; }
+@media (max-width: 760px) {
+  #clCalls .mg-row { grid-template-columns: minmax(0, 1fr); }
+  #clCalls .cl-acts { justify-content: stretch; }
+  #clCalls .cl-acts > * { flex: 1 1 auto; }
+}

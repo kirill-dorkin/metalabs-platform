@@ -1,6 +1,7 @@
 // Уведомления сотрудника (21.11, Кирилл: «как почта»; docs/UX.md §5и) — то, что пришло само, а не дело (дела — на «Сегодня»).
 // Автоматические — «опоздание на урок 2 раза подряд» и «обновление платформы» — создаются при запросе списка, каждое один раз (id — ключ события).
 // С 21.12 сигналы менеджеру (to = 'managers'): «не ходит» (absentSignals) и «не платит» (crm-events.js).
+// С 24.12 «надо связаться» («не ходит», «договор не подписан») — менеджеру по работе с клиентами (to = 'clients'), если он заведён (contactTo).
 // С 08.12 ещё адресные (notify): просьба о подмене с кнопками, ответ на неё (server/services/substitutions.js).
 // Кто что видит (08.12): адресное — только адресат; опоздание — тот, кто видит группу (учитель — свои, руководитель и владелец — все);
 // менеджер — только адресованное ему. «Прочитано» у каждого своё (notice_reads)
@@ -43,21 +44,37 @@ export function absentTwice(meetings) {
   return out;
 }
 const MIN_MEETING_MIN = 15; // короткая трансляция (проверка, не тот урок) — не занятие; так же в crm.js и todo.js
-let absentAt = 0; // расчёт тяжёлый (посещаемость всех групп за 3 недели): одна копия сервера — не чаще раза в 10 минут; повтор id ничего не меняет
-async function absentSignals(db, now) {
-  if (now - absentAt < 10 * 60_000) return;
-  absentAt = now;
+// занятия за 3 недели по каждому ученику группы: [{ s: { studentId, name }, groupId, list: [{ id, startedAt, status }] }] (по времени).
+// Общее для сигнала «не ходит» и списка «С кем связаться» (server/services/clients.js)
+export async function absentRuns(now = Date.now()) {
   const ms = (await meetingsEndedSince(now - 21 * DAY, now)).filter((m) => m.groupId && (m.minutes ?? 0) >= MIN_MEETING_MIN);
-  const titles = new Map((await db.all('SELECT id, title FROM study_groups')).map((g) => [g.id, g.title]));
   const per = new Map();
   for (const m of ms) for (const s of m.students) if (s.studentId && s.inRoster) {
     const k = m.groupId + ':' + s.studentId;
     if (!per.has(k)) per.set(k, { s, groupId: m.groupId, list: [] });
     per.get(k).list.push({ id: m.id, startedAt: m.startedAt, status: s.status });
   }
-  for (const { s, groupId, list } of per.values()) for (const { cur, prev } of absentTwice(list)) {
-    await notify({ id: `absent:${s.studentId}:${cur.id}`, kind: 'absent', title: 'Не ходит: 2 занятия подряд', at: cur.startedAt, to: 'managers', href: `/manager/students/${s.studentId}`,
+  for (const x of per.values()) x.list.sort((a, b) => a.startedAt - b.startedAt);
+  return [...per.values()];
+}
+// кому сигналы «надо связаться» (24.12, Кирилл: «Именно по этой роли надо, что бы приходили "надо связаться"»): менеджеру по работе
+// с клиентами; пока такого сотрудника нет — менеджерам, как с 21.12, чтобы сигнал не потерялся
+export const contactTo = async () => ((await staff.list()).some((x) => x.role === 'client' && x.active) ? 'clients' : 'managers');
+let absentAt = 0; // расчёт тяжёлый (посещаемость всех групп за 3 недели): одна копия сервера — не чаще раза в 10 минут; повтор id ничего не меняет
+async function absentSignals(db, now) {
+  if (now - absentAt < 10 * 60_000) return;
+  absentAt = now;
+  const to = await contactTo();
+  const titles = new Map((await db.all('SELECT id, title FROM study_groups')).map((g) => [g.id, g.title]));
+  for (const { s, groupId, list } of await absentRuns(now)) for (const { cur, prev } of absentTwice(list)) {
+    await notify({ id: `absent:${s.studentId}:${cur.id}`, kind: 'absent', title: 'Не ходит: 2 занятия подряд', at: cur.startedAt, to, href: to === 'clients' ? '/clients/' : `/manager/students/${s.studentId}`,
       text: `${s.name}, ${titles.get(groupId) || 'группа'}: не был ${date(prev.startedAt)} и ${date(cur.startedAt)}, не отпрашивался.` }, db);
+  }
+  // договор не подписан (24.12): CRM сообщила contract_signed = 0. Пока CRM этого не присылает, строк нет и сигнала нет
+  for (const r of await db.all(`SELECT c.code, c.name, COALESCE(c.student_id, a.student_id) AS sid, c.updated_at FROM crm_codes c
+      LEFT JOIN student_accounts a ON a.crm_code = c.code WHERE c.contract_signed = 0`)) {
+    await notify({ id: `contract:${r.code}`, kind: 'contract', title: 'Договор не подписан', at: Number(r.updated_at), to,
+      href: to === 'clients' ? '/clients/' : r.sid ? `/manager/students/${r.sid}` : null, text: `${r.name || 'Ученик'} (код ${r.code}): договор не подписан по данным CRM.` }, db);
   }
 }
 
@@ -93,11 +110,13 @@ async function visible(db, user) {
   const rows = await db.all(`SELECT n.id, n.kind, n.title, n.text, n.href, n.at, n.read_at, n.to_uid, n.group_id, r.at AS my_read,
       s.id AS sub_id, s.status AS sub_status, s.asked_to, s.from_teacher, s.teacher_id
     FROM notices n LEFT JOIN notice_reads r ON r.notice_id = n.id AND r.uid = ? LEFT JOIN substitutions s ON s.id = n.sub_id
-    WHERE n.to_uid IS NULL OR n.to_uid = ? OR n.to_uid = 'managers' ORDER BY n.at DESC LIMIT 200`, [user.id, user.id]);
+    WHERE n.to_uid IS NULL OR n.to_uid = ? OR n.to_uid IN ('managers', 'clients') ORDER BY n.at DESC LIMIT 200`, [user.id, user.id]);
   // to_uid 'managers' (21.12, сигналы «не ходит», «не платит») — менеджеру, руководителю и владельцу; учителю нет (люди и деньги у менеджера)
   // саппорт (22.12) — как учитель: «не ходит» он видит в своём кабинете («Требуют внимания»), а «не платит» — не его
-  const mine = rows.filter((r) => (r.to_uid === 'managers' ? user.role !== 'teacher' && user.role !== 'support'
-    : user.role === 'manager' ? r.to_uid === user.id : r.to_uid === user.id || !groupOf(r) || scope.allowed(groupOf(r))));
+  // to_uid 'clients' (24.12, «надо связаться») — менеджеру по работе с клиентами, руководителю и владельцу; «не платит» ему не приходит
+  const mine = rows.filter((r) => (r.to_uid === 'managers' ? ['manager', 'head', 'owner'].includes(user.role)
+    : r.to_uid === 'clients' ? ['client', 'head', 'owner'].includes(user.role)
+    : user.role === 'manager' || user.role === 'client' ? r.to_uid === user.id : r.to_uid === user.id || !groupOf(r) || scope.allowed(groupOf(r))));
   const names = mine.some((r) => r.sub_id) ? Object.fromEntries((await staff.list()).map((x) => [x.id, x.name])) : {};
   return mine.map((r) => {
     const sub = r.sub_id ? {
@@ -113,7 +132,7 @@ export async function list(user, now = Date.now()) {
   await sync(db, now, user);
   const items = await visible(db, user);
   // «не ходит»: связался ли уже кто-то (саппорт, учитель, менеджер) после этого сигнала — чтобы не звонили дважды (22.12, SPEC.md §7.35)
-  const sid = (x) => (x.kind === 'absent' && /\/students\/([^/?#]+)/.exec(x.href || '')?.[1]) || null;
+  const sid = (x) => (x.kind === 'absent' && /^absent:([^:]+):/.exec(x.id)?.[1]) || null; // ученик — из id сигнала: у сигнала менеджеру по клиентам ссылка без ученика
   const marks = await contacts.latest([...new Set(items.map(sid).filter(Boolean))], now);
   for (const x of items) { const c = sid(x) && marks[sid(x)]; if (c && c.at >= x.at) x.contact = c; }
   // shortcut: смотрим только второй пропуск серии (его номер в id сигнала); исправили первый — сигнал остаётся, пока не нужен номер первого

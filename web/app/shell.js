@@ -4,6 +4,8 @@
 // разделы ментора (20.11): у каждого значок и подпись; меню слева, на телефоне — панель снизу
 const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 export const SECTIONS = [
+  // 24.12 менеджер по работе с клиентами (web/teacher/clients.js): единственный раздел, адрес /clients/
+  ['calls', '/teacher/', 'С кем связаться', I('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')],
   ['home', '/teacher/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
   // 28.11 пробный урок (web/teacher/trial.js; в меню одним словом: на телефоне в нижней панели шесть пунктов): провести по презентации ml-free, «О себе», кто пришёл по QR «Для гостей»; записывает CRM
   ['trials', '/teacher/trials', 'Пробный', I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10.5 8l4 2-4 2z"/>')],
@@ -110,7 +112,7 @@ const subLine = (x) => {
 // У менеджера (08.12) — свои: ответы учителей на его просьбы о подмене
 function notices(top, role) {
   const box = top.querySelector('.shell-notes'), badge = box.querySelector('.shell-count'), list = box.querySelector('.shell-note-list'), date = top.querySelector('.shell-date');
-  const API = role === 'manager' ? '/api/manager/notices' : '/api/teacher/notices';
+  const API = role === 'manager' ? '/api/manager/notices' : role === 'client' ? '/api/clients/notices' : '/api/teacher/notices';
   let items = [];
   const draw = () => {
     list.innerHTML = '<div class="shell-menu-h">Уведомления</div>' + (items.length
@@ -200,16 +202,17 @@ function examLive(el) {
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
 // 22.12 саппорт — второй учитель группы (SPEC.md §7.35): «Сегодня» — кто требует внимания, «Работы» — проверка; денег и людей нет
-const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['trials', 'subs', 'pay', 'groups', 'students'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
+const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['trials', 'subs', 'pay', 'groups', 'students'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
 // без служебного меню (сотрудники, удержание, подмены, тестовый ученик, база): учитель, саппорт, менеджер
-const STAFF_ONLY = new Set(['teacher', 'support', 'manager']);
+const STAFF_ONLY = new Set(['teacher', 'support', 'manager', 'client']);
+const OWN_BASE = { manager: '/manager/', client: '/clients/' }; // 24.11 у менеджера свой адрес, 24.12 у менеджера по работе с клиентами
 export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
-  const base = role === 'manager' ? '/manager/' : '/teacher/'; // 24.11: у менеджера свой адрес
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students', 'work'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
+  const base = OWN_BASE[role] || '/teacher/';
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students', 'work', 'calls'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
-    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] && role !== 'manager' ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
+    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] && !OWN_BASE[role] ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra
     + '<span class="shell-sp"></span><small class="shell-by">' + creditLine() + '</small>'; // подпись разработчика: внизу бокового меню, на телефоне скрыта
   const top = topBar();
@@ -243,7 +246,7 @@ export function mountShell(el, active, { extra = '', role = 'owner' } = {}) {
     e.currentTarget.setAttribute('aria-checked', next === 'dark');
   });
   // менеджер: поиск — раздел «Ученики» (одно поле на странице, без повтора сверху)
-  if (role === 'manager') top.querySelector('.shell-find').remove();
+  if (OWN_BASE[role]) top.querySelector('.shell-find').remove(); // у менеджера по клиентам поиска нет: его работа — список «С кем связаться»
   else mountFind(top.querySelector('.shell-find'));
   if (STAFF_ONLY.has(role)) top.querySelector('a[href="/teacher/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
   top.querySelector('[data-logout]').addEventListener('click', async () => {

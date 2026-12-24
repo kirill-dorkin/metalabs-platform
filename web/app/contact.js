@@ -6,7 +6,8 @@ import { api, esc, toast, confirmDialog } from '/app/core.js';
 const dayMonth = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 // «Связался саппорт Нурлан, 22 декабря: мама сказала, болел»
-export const contactText = (c) => `Связался ${c.roleWord ? c.roleWord + ' ' : ''}${c.by}, ${dayMonth(c.at)}${c.note ? ': ' + c.note : ''}`;
+// с 24.12 у менеджера по работе с клиентами ещё итог: «…, 24 декабря: заболел; мама сказала, болеет»
+export const contactText = (c) => `Связался ${c.roleWord ? c.roleWord + ' ' : ''}${c.by}, ${dayMonth(c.at)}${c.outcomeText || c.note ? ': ' + [c.outcomeText, c.note].filter(Boolean).join('; ') : ''}`;
 export const contactHtml = (c) => (c ? `<p class="care-contact">${esc(contactText(c))}</p>` : '');
 
 // окно: о чём договорились (по желанию) → отметка. true — отмечено

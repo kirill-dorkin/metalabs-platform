@@ -45,14 +45,14 @@ test('глава 2 называет каждую таблицу базы', () =>
 test('глава 4 называет каждый адрес сервера, и числа в ней сходятся', () => {
   const api = read('server/api.js');
   const doc = read('docs/code/04-marshruty.md');
-  const routes = [...api.matchAll(/^\s*(api|L|E|LV|C|A|M|T)\.(get|post|put|patch|delete)\(\s*'([^']+)'/gm)].map((m) => ({ router: m[1], method: m[2].toUpperCase(), path: m[3] }));
-  const calls = [...api.matchAll(/\b(api|L|E|LV|C|A|M|T)\.(get|post|put|patch|delete)\(/g)].length;
+  const routes = [...api.matchAll(/^\s*(api|L|E|LV|C|A|M|K|T)\.(get|post|put|patch|delete)\(\s*'([^']+)'/gm)].map((m) => ({ router: m[1], method: m[2].toUpperCase(), path: m[3] }));
+  const calls = [...api.matchAll(/\b(api|L|E|LV|C|A|M|K|T)\.(get|post|put|patch|delete)\(/g)].length;
   assert.equal(routes.length, calls, 'каждый маршрут в server/api.js записан строкой-адресом в начале строки (иначе этот тест его не видит)');
   const missing = routes.filter((r) => !doc.includes('`' + r.path + '`')).map((r) => `${r.router}.${r.method} ${r.path}`);
   assert.equal(missing.length, 0, 'Адреса из server/api.js, которых нет в docs/code/04-marshruty.md (адрес целиком в обратных кавычках):' + list(missing));
   const total = /Всего (\d+) маршрут/.exec(doc);
   assert.equal(Number(total?.[1]), routes.length, 'число «Всего N маршрутов» в начале главы 4');
-  for (const name of ['L', 'E', 'LV', 'C', 'A', 'M', 'T', 'api']) {
+  for (const name of ['L', 'E', 'LV', 'C', 'A', 'M', 'K', 'T', 'api']) {
     const row = new RegExp('^\\| `' + name + '` \\| `[^`]+` \\| (\\d+) \\|', 'm').exec(doc);
     assert.equal(Number(row?.[1]), routes.filter((r) => r.router === name).length, `число маршрутов роутера ${name} в таблице главы 4`);
   }

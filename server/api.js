@@ -3,7 +3,7 @@
 //   /api/exam/…     ученик: итоговый тест блока (вход по коду)
 //   /api/teacher/…  кабинет преподавателя (один вход на всё)
 //   /api/live/…     трансляция урока: преподаватель ведёт, ученики следуют
-//   и ещё: /api/crm/v1, /api/app/v1, /api/manager, /api/me, /api/enter, /api/anketa, /api/practice, /api/slides, /api/kit, /api/free, /api/cron
+//   и ещё: /api/crm/v1, /api/app/v1, /api/manager, /api/clients, /api/me, /api/enter, /api/anketa, /api/practice, /api/slides, /api/kit, /api/free, /api/cron
 // Каждый адрес с защитой и сервисом: docs/code/04-marshruty.md (новый адрес без строки там не пройдёт tests/docs.test.js)
 import express from 'express';
 import * as lesson from './services/lesson.js';
@@ -58,6 +58,7 @@ import * as speed from './services/speed.js';
 import * as work from './services/work.js';
 import * as grades from './services/grades.js';
 import * as contacts from './services/contacts.js';
+import * as clients from './services/clients.js';
 import { readZip } from './zip.js';
 import { rateLimit as dbLimit, limit as dbHit, exhausted as dbExhausted } from './limits.js';
 import { studentsTable } from './services/students.js';
@@ -478,6 +479,16 @@ export function createApi() {
   M.get('/notices', wrap(async (req, res) => res.json(await notices.list(req.user))));
   M.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll(req.user))));
   api.use('/manager', M);
+
+  // ───────── Менеджер по работе с клиентами (24.12, роль client): «С кем связаться» и «Связался» с итогом (server/services/clients.js).
+  // Руководитель и владелец тоже могут открыть /clients/; менеджеру этот кабинет не нужен (Кирилл: «Менеджер и менеджер по работе с клиентами - разные роли»)
+  const K = express.Router();
+  K.use(requireStaff, requireRole('client', 'head', 'owner'));
+  K.get('/list', wrap(async (req, res) => res.json(await clients.board(req.user))));
+  K.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await clients.contact(req.params.id, req.user, req.body || {}))));
+  K.get('/notices', wrap(async (req, res) => res.json(await notices.list(req.user))));
+  K.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll(req.user))));
+  api.use('/clients', K);
   // пробный урок по презентации ml-free (web/free/01/, 28.11): слайд «о преподавателе» — кто ведёт показ (или вошедший учитель смотрит свой);
   // сайт гостя с практики — опубликовать, удалить своим ключом, открыть (в песочнице: чужой HTML не видит платформу)
   api.get('/free/mentor', rateLimit(300), wrap(async (req, res) => res.json(await trials.mentor(req.query.live, req.query.live ? null : await currentUser(req).catch(() => null)))));

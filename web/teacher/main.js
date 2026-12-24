@@ -21,6 +21,7 @@ import * as course from './course.js';
 import * as mgr from './manager.js';
 import * as trial from './trial.js';
 import * as work from './work.js';
+import * as clientsPage from './clients.js';
 import { mountShell } from '/app/shell.js';
 import { pageTour } from '/app/tours.js';
 
@@ -66,15 +67,19 @@ async function routeInner() {
   const query = new URLSearchParams(qs);
   // старые адреса
   if (section === 'bank' && rest[0] !== 'exam') return rest[1] && rest[2] ? location.replace('#/l/' + rest[1] + '/' + rest[2]) : toHome();
-  const mgr0 = window.MLU?.role === 'manager';
+  const mgr0 = window.MLU?.role === 'manager', cl0 = location.pathname.startsWith('/clients/'); // кабинет менеджера по работе с клиентами (24.12)
   // карточка ученика у учителя, руководителя, владельца — из группы: выделены «Группы» (своего пункта «Ученики» с 08.12 нет; у менеджера есть)
-  const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : !section && mgr0 ? 'trials' : NAV[section || '']; // урок группы — раздел «Группы»; у менеджера главная — «Пробный урок»
+  const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : cl0 ? 'calls' : !section && mgr0 ? 'trials' : NAV[section || '']; // урок группы — раздел «Группы»; у менеджера главная — «Пробный урок»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ work: 'Работы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ calls: 'С кем связаться', work: 'Работы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     // менеджер (23.11; 28.11 записи на пробный нет — записывает CRM): «Пробный урок» (кто пришёл, главная) и «Ученики» (поиск и карточка без журнала)
-    if (window.MLU?.role === 'manager') {
+    // менеджер по работе с клиентами (24.12): один экран «С кем связаться»; руководитель и владелец тоже могут его открыть
+    if (cl0) {
+      if (section) return toHome();
+      await clientsPage.render();
+    } else if (window.MLU?.role === 'manager') {
       if (!section || section === 'trials') await trial.render();
       else if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
       else if (section === 'pay') await mgr.renderRetention();
@@ -113,8 +118,9 @@ async function start() {
   const me = await api('/api/teacher/me');
   if (!me.teacher) return renderLogin(me);
   // менеджер — только на /manager/, остальные — на /teacher/ (старые ссылки и закладки ведут куда надо)
-  const home = me.user?.role === 'manager' ? '/manager/' : '/teacher/';
-  if (!location.pathname.startsWith(home)) return location.replace(home + location.pathname.replace(/^\/(teacher|manager)\/?/, '') + location.search + location.hash);
+  const role = me.user?.role, home = role === 'manager' ? '/manager/' : role === 'client' ? '/clients/' : '/teacher/';
+  const clientsOk = ['head', 'owner'].includes(role) && location.pathname.startsWith('/clients/'); // «надо связаться» в их колокольчике ведёт сюда
+  if (!location.pathname.startsWith(home) && !clientsOk) return location.replace(home + (role === 'client' ? '' : location.pathname.replace(/^\/(teacher|manager|clients)\/?/, '')) + location.search + location.hash);
   warn = me.derivedSecret && me.deployed
     ? '<div class="callout orange" style="margin-bottom:16px">На сервере не задан <b>SESSION_SECRET</b> — вход работает, но ключ входа выводится из пароля. Добавьте в Vercel переменную <code>SESSION_SECRET</code> (случайная строка от 32 символов) и сделайте новую выкладку.</div>'
     : '';
