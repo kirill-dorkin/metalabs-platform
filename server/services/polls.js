@@ -62,7 +62,7 @@ export async function status(code, slide, now = Date.now(), { peek = false } = {
     v.correct = p.correct === null || p.correct === undefined ? null : Number(p.correct);
     // кто ответил, кто нет — по именам (второй экран)
     const room = (await meetingOf(code, now)).room;
-    const g = await groups.find(room.group_id, { cached: true });
+    const g = await groups.withMate(await groups.find(room.group_id, { cached: true })); // совместные группы (25.12): ученики обеих
     const mine = new Map((await db.all('SELECT student_id, choice, device FROM poll_answers WHERE meeting_id = ? AND slide = ? AND round = ?', [m.id, p.slide, p.round])).map((r) => [r.student_id, r]));
     const present = new Set(await presentIds(db, m.id, now));
     const named = groups.namesAllowed(g) ? (await db.all('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND student_id IS NULL AND guest_id IS NULL', [m.id])).map((r) => ({ id: 'n:' + r.name_key, name: r.full_name })) : [];

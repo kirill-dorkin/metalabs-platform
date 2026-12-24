@@ -51,6 +51,10 @@ test('две группы вместе: одна аудитория, одна т
     assert.equal(ay.tracking, true, 'ученица 15 вошла в общую трансляцию по коду');
     assert.equal(ay.name, 'Иванова Айпери');
     assert.equal((await db.get('SELECT group_id FROM student_devices WHERE device = ?', ['d-aypery'])).group_id, g15.id, 'устройство — к её группе');
+    // сводка практики на экране учителя — ученики обеих групп («прислали N из M»)
+    const pv = await (await import('../../server/services/practice.js')).groupView(g15.id, 'js/12');
+    const anyPart = Object.values(pv.parts || {})[0];
+    assert.ok(anyPart, 'у JS #12 есть практика'); assert.equal(anyPart.students.length, 3, 'практика: ученики обеих групп');
     // занятие прошло 40 минут и закончено
     await db.run("UPDATE class_meetings SET started_at = started_at - 2400000, last_teacher_at = last_teacher_at - 2400000, ended_at = ?, end_reason = 'stop' WHERE id = ?", [Date.now() - 60000, m.id]);
 

@@ -405,6 +405,11 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
 // с одного адреса — весь класс в Wi-Fi школы (до 40 человек вводят код впервые, с опечатками); подбор всё равно — сотни часов
 const PIN_TRIES = 8, PIN_TRIES_IP = 120, PIN_WINDOW = 15 * 60_000;
 
+// 25.12: список занятия совместных групп — свои ученики и ученики группы-партнёра (сводки «ответили N из M», практика)
+export async function withMate(g) {
+  const p = g?.jointWith ? await find(g.jointWith, { cached: true }) : null;
+  return p && !p.archived ? { ...g, students: [...g.students, ...p.students] } : g;
+}
 // есть кого узнавать по коду или устройству: свой список или группа-партнёр по совместным занятиям (25.12)
 export const hasRoster = (g) => !!g && (g.students.length > 0 || !!g.jointWith);
 // 25.12: группа учится вместе с другой (joint_with) — на общем занятии ученик партнёра узнаётся тоже (своя запись, своя группа: st.groupId)

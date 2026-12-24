@@ -221,7 +221,7 @@ export async function check({ lessonId, part, files, code, device, ip, student =
 // и где застряли («шаг 3 не сдали 6 из 9»). meetingId — только попытки этого занятия (живая таблица во время практики).
 export async function groupView(groupId, lessonId, { meetingId = null, since = 0 } = {}) {
   const db = await getDb();
-  const g = await groups.find(groupId);
+  const g = await groups.withMate(await groups.find(groupId)); // совместные группы (25.12): сводка по ученикам обеих
   if (!g) throw new HttpError(404, 'Группа не найдена');
   const id = canon(lessonId);
   const avail = available(id);
