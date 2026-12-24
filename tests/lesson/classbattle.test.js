@@ -1,6 +1,6 @@
 // Батл группы на уроке (SPEC.md §7.28, сценарий в docs/SCENARIOS.md): преподаватель ведёт с проектора, ученики с телефонов.
 // Группа против цели 70%; на проекторе доля верных, без имён; очки 800 + 200 × (1 − время/лимит) — только у себя;
-// правильный ответ до «Показать ответ» не уходит; засчитан первый ответ; опоздавший не засчитан; гости смотрят.
+// правильный ответ до «Показать ответ» не уходит; засчитан первый ответ; опоздавший не засчитан; чужое устройство не отвечает (гость на занятии отвечает, но не записывается: tests/lesson/guest-lesson.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
@@ -43,7 +43,7 @@ test('батл группы: вопрос без ответа, ответы с �
     await ans(1, rightOf(v.item.id), shown + 29_000);
     await ans(2, wrongOf(v.item), shown + 5000);
     await assert.rejects(cb.answer(code, { device: 'd3', item: v.item.id, answer: rightOf(v.item.id) }, shown + 40_000), /Время на вопрос вышло/);
-    await assert.rejects(cb.answer(code, { device: 'guest', item: v.item.id, answer: rightOf(v.item.id) }, shown + 3000), /гости смотрят/);
+    await assert.rejects(cb.answer(code, { device: 'guest', item: v.item.id, answer: rightOf(v.item.id) }, shown + 3000), /гости на занятии/);
     const mid = await cb.state(code, { device: 'd0' }, shown + 6000);
     assert.equal(mid.answered, 3);
     assert.equal(mid.me.answered, true);

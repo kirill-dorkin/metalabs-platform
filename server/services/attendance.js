@@ -318,7 +318,9 @@ async function linkGuest(guest, st, now) {
   const db = await getDb();
   await db.run('UPDATE lesson_guests SET student_id = ? WHERE id = ?', [st.id, guest.id]);
   await db.run(`UPDATE attendance SET student_id = ?, guest_id = NULL WHERE guest_id = ? AND meeting_id NOT IN (SELECT meeting_id FROM attendance WHERE student_id = ?)`, [st.id, guest.id, st.id]);
-  if (guest.device) {
+  // тест урока, пройденный гостем (24.12: попытка гостя без группы, ключ «guest:…»), теперь его
+  await db.run('UPDATE quiz_attempts SET student_id = ?, group_id = ?, name_key = ?, full_name = ? WHERE name_key = ? AND student_id IS NULL', [st.id, guest.group_id, st.key || nameKey(st.fullName), st.fullName, 'guest:' + guest.id]);
+  if (guest.device && !guest.device.startsWith('forgot:')) {
     await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [guest.device, guest.group_id]);
     await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT (student_id, device) DO NOTHING', [st.id, guest.device, guest.group_id, now, now]);
   }
@@ -394,9 +396,15 @@ export async function beat(code, body, ip, now = Date.now(), geo = {}) {
       }
     }
   }
+  const row = await rowOf(db, m.id, who);
+  // гость (24.12, Кирилл): «гость мог открыть урок только, если он на том же wifi, что и учитель»; не в сети класса — только если учитель впустил.
+  // Впущен или был в классе на этом занятии (строка есть) — дальше как в классе, даже если телефон сменил сеть
+  if (who.guestId && !row && !inClass) {
+    const k = await db.get('SELECT answer FROM guest_knocks WHERE meeting_id = ? AND guest_id = ?', [m.id, who.guestId]);
+    if (k?.answer !== 'let') return { tracking: false, next: BEAT_MS, name: who.name, guest: true, locked: true, asked: k ? k.answer || 'wait' : null };
+  }
   const vis = body.visible === false ? 0 : 1;
   const vpn = !inClass && looksVpn(body.tz, geo.country) ? 1 : 0;
-  const row = await rowOf(db, m.id, who);
   if (!row) {
     await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, guest_id)
       VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?, ?)`, [m.id, who.key, who.name, String(body.device || '').slice(0, 80), now, now, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, who.guestId || null]);
@@ -443,6 +451,8 @@ export async function forgetDevice(code, device) {
   const { room } = await roomOf(code);
   if (trials.isTrial(room)) await trials.forget(room, device);
   if (room.group_id) await groups.unbind(await groups.find(room.group_id, { cached: true }), device);
+  // и гость этого устройства (24.12: до этого «не вы?» у гостя снова узнавал его гостем). Строка гостя остаётся, устройство помечено
+  if (room.group_id && device) await (await getDb()).run("UPDATE lesson_guests SET device = 'forgot:' || device WHERE group_id = ? AND device = ? AND student_id IS NULL", [room.group_id, String(device).slice(0, 80)]);
   return { ok: true };
 }
 
@@ -624,7 +634,45 @@ export async function studentOn(code, body, ip, now = Date.now()) {
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
   const m = await openMeeting(db, room.code, now);
   if (!m) throw new HttpError(409, 'Урок сейчас не идёт');
-  return { db, room, m, who: await studentOf(room, body, ip) };
+  const who = await studentOf(room, body, ip);
+  if (who.guestId) await guestIn(db, m.id, who);
+  return { db, room, m, who };
+}
+
+// ───────── Гость на занятии (24.12): урок открыт гостю, если он был в сети класса или учитель впустил (тогда у него есть строка посещаемости)
+async function guestIn(db, meetingId, who) {
+  if (!(await rowOf(db, meetingId, who))) throw new HttpError(403, 'Гостю урок открывается в Wi-Fi класса или когда учитель впустит', { reason: 'guest-locked' });
+}
+// для теста урока (lesson.js start): это устройство гостя группы — тест проходит, но попытка не входит в статистику
+export const guestByDevice = (groupId, device) => (device ? guestOf(groupId, device) : null);
+// для голосования и батла (polls.js, classbattle.js): это устройство гостя, который сейчас на занятии. Его ответ принимается, но не записывается
+export async function guestHere(db, meetingId, device) {
+  const dev = String(device || '').slice(0, 80);
+  return !!dev && !!(await db.get('SELECT 1 AS x FROM attendance WHERE meeting_id = ? AND device = ? AND guest_id IS NOT NULL', [meetingId, dev]));
+}
+// Гость не в сети класса: «Попросить учителя впустить». Повторная просьба после «не впустил» снова ждёт ответа
+export async function knock(code, body, ip, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
+  const m = await openMeeting(db, room.code, now);
+  if (!m) throw new HttpError(409, 'Урок сейчас не идёт');
+  const who = await studentOf(room, body, ip);
+  if (!who.guestId) throw new HttpError(400, 'Просить впустить нужно только гостю');
+  await db.run(`INSERT INTO guest_knocks (meeting_id, guest_id, name, asked_at, answer) VALUES (?, ?, ?, ?, NULL)
+    ON CONFLICT (meeting_id, guest_id) DO UPDATE SET name = excluded.name, asked_at = excluded.asked_at, answer = CASE WHEN guest_knocks.answer = 'let' THEN 'let' ELSE NULL END`,
+  [m.id, who.guestId, who.name, now]);
+  return { asked: 'wait' };
+}
+// учитель: кто из гостей ждёт (для очереди вопросов на экране урока, questions.list)
+export const knocks = (db, meetingId) => db.all('SELECT guest_id, name, asked_at FROM guest_knocks WHERE meeting_id = ? AND answer IS NULL ORDER BY asked_at', [meetingId]);
+// учитель: «Впустить» или «Нет»
+export async function letGuest(code, { guestId, let: yes }, now = Date.now()) {
+  const { db, room } = await roomOf(code);
+  const m = await openMeeting(db, room.code, now);
+  if (!m) throw new HttpError(409, 'Урок сейчас не идёт');
+  const r = await db.run('UPDATE guest_knocks SET answer = ? WHERE meeting_id = ? AND guest_id = ?', [yes === false ? 'no' : 'let', m.id, String(guestId || '')]);
+  if (!r.changes) throw new HttpError(404, 'Такой просьбы нет');
+  return { ok: true };
 }
 // Идущее занятие по ссылке (для преподавателя)
 export async function openMeetingOf(code, now = Date.now()) {

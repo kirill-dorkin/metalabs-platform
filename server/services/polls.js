@@ -1,12 +1,12 @@
 // Голосование с устройств на слайдах-вопросах (SPEC.md, модуль 3) — вместо поднятых пальцев.
 // Одно голосование — занятие + слайд + круг (1 — первое, 2 — повторное после обсуждения). Ответ — последний до закрытия.
 // Закрыть можно, когда: ответили все присутствующие; или истёк таймер и ответили ≥ 80% присутствующих; или «закрыть без 80%» (force).
-// При закрытии первого круга присутствующие без ответа получают «нет ответа» (= неверно). Гости не голосуют.
+// При закрытии первого круга присутствующие без ответа получают «нет ответа» (= неверно). Гость голосует, но его ответ не записывается (24.12).
 // Присутствующие — ученики группы с открытой страницей урока (сигнал «я здесь» за последние 90 секунд).
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
-import { meetingOf } from './attendance.js';
+import { meetingOf, guestHere } from './attendance.js';
 
 export const THRESHOLD = 0.8;
 const PRESENT_MS = 90_000;
@@ -134,17 +134,21 @@ export async function close(code, { slide, force = false }, now = Date.now()) {
   return view(db, m, { ...p, closed_at: now, close_reason: reason }, now);
 }
 
-// Ученик: ответ (последний до закрытия). Ученик — по устройству (код ученика введён раньше); гость не голосует
+// Ученик: ответ (последний до закрытия). Ученик — по устройству (код ученика введён раньше).
+// Гость на занятии (24.12, Кирилл: «гость мог голосовать… но в статистику не попадал»): ответ принят, но нигде не записан —
+// ни в распределение класса, ни в «ответили N из M», ни в навыки
 export async function answer(code, { device, slide, choice }, now = Date.now()) {
   const { db, meeting: m, room } = await meetingOf(code, now);
   if (!m) throw new HttpError(409, 'Урок не идёт');
   const g = await groups.find(room.group_id, { cached: true });
   const st = await voterOf(db, m, g, device);
-  if (!st) throw new HttpError(403, 'Голосуют ученики группы — гости смотрят', { reason: 'guest' });
+  const guest = !st && await guestHere(db, m.id, device);
+  if (!st && !guest) throw new HttpError(403, 'Голосуют ученики группы и гости на занятии', { reason: 'guest' });
   const p = await current(db, m.id, slideOf(slide));
   if (!p || p.closed_at) throw new HttpError(409, 'Голосование уже закрыто', { reason: 'closed' });
   const c = Number(choice);
   if (!Number.isInteger(c) || c < 0 || c > 9) throw new HttpError(400, 'Неверный вариант');
+  if (guest) return { ok: true, choice: c, round: p.round, endsAt: Number(p.ends_at), guest: true };
   const correct = p.correct === null || p.correct === undefined ? null : c === Number(p.correct) ? 1 : 0;
   await db.run(`INSERT INTO poll_answers (meeting_id, slide, round, student_id, choice, correct, skill, device, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (meeting_id, slide, round, student_id) DO UPDATE SET choice = excluded.choice, correct = excluded.correct, device = excluded.device, at = excluded.at`,

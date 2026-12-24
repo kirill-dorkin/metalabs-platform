@@ -4007,23 +4007,25 @@ async function liveGo() {
 }
 // ───────── Вопросы учеников (14.11): «✋ У меня вопрос» на странице урока → очередь здесь, у преподавателя, поверх слайда.
 // «Слушаю» — у ученика «говорите в Meet»; «Ответил» — вопрос закрыт. Раз в 4 секунды, только на идущем уроке группы
-let qOpen = false, qItems = [], qAnswered = 0, qAway = []; // qAway — кто сейчас отошёл (кнопка «Отойти» у ученика, 29.11)
+let qOpen = false, qItems = [], qAnswered = 0, qAway = [], qKnocks = []; // qAway — кто сейчас отошёл (кнопка «Отойти» у ученика, 29.11); qKnocks — гости не в Wi-Fi класса просят впустить (24.12)
 const qEsc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 async function qTick() {
   const on = TEACHER && liveRoom && !PASSIVE && !LIVE_NOGROUP && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom);
   if (on) {
-    try { const r = await liveFetch('/api/live/' + liveRoom + '/questions', 'GET'); if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; qAway = d.away || []; } } catch (e) { /* нет сети */ }
-  } else { qItems = []; qAway = []; }
+    try { const r = await liveFetch('/api/live/' + liveRoom + '/questions', 'GET'); if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; qAway = d.away || []; qKnocks = d.knocks || []; } } catch (e) { /* нет сети */ }
+  } else { qItems = []; qAway = []; qKnocks = []; }
   qDraw();
   setTimeout(qTick, document.hidden ? 8000 : 4000);
 }
 function qDraw() {
   let box = document.getElementById('qBox');
-  if (!qItems.length && !qAway.length) { if (box) box.remove(); qOpen = false; return; }
+  if (!qItems.length && !qAway.length && !qKnocks.length) { if (box) box.remove(); qOpen = false; return; }
   if (!box) { box = document.createElement('div'); box.id = 'qBox'; box.className = 'q-box'; document.body.append(box); box.addEventListener('click', qClick); }
   const now = qItems.find((x) => x.status === 'now'), wait = qItems.filter((x) => x.status === 'wait');
   const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m ? m + ' мин' : 'только что'; };
-  const awayLine = qAway.length ? '<div class="q-away">На перерыве: ' + qAway.map((x) => qEsc(x.name.split(' ').slice(0, 2).reverse().join(' ')) + ' · ' + ago(x.since)).join(', ') + '</div>' : '';
+  const awayLine = qKnocks.map((x) => '<div class="q-item q-knock"><b>Гость хочет посмотреть урок: ' + qEsc(x.name) + '</b><small>не в Wi-Fi класса · ' + ago(x.at) + '</small>'
+    + '<span><button type="button" data-q="let" data-id="' + qEsc(x.guestId) + '">Впустить</button><button type="button" data-q="no" data-id="' + qEsc(x.guestId) + '">Нет</button></span></div>').join('')
+    + (qAway.length ? '<div class="q-away">На перерыве: ' + qAway.map((x) => qEsc(x.name.split(' ').slice(0, 2).reverse().join(' ')) + ' · ' + ago(x.since)).join(', ') + '</div>' : '');
   if (!qItems.length) { box.classList.remove('open'); box.innerHTML = awayLine; return; }
   const head = '<button type="button" class="q-head" data-q="toggle">✋ ' + (now ? 'Слушаете: ' + qEsc(now.name) + (wait.length ? ' · ещё ' + wait.length : '') : 'Вопросы: ' + wait.length) + '</button>';
   box.classList.toggle('open', qOpen);
@@ -4036,6 +4038,10 @@ async function qClick(e) {
   if (!b) return;
   e.stopPropagation();
   if (b.dataset.q === 'toggle') { qOpen = !qOpen; qDraw(); return; }
+  if (b.dataset.q === 'let' || b.dataset.q === 'no') { // гость не в Wi-Fi класса: впустить или нет
+    try { const r = await liveFetch('/api/live/' + liveRoom + '/guest/let', 'POST', { guestId: b.dataset.id, let: b.dataset.q === 'let' }); if (r.ok) qKnocks = qKnocks.filter((x) => x.guestId !== b.dataset.id); } catch (err) { /* нет сети */ }
+    qDraw(); return;
+  }
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/questions/' + b.dataset.id, 'POST', { status: b.dataset.q });
     if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; }

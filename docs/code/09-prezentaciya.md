@@ -319,7 +319,7 @@ stage.innerHTML = '<section class="slide …">' + content + '</section>';
 | Автопроверка практики | `pcheckOpen`, `pcheckSend`, `pcheckView`, `pcLiveTick` | окно отправки архива и живая таблица у учителя |
 | Перерыв | `breakOpen`, `breakStart`, `breakDraw`, `breakFollow` | таймер на весь экран; идёт по часам, а не по счётчику |
 | Батл группы | `cbDraw`, `cbLoop`, `cbAnswer`, `cbFollow` | у учителя вопрос для проектора, у ученика варианты |
-| Вопросы учеников | `qTick`, `qDraw`, `qClick` | очередь «У меня вопрос» |
+| Вопросы учеников | `qTick`, `qDraw`, `qClick` | очередь «У меня вопрос»; с 24.12 сверху просьбы гостей не в Wi-Fi класса «Гость хочет посмотреть урок: имя» с «Впустить» и «Нет» (`qKnocks`) |
 | «Печатаем код» | `typeItems`, `typeMount`, `typePaint`, `typeResText`, `typeStatus`, `typeSendLive`, `typeLeadView`, `typeBoardWatch`, `typeBoardHtml`, `typeBoardPut`, `typeGridFit` | набор кода, ход набора, табло у учителя. Итог ученика с точностью (`typeResText`). У учителя (`typeLeadView`, с 02.12) кода нет: время, кнопки, итог класса четырьмя числами и плитки учеников (`typeBoardHtml`); раскладка одна на «ждём», «идёт», «время вышло». Доска обновляется на месте, чтобы полоски ехали плавно (`typeBoardPut`); число столбцов плиток подбирается под высоту слайда (`typeGridFit`). Обработчик ввода в `typeMount` смотрит новые знаки по одному: «умную» кавычку заменяет обычной, русскую букву на месте не русской не ставит и показывает подсказку про раскладку (`typeStatus`) |
 | Курсор учителя | `cursorSend`, `cursorShow`, `cursorPoll` | у учеников виден курсор учителя |
 | Второй экран | `presInit`, `presSend` | отдельное окно учителя: заметки, кто на уроке, ответы |

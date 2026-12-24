@@ -9,7 +9,7 @@ import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
 import * as kit from '../../engine/kit/index.js';
 import * as groups from './groups.js';
-import { meetingOf } from './attendance.js';
+import { meetingOf, guestHere } from './attendance.js';
 import { voterOf, presentIds } from './polls.js';
 import { groupTaught, pack } from './learn.js';
 import { pickItems } from './battles.js';
@@ -100,7 +100,9 @@ export async function answer(code, { device, item, answer: given } = {}, now = D
   const { db, m, room } = await ctxOf(code, now);
   const g = await groups.find(room.group_id, { cached: true });
   const v = await voterOf(db, m, g, device);
-  if (!v) throw new HttpError(403, 'Отвечают ученики группы — гости смотрят', { reason: 'guest' });
+  // гость на занятии (24.12): отвечает как все, но в очки и итоги класса не попадает — ответ не записывается
+  const guest = !v && await guestHere(db, m.id, device);
+  if (!v && !guest) throw new HttpError(403, 'Отвечают ученики группы и гости на занятии', { reason: 'guest' });
   const b = await current(db, m.id);
   if (!b || b.phase !== 'ask') throw new HttpError(409, 'Сейчас вопроса нет', { reason: 'closed' });
   const items = parse(b.items, []), n = Number(b.cur), limitMs = Number(b.seconds) * 1000;
@@ -109,6 +111,7 @@ export async function answer(code, { device, item, answer: given } = {}, now = D
   if (ms > limitMs + GRACE_MS) throw new HttpError(409, 'Время на вопрос вышло', { reason: 'late' });
   const P = await pack();
   const ok = kit.grade(P.items[items[n]], given).ok;
+  if (guest) return { ok: true, first: true, guest: true };
   // засчитывается первый ответ, как на настоящей викторине: поменять ответ нельзя
   const had = await db.get('SELECT 1 AS x FROM class_battle_answers WHERE battle_id = ? AND q = ? AND voter = ?', [b.id, n, v.id]);
   if (!had) await db.run('INSERT INTO class_battle_answers (battle_id, q, voter, ok, ms, points, at) VALUES (?, ?, ?, ?, ?, ?, ?)', [b.id, n, v.id, ok ? 1 : 0, ms, points(ok, ms, limitMs), now]);

@@ -249,6 +249,15 @@ const SCHEMA = (big) => [
     student_id TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS lesson_guests_device ON lesson_guests(group_id, device)`,
+  // гость не в сети класса (24.12): «Попросить учителя впустить» — просьба на занятие; answer: NULL (ждёт), 'let' (впустил), 'no' (не впустил)
+  `CREATE TABLE IF NOT EXISTS guest_knocks (
+    meeting_id TEXT NOT NULL,
+    guest_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    asked_at ${big} NOT NULL,
+    answer TEXT,
+    PRIMARY KEY (meeting_id, guest_id)
+  )`,
   // попытки в режиме «сам» (SPEC.md, модуль 7): свой вариант до ответа — «Как думаете», «Заполните пропуски», «Почему не так»
   `CREATE TABLE IF NOT EXISTS self_answers (
     id TEXT PRIMARY KEY,
