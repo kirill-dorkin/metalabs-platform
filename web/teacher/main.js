@@ -121,7 +121,7 @@ async function start() {
   $('#hdr').classList.remove('hidden');
   if (!ready) {
     window.MLU = me.user; // кто вошёл: роль решает, что видно (docs/TZ.md §1)
-    mountShell($('#hdr'), '', { role: me.user?.role });
+    mountShell($('#hdr'), '', { role: me.user?.role, name: me.user?.name });
     cleanUrls(route); // адреса без «#»: /teacher/groups/7; старые с «#/» переписываются
     ready = true;
   }
