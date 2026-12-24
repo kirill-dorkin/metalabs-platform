@@ -220,3 +220,37 @@ test('прежняя группа связана с пробной группо�
     assert.equal((await call('POST', `/api/manager/groups/${n29}/link`, { groupId: other })).status, 400);
   } finally { server.close(); }
 });
+
+// 25.12, Кирилл: «вт-чт-сб 19:00 у 15 группы» — прежнюю «15 группу» связали с Fullstack-14 вместо Fullstack-15. Обмен местами:
+// связь, название, учителя и ученики меняются, уроки и расписание остаются при записи. И «19 пока отображать не надо, … как запланированая»
+test('перепутанные группы CRM меняются местами; запланированная группа не видна учителю до старта', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const db = await getDb();
+    const A = 'a1111111-1111-4111-8111-111111111111', B = 'b2222222-2222-4222-8222-222222222222';
+    const old = (await call('POST', '/api/manager/groups', { title: 'Fullstack-34', position: 'react/03' })).data;
+    await crm.apply('students', 'student.sale', sale(9971, 'Sw1Aa1', 'Иванов Олег'));
+    await crm.apply('groups', 'group.snapshot', ev(9972, 'group.snapshot', { id: A, name: 'Fullstack-34', studentCodes: ['Sw1Aa1'] }));
+    await crm.apply('groups', 'group.snapshot', ev(9973, 'group.snapshot', { id: B, name: 'Fullstack-35', studentCodes: [] }));
+    await crm.seatAll();
+    const other = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [B])).id;
+    assert.equal((await db.get('SELECT crm_id FROM study_groups WHERE id = ?', [old.id])).crm_id, A);
+    const r = await call('POST', `/api/manager/groups/${old.id}/swap`, { groupId: other });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const g1 = (await call('GET', '/api/manager/groups/' + old.id)).data, g2 = (await call('GET', '/api/manager/groups/' + other)).data;
+    assert.deepEqual([g1.title, g1.students.length, g1.unplaced], ['Fullstack-35', 0, false], 'история осталась при записи, связь Fullstack-35');
+    assert.deepEqual([g2.title, g2.students.map((s) => s.fullName)], ['Fullstack-34', ['Иванов Олег']]);
+    assert.equal((await db.get('SELECT crm_id FROM study_groups WHERE id = ?', [old.id])).crm_id, B);
+    await crm.seatAll();
+    assert.equal((await call('GET', '/api/manager/groups/' + other)).data.students.length, 1, 'обмен с CRM ученика не двигает');
+    // запланированная
+    const day = new Date(Date.now() + 10 * 86400_000 + 6 * 3600_000).toISOString().slice(0, 10);
+    assert.equal((await call('PATCH', '/api/manager/groups/' + other, { startsOn: day })).status, 200);
+    assert.equal((await call('GET', '/api/manager/groups/' + other)).data.planned, true);
+    assert.ok(!(await call('GET', '/api/teacher/groups')).data.some((g) => g.id === other), 'учителю не видна');
+    const board = (await call('GET', '/api/teacher/groups-board?since=0')).data;
+    assert.ok(!board.list.some((g) => g.id === other), 'и на доске групп');
+    assert.ok((await call('GET', '/api/teacher/groups')).data.some((g) => g.id === old.id));
+  } finally { server.close(); }
+});

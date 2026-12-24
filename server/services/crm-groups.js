@@ -267,3 +267,21 @@ export async function linkLms(crmGroupId, lmsGroupId, now = Date.now()) {
   try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(old.id)); } catch (e) { console.error('link roster', e.message); }
   return { ...out, id: old.id };
 }
+
+// 25.12: связали не ту пару (две группы CRM, у одной история прежней группы LMS): поменять местами связь с CRM, название, учителей
+// и учеников. Уроки, занятия и расписание остаются при записи группы. Повторный обмен возвращает как было
+export async function swapLms(aId, bId) {
+  const db = await getDb();
+  const a = await db.get('SELECT * FROM study_groups WHERE id = ?', [String(aId)]), b = await db.get('SELECT * FROM study_groups WHERE id = ?', [String(bId)]);
+  if (!a?.crm_id || !b?.crm_id || Number(a.archived) || Number(b.archived) || a.id === b.id) throw new HttpError(400, 'Выберите другую действующую группу из CRM', { field: 'groupId' });
+  const { moveStudent } = await import('./merge.js');
+  const inA = (await groups.get(a.id)).students.map((s) => s.id), inB = (await groups.get(b.id)).students.map((s) => s.id);
+  const now = Date.now();
+  for (const id of inA) await moveStudent(id, b.id, now);
+  for (const id of inB) await moveStudent(id, a.id, now);
+  const set = 'UPDATE study_groups SET crm_id = ?, crm_revision = ?, crm_mentor = ?, crm_support = ?, title = ?, teacher_id = ?, support_id = ? WHERE id = ?';
+  await db.run(set, [b.crm_id, b.crm_revision, b.crm_mentor, b.crm_support, b.title, b.teacher_id, b.support_id, a.id]);
+  await db.run(set, [a.crm_id, a.crm_revision, a.crm_mentor, a.crm_support, a.title, a.teacher_id, a.support_id, b.id]);
+  groups.forgetGroup(a.id); groups.forgetGroup(b.id);
+  return { a: a.id, b: b.id, movedToB: inA.length, movedToA: inB.length };
+}

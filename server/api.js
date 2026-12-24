@@ -395,7 +395,7 @@ export function createApi() {
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
   const ONLY_CRM = 'В группе только ученики из CRM: поставьте ученика в группу по его коду на странице «Ученики»';
-  const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
+  const mgrGroup = (g) => ({ planned: !!g.planned, startsAt: g.startsAt || null, id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
     crm: !!g.crmId, crmMentor: g.crmMentor || null, crmSupport: g.crmSupport || null });
   // 24.12, группы из CRM: действие менеджера уходит и в CRM (crm-groups.js push); ответ CRM — в поле crm, действие в LMS остаётся
   const toCrm = async (gid, what) => crmGroups.push(gid, what, await crmEvents.commandIo()).catch((e) => ({ ok: false, error: e.message }));
@@ -447,6 +447,8 @@ export function createApi() {
   M.patch('/groups/:id', wrap(async (req, res) => {
     const before = await groups.get(req.params.id, { withArchived: true });
     // 24.12: на каком уроке группа (у группы из CRM места в программе нет, пока менеджер его не укажет)
+    // 25.12: дата старта (YYYY-MM-DD, по Бишкеку): позже сегодняшней — группа запланирована, учителю до старта не видна
+    if (req.body?.startsOn !== undefined) { const t = Date.parse(String(req.body.startsOn) + 'T00:00:00+06:00'); if (!Number.isFinite(t)) throw new HttpError(400, 'Укажите дату старта', { field: 'startsOn' }); await groups.setStart(before.id, t); }
     if (req.body?.position !== undefined) { if (!program.isLesson(req.body.position)) throw new HttpError(400, 'Выберите урок, который у группы следующий', { field: 'position' }); await program.setPosition(before.id, req.body.position); }
     const g = await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived });
     const crm = g.title !== before.title ? await toCrm(g.id, 'title') : g.archived !== before.archived ? await toCrm(g.id, 'archive') : null;
@@ -463,6 +465,7 @@ export function createApi() {
   // 22.12, Кирилл: «Есть второй учитель, его называют саппортом»: менеджер ставит саппорта группе так же, как учителя
   // 25.12: группа CRM с другим названием, чем прежняя группа LMS: связать (crm-groups.js linkLms); подсказка — по совпавшим именам
   M.get('/groups/:id/lms-match', wrap(async (req, res) => res.json({ groups: await crmGroups.candidates((await groups.get(req.params.id)).id) })));
+  M.post('/groups/:id/swap', wrap(async (req, res) => res.json(await crmGroups.swapLms((await groups.get(req.params.id)).id, String(req.body?.groupId || ''))))); // 25.12: связал не ту пару — поменять местами
   M.post('/groups/:id/link', wrap(async (req, res) => res.json(await crmGroups.linkLms((await groups.get(req.params.id)).id, String(req.body?.groupId || '')))));
   M.put('/groups/:id/support', wrap(async (req, res) => {
     const g = await groups.setSupport(req.params.id, req.body?.supportId || null);
@@ -751,7 +754,7 @@ export function createApi() {
   T.get('/groups-board', wrap(async (req, res) => {
     // ссылки уроков групп — сами, до ответа: «▶ Начать урок» сразу ведёт в трансляцию (docs/TZ.md 3.2)
     const now = Date.now(), programs = {};
-    await Promise.all((await groups.list()).map(async (g) => sessions.prepareRooms(g, (programs[g.id] = await program.program(g.id, now)))));
+    await Promise.all((await groups.list()).filter((g) => !g.planned).map(async (g) => sessions.prepareRooms(g, (programs[g.id] = await program.program(g.id, now)))));
     const [list, tests] = await Promise.all([analytics.overview(now, programs), lesson.overview(req.query.since)]); // программы — те же, второй раз не считаем
     const ids = [...new Set(list.flatMap((g) => (g.current || []).map((c) => c.id)))];
     const rooms = await Promise.all(ids.map((id) => live.rooms(id)));
@@ -771,7 +774,7 @@ export function createApi() {
   T.delete('/lesson-attempts/:id', wrap(async (req, res) => res.json(await lesson.deleteAttempt(req.params.id))));
 
   // Группы: список учеников; журнал группы — уроки и итоговые тесты
-  T.get('/groups', wrap(async (req, res) => res.json(await groups.list({ archived: req.query.archived === '1' }))));
+  T.get('/groups', wrap(async (req, res) => res.json((await groups.list({ archived: req.query.archived === '1' })).filter((g) => !g.planned))));
   // группу заводят руководитель и владелец (27.11, Кирилл: «Учитель не должен иметь возможность создавать группу»); учителю её назначают
   T.post('/groups', requireRole('head', 'owner'), wrap(async (req, res) => {
     const b = req.body || {};

@@ -161,7 +161,7 @@ export function careTexts(s, reasons) {
 // Все группы на одном экране: где каждая, как идёт, сколько требуют внимания
 // programs: { группа: программа }, если уже посчитаны (страница «Сегодня» считает их, чтобы заранее создать ссылки уроков)
 export async function overview(now = Date.now(), programs = {}) {
-  const list = await groups.list();
+  const list = (await groups.list()).filter((g) => !g.planned); // запланированная (25.12) — до старта не на доске учителя
   // 22.11 скорость: группы — параллельно (на Postgres каждый запрос — круг до базы; по очереди они складывались)
   return Promise.all(list.map(async (g) => {
     const a = await groupAnalytics(g, now, { p: programs[g.id] });

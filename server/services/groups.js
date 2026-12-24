@@ -123,6 +123,8 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const all = students.filter((s) => s.group_id === r.id).map((s) => studentView(s, devices[s.id] || 0)).sort(byName);
     const active = all.filter((s) => !s.archived);
     const g = {
+      // 25.12: старт группы (из CRM startsOn) ещё впереди — группа запланирована: учителю не показывать, менеджеру с пометкой
+      planned: Number(r.started_at) > Date.now(), startsAt: Number(r.started_at) || null,
       id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule), teacherId: r.teacher_id || null, supportId: r.support_id || null,
       // группа из CRM (24.12): UUID и кто там учитель и саппорт по CRM — видно, если в LMS такой сотрудник ещё не связан
       crmId: r.crm_id || null, crmMentor: r.crm_mentor ? JSON.parse(r.crm_mentor).name : null, crmSupport: r.crm_support ? JSON.parse(r.crm_support).name : null,
@@ -265,6 +267,11 @@ async function roomFree(clean, exceptId, text = 'В это время обе а�
   if (s && !(await slots(exceptId)).find((x) => x.id === s.id).free) throw new HttpError(409, text, { field: 'schedule' });
 }
 // 24.12: и у руководителя (кабинет преподавателя), не только у менеджера — иначе третья группа в две аудитории
+export async function setStart(id, at) {
+  const db = await getDb();
+  await db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, String(id)]);
+  forgetGroup(String(id));
+}
 export async function setSchedule(id, schedule) {
   const g = await get(id);
   const clean = cleanSchedule(schedule);
