@@ -183,3 +183,40 @@ test('группа CRM с другим названием: менеджер св
     assert.equal((await call('POST', `/api/manager/groups/${old.id}/link`, { groupId: neu })).status, 400, 'повторно нельзя');
   } finally { server.close(); }
 });
+
+// 25.12, по списку групп Кирилла: «18 группа» (Git #1, 0 учеников) и «Fullstack-18» (10 учеников, урок не задан). Прежнюю группу LMS
+// по названию связала пробная группа CRM, ученики ушли в настоящую группу CRM. Связать можно и такую (связана, но пустая)
+test('прежняя группа связана с пробной группой CRM и пуста: связать можно, пробная связь уходит архивной группе и не заводится заново', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const old = (await call('POST', '/api/manager/groups', { title: '28 группа', position: 'git/01' })).data;
+    await call('POST', `/api/teacher/groups/${old.id}/students`, { students: 'Осмонов Тимур' });
+    const db = await getDb();
+    const tim = (await db.get("SELECT id FROM students WHERE group_id = ? AND full_name = 'Осмонов Тимур'", [old.id])).id;
+    const JUNK = '77777777-8888-4999-8aaa-bbbbbbbbbbbb', REAL = '88888888-9999-4aaa-8bbb-cccccccccccc';
+    await crm.apply('groups', 'group.snapshot', ev(9961, 'group.snapshot', { id: JUNK, name: '28 группа', studentCodes: [] }));
+    assert.equal((await db.get('SELECT crm_id FROM study_groups WHERE id = ?', [old.id])).crm_id, JUNK, 'связалась по названию с пробной');
+    await crm.apply('students', 'student.sale', sale(9962, 'Tm1Os1', 'Тимур Осмонов'));
+    await db.run("UPDATE crm_codes SET student_id = ? WHERE code = 'Tm1Os1'", [tim]);
+    await crm.apply('groups', 'group.snapshot', ev(9963, 'group.snapshot', { id: REAL, name: 'Fullstack-28', studentCodes: ['Tm1Os1'] }));
+    await crm.seatAll();
+    const neu = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [REAL])).id;
+    assert.equal((await db.get('SELECT group_id FROM students WHERE id = ?', [tim])).group_id, neu, 'ученик ушёл в настоящую группу CRM');
+    const m = (await call('GET', `/api/manager/groups/${neu}/lms-match`)).data.groups;
+    assert.ok(m.some((x) => x.id === old.id), 'пустая связанная прежняя группа в подсказке');
+    const r = await call('POST', `/api/manager/groups/${neu}/link`, { groupId: old.id });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal((await db.get('SELECT crm_id FROM study_groups WHERE id = ?', [old.id])).crm_id, REAL);
+    assert.deepEqual(await db.get('SELECT crm_id, archived FROM study_groups WHERE id = ?', [neu]).then((x) => [x.crm_id, Number(x.archived)]), [JUNK, 1]);
+    assert.equal((await db.get('SELECT group_id FROM students WHERE id = ?', [tim])).group_id, old.id);
+    const before = (await db.get('SELECT COUNT(*) AS n FROM study_groups')).n;
+    await crm.apply('groups', 'group.snapshot', ev(9964, 'group.snapshot', { id: JUNK, name: '28 группа', studentCodes: [] }));
+    assert.equal((await db.get('SELECT COUNT(*) AS n FROM study_groups')).n, before, 'пробная группа CRM не завела новую');
+    // связанная и с учениками — нельзя
+    const other = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [REAL])).id;
+    await crm.apply('groups', 'group.snapshot', ev(9965, 'group.snapshot', { id: '99999999-aaaa-4bbb-8ccc-dddddddddddd', name: 'Fullstack-29', studentCodes: [] }));
+    const n29 = (await db.get("SELECT id FROM study_groups WHERE title = 'Fullstack-29'")).id;
+    assert.equal((await call('POST', `/api/manager/groups/${n29}/link`, { groupId: other })).status, 400);
+  } finally { server.close(); }
+});
