@@ -1006,6 +1006,7 @@ ui('вход по телефону: свой пароль, затем форма
     assert.ok(await waitFor("document.querySelectorAll('#enForm .en-mode input[name=mode]').length === 3"), 'потом формат: три варианта');
     assert.equal(await evaluate("[...document.querySelectorAll('#enForm .en-mode b')].map((b) => b.innerText).join(', ')"), 'В классе, Онлайн, Гибрид');
     assert.equal(await evaluate("!!document.querySelector('#enForm input[name=mode]:checked')"), false, 'ничего не выбрано заранее');
+    assert.equal(await evaluate("document.activeElement?.name === 'mode'"), false, 'и фокус не на первом варианте: рамка фокуса похожа на выбор (25.12)');
     await tap('#enForm .action');
     assert.ok(await waitFor("/Выберите формат/.test(document.querySelector('#enMsg').innerText)"), 'не выбрал — просим выбрать');
     const box = "JSON.stringify([...document.querySelectorAll('#enForm .en-mode')].map((l) => { const r = l.getBoundingClientRect(); return [r.top, r.height]; }))";

@@ -395,7 +395,7 @@ export function createApi() {
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
   const ONLY_CRM = 'В группе только ученики из CRM: поставьте ученика в группу по его коду на странице «Ученики»';
-  const mgrGroup = (g) => ({ planned: !!g.planned, startsAt: g.startsAt || null, id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
+  const mgrGroup = (g) => ({ jointWith: g.jointWith || null, planned: !!g.planned, startsAt: g.startsAt || null, id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
     crm: !!g.crmId, crmMentor: g.crmMentor || null, crmSupport: g.crmSupport || null });
   // 24.12, группы из CRM: действие менеджера уходит и в CRM (crm-groups.js push); ответ CRM — в поле crm, действие в LMS остаётся
   const toCrm = async (gid, what) => crmGroups.push(gid, what, await crmEvents.commandIo()).catch((e) => ({ ok: false, error: e.message }));
@@ -429,7 +429,7 @@ export function createApi() {
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
   // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
   M.get('/groups', wrap(async (req, res) => res.json({ groups: await Promise.all((await groups.list({ archived: req.query.archived === '1', noTest: true })).map(async (g) => ({ ...mgrGroup(g), unplaced: await program.unplaced(g.id) }))), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
-  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), unplaced: await program.unplaced(g.id), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
+  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), stretch: (await program.program(g.id)).stretch.on, unplaced: await program.unplaced(g.id), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
@@ -449,6 +449,9 @@ export function createApi() {
     // 24.12: на каком уроке группа (у группы из CRM места в программе нет, пока менеджер его не укажет)
     // 25.12: дата старта (YYYY-MM-DD, по Бишкеку): позже сегодняшней — группа запланирована, учителю до старта не видна
     if (req.body?.startsOn !== undefined) { const t = Date.parse(String(req.body.startsOn) + 'T00:00:00+06:00'); if (!Number.isFinite(t)) throw new HttpError(400, 'Укажите дату старта', { field: 'startsOn' }); await groups.setStart(before.id, t); }
+    // 25.12: второй месяц HTML&CSS (растяжка) и «учится вместе с» (совместные занятия двух групп)
+    if (req.body?.stretch !== undefined) await program.setStretch(before.id, !!req.body.stretch);
+    if (req.body?.jointWith !== undefined) await groups.setJoint(before.id, req.body.jointWith || null);
     if (req.body?.position !== undefined) { if (!program.isLesson(req.body.position)) throw new HttpError(400, 'Выберите урок, который у группы следующий', { field: 'position' }); await program.setPosition(before.id, req.body.position); }
     const g = await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived });
     const crm = g.title !== before.title ? await toCrm(g.id, 'title') : g.archived !== before.archived ? await toCrm(g.id, 'archive') : null;

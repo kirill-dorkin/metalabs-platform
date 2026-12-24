@@ -207,8 +207,9 @@ async function teacherActive(code, ip, now, start) {
   if (!start) return null;
   if (m && !m.ended_at) await db.run("UPDATE class_meetings SET ended_at = ?, end_reason = 'idle' WHERE id = ?", [last, m.id]);
   const id = crypto.randomBytes(8).toString('base64url');
-  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at, teacher_ip, teacher_ips, paused_ms) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0)',
-    [id, room.code, room.group_id, room.lesson_id, now, now, netOf(ip), JSON.stringify(withNet([], ip))]);
+  const joint = (await groups.find(room.group_id, { cached: true }))?.jointWith || null; // совместное занятие (25.12): и группе-партнёру
+  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at, teacher_ip, teacher_ips, paused_ms, joint_group) VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, 0, ?)',
+    [id, room.code, room.group_id, room.lesson_id, now, now, netOf(ip), JSON.stringify(withNet([], ip)), joint]);
   await learnNet(db, netOf(ip), now);
   return id;
 }
@@ -229,18 +230,18 @@ export async function who(code, device) {
   const g = room.group_id ? await groups.find(room.group_id, { cached: true }) : null;
   if (!g) return { group: null };
   let me = null;
-  if (device && g.students.length) { // и в переходном режиме: телефон, привязанный анкетой, узнаётся
+  if (device && groups.hasRoster(g)) { // и в переходном режиме: телефон, привязанный анкетой, узнаётся
     try { const st = await groups.identify(g, { device }, null); me = { name: st.fullName }; }
     catch { const gs = await guestOf(g.id, device); me = gs ? { name: gs.name, guest: true } : null; }
   }
   // на уроке у группы со списком — только код ученика или «Я гость» (16.11): вписать имя вместо кода нельзя, даже пока анкета не у всех
-  return { group: { ...groups.publicInfo(g), needCode: g.students.length > 0 }, me };
+  return { group: { ...groups.publicInfo(g), needCode: groups.hasRoster(g) }, me };
 }
 
 // Кто прислал: ученик группы (по устройству или коду), гость — или, если список группы пуст, фамилия и имя вводом
 async function studentOf(room, { name, pin, device }, ip) {
   const g = await groups.find(room.group_id, { cached: true });
-  if (g && g.students.length) {
+  if (groups.hasRoster(g)) {
     try {
       const st = await groups.identify(g, { device, pin }, ip);
       // ввёл код на телефоне, где был гостем, — уроки, где был гостем, теперь его
@@ -530,11 +531,12 @@ export async function meetingsEndedSince(since, now = Date.now()) {
   const db = await getDb();
   const ms = await db.all('SELECT * FROM class_meetings WHERE COALESCE(ended_at, last_teacher_at) > ? ORDER BY started_at', [since]);
   const byGroup = new Map();
-  for (const gid of new Set(ms.map((m) => m.group_id).filter(Boolean))) byGroup.set(gid, await groups.find(gid, { withArchived: true }));
+  for (const gid of new Set(ms.flatMap((m) => [m.group_id, m.joint_group]).filter(Boolean))) byGroup.set(gid, await groups.find(gid, { withArchived: true }));
   return (await meetingsView(db, ms, (gid) => byGroup.get(gid) || null, now)).filter((m) => !m.live && m.endedAt > since);
 }
 
-async function meetingsView(db, meetings, groupOf, now) {
+// only — глазами одной группы (совместное занятие, 25.12): её ученики; без него — ученики группы занятия и группы-партнёра
+async function meetingsView(db, meetings, groupOf, now, only = null) {
   if (!meetings.length) return [];
   const cfg = await settings.attendance();
   const ids = meetings.map((m) => m.id), rooms = [...new Set(meetings.map((m) => m.room_code))];
@@ -552,7 +554,9 @@ async function meetingsView(db, meetings, groupOf, now) {
     [...lessonIds, Math.min(...meetings.map((x) => Number(x.started_at)))]);
   return meetings.map((raw) => {
     const m = effective(raw, now);
-    const group = groupOf(m.group_id);
+    const own = groupOf(only || m.group_id);
+    const mate = !only && m.joint_group ? groupOf(m.joint_group) : null;
+    const group = own && mate && mate.id !== own.id ? { ...own, students: [...own.students, ...mate.students], movedOut: [...(own.movedOut || []), ...(mate.movedOut || [])] } : own;
     // ученик, которого вписали в группу после занятия, на нём не «не был» — его тогда ещё не было в списке
     const end0 = m.live ? now : Number(m.end || m.ended_at || m.last_teacher_at || m.started_at);
     const start0 = Number(m.started_at);
@@ -573,7 +577,8 @@ async function meetingsView(db, meetings, groupOf, now) {
     const pick = (arr, s) => arr.find((r) => r.student_id === s.id) || arr.find((r) => !r.student_id && sidOf(r) === s.id);
     const people = [
       ...list.map((s) => ({ name: s.fullName, key: s.key, studentId: s.id, mode: s.mode, inRoster: true, row: pick(mine, s), ex: pick(ex, s) })),
-      ...mine.filter((r) => !ids2.has(sidOf(r)))
+      // ученик другой группы совместного занятия (строка с его записью) — в журнале своей группы, не здесь
+      ...mine.filter((r) => !ids2.has(sidOf(r)) && !(m.joint_group && r.student_id))
         // не из списка группы (список пуст или ученик написал имя сам): очно он учится или онлайн — неизвестно, «онлайн вместо очного» не пишем
         .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: null, inRoster: false, row: r, ex: null })),
     ];
@@ -683,11 +688,12 @@ export async function lessonMeetings(lessonId, groupId, now = Date.now()) {
   const db = await getDb();
   const group = groupId ? await groups.find(groupId) : null;
   const ids = [lessonId, ...(lessonId.startsWith('git/') ? ['html/' + (13 + Number(lessonId.slice(4)))] : [])];
-  const ms = (await db.all(`SELECT * FROM class_meetings WHERE lesson_id IN (${ids.map(() => '?').join(', ')})${groupId ? ' AND group_id = ?' : ''} ORDER BY started_at DESC LIMIT 10`,
-    groupId ? [...ids, groupId] : ids)).filter((m) => scope.allowed(m.group_id)); // учителю — только свои группы
+  const ms = (await db.all(`SELECT * FROM class_meetings WHERE lesson_id IN (${ids.map(() => '?').join(', ')})${groupId ? ' AND (group_id = ? OR joint_group = ?)' : ''} ORDER BY started_at DESC LIMIT 10`,
+    groupId ? [...ids, groupId, groupId] : ids)).filter((m) => scope.allowed(m.group_id) || scope.allowed(m.joint_group)); // учителю — только свои группы
   const others = new Map();
-  for (const gid of new Set(ms.map((m) => m.group_id))) if (!group || gid !== group.id) others.set(gid, await groups.find(gid));
-  return meetingsView(db, ms, (gid) => (group && gid === group.id ? group : others.get(gid)), now);
+  for (const gid of new Set(ms.flatMap((m) => [m.group_id, m.joint_group]).filter(Boolean))) if (!group || gid !== group.id) others.set(gid, await groups.find(gid));
+  // страница урока группы: совместное занятие — в списке только её ученики (её глазами); без группы — ученики обеих
+  return meetingsView(db, ms, (gid) => (group && gid === group.id ? group : others.get(gid)), now, group?.id);
 }
 
 // Журнал группы: занятия по датам и посещаемость каждого
@@ -695,8 +701,8 @@ export async function lessonMeetings(lessonId, groupId, now = Date.now()) {
 export const LESSON_MIN = 15;
 export async function groupAttendance(group, now = Date.now()) {
   const db = await getDb();
-  const ms = await db.all('SELECT * FROM class_meetings WHERE group_id = ? ORDER BY started_at', [group.id]);
-  const meetings = await meetingsView(db, ms, () => group, now);
+  const ms = await db.all('SELECT * FROM class_meetings WHERE group_id = ? OR joint_group = ? ORDER BY started_at', [group.id, group.id]);
+  const meetings = await meetingsView(db, ms, () => group, now, group.id);
   // по ученику: сколько занятий был / частично / отпросился / не был
   const per = new Map();
   const keyOf = (s) => (s.studentId ? 's:' + s.studentId : 'n:' + s.key);
@@ -852,12 +858,14 @@ export async function mark(meetingId, { studentId, status, reason }, now = Date.
   const db = await getDb();
   const m = await db.get('SELECT * FROM class_meetings WHERE id = ?', [String(meetingId)]);
   if (!m) throw new HttpError(404, 'Занятие не найдено');
-  const g = await groups.find(m.group_id);
+  let g = await groups.find(m.group_id);
+  // совместное занятие (25.12): ученик группы-партнёра — отметка в её журнале
+  if (m.joint_group && !g?.students.some((x) => x.id === studentId)) g = await groups.find(m.joint_group);
   if (!g || !g.students.some((x) => x.id === studentId)) throw new HttpError(404, 'Ученика нет в группе');
   if (!['class', 'online', 'absent', 'excused', 'auto'].includes(status)) throw new HttpError(400, 'Неизвестная отметка');
   const why = String(reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (status !== 'auto' && why.length < 3) throw new HttpError(400, 'Напишите причину — например: «был в классе, сел телефон»', { field: 'reason' });
-  const before = (await meetingsView(db, [m], () => g, now))[0]?.students.find((x) => x.studentId === studentId);
+  const before = (await meetingsView(db, [m], () => g, now, g.id))[0]?.students.find((x) => x.studentId === studentId);
   const was = before ? (before.status === 'present' ? before.place || 'class' : before.status) + (before.manual ? ':manual' : '') : null;
   await db.run('INSERT INTO attendance_marks (meeting_id, student_id, status, reason, at, by_uid, by_name, by_role, was) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [m.id, studentId, status, why || null, now, by?.id || null, by?.name || null, by?.role || null, was]);
@@ -870,7 +878,7 @@ export async function selfAnswer(code, body, now = Date.now()) {
   if (!room.group_id) return { ok: false };
   const g = await groups.find(room.group_id, { cached: true });
   let st = null;
-  try { st = g && g.students.length ? await groups.identify(g, { device: body.device }, null) : null; } catch { st = null; }
+  try { st = groups.hasRoster(g) ? await groups.identify(g, { device: body.device }, null) : null; } catch { st = null; }
   if (!st) return { ok: false };
   const kind = ['guess', 'try', 'bug'].includes(body.kind) ? body.kind : null;
   const slide = Number(body.slide);

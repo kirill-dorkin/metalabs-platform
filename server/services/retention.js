@@ -28,7 +28,7 @@ export function addMonths(at, n) {
 // старт группы: задан менеджером; иначе первое занятие на платформе (трансляция 15+ минут); иначе — когда группу завели
 async function startOf(db, g) {
   if (Number(g.started_at)) return { at: Number(g.started_at), source: 'set' };
-  const m = await db.get('SELECT MIN(started_at) AS at FROM class_meetings WHERE group_id = ? AND ended_at IS NOT NULL AND ended_at - started_at >= ?', [g.id, 15 * 60_000]);
+  const m = await db.get('SELECT MIN(started_at) AS at FROM class_meetings WHERE (group_id = ? OR joint_group = ?) AND ended_at IS NOT NULL AND ended_at - started_at >= ?', [g.id, g.id, 15 * 60_000]);
   return Number(m?.at) ? { at: Number(m.at), source: 'meeting' } : { at: Number(g.created_at), source: 'created' };
 }
 

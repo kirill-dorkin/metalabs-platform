@@ -89,7 +89,7 @@ export async function others(lessonId, exceptGroupId) {
 // уроки, проведённые за 2 дня (занятие от 15 минут), без записи и без «записи нет» — для дела «Добавьте запись урока»
 export async function missing(groupId, now = Date.now()) {
   const db = await getDb();
-  const ms = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at FROM class_meetings WHERE group_id = ? AND started_at >= ?', [String(groupId), now - 2 * 86_400_000]);
+  const ms = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at FROM class_meetings WHERE (group_id = ? OR joint_group = ?) AND started_at >= ?', [String(groupId), String(groupId), now - 2 * 86_400_000]);
   // занятие закончилось: «Завершить» нажали или пульт молчит дольше IDLE_MS; идущий урок — ещё рано просить запись
   const over = (m) => m.ended_at || now - Number(m.last_teacher_at) > IDLE_MS;
   const held = [...new Set(ms.filter((m) => over(m) && Number(m.ended_at || m.last_teacher_at) - Number(m.started_at) >= 15 * 60_000).map((m) => canon(m.lesson_id)))];

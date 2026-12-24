@@ -71,7 +71,8 @@ function wire(box, onSubmit) {
       if (el) { el.textContent = x.message; f[x.field].setAttribute('aria-invalid', 'true'); f[x.field].focus(); } else msg.textContent = x.status ? x.message : 'Нет связи: попробуйте ещё раз';
     }
   });
-  if (FINE) f.querySelector('input')?.focus();
+  // 25.12: не выбор формата — рамка фокуса на первом варианте выглядела как «уже выбрано», «Готово» отвечало «Выберите формат»
+  if (FINE) f.querySelector('input:not([type=radio])')?.focus();
 }
 function signIn(box, mode = 'login') {
   box.onclick = null;

@@ -55,8 +55,10 @@ export async function create(lessonId, state, status = 'ready', groupId = null, 
   const group = groupId ? await groups.get(groupId) : null;
   if (group) {
     const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
-    const had = await db.get(`SELECT code, status FROM live_rooms WHERE group_id = ? AND alias_of IS NULL AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC`, [group.id, ...ids]);
-    if (had) return { code: had.code, lesson: id, mode: had.status, group: group.id, existed: true };
+    // совместные занятия (25.12): у группы-партнёра ссылка на этот урок уже есть — она и общая, одна трансляция на две группы
+    const own = [group.id, ...(group.jointWith ? [group.jointWith] : [])];
+    const had = await db.get(`SELECT code, status, group_id FROM live_rooms WHERE group_id IN (${own.map(() => '?').join(', ')}) AND alias_of IS NULL AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY group_id = ? DESC, created_at DESC`, [...own, ...ids, group.id]);
+    if (had) return { code: had.code, lesson: id, mode: had.status, group: had.group_id, existed: true };
   }
   const now = Date.now(), text = packState(state);
   for (let i = 0; i < 40; i++) {

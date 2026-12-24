@@ -137,7 +137,7 @@ export async function myPolls(code, device) {
   if (!mid || !room.group_id) return { items: [] };
   const g = await groups.find(room.group_id, { cached: true });
   let sid = null;
-  if (g && g.students.length) { try { sid = (await groups.identify(g, { device }, null)).id; } catch { sid = null; } }
+  if (groups.hasRoster(g)) { try { sid = (await groups.identify(g, { device }, null)).id; } catch { sid = null; } }
   if (!sid && device) {
     const r = await db.get('SELECT name_key FROM attendance WHERE meeting_id = ? AND device = ? AND student_id IS NULL AND guest_id IS NULL ORDER BY last_seen DESC LIMIT 1', [mid, String(device).slice(0, 80)]);
     if (r) sid = 'n:' + r.name_key;

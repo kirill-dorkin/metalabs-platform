@@ -1,0 +1,79 @@
+// Совместные занятия (25.12, Кирилл: «их обьединятьь и не надо по факту… 14 с двумя месяцами, а у 15 с одним»): две группы
+// (в CRM и LMS разные: оплата и длина программы) учатся вместе — один учитель, одно время, одна аудитория, одна трансляция.
+// Ученик каждой входит по общей ссылке, отметка и прогресс — в своей группе, урок пройден у обеих (у растянутой — по её программе).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from './helpers.js';
+import * as att from '../../server/services/attendance.js';
+import { getDb } from '../../server/db.js';
+
+const SCHOOL = '77.88.1.10';
+const TUE = [{ d: 2, t: '19:00' }, { d: 4, t: '19:00' }, { d: 6, t: '19:00' }];
+
+test('две группы вместе: одна аудитория, одна трансляция, отметка у своей группы, урок пройден у обеих', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const mk = async (title, students) => (await call('POST', '/api/teacher/groups', { title, students, position: 'react/03' })).data;
+    const g14 = await mk('Fullstack-14', 'Асанова Алина\nБеков Тимур');
+    const g15 = await mk('Fullstack-15', 'Иванова Айпери');
+    const g18 = await mk('Fullstack-18', 'Касымов Эрлан');
+    assert.equal((await call('PUT', `/api/manager/groups/${g18.id}/schedule`, { schedule: TUE })).status, 200);
+    assert.equal((await call('PUT', `/api/manager/groups/${g14.id}/schedule`, { schedule: TUE })).status, 200);
+    assert.equal((await call('PUT', `/api/manager/groups/${g15.id}/schedule`, { schedule: TUE })).status, 409, 'обе аудитории заняты');
+    // вместе: одна аудитория на двоих
+    assert.equal((await call('PATCH', `/api/manager/groups/${g15.id}`, { jointWith: g14.id })).status, 200);
+    assert.equal((await call('GET', `/api/manager/groups/${g14.id}`)).data.jointWith, g15.id, 'связь в обе стороны');
+    assert.equal((await call('PUT', `/api/manager/groups/${g15.id}/schedule`, { schedule: TUE })).status, 200, 'совместной группе аудитория не нужна');
+
+    // второй месяц HTML&CSS у 14 задним числом: следующий урок тот же React #3, программа длиннее
+    assert.equal((await call('PATCH', `/api/manager/groups/${g14.id}`, { stretch: true })).status, 200);
+    assert.equal((await call('GET', `/api/manager/groups/${g14.id}`)).data.stretch, true);
+    const p14 = (await call('GET', `/api/teacher/groups/${g14.id}/program`)).data, p15 = (await call('GET', `/api/teacher/groups/${g15.id}/program`)).data;
+    assert.deepEqual(p14.current.map((x) => x.id), ['react/03']);
+    assert.deepEqual(p15.current.map((x) => x.id), ['react/03']);
+    assert.equal(p14.total - p15.total, p14.stretch.add, 'у 14 второй месяц в программе');
+    assert.equal(p14.done - p15.done, p14.stretch.add, 'и он засчитан пройденным');
+
+    // одна ссылка урока на обе группы
+    const c14 = (await call('POST', '/api/live/create', { lesson: 'react/03', group: g14.id })).data.code;
+    const c15 = (await call('POST', '/api/live/create', { lesson: 'react/03', group: g15.id })).data.code;
+    assert.equal(c15, c14, 'ссылка общая');
+    await call('POST', `/api/live/${c14}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const db = await getDb();
+    await db.run('UPDATE group_lessons SET at = at - 86400000');
+    await db.run('UPDATE students SET created_at = created_at - 86400000, joined_at = joined_at - 86400000'); // ученики в группах со вчера // место в программе задали вчера (иначе «не пройден» перекрыл бы занятие)
+    const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ?', [c14]);
+    assert.equal([m.group_id, m.joint_group].sort().join(), [g14.id, g15.id].sort().join(), 'одно занятие на обе группы');
+    const t0 = Number(m.started_at) + 1000;
+    await att.beat(c14, { device: 'd-alina', pin: g14.students.find((s) => s.fullName.startsWith('Асанова')).pin, visible: true }, SCHOOL, t0);
+    const ay = await att.beat(c14, { device: 'd-aypery', pin: g15.students[0].pin, visible: true }, SCHOOL, t0);
+    assert.equal(ay.tracking, true, 'ученица 15 вошла в общую трансляцию по коду');
+    assert.equal(ay.name, 'Иванова Айпери');
+    assert.equal((await db.get('SELECT group_id FROM student_devices WHERE device = ?', ['d-aypery'])).group_id, g15.id, 'устройство — к её группе');
+    // занятие прошло 40 минут и закончено
+    await db.run("UPDATE class_meetings SET started_at = started_at - 2400000, last_teacher_at = last_teacher_at - 2400000, ended_at = ?, end_reason = 'stop' WHERE id = ?", [Date.now() - 60000, m.id]);
+
+    // урок пройден у обеих
+    for (const g of [g14, g15]) {
+      const p = (await call('GET', `/api/teacher/groups/${g.id}/program`)).data;
+      assert.deepEqual(p.current.map((x) => x.id), ['react/04'], g.title + ': React #3 пройден');
+    }
+    // журнал каждой группы — её ученики
+    const j15 = (await call('GET', `/api/teacher/lessons/react/03/attendance?group=${g15.id}`)).data;
+    assert.deepEqual(j15[0].students.map((s) => [s.name, s.status]), [['Иванова Айпери', 'present']]);
+    const j14 = (await call('GET', `/api/teacher/lessons/react/03/attendance?group=${g14.id}`)).data;
+    assert.deepEqual(j14[0].students.map((s) => s.name).sort(), ['Асанова Алина', 'Беков Тимур']);
+    assert.equal(j14[0].students.find((s) => s.name === 'Асанова Алина').status, 'present');
+    assert.equal(j14[0].students.find((s) => s.name === 'Беков Тимур').status, 'absent');
+    const a15 = await att.groupAttendance(await (await import('../../server/services/groups.js')).get(g15.id));
+    assert.equal(a15.meetings.length, 1, 'совместное занятие в журнале 15');
+    // учителю на странице урока без группы — ученики обеих
+    const all = (await call('GET', '/api/teacher/lessons/react/03/attendance')).data;
+    assert.equal(all[0].students.length, 3);
+
+    // снять: группы снова отдельно, связь снята у обеих
+    assert.equal((await call('PATCH', `/api/manager/groups/${g14.id}`, { jointWith: null })).status, 200);
+    assert.equal((await call('GET', `/api/manager/groups/${g15.id}`)).data.jointWith, null);
+  } finally { server.close(); }
+});

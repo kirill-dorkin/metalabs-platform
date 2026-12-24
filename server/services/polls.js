@@ -20,7 +20,7 @@ export async function presentIds(db, meetingId, now) { // и для батла �
   return [...new Set(rows.map(voterKey))];
 }
 export async function voterOf(db, m, g, device) { // и для батла группы
-  if (g && g.students.length) { try { const st = await groups.identify(g, { device }, null); return { id: st.id, name: st.fullName }; } catch { if (!groups.namesAllowed(g)) return null; } }
+  if (groups.hasRoster(g)) { try { const st = await groups.identify(g, { device }, null); return { id: st.id, name: st.fullName }; } catch { if (!groups.namesAllowed(g)) return null; } }
   const dev = String(device || '').slice(0, 80);
   if (!dev) return null;
   const r = await db.get('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND device = ? AND student_id IS NULL AND guest_id IS NULL ORDER BY last_seen DESC LIMIT 1', [m.id, dev]);

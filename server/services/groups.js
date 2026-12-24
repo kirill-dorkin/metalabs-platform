@@ -124,7 +124,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const active = all.filter((s) => !s.archived);
     const g = {
       // 25.12: старт группы (из CRM startsOn) ещё впереди — группа запланирована: учителю не показывать, менеджеру с пометкой
-      planned: Number(r.started_at) > Date.now(), startsAt: Number(r.started_at) || null,
+      planned: Number(r.started_at) > Date.now(), startsAt: Number(r.started_at) || null, jointWith: r.joint_with || null,
       id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule), teacherId: r.teacher_id || null, supportId: r.support_id || null,
       // группа из CRM (24.12): UUID и кто там учитель и саппорт по CRM — видно, если в LMS такой сотрудник ещё не связан
       crmId: r.crm_id || null, crmMentor: r.crm_mentor ? JSON.parse(r.crm_mentor).name : null, crmSupport: r.crm_support ? JSON.parse(r.crm_support).name : null,
@@ -249,7 +249,14 @@ const slotOf = (sch) => SLOTS.find((s) => sch.length === 3 && s.days.every((d, i
 // смены и сколько аудиторий занято; группа exceptId (та, что меняет время) себя не считает; группы в архиве аудиторию не занимают
 export async function slots(exceptId = '') {
   const db = await getDb();
-  const busy = (await db.all('SELECT id, schedule, archived FROM study_groups')).filter((r) => !Number(r.archived) && r.id !== exceptId).map((r) => slotOf(scheduleOf(r.schedule))?.id);
+  const rows = (await db.all('SELECT id, schedule, archived, joint_with FROM study_groups')).filter((r) => !Number(r.archived));
+  const partner = rows.find((r) => r.id === exceptId)?.joint_with;
+  // совместные группы (25.12) в одну смену — одна аудитория: вторую из пары не считаем; партнёр проверяемой группы ей аудиторию не занимает
+  const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+  const busy = rows.filter((r) => r.id !== exceptId && r.id !== partner).filter((r) => {
+    const p = r.joint_with && byId[r.joint_with];
+    return !(p && p.id !== exceptId && p.id !== partner && p.id < r.id && slotOf(scheduleOf(p.schedule))?.id === slotOf(scheduleOf(r.schedule))?.id);
+  }).map((r) => slotOf(scheduleOf(r.schedule))?.id);
   return SLOTS.map((s) => { const taken = busy.filter((id) => id === s.id).length; return { ...s, taken, free: taken < ROOMS }; });
 }
 // проверка менеджера до записи: пусто (расписание не задано) или свободная смена
@@ -267,6 +274,21 @@ async function roomFree(clean, exceptId, text = 'В это время обе а�
   if (s && !(await slots(exceptId)).find((x) => x.id === s.id).free) throw new HttpError(409, text, { field: 'schedule' });
 }
 // 24.12: и у руководителя (кабинет преподавателя), не только у менеджера — иначе третья группа в две аудитории
+// 25.12: «Учится вместе с» — связь в обе стороны; null снимает. Прежние связи обеих групп снимаются
+export async function setJoint(id, partnerId) {
+  const g = await get(id);
+  const db = await getDb();
+  const p = partnerId ? await get(String(partnerId)) : null;
+  if (p && p.id === g.id) throw new HttpError(400, 'Выберите другую группу', { field: 'jointWith' });
+  const ids = [g.id, g.jointWith, p?.id, p?.jointWith].filter(Boolean);
+  await db.run(`UPDATE study_groups SET joint_with = NULL WHERE id IN (${ids.map(() => '?').join(', ')}) OR joint_with IN (${ids.map(() => '?').join(', ')})`, [...ids, ...ids]);
+  if (p) {
+    await db.run('UPDATE study_groups SET joint_with = ? WHERE id = ?', [p.id, g.id]);
+    await db.run('UPDATE study_groups SET joint_with = ? WHERE id = ?', [g.id, p.id]);
+  }
+  for (const x of new Set(ids)) forgetGroup(x);
+  return get(g.id);
+}
 export async function setStart(id, at) {
   const db = await getDb();
   await db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, String(id)]);
@@ -383,7 +405,24 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
 // с одного адреса — весь класс в Wi-Fi школы (до 40 человек вводят код впервые, с опечатками); подбор всё равно — сотни часов
 const PIN_TRIES = 8, PIN_TRIES_IP = 120, PIN_WINDOW = 15 * 60_000;
 
-export async function identify(group, { device, pin }, ip, now = Date.now()) {
+// есть кого узнавать по коду или устройству: свой список или группа-партнёр по совместным занятиям (25.12)
+export const hasRoster = (g) => !!g && (g.students.length > 0 || !!g.jointWith);
+// 25.12: группа учится вместе с другой (joint_with) — на общем занятии ученик партнёра узнаётся тоже (своя запись, своя группа: st.groupId)
+export async function identify(group, who, ip, now = Date.now(), joint = true) {
+  const partner = async () => { const p = joint && group?.jointWith ? await find(group.jointWith, { cached: true }) : null; return p && p.students.length && !p.archived ? p : null; };
+  let st;
+  try { st = await identifyIn(group, who, ip, now); } catch (e) {
+    const p = await partner();
+    if (!p) throw e;
+    try { return await identifyIn(p, who, ip, now); } catch { throw e; }
+  }
+  if (st) return st;
+  const p = await partner(); // своя группа пуста (список ещё не пришёл из CRM), партнёр со списком
+  if (p) return identifyIn(p, who, ip, now);
+  if (group?.jointWith) throw new HttpError(401, 'Введите свой код ученика — его выдаёт преподаватель', { field: 'pin', needCode: true });
+  return st;
+}
+async function identifyIn(group, { device, pin }, ip, now) {
   if (!group || !group.students.length) return null;
   const dev = String(device || '').trim().slice(0, 80);
   if (!dev) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });

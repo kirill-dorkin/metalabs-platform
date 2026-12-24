@@ -68,7 +68,7 @@ async function load(db, groupId, now) {
   const stretch = (() => { try { return JSON.parse(row?.stretch || '[]').filter((a) => STRETCH_AFTER.includes(a)); } catch { return []; } })();
   const seconds = Object.entries(SECOND).filter(([, s]) => stretch.includes(s.after)).map(([id]) => ({ id }));
   const marks = new Map((await db.all('SELECT lesson_id, state, source, at FROM group_lessons WHERE group_id = ?', [groupId])).map((m) => [m.lesson_id, m]));
-  const meetings = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at, paused_ms, end_reason FROM class_meetings WHERE group_id = ? ORDER BY started_at', [groupId]);
+  const meetings = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at, paused_ms, end_reason FROM class_meetings WHERE group_id = ? OR joint_group = ? ORDER BY started_at', [groupId, groupId]); // и совместные (25.12)
   const byLesson = new Map();
   for (const m of meetings) {
     const id = canon(m.lesson_id);
@@ -250,7 +250,7 @@ const markSet = (db, groupId, at) => db.run('UPDATE study_groups SET program_at 
 // 24.12: у группы нет места в программе (ни отметок уроков, ни занятий): так приходят новые группы из CRM, у их учеников «0 уроков пройдено»
 export async function unplaced(groupId) {
   const db = await getDb();
-  return !(await db.get('SELECT 1 AS x FROM group_lessons WHERE group_id = ? LIMIT 1', [groupId])) && !(await db.get('SELECT 1 AS x FROM class_meetings WHERE group_id = ? LIMIT 1', [groupId]));
+  return !(await db.get('SELECT 1 AS x FROM group_lessons WHERE group_id = ? LIMIT 1', [groupId])) && !(await db.get('SELECT 1 AS x FROM class_meetings WHERE group_id = ? OR joint_group = ? LIMIT 1', [groupId, groupId]));
 }
 export async function setPosition(groupId, lessonId, now = Date.now()) {
   const group = await groups.get(groupId);
@@ -258,7 +258,9 @@ export async function setPosition(groupId, lessonId, now = Date.now()) {
   if (INDEX[id] === undefined) throw new HttpError(400, 'Выберите урок, с которого группа продолжает', { field: 'position' });
   const db = await getDb();
   const pos = INDEX[id];
-  await upsertMany(db, group.id, ORDER.map((l) => [l.id, INDEX[l.id] < pos ? 'done' : 'undone']), 'start', now);
+  // и вторые занятия растянутой группы (htmlx): пройдены, если урок, после которого они идут, позади — растяжку можно включить до или после
+  const seconds = Object.entries(SECOND).map(([sid, s]) => [sid, INDEX[canon(s.after)] < pos ? 'done' : 'undone']);
+  await upsertMany(db, group.id, [...ORDER.map((l) => [l.id, INDEX[l.id] < pos ? 'done' : 'undone']), ...seconds], 'start', now);
   await markSet(db, group.id, now);
   forgetPassed(group.id);
   return program(group.id, now);
@@ -286,7 +288,7 @@ export async function markContinue(groupId, lessonId, now = Date.now()) {
   const { group, s } = await statusFor(groupId, lessonId);
   const db = await getDb();
   const id = canon(lessonId);
-  const last = await db.get('SELECT MAX(started_at) AS at FROM class_meetings WHERE group_id = ? AND lesson_id = ?', [group.id, id]);
+  const last = await db.get('SELECT MAX(started_at) AS at FROM class_meetings WHERE (group_id = ? OR joint_group = ?) AND lesson_id = ?', [group.id, group.id, id]);
   if (!(s.state === 'done' || s.state === 'continue') || !last?.at) throw new HttpError(409, 'Продолжить можно только урок, который группа уже начала на занятии');
   if (now - Number(last.at) > CONTINUE_DAYS * 86_400_000) throw new HttpError(409, `«Продолжим на следующем» — только в течение ${CONTINUE_DAYS} дней после занятия. Позже поменяйте место группы в программе`);
   await upsert(db, group.id, id, 'undone', 'continue', now);
@@ -301,10 +303,19 @@ export async function setStretch(groupId, on, now = Date.now()) {
   if (!STRETCH_AFTER.length) throw new HttpError(400, 'В курсе нет второго месяца');
   if (!on) {
     const p = await program(group.id, now);
-    if (p.tracks.some((t) => t.lessons.some((l) => l.second && (l.done || l.minutes > 0)))) throw new HttpError(409, `${group.title}: второй месяц уже идёт, растяжку не убрать. Если нужно, поменяйте место группы в программе`);
+    if (p.tracks.some((t) => t.lessons.some((l) => l.second && ((l.done && l.source !== 'start') || l.minutes > 0)))) throw new HttpError(409, `${group.title}: второй месяц уже идёт, растяжку не убрать. Если нужно, поменяйте место группы в программе`);
   }
   const db = await getDb();
   await db.run('UPDATE study_groups SET stretch = ? WHERE id = ?', [on ? JSON.stringify(STRETCH_AFTER) : null, group.id]);
+  // 25.12: растянули задним числом (группа уже прошла уроки после второго месяца, как Fullstack-14 у менеджера) — второй месяц позади:
+  // его занятия без отметок засчитать, иначе следующим уроком стал бы HTML&CSS #14
+  if (on) {
+    const p = await program(group.id, now);
+    const done = new Set(p.tracks.flatMap((t) => t.lessons.filter((l) => l.done && !l.second).map((l) => l.id)));
+    const marked = new Set((await db.all('SELECT lesson_id FROM group_lessons WHERE group_id = ?', [group.id])).map((r) => r.lesson_id));
+    const past = Object.entries(SECOND).filter(([sid, x]) => !marked.has(sid) && ORDER.some((l) => INDEX[l.id] > INDEX[canon(x.after)] && done.has(l.id))).map(([sid]) => [sid, 'done']);
+    await upsertMany(db, group.id, past, 'start', now);
+  }
   forgetPassed(group.id);
   return program(group.id, now);
 }
