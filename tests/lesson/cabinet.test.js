@@ -188,3 +188,22 @@ test('кабинет: урок, пройденный до платформы, о
     assert.ok(got.done > 0 && got.done === got.total && got.okSteps.length === got.done, 'страница урока видит сданное: шаги и какие именно');
   } finally { server.close(); }
 });
+
+// 24.12, Кирилл: «у меня ученик зашел, но у него отображается 0 уроков пройдено, хотя он ууже 10 уурок по js». Новая база (23.12):
+// группу завели вчера с местом в программе, учеников ставят сегодня. Уроков на платформе группа ещё не вела — ученик не новичок
+test('кабинет: группа заведена с местом в программе и ещё не вела уроков на платформе — поставленный через сутки ученик видит пройденное группой', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/manager/groups', { title: '15 группа', position: 'js/10' })).data;
+    const db = await getDb(), DAY = 864e5;
+    await db.run('UPDATE study_groups SET created_at = ? WHERE id = ?', [Date.now() - 2 * DAY, g.id]);
+    await db.run('UPDATE group_lessons SET at = ? WHERE group_id = ?', [Date.now() - 2 * DAY, g.id]); // место в программе поставили при заведении
+    const added = (await call('POST', `/api/teacher/groups/${g.id}/students`, { students: 'Асанов Бакыт' })).data;
+    const st = added.students.find((s) => /Асанов/.test(s.fullName || s.name || ''));
+    const token = (await call('POST', `/api/teacher/students/${st.id}/report-link`, {})).data.token;
+    const c = (await call('GET', `/api/me/${token}/cabinet`, undefined, { cookie: '' })).data;
+    assert.ok(c.house.lessonsDone >= 9, 'группа на 10-м уроке JS');
+    assert.equal(c.house.lessonsMine, c.house.lessonsDone, 'не «0 уроков пройдено»');
+  } finally { server.close(); }
+});

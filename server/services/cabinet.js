@@ -82,7 +82,12 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
   // новичок в идущей группе (22.12): уроки, пройденные группой до его прихода, — «до вас», не его счёт. Новичок — пришёл позже суток
   // от создания группы (те, кто в списке с начала, проходили и уроки до платформы); граница прихода — как у долгов (grades.js)
   const joined = me.joinedAt || me.createdAt || 0, DAY = 864e5;
-  const before = (l) => !!(l.done && joined > full.createdAt + DAY && (!l.date || l.date + DAY < joined));
+  // урок без даты (пройден до платформы или до новой базы 23.12) — «до вас», только если группа уже вела уроки на платформе до прихода ученика:
+  // иначе всех, кого поставили в группу после её создания, кабинет считал новичками с «0 уроков пройдено» (24.12, Кирилл: «у него отображается 0 уроков»)
+  // урок «на платформе» — проведён трансляцией или отмечен учителем на занятии (как onPlatform в grades.js); «группа на js/14» при заведении группы — не урок
+  const onPlat = (l) => l.done && l.date && ['meeting', 'nobroadcast', 'joined'].includes(l.source);
+  const activeBefore = p.tracks.some((t) => t.lessons.some((l) => onPlat(l) && l.date + DAY < joined));
+  const before = (l) => !!(l.done && joined > full.createdAt + DAY && (onPlat(l) ? l.date + DAY < joined : activeBefore));
   const lessonsMine = p.tracks.reduce((s, t) => s + t.lessons.filter((l) => l.done && !before(l)).length, 0);
   // дом (docs/UX.md §5ч): этап — по шагам ученика; не уменьшается, даже если расчёт стал меньше (поменяли место группы, добавили проверки ДЗ)
   const house = houseOf(p, rep.lessons);
