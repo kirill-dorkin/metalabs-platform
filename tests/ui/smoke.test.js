@@ -945,7 +945,7 @@ ui('вход ученика: регистрация по логину, акти�
 ui('вход по телефону: свой пароль, затем формат обучения один раз, затем кабинет', async () => {
   const crm = await import('../../server/services/crm-events.js');
   const g = await call('POST', '/api/manager/groups', { title: 'UI формат', position: 'js/14' });
-  await crm.apply('students', 'student.sale', { id: 900301, type: 'student.sale', at: '2026-12-24T10:00:00Z', code: 'Ui9Fm2', name: 'Жумабаева Алина', phone: '+996 555 909 101', status: 'paid', reason: null });
+  await crm.apply('students', 'student.sale', { id: 900311, type: 'student.sale', at: '2026-12-24T10:00:00Z', code: 'Ui9Fm2', name: 'Жумабаева Алина', phone: '+996 555 909 101', status: 'paid', reason: null });
   await call('POST', '/api/manager/accounts/codes/Ui9Fm2/place', { groupId: g.id });
   let keep = null;
   try {
