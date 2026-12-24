@@ -121,6 +121,8 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const active = all.filter((s) => !s.archived);
     const g = {
       id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule), teacherId: r.teacher_id || null, supportId: r.support_id || null,
+      // группа из CRM (24.12): UUID и кто там учитель и саппорт по CRM — видно, если в LMS такой сотрудник ещё не связан
+      crmId: r.crm_id || null, crmMentor: r.crm_mentor ? JSON.parse(r.crm_mentor).name : null, crmSupport: r.crm_support ? JSON.parse(r.crm_support).name : null,
       students: active, count: active.length, roster: active.map((s) => s.fullName), pendingInvites: pending[r.id] || 0,
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };

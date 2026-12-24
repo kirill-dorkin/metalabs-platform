@@ -739,6 +739,12 @@ const SCHEMA = (big) => [
   )`,
   `CREATE INDEX IF NOT EXISTS crm_events_code ON crm_events(code, id)`,
   // позиция чтения каждого канала (students, payments) и замок синхронизации (lock: since = до какого времени занято)
+  // состав групп CRM (24.12): в какой группе CRM код ученика; ученика может ещё не быть (код придёт позже) — связь ждёт (crm-groups.js seat)
+  `CREATE TABLE IF NOT EXISTS crm_members (
+    code TEXT PRIMARY KEY,
+    group_crm TEXT NOT NULL,
+    at ${big} NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS crm_cursor (
     channel TEXT PRIMARY KEY,
     since ${big} NOT NULL
@@ -954,6 +960,12 @@ const MIGRATIONS = [
   ['crm_codes', 'student_id', 'TEXT'],
   // 24.12: аккаунт создан первым входом по телефону с паролем 0000 — пока 1, ученик сначала придумывает свой пароль
   ['student_accounts', 'pass_default', 'INTEGER NOT NULL DEFAULT 0'],
+  // 24.12, группы из CRM (server/services/crm-groups.js): UUID группы CRM, её версия, учитель и саппорт CRM ({id, name}); сотрудник CRM
+  ['study_groups', 'crm_id', 'TEXT'],
+  ['study_groups', 'crm_revision', 'INTEGER'],
+  ['study_groups', 'crm_mentor', 'TEXT'],
+  ['study_groups', 'crm_support', 'TEXT'],
+  ['staff', 'crm_id', 'TEXT'],
 ];
 
 // Имена всех таблиц схемы, в порядке создания. По этому списку собирается копия базы (server/services/admin.js):

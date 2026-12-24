@@ -483,6 +483,8 @@ export async function renderGroups(id, { archived = false } = {}) {
   };
 }
 
+// 24.12, группы из CRM: в CRM указан сотрудник, которого в LMS не узнали по имени — менеджер выбирает его здесь один раз, дальше связь сама
+const crmWho = (crmName, chosen) => (crmName && !chosen ? ` <b>В CRM: ${esc(crmName)}</b>: выберите этого человека, и связь запомнится.` : '');
 async function renderGroup(id) {
   let g;
   try { g = await api('/api/manager/groups/' + encodeURIComponent(id)); } catch (e) { return fail(e); }
@@ -491,18 +493,19 @@ async function renderGroup(id) {
     <a class="text-btn" href="#/groups">← Все группы</a>
     <section class="card mg-form">
       <form id="mgTitle" class="mg-inline"><label class="field"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label><button class="action secondary">Сохранить</button></form>
-      <label class="field"><span>Основной преподаватель</span><select class="input" id="mgTeacher">${teacherSelect((g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }]).filter((t) => t.id !== g.supportId), g.teacherId)}</select><small>Ведёт уроки. Группа у него в кабинете сразу после выбора.</small></label>
-      <label class="field"><span>Саппорт</span><select class="input" id="mgSupport">${teacherSelect((g.supports || []).filter((t) => t.id !== g.teacherId), g.supportId)}</select><small>Второй преподаватель (23.12: любой, кроме основного): проверяет работы, подтверждает посещаемость, связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают основной преподаватель и менеджер.</small></label>
+      <label class="field"><span>Основной преподаватель</span><select class="input" id="mgTeacher">${teacherSelect((g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }]).filter((t) => t.id !== g.supportId), g.teacherId)}</select><small>Ведёт уроки. Группа у него в кабинете сразу после выбора.${crmWho(g.crmMentor, g.teacherId)}</small></label>
+      <label class="field"><span>Саппорт</span><select class="input" id="mgSupport">${teacherSelect((g.supports || []).filter((t) => t.id !== g.teacherId), g.supportId)}</select><small>Второй преподаватель (23.12: любой, кроме основного): проверяет работы, подтверждает посещаемость, связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают основной преподаватель и менеджер.${crmWho(g.crmSupport, g.supportId)}</small></label>
       <form id="mgSched">${schedFields(g.slots, g.schedule)}<button class="action secondary">Сохранить расписание</button></form>
       <p class="muted small">Старт группы, кто остался и зарплата учителя — в <a class="me-link" href="#/pay">«Удержании»</a>.</p>
     </section>
     <section class="card"><div class="mg-lesson-h"><b>Ученики</b><span>${g.students.length}</span></div>
       ${g.students.map((s) => `<a class="mg-row mg-grow" href="#/students/${esc(s.id)}"><span class="mg-who"><b class="mg-name">${esc(s.fullName)}</b><small>${s.mode === 'online' ? 'онлайн' : 'очно'} · перевести или отчислить — в карточке</small></span></a>`).join('') || '<p class="mg-none">Учеников пока нет.</p>'}
-      <p class="muted small">Добавить ученика: <a class="me-link" href="#/students">«Ученики»</a>, ученик из CRM, «В группу».</p>
+      <p class="muted small">${g.crm ? 'Состав приходит из CRM: добавить или перевести ученика — в CRM.' : 'Добавить ученика: <a class="me-link" href="#/students">«Ученики»</a>, ученик из CRM, «В группу».'}</p>
     </section>
     <button type="button" class="text-btn" id="mgArchive">${g.archived ? 'Вернуть группу из архива' : 'Отправить группу в архив'}</button>
   </main>`;
-  const send = async (path, method, body, ok) => { try { await api('/api/manager/groups/' + g.id + path, { method, body }); toast(ok); again(); } catch (x) { toast(x.message); } };
+  // crmReply: изменение сохранено в LMS, а CRM его не приняла — сказать об этом, а не молча разойтись
+  const send = async (path, method, body, ok) => { try { const r = await api('/api/manager/groups/' + g.id + path, { method, body }); toast(r?.crmReply && !r.crmReply.ok ? ok + '. В CRM не ушло: ' + r.crmReply.error : ok); again(); } catch (x) { toast(x.message); } };
   $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
   $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Основной преподаватель сохранён' : 'Основной преподаватель снят с группы');
   $('#mgSupport').onchange = (e) => send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы');

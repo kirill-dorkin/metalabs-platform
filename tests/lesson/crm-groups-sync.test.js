@@ -1,0 +1,111 @@
+// Группы из CRM (24.12, протокол CRM «Синхронизация групп» v1; Кирилл: «Да, щас подключай»).
+// Сценарий: docs/SCENARIOS.md «Группы, учитель и состав приходят из CRM»
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from './helpers.js';
+import { getDb } from '../../server/db.js';
+import * as crm from '../../server/services/crm-events.js';
+import * as crmGroups from '../../server/services/crm-groups.js';
+import * as staff from '../../server/services/staff.js';
+
+const G1 = '8730278e-5813-44ca-98cc-8dda8f560013', G2 = '11111111-2222-4333-8444-555555555555';
+const M1 = '0edb021d-4c2c-402b-8fb0-9cd415d4eba2', M2 = '0edb021d-4c2c-402b-8fb0-9cd415d4eba3';
+const sale = (id, code, name) => ({ id, type: 'student.sale', at: '2026-12-24T10:00:00Z', code, name, phone: null, status: 'paid', reason: null });
+const ev = (id, type, g) => ({ id, type, at: '2026-12-24T11:00:00Z', source: 'crm', requestId: null,
+  group: { revision: 1, course: 'JS', startsOn: '2026-12-01', endsOn: null, note: '', archived: false, mentorId: null, mentor: null, supportId: null, support: null, studentCodes: [], ...g } });
+
+test('группа CRM связывается с группой LMS того же названия, учитель — по имени, ученики встают по кодам, перевод и «убран» — менеджеру', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const t1 = await staff.create({ name: 'Айбек Токтогулов', login: 'aibek.t', role: 'teacher' });
+    const t2 = await staff.create({ name: 'Нурлан Саппортов', login: 'nurlan.s', role: 'teacher' });
+    const g15 = (await call('POST', '/api/manager/groups', { title: '15 группа', position: 'js/14' })).data;
+
+    await crm.apply('students', 'student.sale', sale(9501, 'Cg1Aa1', 'Асанова Бермет'));
+    await crm.apply('students', 'student.sale', sale(9502, 'Cg2Bb2', 'Касымов Эмир'));
+    await crm.apply('students', 'student.sale', sale(9503, 'Cg3Cc3', 'Алина')); // в CRM только имя — ставит менеджер
+
+    // первая загрузка: «15 группа» уже есть в LMS — связывается, а не задваивается; учитель «Айбек» — одно совпадение по имени
+    await crm.apply('groups', 'group.snapshot', ev(9601, 'group.snapshot', { id: G1, name: '15 группа', mentorId: M1, mentor: 'Айбек', supportId: M2, support: 'Неизвестный', studentCodes: ['Cg1Aa1', 'Cg2Bb2', 'Cg3Cc3', 'Cg9Zz9'] }));
+    await crm.apply('groups', 'group.created', ev(9602, 'group.created', { id: G2, name: '16 группа' }));
+    const db = await getDb();
+    const linked = await db.get('SELECT id, teacher_id, support_id, crm_revision FROM study_groups WHERE crm_id = ?', [G1]);
+    assert.equal(linked.id, g15.id, 'та же группа, что создал менеджер');
+    assert.equal(linked.teacher_id, t1.id, 'учитель из CRM по имени');
+    assert.equal(linked.support_id, null, 'саппорт CRM не найден в LMS — не трогаем');
+    assert.ok(await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G2]), 'новая группа из CRM заведена');
+
+    const seated = await crm.seatAll();
+    assert.equal(seated.placed, 2);
+    assert.deepEqual(seated.skipped.map((x) => x.code), ['Cg3Cc3'], 'без фамилии — пропуск, код Cg9Zz9 ещё не пришёл из /students');
+    const roster = (await call('GET', '/api/manager/groups/' + g15.id)).data;
+    assert.deepEqual(roster.students.map((x) => x.fullName).sort(), ['Асанова Бермет', 'Касымов Эмир']);
+    assert.equal(roster.crmSupport, 'Неизвестный', 'менеджер видит саппорта из CRM, которого нет в LMS');
+    assert.equal((await crm.seatAll()).placed, 0, 'повтор ничего не меняет');
+
+    // менеджер сам ставит саппорта: связь сотрудника CRM с ним запоминается
+    assert.equal((await call('PUT', `/api/manager/groups/${g15.id}/support`, { supportId: t2.id })).status, 200);
+    assert.equal((await db.get('SELECT crm_id FROM staff WHERE id = ?', [t2.id])).crm_id, M2);
+
+    // перевод в CRM: Эмир теперь в 16 группе; Бермет убрали из 15 без перевода — сигнал менеджеру, сами не отчисляем
+    await crm.apply('groups', 'group.members', ev(9603, 'group.members', { id: G2, name: '16 группа', studentCodes: ['Cg2Bb2'] }));
+    await crm.apply('groups', 'group.members', ev(9604, 'group.members', { id: G1, name: '15 группа', mentorId: M1, mentor: 'Айбек', studentCodes: [] }));
+    assert.equal((await crm.seatAll()).moved, 1);
+    const g16 = await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G2]);
+    assert.equal((await db.get("SELECT group_id FROM students WHERE full_name = 'Касымов Эмир'")).group_id, g16.id, 'переведён, история при нём');
+    assert.equal(Number((await db.get("SELECT archived FROM students WHERE full_name = 'Асанова Бермет'")).archived), 0, 'не отчислена сама');
+    const notes = await db.all("SELECT text FROM notices WHERE id LIKE 'crm-left:%'");
+    assert.equal(notes.length, 3, 'убраны трое (Эмира перевели — о нём нет)');
+    assert.ok(notes.some((n) => /Cg1Aa1/.test(n.text)) && !notes.some((n) => /Cg2Bb2/.test(n.text)));
+
+    // переименование в CRM, старая версия после новой не откатывает, архив
+    await crm.apply('groups', 'group.updated', ev(9605, 'group.updated', { id: G1, name: '15 группа вечер', revision: 3 }));
+    await crm.apply('groups', 'group.updated', ev(9606, 'group.updated', { id: G1, name: 'Старое имя', revision: 2 }));
+    assert.equal((await db.get('SELECT title FROM study_groups WHERE id = ?', [g15.id])).title, '15 группа вечер');
+    // группа LMS с другим названием, где уже сидят ученики группы CRM, — связывается с ней, учеников не переводят
+    const g18 = (await call('POST', '/api/manager/groups', { title: '18 группа', position: 'js/14' })).data;
+    await crm.apply('students', 'student.sale', sale(9504, 'Cg4Dd4', 'Орозова Айым'));
+    assert.equal((await call('POST', '/api/manager/accounts/codes/Cg4Dd4/place', { groupId: g18.id })).status, 200);
+    await crm.apply('groups', 'group.created', ev(9610, 'group.created', { id: '33333333-4444-4555-8666-777777777777', name: 'JS 18', studentCodes: ['Cg4Dd4'] }));
+    assert.equal((await db.get('SELECT crm_id, title FROM study_groups WHERE id = ?', [g18.id])).title, 'JS 18', 'та же группа, название из CRM');
+    assert.equal((await crm.seatAll()).moved, 0);
+    await crm.apply('groups', 'group.deleted', ev(9611, 'group.deleted', { id: G2, name: '16 группа', revision: 2, archived: true, studentCodes: ['Cg2Bb2'] }));
+    assert.equal(Number((await db.get('SELECT archived FROM study_groups WHERE id = ?', [g16.id])).archived), 1);
+    assert.equal(await crm.cursor('groups'), 9611);
+    assert.equal(await crm.apply('groups', 'group.deleted', ev(9611, 'group.deleted', { id: G2, name: '16 группа', archived: true })), false, 'повтор события');
+    await assert.rejects(crm.apply('groups', 'group.updated', ev(9608, 'group.updated', { id: 'не-uuid', name: 'x' })), /group.id/);
+  } finally { server.close(); }
+});
+
+test('действие менеджера уходит в CRM командой с версией; ответ CRM обновляет версию; ошибка CRM не отменяет действие в LMS', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const G = '22222222-3333-4444-8555-666666666666';
+    await crm.apply('groups', 'group.created', ev(9701, 'group.created', { id: G, name: '17 группа', revision: 5 }));
+    const db = await getDb();
+    const gid = (await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G])).id;
+    await db.run("UPDATE study_groups SET title = '17 группа утро' WHERE id = ?", [gid]);
+    const sent = [];
+    const fake = (reply) => ({ tok: 'x'.repeat(40), base: 'https://crm.test', path: '/p', connect: (url) => {
+      const h = {};
+      const s = { on: (n, f) => { h[n] = f; }, removeAllListeners() {}, disconnect() {}, connect: () => setTimeout(() => h.ready?.({ since: 0 }), 1),
+        timeout: () => ({ emitWithAck: async (type, cmd) => { sent.push({ url, type, cmd }); return reply(cmd); } }) };
+      return s;
+    } });
+    const ok = await crmGroups.push(gid, 'title', fake((cmd) => ({ ok: true, requestId: cmd.requestId, group: { id: G, revision: 6 } })));
+    assert.deepEqual(ok, { ok: true });
+    assert.equal(sent[0].url, 'https://crm.test/groups');
+    assert.equal(sent[0].type, 'group.update');
+    assert.deepEqual([sent[0].cmd.groupId, sent[0].cmd.revision, sent[0].cmd.fields], [G, 5, { name: '17 группа утро' }]);
+    assert.match(sent[0].cmd.requestId, /^[0-9a-f-]{36}$/);
+    assert.equal(Number((await db.get('SELECT crm_revision FROM study_groups WHERE id = ?', [gid])).crm_revision), 6);
+    const bad = await crmGroups.push(gid, 'archive', fake(() => ({ ok: false, code: 'conflict', message: 'Группа уже изменена другим сотрудником. Обновите страницу.' })));
+    assert.equal(bad.ok, false);
+    assert.match(bad.error, /изменена/);
+    assert.equal(sent[1].type, 'group.restore', 'группа не в архиве — команда «вернуть»');
+    // без токена в CRM ничего не уходит
+    assert.equal(await crmGroups.push(gid, 'title', null), null);
+  } finally { server.close(); }
+});

@@ -39,6 +39,7 @@ import * as summary from './services/summary.js';
 import * as questions from './services/questions.js';
 import * as crm from './services/crm.js';
 import * as crmEvents from './services/crm-events.js';
+import * as crmGroups from './services/crm-groups.js';
 import * as accounts from './services/accounts.js';
 import * as trials from './services/trials.js';
 import * as trialSites from './services/trial-sites.js';
@@ -387,7 +388,10 @@ export function createApi() {
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
   const ONLY_CRM = 'В группе только ученики из CRM: поставьте ученика в группу по его коду на странице «Ученики»';
-  const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived });
+  const mgrGroup = (g) => ({ id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
+    crm: !!g.crmId, crmMentor: g.crmMentor || null, crmSupport: g.crmSupport || null });
+  // 24.12, группы из CRM: действие менеджера уходит и в CRM (crm-groups.js push); ответ CRM — в поле crm, действие в LMS остаётся
+  const toCrm = async (gid, what) => crmGroups.push(gid, what, await crmEvents.commandIo()).catch((e) => ({ ok: false, error: e.message }));
   const mgrTeachers = async () => (await staff.list()).filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
   const mgrSupports = mgrTeachers; // 23.12 (SPEC.md §7.36): саппорт группы — любой преподаватель, кроме основного этой группы
   M.use(requireStaff, requireRole('manager', 'head', 'owner'));
@@ -430,14 +434,30 @@ export function createApi() {
     if (b.teacherId) await groups.setTeacher(g.id, b.teacherId, { onlyTeachers: true });
     if (b.schedule) await groups.setSchedule(g.id, b.schedule);
     await exam.syncGroupRoster(await groups.get(g.id));
-    res.json(mgrGroup(await groups.get(g.id)));
+    const crm = await toCrm(g.id, 'create');
+    res.json({ ...mgrGroup(await groups.get(g.id)), ...(crm ? { crmReply: crm } : {}) });
   }));
-  M.patch('/groups/:id', wrap(async (req, res) => res.json(mgrGroup(await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived })))));
+  M.patch('/groups/:id', wrap(async (req, res) => {
+    const before = await groups.get(req.params.id, { withArchived: true });
+    const g = await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived });
+    const crm = g.title !== before.title ? await toCrm(g.id, 'title') : g.archived !== before.archived ? await toCrm(g.id, 'archive') : null;
+    res.json({ ...mgrGroup(g), ...(crm ? { crmReply: crm } : {}) });
+  }));
   M.put('/groups/:id/schedule', wrap(async (req, res) => res.json(mgrGroup(await groups.setSchedule(req.params.id, await groups.checkSlot(req.body?.schedule, (await groups.get(req.params.id)).id))))));
   M.post('/groups/:id/students', wrap(async () => { throw new HttpError(400, ONLY_CRM, { field: 'students' }); })); // прежний адрес «Добавить учеников» (до 24.12)
-  M.put('/groups/:id/teacher', wrap(async (req, res) => { const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true }); res.json({ id: g.id, teacherId: g.teacherId ?? null }); }));
+  M.put('/groups/:id/teacher', wrap(async (req, res) => {
+    const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true });
+    await crmGroups.learnStaff(g.id, 'teacher'); // в CRM учитель ещё не связан с сотрудником LMS — выбор менеджера и есть связь
+    const crm = await toCrm(g.id, 'teacher');
+    res.json({ id: g.id, teacherId: g.teacherId ?? null, ...(crm ? { crmReply: crm } : {}) });
+  }));
   // 22.12, Кирилл: «Есть второй учитель, его называют саппортом»: менеджер ставит саппорта группе так же, как учителя
-  M.put('/groups/:id/support', wrap(async (req, res) => { const g = await groups.setSupport(req.params.id, req.body?.supportId || null); res.json({ id: g.id, supportId: g.supportId ?? null }); }));
+  M.put('/groups/:id/support', wrap(async (req, res) => {
+    const g = await groups.setSupport(req.params.id, req.body?.supportId || null);
+    await crmGroups.learnStaff(g.id, 'support');
+    const crm = await toCrm(g.id, 'support');
+    res.json({ id: g.id, supportId: g.supportId ?? null, ...(crm ? { crmReply: crm } : {}) });
+  }));
   // «связался» (22.12): менеджер отмечает, что связался с учеником или родителем — саппорт и учитель это видят
   M.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
   M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId))));

@@ -151,7 +151,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 
 | Таблица | Что хранит | Главные столбцы |
 |---|---|---|
-| `study_groups` | группа | `title`, `roster` (JSON, старый список имён), `archived`. Доб.: `teacher_id` (учитель группы), `program_at` (когда задано место в программе), `schedule` (расписание, JSON), `stretch` (после каких уроков второй месяц), `started_at` (старт группы для расчёта удержания); `is_test` (1: группа тестового ученика преподавателя, с 02.12); `support_id` (саппорт группы, 22.12) |
+| `study_groups` | группа | `title`, `roster` (JSON, старый список имён), `archived`. Доб.: `teacher_id` (учитель группы), `program_at` (когда задано место в программе), `schedule` (расписание, JSON), `stretch` (после каких уроков второй месяц), `started_at` (старт группы для расчёта удержания); `is_test` (1: группа тестового ученика преподавателя, с 02.12); `support_id` (саппорт группы, 22.12); с 24.12 `crm_id` (UUID группы CRM), `crm_revision`, `crm_mentor`, `crm_support` (сотрудник CRM `{id, name}`), глава 6б.9б |
 | `students` | ученик | `group_id`, `last_name`, `first_name`, `middle_name`, `full_name`, `name_key`, `study_mode` (`class` очно или онлайн), `archived`. Доб.: `pin` (код ученика, 6 цифр), `phone`, `birth_date`, `parent_name`, `parent_phone`, `enrolled_at` (из анкеты), `report_token` (секрет личной ссылки), `visit_day`, `visit_streak` (дни подряд в кабинете), `care_note`, `care_until`, `care_at` («нужно внимание»), `goal`, `goal_kind`, `house_stage` (цель и её картинка), `rating_out` (отказ от рейтинга), `aim`, `chose`, `chose_note` (зачем пришёл), `left_*` и `exit_*` (почему ушёл: со слов учителя и самого ученика), `joined_at` (с какого момента в текущей группе) |
 | `student_devices` | устройство, на котором ученик один раз ввёл свой код | ключ `(student_id, device)`, `group_id`, `last_seen` |
 | `student_moves` | переход ученика между группами | `from_group`, `to_group`, `from_since`, `at` |
@@ -159,7 +159,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `group_notes` | заметки учителя о группе | `group_id`, `text`, `at` |
 | `group_lessons` | отметки программы группы: урок пройден или нет | ключ `(group_id, lesson_id)`, `state`, `source` (откуда отметка), `at` |
 | `enroll_invites` | личная ссылка анкеты, разосланная по WhatsApp | `token`, `group_id`, `hint_name`, `phone`, `sent_at`, `reminded_at`, `opened_at`, `done_at`, `student_id`, `revoked` |
-| `staff` | сотрудник со своим входом | `name`, `login` (уникальный), `role`, `pass_hash` (отпечаток пароля `scrypt$соль$отпечаток`, самого пароля нет), `active`, `last_login_at` |
+| `staff` | сотрудник со своим входом | `name`, `login` (уникальный), `role`, `pass_hash` (отпечаток пароля `scrypt$соль$отпечаток`, самого пароля нет), `active`, `last_login_at`; с 24.12 `crm_id` (сотрудник CRM, глава 6б.9б) |
 | `data_requests` | просьба ученика удалить его данные | `student_id`, `created_at`, `done_at`. Сервер сам ничего не удаляет |
 
 ### Урок: трансляция и посещаемость
@@ -225,6 +225,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `student_contacts` | «Связался» (22.12): кто из сотрудников связался с учеником или родителем | `student_id`, `by_uid`, `by_name`, `by_role`, `note`, `at` |
 | `crm_codes` | что CRM сообщила о коде ученика | `code` (регистр важен), `name`, `phone`, `stage` (`prepayment` или `paid`), `blocked`, `reason`; `student_id` (с 24.12): запись ученика, которую менеджер поставил в группу по этому коду до регистрации |
 | `crm_events` | каждое принятое событие CRM один раз (защита от повторов); напоминания об оплате живут здесь (`channel = 'payments'`) | `id` (номер события CRM), `channel`, `type`, `code`, `at`, `body` (событие целиком) |
+| `crm_members` | состав групп CRM (24.12, `crm-groups.js`): в какой группе CRM код ученика; связь ждёт, пока код придёт из `/students` | `code`, `group_crm`, `at` |
 | `crm_cursor` | позиция чтения каждого канала CRM и замок «не чаще раза в минуту» (`channel = 'lock'`) | `channel`, `since` |
 | `app_sessions` | вход приложения или устройства | `token_hash` (отпечаток ключа, самого ключа нет), `kind` (`staff` или `student`), `subject`, `device`, `label`, `last_seen`, `expires_at` |
 

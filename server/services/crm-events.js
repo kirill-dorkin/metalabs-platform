@@ -7,10 +7,11 @@
 // Сеанс запускают вход ученика и кабинет менеджера (sync), не чаще раза в минуту на весь сайт (замок в crm_cursor).
 import { getDb } from '../db.js';
 import { notify } from './notices.js';
+import * as crmGroups from './crm-groups.js';
 
 export const URL_BASE = 'https://api.metalabs.kg';
 export const PATH = '/student-events/socket.io';
-export const CHANNELS = ['students', 'payments'];
+export const CHANNELS = ['students', 'payments', 'groups']; // groups: crm-groups.js (24.12)
 const CODE_RE = /^[A-Za-z0-9]{6}$/;
 const STUDENT_TYPES = ['student.prepayment', 'student.sale', 'student.prepayment.blocked', 'student.sale.blocked', 'student.unblocked'];
 const PAYMENT_TYPES = ['payment.reminder', 'payment.overdue'];
@@ -69,6 +70,7 @@ export async function ready(channel, since) {
 
 // Одно событие: в одной транзакции результат, отметка «id обработан» и новая позиция канала (ТЗ §6)
 export async function apply(channel, name, ev, now = Date.now()) {
+  if (channel === 'groups') return crmGroups.apply(name, ev, now);
   check(channel, name, ev);
   const db = await getDb();
   return db.tx(async () => {
@@ -137,7 +139,7 @@ export async function reminders({ limit = 100, now = Date.now() } = {}) {
 export function readChannel(channel, { connect, tok, since, idle = IDLE_MS, max = MAX_MS }) {
   return new Promise((resolve) => {
     const auth = { token: tok };
-    if (since != null) auth.since = since; else if (channel === 'students') auth.since = 0;
+    if (since != null) auth.since = since; else if (channel !== 'payments') auth.since = 0; // группы и коды — с начала истории
     const s = connect(`${URL_BASE}/${channel}`, { path: PATH, transports: ['websocket'], auth, autoConnect: false, reconnection: false, timeout: 10_000 });
     let queue = Promise.resolve(), n = 0, done = false, quiet;
     const finish = (error) => {
@@ -166,6 +168,17 @@ async function take(now) {
   return r.changes > 0;
 }
 
+// ученики по группам CRM (crm-groups.js seat); модули грузятся при вызове: accounts.js сам зависит от этого файла
+export async function seatAll() {
+  const [{ placeCode }, { moveStudent }] = await Promise.all([import('./accounts.js'), import('./merge.js')]);
+  return crmGroups.seat({ moveStudent, placeCode, addStudent: crmGroups.addStudent });
+}
+// соединение для команд LMS → CRM (crm-groups.js push); без токена — null
+export async function commandIo() {
+  const tok = token();
+  return tok ? { connect: await defaultConnect(), tok, base: URL_BASE, path: PATH } : null;
+}
+
 let ioLoader = null;
 const defaultConnect = async () => (await (ioLoader ||= import('socket.io-client'))).io;
 
@@ -182,5 +195,6 @@ export async function sync({ connect, now = Date.now(), force = false } = {}) {
     return readChannel(ch, { connect: io, tok, since });
   }));
   for (const r of out) if (r.error) console.error('CRM sync', r.channel, r.error);
-  return { channels: out };
+  const seated = await seatAll().catch((e) => { console.error('CRM seat', e.message); return null; });
+  return { channels: out, seated };
 }

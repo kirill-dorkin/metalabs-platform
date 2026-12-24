@@ -82,14 +82,14 @@ function fakeIo(script) {
 test('первое подключение: students с позиции 0, payments с конца — старые напоминания не принимаются; дальше — с сохранённой позиции', async () => {
   await reset();
   process.env.STUDENT_EVENTS_TOKEN = 'x'.repeat(40);
-  const hist = { students: SEQ.filter((e) => chan(e) === 'students'), payments: SEQ.filter((e) => chan(e) === 'payments') };
+  const hist = { students: SEQ.filter((e) => chan(e) === 'students'), payments: SEQ.filter((e) => chan(e) === 'payments'), groups: [] };
   const io = fakeIo((ch, since) => ({
     since: ch === 'payments' && since == null ? 94 : since ?? 0,
     // payments без since — сервер начинает с конца истории: старые напоминания не приходят
     events: ch === 'payments' && since == null ? [] : hist[ch].filter((e) => e.id > (since ?? 0)),
   }));
   const r = await crm.sync({ connect: io.connect, force: true });
-  assert.deepEqual(io.seen.map((x) => [x.ch, x.auth.since]).sort(), [['payments', undefined], ['students', 0]]);
+  assert.deepEqual(io.seen.map((x) => [x.ch, x.auth.since]).sort(), [['groups', 0], ['payments', undefined], ['students', 0]]); // группы (24.12) тоже с начала
   assert.ok(r.channels.every((c) => !c.error));
   assert.equal(await crm.cursor('students'), 112);
   assert.equal(await crm.cursor('payments'), 94);
@@ -98,7 +98,7 @@ test('первое подключение: students с позиции 0, payment
   // второе подключение — с сохранённых позиций
   const io2 = fakeIo((ch, since) => ({ since, events: [] }));
   await crm.sync({ connect: io2.connect, force: true });
-  assert.deepEqual(io2.seen.map((x) => [x.ch, x.auth.since]).sort(), [['payments', 94], ['students', 112]]);
+  assert.deepEqual(io2.seen.map((x) => [x.ch, x.auth.since]).sort(), [['groups', 0], ['payments', 94], ['students', 112]]);
   delete process.env.STUDENT_EVENTS_TOKEN;
 });
 
