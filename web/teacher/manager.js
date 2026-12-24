@@ -96,7 +96,8 @@ async function crmBlocks(groups, again) {
 // «Ученики из CRM» — все коды; сверху те, кто ещё не зарегистрировался: им «Отправить код» с готовым текстом
 // 24.12, Кирилл: «поиск был и по студентам которые есть в crm, а те кого нет это неактивированные гости» — поиск «Учеников» смотрит и в коды CRM
 let crmSeen = null, peopleRedraw = null;
-const crmText = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш код MetaLabs: ${x.code}. Зарегистрируйтесь на ${location.origin}/me/: придумайте логин и пароль и введите этот код.`;
+// 24.12, Кирилл: без активации — оплачен, значит вход открыт; логин — номер телефона, первый пароль 0000
+const crmText = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш кабинет MetaLabs: ${location.origin}/me/ . Логин: ваш номер телефона, пароль: 0000. При первом входе придумаете свой пароль.`;
 // 24.12, Кирилл: «кнопка не только отправить код но и скопировать код просто ученика. И надо учеников из crm распределить по группам в lms»:
 // «Скопировать код» — у каждого; без группы — выбор группы и «В группу» (можно до регистрации: зарегистрируется с кодом — сразу в ней).
 // В CRM только имя — поле «Фамилия Имя», как в «Ждут группу». Уже в группе — её название; перевести — в карточке ученика
@@ -104,12 +105,11 @@ let groupOpts = '';
 // где ученик CRM: группа, заморозил, прекратил (причина из «Отчислить»), или без группы. Вернуть — «В группу»
 const where = (x) => x.group || (x.left === 'freeze' ? 'заморозил(а) обучение' : x.left ? 'прекратил(а): ' + (LEAVE[x.left] || x.left).toLowerCase() : 'без группы');
 const crmRow = (x) => `<div class="mg-row" data-code="${esc(x.code)}"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'} · ${esc(where(x))}</small></span>
-      ${payPill(x)}${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить код', crmText(x))}<button type="button" class="btn" data-copy>Скопировать код</button></span>
+      ${payPill(x)}${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить вход', crmText(x))}</span>
       ${x.group || !groupOpts ? '' : `<span class="mg-place">${String(x.name || '').trim().split(/\s+/).length < 2 ? `<input class="input" name="name" value="${esc(x.name)}" placeholder="Фамилия Имя" maxlength="80" autocomplete="off" aria-label="Фамилия и имя для ${esc(x.name || x.code)}: в CRM только имя">` : ''}<select class="input" aria-label="Группа для ${esc(x.name || x.code)}"><option value="">Группа…</option>${groupOpts}</select><button type="button" class="btn" data-to-group>В группу</button></span>`}</div>`;
 // кнопки строк CRM — и в «Учениках из CRM», и в поиске
 function crmClicks(e, again) {
   const row = e.target.closest('[data-code]'); if (!row) return;
-  if (e.target.closest('[data-copy]')) navigator.clipboard.writeText(row.dataset.code).then(() => toast('Код скопирован'), () => toast('Не удалось скопировать'));
   const b = e.target.closest('[data-to-group]'); if (!b) return;
   const gid = row.querySelector('select').value;
   if (!gid) return toast('Выберите группу');

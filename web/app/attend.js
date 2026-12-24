@@ -79,11 +79,11 @@
   // вход привязывает этот телефон к ученику (accounts.state → bindDevice), и урок узнаёт его сам. Код из 6 цифр остаётся запасным
   function askAccount() {
     return new Promise((resolve) => {
-      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · войдите логином и паролем от кабинета MetaLabs. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
-        + '<input id="attMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Логин" maxlength="200" style="margin-bottom:8px">'
+      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · войдите номером телефона и паролем от кабинета MetaLabs (первый раз пароль 0000). Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
+        + '<input id="attMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="tel" placeholder="Номер телефона" maxlength="200" style="margin-bottom:8px">'
         + '<input id="attPass" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="200">'
         + '<div class="att-err" id="attErr" aria-live="polite"></div><button class="att-go" type="button" id="attIn">Войти</button>'
-        + '<p style="margin:16px 0 0">Нет аккаунта — <a href="/me/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">зарегистрируйтесь в кабинете</a>, потом вернитесь сюда.</p>'
+        + '<p style="margin:16px 0 0">Не входит по номеру — напишите менеджеру, а пока смотрите урок гостем.</p>'
         + '<details style="margin:12px 0 0"><summary style="cursor:pointer">У меня прежний код ученика из 6 цифр</summary>'
         + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="margin-top:8px;font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
         + '<div class="att-err" id="attPinErr" aria-live="polite"></div><button class="att-go att-alt" type="button" id="attOk">Войти по коду</button></details>'
@@ -98,7 +98,7 @@
         return d;
       };
       const send = async () => {
-        if (!mail.value.trim() || !pass.value) { err.textContent = 'Введите логин и пароль.'; return; }
+        if (!mail.value.trim() || !pass.value) { err.textContent = 'Введите номер телефона и пароль.'; return; }
         btn.disabled = true; err.textContent = '';
         try {
           const { a } = await acc('login', { login: mail.value, password: pass.value });

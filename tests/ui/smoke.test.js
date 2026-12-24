@@ -2924,10 +2924,8 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor('document.querySelector("#mgQ")'));
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'поиско'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Из CRM[\\s\\S]*Жылдыз Поискова[\\s\\S]*Ui3Sr7[\\s\\S]*оплачено/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM с кодом');
-    // 24.12, Кирилл: «Должна быть кнопка не только отправить код но и скопировать код просто ученика»
-    await evaluate("navigator.clipboard.writeText = async (t) => { window.__copied = t; }");
-    await tap('#mgFound [data-code="Ui3Sr7"] [data-copy]');
-    assert.ok(await waitFor("window.__copied === 'Ui3Sr7' && /Код скопирован/.test(document.body.innerText)"), '«Скопировать код»: только код');
+    // 24.12, Кирилл: «что бы не было никакой активации» — кода для пересылки нет: вход по телефону и 0000
+    assert.equal(await evaluate('document.querySelectorAll("#mgFound [data-code=\\"Ui3Sr7\\"] [data-copy]").length'), 0, 'кнопки «Скопировать код» больше нет');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*Токторов Нурс/.test(document.querySelector('#mgFound').innerText)"), 'по названию группы — вся группа');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");

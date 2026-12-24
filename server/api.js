@@ -484,6 +484,7 @@ export function createApi() {
   api.post('/account/login', dbLimit('acc-login', 120), wrap(async (req, res) => res.json(await accounts.login(req.body || {}, clientIp(req)))));
   api.post('/account/state', rateLimit(600), wrap(async (req, res) => res.json(await accounts.state(req.body?.a, { device: req.body?.device }))));
   api.post('/account/activate', dbLimit('acc-act', 60), wrap(async (req, res) => res.json(await accounts.activate(req.body?.a, req.body || {}, clientIp(req)))));
+  api.post('/account/password', dbLimit('acc-pass', 60), wrap(async (req, res) => res.json(await accounts.setPassword(req.body?.a, req.body || {}))));
   api.post('/account/reset', dbLimit('acc-reset', 20), wrap(async (req, res) => res.json(await accounts.resetPassword(req.body || {}))));
   api.post('/account/verify', dbLimit('acc-verify', 30), wrap(async (req, res) => res.json(await accounts.confirmEmail(req.body || {}))));
   api.post('/account/verify/resend', dbLimit('acc-mail', 20), wrap(async (req, res) => res.json(await accounts.resendVerify(req.body?.a))));

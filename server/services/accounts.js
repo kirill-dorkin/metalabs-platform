@@ -80,12 +80,39 @@ export async function forgot({ email } = {}, now = Date.now()) {
   return { mail: true };
 }
 
+// 24.12, Кирилл: «не было никакой активации, пусть если оплачен автоматически активирован… У всех учеников пусть будет логином
+// номер телефона, а пароль 0000 и что бы его уже сами ученики… меняли». Телефон в CRM — ученика. Номер пишут по-разному
+// (+996 555…, 0555…, 555…): сравниваем последние 9 цифр, логин хранится как 996XXXXXXXXX
+export const FIRST_PASSWORD = '0000';
+const phoneKey = (s) => { const t = String(s || '').trim(); const d = t.replace(/\D/g, ''); return /^[\d\s()+-]+$/.test(t) && d.length >= 9 && d.length <= 12 ? d.slice(-9) : null; };
+
+// первый вход по телефону: аккаунт из CRM, как после активации кодом (activate): имя, запись в группе, если менеджер уже поставил (placeCode).
+// Не оплачен — аккаунт есть, но state даст «Доступ приостановлен» с причиной из CRM
+async function fromPhone(db, nine, now) {
+  const all = (await db.all('SELECT code, name, phone, student_id FROM crm_codes WHERE phone IS NOT NULL')).filter((c) => phoneKey(c.phone) === nine);
+  if (!all.length) return null;
+  if (all.length > 1) throw new HttpError(409, 'На этот номер в CRM записано несколько учеников. Напишите менеджеру.', { field: 'login' });
+  const c = all[0];
+  if (await db.get('SELECT 1 AS x FROM student_accounts WHERE crm_code = ?', [c.code])) throw new HttpError(409, 'Вы уже зарегистрированы: войдите своим логином и паролем.', { field: 'login' });
+  const pre = c.student_id ? await db.get('SELECT id, full_name FROM students WHERE id = ? AND NOT EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = students.id)', [c.student_id]) : null;
+  const a = { id: crypto.randomUUID(), token: newToken() };
+  await db.run('INSERT INTO student_accounts (id, email, name, pass_hash, token, crm_code, student_id, pass_default, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
+    [a.id, '996' + nine, String(pre?.full_name || c.name || '').trim().slice(0, 80), await hash(FIRST_PASSWORD), a.token, c.code, pre?.id || null, now, now]);
+  await copyPhone(db, a.id);
+  return { a: a.token };
+}
+
 export async function login({ login, email, password } = {}, ip, now = Date.now()) {
-  const e = normEmail(login ?? email); // логин или (у старых аккаунтов) почта
+  const nine = phoneKey(login ?? email);
+  const e = nine ? '996' + nine : normEmail(login ?? email); // телефон, логин или (у старых аккаунтов) почта
   const keys = [[`acc:login:${e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.IP]];
   for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут.');
   const db = await getDb();
   const r = e ? await db.get('SELECT id, token, pass_hash FROM student_accounts WHERE email = ?', [e]) : null;
+  if (!r && nine && String(password) === FIRST_PASSWORD) {
+    const made = await fromPhone(db, nine, now);
+    if (made) { await clear(keys[0][0]); return made; }
+  }
   const ok = await verify(password, r?.pass_hash || 'scrypt$AAAA$AAAA');
   if (!r || !ok) { for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now); throw new HttpError(401, 'Логин или пароль не подошли', { field: 'password' }); }
   await clear(keys[0][0]);
@@ -106,7 +133,8 @@ export async function state(a, { device } = {}) {
   const r = await need(a);
   if (r.crm_code) await crmEvents.sync().catch((e) => console.error('CRM sync', e.message));
   const crm = r.crm_code ? await crmEvents.codeState(r.crm_code) : null;
-  const base = { name: r.name, login: r.email, code: r.crm_code || null };
+  // newPassword: вошёл с 0000 — кабинет просит свой пароль (одноклассники знают номер и 0000), а урок отмечает сразу, не задерживая класс
+  const base = { name: r.name, login: r.email, code: r.crm_code || null, newPassword: !!Number(r.pass_default) };
   if (r.verify_token) return { ...base, step: 'verify' }; // 22.12: сначала подтвердить почту (только когда письма включены)
   if (!r.crm_code) return { ...base, step: 'code' };
   // в CRM только имя без фамилии (ТЗ: name — «отображаемое имя»): группе и журналу нужны фамилия и имя — один раз спросить
@@ -289,6 +317,14 @@ export async function resetLink(accountId, now = Date.now()) {
   return { path: `/me/?reset=${t}` };
 }
 
+// свой пароль вместо 0000 (шаг 'password' в state)
+export async function setPassword(a, { password } = {}) {
+  const r = await need(a), p = String(password || '');
+  if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
+  await (await getDb()).run('UPDATE student_accounts SET pass_hash = ?, pass_default = 0 WHERE id = ?', [await hash(p), r.id]);
+  return { ok: true };
+}
+
 export async function resetPassword({ reset, password } = {}, now = Date.now()) {
   const p = String(password || '');
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
@@ -297,6 +333,6 @@ export async function resetPassword({ reset, password } = {}, now = Date.now()) 
   if (!r || Number(r.reset_until) < now) throw new HttpError(410, mail.on() ? 'Ссылка устарела. Нажмите «Забыли пароль?» на странице входа: придёт новая.' : 'Ссылка устарела. Попросите менеджера прислать новую.');
   // новый пароль закрывает входы на всех устройствах: ключ устройства меняется
   const token = newToken();
-  await db.run('UPDATE student_accounts SET pass_hash = ?, token = ?, reset_token = NULL, reset_until = NULL, verify_token = NULL, last_login_at = ? WHERE id = ?', [await hash(p), token, now, r.id]);
+  await db.run('UPDATE student_accounts SET pass_hash = ?, token = ?, reset_token = NULL, reset_until = NULL, verify_token = NULL, pass_default = 0, last_login_at = ? WHERE id = ?', [await hash(p), token, now, r.id]);
   return { a: token };
 }

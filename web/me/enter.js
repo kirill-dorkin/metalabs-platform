@@ -79,8 +79,9 @@ function signIn(box, mode = 'login') {
   // ученик не знает слова «CRM»: для него это «код от менеджера» (22.12, ночной проход)
   title(reg ? 'Регистрация' : 'Вход');
   sub(reg ? 'Один раз: логин и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.'); // 22.12: ФИО приходит из CRM с кодом
+  // 24.12, Кирилл: логин ученика — номер телефона, первый пароль 0000 (аккаунт создаётся сам, если оплачено); регистрация — только для гостей
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      ${field('login', 'Логин', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ''}`, reg ? 'Латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание.' : '')}
+      ${field('login', reg ? 'Логин' : 'Номер телефона', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ' inputmode="tel" placeholder="0555 123 456"'}`, reg ? 'Латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание.' : 'Тот, что вы дали менеджеру. Первый раз пароль 0000.')}
       ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`, reg ? 'Не короче 8 знаков.' : '')}
       <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
@@ -92,7 +93,7 @@ function signIn(box, mode = 'login') {
     ls.set('mlp_acc', a); await account(box);
   });
   // 22.12: в первые дни аккаунта нет ни у кого — «Создать аккаунт» кнопкой, а не мелкой ссылкой под формой
-  alt(`<button type="button" class="${reg ? 'me-link' : 'action secondary en-new'}" id="enSwap">${reg ? 'Уже есть аккаунт: войти' : 'Нет аккаунта? Создать аккаунт'}</button><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>`, () => signIn(box, reg ? 'login' : 'register'));
+  alt(`<button type="button" class="me-link" id="enSwap">${reg ? 'Уже есть аккаунт: войти' : 'Не ученик MetaLabs? Создать аккаунт гостя'}</button><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>`, () => signIn(box, reg ? 'login' : 'register'));
   document.getElementById('enStaff').onclick = () => staff(box);
 }
 // Шаги аккаунта по ответу сервера
@@ -127,6 +128,17 @@ async function account(box, given) {
       <button type="button" class="action" id="enDone">Я подтвердил почту</button>`;
     wire(box, async () => { await post('/api/account/verify/resend', { a: ls.get('mlp_acc') }); box.querySelector('#enMsg').textContent = 'Письмо отправлено.'; box.querySelector('form button').disabled = false; box.querySelector('form button').textContent = 'Отправить письмо ещё раз'; });
     box.querySelector('#enDone').onclick = () => account(box);
+    return;
+  }
+  if (s.newPassword) { // первый вход с 0000: свой пароль, иначе одноклассник войдёт по номеру
+    title('Свой пароль'); sub(s.name);
+    box.innerHTML = `<form class="en-form" id="enForm" novalidate>
+      <h2 class="en-q">Придумайте свой пароль вместо 0000</h2>
+      ${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"', 'Не короче 8 знаков. Дальше входите номером телефона и этим паролем.')}
+      <button class="action">Сохранить</button>
+      <p class="en-err" id="enMsg" aria-live="polite"></p>
+    </form>`;
+    wire(box, async (f) => { await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); await account(box); });
     return;
   }
   if (s.step === 'name') { // в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
