@@ -173,6 +173,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `attendance_excuses` | «не смогу быть», ученик сам заранее | ключ `(room_code, name_key)`, `reason`. Доб.: `student_id` |
 | `class_networks` | сети Wi-Fi, из которых учитель вёл занятия | `net`, `meetings` (сколько занятий), `status` (`auto`, `yes`, `no`) |
 | `lesson_guests` | гость урока | `group_id`, `device`, `name`, `contact`, `student_id` (если потом записали в группу). Доб.: `followed_at` |
+| `guest_knocks` | гость не в сети класса просит учителя впустить (с 24.12) | ключ `(meeting_id, guest_id)`, `name`, `asked_at`, `answer` (пусто: ждёт; `let`: впустил; `no`: не впустил) |
 | `slide_log` | время по слайдам: каждое переключение на пульте | `meeting_id`, `at`, `slide`, `step`. `slide = -1` значит пауза |
 | `away_log` | перерыв ученика | `meeting_id`, `name_key`, `student_id`, `started_at`, `ended_at` |
 | `lesson_questions` | «У меня вопрос» | `meeting_id`, `full_name`, `text`, `status` (`wait` → `now` → `done`) |

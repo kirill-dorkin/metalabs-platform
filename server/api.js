@@ -248,6 +248,9 @@ export function createApi() {
   LV.get('/:code/trial-guests', ownRoom, wrap(async (req, res) => res.json({ guests: await trials.count(req.params.code) }))); // пробный: сколько пришло по ссылке
   LV.get('/:code/guest-qr', ownRoom, wrap(async (req, res) => res.json(await attendance.guestQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
   LV.post('/:code/guest', dbLimit('guest', 40), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
+  // гость не в Wi-Fi класса (24.12): «Попросить учителя впустить»; учитель на экране урока — «Впустить» или «Нет»
+  LV.post('/:code/guest/knock', dbLimit('knock', 40), wrap(async (req, res) => res.json(await attendance.knock(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/guest/let', ownRoom, wrap(async (req, res) => res.json(await attendance.letGuest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
   LV.post('/:code/self-answer', rateLimit(300), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
   // голосование с устройств на слайде-вопросе: преподаватель — начать / статус / +15 с / закрыть; ученик — ответ / мой ответ

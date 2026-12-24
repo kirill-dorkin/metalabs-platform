@@ -322,14 +322,15 @@
     const who = '<span>' + esc(me.name) + '</span>';
     const help = ' <button type="button" data-a="help" aria-label="Подсказки: что здесь и зачем">?</button>';
     chip.onclick = chipClick; // и у гостя: «не вы?» и «?» (до 28.11 у гостя кнопки не отвечали)
-    if (me.guest) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
+    // гость на идущем уроке (24.12) — как ученик: «✋ Вопрос», голосования, печать; без «Перерыва» и «Не смогу быть»
+    if (me.guest && !(state === 'on' && !group.trial)) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
     lastPaint = [state, place];
     chip.classList.toggle('q-wait', state === 'on' && q.status === 'wait');
     chip.classList.toggle('q-now', state === 'on' && q.status === 'now');
     if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>' + help;
     else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>' + help;
-    else if (state === 'on') chip.innerHTML = '<i></i><span>Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '') + '</span><span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
+    else if (state === 'on') chip.innerHTML = '<i></i><span>' + (me.guest ? 'Вы гость урока' : 'Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '')) + '</span><span class="att-note"></span> · ' + who
+      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial || me.guest ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help;
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
   }
@@ -459,6 +460,36 @@
     };
   }
 
+  // ───────── Гость не в Wi-Fi класса (24.12, Кирилл: «гость мог открыть урок только, если он на том же wifi, что и учитель»):
+  // урок закрыт непрозрачным экраном; «Попросить учителя впустить» — у учителя на экране урока «Впустить». Пока ждёт — проверка раз в 5 секунд
+  let lockTimer = 0;
+  function guestLock(r) {
+    let ov = document.querySelector('.att-lock');
+    clearTimeout(lockTimer);
+    if (!r.locked) { ov?.closest('.att-ov')?.remove(); return; }
+    const text = r.asked === 'wait' ? '<p>Просьба у преподавателя. Как только он впустит, урок откроется сам.</p>'
+      : '<p>' + (r.asked === 'no' ? 'Преподаватель пока не впустил. Можно попросить ещё раз.' : 'Гостю урок открывается в Wi-Fi класса. Вы не в нём: подключитесь к Wi-Fi класса или попросите преподавателя впустить вас.') + '</p>'
+        + '<button class="att-go" type="button" id="attKnock">Попросить учителя впустить</button><div class="att-err" id="attErr"></div>'
+        + '<button type="button" class="att-skip" id="attNotGuest">Я ученик этой группы</button>';
+    if (!ov) {
+      const o = overlay('<div class="att-lock"></div>');
+      o.style.background = '#0b0c10'; // урок под экраном не виден
+      ov = o.querySelector('.att-lock');
+      o.addEventListener('click', async (e) => {
+        if (e.target.id === 'attNotGuest') { // ученик по ошибке вошёл гостем — забыть гостя и спросить вход заново
+          try { await post('/forget', { device: device() }); } catch (err) { /* всё равно спросим */ }
+          o.remove(); me = null; chip?.remove(); chip = null; start(); return;
+        }
+        if (e.target.id !== 'attKnock') return;
+        e.target.disabled = true;
+        try { guestLock({ locked: true, asked: (await post('/guest/knock', { device: device() })).asked }); }
+        catch (err) { ov.querySelector('#attErr').textContent = err.message; e.target.disabled = false; }
+      });
+    }
+    ov.innerHTML = '<h2>Вы гость урока</h2>' + text;
+    if (r.asked === 'wait') lockTimer = setTimeout(beat, 5000);
+  }
+
   // «я здесь»: пока сервер считает урок (tracking) — всегда, даже из скрытой вкладки; вне урока забытая вкладка молчит (engine.js: awake)
   let tracking = false;
   async function beat() {
@@ -466,6 +497,8 @@
     try {
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden', tz: tz() });
       tracking = !!r.tracking;
+      guestLock(r);
+      if (r.locked) return;
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
       if (r.tracking && q.status === 'none' && !qChecked && !group.trial) { qChecked = true; try { q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined }); if (q.status !== 'none') { repaint(); qWatch(); } } catch (err) { /* */ } } // перезагрузил страницу с открытым вопросом
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу

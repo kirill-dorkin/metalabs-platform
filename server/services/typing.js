@@ -21,6 +21,8 @@ export async function save(code, body = {}, ip, now = Date.now()) {
   if ([item, total, chars, errors, ms].some(Number.isNaN) || chars > total) throw new HttpError(400, 'Неверный результат');
   const cpm = Math.round(chars / (ms / 60_000));
   if (cpm > MAX_CPM) throw new HttpError(400, 'Так быстро код руками не набрать — результат не записан');
+  // гость (24.12, Кирилл: «скорость печати… ни на что не влияла»): печатает как все, видит свою скорость, но не записывается
+  if (who.guestId) return { cpm, prev: null, guest: true };
   const hash = crypto.createHash('sha1').update(String(body.code || '')).digest('hex').slice(0, 16);
   // прошлый раз — средний результат на последнем другом уроке (или раньше на этом, если других не было)
   const prevRows = await db.all('SELECT lesson_id, cpm, at FROM typing_results WHERE (student_id = ? OR (student_id IS NULL AND name_key = ?)) AND chars > 0 ORDER BY at DESC LIMIT 40', [who.studentId || '', who.key]);
@@ -35,7 +37,7 @@ export async function save(code, body = {}, ip, now = Date.now()) {
 // преподаватель: сколько учеников напечатали код номер item на этом уроке за последние 3 часа и средняя скорость
 export async function count(code, item, now = Date.now()) {
   const db = await getDb();
-  const rows = await db.all('SELECT name_key, cpm FROM typing_results WHERE room_code = ? AND item = ? AND at > ? ORDER BY at DESC', [String(code || '').slice(0, 12), int(item, 0, 20) || 0, now - 3 * H]);
+  const rows = await db.all("SELECT name_key, cpm FROM typing_results WHERE room_code = ? AND item = ? AND at > ? AND name_key NOT LIKE 'guest:%' ORDER BY at DESC", [String(code || '').slice(0, 12), int(item, 0, 20) || 0, now - 3 * H]);
   const last = [...new Map(rows.map((r) => [r.name_key, r])).values()].filter((r) => Number(r.cpm) > 0);
   return { done: new Set(rows.map((r) => r.name_key)).size, cpm: last.length ? Math.round(last.reduce((a, r) => a + Number(r.cpm), 0) / last.length) : null };
 }
@@ -68,6 +70,7 @@ export async function progress(code, body = {}, ip, now = Date.now()) {
   const item = int(body.item, 0, 20), total = int(body.of, 1, 2000), chars = int(body.chars, 0, 2000), errors = int(body.errors, 0, 5000), ms = int(body.ms, 0, 30 * 60_000);
   if ([item, total, chars, errors, ms].some(Number.isNaN) || chars > total || !runOf(body.run)) throw new HttpError(400, 'Неверный ход набора');
   const cpm = ms >= 3000 ? Math.min(1500, Math.round(chars / (ms / 60_000))) : 0; // первые секунды скорость скачет — не показываем
+  if (who.guestId) return { ok: true, guest: true }; // гость: не на доске класса и не в средней скорости
   await liveRow(db, room, who, body, item, { chars, total, errors, cpm, done: 0 }, now);
   return { ok: true };
 }

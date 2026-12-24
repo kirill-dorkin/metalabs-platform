@@ -106,7 +106,7 @@ export function lessons() {
 export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
   const lesson = await lessonOf(String(lessonId ?? ''));
   let group = g && !me ? await groupOfCode(g) : null;
-  let name = capitalize(fullName), student = null;
+  let name = capitalize(fullName), student = null, guest = null;
   if (me) {
     const r = /^[A-Za-z0-9_-]{16,64}$/.test(String(me)) && await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE report_token = ?', [String(me)]);
     if (!r) throw new HttpError(404, 'Ссылка кабинета не найдена: войдите в кабинет заново');
@@ -117,10 +117,16 @@ export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
     name = student.fullName;
   } else if (group && group.students.length) {
     try { student = await groups.identify(group, { device, pin }, ip); name = student.fullName; }
-    catch (e) { if (pin || !groups.namesAllowed(group)) throw e; } // переходный режим: без кода — по фамилии и имени
+    catch (e) {
+      // гость урока (24.12, Кирилл: гость делает «всё, что обычные ученики, но в статистику не попадал»): тест проходит,
+      // попытка без группы и ученика, ключ «guest:…» — ни в результаты урока, ни в итоги группы не входит
+      guest = !pin && device ? await (await import('./attendance.js')).guestByDevice(group.id, device) : null;
+      if (guest) name = guest.name;
+      else if (pin || !groups.namesAllowed(group)) throw e; // переходный режим: без кода — по фамилии и имени
+    }
   }
-  if (!student) { const problem = nameProblem(fullName); if (problem) throw new HttpError(400, problem, { field: 'fullName' }); } // 16.11: без «типо» и «побыстрее»
-  const key = nameKey(name);
+  if (!student && !guest) { const problem = nameProblem(fullName); if (problem) throw new HttpError(400, problem, { field: 'fullName' }); } // 16.11: без «типо» и «побыстрее»
+  const key = guest ? 'guest:' + guest.id : nameKey(name);
   const dev = String(device || '').slice(0, 80) || null;
   const db = await getDb();
   // Незаконченная попытка — продолжаем её (закрыл вкладку, сменил телефон)
@@ -128,7 +134,7 @@ export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
     ? await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND status = 'active' AND (student_id = ? OR (student_id IS NULL AND name_key = ?)) ORDER BY created_at DESC", [lesson.id, student.id, key])
     : await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND status = 'active' ORDER BY created_at DESC", [lesson.id, key]);
   if (open) return { token: open.token, resumed: true };
-  return newAttempt(lesson, name, key, dev, group?.id ?? null, student?.id ?? null);
+  return newAttempt(lesson, name, key, dev, guest ? null : group?.id ?? null, student?.id ?? null);
 }
 
 async function newAttempt(lesson, name, key, device = null, groupId = null, studentId = null) {
@@ -253,7 +259,7 @@ const sinceOf = (since) => (Number.isFinite(Number(since)) && Number(since) > 0 
 // как в результатах урока (groups.matcher): по ученику, по группе попытки или по фамилии и имени из списка
 export async function overview(since) {
   const db = await getDb();
-  const rows = await db.all('SELECT lesson_id, name_key, status, percent, created_at, group_id, student_id FROM quiz_attempts WHERE created_at >= ?', [sinceOf(since)]);
+  const rows = await db.all("SELECT lesson_id, name_key, status, percent, created_at, group_id, student_id FROM quiz_attempts WHERE created_at >= ? AND name_key NOT LIKE 'guest:%'", [sinceOf(since)]);
   const match = (await groups.list()).map((g) => [g.id, groups.matcher(g)]);
   const add = (l, r) => {
     l.attempts++;
@@ -291,7 +297,7 @@ export async function lessonResults(lessonId, since, groupId) {
   const skills = lesson.skills || {};
   const db = await getDb();
   const ids = idsOf(lesson.id);
-  const rows = (await db.all(`SELECT * FROM quiz_attempts WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) AND created_at >= ? ORDER BY created_at`, [...ids, sinceOf(since)]))
+  const rows = (await db.all(`SELECT * FROM quiz_attempts WHERE lesson_id IN (${ids.map(() => '?').join(', ')}) AND created_at >= ? AND name_key NOT LIKE 'guest:%' ORDER BY created_at`, [...ids, sinceOf(since)]))
     .filter((a) => inGroup(a.group_id, a.name_key, a.student_id));
   const total = lesson.questions.length;
   // с группой — строка на ученика (запись с ФИО и форматом обучения); без группы — по фамилии и имени
@@ -414,7 +420,7 @@ export async function createReview({ lessonId }) {
   const db = await getDb();
   const ids = window.flatMap((l) => idsOf(l.id));
   const rows = await db.all(
-    `SELECT lesson_id, name_key, result FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at`,
+    `SELECT lesson_id, name_key, result FROM quiz_attempts WHERE status = 'done' AND created_at >= ? AND name_key NOT LIKE 'guest:%' AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at`,
     [Date.now() - 120 * 864e5, ...ids]);
   const stat = new Map(); // "<урок>:<вопрос>" → { n, wrong }
   const seen = new Set();
@@ -482,6 +488,9 @@ export async function testInfo(id, g, device) {
   const l = await lessonOf(String(id ?? ''));
   const group = g ? await groupOfCode(g) : null;
   let me = null;
-  if (group && group.students.length && device) { try { me = { name: (await groups.identify(group, { device }, null)).fullName }; } catch { me = null; } }
+  if (group && group.students.length && device) {
+    try { me = { name: (await groups.identify(group, { device }, null)).fullName }; }
+    catch { const gs = await (await import('./attendance.js')).guestByDevice(group.id, device); me = gs ? { name: gs.name, guest: true } : null; } // гость урока (24.12): тест без кода
+  }
   return { id: l.id, track: l.track, n: l.n, title: l.title, count: l.questions.length, review: !!l.review, group: groups.publicInfo(group), me };
 }

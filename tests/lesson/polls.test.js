@@ -32,8 +32,8 @@ test('голосование: 80% присутствующих, таймер, «
     const ans = (k, c, at) => polls.answer(code, { device: 'd' + k, slide: 2, choice: c }, at);
     await ans(0, 1, t0 + 3000); await ans(0, 0, t0 + 4000); // передумала — засчитан последний
     await ans(1, 0, t0 + 5000); await ans(2, 2, t0 + 6000);
-    await assert.rejects(polls.answer(code, { device: 'guest', slide: 2, choice: 0 }, t0 + 6000), /гости смотрят/);
-    // 3 из 5 (60%) — закрыть нельзя ни до таймера, ни после
+    assert.equal((await polls.answer(code, { device: 'guest', slide: 2, choice: 0 }, t0 + 6000)).guest, true, 'гость голосует (24.12), но ответ не записан');
+    // 3 из 5 (60%), голос гостя не в счёт — закрыть нельзя ни до таймера, ни после
     await assert.rejects(polls.close(code, { slide: 2 }, t0 + 30_000), /нужно не меньше 80%/);
     await assert.rejects(polls.close(code, { slide: 2 }, t0 + 70_000), /нужно не меньше 80%/);
     // страницы открыты — «я здесь» раз в 30 секунд
@@ -145,7 +145,7 @@ test('голосование в группе без списка: ученики
     assert.equal(v.expected, 2, 'оба на уроке — в счёт');
     assert.equal((await polls.answer(code, { device: 'a', slide: 2, choice: 1 }, now + 2000)).choice, 1);
     await polls.answer(code, { device: 'b', slide: 2, choice: 0 }, now + 3000);
-    await assert.rejects(polls.answer(code, { device: 'чужое', slide: 2, choice: 0 }, now + 3000), /гости смотрят/, 'не отметившееся устройство — не голосует');
+    await assert.rejects(polls.answer(code, { device: 'чужое', slide: 2, choice: 0 }, now + 3000), /гости на занятии/, 'не отметившееся устройство — не голосует');
     v = await polls.status(code, 2, now + 4000, { peek: true });
     assert.equal(v.answered, 2); assert.equal(v.canClose, true);
     assert.deepEqual(v.students.map((s) => [s.name, s.choice]).sort(), [['Асанова Алина', 1], ['Беков Тимур', 0]], 'второй экран — по именам');

@@ -3,7 +3,7 @@
 // Договорил часть темы — «Слушаю» (ученик видит «говорите в Meet»), потом «Ответил». Один открытый вопрос у ученика.
 import crypto from 'node:crypto';
 import { HttpError } from '../http.js';
-import { studentOn, openMeetingOf } from './attendance.js';
+import { studentOn, openMeetingOf, knocks } from './attendance.js';
 
 const OPEN = "('wait', 'now')";
 const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) || null;
@@ -19,11 +19,10 @@ function stateFor(rows, who) {
 // Ученик: поднять руку (повторно — обновить текст)
 export async function ask(code, body, ip, now = Date.now()) {
   const { db, m, who } = await studentOn(code, body, ip, now);
-  if (who.guestId) throw new HttpError(403, 'Вопросы — для учеников группы');
   const had = (await rowsOf(db, m.id)).find((r) => (who.studentId && r.student_id === who.studentId) || r.name_key === who.key);
   if (had) { if (clean(body.text)) await db.run('UPDATE lesson_questions SET text = ? WHERE id = ?', [clean(body.text), had.id]); }
   else await db.run('INSERT INTO lesson_questions (id, meeting_id, name_key, full_name, student_id, text, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [crypto.randomBytes(8).toString('base64url'), m.id, who.key, who.name, who.studentId, clean(body.text), 'wait', now]);
+    [crypto.randomBytes(8).toString('base64url'), m.id, who.key, who.guestId ? who.name + ' (гость)' : who.name, who.studentId, clean(body.text), 'wait', now]);
   return stateFor(await rowsOf(db, m.id), who);
 }
 
@@ -49,8 +48,10 @@ export async function list(code, now = Date.now()) {
   const done = await db.get("SELECT COUNT(*) AS n FROM lesson_questions WHERE meeting_id = ? AND status = 'done'", [m.id]);
   // кто сейчас отошёл (кнопка «Отошёл» у ученика, attendance.away): показывается в том же окне у преподавателя
   const away = await db.all('SELECT full_name, away_at FROM attendance WHERE meeting_id = ? AND away_at IS NOT NULL ORDER BY away_at', [m.id]);
+  // гости не в сети класса просят впустить (24.12): «Впустить» у преподавателя рядом с вопросами
+  const asks = await knocks(db, m.id);
   return { live: true, answered: Number(done.n), items: rows.map((r) => ({ id: r.id, name: r.full_name, text: r.text || null, status: r.status, at: Number(r.created_at) })),
-    away: away.map((r) => ({ name: r.full_name, since: Number(r.away_at) })) };
+    away: away.map((r) => ({ name: r.full_name, since: Number(r.away_at) })), knocks: asks.map((r) => ({ guestId: r.guest_id, name: r.name, at: Number(r.asked_at) })) };
 }
 
 // Преподаватель: «Слушаю» (предыдущий, кого слушали, — отвечен) или «Ответил»
