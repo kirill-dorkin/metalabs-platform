@@ -25,11 +25,13 @@ test('профиль группы из данных: понимание, раз�
     const g = (await call('POST', '/api/teacher/groups', { title: 'Профиль 15', students: names.join('\n'), position: 'js/15' })).data;
     const db = await getDb();
     const now = Date.now();
+    // занятия в полдень по Бишкеку (вчера и раньше): занятие и попытки до +2 ч не переходят за полночь («к концу дня»), прогон около полуночи падал
+    const noon = Math.floor((now + 6 * 3600_000) / 864e5) * 864e5 - 6 * 3600_000 + 12 * 3600_000 - 864e5;
     let p = (await call('GET', `/api/teacher/groups/${g.id}/profile`)).data;
     assert.equal(p.kind, 'little'); assert.equal(p.withData, 0);
     // три урока на платформе; в тестах — двое сильных (10/10), четверо слабых (3/10)
     for (const [k, lesson] of ['js/12', 'js/13', 'js/14'].entries()) {
-      const at = now - (3 - k) * 2 * 864e5;
+      const at = noon - (2 - k) * 2 * 864e5;
       await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ['m' + k, 'R' + k, g.id, lesson, at, at + 80 * 60_000, at + 80 * 60_000]);
       for (const [i, s] of g.students.entries()) {
         const right = i < 2 ? 10 : 3;
@@ -57,7 +59,7 @@ test('профиль группы из данных: понимание, раз�
     assert.equal(p.warmupCount, 2);
     // практика урока низкая (модуль 12; с 27.11 считается по практике урока joint, её делает каждый сам) — второе условие → «нужна опора», разминка из 3 вопросов
     for (const [k, lesson] of ['js/12', 'js/13', 'js/14'].entries()) {
-      const at = now - (3 - k) * 2 * 864e5;
+      const at = noon - (2 - k) * 2 * 864e5;
       for (const [i, s] of g.students.entries()) {
         await db.run("INSERT INTO practice_attempts (id, who, group_id, meeting_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at) VALUES (?, ?, ?, ?, ?, ?, 'joint', ?, 5, '[]', 1, 0, 'h', ?)",
           ['p' + k + i, 's:' + s.id, g.id, 'm' + k, s.id, lesson, i < 2 ? 5 : 1, at + 60_000]);
