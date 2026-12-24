@@ -464,13 +464,20 @@ export function createApi() {
   }));
   // «связался» (22.12): менеджер отмечает, что связался с учеником или родителем — саппорт и учитель это видят
   M.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
-  M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId))));
+  M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId, Date.now(), req.user))));
   M.patch('/students/:id', wrap(async (req, res) => {
     const { archived, leftReason, leftNote, mode } = req.body || {};
-    const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote, mode });
+    const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote, mode }, Date.now(), { by: req.user });
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));
+  // история обучения (24.12): заморозка с причиной и сроком (разморозка — PATCH archived: false) и повторное обучение в новой группе
+  M.post('/students/:id/freeze', wrap(async (req, res) => {
+    const st = await merges.freeze(req.params.id, req.body || {}, req.user);
+    await exam.syncGroupRoster(await groups.get(st.groupId));
+    res.json(st);
+  }));
+  M.post('/students/:id/restudy', wrap(async (req, res) => res.json(await merges.restudy(req.params.id, req.body?.groupId, req.user))));
   // 21.12: коды учеников выдаёт менеджер (учитель их больше не видит): новый код, если старый узнал кто-то другой
   M.post('/students/:id/code', wrap(async (req, res) => { const st = await groups.updateStudent(req.params.id, { newCode: true }); res.json({ code: st.pin }); }));
   M.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id))));
@@ -937,7 +944,7 @@ export function createApi() {
   }));
   T.patch('/students/:id', wrap(async (req, res) => {
     if (req.body?.newCode && (req.user.role === 'teacher' || req.user.role === 'support')) throw new HttpError(403, 'Новый код выдаёт менеджер'); // 21.12
-    const st = await groups.updateStudent(req.params.id, req.body || {});
+    const st = await groups.updateStudent(req.params.id, req.body || {}, Date.now(), { by: req.user });
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));

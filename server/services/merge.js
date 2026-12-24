@@ -9,6 +9,8 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as program from './program.js';
+import * as history from './history.js';
+import { checkFreeze } from '../../web/app/validate.js';
 import { canon } from '../../engine/lessons.js';
 
 const MAX_STUDENTS = 80;
@@ -149,7 +151,7 @@ export async function mergesOf(groupId) {
 // ───────── Перевести одного ученика в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»).
 // Как при объединении: история (тесты, навыки, практика, прошлые занятия в старой группе) остаётся при ученике, устройства — тоже;
 // код сохраняется, если в новой группе такого нет. Для удержания (retention.js): в старой группе — слился, в новой — переведённый
-export async function moveStudent(studentId, toGroupId, now = Date.now()) {
+export async function moveStudent(studentId, toGroupId, now = Date.now(), by = null) {
   const db = await getDb();
   const s = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId || '')]);
   if (!s) throw new HttpError(404, 'Ученик не найден');
@@ -166,7 +168,54 @@ export async function moveStudent(studentId, toGroupId, now = Date.now()) {
     await db.run('INSERT INTO student_moves (student_id, from_group, to_group, from_since, at) VALUES (?, ?, ?, ?, ?)', [s.id, s.group_id, into.id, Number(s.joined_at) || Number(s.created_at) || 0, now]);
     await db.run('UPDATE students SET group_id = ?, joined_at = ?, pin = ? WHERE id = ?', [into.id, now, pin, s.id]);
     await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [into.id, s.id]);
+    await history.add(db, { studentId: s.id, kind: 'move', from: s.group_id, to: into.id, by }, now);
   }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
   await relinkExams(into.id); await relinkExams(s.group_id);
   return { ok: true, from: s.group_id, into: into.id, title: into.title, newPin: pin !== s.pin ? pin : null };
+}
+
+// ───────── Заморозка (24.12, Кирилл: «заморозка ( с причинами и со сроком )»): уход из группы с причиной freeze (для удержания —
+// в пользу учителя, retention.js), причина заморозки и срок — в истории обучения. Разморозка — обычный возврат в группу
+export async function freeze(studentId, body, by = null, now = Date.now()) {
+  const db = await getDb();
+  const s = await db.get('SELECT id, group_id, archived, left_reason FROM students WHERE id = ?', [String(studentId || '')]);
+  if (!s) throw new HttpError(404, 'Ученик не найден');
+  const again = Number(s.archived) && s.left_reason === 'freeze'; // уже заморожен: новый срок (продление) — новой строкой в истории
+  if (Number(s.archived) && !again) throw new HttpError(409, 'Ученик уже не в группе: сначала верните его');
+  const F = checkFreeze(body, now);
+  if (F.error) throw new HttpError(400, F.error, { field: !F.why || (F.why === 'other' && !F.note) ? 'why' : 'until' });
+  const st = await groups.updateStudent(s.id, { archived: true, leftReason: 'freeze', leftNote: F.note }, now, { by, why: F.why, until: F.until });
+  if (again) await history.add(db, { studentId: s.id, kind: 'freeze', from: s.group_id, reason: F.why, note: F.note, since: now, until: F.until, by }, now);
+  return st;
+}
+
+// ───────── Повторное обучение (24.12, Кирилл: «когда полностью всё прошел, закончил курс, получил сертификат и хочет заново пройти»).
+// Новая запись ученика в новой группе: курс с нуля, новый код. Прежняя запись (тесты, посещаемость, прогресс) остаётся как была,
+// уходит в архив с причиной «Закончил(а) курс» (для удержания учителя — в его пользу, retention.js). Аккаунт и код CRM переходят
+// на новую запись. Лента истории общая для обеих (history.js list)
+export async function restudy(studentId, toGroupId, by = null, now = Date.now()) {
+  const db = await getDb();
+  const s = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId || '')]);
+  if (!s) throw new HttpError(404, 'Ученик не найден');
+  if (s.group_id === toGroupId) throw new HttpError(400, 'Выберите новую группу: в прежней остаётся пройденный курс', { field: 'groupId' });
+  const into = await groups.get(String(toGroupId || ''), { withArchived: true });
+  if (into.archived) throw new HttpError(409, 'Группа в архиве: выберите другую', { field: 'groupId' });
+  if ([...into.students, ...(into.archivedStudents || [])].some((x) => x.key === s.name_key)) throw new HttpError(409, `В группе «${into.title}» уже есть ${s.full_name}`, { field: 'groupId' });
+  if (into.count >= MAX_STUDENTS) throw new HttpError(409, `В группе «${into.title}» уже ${MAX_STUDENTS} учеников`, { field: 'groupId' });
+  const taken = new Set([...into.students, ...(into.archivedStudents || [])].map((x) => x.pin));
+  let pin; do pin = newPin(); while (taken.has(pin));
+  const id = groups.uid();
+  await db.tx(async () => {
+    await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, archived, created_at, joined_at, pin,
+      phone, birth_date, parent_name, parent_phone, enrolled_at, aim, chose, chose_note)
+      SELECT ?, ?, last_name, first_name, middle_name, full_name, name_key, study_mode, 0, ?, ?, ?, phone, birth_date, parent_name, parent_phone, enrolled_at, aim, chose, chose_note
+      FROM students WHERE id = ?`, [id, into.id, now, now, pin, s.id]);
+    if (!Number(s.archived)) await db.run("UPDATE students SET archived = 1, left_reason = 'done', left_note = NULL, left_at = ? WHERE id = ?", [now, s.id]);
+    await db.run('UPDATE student_accounts SET student_id = ? WHERE student_id = ?', [id, s.id]);
+    await db.run('UPDATE crm_codes SET student_id = ? WHERE student_id = ?', [id, s.id]);
+    await history.add(db, { studentId: id, kind: 'restudy', from: s.group_id, to: into.id, other: s.id, by }, now);
+  }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
+  await groups.forgetDevices(s.id);
+  await relinkExams(into.id); await relinkExams(s.group_id);
+  return { ok: true, id, into: into.id, title: into.title, pin };
 }

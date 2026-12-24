@@ -3045,12 +3045,28 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('.overlay #lvT')"), 'отчислить — окно «Почему уходит?»');
     await tap('.overlay button.action:not(.secondary)');
     assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#lvErr")?.textContent || "")'), 'без причины не отчислить');
-    await tap('.overlay [name=reason][value=freeze]');
+    assert.equal(await evaluate("!!document.querySelector('.overlay [name=reason][value=freeze]')"), false, '24.12: у заморозки своя кнопка со сроком');
+    await tap('.overlay [name=reason][value=money]');
     await tap('.overlay button.action:not(.secondary)');
-    assert.ok(await waitFor("/Почему ушёл:[\\s\\S]*Заморозил/.test(document.querySelector('.why-card')?.innerText || '') && document.querySelector('#mgBack')"), 'причина в карточке, «Вернуть в группу»');
+    assert.ok(await waitFor("/Почему ушёл:[\\s\\S]*Дорого/.test(document.querySelector('.why-card')?.innerText || '') && document.querySelector('#mgBack')"), 'причина в карточке, «Вернуть в группу»');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка отчисленного');
     await tap('#mgBack');
     assert.ok(await waitFor("document.querySelector('#mgOut')"), 'вернули');
+    // 24.12: заморозка — причина и срок обязательны; в «Истории обучения» строки отчисления, возврата и заморозки; «Разморозить»
+    await tap('#mgFreeze');
+    assert.ok(await waitFor("document.querySelector('.overlay #fzT')"), 'окно «Заморозить обучение»');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor('/причину/.test(document.querySelector("#fzErr")?.textContent || "")'), 'без причины не заморозить');
+    await tap('.overlay [name=why][value=health]');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor('/до какого числа/.test(document.querySelector("#fzErr")?.textContent || "")'), 'без срока не заморозить');
+    await evaluate("document.querySelector('.overlay [name=until]').value = document.querySelector('.overlay [name=until]').min");
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor("/Разморозить/.test(document.querySelector('#mgBack')?.textContent || '') && /История обучения[\\s\\S]*Заморозка[\\s\\S]*Возвращён[\\s\\S]*Отчислен/.test(document.querySelector('.mg-history')?.innerText || '')"), 'заморожен, история по датам');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'история обучения с телефона — без прокрутки вбок');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: история обучения');
+    await tap('#mgBack');
+    assert.ok(await waitFor("document.querySelector('#mgOut')"), 'разморозили');
     // шрифты кабинета — и на страницах менеджера (docs/UX.md §5з, §5ш): размеры из шкалы, 700 — только заголовки; одна яркая кнопка на экране
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка ученика у менеджера');
     for (const [page, id] of [['#/', 'trialPage'], ['#/trials', 'trialPage'], ['#/pay', 'mgRetention'], ['#/groups', 'mgGroups'], ['#/students', 'mgPeople']]) {

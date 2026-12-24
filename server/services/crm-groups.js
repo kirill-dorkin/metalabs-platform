@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import * as groups from './groups.js';
 import { notify } from './notices.js';
+import { CRM } from './history.js';
 
 export const TYPES = ['group.snapshot', 'group.created', 'group.updated', 'group.deleted', 'group.restored', 'group.members'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -121,12 +122,12 @@ export async function seat({ moveStudent, placeCode, addStudent }) {
     const st = sid ? await db.get('SELECT id, group_id, archived FROM students WHERE id = ?', [sid]) : null;
     try {
       if (st && st.group_id === r.group_id) {
-        if (Number(st.archived)) { await groups.updateStudent(st.id, { archived: false }); out.placed++; }
+        if (Number(st.archived)) { await groups.updateStudent(st.id, { archived: false }, Date.now(), { by: CRM }); out.placed++; }
         continue;
       }
       if (st) {
-        if (Number(st.archived)) await groups.updateStudent(st.id, { archived: false });
-        await moveStudent(st.id, r.group_id); out.moved++;
+        if (Number(st.archived)) await groups.updateStudent(st.id, { archived: false }, Date.now(), { by: CRM });
+        await moveStudent(st.id, r.group_id, Date.now(), CRM); out.moved++;
         await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [st.id, r.code]);
         continue;
       }
