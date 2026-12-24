@@ -2916,6 +2916,8 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // textContent, а не innerText: группы за краем экрана браузер не рисует (content-visibility в manager.css), и их текста нет в innerText;
     // 28.11 группа «UI группа без лишнего» по алфавиту встала раньше «UI пробной» и унесла её за край
     assert.ok(await waitFor("/UI пробная[\\s\\S]*2 ученика[\\s\\S]*Сапарова Айым/.test(document.querySelector('#mgFound').textContent)"), 'без запроса — все ученики по группам');
+    // 24.12, Кирилл (снимок с пустыми полосами): «Что это за полосы сделай что бы красиво было» — скрытый блок не виден
+    assert.equal(await evaluate('[...document.querySelectorAll("#mgPeople .pairs-card[hidden]")].filter((s) => s.offsetHeight > 0).length'), 0, 'пустые блоки «Ждут код», «Ждут группу» скрыты, а не полосы');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*Токторов Нурс/.test(document.querySelector('#mgFound').innerText)"), 'по названию группы — вся группа');
     await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
