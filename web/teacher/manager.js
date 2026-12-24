@@ -505,11 +505,28 @@ async function renderGroup(id) {
       ${g.students.map((s) => `<a class="mg-row mg-grow" href="#/students/${esc(s.id)}"><span class="mg-who"><b class="mg-name">${esc(s.fullName)}</b><small>${s.mode === 'online' ? 'онлайн' : 'очно'} · перевести или отчислить — в карточке</small></span></a>`).join('') || '<p class="mg-none">Учеников пока нет.</p>'}
       <p class="muted small">${g.crm ? 'Состав приходит из CRM: добавить или перевести ученика — в CRM.' : 'Добавить ученика: <a class="me-link" href="#/students">«Ученики»</a>, ученик из CRM, «В группу».'}</p>
     </section>
+    ${g.crm && !g.archived ? `<section class="card" id="mgLink"><b>Эта группа уже была в LMS под другим названием?</b>
+      <p class="muted small">Свяжите её с прежней группой: прежняя получит название и связь с CRM, сохранит уроки и прогресс; ученики перейдут в неё, совпавшие по имени склеятся с прежней записью (вход и код CRM переходят к ней). Эта группа уйдёт в архив.</p>
+      <form id="mgLinkF" class="mg-inline"><label class="field"><span>Прежняя группа LMS</span><select class="input" name="groupId" required><option value="">Загрузка…</option></select></label><button class="action secondary">Связать</button></form></section>` : ''}
     <button type="button" class="text-btn" id="mgArchive">${g.archived ? 'Вернуть группу из архива' : 'Отправить группу в архив'}</button>
   </main>`;
   // crmReply: изменение сохранено в LMS, а CRM его не приняла — сказать об этом, а не молча разойтись
   const send = async (path, method, body, ok) => { try { const r = await api('/api/manager/groups/' + g.id + path, { method, body }); toast(r?.crmReply && !r.crmReply.ok ? ok + '. В CRM не ушло: ' + r.crmReply.error : ok); again(); } catch (x) { toast(x.message); } };
   $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
+  if ($('#mgLinkF')) {
+    api('/api/manager/groups/' + g.id + '/lms-match').then((r) => {
+      $('#mgLinkF').groupId.innerHTML = r.groups.length ? '<option value="">Выберите группу</option>' + r.groups.map((x) => `<option value="${esc(x.id)}">${esc(x.title)} · ${people(x.students)}${x.same ? ' · совпали ' + x.same : ''}</option>`).join('') : '<option value="">Прежних групп без связи с CRM нет</option>';
+    }).catch((x) => toast(x.message));
+    $('#mgLinkF').onsubmit = async (e) => {
+      e.preventDefault();
+      const b = e.target.querySelector('button');
+      if (!e.target.groupId.value) return toast('Выберите прежнюю группу');
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Да, связать: отменить нельзя'; return; }
+      b.disabled = true;
+      try { const r = await api('/api/manager/groups/' + g.id + '/link', { method: 'POST', body: { groupId: e.target.groupId.value } }); toast(`Связано: перешли ${r.moved}, склеены ${r.joined}`, 7000); location.hash = '#/groups/' + r.id; }
+      catch (x) { b.disabled = false; toast(x.message); }
+    };
+  }
   $('#mgPos').onsubmit = (e) => { e.preventDefault(); if (!e.target.position.value) return toast('Выберите урок'); send('', 'PATCH', { position: e.target.position.value }, 'Урок группы сохранён: у учеников пройденное посчитано'); };
   $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Основной преподаватель сохранён' : 'Основной преподаватель снят с группы');
   $('#mgSupport').onchange = (e) => send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы');

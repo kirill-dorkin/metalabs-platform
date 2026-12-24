@@ -454,6 +454,9 @@ export function createApi() {
     res.json({ id: g.id, teacherId: g.teacherId ?? null, ...(crm ? { crmReply: crm } : {}) });
   }));
   // 22.12, Кирилл: «Есть второй учитель, его называют саппортом»: менеджер ставит саппорта группе так же, как учителя
+  // 25.12: группа CRM с другим названием, чем прежняя группа LMS: связать (crm-groups.js linkLms); подсказка — по совпавшим именам
+  M.get('/groups/:id/lms-match', wrap(async (req, res) => res.json({ groups: await crmGroups.candidates((await groups.get(req.params.id)).id) })));
+  M.post('/groups/:id/link', wrap(async (req, res) => res.json(await crmGroups.linkLms((await groups.get(req.params.id)).id, String(req.body?.groupId || '')))));
   M.put('/groups/:id/support', wrap(async (req, res) => {
     const g = await groups.setSupport(req.params.id, req.body?.supportId || null);
     await crmGroups.learnStaff(g.id, 'support');

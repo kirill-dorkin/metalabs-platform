@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import * as groups from './groups.js';
 import { notify } from './notices.js';
+import { HttpError } from '../http.js';
 
 export const TYPES = ['group.snapshot', 'group.created', 'group.updated', 'group.deleted', 'group.restored', 'group.members'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -207,3 +208,57 @@ export async function learnStaff(groupId, role) {
   return res.changes > 0;
 }
 
+
+// ───────── Связать группу CRM с прежней группой LMS (25.12, Кирилл: «прогресс … по тем что я в lms создавал просто названия друие у групп были»).
+// Группа CRM пришла с другим названием, и LMS завела новую пустую: у её учеников нет пройденного. Менеджер выбирает прежнюю группу:
+// она получает связь с CRM (название, учитель, версия) и сохраняет уроки и прогресс; ученики новой группы переходят в неё,
+// совпавший по имени (порядок слов любой) — тот же человек: вход и код CRM переходят на прежнюю запись, новая уходит в архив с причиной «dup».
+// Новая группа — в архив. Подсказка: прежние группы LMS без связи с CRM по числу совпавших имён
+const anyOrder = async (s) => (await import('./lesson.js')).nameKey(s).split(' ').sort().join(' ');
+export async function candidates(crmGroupId) {
+  const db = await getDb();
+  const g = await groups.get(crmGroupId);
+  const keys = new Set(await Promise.all(g.students.map((x) => anyOrder(x.fullName))));
+  const rows = await db.all('SELECT id, title FROM study_groups WHERE crm_id IS NULL AND archived = 0 AND (is_test IS NULL OR is_test = 0) AND id <> ?', [g.id]);
+  const out = [];
+  for (const r of rows) {
+    const o = await groups.get(r.id);
+    let same = 0;
+    for (const x of o.students) if (keys.has(await anyOrder(x.fullName))) same++;
+    out.push({ id: r.id, title: r.title, students: o.students.length, same });
+  }
+  return out.sort((a, b) => b.same - a.same || a.title.localeCompare(b.title, 'ru'));
+}
+export async function linkLms(crmGroupId, lmsGroupId, now = Date.now()) {
+  const db = await getDb();
+  const neu = await db.get('SELECT * FROM study_groups WHERE id = ?', [String(crmGroupId)]);
+  const old = await db.get('SELECT * FROM study_groups WHERE id = ?', [String(lmsGroupId)]);
+  if (!neu || !neu.crm_id) throw new HttpError(400, 'Связать можно только группу из CRM');
+  if (!old || Number(old.archived) || old.crm_id) throw new HttpError(400, 'Выберите прежнюю группу LMS, которая ещё не связана с CRM', { field: 'groupId' });
+  const { moveStudent } = await import('./merge.js');
+  const n = await groups.get(neu.id, { withArchived: true }), o = await groups.get(old.id, { withArchived: true });
+  const byKey = new Map();
+  for (const x of [...o.students, ...(o.archivedStudents || [])]) byKey.set(await anyOrder(x.fullName), x);
+  const out = { moved: 0, joined: 0 };
+  for (const x of n.students) {
+    const twin = byKey.get(await anyOrder(x.fullName));
+    if (!twin) { await moveStudent(x.id, old.id, now); out.moved++; continue; }
+    // тот же человек: вход, код CRM и устройства — на прежнюю запись с прогрессом; новая запись в архив
+    await db.run('UPDATE student_accounts SET student_id = ? WHERE student_id = ?', [twin.id, x.id]);
+    await db.run('UPDATE crm_codes SET student_id = ? WHERE student_id = ?', [twin.id, x.id]);
+    await db.run('UPDATE student_devices SET student_id = ?, group_id = ? WHERE student_id = ?', [twin.id, old.id, x.id]);
+    const ph = await db.get('SELECT phone FROM students WHERE id = ?', [x.id]);
+    if (ph?.phone) await db.run(`UPDATE students SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = '')`, [ph.phone, twin.id]);
+    if (twin.archived) await groups.updateStudent(twin.id, { archived: false });
+    await db.run("UPDATE students SET archived = 1, left_reason = 'dup', left_note = ?, left_at = ? WHERE id = ?", ['та же запись, что в группе «' + old.title + '»', now, x.id]);
+    out.joined++;
+  }
+  // связь с CRM — у прежней группы; новая без связи и в архиве
+  await db.run('UPDATE study_groups SET crm_id = NULL, archived = 1 WHERE id = ?', [neu.id]);
+  await db.run(`UPDATE study_groups SET crm_id = ?, crm_revision = ?, crm_mentor = ?, crm_support = ?, title = ?,
+    teacher_id = COALESCE(?, teacher_id), support_id = COALESCE(?, support_id) WHERE id = ?`,
+  [neu.crm_id, neu.crm_revision, neu.crm_mentor, neu.crm_support, neu.title, neu.teacher_id, neu.support_id, old.id]);
+  groups.forgetGroup(neu.id); groups.forgetGroup(old.id);
+  try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(old.id)); } catch (e) { console.error('link roster', e.message); }
+  return { ...out, id: old.id };
+}
