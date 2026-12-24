@@ -26,6 +26,8 @@ const PAIR = { live: '● идёт', done: 'прошла', missed: 'урок н�
 export async function renderToday(app) {
   // «Дела» — сразу, вместе с группами, а не после них (22.11, скорость: на один круг до сервера меньше)
   const todoP = fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  // доп. занятия, которые менеджер назначил этому преподавателю (24.12, server/services/extra.js)
+  const extraP = fetch('/api/teacher/extra', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { list: [] })).then((d) => d.list || []).catch(() => []);
   // группы, где он только саппорт (23.12, SPEC.md §7.36): их уроки ведёт другой — здесь не пары, а одна ссылка на работу саппорта
   const sg = window.MLU?.supportGroups || [];
   const { list: all, rooms } = await GR.loadGroups(), list = all.filter((g) => !sg.includes(g.id));
@@ -67,7 +69,11 @@ export async function renderToday(app) {
     + (rows.length ? rows.slice(0, 5).join('') + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '')
       : '<p class="todo-none">Других дел нет</p>') + '</div></section>';
   const supLine = sg.length ? `<p class="note" id="supLine" style="margin:12px 0"><a href="#/support">Вы саппорт в ${sg.length === 1 ? 'группе' : sg.length + ' группах'}: кто требует внимания, работы и посещаемость →</a></p>` : '';
-  app.innerHTML = `<main id="course" class="t-main"><div class="hero" id="hero">${now}${pairsBox}</div>${supLine}${todoBox}</main>`;
+  const extra = await extraP;
+  const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
+  const extraBox = extra.length ? '<section id="extra"><div class="sec-h"><h2>Доп. занятия · ' + extra.length + '</h2></div><div class="todo">'
+    + extra.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(day(x.at) + ', ' + hm(x.at)) + '</span><span class="todo-t">' + esc(x.student + ', ' + (x.place === 'online' ? 'онлайн' : 'в аудитории') + '. ' + x.topic + (x.note ? '. ' + x.note : '')) + '</span></div>').join('') + '</div></section>' : '';
+  app.innerHTML = `<main id="course" class="t-main"><div class="hero" id="hero">${now}${pairsBox}</div>${supLine}${extraBox}${todoBox}</main>`;
 }
 
 // ───────── «Программа курса»: все уроки по направлениям, поиск, итоговые тесты и марафон

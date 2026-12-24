@@ -126,6 +126,7 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
         lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done, ...(before(l) ? { before: true } : {}),
           ...(passed[l.id] ? { path: passed[l.id].path, test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}&me=1` } : { path: `/api/me/${encodeURIComponent(token)}/open/${l.id}` }) })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
+    extra: await import('./extra.js').then((m) => m.upcomingOfStudent(st.id, now)), // доп. занятия, назначенные менеджером (24.12)
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     // оценки модулей (блоков) и рекомендации: что сдать и что повторить (rep.repeat — слабые навыки по всем ответам)
     grades: { modules: gr.modules, recommend: grades.recommend(gr, rep.repeat || []) },

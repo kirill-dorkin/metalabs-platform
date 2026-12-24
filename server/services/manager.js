@@ -9,6 +9,7 @@ import { studentReport } from './analytics.js';
 import { ofStudent } from './accounts.js';
 import * as contacts from './contacts.js';
 import * as grades from './grades.js';
+import * as extra from './extra.js';
 
 // Полный расклад успеваемости (21.12, Кирилл: «если спросят про посещаемость или про успехи, максимально подробная картина: столько дз сдал
 // и насколько правильно, столько тестов к урокам прошёл, насколько сдавал промежуточные тесты, насколько корректно отвечает на вопросы внутри
@@ -73,6 +74,8 @@ export async function card(studentId, now = Date.now()) {
     grades: await grades.ofStudent(st.id, (r.skills || []).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName })), now),
     support: g.supportId ? (await staff.byId(g.supportId))?.name || null : null,
     next: next ? { at: next.at, title: next.lessonId ? lessonTitle(next.lessonId) : null } : null,
+    // доп. занятия (24.12): назначенные и отмеченные менеджером; teachers — кого можно назначить
+    extra: { list: await extra.ofStudent(st.id), teachers: await extra.teachers() },
     updatedAt: now,
   };
 }

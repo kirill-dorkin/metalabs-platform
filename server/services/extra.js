@@ -1,0 +1,141 @@
+// Доп. занятие ученику (24.12, Кирилл: «Сделать назначение доп. занятий через менеджера ученику и его подтверждение так же через менеджера»).
+// Менеджер в карточке ученика назначает: когда, кто ведёт, аудитория или онлайн, что отработать. Проверка: преподаватель в это время
+// не ведёт группу, подмену или другое доп. занятие; в аудитории есть место (их две, группы занимают их на пару). После занятия менеджер
+// отмечает: прошло, не пришёл, перенесено (новая строка с новым временем), отменено. Строки не удаляются: это и история в карточке.
+// На посещаемость группы, удержание и оплату учителя (retention.js) доп. занятия не влияют: те таблицы их не читают.
+import crypto from 'node:crypto';
+import { getDb } from '../db.js';
+import { HttpError } from '../http.js';
+import * as groups from './groups.js';
+import * as staff from './staff.js';
+import * as sessions from './sessions.js';
+import { localAt, TZ } from './attendance.js';
+import { notify } from './notices.js';
+
+const MIN = 60_000, PAIR = 90 * MIN;
+export const LEN = 60 * MIN; // shortcut: доп. занятие всегда час; понадобится другая длина — столбец minutes и поле в форме
+const PLACES = { room: 'в аудитории', online: 'онлайн' };
+const MARKS = ['done', 'absent', 'moved', 'cancelled'];
+const CAN_TEACH = ['teacher', 'head'];
+const when = (at) => new Date(at).toLocaleString('ru-RU', { timeZone: TZ(), weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const overlaps = (a, aLen, b, bLen) => a < b + bLen && b < a + aLen;
+
+export const teachers = async () => (await staff.list()).filter((s) => s.active && CAN_TEACH.includes(s.role)).map((s) => ({ id: s.id, name: s.name }));
+
+// «2026-12-25» и «15:00» по местному времени школы → момент
+function atOf(date, time) {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  if (!d) throw new HttpError(400, 'Укажите дату занятия', { field: 'date' });
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(time || ''))) throw new HttpError(400, 'Время начала — ЧЧ:ММ, например 15:00', { field: 'time' });
+  return localAt(Date.UTC(+d[1], +d[2] - 1, +d[3], 12), time);
+}
+
+// занят ли преподаватель и есть ли место в аудитории: занятия групп (с переносами), подмены, другие доп. занятия
+export async function check(at, teacherId, place, exceptId = '') {
+  const db = await getDb();
+  let rooms = 0;
+  for (const g of await groups.list({ noTest: true })) {
+    const s = (await sessions.plan(g, null, at - PAIR, 1)).find((x) => overlaps(x.at, PAIR, at, LEN));
+    if (!s) continue;
+    rooms++;
+    if (g.teacherId === teacherId || g.supportId === teacherId) throw new HttpError(409, `Преподаватель в это время ведёт группу «${g.title}»`, { field: 'teacherId' });
+  }
+  const sub = await db.get("SELECT group_id FROM substitutions WHERE teacher_id = ? AND status = 'accepted' AND at > ? AND at < ?", [teacherId, at - PAIR, at + LEN]);
+  if (sub) throw new HttpError(409, 'Преподаватель в это время подменяет другого учителя', { field: 'teacherId' });
+  for (const x of await db.all("SELECT teacher_id, place FROM extra_lessons WHERE status = 'planned' AND id <> ? AND at > ? AND at < ?", [exceptId, at - LEN, at + LEN])) {
+    if (x.teacher_id === teacherId) throw new HttpError(409, 'У преподавателя в это время другое доп. занятие', { field: 'teacherId' });
+    if (x.place === 'room') rooms++;
+  }
+  if (place === 'room' && rooms >= groups.ROOMS) throw new HttpError(409, 'В это время обе аудитории заняты: выберите другое время или онлайн', { field: 'place' });
+}
+
+async function names() { return Object.fromEntries((await staff.list()).map((s) => [s.id, s.name])); }
+const view = (r, n) => ({
+  id: r.id, studentId: r.student_id, at: Number(r.at), minutes: LEN / MIN, teacher: { id: r.teacher_id, name: n[r.teacher_id] || '' }, place: r.place,
+  topic: r.topic, note: r.note || '', status: r.status, movedTo: r.moved_to ? Number(r.moved_to_at) : null,
+  createdBy: r.created_by_name || n[r.created_by] || '', createdAt: Number(r.created_at), markedBy: r.marked_by_name || '', markedAt: r.marked_at ? Number(r.marked_at) : null,
+});
+const line = (r, studentName) => `${studentName}, ${when(Number(r.at))}, ${PLACES[r.place]}. ${r.topic}`;
+
+const row = (user, st, b, at, now) => ({
+  id: crypto.randomBytes(9).toString('base64url'), student_id: st.id, at, teacher_id: b.teacherId, place: b.place, topic: b.topic, note: b.note,
+  status: 'planned', moved_to: null, moved_to_at: null, created_by: user.id, created_by_name: user.name || null, created_at: now, marked_by_name: null, marked_at: null,
+});
+async function insert(db, r) {
+  await db.run(`INSERT INTO extra_lessons (${Object.keys(r).join(', ')}) VALUES (${Object.keys(r).map(() => '?').join(', ')})`, Object.values(r));
+  return r;
+}
+
+// проверка полей формы: всё, что приходит от менеджера, до записи
+async function fields(body, now) {
+  const at = atOf(body.date, body.time);
+  if (at <= now) throw new HttpError(400, 'Это время уже прошло', { field: 'date' });
+  const t = await staff.byId(String(body.teacherId || ''));
+  if (!t || !t.active || !CAN_TEACH.includes(t.role)) throw new HttpError(400, 'Выберите преподавателя', { field: 'teacherId' });
+  const place = body.place === 'online' ? 'online' : body.place === 'room' ? 'room' : null;
+  if (!place) throw new HttpError(400, 'Аудитория или онлайн', { field: 'place' });
+  const topic = String(body.topic || '').trim().slice(0, 200), note = String(body.note || '').trim().slice(0, 500) || null;
+  if (!topic) throw new HttpError(400, 'Напишите, что отработать на занятии', { field: 'topic' });
+  return { at, b: { teacherId: t.id, place, topic, note } };
+}
+
+async function studentOf(db, id) {
+  const st = await db.get('SELECT id, full_name FROM students WHERE id = ?', [String(id || '')]);
+  if (!st) throw new HttpError(404, 'Ученик не найден');
+  return st;
+}
+
+// менеджер назначил; преподавателю приходит в колокольчик
+export async function create(user, studentId, body = {}, now = Date.now()) {
+  const db = await getDb(), st = await studentOf(db, studentId);
+  const { at, b } = await fields(body, now);
+  await check(at, b.teacherId, b.place);
+  const r = await insert(db, row(user, st, b, at, now));
+  await notify({ id: `extra:${r.id}`, kind: 'extra', title: 'Доп. занятие', text: line(r, st.full_name) + (r.note ? `. ${r.note}` : ''), at: now, to: r.teacher_id });
+  return view(r, await names());
+}
+
+// отметка менеджера: прошло (done), не пришёл (absent) — только после начала; перенесено (moved, с новыми date и time), отменено (cancelled)
+export async function mark(user, id, body = {}, now = Date.now()) {
+  const db = await getDb();
+  const r = await db.get('SELECT * FROM extra_lessons WHERE id = ?', [String(id || '')]);
+  if (!r) throw new HttpError(404, 'Доп. занятие не найдено');
+  const status = String(body.status || '');
+  if (!MARKS.includes(status)) throw new HttpError(400, 'Неизвестная отметка', { field: 'status' });
+  if (r.status !== 'planned') throw new HttpError(409, 'Это занятие уже отмечено');
+  if ((status === 'done' || status === 'absent') && Number(r.at) > now) throw new HttpError(400, 'Занятие ещё не началось: отметить можно после него');
+  const st = await studentOf(db, r.student_id);
+  let next = null;
+  if (status === 'moved') {
+    const { at, b } = await fields({ teacherId: r.teacher_id, place: r.place, topic: r.topic, note: r.note, ...body }, now);
+    await check(at, b.teacherId, b.place, r.id);
+    next = row(user, st, b, at, now);
+  }
+  const ch = await db.run("UPDATE extra_lessons SET status = ?, moved_to = ?, moved_to_at = ?, marked_by_name = ?, marked_at = ? WHERE id = ? AND status = 'planned'",
+    [status, next?.id || null, next?.at || null, user.name || null, now, r.id]);
+  if (!ch.changes) throw new HttpError(409, 'Это занятие уже отмечено');
+  if (next) await insert(db, next); // после отметки старого: два менеджера разом не создадут два переноса
+  if (status === 'moved') await notify({ id: `extramove:${r.id}`, kind: 'extra', title: 'Доп. занятие перенесено', text: line(next, st.full_name), at: now, to: next.teacher_id });
+  if (status === 'cancelled') await notify({ id: `extracancel:${r.id}`, kind: 'extra', title: 'Доп. занятие отменено', text: line(r, st.full_name), at: now, to: r.teacher_id });
+  return { ok: true, ...(next ? { next: view(next, await names()) } : {}) };
+}
+
+// карточка ученика у менеджера: все, новые сверху
+export async function ofStudent(studentId) {
+  const rows = await (await getDb()).all('SELECT * FROM extra_lessons WHERE student_id = ? ORDER BY at DESC', [studentId]);
+  const n = rows.length ? await names() : {};
+  return rows.map((r) => view(r, n));
+}
+
+// кабинет ученика: назначенные, которые ещё не закончились
+export async function upcomingOfStudent(studentId, now = Date.now()) {
+  const rows = await (await getDb()).all("SELECT * FROM extra_lessons WHERE student_id = ? AND status = 'planned' AND at > ? ORDER BY at", [studentId, now - LEN]);
+  const n = rows.length ? await names() : {};
+  return rows.map((r) => { const v = view(r, n); return { at: v.at, minutes: v.minutes, teacher: v.teacher.name, place: v.place, topic: v.topic }; });
+}
+
+// кабинет преподавателя: его назначенные доп. занятия (с именем ученика)
+export async function ofTeacher(uid, now = Date.now()) {
+  const rows = await (await getDb()).all("SELECT e.*, s.full_name FROM extra_lessons e JOIN students s ON s.id = e.student_id WHERE e.teacher_id = ? AND e.status = 'planned' AND e.at > ? ORDER BY e.at", [uid, now - LEN]);
+  return rows.map((r) => ({ id: r.id, at: Number(r.at), minutes: LEN / MIN, student: r.full_name, place: r.place, topic: r.topic, note: r.note || '' }));
+}

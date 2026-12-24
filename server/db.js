@@ -14,6 +14,7 @@
 //   notices                    — уведомления сотрудника (колокольчик): опоздания, обновления платформы, просьбы о подмене и ответы
 //   notice_reads               — кто из сотрудников какое уведомление прочитал (08.12: «прочитано» у каждого своё)
 //   substitutions              — подмены учителя на занятии: кто попросил, кого, кто согласился, когда (журнал; строки не удаляются)
+//   extra_lessons              — доп. занятия ученика: назначил и отметил менеджер (server/services/extra.js; строки не удаляются)
 //   trials                     — запись на пробный урок (23.11–28.11; с 28.11 записывает CRM, таблица только хранится)
 //   trial_guests, trial_sites  — пробный урок по презентации ml-free (28.11): кто пришёл на показ; сайты гостей с практики
 //   session_changes            — поправки расписания группы: занятие отменено или перенесено (docs/TZ.md 3.2)
@@ -508,6 +509,27 @@ const SCHEMA = (big) => [
   )`,
   `CREATE INDEX IF NOT EXISTS substitutions_group ON substitutions(group_id, slot_at)`,
   `CREATE INDEX IF NOT EXISTS substitutions_teacher ON substitutions(teacher_id, until_at)`,
+  // доп. занятие ученика (24.12): назначил менеджер (created_by), ведёт teacher_id, place: room | online, topic: что отработать.
+  // status: planned | done | absent | moved | cancelled; перенос: новая строка, её id и время в moved_to и moved_to_at. Строки не удаляются
+  `CREATE TABLE IF NOT EXISTS extra_lessons (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    at ${big} NOT NULL,
+    teacher_id TEXT NOT NULL,
+    place TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    note TEXT,
+    status TEXT NOT NULL,
+    moved_to TEXT,
+    moved_to_at ${big},
+    created_by TEXT NOT NULL,
+    created_by_name TEXT,
+    created_at ${big} NOT NULL,
+    marked_by_name TEXT,
+    marked_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS extra_lessons_student ON extra_lessons(student_id, at)`,
+  `CREATE INDEX IF NOT EXISTS extra_lessons_at ON extra_lessons(at)`,
   // пробный урок (23.11, менеджер): человек записан на занятие группы (группа + начало пары); пришёл — гость урока с тем же телефоном
   `CREATE TABLE IF NOT EXISTS trials (
     id TEXT PRIMARY KEY,
