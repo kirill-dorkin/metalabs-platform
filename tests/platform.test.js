@@ -369,7 +369,7 @@ test('подпись разработчика: на каждой страниц�
   for (const fn of ['credit', 'creditLine']) assert.match(core, new RegExp('export const ' + fn + ' = \\(\\) => `<a class="credit[^`]*href="\\$\\{IG_URL\\}"[^`]*MicroStudio'), fn + '() ведёт на IG_URL и называет студию');
   // страница → файлы, которые рисуют на ней подпись
   const WITH = {
-    me: ['web/me/enter.js', 'web/me/me.js'], teacher: ['web/app/shell.js'], manager: ['web/app/shell.js'],
+    me: ['web/me/enter.js', 'web/me/me.js'], parent: ['web/parent/parent.js'], teacher: ['web/app/shell.js'], manager: ['web/app/shell.js'],
     anketa: ['web/anketa/anketa.js'], quiz: ['web/quiz/join.js'], exam: ['web/exam/join.js', 'web/exam/test.js'], att: ['web/att/att.js'],
     program: ['web/program/index.html'], vscode: ['web/vscode/index.html'],
   };

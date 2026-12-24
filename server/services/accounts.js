@@ -18,6 +18,7 @@ import { reportLink } from './summary.js';
 import { bindDevice, parseName, fullOf, forgetGroup, MODES, updateStudent } from './groups.js';
 import { nameKey } from './lesson.js';
 import * as mail from './mail.js';
+import * as parents from './parents.js';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export const LOGIN_RE = /^[a-z0-9._-]{3,32}$/; // латиница, цифры, точка, дефис, подчёркивание; большие буквы приводятся к маленьким
@@ -84,13 +85,15 @@ export async function forgot({ email } = {}, now = Date.now()) {
 // номер телефона, а пароль 0000 и что бы его уже сами ученики… меняли». Телефон в CRM — ученика. Номер пишут по-разному
 // (+996 555…, 0555…, 555…): сравниваем последние 9 цифр, логин хранится как 996XXXXXXXXX
 export const FIRST_PASSWORD = '0000';
-const phoneKey = (s) => { const t = String(s || '').trim(); const d = t.replace(/\D/g, ''); return /^[\d\s()+-]+$/.test(t) && d.length >= 9 && d.length <= 12 ? d.slice(-9) : null; };
+export const phoneKey = (s) => { const t = String(s || '').trim(); const d = t.replace(/\D/g, ''); return /^[\d\s()+-]+$/.test(t) && d.length >= 9 && d.length <= 12 ? d.slice(-9) : null; };
 
 // первый вход по телефону: аккаунт из CRM, как после активации кодом (activate): имя, запись в группе, если менеджер уже поставил (placeCode).
 // Не оплачен — аккаунт есть, но state даст «Доступ приостановлен» с причиной из CRM
 async function fromPhone(db, nine, now) {
   const all = (await db.all('SELECT code, name, phone, student_id FROM crm_codes WHERE phone IS NOT NULL')).filter((c) => phoneKey(c.phone) === nine);
   if (!all.length) return null;
+  // несколько учеников на номер: обычно это телефон родителя у братьев и сестёр, и он записан родителем в анкете: вход родителя (parents.js)
+  if (all.length > 1 && await parents.knows(db, nine)) return null;
   if (all.length > 1) throw new HttpError(409, 'На этот номер в CRM записано несколько учеников. Напишите менеджеру.', { field: 'login' });
   const c = all[0];
   if (await db.get('SELECT 1 AS x FROM student_accounts WHERE crm_code = ?', [c.code])) throw new HttpError(409, 'Вы уже зарегистрированы: войдите своим логином и паролем.', { field: 'login' });
@@ -112,6 +115,11 @@ export async function login({ login, email, password } = {}, ip, now = Date.now(
   if (!r && nine && String(password) === FIRST_PASSWORD) {
     const made = await fromPhone(db, nine, now);
     if (made) { await clear(keys[0][0]); return made; }
+  }
+  // ученика с этим номером нет: может быть, это родитель (24.12, parents.js). Номер ученика важнее, поэтому родитель — после
+  if (!r && nine) {
+    const par = await parents.login(db, nine, password, now);
+    if (par) { await clear(keys[0][0]); return par; }
   }
   const ok = await verify(password, r?.pass_hash || 'scrypt$AAAA$AAAA');
   if (!r || !ok) { for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now); throw new HttpError(401, 'Логин или пароль не подошли', { field: 'password' }); }
