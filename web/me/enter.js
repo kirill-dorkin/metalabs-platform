@@ -81,7 +81,7 @@ function signIn(box, mode = 'login') {
   sub(reg ? 'Один раз: логин и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.'); // 22.12: ФИО приходит из CRM с кодом
   // 24.12, Кирилл: логин ученика — номер телефона, первый пароль 0000 (аккаунт создаётся сам, если оплачено); регистрация — только для гостей
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      ${field('login', reg ? 'Логин' : 'Номер телефона', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ' inputmode="tel" placeholder="0555 123 456"'}`, reg ? 'Латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание.' : 'Тот, что вы дали менеджеру. Первый раз пароль 0000.')}
+      ${field('login', reg ? 'Логин' : 'Номер телефона', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ' inputmode="tel" placeholder="0555 123 456"'}`, reg ? 'Латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание.' : 'Тот, что вы дали менеджеру. Родители входят своим номером из анкеты. Первый раз пароль 0000.')}
       ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`, reg ? 'Не короче 8 знаков.' : '')}
       <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
@@ -89,7 +89,8 @@ function signIn(box, mode = 'login') {
     </form>`;
   wire(box, async (f) => {
     const body = { login: f.login.value, password: f.password.value };
-    const { a } = await post(reg ? '/api/account/register' : '/api/account/login', body);
+    const { a, p } = await post(reg ? '/api/account/register' : '/api/account/login', body);
+    if (p) { ls.set('mlp_par', p); return location.replace('/parent/'); } // номер родителя из анкеты: кабинет родителя (24.12, web/parent/)
     ls.set('mlp_acc', a); await account(box);
   });
   // 22.12: в первые дни аккаунта нет ни у кого — «Создать аккаунт» кнопкой, а не мелкой ссылкой под формой
@@ -190,6 +191,7 @@ async function student(box) {
   if (reset) return resetForm(box, reset);
   if (q.get('verify')) return verifyLink(box, q.get('verify'));
   if (ls.get('mlp_acc')) return account(box);
+  if (ls.get('mlp_par')) return location.replace('/parent/'); // родитель уже входил на этом устройстве
   signIn(box);
 }
 const sub = (text) => { const s = app.querySelector('.en-sub'); if (s) s.textContent = text; };

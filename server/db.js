@@ -765,6 +765,18 @@ const SCHEMA = (big) => [
     created_at ${big} NOT NULL,
     last_login_at ${big}
   )`,
+  // аккаунт родителя (24.12, Кирилл: «Акк для родителя. Там должно быть - посещения, оплата, успеваемость»): логин — номер телефона
+  // 996XXXXXXXXX, как у ученика; дети — ученики, у которых этот номер записан телефоном родителя (students.parent_phone), отдельной связи нет.
+  // pass_default = 1 — ещё пароль 0000, кабинет просит свой (server/services/parents.js)
+  `CREATE TABLE IF NOT EXISTS parent_accounts (
+    id TEXT PRIMARY KEY,
+    phone TEXT NOT NULL UNIQUE,
+    pass_hash TEXT NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    pass_default INTEGER NOT NULL DEFAULT 1,
+    created_at ${big} NOT NULL,
+    last_login_at ${big}
+  )`,
   // сданные работы (22.12, SPEC.md §7.35): самостоятельное задание с урока (part joint) и домашнее (homework) — архив .zip
   // как прислал ученик (data: base64; отдельного хранилища файлов нет). Каждая сдача — новая строка, старые не переписываются:
   // действует последняя. Оценка 2–5 и комментарий — у той сдачи, которую проверили (graded_by: имя сотрудника или «авто»)

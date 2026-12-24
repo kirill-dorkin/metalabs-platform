@@ -936,6 +936,51 @@ ui('вход ученика: регистрация по логину, акти�
   }
 });
 
+// 24.12, Кирилл: «Акк для родителя. Там должно быть - посещения, оплата, успеваемость». docs/SCENARIOS.md «Родитель входит по своему номеру»
+ui('кабинет родителя: вход номером и 0000, свой пароль, переключатель двух детей, «доступ приостановлен», WhatsApp', async () => {
+  const crm = await import('../../server/services/crm-events.js');
+  const { getDb } = await import('../../server/db.js');
+  const g = await call('POST', '/api/manager/groups', { title: 'UI родитель', position: 'js/14' });
+  const ev = (id, code, name, extra = {}) => ({ id, type: 'student.sale', at: '2026-12-24T10:00:00Z', code, name, phone: null, status: 'paid', reason: null, ...extra });
+  await crm.apply('students', 'student.sale', ev(900101, 'UiPa01', 'Асанова Айпери'));
+  await crm.apply('students', 'student.sale', ev(900102, 'UiPa02', 'Бекова Бермет'));
+  await crm.apply('students', 'student.sale.blocked', ev(900103, 'UiPa02', 'Бекова Бермет', { type: 'student.sale.blocked', reason: 'payment_overdue' }));
+  const ids = [(await call('POST', '/api/manager/accounts/codes/UiPa01/place', { groupId: g.id })).studentId, (await call('POST', '/api/manager/accounts/codes/UiPa02/place', { groupId: g.id })).studentId];
+  assert.ok(ids.every(Boolean), 'оба ребёнка в группе');
+  await (await getDb()).run('UPDATE students SET parent_phone = ? WHERE id IN (?, ?)', ['+996 700 444 333', ...ids]);
+  const KEYS = ['mlp_me', 'mlp_acc', 'mlp_par', 'mlp_par_kid'];
+  let keep = null;
+  const fill = (sel, v) => evaluate(`(() => { const i = document.querySelector(${JSON.stringify(sel)}); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await open('/me/', { teacher: false });
+    keep = await evaluate(`JSON.stringify(${JSON.stringify(KEYS)}.map((k) => localStorage.getItem(k)))`);
+    await evaluate(`${JSON.stringify(KEYS)}.forEach((k) => localStorage.removeItem(k))`);
+    await cdp('Page.reload');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=login]')"), 'вход');
+    await fill('#enForm [name=login]', '0700 444 333'); await fill('#enForm [name=password]', '0000');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("location.pathname === '/parent/' && document.querySelector('#paPass')", 10000), 'номер родителя — кабинет родителя, сначала свой пароль');
+    await fill('#paPass [name=password]', 'ui-mama-2026');
+    await tap('#paPass .action');
+    assert.ok(await waitFor("document.querySelectorAll('.pa-kids [data-kid]').length === 2 && /оплачено/.test(document.querySelector('#app').innerText)", 10000), 'двое детей, у первого оплачено');
+    assert.equal(await evaluate("document.querySelector('.me-h1').innerText"), 'Асанова Айпери');
+    assert.match(await evaluate("document.querySelector('#app').innerText"), /Успеваемость[\s\S]*Посещения и задания/);
+    assert.match(await evaluate("[...document.querySelectorAll('a[href*=\"wa.me\"]')].map((a) => a.href).join()"), /wa\.me\/996990311113\?text=.*%D0%90%D1%81%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0/, 'менеджеру в WhatsApp с именем ребёнка');
+    await tap('.pa-kids [data-kid]:not([aria-pressed="true"])');
+    assert.ok(await waitFor("document.querySelector('.me-h1')?.innerText === 'Бекова Бермет' && /Доступ приостановлен/.test(document.querySelector('.callout.red')?.innerText || '')"), 'второй ребёнок: доступ приостановлен');
+    assert.match(await evaluate("document.querySelector('.callout.red').innerText"), /просрочена оплата/);
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок');
+    // устройство помнит родителя: /me/ сразу ведёт в его кабинет
+    await open('/me/', { teacher: false });
+    assert.ok(await waitFor("location.pathname === '/parent/' && document.querySelector('.pa-kids')"), 'запомненный вход родителя');
+    assert.deepEqual(errors(), []);
+  } finally {
+    if (keep) await evaluate(`(() => { const v = ${keep}; ${JSON.stringify(KEYS)}.forEach((k, i) => { if (v[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, v[i]); }); })()`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});
+
 // 16.11 (Кирилл: «и для учеников тоже мини-обучение, когда открывают, чтобы объяснялось всё»): ученик открыл урок по ссылке
 // группы — после входа по коду (не поверх окна входа) подсказки по шагам; второй раз сами не всплывают; «?» у имени — снова
 ui('ученик: подсказки при первом открытии урока — после входа, по шагам; потом не всплывают; «?» у имени — снова', async () => {

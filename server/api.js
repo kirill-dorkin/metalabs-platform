@@ -41,6 +41,7 @@ import * as crm from './services/crm.js';
 import * as crmEvents from './services/crm-events.js';
 import * as crmGroups from './services/crm-groups.js';
 import * as accounts from './services/accounts.js';
+import * as parents from './services/parents.js';
 import * as trials from './services/trials.js';
 import * as trialSites from './services/trial-sites.js';
 import * as manager from './services/manager.js';
@@ -509,6 +510,11 @@ export function createApi() {
   api.post('/account/verify', dbLimit('acc-verify', 30), wrap(async (req, res) => res.json(await accounts.confirmEmail(req.body || {}))));
   api.post('/account/verify/resend', dbLimit('acc-mail', 20), wrap(async (req, res) => res.json(await accounts.resendVerify(req.body?.a))));
   api.post('/account/forgot', dbLimit('acc-mail', 20), wrap(async (req, res) => res.json(await accounts.forgot(req.body || {}))));
+  // кабинет родителя (24.12, server/services/parents.js): вход тем же /account/login (в ответе p вместо a), дальше только чтение по ключу родителя.
+  // Ключ в теле запроса, не в адресе
+  api.post('/parent/state', rateLimit(600), wrap(async (req, res) => res.json(await parents.state(req.body?.p))));
+  api.post('/parent/password', dbLimit('par-pass', 60), wrap(async (req, res) => res.json(await parents.setPassword(req.body?.p, req.body || {}))));
+  api.post('/parent/child', rateLimit(600), wrap(async (req, res) => res.json(await parents.child(req.body?.p, req.body?.id))));
   // блокировка из CRM закрывает весь кабинет ученика (ТЗ CRM §3: приостановить доступ, прогресс не трогать)
   api.use('/me/:token', wrap(async (req, res, next) => {
     const why = await accounts.blockedByStudentToken(req.params.token);
