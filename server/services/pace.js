@@ -116,7 +116,7 @@ export async function lessonReport(lessonId, groupId, now = Date.now()) {
   const id = canon(lessonId);
   const db = await getDb();
   const ids = idsOf(id);
-  const meetings = await db.all(`SELECT * FROM class_meetings WHERE group_id = ? AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY started_at`, [groupId, ...ids]);
+  const meetings = await db.all(`SELECT * FROM class_meetings WHERE (group_id = ? OR joint_group = ?) AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY started_at`, [groupId, groupId, ...ids]);
   let plan = lessonPlan(id);
   const fact = new Map();
   const list = [];

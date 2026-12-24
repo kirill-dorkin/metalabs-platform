@@ -115,8 +115,11 @@ export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
     group = await groups.get(r.group_id, { withArchived: true });
     student = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
     name = student.fullName;
-  } else if (group && group.students.length) {
-    try { student = await groups.identify(group, { device, pin }, ip); name = student.fullName; }
+  } else if (groups.hasRoster(group)) {
+    try {
+      student = await groups.identify(group, { device, pin }, ip); name = student.fullName;
+      if (student.groupId && student.groupId !== group.id) group = await groups.get(student.groupId); // ученик группы-партнёра (совместное занятие): попытка — его группе
+    }
     catch (e) {
       // гость урока (24.12, Кирилл: гость делает «всё, что обычные ученики, но в статистику не попадал»): тест проходит,
       // попытка без группы и ученика, ключ «guest:…» — ни в результаты урока, ни в итоги группы не входит
@@ -488,7 +491,7 @@ export async function testInfo(id, g, device) {
   const l = await lessonOf(String(id ?? ''));
   const group = g ? await groupOfCode(g) : null;
   let me = null;
-  if (group && group.students.length && device) {
+  if (groups.hasRoster(group) && device) {
     try { me = { name: (await groups.identify(group, { device }, null)).fullName }; }
     catch { const gs = await (await import('./attendance.js')).guestByDevice(group.id, device); me = gs ? { name: gs.name, guest: true } : null; } // гость урока (24.12): тест без кода
   }

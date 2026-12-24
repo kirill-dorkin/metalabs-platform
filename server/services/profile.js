@@ -53,7 +53,7 @@ async function computeProfile(groupId, now = Date.now()) {
   const done = new Set(p.tracks.flatMap((t) => t.lessons).filter((l) => l.done).map((l) => l.id));
 
   // уроки группы на платформе: по последнему занятию
-  const ms = await db.all('SELECT id, lesson_id, started_at FROM class_meetings WHERE group_id = ? ORDER BY started_at', [g.id]);
+  const ms = await db.all('SELECT id, lesson_id, started_at FROM class_meetings WHERE group_id = ? OR joint_group = ? ORDER BY started_at', [g.id, g.id]);
   const lastAt = new Map();
   for (const m of ms) lastAt.set(canon(m.lesson_id), Number(m.started_at));
   const lessons = [...lastAt.entries()].sort((a, b) => a[1] - b[1]).map(([id]) => id).filter((id) => !id.startsWith('review/')).slice(-2 * LAST); // берём последние 4 урока С ДАННЫМИ
