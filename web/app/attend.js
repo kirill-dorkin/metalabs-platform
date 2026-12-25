@@ -106,7 +106,9 @@
         if (!mail.value.trim() || !pass.value) { err.textContent = 'Введите номер телефона и пароль.'; return; }
         btn.disabled = true; err.textContent = '';
         try {
-          const { a } = await acc('login', { login: mail.value, password: pass.value });
+          const { a, p } = await acc('login', { login: mail.value, password: pass.value });
+          // номер родителя (24.12): у него нет урока; раньше в mlp_acc записывалось «undefined» поверх ключа ученика (найдено проверкой 26.12)
+          if (!a) throw new Error(p ? 'Это номер родителя. Ученику — номер, который он оставил школе.' : 'Не получилось войти');
           ls.set('mlp_acc', a);
           const st = await acc('state', { a, device: device() });
           if (st.step === 'ready') {
@@ -550,11 +552,13 @@
     if (me) beat();
   });
   // голос не принят: телефон не узнан (нажал «Я не из этой группы» или вход не удался) — снова окно входа (26.12, engine.js pollVote)
-  document.addEventListener('ml-need-login', () => {
+  let relogin = false; // два отказа подряд (голос и итог набора) не открывают два окна
+  document.addEventListener('ml-need-login', async () => {
     if (me && !me.guest) return;
-    if (document.querySelector('.att-ov')) return; // окно уже открыто
+    if (relogin || document.querySelector('.att-ov')) return; // окно уже открыто или открывается
     try { localStorage.removeItem(KEY_SKIP); } catch (e) { /* приватный режим */ }
-    me = null; clearInterval(timer); start();
+    relogin = true; me = null; clearInterval(timer);
+    try { await start(); } finally { relogin = false; }
   });
   // вкладку свернули или вернули — сразу сообщаем (так точнее «урок на экране»)
   document.addEventListener('visibilitychange', () => { if (me) beat(); });

@@ -252,12 +252,14 @@ async function staff(box) {
     if (me.defaultPassword && !me.deployed && box.querySelector('#enLocal')) box.querySelector('#enLocal').hidden = false;
   }).catch(() => { /* нет связи — форма остаётся */ });
   f.addEventListener('input', () => { err.textContent = ''; });
+  f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); }); // как у ученика (wire, 26.12)
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
     if (!f.pw.value.trim()) { err.textContent = 'Введите пароль'; f.pw.focus(); return; }
     btn.disabled = true; btn.textContent = 'Вхожу…';
     try { await post('/api/teacher/login', { login: f.login.value.trim(), password: f.pw.value }); location.replace(nextUrl()); } catch (x) {
+      await new Promise((r) => setTimeout(r, PAUSE_MS));
       btn.disabled = false; btn.textContent = 'Войти';
       err.textContent = x.status ? x.message : 'Нет связи: попробуйте ещё раз'; f.pw.select();
     }

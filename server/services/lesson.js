@@ -37,10 +37,10 @@ export function nameProblem(raw) {
   // только русские буквы (и кыргызские ө, ү, ң) — 16.11, Кирилл: «зачем кто-то на английском, кто-то на русском»
   if (/\p{Script=Latin}/u.test(s) || !/\p{Script=Cyrillic}/u.test(s)) return 'Пишите по-русски — русскими буквами, например: Асанова Алина';
   if (RUDE.test(low) || MASH.test(low)) return real;
-  for (const x of w) {
+  for (const [wi, x] of w.entries()) {
     const parts = x.split('-').filter(Boolean);
-    // фамилия из одной гласной бывает настоящей (26.12: корейские «Ю», «О», «Э» в Бишкеке)
-    if (!parts.length || parts.some((p) => p.length < (VOWEL.test(p) ? 1 : 2) || p.length > 25)) return 'В фамилии и имени — хотя бы по 2 буквы';
+    // фамилия (первое слово) из одной гласной бывает настоящей (26.12: корейские «Ю», «О», «Э» в Бишкеке); инициал вместо имени — нет
+    if (!parts.length || parts.some((p) => p.length < (wi === 0 && VOWEL.test(p) ? 1 : 2) || p.length > 25)) return 'В фамилии и имени — хотя бы по 2 буквы';
     if (parts.some((p) => JUNK.has(p) || !VOWEL.test(p) || /(\p{L})\1\1/u.test(p) || (p.length > 1 && new Set(p).size === 1))) return real;
   }
   if (w.every((x) => x.length < 2)) return real;
