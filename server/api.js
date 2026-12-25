@@ -1050,7 +1050,8 @@ export function createApi() {
     const crmInfo = { on: !!crmEvents.token(), students: await crmEvents.cursor('students').catch(() => 'повреждена'), payments: await crmEvents.cursor('payments').catch(() => 'повреждена'),
       ...(crmSync ? { sync: crmSync.channels ? crmSync.channels.map((c) => ({ channel: c.channel, events: c.events, error: c.error })) : crmSync } : {}) };
     const groupGaps = await import('./services/group-setup.js').then((m) => m.gaps()).catch(() => null); // 25.12: числа без названий
-    res.json({ ok: true, groups: groupGaps, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
+    const roster = req.query.crm === '1' ? await import('./services/group-setup.js').then((m) => m.studentsCheck()).catch((e) => ({ error: e.message })) : undefined;
+    res.json({ ok: true, groups: groupGaps, roster, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
   }));
 
   api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));
