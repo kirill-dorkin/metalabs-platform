@@ -1,5 +1,5 @@
 // Кабинет · итоговые тесты: главная — новое тестирование (группа + раздел — и всё), идущие и все тестирования.
-import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, store } from '/app/core.js';
+import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, store, onPage } from '/app/core.js';
 import { checkSessionForm, liveValidate, serverErr, examState, plural } from './exam-form.js';
 
 const app = $('#app');
@@ -78,7 +78,7 @@ export async function renderHome() {
     </section>
   </main>`;
 
-  const f = $('#createForm');
+  const f = $('#createForm'), live = onPage();
   // раздел для группы: можно, только если группа прошла все уроки блока и тест этого блока у неё не открыт
   const blockState = (g, b) => {
     if (!g) return { ok: true, text: '' };
@@ -142,7 +142,7 @@ export async function renderHome() {
   liveValidate(f);
   f.onsubmit = async (e) => {
     e.preventDefault();
-    if (!checkSessionForm(f)) return;
+    if ($('#createBtn').disabled || !checkSessionForm(f)) return; // Enter в поле не создаёт второй тест
     const body = { block: bid, groupId: gid || '', variants: $('#variants').checked };
     if (f.title.value.trim()) body.title = f.title.value.trim();
     else if (!gid) body.title = `Итоговый тест «${exams.find((x) => x.id === bid).title}» · ${new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}`;
@@ -151,7 +151,7 @@ export async function renderHome() {
     $('#createBtn').disabled = true;
     try {
       const s = await api('/api/teacher/sessions', { method: 'POST', body });
-      location.hash = `#/exams/s/${s.id}`;
+      if (live()) location.hash = `#/exams/s/${s.id}`; else toast('Тест создан: он в «Тестах»');
     } catch (ex) { $('#extra').open = true; serverErr(f, ex); $('#createBtn').disabled = false; }
   };
   app.querySelector('tbody')?.addEventListener('click', (e) => {

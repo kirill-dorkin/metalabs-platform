@@ -1,5 +1,5 @@
 // Кабинет · программа группы: выбор урока, место группы в программе и его правка. Данные — /api/teacher/groups/<id>/program.
-import { esc } from '/app/core.js';
+import { esc, once } from '/app/core.js';
 
 // Список уроков курса для выбора «группа сейчас на уроке…» (по направлениям)
 export function lessonOptions(selected = '') {
@@ -65,7 +65,7 @@ export function bindProgram(root, gid, { api, toast, confirmDialog, after }) {
     const id = e.target.position.value;
     if (!id) { err('Выберите урок'); return; }
     if (!(await confirmDialog({ title: 'Следующий урок группы — ' + nameOf(id).replace(/\..*$/, '') + '?', text: `<p class="note">Всё, что раньше по курсу, будет отмечено пройденным, а этот урок и дальше — нет. Проведённые трансляции позже этого изменения снова будут засчитываться сами.</p>`, ok: 'Сохранить' }))) return;
-    try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { position: id } }); toast('Место в программе сохранено'); after(); } catch (ex) { err(ex.message); }
+    once(e.target, async () => { try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { position: id } }); toast('Место в программе сохранено'); await after(); } catch (ex) { err(ex.message); } });
   });
   const tf = root.querySelector('#pgTrackForm');
   tf?.track.addEventListener('change', () => { tf.count.value = tf.track.selectedOptions[0].dataset.done; tf.count.max = tf.track.selectedOptions[0].dataset.total; });
@@ -73,7 +73,7 @@ export function bindProgram(root, gid, { api, toast, confirmDialog, after }) {
     e.preventDefault();
     const o = tf.track.selectedOptions[0];
     if (!(await confirmDialog({ title: `${o.textContent.replace(/ — .*$/, '')}: пройдено ${tf.count.value} из ${o.dataset.total}?`, text: '<p class="note">Сейчас: ' + esc(o.dataset.done) + '. Уроки с 1 по ' + esc(tf.count.value) + ' будут отмечены пройденными, остальные — нет.</p>', ok: 'Сохранить' }))) return;
-    try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { track: tf.track.value, count: Number(tf.count.value) } }); toast('Сохранено'); after(); } catch (ex) { err(ex.message); }
+    once(tf, async () => { try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { track: tf.track.value, count: Number(tf.count.value) } }); toast('Сохранено'); await after(); } catch (ex) { err(ex.message); } });
   });
   root.querySelector('[data-stretch]')?.addEventListener('click', async (e) => {
     const on = e.currentTarget.dataset.stretch === '1';

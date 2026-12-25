@@ -2,7 +2,7 @@
 //   #/groups       — все группы и новая группа
 //   #/groups/<id>  — ученики (ФИО, формат обучения: очно / онлайн), посещаемость по занятиям, результаты тестов, настройки группы
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
-import { $, $$, api, esc, toast, confirmDialog, pctClass, store, waiting } from '/app/core.js';
+import { $, $$, api, esc, toast, confirmDialog, pctClass, store, waiting, once, keepWork, onPage } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
@@ -91,17 +91,21 @@ async function renderList() {
       el.title = p.reasons.map((r) => r.text).join(' · ');
     } catch { /* без профиля */ }
   });
-  $('#newGroup')?.addEventListener('submit', async (e) => {
+  const live = onPage();
+  $('#newGroup')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target;
+    once(f, async () => {
     $('#ngErr').classList.add('hidden');
     try {
       const g = await api('/api/teacher/groups', { method: 'POST', body: { title: f.title.value, students: f.students.value, position: f.position.value } });
-      location.hash = '#/groups/' + g.id;
+      if (live()) location.hash = '#/groups/' + g.id; else toast('Группа «' + g.title + '» создана');
     } catch (err) {
+      if (!live()) return toast(err.message);
       $('#ngErr').textContent = err.message; $('#ngErr').classList.remove('hidden');
       if (err.field && f[err.field]) f[err.field].classList.add('invalid');
     }
+    });
   });
   $$('#newGroup .input').forEach((i) => i.addEventListener('input', () => i.classList.remove('invalid')));
 }
@@ -265,6 +269,8 @@ async function loadSess(gid, moving = null) {
 async function sessAct(gid, e) {
   const b = e.target.closest('[data-ss-cancel], [data-ss-restore], [data-ss-move], #ssSave, #ssCancelMove');
   if (!b) return false;
+  if (b._busy) return true; // второе нажатие, пока идёт первое
+  b._busy = true;
   const base = '/api/teacher/groups/' + gid + '/sessions/';
   try {
     if (b.dataset.ssCancel) await api(base + b.dataset.ssCancel + '/cancel', { method: 'POST' });
@@ -275,7 +281,7 @@ async function sessAct(gid, e) {
       if (!dv || !tv) { const er = $('#ssErr'); er.textContent = 'Выберите день и время'; er.hidden = false; return true; }
       await api(base + b.dataset.slot + '/move', { method: 'POST', body: { to: new Date(dv + 'T' + tv).getTime() } });
     }
-  } catch (err) { const er = $('#ssErr'); if (er) { er.textContent = err.message; er.hidden = false; } else toast(err.message); return true; }
+  } catch (err) { const er = $('#ssErr'); if (er) { er.textContent = err.message; er.hidden = false; } else toast(err.message); return true; } finally { b._busy = false; }
   await loadSess(gid);
   return true;
 }
@@ -341,8 +347,12 @@ function teacherView() {
 async function loadNow(g) {
   const box = $('#gNowBody');
   if (!box) return;
-  const [{ list, rooms }, todo] = await Promise.all([GR.loadGroups(), api('/api/teacher/todo').catch(() => [])]);
-  if (!$('#gNowBody')) return;
+  let list, rooms, todo;
+  try { [{ list, rooms }, todo] = await Promise.all([GR.loadGroups(), api('/api/teacher/todo')]); } catch (e) {
+    if (document.contains(box)) { box.textContent = 'Не загрузилось: обновите страницу'; $('#gNowWord').textContent = ''; } // не «всё сделано»
+    return;
+  }
+  if (!document.contains(box)) return; // страницу перерисовали: дела покажет её собственный запрос
   const item = list.find((x) => x.id === g.id);
   const n = item ? pickNow([item], rooms) : null;
   const mine = todo.filter((x) => x.group === g.id && !(n && inNow(n, x)));
@@ -374,6 +384,9 @@ async function renderGroup(id) {
   try {
     [{ group: g, journal: j, attendance: att, merges: mg }, full, an] = await Promise.all([api('/api/teacher/groups/' + id), api('/api/teacher/groups/' + id + '/students'), api('/api/teacher/groups/' + id + '/analytics')]);
   } catch (e) { return fail(e); }
+  // та же группа перерисовывается после действия (сменили формат, отложили ученика): набранное, открытые настройки, вкладка и показ кодов остаются (25.12)
+  const same = app.querySelector('main')?.dataset.g === g.id, back = same ? keepWork(app) : null, live = onPage();
+  const segWas = same && $('#gStudents [data-seg].on')?.dataset.seg, pinsWas = same && !!$('.gp-students.show-pins');
   const per = att?.perStudent || {};
   const devs = Object.fromEntries((full.students || []).map((x) => [x.id, x.devices || 0]));
   const tests = Object.fromEntries(j.rows.map((r) => [r.key, r]));
@@ -423,7 +436,7 @@ async function renderGroup(id) {
     ${full.archivedStudents?.length ? `<details class="lp-more"><summary>Убраны из группы: ${full.archivedStudents.length}</summary><div class="gp-out">${full.archivedStudents.map((s) => `<span>${esc(s.fullName)} <button type="button" class="text-btn" data-back="${s.id}">Вернуть в группу</button></span>`).join('')}</div></details>` : ''}
   </section>`;
 
-  app.innerHTML = `<main class="tq-page">
+  app.innerHTML = `<main class="tq-page" data-g="${esc(g.id)}">
     <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">← Группы</a></nav>
       <h1 class="title" style="font-size:40px;margin-top:16px">${esc(g.title)}</h1>
       <p class="note" style="margin-top:6px">${esc([(g.archived ? 'в архиве · ' : '') + (g.count ? students(g.count) : 'учеников пока нет'), schedText(g.schedule)].filter(Boolean).join(' · ') || 'Расписание и место в программе — в «Настройках» внизу')}</p></div>
@@ -463,7 +476,7 @@ async function renderGroup(id) {
     $$('.gp-st[data-name]').forEach((r) => r.classList.toggle('hidden', !!v && !r.dataset.name.includes(v)));
   });
   $('#toExam')?.addEventListener('click', () => store.set('mle_group', g.id));
-  const again = () => renderGroup(g.id);
+  const again = () => live() && renderGroup(g.id); // ушли со страницы, пока сохраняли: её не возвращаем
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
   loadSess(g.id);
   loadTeacher(g);
@@ -473,7 +486,7 @@ async function renderGroup(id) {
   $$('[data-undo-merge]').forEach((b) => b.addEventListener('click', async () => {
     const ok = await confirmDialog({ title: 'Отменить объединение?', text: '<p class="note">Ученики вернутся в свою группу (со своими устройствами и кодами), ссылки уроков — тоже. Занятия, которые уже прошли вместе, останутся в истории объединённой группы.</p>', ok: 'Отменить объединение' });
     if (!ok) return;
-    try { const r = await api('/api/teacher/merges/' + b.dataset.undoMerge + '/undo', { method: 'POST' }); toast('Объединение отменено: вернулось учеников — ' + r.back); renderGroup(g.id); } catch (err) { toast(err.message); }
+    try { const r = await api('/api/teacher/merges/' + b.dataset.undoMerge + '/undo', { method: 'POST' }); toast('Объединение отменено: вернулось учеников — ' + r.back); again(); } catch (err) { toast(err.message); }
   }));
 
   app.onclick = async (e) => {
@@ -513,14 +526,12 @@ async function renderGroup(id) {
     if (nc) {
       const s = g.students.find((x) => x.id === nc.dataset.code);
       if (!(await confirmDialog({ title: `Новый код для ${s.fullName}?`, text: '<p class="note">Старый код перестанет работать, устройства ученика снова спросят код. Сообщите ученику новый код.</p>', ok: 'Выдать новый код' }))) return;
-      const st = await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { newCode: true } });
-      toast(`Новый код ${s.fullName}: ${st.pin}`, 8000); again();
+      await once(nc, async () => { const st = await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { newCode: true } }); toast(`Новый код ${s.fullName}: ${st.pin}`, 8000); await again(); });
       return;
     }
     const rs = e.target.closest('[data-reset]');
     if (rs) {
-      await api('/api/teacher/students/' + rs.dataset.reset, { method: 'PATCH', body: { resetDevices: true } });
-      toast('Устройства сброшены — ученик введёт код заново'); again();
+      await once(rs, async () => { await api('/api/teacher/students/' + rs.dataset.reset, { method: 'PATCH', body: { resetDevices: true } }); toast('Устройства сброшены — ученик введёт код заново'); await again(); });
       return;
     }
     const ed = e.target.closest('[data-edit]');
@@ -533,40 +544,47 @@ async function renderGroup(id) {
       return;
     }
     const back = e.target.closest('[data-back]');
-    if (back) { await api('/api/teacher/students/' + back.dataset.back, { method: 'PATCH', body: { archived: false } }); again(); }
+    if (back) await once(back, async () => { await api('/api/teacher/students/' + back.dataset.back, { method: 'PATCH', body: { archived: false } }); await again(); });
   };
-  app.onsubmit = async (e) => {
+  app.onsubmit = (e) => {
     const f = e.target;
+    if (!f.dataset.form && !['addForm', 'schedForm', 'titleForm'].includes(f.id)) return;
+    e.preventDefault();
+    once(f, () => save(f));
+  };
+  const save = async (f) => {
     if (f.dataset.form) {
-      e.preventDefault();
       try {
         await api('/api/teacher/students/' + f.dataset.form, { method: 'PATCH', body: { lastName: f.lastName.value, firstName: f.firstName.value, middleName: f.middleName.value } });
-        editing = null; toast('ФИО сохранено'); again();
+        editing = null; toast('ФИО сохранено'); await again();
       } catch (err) { toast(err.message); }
     } else if (f.id === 'addForm') {
-      e.preventDefault();
       $('#addErr').classList.add('hidden');
       try {
         await api('/api/teacher/groups/' + g.id + '/students', { method: 'POST', body: { students: f.students.value, mode: f.mode.value } });
-        toast('Ученики добавлены'); again();
+        toast('Ученики добавлены'); await again();
       } catch (err) { $('#addErr').textContent = err.message; $('#addErr').classList.remove('hidden'); }
     } else if (f.id === 'schedForm') {
-      e.preventDefault();
       const days = [...f.querySelectorAll('input[name=d]:checked')].map((x) => Number(x.value));
-      try { await api('/api/teacher/groups/' + g.id + '/schedule', { method: 'PUT', body: { schedule: days.map((d) => ({ d, t: f.t.value })) } }); toast('Расписание сохранено'); again(); }
+      try { await api('/api/teacher/groups/' + g.id + '/schedule', { method: 'PUT', body: { schedule: days.map((d) => ({ d, t: f.t.value })) } }); toast('Расписание сохранено'); await again(); }
       catch (err) { toast(err.message); }
     } else if (f.id === 'titleForm') {
-      e.preventDefault();
-      try { await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { title: f.title.value } }); toast('Название сохранено'); again(); }
+      try { await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { title: f.title.value } }); toast('Название сохранено'); await again(); }
       catch (err) { $('#tErr').textContent = err.message; $('#tErr').classList.remove('hidden'); }
     }
   };
-  $('#arch').addEventListener('click', async () => {
+  $('#arch').addEventListener('click', (e) => once(e.currentTarget, async () => {
     await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { archived: !g.archived } });
     if (!g.archived) toast('«' + g.title + '» — в архиве', 9000, { label: 'Вернуть', run: async () => { await api('/api/teacher/groups/' + g.id, { method: 'PATCH', body: { archived: false } }); location.hash = '#/groups/' + g.id; } });
-    location.hash = '#/groups';
-  });
+    if (live()) location.hash = '#/groups';
+  }));
   if (window.MLU?.role === 'teacher') teacherView(); // в конце: обработчики настроек уже привязаны, лишнее убираем
+  if (back) {
+    if (segWas && $('#gStudents .seg')) seg(segWas);
+    if (pinsWas) $('#showPins')?.click();
+    back();
+    $('#find')?.dispatchEvent(new Event('input'));
+  }
 }
 
 // ───────── Навыки группы: уровень освоения по каждому навыку (из ответов в тестах уроков и разминке), самые слабые — первыми
@@ -597,11 +615,11 @@ async function loadProfile(g) {
       ${d.notes.length ? `<ul>${d.notes.map((n) => `<li><span class="muted small">${esc(dateLong(n.at))}</span> ${esc(n.text)}</li>`).join('')}</ul>` : ''}
       <form class="row" id="gpfNote" style="margin-top:8px"><input class="input" name="text" maxlength="500" placeholder="Например: группа устала после каникул" style="flex:1;min-width:220px"><button class="action secondary">Сохранить наблюдение</button></form></div>
   </section>`;
-  $('#gpfNote', box).addEventListener('submit', async (e) => {
+  $('#gpfNote', box).addEventListener('submit', (e) => {
     e.preventDefault();
     const t = e.target.text.value.trim();
     if (!t) return;
-    try { await api('/api/teacher/groups/' + g.id + '/notes', { method: 'POST', body: { text: t } }); toast('Записано'); loadProfile(g); } catch (err) { toast(err.message); }
+    once(e.target, async () => { await api('/api/teacher/groups/' + g.id + '/notes', { method: 'POST', body: { text: t } }); toast('Записано'); loadProfile(g); });
   });
 }
 
@@ -635,7 +653,7 @@ function printCodes(g) {
     .k{font:700 30px/1.1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em}
     small{color:#555;font-size:11px}
     @media print{.top{display:none}@page{margin:10mm}}
-  </style></head><body><div class="top"><button onclick="print()">Печать</button><span>${esc(g.title)} · ${g.students.length} учеников · разрежьте по пунктиру и раздайте лично</span></div>
+  </style></head><body><div class="top"><button onclick="print()">Печать</button><span>${esc(g.title)} · ${students(g.students.length)} · разрежьте по пунктиру и раздайте лично</span></div>
   <div class="g">${g.students.map(card).join('')}</div></body></html>`);
   w.document.close();
 }
@@ -669,11 +687,13 @@ async function loadMerge(g) {
     <div class="mg-preview note"></div>
     <div class="actions"><button class="action">Объединить</button></div></form>`;
   const f = $('#mergeForm', box);
-  let keep = 'this';
+  let keep = 'this', asked = 0;
+  const live = onPage();
   const other = () => all.find((x) => x.id === f.other.value);
   const cont = () => (keep === 'this' ? g : other());
   const fill = async () => {
-    const o = other(), c = cont();
+    const o = other(), c = cont(), my = ++asked;
+    f.querySelector('button.action').disabled = true; // «Объединить» — только после проверки именно этой пары групп
     $('[data-keep="other"]', f).textContent = o.title;
     $$('[data-keep]', f).forEach((b) => b.classList.toggle('on', b.dataset.keep === keep));
     f.gname.value = c.title;
@@ -685,10 +705,11 @@ async function loadMerge(g) {
     pv.textContent = 'Проверяю…';
     try {
       const d = await api(`/api/teacher/groups/${into}/merge-preview?from=${from}`);
+      if (my !== asked) return; // группу уже сменили: ответ про прошлую
       pv.innerHTML = `«${esc(d.from.title)}» (${students(d.from.count)}) вольётся в «${esc(d.into.title)}» — вместе ${students(d.total)}. Коды учеников и их устройства сохранятся${d.newCodes.length ? `; новый код (совпал с кодом в другой группе): ${esc(d.newCodes.join(', '))}` : ''}. Прошлые занятия обеих групп останутся как были; ссылки уроков «${esc(d.from.title)}» будут вести в объединённую группу.`
         + (d.problems.length ? `<br><b class="pg-low">${d.problems.map(esc).join('<br>')}</b>` : '');
       f.querySelector('button.action').disabled = !d.ok;
-    } catch (e) { pv.textContent = e.message; }
+    } catch (e) { if (my === asked) pv.textContent = e.message; }
   };
   f.other.addEventListener('change', fill);
   $$('[data-keep]', f).forEach((b) => b.addEventListener('click', () => { keep = b.dataset.keep; fill(); }));
@@ -700,12 +721,13 @@ async function loadMerge(g) {
     const fromTitle = keep === 'this' ? o.title : g.title;
     const ok = await confirmDialog({ title: `Объединить: «${fromTitle}» → «${f.gname.value || cont().title}»?`, text: `<p class="note">«${esc(fromTitle)}» уйдёт в архив, её ученики перейдут со всей историей. Объединение можно отменить на странице группы.</p>`, ok: 'Объединить' });
     if (!ok) return;
-    try {
+    once(f, async () => {
       const r = await api(`/api/teacher/groups/${into}/merge`, { method: 'POST', body: { from, title: f.gname.value, position: f.position.value || null, schedule } });
       if (r.newCodes.length) await confirmDialog({ title: 'У этих учеников новый код', text: `<p class="note">Их код совпал с кодом в другой группе. Отправьте им новый код лично (устройства, где код уже введён, по-прежнему узнаются):</p><ul>${r.newCodes.map((x) => `<li>${esc(x.name)} — <b>${esc(x.pin)}</b></li>`).join('')}</ul>`, ok: 'Понятно' });
       toast(`Объединено: перешло учеников — ${r.moved}`);
-      if (into === g.id) renderGroup(g.id); else location.hash = '#/groups/' + into;
-    } catch (err) { toast(err.message); }
+      if (!live()) return;
+      if (into === g.id) await renderGroup(g.id); else location.hash = '#/groups/' + into;
+    });
   });
   fill();
 }
@@ -720,7 +742,7 @@ async function loadTeacher(g) {
   try { list = (await api('/api/teacher/staff')).filter((x) => x.active && x.role === 'teacher'); } catch { return; }
   box.innerHTML = `<label class="field"><span>Преподаватель группы</span><select class="input" id="gTeacher"><option value="">не назначен</option>${list.map((t) => `<option value="${esc(t.id)}"${t.id === g.teacherId ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
     ${list.length ? '' : '<p class="note">Учителей пока нет — <a href="#/staff">добавьте в «Сотрудниках»</a>.</p>'}`;
-  $('#gTeacher').onchange = async (e) => { try { await api('/api/teacher/groups/' + g.id + '/teacher', { method: 'PUT', body: { teacherId: e.target.value || null } }); toast('Преподаватель группы сохранён'); } catch (err) { toast(err.message); } };
+  $('#gTeacher').onchange = async (e) => { try { await api('/api/teacher/groups/' + g.id + '/teacher', { method: 'PUT', body: { teacherId: e.target.value || null } }); g.teacherId = e.target.value; toast('Преподаватель группы сохранён'); } catch (err) { e.target.value = g.teacherId || ''; toast(err.message); } }; // отказ: в списке снова тот, кто назначен
 }
 
 function scheduleCard(g) {
@@ -746,7 +768,7 @@ const CELL = {
 
 function attendanceCard(g, att, j = { rows: [] }) {
   if (!att || !att.meetings.length) {
-    return `<section class="card"><h3>Присутствие на занятиях</h3><p class="note">Ведётся само, ничего отмечать не нужно. На странице урока выберите эту группу, откройте урок и нажмите «Начать трансляцию» — занятие запишется. Ученик по ссылке группы один раз вводит свой код ученика; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
+    return `<section class="card"><h3>Присутствие на занятиях</h3><p class="note">Ведётся само, ничего отмечать не нужно. На странице урока выберите эту группу, откройте урок и нажмите «Начать урок» — занятие запишется. Ученик по ссылке группы один раз вводит свой код ученика; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
   }
   // последние 12: занятия + пары по расписанию без трансляции («нет данных»)
   const ms = [...att.meetings, ...(att.nodata || [])].sort((a, b) => a.startedAt - b.startedAt).slice(-12);

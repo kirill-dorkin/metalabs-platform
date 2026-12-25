@@ -3,7 +3,7 @@
 //   #/program                 блоки курса: уроки, тестирования и уроки повторения в порядке программы
 //   #/program/l/<трек>/<NN>   урок: обязательные навыки, выбор дополнительных, презентация, запись YouTube
 // Всё считает движок (engine/kit/tree.js): страница только показывает. Причины элементов: docs/UX.md §5з7.
-import { $, api, esc, toast, waiting } from '/app/core.js';
+import { $, api, esc, toast, waiting, once } from '/app/core.js';
 import { skillHtml, refs } from './tree.js';
 import * as GR from '/app/group-rows.js';
 
@@ -98,7 +98,7 @@ export async function renderReview(app, [exam, n = '1']) {
     <div id="rvBody">${waiting('Загружаю…', true)}</div></main>`;
   const exams = (P || (P = await api('/api/teacher/kit/program'))).blocks.flatMap((b) => b.points).find((p) => p.kind === 'exam' && p.exam === exam);
   $('#rvTitle', app).textContent = `Повторение ${part} после «${exams?.title || exam}»`;
-  const draw = async () => { $('#rvBody', app).innerHTML = await body(); };
+  const draw = async () => { const my = g, html = await body(); if (my === g) $('#rvBody', app).innerHTML = html; }; // группу сменили, пока грузили: старый ответ не нужен
   draw();
   app.onchange = (e) => { if (e.target.id === 'rvGroup') { g = e.target.value; mem('ml_group', g); draw(); } };
 }
@@ -170,8 +170,14 @@ export async function renderLesson(app, parts) {
   const drawPicked = async () => {
     const note = $('#plSaved', app), g = gid;
     if (!note || !g) return;
-    const saved = (await api(`/api/teacher/groups/${g}/kit/extras/${L.id}`).catch(() => ({ skills: [] }))).skills;
+    // 25.12: пока выбор группы не пришёл, галочки закрыты. Раньше сбой загрузки выглядел как «ничего не выбрано», и первая же галочка
+    // записывала у группы только себя: прежний выбор пропадал
+    const boxes = [...app.querySelectorAll('#lpExtra [data-x]')], off = (v) => boxes.forEach((x) => { x.disabled = v || !L.extra.find((s) => s.id === x.dataset.x)?.slides; });
+    off(true);
+    const saved = (await api(`/api/teacher/groups/${g}/kit/extras/${L.id}`).catch(() => null))?.skills;
     if (g !== gid) return;
+    if (!saved) { note.textContent = 'Выбор группы не загрузился: обновите страницу.'; return; }
+    off(false);
     picked = new Set(saved);
     app.querySelectorAll('#lpExtra [data-x]').forEach((x) => { x.checked = picked.has(x.dataset.x); });
     note.textContent = `Выбор запоминается для группы «${groups.find((x) => x.id === g)?.title || ''}»: тренажёр даст её ученикам упражнения по этим навыкам.`;
@@ -187,7 +193,9 @@ export async function renderLesson(app, parts) {
       try {
         await replan();
         if (gid) await api(`/api/teacher/groups/${gid}/kit/extras/${L.id}`, { method: 'PUT', body: { skills: [...picked] } });
-      } catch (err) { toast(err.message); }
+      } catch (err) { // не сохранилось: галочка возвращается, чтобы не казалась сохранённой
+        x.checked = !x.checked; x.checked ? picked.add(x.dataset.x) : picked.delete(x.dataset.x); toast(err.message);
+      }
       return;
     }
     if (e.target.id === 'plGroup') { gid = e.target.value; mem('ml_group', gid); drawRec(); drawPicked(); }
@@ -195,12 +203,13 @@ export async function renderLesson(app, parts) {
   app.onclick = async (e) => {
     const r = e.target.closest('[data-sk]');
     if (r) { location.hash = '#/program/tree?sk=' + encodeURIComponent(r.dataset.sk); return; }
-    if (e.target.closest('#recSave')) {
+    const rs = e.target.closest('#recSave');
+    if (rs) once(rs, async () => {
       const i = $('#recUrl', app);
       try { await api(`/api/teacher/groups/${gid}/lessons/${L.id}/recording`, { method: 'POST', body: { part: Number(i.dataset.part), url: i.value } }); drawRec(); } catch (err) {
         const box = $('#recErr', app);
         if (box && err.field === 'url') { box.textContent = err.message; box.hidden = false; } else toast(err.message);
       }
-    }
+    });
   };
 }

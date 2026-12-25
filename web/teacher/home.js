@@ -2,7 +2,7 @@
 // 21.11 (Кирилл: «левая панель и верхние элементы при переходе не должны перезагружаться — меняется только содержимое»):
 // раньше это была отдельная страница сайта (/ и /?view=program), и переход туда или оттуда грузил всё заново.
 // Разметка и классы — прежние; стили — /app/home.css (только внутри #course).
-import { esc, creditLine } from '/app/core.js';
+import { api, esc, creditLine } from '/app/core.js';
 import * as GR from '/app/group-rows.js';
 import { pickNow, todayPairs, nextPair, inNow } from '/app/today.js';
 
@@ -25,9 +25,9 @@ const PAIR = { live: '● идёт', done: 'прошла', missed: 'урок н�
 
 export async function renderToday(app) {
   // «Дела» — сразу, вместе с группами, а не после них (22.11, скорость: на один круг до сервера меньше)
-  const todoP = fetch('/api/teacher/todo', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const todoP = api('/api/teacher/todo').catch(() => null); // null — не загрузилось: так и сказать, а не «дел нет»
   // доп. занятия, которые менеджер назначил этому преподавателю (24.12, server/services/extra.js)
-  const extraP = fetch('/api/teacher/extra', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : { list: [] })).then((d) => d.list || []).catch(() => []);
+  const extraP = api('/api/teacher/extra').then((d) => d.list || []).catch(() => null);
   // группы, где он только саппорт (23.12, SPEC.md §7.36): их уроки ведёт другой — здесь не пары, а одна ссылка на работу саппорта
   const sg = window.MLU?.supportGroups || [];
   const { list: all, rooms } = await GR.loadGroups(), list = all.filter((g) => !sg.includes(g.id));
@@ -60,18 +60,18 @@ export async function renderToday(app) {
   }
   const pairsBox = '<section id="pairs" class="pairs-card"><div class="sec-h"><h2>Пары сегодня</h2></div>' + body + '</section>';
   // 3. «Дела»: всё остальное по всем группам; то, что уже в «Сейчас», не повторяем; первые 5 — видны, остальное — «Ещё N»
-  const todo = await todoP;
-  dispatchEvent(new CustomEvent('todo-count', { detail: todo.length })); // число у «Сегодня» в меню — из этого же ответа
+  const got = await todoP, todo = got || [];
+  if (got) dispatchEvent(new CustomEvent('todo-count', { detail: todo.length })); // число у «Сегодня» в меню — из этого же ответа
   const rest = todo.filter((x) => !inNow(n, x)); // что уже в «Сейчас», в «Дела» не повторяем
   const rows = rest.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(x.groupTitle) + '</span><span class="todo-t">' + esc(x.text) + '</span>'
     + '<a class="btn sm" href="' + esc(x.href) + '">' + esc(x.label) + '</a></div>');
   const todoBox = '<section id="todo"><div class="sec-h"><h2>Дела' + (rows.length ? ' · ' + rows.length : '') + '</h2></div><div class="todo">'
     + (rows.length ? rows.slice(0, 5).join('') + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '')
-      : '<p class="todo-none">Других дел нет</p>') + '</div></section>';
+      : '<p class="todo-none">' + (got ? 'Других дел нет' : 'Дела не загрузились: обновите страницу') + '</p>') + '</div></section>';
   const supLine = sg.length ? `<p class="note" id="supLine" style="margin:12px 0"><a href="#/support">Вы саппорт в ${sg.length === 1 ? 'группе' : sg.length + ' группах'}: кто требует внимания, работы и посещаемость →</a></p>` : '';
   const extra = await extraP;
   const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
-  const extraBox = extra.length ? '<section id="extra"><div class="sec-h"><h2>Доп. занятия · ' + extra.length + '</h2></div><div class="todo">'
+  const extraBox = !extra ? '<p class="note" id="extra">Доп. занятия не загрузились: обновите страницу</p>' : extra.length ? '<section id="extra"><div class="sec-h"><h2>Доп. занятия · ' + extra.length + '</h2></div><div class="todo">'
     + extra.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(day(x.at) + ', ' + hm(x.at)) + '</span><span class="todo-t">' + esc(x.student + ', ' + (x.place === 'online' ? 'онлайн' : 'в аудитории') + '. ' + x.topic + (x.note ? '. ' + x.note : '')) + '</span></div>').join('') + '</div></section>' : '';
   app.innerHTML = `<main id="course" class="t-main"><div class="hero" id="hero">${now}${pairsBox}</div>${supLine}${extraBox}${todoBox}</main>`;
 }

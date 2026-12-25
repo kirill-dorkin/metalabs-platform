@@ -6,7 +6,7 @@
 // Вкладка открывается сама по состоянию урока: ссылки нет или урок не начался — «Подготовка», трансляция идёт — «Урок», прошёл — «После урока».
 // Адрес: #/l/<трек>/<NN>[?g=<группа>]; набор «возврата» — #/l/review/<id> (только результаты).
 // Группа выбирается вверху и запоминается: ссылка, результаты и «не проходил» — по ней.
-import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store, waiting } from '/app/core.js';
+import { $, $$, api, esc, rich, codeBlock, toast, confirmDialog, pctClass, store, waiting, once, keepWork, swap, onPage } from '/app/core.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { skillHtml, refs } from './tree.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
@@ -14,6 +14,9 @@ if (!document.getElementById('smCss')) { const st = document.createElement('styl
 const app = $('#app');
 let timer = null;
 export const stop = () => { clearInterval(timer); timer = null; };
+
+// ответы обновлений приходят не по порядку: старый ответ не ложится поверх более нового (отметку поставили, а таблица вернула прежнюю)
+const turn = (box) => { const n = box._n = (box._n || 0) + 1; return () => n > (box._got || 0) && !!(box._got = n); };
 
 const cell = (v) => (v === null || v === undefined ? '<span class="muted">—</span>' : `<span class="pc ${pctClass(v)}">${v}%</span>`);
 const when = (ms) => {
@@ -453,12 +456,15 @@ async function loadAttendance() {
   if (!box) return;
   const id = S.id, gid = S.gid;
   let list = [];
+  const mine = turn(box);
   if (gid) { try { list = await api('/api/teacher/lessons/' + id + '/attendance?group=' + gid); } catch { return; } }
-  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
-  box.innerHTML = attendanceHtml(list);
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box) || !mine()) return;
+  swap(box, attendanceHtml(list)); // открытое пояснение и место на странице остаются
+  const m0 = list[0], mode = room()?.mode;
+  if (m0 && room() && !!m0.live !== (mode === 'live' || mode === 'free')) syncRooms(id, gid);
   box.onclick = async (e) => {
     const b = e.target.closest('[data-att]');
-    if (b) { S.attPick = Number(b.dataset.att); box.innerHTML = attendanceHtml(list); return; }
+    if (b) { S.attPick = Number(b.dataset.att); swap(box, attendanceHtml(list)); return; }
     const cn = e.target.closest('[data-class-net]');
     if (cn) {
       try { const r = await api('/api/teacher/meetings/' + cn.dataset.m + '/class-net', { method: 'POST', body: { net: cn.dataset.classNet } }); toast(`Сеть класса подтверждена — в классе: ${r.moved}`); loadAttendance(); } catch (err) { toast(err.message); }
@@ -476,6 +482,20 @@ async function loadAttendance() {
     try { await api('/api/teacher/meetings/' + mk.dataset.m + '/mark', { method: 'POST', body: { studentId: mk.dataset.st, status: st, reason } }); toast('Отмечено'); loadAttendance(); }
     catch (err) { toast(err.message); }
   };
+}
+
+// Урок начали или закончили в другой вкладке: кнопка «▶ Начать урок», подпись вкладки и статус следуют за ним сами (25.12)
+async function syncRooms(id, gid) {
+  let rooms;
+  try { rooms = await api('/api/live/rooms?lesson=' + id); } catch { return; }
+  const was = room()?.mode;
+  if (!S || S.id !== id || S.gid !== gid || $('#recUrl')?.value) return; // вписывают ссылку на запись: не трогаем
+  S.rooms = rooms;
+  if (room()?.mode === was) return;
+  S.tab = $('[data-tab].on')?.dataset.tab || S.tab;
+  const back = keepWork(app);
+  render();
+  back();
 }
 
 // ───────── Разминка под группу: какие вопросы попадут в начало урока и почему (SPEC.md, модуль 3)
@@ -509,7 +529,7 @@ const mins = (v) => (v >= 10 ? Math.round(v) : String(Math.round(v * 10) / 10).r
 function paceHtml(d) {
   const g = group();
   if (!d.meetings.length) return '';
-  if (!d.recorded) return '<b>Как прошёл урок</b> <span class="muted small">— у этого занятия записи нет: время по слайдам пишется с 13 ноября 2026</span>';
+  if (!d.recorded) return '<b>Как прошёл урок</b> <span class="muted small">— у этого занятия время по слайдам не записано</span>';
   const max = Math.max(...d.parts.map((p) => Math.max(p.plan, p.fact)), 1);
   const w = (v) => Math.round((v / max) * 100);
   return `<b>Как прошёл урок</b> <span class="muted small">— план ${d.planTotal} мин · факт ${d.factTotal} мин${d.meetings.length > 1 ? ` · ${d.meetings.length} ${plural(d.meetings.length, 'занятие', 'занятия', 'занятий')}` : ''}${d.meetings.some((m) => m.live) ? ' · идёт сейчас' : ''}</span>
@@ -524,10 +544,11 @@ async function loadPace() {
   const box = $('#lpPace');
   if (!box || !S.gid) return;
   const id = S.id, gid = S.gid;
+  const mine = turn(box);
   let d;
   try { d = await api('/api/teacher/lessons/' + id + '/pace?group=' + gid); } catch { return; }
-  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
-  box.innerHTML = paceHtml(d);
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box) || !mine()) return;
+  swap(box, paceHtml(d));
   const card = $('#lpPaceCard');
   if (card) card.hidden = !box.innerHTML;
 }
@@ -581,12 +602,11 @@ async function loadResults() {
   const box = $('#lpResults');
   if (!box) return;
   const id = S.id, gid = S.gid;
+  const mine = turn(box);
   let d;
-  try { d = await api('/api/teacher/lessons/' + id + '/results' + (gid ? '?group=' + gid : '')); } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
-  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
-  const y = scrollY;
-  box.innerHTML = resultsHtml(d);
-  scrollTo(0, y);
+  try { d = await api('/api/teacher/lessons/' + id + '/results' + (gid ? '?group=' + gid : '')); } catch (e) { if (!box._html) box.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; } // результаты уже на экране: сбой одного обновления их не убирает
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box) || !mine()) return;
+  if (!swap(box, resultsHtml(d))) return;
   $$('.tq-st', box).forEach((tr) => tr.addEventListener('click', (e) => {
     if (e.target.closest('a,button')) return;
     const key = tr.dataset.key;
@@ -598,7 +618,7 @@ async function loadResults() {
   $('#pj', box)?.addEventListener('click', () => showProjector(d));
   $$('[data-del]', box).forEach((b) => b.addEventListener('click', async () => {
     if (!(await confirmDialog({ title: 'Удалить попытку?', text: '<p class="note">Например, если ученик ошибся в имени или это была проверка. Вернуть нельзя.</p>', ok: 'Удалить', danger: true }))) return;
-    await api('/api/teacher/lesson-attempts/' + b.dataset.del, { method: 'DELETE' });
+    try { await api('/api/teacher/lesson-attempts/' + b.dataset.del, { method: 'DELETE' }); } catch (e) { toast(e.message); return; }
     loadResults();
   }));
 }
@@ -625,17 +645,18 @@ async function loadSummary() {
   const box = $('#lpSum'), card = $('#lpSumCard');
   if (!box || !S.gid) return;
   const id = S.id, gid = S.gid;
+  const mine = turn(box);
   let d;
   try { d = await api('/api/teacher/lessons/' + id + '/summary?group=' + gid); } catch { return; }
-  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box) || !mine()) return;
   const any = d.meeting || d.rows.some((r) => r.test || r.practice);
   card.hidden = !any || !d.rows.length;
   if (card.hidden) return;
   const bad = d.rows.filter((r) => r.signals.some((x) => x.tone === 'bad')).length;
-  box.innerHTML = `<div class="att-head"><b>Ученики на уроке</b> <span class="muted small">— ${d.meeting ? esc(new Date(d.meeting.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })) + (d.meeting.live ? ' · идёт сейчас' : '') : 'занятия по ссылке группы не было'}${bad ? ` · нужно внимание: ${bad}` : ''}</span></div>
+  swap(box, `<div class="att-head"><b>Ученики на уроке</b> <span class="muted small">— ${d.meeting ? esc(new Date(d.meeting.startedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })) + (d.meeting.live ? ' · идёт сейчас' : '') : 'занятия по ссылке группы не было'}${bad ? ` · нужно внимание: ${bad}` : ''}</span></div>
     <div class="table-wrap" style="margin-top:12px"><table class="t sm-table"><thead><tr><th>Ученик</th>${SM_COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
     <tbody>${d.rows.map((r) => `<tr><td><a href="#/students/${esc(r.id)}"><b>${esc(r.name)}</b></a></td>${rowCells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="note" style="margin-top:8px">Сначала те, кому нужно внимание. «Вопросы на уроке» — голосования (подробно — ниже), «Сам» — свои варианты до ответа, тест — лучший результат (порог ${d.passPercent}%).</p>`;
+    <p class="note" style="margin-top:8px">Сначала те, кому нужно внимание. «Вопросы на уроке» — голосования (подробно — ниже), «Сам» — свои варианты до ответа, тест — лучший результат (порог ${d.passPercent}%).</p>`);
 }
 
 // ───────── Голосования на уроке (15.11): ученики × вопросы — первый и итоговый ответ, путь, время; по вопросам — типичная ошибка
@@ -672,14 +693,15 @@ async function loadPolls() {
   const box = $('#lpPolls'), card = $('#lpPollsCard');
   if (!box || !S.gid) return;
   const id = S.id, gid = S.gid;
+  const mine = turn(box);
   let list = [];
   try { list = await api('/api/teacher/lessons/' + id + '/polls?group=' + gid); } catch { return; }
-  if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
+  if (!S || S.id !== id || S.gid !== gid || !document.contains(box) || !mine()) return;
   card.hidden = !list.length;
   if (!list.length) return;
-  box.innerHTML = pollsHtml(list, S.pvPick || 0);
-  box.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (b) { S.pvPick = Number(b.dataset.pv); box.innerHTML = pollsHtml(list, S.pvPick); } };
-  $('#pvQs', box)?.addEventListener('toggle', (e) => { S.pvOpen = e.target.open; });
+  const fresh = swap(box, pollsHtml(list, S.pvPick || 0));
+  box.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (b) { S.pvPick = Number(b.dataset.pv); swap(box, pollsHtml(list, S.pvPick)); } };
+  if (fresh) $('#pvQs', box)?.addEventListener('toggle', (e) => { S.pvOpen = e.target.open; });
 }
 
 async function loadBank() {
@@ -696,6 +718,8 @@ async function loadBank() {
 }
 
 function bind() {
+  const live = onPage(), again = () => live() && render(); // ушли со страницы, пока сохраняли: её не возвращаем
+  const reprog = async () => { if (!live()) return; S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); again(); };
   app.onclick = async (e) => {
     const tab = e.target.closest('[data-tab]');
     if (tab) { S.tab = tab.dataset.tab; showTab(S.tab); return; }
@@ -708,31 +732,32 @@ function bind() {
       nb.disabled = true;
       try {
         await api('/api/live/create', { method: 'POST', body: { lesson: S.id, group: S.gid || null } });
+        if (!live()) return;
         S.rooms = await api('/api/live/rooms?lesson=' + S.id);
-        render();
+        again();
       } catch (err) { toast(err.message); nb.disabled = false; }
       return;
     }
-    if (e.target.closest('#recSave')) { const i = $('#recUrl'); await recPost({ part: Number(i.dataset.part), url: i.value }); return; }
+    if (e.target.closest('#recSave')) { const i = $('#recUrl'); await once(e.target.closest('#recSave'), () => recPost({ part: Number(i.dataset.part), url: i.value })); return; }
     if (e.target.closest('#recMore')) { await loadRec(Number(e.target.closest('#recMore').dataset.next)); $('#recUrl')?.focus(); return; }
     if (e.target.closest('#recAdd')) { await loadRec(1); $('#recUrl')?.focus(); return; }
     if (e.target.closest('#recNone')) { await recPost({ none: true }); return; }
     if (e.target.closest('[data-rec-from]')) { await recPost({ from: e.target.closest('[data-rec-from]').dataset.recFrom }); return; }
     if (e.target.closest('#contNext')) {
-      try { await api('/api/teacher/groups/' + S.gid + '/lessons/' + S.id + '/continue', { method: 'POST' }); toast('Следующее занятие начнётся с этого урока'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
+      await once(e.target.closest('#contNext'), async () => { await api('/api/teacher/groups/' + S.gid + '/lessons/' + S.id + '/continue', { method: 'POST' }); toast('Следующее занятие начнётся с этого урока'); await reprog(); });
       return;
     }
     if (e.target.closest('#noBroadcast')) {
       const g = group();
       if (!(await confirmDialog({ title: `${S.course ? S.course.title.replace(/\..*$/, '') : S.id} для ${g.title} провели без платформы?`, text: '<p class="note">Урок будет отмечен проведённым сегодня, следующим станет урок после него. Посещаемость за это занятие не записана — её вели вне платформы.</p>', ok: 'Отметить проведённым' }))) return;
-      try { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { done: S.id } }); toast('Урок отмечен проведённым'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
+      await once(e.target.closest('#noBroadcast'), async () => { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { done: S.id } }); toast('Урок отмечен проведённым'); await reprog(); });
       return;
     }
     // две темы за одно занятие (14.12): урок засчитан занятием прошлого урока; проверку повторяет сервер (program.markDone)
     if (e.target.closest('#joinPrev')) {
       const g = group();
       if (!(await confirmDialog({ title: `${g.title}: ${S.course ? S.course.title.replace(/\..*$/, '') : S.id} прошли вместе с прошлым уроком?`, text: '<p class="note">Урок засчитается тем же занятием, что и прошлый урок: та же дата. Следующим станет урок после него.</p>', ok: 'Прошли вместе' }))) return;
-      try { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { joined: S.id } }); toast('Урок засчитан вместе с прошлым'); S.prog = await api('/api/teacher/lessons/' + S.id + '/program'); render(); } catch (err) { toast(err.message); }
+      await once(e.target.closest('#joinPrev'), async () => { await api('/api/teacher/groups/' + g.id + '/program', { method: 'POST', body: { joined: S.id } }); toast('Урок засчитан вместе с прошлым'); await reprog(); });
       return;
     }
     if (e.target.closest('#qrShow') && room()) {

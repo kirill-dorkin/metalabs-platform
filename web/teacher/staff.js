@@ -1,6 +1,6 @@
 // Кабинет · «Сотрудники» (#/staff, 23.11, docs/TZ.md §1): руководитель или владелец заводит учителей и руководителей, сбрасывает пароль, отключает.
 // Пароль показывается один раз — при создании или сбросе; в базе только отпечаток (server/services/staff.js).
-import { $, api, esc, toast } from '/app/core.js';
+import { $, api, esc, toast, once, keepWork, onPage } from '/app/core.js';
 
 const app = $('#app');
 // 23.12, Кирилл: «Пусть будет преподаватель роль, а у группы как основной преподаватель или как саппорт»: роли «Саппорт» нет,
@@ -14,7 +14,10 @@ const when = (t) => (t ? new Date(t).toLocaleDateString('ru-RU', { day: 'numeric
 // editing — id сотрудника, чьи имя и роль сейчас правят (23.12, Кирилл: «неправильно добавил и ничего не могу исправить»)
 export async function render(shown = null, editing = null) {
   let list;
+  const live = onPage();
   try { list = await api('/api/teacher/staff'); } catch (e) { app.innerHTML = `<main class="tq-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
+  // 25.12: соседняя кнопка («Отключить», «Изменить») не стирает вписанное в «Добавить» и показанный один раз пароль
+  const back = app.querySelector('.staff-page') ? keepWork(app) : () => {};
   app.innerHTML = `<main class="tq-page staff-page">
     ${shown ? `<section class="card staff-pass"><h2>Вход для сотрудника: ${esc(shown.name)}</h2>
       <dl class="staff-cred"><div><dt>Логин</dt><dd class="mono">${esc(shown.login)}</dd></div><div><dt>Пароль</dt><dd class="mono" id="staffPass">${esc(shown.password)}</dd></div></dl>
@@ -34,27 +37,30 @@ export async function render(shown = null, editing = null) {
       <p class="error" id="staffErr" hidden></p>
     </form>
   </main>`;
+  back();
+  const again = (...a) => live() && render(...a);
   $('#staffCopy')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(`Логин: ${shown.login}\nПароль: ${shown.password}\n${location.origin}${HOME[shown.role] || '/teacher/'}`); toast('Скопировано'); } catch { /* выделить вручную */ } });
-  $('#staffForm').onsubmit = async (e) => {
+  $('#staffForm').onsubmit = (e) => {
     e.preventDefault();
     const f = e.target;
-    try { render(await api('/api/teacher/staff', { method: 'POST', body: { name: f.name.value, login: f.login.value, role: f.role.value } })); } catch (err) { const el = $('#staffErr'); el.textContent = err.message; el.hidden = false; }
+    once(f, async () => { try { await again(await api('/api/teacher/staff', { method: 'POST', body: { name: f.name.value, login: f.login.value, role: f.role.value } })); } catch (err) { const el = $('#staffErr'); if (el) { el.textContent = err.message; el.hidden = false; } else toast(err.message); } });
   };
-  app.querySelector('[data-staff-save]')?.addEventListener('submit', async (e) => {
+  app.querySelector('[data-staff-save]')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target;
-    try { await api('/api/teacher/staff/' + f.dataset.staffSave, { method: 'POST', body: { name: f.name.value, role: f.role.value } }); toast('Сохранено'); render(); } catch (err) { toast(err.message); }
+    once(f, async () => { await api('/api/teacher/staff/' + f.dataset.staffSave, { method: 'POST', body: { name: f.name.value, role: f.role.value } }); toast('Сохранено'); await again(shown); });
   });
   app.onclick = async (e) => {
-    if (e.target.closest('[data-staff-cancel]')) return render();
+    if (e.target.closest('[data-staff-cancel]')) return render(shown);
     const ed = e.target.closest('[data-staff-edit]');
-    if (ed) return render(null, ed.dataset.staffEdit);
+    if (ed) return render(shown, ed.dataset.staffEdit);
     const b = e.target.closest('[data-staff-off], [data-staff-on], [data-staff-pass]');
     if (!b) return;
-    try {
-      if (b.dataset.staffPass) { const s = list.find((x) => x.id === b.dataset.staffPass); const r = await api(`/api/teacher/staff/${b.dataset.staffPass}/password`, { method: 'POST' }); return render({ ...s, password: r.password }); }
+    // once: два быстрых нажатия «Новый пароль» сбрасывали пароль дважды, на экране мог остаться уже недействительный
+    once(b, async () => {
+      if (b.dataset.staffPass) { const s = list.find((x) => x.id === b.dataset.staffPass); const r = await api(`/api/teacher/staff/${b.dataset.staffPass}/password`, { method: 'POST' }); return again({ ...s, password: r.password }); }
       await api(`/api/teacher/staff/${b.dataset.staffOff || b.dataset.staffOn}/active`, { method: 'POST', body: { on: !!b.dataset.staffOn } });
-      render();
-    } catch (err) { toast(err.message); }
+      await again(shown);
+    });
   };
 }

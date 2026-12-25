@@ -8,7 +8,7 @@
 //   #/program/tree  «Дерево навыков» (tree.js): раздел → урок → навык, на чём навык стоит и что открывает
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
 // Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
-import { $, $$, api, esc, cleanUrls, here } from '/app/core.js';
+import { $, $$, api, esc, cleanUrls, here, newPage } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as lessonPage from './lesson.js';
 import * as groups from './groups.js';
@@ -47,6 +47,7 @@ const toHome = () => location.replace('#/');
 let seq = 0, shown = '';
 async function route() {
   const my = ++seq;
+  newPage(); // ответы, которых ждала прошлая страница, эту не перерисуют (web/app/core.js)
   document.body.classList.add('routing');
   try { await routeInner(); } finally {
     if (my === seq) {
@@ -59,6 +60,7 @@ async function route() {
 }
 
 async function routeInner() {
+  const my = seq;
   exams.stop();
   lessonPage.stop();
   app.onclick = null; app.onsubmit = null; // обработчики прошлой страницы не должны срабатывать на новой
@@ -109,6 +111,7 @@ async function routeInner() {
     pageTour(section, rest); // «что здесь и зачем»: только по кнопке «?» (с 02.12 сами не всплывают)
     if (!rest.length) window.scrollTo(0, 0);
   } catch (e) {
+    if (my !== seq) return; // ошибка страницы, с которой уже ушли
     if (e.status === 401) return start();
     app.innerHTML = `<main class="t-main"><div class="callout red">${esc(e.message)}</div><p style="margin-top:14px"><a class="action secondary" href="#/program">К урокам</a></p></main>`;
   }
