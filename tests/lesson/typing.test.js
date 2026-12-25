@@ -85,3 +85,23 @@ test('набор кода на трансляции: ход учеников у 
     assert.deepEqual([me.cpm, me.prev, me.acc, v2.acc, v2.better, v2.compared], [120, 80, 100, 100, 1, 1], 'на доске прошлый результат ученика; итог «быстрее прошлого раза»');
   } finally { server.close(); }
 });
+
+// 26.12 (журнал сайта, урок 24.12 в 20:08): 14 итогов и 5 ходов набора за 2 секунды получили 400. Страница присылает итог без имени
+// (только устройство), а группа без списка узнаёт ученика по имени. Ученик группы без списка — тот, кто отметился на этом занятии
+test('набор кода: группа без списка — итог и ход записываются по устройству, отмеченному на занятии', async () => {
+  const { call, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`;
+  const pub = async (path, body) => { const r = await fetch(base + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return { status: r.status, data: await r.json().catch(() => null) }; };
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Без списка', students: '', position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
+    assert.equal((await pub(`/api/live/${code}/beat`, { device: 'dev-n', name: 'Ахмедова Айжан', visible: true })).data.tracking, true, 'отмечена на занятии');
+    const r = await pub(`/api/live/${code}/typing`, { device: 'dev-n', lesson: 'js/14', item: 0, run: 'r1', code: 'const a = 1;', chars: 60, of: 60, errors: 0, ms: 60_000, done: true });
+    assert.equal(r.status, 200, 'итог записан: ' + JSON.stringify(r.data));
+    const l = await pub(`/api/live/${code}/typing/live`, { device: 'dev-n', item: 1, run: 'r1', chars: 10, of: 60, errors: 0, ms: 5000 });
+    assert.equal(l.status, 200, 'ход набора: ' + JSON.stringify(l.data));
+    assert.equal((await pub(`/api/live/${code}/typing`, { device: 'chuzhoe', lesson: 'js/14', item: 0, chars: 60, of: 60, errors: 0, ms: 60_000 })).status, 400, 'не отмечен на занятии — не записываем');
+  } finally { server.close(); }
+});

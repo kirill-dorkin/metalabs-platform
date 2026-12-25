@@ -369,7 +369,15 @@ export async function away(code, body, ip, now = Date.now()) {
 export async function whoOnLesson(code, body, ip, now = Date.now()) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) return { db, room, who: null, meeting: null };
-  return { db, room, who: await studentOf(room, body, ip), meeting: await openMeeting(db, room.code, now) };
+  const meeting = await openMeeting(db, room.code, now);
+  // группа без списка узнаёт ученика по имени, а презентация присылает только устройство («Печатаем код», 26.12: урок 24.12 —
+  // 19 отказов «Напишите фамилию и имя» за 2 секунды). Имя — из отметки этого устройства на занятии, как у голосования (polls.voterOf)
+  let b = body || {};
+  if (!b.name && b.device && meeting) {
+    const r = await db.get('SELECT full_name FROM attendance WHERE meeting_id = ? AND device = ? AND student_id IS NULL AND guest_id IS NULL ORDER BY last_seen DESC LIMIT 1', [meeting.id, String(b.device).slice(0, 80)]);
+    if (r) b = { ...b, name: r.full_name };
+  }
+  return { db, room, who: await studentOf(room, b, ip), meeting };
 }
 
 // «Я здесь»: раз в 30 секунд, пока страница урока открыта. visible — вкладка на экране.
