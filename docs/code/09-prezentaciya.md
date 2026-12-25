@@ -316,7 +316,7 @@ stage.innerHTML = '<section class="slide …">' + content + '</section>';
 
 | Что | Функции | Коротко |
 |---|---|---|
-| Голосование | `pollBar`, `pollStart`, `pollClose`, `pollVote`, `pollWatch`, `syncClock` | полоса голосования на слайде-вопросе. Часы сверяются с сервером (`/api/time`), чтобы таймер шёл одинаково на всех устройствах |
+| Голосование | `pollBar`, `pollStart`, `pollClose`, `pollVote`, `pollWatch`, `syncClock` | полоса голосования на слайде-вопросе. Часы сверяются с сервером (`/api/time`), чтобы таймер шёл одинаково на всех устройствах. Голос с неузнанного телефона (ответ 403, `reason: 'guest'`): `pollVote` шлёт событие `ml-need-login`, и `attend.js` снова открывает окно «Вход на урок» (26.12) |
 | Режим «сам»: ответ после попытки | `askAttempt`, `sendAttempt`, `guessStep` | ученик сначала пишет свой вариант, потом видит ответ |
 | Автопроверка практики | `pcheckOpen`, `pcheckSend`, `pcheckView`, `pcLiveTick` | окно отправки архива и живая таблица у учителя |
 | Перерыв | `breakOpen`, `breakStart`, `breakDraw`, `breakFollow`, `breakFrom` | таймер на весь экран; идёт по часам, а не по счётчику; у ученика виден и во время практики, с концом урока уходит |

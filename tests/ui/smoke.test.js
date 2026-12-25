@@ -398,6 +398,30 @@ ui('голосование: часы телефона отстают на 7 се
   assert.deepEqual(errors(), []);
 });
 
+// 26.12 (журнал сайта, урок 25.12): телефон, не узнанный на уроке, 40 минут получал «Голосуют ученики группы…» на каждый ответ (48 раз),
+// войти было неоткуда: ученик раньше нажал «Я не из этой группы». Теперь отказ открывает окно «Вход на урок»
+ui('голосование: телефон не вошёл на урок — ответ открывает окно входа, а не тот же отказ', async () => {
+  const { lessonPlan } = await import('../../server/services/pace.js');
+  const qs = lessonPlan('js/14').slides.filter((s) => s.type === 'quiz').map((s) => s.i).slice(-1)[0];
+  const was = await evaluate("localStorage.getItem('mlp_device')");
+  try {
+    await open(`/js/14/?live=${seed.code}`, { teacher: false });
+    await evaluate("localStorage.removeItem('mlp_device')");
+    await open(`/js/14/?live=${seed.code}`, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#attSkip')"), 'новый телефон: окно входа');
+    await evaluate("document.querySelector('#attSkip').click()");
+    assert.ok(await waitFor("!document.querySelector('.att-ov')"), '«Я не из этой группы» — окно закрыто');
+    const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: qs, correct: 0, seconds: 60 });
+    await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 20, mode: 'live', slide: qs, st: { poll: { round: 1, open: true, endsAt: p.endsAt, startedAt: p.startedAt } } } });
+    assert.ok(await waitFor("document.querySelector('.poll-card.on .poll-time') && document.querySelector('[data-action=answer]')", 10000), 'у ученика — голосование');
+    await tap('[data-action=answer]');
+    assert.ok(await waitFor("document.querySelector('.att-ov #attMail')"), 'ответ не принят — открылось окно входа');
+    await call('POST', `/api/live/${seed.code}/poll/close`, { slide: qs, force: true });
+  } finally {
+    await evaluate(was ? `localStorage.setItem('mlp_device', ${JSON.stringify(was)})` : "localStorage.removeItem('mlp_device')");
+  }
+});
+
 // 25.12 (проход «все такие проблемы»): обрывы связи, двойные нажатия и узкий телефон на уроке, в тесте урока и в итоговом тесте.
 // Своя группа: соседние тесты не задеты. bad — какие запросы страницы срываются или задерживаются, пока идёт проверка
 const phone = (width) => cdp('Emulation.setDeviceMetricsOverride', { width, height: 700, deviceScaleFactor: 1, mobile: true });

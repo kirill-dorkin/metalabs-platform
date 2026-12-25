@@ -3363,6 +3363,8 @@ async function pollVote(st, choice) {
   try {
     const r = await fetch('/api/live/' + LIVE + '/poll/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: at, choice }) });
     const d = await r.json().catch(() => ({}));
+    // 26.12 (урок 25.12: 48 отказов одному телефону за 40 минут): не вошёл на урок — окно входа (attend.js), а не тот же отказ снова
+    if (r.status === 403 && d.reason === 'guest') { notify('Чтобы ответить, войдите на урок'); document.dispatchEvent(new CustomEvent('ml-need-login')); return; }
     if (!r.ok) { notify(d.error || 'Ответ не принят'); return; }
     if (turn < (POLL.got || 0)) return;
     POLL.got = turn; POLL.mine[at + ':' + round] = choice;

@@ -547,6 +547,13 @@
     if (e.detail === 'live' || e.detail === 'free') document.querySelectorAll('.att-ov').forEach((ov) => { if (ov.querySelector('.att-prep')) ov.remove(); });
     if (me) beat();
   });
+  // голос не принят: телефон не узнан (нажал «Я не из этой группы» или вход не удался) — снова окно входа (26.12, engine.js pollVote)
+  document.addEventListener('ml-need-login', () => {
+    if (me && !me.guest) return;
+    if (document.querySelector('.att-ov')) return; // окно уже открыто
+    try { localStorage.removeItem(KEY_SKIP); } catch (e) { /* приватный режим */ }
+    me = null; clearInterval(timer); start();
+  });
   // вкладку свернули или вернули — сразу сообщаем (так точнее «урок на экране»)
   document.addEventListener('visibilitychange', () => { if (me) beat(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
