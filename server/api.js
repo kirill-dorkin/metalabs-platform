@@ -1037,6 +1037,12 @@ export function createApi() {
 
   // точное время сервера (без кеша): таймеры голосования на всех устройствах идут по часам сервера, а не по часам телефона
   api.get('/time', (req, res) => res.json({ now: Date.now() }));
+  // ошибка JavaScript в браузере (web/app/oops.js) — строкой в журнал сайта, без базы (26.12). Только обрезанные строки: это чужой ввод
+  api.post('/oops', rateLimit(60), (req, res) => {
+    const b = req.body || {}, cut = (v, n) => String(v ?? '').replace(/[\r\n]+/g, ' ').slice(0, n);
+    console.warn('client error', JSON.stringify({ m: cut(b.m, 300), s: cut(b.s, 200), l: Number(b.l) || 0, c: Number(b.c) || 0, p: cut(b.p, 200), ua: cut(req.headers['user-agent'], 160) }));
+    res.status(204).end();
+  });
 
   api.get('/health', wrap(async (req, res) => {
     // песочница для кода учеников (практика JS / TS): работает ли запуск на этом сервере
