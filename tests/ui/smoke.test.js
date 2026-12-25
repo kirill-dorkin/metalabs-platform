@@ -733,7 +733,9 @@ ui('второй экран: слайд из презентации — без �
   assert.ok(await waitFor('/Асанова Алина/.test(document.getElementById("qs")?.textContent || "")'), 'вопрос ученика на втором экране');
   assert.deepEqual(errors(), [], 'второй экран без ошибок JavaScript');
   await tap('[data-qs="now"]');
-  const mine = await call('POST', `/api/live/${room.code}/question/mine`, { device: 'p1', name: 'Асанова Алина' }, { 'x-real-ip': '77.88.1.10' });
+  // 26.12: нажатие уходит запросом со страницы — ждём его, а не спрашиваем сервер сразу (тест изредка падал: 'wait' вместо 'now')
+  let mine = null;
+  for (let i = 0; i < 25 && mine?.status !== 'now'; i++) { if (i) await sleep(200); mine = await call('POST', `/api/live/${room.code}/question/mine`, { device: 'p1', name: 'Асанова Алина' }, { 'x-real-ip': '77.88.1.10' }); }
   assert.equal(mine.status, 'now', '«Слушаю» со второго экрана дошло до ученика');
 });
 
