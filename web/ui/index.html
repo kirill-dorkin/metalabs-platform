@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/app/app.css">
   <link rel="stylesheet" href="/app/theme.css">
   <link rel="stylesheet" href="/app/ui.css">
+  <script type="module" src="/app/select.js"></script>
   <!-- Образец набора компонентов (web/app/ui.css): всё, из чего собраны кабинеты, в светлой и тёмной теме. Раскладка только здесь -->
   <style>
     body { margin: 0; background: var(--frame); color: var(--text); font-family: var(--font); }
@@ -39,7 +40,7 @@
       </section>
       <section>
         <h2>Поле и кнопка в одном ряду — одной высоты</h2>
-        <div class="k-row"><input class="input" placeholder="Поиск по фамилии"><select class="input"><option>Fullstack-15</option></select><button class="action secondary">Показать коды</button></div>
+        <div class="k-row"><input class="input" placeholder="Поиск по фамилии"><select class="input" aria-label="Группа"><option>Fullstack-14</option><option selected>Fullstack-15</option><option>Fullstack-16</option><option>Fullstack-17</option><option disabled>Fullstack-18 (в архиве)</option></select><button class="action secondary">Показать коды</button></div>
       </section>
       <section>
         <h2>Большое поле — главное на экране</h2>

@@ -4272,3 +4272,36 @@ test('телефон: заголовок и строки вверху слайд
     assert.ok(n > 10 && !bad.length, 'под кнопкой темы: ' + bad.join(' · '));
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
+
+// 25.12 (Кирилл по снимку списка групп: «надо фокус убрать и сделать кастомным выпадающие данные везде»; docs/UX.md §5и4):
+// на месте <select class="input"> кнопка и свой список (web/app/select.js); сам select скрыт, но значение и change у него,
+// как раньше. Фокус поля — тонкая рамка без кольца. Проверка на образце набора /ui/: там же светлая и тёмная тема
+ui('свой выпадающий список: мышь, клавиатура, значение у формы, фокус без кольца', async () => {
+  const key = async (k, code = k) => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: { ArrowDown: 40, Enter: 13, Escape: 27 }[k] || 0 }); };
+  await open('/ui/', { teacher: false });
+  assert.ok(await waitFor('document.querySelectorAll(".sel-btn").length === 2 && document.querySelectorAll("select.sel-native").length === 2'), 'оба списка образца подменены');
+  assert.equal(await evaluate('getComputedStyle(document.querySelector("select.sel-native")).display'), 'none', 'системный список скрыт');
+  await evaluate('window._ch = 0; document.querySelector("select.sel-native").addEventListener("change", () => window._ch++)');
+  // мышью: раскрыть, выбрать третий вариант
+  await tap('.sel-btn');
+  assert.ok(await waitFor('document.querySelectorAll(".sel-list [role=option]").length === 5'), 'список раскрыт, все варианты');
+  assert.equal(await evaluate('document.querySelector(".sel-btn").getAttribute("aria-expanded")'), 'true');
+  assert.equal(await evaluate('document.querySelector(".sel-list [aria-selected=true]").textContent'), 'Fullstack-15', 'выбранный отмечен');
+  await tap('.sel-list [data-i="2"]');
+  assert.ok(await waitFor('!document.querySelector(".sel-list")'), 'после выбора список закрыт');
+  assert.deepEqual(JSON.parse(await evaluate('JSON.stringify([document.querySelector("select.sel-native").value, document.querySelector(".sel-btn").innerText, window._ch, document.activeElement === document.querySelector(".sel-btn")])')), ['Fullstack-16', 'Fullstack-16', 1, true], 'значение у формы, подпись, одно событие change, фокус на кнопке');
+  // фокус: только рамка цвета компании, без обводки и кольца
+  assert.deepEqual(JSON.parse(await evaluate('(() => { const c = getComputedStyle(document.querySelector(".sel-btn")); return JSON.stringify([c.outlineStyle, c.boxShadow]); })()')), ['none', 'none'], 'фокус без толстой рамки');
+  // клавиатурой: стрелка открывает, недоступный вариант пропускается, Enter выбирает
+  await key('ArrowDown');
+  assert.ok(await waitFor('!!document.querySelector(".sel-list")'), 'стрелка вниз раскрывает');
+  await key('ArrowDown'); await key('ArrowDown'); await key('Enter');
+  assert.ok(await waitFor('document.querySelector("select.sel-native").value === "Fullstack-17"'), 'недоступный «в архиве» пропущен');
+  // Esc закрывает только список
+  await key('ArrowDown'); await key('Escape');
+  assert.ok(await waitFor('!document.querySelector(".sel-list")'), 'Esc закрывает список');
+  // значение из кода страницы видно на кнопке
+  await evaluate('document.querySelector("select.sel-native").value = "Fullstack-14"');
+  assert.equal(await evaluate('document.querySelector(".sel-btn").innerText'), 'Fullstack-14');
+  assert.deepEqual(errors(), []);
+});

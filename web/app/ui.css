@@ -47,7 +47,9 @@
 textarea.input { padding: 10px 12px; line-height: 1.5; }
 .input.big { min-height: var(--ui-h-lg); padding: 0 16px; font-size: 16px; }
 @media (pointer: coarse), (max-width: 640px) { .input { min-height: 44px; font-size: 16px; } }
-.input:focus { border-color: var(--brand); }
+/* фокус (25.12, Кирилл по снимку списка: «надо фокус убрать»): была двойная рамка — обводка 3 и тень 3 вокруг поля.
+   Теперь только рамка самого поля цвета компании: видно, где ввод, без толстого кольца */
+:is(.input, .paper .input):is(:focus, :focus-visible) { outline: none; box-shadow: none; border-color: var(--brand); }
 .input::placeholder { color: var(--soft); opacity: .8; } /* подсказка тише ввода, но читается и в тёмной теме (было #6c717d на #222229) */
 
 /* ── Метка (статус): пилюля на мягком цветном фоне. Цвет по смыслу: зелёная — хорошо, жёлтая — нужно действие, красная — плохо, фиолетовая — выбранное */
@@ -60,3 +62,25 @@ textarea.input { padding: 10px 12px; line-height: 1.5; }
 
 /* ── Карточка */
 .card, .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+
+/* ── Выпадающий список (25.12, web/app/select.js, docs/UX.md §5и4): кнопка на месте <select> и свой список под ней.
+   Системный select остаётся скрытым: им пользуются формы и код страниц */
+.sel-native { display: none !important; }
+.sel-btn { display: inline-flex; align-items: center; text-align: left; cursor: pointer; padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+.sel-btn > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sel-btn:disabled { opacity: .5; cursor: default; }
+.sel-btn[aria-invalid="true"] { border-color: var(--bad); }
+.sel-list { position: fixed; z-index: 130; max-width: min(480px, calc(100vw - 16px)); overflow-y: auto; overscroll-behavior: contain;
+  padding: 4px; background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-card);
+  box-shadow: 0 12px 32px rgb(0 0 0 / .14), 0 2px 6px rgb(0 0 0 / .06); font: 400 14px/1.4 var(--font); color: var(--text);
+  transition: opacity .15s var(--ui-ease), transform .15s var(--ui-ease); }
+@starting-style { .sel-list { opacity: 0; transform: scale(.97); } } /* раскрывается от кнопки, не из ниоткуда */
+.sel-opt { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 8px 32px 8px 10px; border-radius: var(--r-sm); cursor: pointer; position: relative; }
+.sel-opt.on { background: var(--hover); }
+.sel-opt[aria-selected="true"] { color: var(--brand-text); font-weight: 600; }
+.sel-opt[aria-selected="true"]::after { content: ""; position: absolute; right: 12px; top: 50%; width: 10px; height: 5px; margin-top: -4px;
+  border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); } /* галочка у выбранного */
+.sel-opt[aria-disabled="true"] { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .sel-list { transition: none; } }
