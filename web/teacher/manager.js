@@ -61,12 +61,13 @@ function accountRows(a, s) {
 // CRM (21.12): сначала забрать новое из CRM (не чаще раза в минуту на весь сайт), потом два блока:
 // «Ждут группу» — активировали аккаунт кодом из CRM, группы нет (курс выбирает платформа); «Напоминания об оплате» — что CRM просит напомнить.
 // Сами напоминания никому не уходят: решает менеджер, кнопка WhatsApp с готовым текстом CRM
+const optsOf = (groups) => groups.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('');
 async function crmBlocks(groups, again) {
   await api('/api/manager/crm/sync', { method: 'POST' }).catch(() => {});
   const [w, r, c] = await Promise.all([api('/api/manager/accounts/waiting').catch(() => ({ list: [] })), api('/api/manager/crm/reminders').catch(() => ({ list: [] })), api('/api/manager/accounts/codes').catch(() => ({ crm: [], noCode: [] }))]);
   const wait = $('#mgWait'), pay = $('#mgPay');
   if (!wait || !pay) return;
-  const opts = groups.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('');
+  const opts = optsOf(groups);
   groupOpts = opts;
   codeBlocks(c);
   if (w.list.length) {
@@ -119,6 +120,18 @@ function crmClicks(e, again) {
     .then(() => { toast('Ученик в группе: войдёт с этим кодом — сразу в ней'); again(); }, (x) => { b.disabled = false; toast(x.message); });
 }
 const guestRow = (x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name" translate="no">${esc(x.login)}</b><small>гость: зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}, кода CRM нет</small></span></div>`;
+// Список перерисовывается, когда с сервера пришли свежие данные: вписанная фамилия и выбранная группа остаются (25.12: пропадали,
+// и «В группу» отвечала «Выберите группу»)
+function keepPlace(box, redraw) {
+  const was = new Map([...box.querySelectorAll('[data-code]')].map((r) => [r.dataset.code, [...r.querySelectorAll('.mg-place .input')].map((f) => [f.tagName, f.value])]));
+  const a = document.activeElement, at = box.contains(a) && a.closest('.mg-place') ? [a.closest('[data-code]').dataset.code, a.tagName] : null;
+  redraw();
+  for (const r of box.querySelectorAll('[data-code]')) for (const f of r.querySelectorAll('.mg-place .input')) {
+    const v = was.get(r.dataset.code)?.find(([t]) => t === f.tagName)?.[1];
+    if (v && (f.tagName !== 'SELECT' || [...f.options].some((o) => o.value === v))) f.value = v;
+    if (at && at[0] === r.dataset.code && at[1] === f.tagName) f.focus({ preventScroll: true });
+  }
+}
 function codeBlocks(c) {
   crmSeen = c;
   const no = $('#mgNoCode'), all = $('#mgCrm');
@@ -133,9 +146,9 @@ function codeBlocks(c) {
   peopleRedraw?.();
   const unpaid = list.filter((x) => x.blocked).length;
   const cnt = (f) => list.filter(f).length, frozen = cnt((x) => !x.group && x.left === 'freeze'), quit = cnt((x) => !x.group && x.left && x.left !== 'freeze');
-  all.innerHTML = `<details open><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free} · без группы ${cnt((x) => !x.group && !x.left)}${frozen ? ' · заморозили ' + frozen : ''}${quit ? ' · прекратили ' + quit : ''}${unpaid ? ' · доступ закрыт ' + unpaid : ''}</span></summary>
+  keepPlace(all, () => { all.innerHTML = `<details open><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free} · без группы ${cnt((x) => !x.group && !x.left)}${frozen ? ' · заморозили ' + frozen : ''}${quit ? ' · прекратили ' + quit : ''}${unpaid ? ' · доступ закрыт ' + unpaid : ''}</span></summary>
     <p class="mg-none">Оплату присылает CRM. Заблокировала (не оплатил): кабинет ученика закрыт, пока CRM не разблокирует; потом открывается сам, код заново не нужен.</p>`
-    + list.map(crmRow).join('') + '</details>';
+    + list.map(crmRow).join('') + '</details>'; });
 }
 
 // ───────── Ученики: все по группам и поиск
@@ -160,6 +173,7 @@ export async function renderPeople(query) {
     <section class="pairs-card" id="mgCrm" hidden></section>
     <section class="pairs-card" id="mgPay" hidden></section>
   </main>`;
+  groupOpts = optsOf(groups); // сразу свежие: до ответа CRM в списке не было только что созданной группы (25.12)
   crmBlocks(groups, () => renderPeople(query));
   $('#mgPeople').addEventListener('click', (e) => crmClicks(e, () => renderPeople(new URLSearchParams(location.hash.split('?')[1] || ''))));
   const input = $('#mgQ'), out = $('#mgFound');
@@ -186,7 +200,7 @@ export async function renderPeople(query) {
         + part('Из CRM', crm.length, crm.map(crmRow).join('')) + part('Гости: не активированы', guests.length, guests.map(guestRow).join(''))
       : '<p class="mg-none">Никого не нашли ни среди учеников, ни в CRM. Проверьте букву или наберите цифры телефона.</p>';
   };
-  peopleRedraw = () => { if (input.isConnected && input.value.trim()) draw(); };
+  peopleRedraw = () => { if (input.isConnected && input.value.trim()) keepPlace(out, draw); };
   input.addEventListener('input', draw);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = out.querySelector('a.mg-name'); if (a) a.click(); } }); // переход как по самой ссылке: кабинет откроет карточку без перезагрузки (web/app/core.js cleanUrls)
   draw();
@@ -580,7 +594,7 @@ export async function renderGroups(id, { archived = false } = {}) {
         <label class="field"><span>С какого урока начинает</span><select class="input" name="position">${lessonOptions('html/01')}</select><small>Новая группа — «HTML&CSS #1».</small></label>
         <label class="field"><span>Основной преподаватель</span><select class="input" name="teacher">${teacherSelect(d.teachers, '')}</select></label>
         ${schedFields(d.slots)}
-        <p class="muted small">Учеников в группу ставят на «Учениках»: из «Учеников из CRM» по коду или из «Ждут группу» (24.12: в группах только ученики из CRM).</p>
+        <p class="muted small">Учеников в группу ставят на «Учениках»: из «Учеников из CRM» по коду или из «Ждут группу»: в группах только ученики из CRM.</p>
         <button class="action">Создать группу</button>
       </form></details>
     <section class="card"><div class="mg-lesson-h"><b>Группы</b><span>${d.groups.length}</span></div>
@@ -616,7 +630,7 @@ async function renderGroup(id) {
       ${!g.archived && !g.schedule.length ? '<p class="field-error show" role="alert">Нет расписания: у учеников «Следующее занятие: не запланировано». CRM расписание не присылает: выберите смену ниже.</p>' : ''}
       <form id="mgTitle" class="mg-inline"><label class="field"><span>Название</span><input class="input" name="title" maxlength="60" value="${esc(g.title)}"></label><button class="action secondary">Сохранить</button></form>
       <label class="field"><span>Основной преподаватель</span><select class="input" id="mgTeacher">${teacherSelect((g.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? g.teachers : [...g.teachers, { id: g.teacherId, name: 'сотрудник' }]).filter((t) => t.id !== g.supportId), g.teacherId)}</select><small>Ведёт уроки. Группа у него в кабинете сразу после выбора.${crmWho(g.crmMentor, g.teacherId)}</small></label>
-      <label class="field"><span>Саппорт</span><select class="input" id="mgSupport">${teacherSelect((g.supports || []).filter((t) => t.id !== g.teacherId), g.supportId)}</select><small>Второй преподаватель (23.12: любой, кроме основного): проверяет работы, подтверждает посещаемость, связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают основной преподаватель и менеджер.${crmWho(g.crmSupport, g.supportId)}</small></label>
+      <label class="field"><span>Саппорт</span><select class="input" id="mgSupport">${teacherSelect((g.supports || []).filter((t) => t.id !== g.teacherId), g.supportId)}</select><small>Второй преподаватель, любой, кроме основного: проверяет работы, подтверждает посещаемость, связывается с теми, кто не ходит и не сдаёт домашние задания. Без саппорта это делают основной преподаватель и менеджер.${crmWho(g.crmSupport, g.supportId)}</small></label>
       <form id="mgStart" class="mg-inline"><label class="field"><span>Старт группы</span><input class="input" type="date" name="startsOn" required value="${g.startsAt ? new Date(g.startsAt + 6 * 3600_000).toISOString().slice(0, 10) : ''}"></label><button class="action secondary">Сохранить</button><small>${g.planned ? 'Группа запланирована: до этого дня учителю не видна.' : 'Дата позже сегодняшней: группа станет запланированной и до старта не будет видна учителю.'}</small></form>
       <label class="check-row"><input type="checkbox" id="mgStretch"${g.stretch ? ' checked' : ''}><span><b>Второй месяц HTML&amp;CSS</b><br><small>Группа учит HTML&amp;CSS два месяца (в программе ещё 13 занятий). У группы, которая уже ушла дальше, второй месяц засчитается пройденным.</small></span></label>
       <form id="mgJoint" class="mg-inline"><label class="field"><span>Учится вместе с</span><select class="input" name="jointWith"><option value="">Загрузка…</option></select></label><button class="action secondary">Сохранить</button><small>Одна аудитория, одна трансляция и одно занятие на две группы; посещаемость и прогресс у каждой свои.</small></form>

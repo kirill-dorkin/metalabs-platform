@@ -3091,13 +3091,22 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await tap('#mgNewForm .action');
     assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgTitle').title.value === 'UI группа менеджера' && /Учеников пока нет/.test(document.querySelector('#mgGroup').innerText)"), 'группа создана, её страница');
     assert.equal(await evaluate("!!document.querySelector('#mgGroup textarea')"), false, 'на странице группы имён не вписывают');
+    // 25.12: подписи под «Старт группы» и «Учится вместе с» вылезали за край телефона; служебных дат в подсказках нет
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'страница группы с телефона без прокрутки вбок');
+    assert.doesNotMatch(await evaluate("document.querySelector('#mgGroup').innerText"), /\(\d\d\.\d\d:/, 'в подсказках нет служебных дат');
     assert.equal(await evaluate("document.querySelector('#mgSched [name=slot]').value"), '246-17:00', 'расписание сохранилось');
     assert.ok(await evaluate("[...document.querySelectorAll('#mgSched option')].every((o) => !/аудитории заняты/.test(o.textContent) || o.disabled)"), 'занятая смена не выбирается');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'группа без прокрутки вбок на телефоне');
     // «учеников из crm распределить по группам»: ученик CRM без аккаунта — в группу прямо из строки CRM
+    await evaluate(`(() => { const f = window.fetch; window.__codes = 0; window.fetch = async (u, o) => { const r = await f(u, o); if (/accounts\\/codes$/.test(String(u?.url || u)) && !window.__codes) { await new Promise((k) => setTimeout(k, 1500)); setTimeout(() => window.__codes++, 0); } return r; }; })()`);
     await evaluate("location.hash = '#/students?q=' + encodeURIComponent('поиско')");
     assert.ok(await waitFor("document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'у ученика CRM без группы — «В группу»');
     await evaluate("(() => { const s = document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] select'); s.value = [...s.options].find((o) => o.text === 'UI группа менеджера').value; })()");
+    // 25.12: свежий ответ сервера пришёл, когда группа уже выбрана: выбор не сбрасывается, список групп полный с первой секунды
+    assert.equal(await evaluate("window.__codes"), 0, 'группу выбрали раньше, чем пришёл ответ');
+    assert.ok(await waitFor('window.__codes === 1'), 'ответ сервера пришёл');
+    await sleep(200);
+    assert.equal(await evaluate("(() => { const x = document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] select'); return x.selectedOptions[0].text; })()"), 'UI группа менеджера', 'выбранная группа осталась');
     await tap('#mgFound [data-code="Ui3Sr7"] [data-to-group]');
     assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*UI группа менеджера/.test(document.querySelector('#mgFound')?.innerText || '') && !document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'в строке CRM — группа, кнопки больше нет');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'строки CRM без прокрутки вбок на телефоне');

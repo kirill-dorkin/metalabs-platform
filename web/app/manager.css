@@ -165,7 +165,13 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 a.mg-grow { color: inherit; text-decoration: none; grid-template-columns: minmax(0, 1fr); }
 a.mg-grow:hover .mg-name { text-decoration: underline; }
 #mgGroup > .text-btn, #mgArchive { justify-self: start; }
-@media (max-width: 600px) { .mg-inline { flex-direction: column; align-items: stretch; } }
+@media (max-width: 600px) {
+  .mg-inline { flex-flow: column nowrap; align-items: stretch; } /* 25.12: с переносом подпись уходила во вторую колонку, за край экрана */
+  .mg-inline > small { flex-basis: auto; margin-top: -4px; }
+  .mg-inline .field { flex: none; }
+  .mg-pills { justify-content: flex-start; } /* метки группы под именем, с того же края */
+}
+@media (min-width: 601px) { a.mg-grow:has(> .mg-pills) { grid-template-columns: minmax(0, 1fr) auto; } } /* метки группы справа в той же строке */
 
 /* «С кем связаться» (24.12, web/teacher/clients.js, docs/UX.md §5з60): строка — кто и почему слева, действия справа;
    главное действие — WhatsApp (первая и крупнее, но не яркая: строк много, яркая на странице одна), «Связался» рядом; на телефоне действия строкой ниже, во всю ширину, под палец */
