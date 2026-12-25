@@ -8,7 +8,6 @@ const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
 const PART = ['joint', 'solo', 'homework'].includes(q.get('p')) ? q.get('p') : 'joint';
 const LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
 const FROM_CABINET = q.get('me') === '1'; // открыто из кабинета ученика: попытка записывается за ним по его ссылке
-const KEY = `ml-practice:${LESSON}:${PART}`;
 // файлы задания: домашнее задание на сайте не лежит, его отдаёт сервер (22.12, SPEC.md §7.35) — ученику после теста урока, сотруднику по входу
 const ME = FROM_CABINET ? (() => { try { return localStorage.getItem('mlp_me') || ''; } catch { return ''; } })() : '';
 const FILES = PART !== 'homework' ? `/${LESSON}/materials/${PART}/` : ME ? `/api/me/${encodeURIComponent(ME)}/homework/${LESSON}/` : `/api/teacher/homework/${LESSON}/`;
@@ -20,7 +19,13 @@ const WAIT = 30; // сервер проверяет не чаще раза в 30
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
-const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
+const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* */ } } };
+// черновик — свой у каждого ученика (26.12): на общем компьютере класса следующий ученик не видит чужой код. Ученик — по ключу личной
+// ссылки кабинета (mlp_me, его же стирает «Выйти»); без входа — общий «anon», как было
+const OWNER = (ls.get('mlp_me') || '').slice(0, 16) || 'anon';
+const KEY = `ml-practice:${OWNER}:${LESSON}:${PART}`;
+// shortcut: черновик в прежнем ключе (до 26.12, без ученика) один раз переходит к тому, кто первым откроет задание; убрать в феврале 2027
+const OLD = `ml-practice:${LESSON}:${PART}`;
 
 let files = {}, start = {}, current = '', page = 'index.html', steps = [], mode = 'markup', track = '', state = {}, wait = 0;
 
@@ -54,7 +59,8 @@ async function load() {
   start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f).then((r) => { if (r.status >= 500) lost = true; return r.ok ? r.text() : ''; }).catch(() => { lost = true; return ''; })])));
   if (lost) return fail(LOST);
   let saved = null;
-  try { saved = JSON.parse(ls.get(KEY) || 'null'); } catch { saved = null; }
+  try { saved = JSON.parse(ls.get(KEY) || ls.get(OLD) || 'null'); } catch { saved = null; }
+  if (!ls.get(KEY) && ls.get(OLD)) { ls.set(KEY, ls.get(OLD)); ls.del(OLD); }
   files = saved?.files && Object.keys(saved.files).length ? saved.files : { ...start };
   current = pick();
   page = files['index.html'] !== undefined ? 'index.html' : Object.keys(files).find((f) => /\.html?$/i.test(f)) || '';

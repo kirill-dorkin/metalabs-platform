@@ -4501,7 +4501,7 @@ test('практика в браузере: правка сразу видна, 
   assert.ok(await evaluate('document.querySelector(\'.pr-step[data-n="1"]\').classList.contains("pr-ok")'), 'шаг 1 отмечен');
   assert.match(await evaluate('document.querySelector("#res").innerText'), /Шаг 2/, 'у первого несделанного шага сказано, что не совпало');
   assert.match(await evaluate('document.querySelector("#check").innerText'), /через \d+ с/, 'следующая проверка не раньше чем через 30 секунд');
-  assert.ok(await evaluate('/buyButtons/.test(JSON.parse(localStorage.getItem("ml-practice:js/16:joint")).files["script.js"])'), 'сделанное сохранено в браузере');
+  assert.ok(await evaluate('/buyButtons/.test(JSON.parse(localStorage.getItem("ml-practice:anon:js/16:joint")).files["script.js"])'), 'сделанное сохранено в браузере');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 760, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
@@ -4512,6 +4512,25 @@ test('практика в браузере: правка сразу видна, 
     await tap('[data-tab="out"]');
     assert.ok(await evaluate(vis), '…и на вкладке «Результат»');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+
+// 26.12 (STATUS «Известные проблемы» 25.12): черновик практики свой у каждого ученика. Общий компьютер класса: ученица А набрала код
+// и вышла, вошёл ученик Б — у него заготовка, а не код А; А вернулась — её код на месте. Черновик в прежнем ключе (без ученика) переходит к первому
+ui('практика в браузере: на общем компьютере у каждого ученика свой черновик', async () => {
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  await evaluate('localStorage.clear(); localStorage.setItem("ml-practice:js/16:joint", JSON.stringify({ files: { "index.html": "<p>прежний</p>" }, at: 1 })); localStorage.setItem("mlp_me", "AAAAAAAAAAAAAAAAAAAA")');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('document.querySelectorAll(".pr-file, [data-file]").length >= 1 || document.querySelector("#editor").value.length > 0'), 'задание открылось');
+  assert.ok(await evaluate('localStorage.getItem("ml-practice:AAAAAAAAAAAAAAAA:js/16:joint") !== null && localStorage.getItem("ml-practice:js/16:joint") === null'), 'прежний черновик перешёл к первой ученице');
+  await evaluate('localStorage.setItem("ml-practice:AAAAAAAAAAAAAAAA:js/16:joint", JSON.stringify({ files: { "script.js": "// код ученицы А" }, at: 2 })); localStorage.setItem("mlp_me", "BBBBBBBBBBBBBBBBBBBB")');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('/ШАГ 1/.test(document.querySelector("#editor").value)'), 'у ученика Б заготовка задания');
+  assert.equal(await evaluate('document.querySelector("#editor").value.includes("код ученицы А")'), false, 'чужого кода нет');
+  await evaluate('localStorage.setItem("mlp_me", "AAAAAAAAAAAAAAAAAAAA")');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#editor").value.includes("код ученицы А")'), 'у ученицы А её код');
+  await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });
 
