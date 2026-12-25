@@ -20,10 +20,15 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* */ } } };
-// черновик — свой у каждого ученика (26.12): на общем компьютере класса следующий ученик не видит чужой код. Ученик — по ключу личной
-// ссылки кабинета (mlp_me, его же стирает «Выйти»); без входа — общий «anon», как было
-const OWNER = (ls.get('mlp_me') || '').slice(0, 16) || 'anon';
-const KEY = `ml-practice:${OWNER}:${LESSON}:${PART}`;
+// черновик — свой у каждого ученика (26.12): на общем компьютере класса следующий ученик не видит чужой код. Ученик — отпечаток
+// (SHA-256) ключа личной ссылки кабинета mlp_me: сам ключ и его части в именах хранилища не остаются после «Выйти»; без входа — «anon»
+let KEY = `ml-practice:anon:${LESSON}:${PART}`;
+async function owner() {
+  const me = ls.get('mlp_me');
+  if (!me || !crypto.subtle) return 'anon';
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ml-practice:' + me)));
+  return Array.from(d.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 // shortcut: черновик в прежнем ключе (до 26.12, без ученика) один раз переходит к тому, кто первым откроет задание; убрать в феврале 2027
 const OLD = `ml-practice:${LESSON}:${PART}`;
 
@@ -58,6 +63,7 @@ async function load() {
   let lost = false;
   start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f).then((r) => { if (r.status >= 500) lost = true; return r.ok ? r.text() : ''; }).catch(() => { lost = true; return ''; })])));
   if (lost) return fail(LOST);
+  KEY = `ml-practice:${await owner()}:${LESSON}:${PART}`;
   let saved = null;
   try { saved = JSON.parse(ls.get(KEY) || ls.get(OLD) || 'null'); } catch { saved = null; }
   if (!ls.get(KEY) && ls.get(OLD)) { ls.set(KEY, ls.get(OLD)); ls.del(OLD); }

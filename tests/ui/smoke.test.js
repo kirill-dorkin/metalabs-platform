@@ -4522,8 +4522,10 @@ ui('практика в браузере: на общем компьютере �
   await evaluate('localStorage.clear(); localStorage.setItem("ml-practice:js/16:joint", JSON.stringify({ files: { "index.html": "<p>прежний</p>" }, at: 1 })); localStorage.setItem("mlp_me", "AAAAAAAAAAAAAAAAAAAA")');
   await open('/practice/?l=js/16&p=joint', { teacher: false });
   assert.ok(await waitFor('document.querySelectorAll(".pr-file, [data-file]").length >= 1 || document.querySelector("#editor").value.length > 0'), 'задание открылось');
-  assert.ok(await evaluate('localStorage.getItem("ml-practice:AAAAAAAAAAAAAAAA:js/16:joint") !== null && localStorage.getItem("ml-practice:js/16:joint") === null'), 'прежний черновик перешёл к первой ученице');
-  await evaluate('localStorage.setItem("ml-practice:AAAAAAAAAAAAAAAA:js/16:joint", JSON.stringify({ files: { "script.js": "// код ученицы А" }, at: 2 })); localStorage.setItem("mlp_me", "BBBBBBBBBBBBBBBBBBBB")');
+  const keyA = await evaluate('crypto.subtle.digest("SHA-256", new TextEncoder().encode("ml-practice:AAAAAAAAAAAAAAAAAAAA")).then((d) => "ml-practice:" + Array.from(new Uint8Array(d).slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("") + ":js/16:joint")');
+  assert.ok(await waitFor(`localStorage.getItem(${JSON.stringify(keyA)}) !== null && localStorage.getItem("ml-practice:js/16:joint") === null`), 'прежний черновик перешёл к первой ученице');
+  assert.equal(await evaluate('Object.keys(localStorage).some((k) => k.startsWith("ml-practice:") && k.includes("AAAA"))'), false, 'ключа ученика в именах хранилища нет');
+  await evaluate(`localStorage.setItem(${JSON.stringify(keyA)}, JSON.stringify({ files: { "script.js": "// код ученицы А" }, at: 2 })); localStorage.setItem("mlp_me", "BBBBBBBBBBBBBBBBBBBB")`);
   await open('/practice/?l=js/16&p=joint', { teacher: false });
   assert.ok(await waitFor('/ШАГ 1/.test(document.querySelector("#editor").value)'), 'у ученика Б заготовка задания');
   assert.equal(await evaluate('document.querySelector("#editor").value.includes("код ученицы А")'), false, 'чужого кода нет');
