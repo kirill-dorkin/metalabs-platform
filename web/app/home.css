@@ -7,11 +7,7 @@
 :where(#course) .cont h2{margin:6px 0 4px;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.15}
 :where(#course) .cont .hw{margin:0 0 14px}
 :where(#course) .acts{display:flex;flex-wrap:wrap;gap:8px}
-:where(#course) .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;white-space:nowrap}
-:where(#course) .btn:hover{background:var(--hover)}
-:where(#course) .btn.main{background:var(--ml-brand);border-color:var(--ml-brand);color:var(--ml-on-brand)}
-:where(#course) .btn.main:hover{filter:brightness(.96)}
-:where(#course) .btn.sm{padding:7px 12px;font-size:13px}
+/* вид .btn — набор компонентов web/app/ui.css */
 :where(#course) .pbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
 :where(#course) .tabs{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto}
 :where(#course) .tab{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-weight:700;font-size:14px;cursor:pointer}
@@ -65,7 +61,6 @@
 :where(#course) .now small{font:700 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--lime)}
 :where(#course) .now h2{margin:6px 0 4px;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.15}
 :where(#course) .now p{margin:0;color:var(--muted);font-size:15px}
-:where(#course) .now .btn.main{padding:14px 22px;font-size:16px}
 :where(#course) .now-done small{color:var(--muted)}
 :where(#course) #groupsToday .btn.main{background:var(--paper);border-color:var(--line);color:var(--ink)}
 :where(#course) #groupsToday .btn.main:hover{background:var(--hover);filter:none}

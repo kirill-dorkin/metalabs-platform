@@ -128,23 +128,11 @@ body.has-shell::before { content: ""; position: fixed; z-index: -1; top: 12px; r
 /* ── общие элементы */
 .eyebrow { color: var(--muted); font: 600 12px/1.6 var(--font); letter-spacing: .04em; text-transform: none; }
 .title, .tq-head h1 { font-family: var(--font); font-weight: 700; letter-spacing: -.02em; }
-.card, .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 .table-wrap { background: var(--surface); }
-.input { background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-ctl); color: var(--text); font-family: var(--font); }
-.input:focus { border-color: var(--brand); }
 table.t th { color: var(--muted); font-family: var(--font); letter-spacing: 0; text-transform: none; font-weight: 500; }
 table.t td { border-color: var(--line); }
 table.t tbody tr:hover td { background: var(--hover); }
-.pill { border-radius: 999px; padding: 4px 11px; font: 600 12px var(--font); background: var(--surface-2); color: var(--muted); }
-.pill.lime, .pill.purple { background: var(--brand-soft); color: var(--brand-text); }
-.pill.red { background: var(--bad-bg); color: var(--bad); }
-.pill.orange { background: var(--warn-bg); color: var(--warn); }
-.pill.blue { background: var(--surface-2); color: var(--muted); }
-.pill.green { border-color: var(--t-ok-line); background: var(--ok-bg); color: var(--ok); } /* 24.11 «был», «на уроке» — зелёный, как остальные статусы */
-.action { background: var(--brand); color: var(--ml-on-brand); border-color: var(--brand); border-radius: var(--r-ctl); font-family: var(--font); font-weight: 600; }
-.action:hover { background: var(--brand-hover); }
-.action.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
-.action.ghost { background: transparent; color: var(--muted); }
+/* кнопка, поле, метка, карточка — набор компонентов web/app/ui.css */
 
 /* ── «Сегодня» */
 main#course { max-width: 1120px; padding: 28px 28px 60px; }
@@ -155,12 +143,6 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
    местах ссылка-кнопка рисовалась как подчёркнутая ссылка с фоном, а <button> получал отступы браузера. Основа теперь общая;
    :where() даёт ей нулевой вес, поэтому правила страниц поверх неё действуют как раньше. Сторож: тест «кнопки кабинета» в smoke.test.js */
 /* высоту строки и перенос основа не задаёт: иначе меняются кнопки, у которых они уже настроены (кнопка повторения на телефоне стала ниже 44) */
-:where(.btn) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; font-size: 14px; text-align: center; text-decoration: none; cursor: pointer; }
-:where(.btn.sm) { padding: 6px 12px; font-size: 13px; }
-.btn { font-family: var(--font); font-weight: 600; background: var(--surface); border: 1px solid var(--line-2); color: var(--text); border-radius: var(--r-ctl); box-shadow: var(--shadow); }
-.btn:hover { background: var(--hover); }
-.btn.main { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); box-shadow: 0 2px 10px color-mix(in srgb, var(--brand) 30%, transparent); }
-.btn.main:hover { background: var(--brand-hover); filter: none; }
 /* «Сейчас» — белая карточка, метка-пилюля, одна главная кнопка */
 .now { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); box-shadow: var(--shadow); padding: 22px 24px; }
 .now small { display: inline-block; padding: 4px 11px; border-radius: 999px; font: 600 12px var(--font); letter-spacing: 0; text-transform: none; background: var(--warn-bg); color: var(--warn); }
@@ -254,7 +236,7 @@ main#course { max-width: 1120px; padding: 28px 28px 60px; }
 .shell-theme:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
 /* Одна шкала закруглений и в старых стилях (app.css, brand.css, quiz.css, group-rows.css, shell.css — общие с учеником, поэтому здесь):
    нажимаемое — 12, карточки и блоки — 16, мелкие метки и ячейки — 8 */
-.icon-button, .nav-button, .action.sm, .text-btn, .tabs button, .groups .btn, .shell nav a, .session-chip, .timer, .paper .error { border-radius: var(--r-ctl); }
+.icon-button, .nav-button, .text-btn, .tabs button, .shell nav a, .session-chip, .timer, .paper .error { border-radius: var(--r-ctl); }
 .kpi, .table-wrap, .console, .option, .answer-input, .qz-opt, .qz-kind, .qz-rep, .rv-explain { border-radius: var(--r-card); }
 .option.multi .key, .qz-opt[role="checkbox"] .qz-mark, .qz-tag, .heat td { border-radius: var(--r-sm); }
 /* текст в цвет бренда — тёмный вариант бренда: яркий фиолетовый на сером фоне строки не дотягивает до 4,5:1 */
@@ -665,7 +647,6 @@ a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; 
 .staff-edit { align-items: end; } /* 23.12: «Изменить» — имя и роль на месте строки, кнопки вровень с полями */
 .staff-form { display: grid; grid-template-columns: 1fr 1fr 220px auto; gap: 12px; align-items: end; margin-top: 16px; }
 .staff-form .error { grid-column: 1 / -1; }
-.staff-form .btn { min-height: 51px; padding: 0 22px; } /* 02.12: «Добавить» одной высоты с полями в том же ряду (было 40 против 51) */
 .staff-pass { border: 1px solid var(--brand); display: grid; gap: 12px; justify-items: start; }
 .staff-pass h2 { margin: 0; font: 700 18px var(--font); }
 .staff-cred { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 0; }

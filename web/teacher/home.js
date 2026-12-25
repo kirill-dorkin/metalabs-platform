@@ -35,8 +35,8 @@ export async function renderToday(app) {
   if (!list.length) {
     // новый преподаватель: групп нет — одно действие
     // учителю группы назначает руководитель обучения (docs/TZ.md §1) — создавать ему нечего
-    if (window.MLU?.role === 'teacher') { app.innerHTML = '<main id="course" class="t-main"><section id="now" class="now"><div class="now-text"><h2>Групп пока нет</h2><p>Их назначит руководитель обучения. Пока можно посмотреть уроки курса.</p><a class="btn main" href="#/program">Уроки курса</a></div></section></main>'; return; }
-    app.innerHTML = `<main id="course" class="t-main"><section id="now" class="now"><div class="now-text"><small>С чего начать</small><h2>Создайте первую группу</h2><p>Название, урок, с которого она начинает, и список учеников. Тогда здесь появятся пары дня и дела по группам.</p><a class="btn main" href="#/groups">Создать группу</a></div></section></main>`;
+    if (window.MLU?.role === 'teacher') { app.innerHTML = '<main id="course" class="t-main"><section id="now" class="now"><div class="now-text"><h2>Групп пока нет</h2><p>Их назначит руководитель обучения. Пока можно посмотреть уроки курса.</p><a class="btn main big" href="#/program">Уроки курса</a></div></section></main>'; return; }
+    app.innerHTML = `<main id="course" class="t-main"><section id="now" class="now"><div class="now-text"><small>С чего начать</small><h2>Создайте первую группу</h2><p>Название, урок, с которого она начинает, и список учеников. Тогда здесь появятся пары дня и дела по группам.</p><a class="btn main big" href="#/groups">Создать группу</a></div></section></main>`;
     return;
   }
   // 1. «Сейчас»: одно главное действие (web/app/today.js)
@@ -47,7 +47,7 @@ export async function renderToday(app) {
   const tag = n.kind === 'care' || n.kind === 'none' ? '' : '<small>' + KIND[n.kind] + '</small>';
   const sub = n.groups ? '<p class="now-groups">' + n.groups.map((g) => '<a href="' + esc(g.href) + '">' + esc(g.title) + ' <b>' + g.n + '</b></a>').join('') + '</p>' : '<p>' + esc(n.sub) + '</p>';
   const now = '<section id="now" class="now' + (n.kind === 'none' ? ' now-done' : '') + '"><div class="now-text">' + tag + '<h2>' + esc(n.title) + '</h2>' + sub
-    + (n.href ? '<a class="btn main" href="' + esc(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + esc(n.label) + '</a>' : '') + '</div></section>';
+    + (n.href ? '<a class="btn main big" href="' + esc(n.href) + '"' + (n.blank ? ' target="_blank" rel="noopener"' : '') + '>' + esc(n.label) + '</a>' : '') + '</div></section>';
   // 2. «Пары сегодня»: по времени; строка ведёт туда, где с этой парой работают
   const pairs = todayPairs(list);
   const status = (p) => p.state === 'done' && p.expected ? 'прошла · были ' + p.here + ' из ' + p.expected : PAIR[p.state];

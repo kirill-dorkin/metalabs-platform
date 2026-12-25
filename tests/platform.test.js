@@ -371,7 +371,7 @@ test('подпись разработчика: на каждой страниц�
   const WITH = {
     me: ['web/me/enter.js', 'web/me/me.js'], parent: ['web/parent/parent.js'], teacher: ['web/app/shell.js'], manager: ['web/app/shell.js'], clients: ['web/app/shell.js'],
     anketa: ['web/anketa/anketa.js'], quiz: ['web/quiz/join.js'], exam: ['web/exam/join.js', 'web/exam/test.js'], att: ['web/att/att.js'],
-    program: ['web/program/index.html'], vscode: ['web/vscode/index.html'],
+    program: ['web/program/index.html'], vscode: ['web/vscode/index.html'], ui: ['web/ui/index.html'],
   };
   const WITHOUT = { practice: 'инструмент на весь экран', gitsim: 'инструмент на весь экран', free: 'презентация пробного урока (свой просмотр, не наш движок)', app: 'общие файлы, не страница' };
   WITH.kit = []; // презентация, собранная движком курса: подпись рисует сам движок презентаций (ниже)

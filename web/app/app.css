@@ -331,6 +331,9 @@ dialog::backdrop { background: var(--t-hover, #000b); backdrop-filter: blur(5px)
 .dialog p { color: var(--muted); margin-bottom: 8px; }
 .dialog p b { color: var(--text); }
 .toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 120; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); padding: 12px 18px; border-radius: 12px; font-size: 14px; box-shadow: 0 16px 40px var(--t-hover, #0007); max-width: calc(100% - 32px); animation: enter .2s ease-out; }
+/* 25.12: сообщение лежит выше окон (z 120) и на телефоне закрывало кнопку окна: нажатие уходило в него. Нажимается только его кнопка «Вернуть» */
+.toast { pointer-events: none; }
+.toast .toast-act { pointer-events: auto; }
 
 .center-wrap { max-width: 980px; margin: 0 auto; width: 100%; }
 .big-check { width: 88px; height: 88px; border-radius: 24px; background: var(--ml-good-fill); color: var(--ml-on-status); display: grid; place-items: center; font-size: 46px; font-weight: 800; }

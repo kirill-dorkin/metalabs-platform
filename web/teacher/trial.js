@@ -47,7 +47,7 @@ export async function render() {
     ${manager ? '' : `<section class="card mg-form" id="trialGo">
       <div class="mg-h"><h2>Пробный урок</h2></div>
       <p class="muted" id="trialHow">Презентация «За час сделаем свой сайт». Урок начинаете вы: кнопкой «▶ Начать урок» в презентации, с этой минуты он появится в «Кто пришёл». Гости приходят по короткой ссылке: в презентации «Ссылка для гостей», её можно показать на экране, продиктовать или скопировать и отправить.${me.bio ? '' : ' На слайде знакомства пока только ваше имя: напишите о себе в блоке «О себе».'}</p>
-      <div class="trial-go"><button type="button" class="btn main" data-go>Провести пробный урок</button><a class="text-btn" href="/free/01/" target="_blank" rel="noopener">Посмотреть презентацию</a></div>
+      <div class="trial-go"><button type="button" class="btn main big" data-go>Провести пробный урок</button><a class="text-btn" href="/free/01/" target="_blank" rel="noopener">Посмотреть презентацию</a></div>
     </section>`}
     <div class="trial-cols">
     <section class="pairs-card" id="trialShows">

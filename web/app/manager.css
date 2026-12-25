@@ -5,7 +5,7 @@
 .mg-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-content: start; } /* minmax(0, …): длинная строка не распирает страницу вбок */
 
 /* кнопки: обычная, главная и тихая (без рамки) */
-.mg-page .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; font: 600 13px var(--font); text-decoration: none; white-space: nowrap; cursor: pointer; }
+/* вид .btn — набор компонентов web/app/ui.css */
 .mg-page .wa-btn { margin: 0; flex: none; }
 .mg-page .wa-btn span { display: inline; }
 .mg-page .text-btn { height: 32px; padding: 0 10px; border-color: transparent; font: 500 13px var(--font); cursor: pointer; }
@@ -59,14 +59,13 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .mg-form .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; min-width: 0; }
 .mg-form .field > span { margin: 0; font: 500 13px var(--font); color: var(--muted); }
-.mg-page .input { height: 44px; padding: 0 12px; font: 400 16px var(--font); width: 100%; box-sizing: border-box; } /* 16 — iPhone не увеличивает страницу при вводе */
-.mg-page .mg-form .btn.main { height: 44px; padding: 0 28px; font-size: 16px; }
+.mg-page .input { width: 100%; box-sizing: border-box; } /* высота и шрифт — набор компонентов web/app/ui.css */
 .mg-err { display: block; font: 500 13px var(--font); color: var(--bad); }
 .mg-err[hidden] { display: none; }
 
 /* «Ученики»: поиск — как строка поиска у преподавателя; карточка ученика */
 .mg-search { display: grid; gap: 8px; }
-.mg-page .mg-search .input { height: 48px; padding: 0 16px; border-radius: var(--r-card); }
+.mg-page .mg-search .input { border-radius: var(--r-card); }
 :root:not(.dark) .mg-page .mg-search .input:not(:focus) { border-color: transparent; box-shadow: var(--shadow-card); }
 .mg-search small { padding: 0 4px; font: 400 13px var(--font); color: var(--muted); }
 .mg-back { justify-self: start; min-height: 24px; font: 500 13px var(--font); color: var(--muted); text-decoration: none; }
@@ -117,9 +116,9 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 
 /* мелочи, из которых складывается ощущение (навыки Э. Ковальски): кнопка отвечает на нажатие сразу; сделанное дело уходит плавно;
    цифры времени одной ширины — раз в минуту меняются, строки не прыгают; движение — только transform и opacity */
-.mg-page :is(.wa-btn, .text-btn, .btn) { transition: transform .14s cubic-bezier(.23, 1, .32, 1); }
-.mg-page :is(.wa-btn, .text-btn, .btn):active { transform: scale(.97); }
-@media (prefers-reduced-motion: reduce) { .mg-page :is(.wa-btn, .text-btn, .btn) { transition: none; } .mg-page :active { transform: none !important; } }
+.mg-page :is(.wa-btn, .text-btn) { transition: transform .14s cubic-bezier(.23, 1, .32, 1); }
+.mg-page :is(.wa-btn, .text-btn):active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .mg-page :is(.wa-btn, .text-btn) { transition: none; } .mg-page :active { transform: none !important; } }
 /* наведение — только с мышью: на телефоне оно «залипает» после касания */
 @media (hover: hover) and (pointer: fine) {
   #mgFound .mg-row:hover { background: var(--hover); }
@@ -159,7 +158,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 /* 22.12: «Группы» у менеджера */
 .mg-days { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .mg-days label { display: inline-flex; align-items: center; gap: 6px; font: 500 15px var(--font); }
-.mg-inline { display: flex; gap: 12px; align-items: end; }
+.mg-inline { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.mg-inline > small { flex-basis: 100%; margin-top: -6px; color: var(--muted); font-size: 12px; line-height: 1.5; } /* 25.12: пояснение под рядом, а не под полем: иначе кнопка вставала ниже поля */
 .mg-inline .field { flex: 1; }
 #mgSched { display: grid; gap: 12px; }
 a.mg-grow { color: inherit; text-decoration: none; grid-template-columns: minmax(0, 1fr); }

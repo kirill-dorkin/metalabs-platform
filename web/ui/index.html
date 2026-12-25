@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru" class="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Набор компонентов · MetaLabs</title>
+  <link rel="icon" href="/app/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/app/app.css">
+  <link rel="stylesheet" href="/app/theme.css">
+  <link rel="stylesheet" href="/app/ui.css">
+  <!-- Образец набора компонентов (web/app/ui.css): всё, из чего собраны кабинеты, в светлой и тёмной теме. Раскладка только здесь -->
+  <style>
+    body { margin: 0; background: var(--frame); color: var(--text); font-family: var(--font); }
+    .k-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; padding: 16px; }
+    .k-side { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 24px; color: var(--text); display: grid; gap: 24px; align-content: start; }
+    .k-side h1 { margin: 0; font: 700 18px var(--font); }
+    .k-side h2 { margin: 0 0 12px; font: 600 14px var(--font); color: var(--muted); }
+    .k-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .k-row .input { flex: 1 1 160px; }
+    .k-side .card { padding: 16px; }
+  </style>
+</head>
+<body>
+  <main class="k-wrap">
+    <template id="k">
+      <section>
+        <h2>Кнопки: главная, обычная, тихая, опасная</h2>
+        <div class="k-row"><button class="action">Сохранить</button><button class="action secondary">Отмена</button><button class="action ghost">Скрыть</button><button class="action danger">Убрать из группы</button></div>
+      </section>
+      <section>
+        <h2>Размеры: малая 32 (строки списков), обычная 40, большая 48 (одна главная на экране)</h2>
+        <div class="k-row"><button class="btn sm">Начать урок</button><button class="btn main">Подготовиться к уроку</button><button class="btn main big">Провести пробный урок</button></div>
+      </section>
+      <section>
+        <h2>Недоступная</h2>
+        <div class="k-row"><button class="action" disabled>Сохранить</button><button class="action secondary" disabled>Отмена</button></div>
+      </section>
+      <section>
+        <h2>Поле и кнопка в одном ряду — одной высоты</h2>
+        <div class="k-row"><input class="input" placeholder="Поиск по фамилии"><select class="input"><option>Fullstack-15</option></select><button class="action secondary">Показать коды</button></div>
+      </section>
+      <section>
+        <h2>Большое поле — главное на экране</h2>
+        <div class="k-row"><input class="input big" type="search" placeholder="Фамилия, имя, телефон"></div>
+      </section>
+      <section>
+        <h2>Текст</h2>
+        <textarea class="input" style="width:100%;box-sizing:border-box" placeholder="Асанова Алина"></textarea>
+      </section>
+      <section>
+        <h2>Метки: хорошо, нужно действие, плохо, выбранное, обычная</h2>
+        <div class="k-row"><span class="pill green">был</span><span class="pill orange">укажите расписание</span><span class="pill red">долг</span><span class="pill purple">вместе с Fullstack-14</span><span class="pill">запланирована</span></div>
+      </section>
+      <section>
+        <h2>Карточка</h2>
+        <div class="card">Fullstack-15 · 3 ученика · вт, чт, сб 19:00</div>
+      </section>
+    </template>
+    <div class="k-side light"><h1>Светлая тема</h1></div>
+    <div class="k-side dark"><h1>Тёмная тема</h1></div>
+  </main>
+  <footer style="padding:0 16px 24px;color:var(--muted);font-size:13px">MetaLabs · <a class="credit quiet" href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="font-size:inherit" title="MicroStudio в Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>Разработано <b>MicroStudio</b></a></footer>
+  <script>
+    for (const s of document.querySelectorAll('.k-side')) s.append(document.getElementById('k').content.cloneNode(true));
+  </script>
+</body>
+</html>

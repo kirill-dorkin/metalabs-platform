@@ -1,0 +1,62 @@
+/* MetaLabs · набор компонентов кабинетов (25.12, Кирилл: «Делай набор компонентов интерфейса»): кнопка, поле, метка, карточка.
+   Единственное место, где описан их вид; страницы задают только раскладку (ширину, место в ряду), но не высоту, отступы и цвет.
+   Цвета берутся из переменных темы (theme.css: светлая и тёмная), цвета компании — из colors.css. Причины размеров — docs/UX.md §5и3.
+   Подключается ПОСЛЕ theme.css в кабинетах (преподаватель, менеджер, клиенты) и перед me.css у ученика и родителя.
+   Образец всех видов: /ui/ (web/ui/index.html). Старые тёмные страницы тестов (quiz, exam, att) пока на app.css. */
+:root {
+  --ui-h-sm: 32px; --ui-h: 40px; --ui-h-lg: 48px; /* шаг 8: малая в строках списков, обычная, главная на экране и в формах */
+  --ui-ease: cubic-bezier(.23, 1, .32, 1);
+}
+
+/* ── Кнопка: два имени одного компонента. .action и .btn (исторически: формы и списки), вид один.
+   Главная: .action, .btn.main. Обычная: .action.secondary, .btn. Тихая: .ghost. Опасная: .danger. Размеры: .sm, (обычный), .big */
+:is(.action, .btn) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--ui-h); padding: 8px 16px; border: 1px solid var(--line-2); border-radius: var(--r-ctl);
+  font: 600 14px/1.3 var(--font); text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer;
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+  transition: background-color .15s, border-color .15s, color .15s, transform .16s var(--ui-ease);
+}
+/* вес как у старых правил .action.secondary (app.css, brand.css): иначе они перебивают набор */
+:is(.action.secondary, .btn) { background: var(--surface); border-color: var(--line-2); color: var(--text); box-shadow: var(--shadow); }
+:is(.action:not(.secondary, .ghost, .danger), .btn.main) {
+  background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--brand) 30%, transparent);
+}
+:is(.action, .btn).ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--muted); }
+:is(.action, .btn).danger { background: transparent; border-color: var(--t-bad-line); box-shadow: none; color: var(--bad); }
+:is(.action, .btn).sm { min-height: var(--ui-h-sm); padding: 6px 12px; font-size: 13px; gap: 6px; }
+:is(.action, .btn).big { min-height: var(--ui-h-lg); padding: 12px 24px; font-size: 16px; }
+@media (hover: hover) and (pointer: fine) {
+  :is(.action, .btn):hover { background: var(--hover); }
+  :is(.action:not(.secondary, .ghost, .danger), .btn.main):hover { background: var(--brand-hover); border-color: var(--brand-hover); }
+  :is(.action, .btn).ghost:hover { color: var(--text); }
+  :is(.action, .btn).danger:hover { background: var(--bad-bg); }
+}
+:is(.action, .btn):active { transform: scale(.97); } /* нажатие слышно сразу, раньше ответа сервера */
+:is(.action, .btn):disabled { opacity: .45; cursor: default; transform: none; }
+:is(.action, .btn):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* пальцем и в узком окне: цель не меньше 44 (Apple HIG, WCAG 2.5.5), длинная надпись переносится, а не уезжает вбок;
+   на ноутбуке строки остаются плотными. Поля сверху и снизу — для надписи в две строки */
+@media (pointer: coarse), (max-width: 640px) { :is(.action, .btn):not(.big) { min-height: 44px; } :is(.action, .btn) { white-space: normal; } }
+@media (prefers-reduced-motion: reduce) { :is(.action, .btn) { transition: none; } :is(.action, .btn):active { transform: none; } }
+
+/* ── Поле ввода: той же высоты, что кнопка рядом (02.12 по три раза подгоняли «одной высоты с кнопками»: 42 против 51).
+   Большое (.big, 48) — одно главное поле экрана, например поиск. На телефоне шрифт 16: iPhone не увеличивает страницу при вводе */
+.input { min-height: var(--ui-h); padding: 0 12px; font: 400 14px/1.4 var(--font); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-ctl); color: var(--text); }
+textarea.input { padding: 10px 12px; line-height: 1.5; }
+.input.big { min-height: var(--ui-h-lg); padding: 0 16px; font-size: 16px; }
+@media (pointer: coarse), (max-width: 640px) { .input { min-height: 44px; font-size: 16px; } }
+.input:focus { border-color: var(--brand); }
+.input::placeholder { color: var(--soft); opacity: .8; } /* подсказка тише ввода, но читается и в тёмной теме (было #6c717d на #222229) */
+
+/* ── Метка (статус): пилюля на мягком цветном фоне. Цвет по смыслу: зелёная — хорошо, жёлтая — нужно действие, красная — плохо, фиолетовая — выбранное */
+.pill { border-radius: 999px; padding: 4px 11px; font: 600 12px var(--font); background: var(--surface-2); color: var(--muted); }
+.pill.lime, .pill.purple { background: var(--brand-soft); color: var(--brand-text); }
+.pill.red { background: var(--bad-bg); color: var(--bad); }
+.pill.orange { background: var(--warn-bg); color: var(--warn); }
+.pill.blue { background: var(--surface-2); color: var(--muted); }
+.pill.green { border-color: var(--t-ok-line); background: var(--ok-bg); color: var(--ok); }
+
+/* ── Карточка */
+.card, .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
