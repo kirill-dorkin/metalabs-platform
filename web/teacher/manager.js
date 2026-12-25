@@ -29,7 +29,15 @@ const tone = (v) => (v === null || v === undefined ? '' : v >= 80 ? 'ok' : v >= 
 
 const app = $('#app');
 const TZ = 'Asia/Bishkek';
-const fail = (e) => { app.innerHTML = `<main class="tq-page mg-page"><div class="callout red">${esc(e.message)}</div></main>`; };
+const lost = (e) => { if (e.status === 401) dispatchEvent(new Event('teacher-auth-lost')); }; // вход истёк: экран входа (web/teacher/main.js), а не тупик с ошибкой
+const fail = (e) => { lost(e); app.innerHTML = `<main class="tq-page mg-page"><div class="callout red">${esc(e.message)}</div></main>`; };
+// Ответ сервера пришёл, когда человек уже на другой странице или страница запрошена заново: такой ответ не рисуем (25.12)
+let turn = 0;
+const visit = () => { const my = ++turn, at = location.pathname; return () => my === turn && at === location.pathname; };
+// Перерисовать страницу после действия, только если человек ещё на ней («Отменить» в уведомлении живёт дольше страницы)
+const onPage = (draw) => { const at = location.pathname; return () => (at === location.pathname ? draw() : undefined); };
+// Кнопка с запросом к серверу: пока ответа нет, второе нажатие не отправляет запрос ещё раз
+const once = (btn, run) => btn?.addEventListener('click', async () => { if (btn.disabled) return; btn.disabled = true; try { await run(); } finally { btn.disabled = false; } });
 const time = (t) => new Date(t).toLocaleTimeString('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 const date = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
 const short = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long' });
@@ -62,31 +70,36 @@ function accountRows(a, s) {
 // «Ждут группу» — активировали аккаунт кодом из CRM, группы нет (курс выбирает платформа); «Напоминания об оплате» — что CRM просит напомнить.
 // Сами напоминания никому не уходят: решает менеджер, кнопка WhatsApp с готовым текстом CRM
 const optsOf = (groups) => groups.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('');
-async function crmBlocks(groups, again) {
-  await api('/api/manager/crm/sync', { method: 'POST' }).catch(() => {});
-  const [w, r, c] = await Promise.all([api('/api/manager/accounts/waiting').catch(() => ({ list: [] })), api('/api/manager/crm/reminders').catch(() => ({ list: [] })), api('/api/manager/accounts/codes').catch(() => ({ crm: [], noCode: [] }))]);
+let crmTurn = 0, crmFail = '';
+async function crmBlocks(groups, again, { sync = true } = {}) {
   const wait = $('#mgWait'), pay = $('#mgPay');
-  if (!wait || !pay) return;
-  const opts = optsOf(groups);
-  groupOpts = opts;
-  codeBlocks(c);
-  if (w.list.length) {
-    wait.hidden = false;
-    wait.innerHTML = `<div class="mg-lesson-h"><b>Ждут группу</b><span>${w.list.length}</span></div>` + w.list.map((x) => `<div class="mg-row" data-acc="${esc(x.id)}">
+  if (sync) await api('/api/manager/crm/sync', { method: 'POST' }).catch(() => {});
+  const my = ++crmTurn;
+  crmFail = '';
+  const bad = (empty) => (e) => { lost(e); crmFail = e.message; return empty; };
+  const [w, r, c] = await Promise.all([api('/api/manager/accounts/waiting').catch(bad(null)), api('/api/manager/crm/reminders').catch(bad(null)), api('/api/manager/accounts/codes').catch(bad(null))]);
+  if (my !== crmTurn || !wait.isConnected) return; // уже спросили заново или ушли со страницы
+  $('#mgCrmErr').hidden = !crmFail;
+  $('#mgCrmErr').textContent = crmFail ? `Данные CRM не загрузились: ${crmFail}. Обновите страницу.` : '';
+  if (c) codeBlocks(c); else peopleRedraw?.();
+  if (w) {
+    const opts = optsOf(groups);
+    wait.hidden = !w.list.length;
+    keepPlace(wait, () => { wait.innerHTML = `<div class="mg-lesson-h"><b>Ждут группу</b><span>${w.list.length}</span></div>` + w.list.map((x) => `<div class="mg-row" data-acc="${esc(x.id)}">
       <span class="mg-who"><b class="mg-name">${esc(x.name)}</b><small>логин ${esc(x.login)} · код ${esc(x.code)}${x.stage ? ' · ' + esc(STAGE[x.stage] || x.stage) : ''}${x.blocked ? ' · заблокирован' : ''}${x.needsName ? ' · нет фамилии: впишите' : ''}</small>
         ${x.needsName ? `<input class="input" name="name" value="${esc(x.name)}" placeholder="Фамилия Имя" maxlength="80" autocomplete="off" aria-label="Фамилия и имя для ${esc(x.name || x.login)}: в CRM только имя">` : ''}</span>
       <select class="input" aria-label="Группа для ${esc(x.name)}"><option value="">Группа…</option>${opts}</select>
-      <button type="button" class="btn" data-place>Поставить в группу</button></div>`).join('');
+      <button type="button" class="btn" data-place>Поставить в группу</button></div>`).join(''); });
     wait.onclick = async (e) => {
       const b = e.target.closest('[data-place]'); if (!b) return;
       const row = b.closest('[data-acc]'), gid = row.querySelector('select').value;
       if (!gid) return toast('Выберите группу');
       b.disabled = true;
-      try { await api('/api/manager/accounts/' + row.dataset.acc + '/place', { method: 'POST', body: { groupId: gid, name: row.querySelector('[name=name]')?.value } }); toast('Ученик в группе: кабинет у него откроется сам'); again(); } catch (x) { b.disabled = false; toast(x.message); }
+      try { await api('/api/manager/accounts/' + row.dataset.acc + '/place', { method: 'POST', body: { groupId: gid, name: row.querySelector('[name=name]')?.value } }); toast('Ученик в группе: кабинет у него откроется сам'); drafts.delete(row.dataset.acc); again(); } catch (x) { b.disabled = false; toast(x.message); }
     };
   }
-  if (r.list.length) {
-    pay.hidden = false;
+  if (r) {
+    pay.hidden = !r.list.length;
     pay.innerHTML = `<div class="mg-lesson-h"><b>Напоминания об оплате</b><span>из CRM</span></div>` + r.list.slice(0, 20).map((x) => `<div class="mg-row">
       <span class="mg-who">${x.studentId ? `<a class="mg-name" href="#/students/${esc(x.studentId)}">${esc(x.name)}</a>` : `<b class="mg-name">${esc(x.name)}</b>`}<small>${esc(x.text)}</small></span>
       <span class="mg-tel">${x.overdue ? pill('просрочено ' + x.days + ' дн.', 'red') : pill(x.days ? 'через ' + x.days + ' дн.' : 'сегодня', 'orange')}</span></div>`).join('');
@@ -117,19 +130,28 @@ function crmClicks(e, again) {
   if (!gid) return toast('Выберите группу');
   b.disabled = true;
   api('/api/manager/accounts/codes/' + encodeURIComponent(row.dataset.code) + '/place', { method: 'POST', body: { groupId: gid, name: row.querySelector('[name=name]')?.value } })
-    .then(() => { toast('Ученик в группе: войдёт с этим кодом — сразу в ней'); again(); }, (x) => { b.disabled = false; toast(x.message); });
+    .then(() => {
+      toast('Ученик в группе: войдёт с этим кодом — сразу в ней');
+      drafts.delete(row.dataset.code);
+      const x = crmSeen?.crm.find((y) => y.code === row.dataset.code), sel = row.querySelector('select');
+      if (x) Object.assign(x, { group: sel.selectedOptions[0].text, want: null }); // в строке сразу группа: второй раз не поставить
+      again();
+    }, (x) => { b.disabled = false; toast(x.message); });
 }
 const guestRow = (x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name" translate="no">${esc(x.login)}</b><small>гость: зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}, кода CRM нет</small></span></div>`;
 // Список перерисовывается, когда с сервера пришли свежие данные: вписанная фамилия и выбранная группа остаются (25.12: пропадали,
-// и «В группу» отвечала «Выберите группу»)
+// и «В группу» отвечала «Выберите группу»). drafts помнит вписанное и у строк, которых сейчас нет на экране (уточнили поиск)
+const ROW = '[data-code], [data-acc]', keyOf = (el) => { const r = el.closest(ROW); return r && (r.dataset.code || r.dataset.acc); };
+const drafts = new Map(); // код или аккаунт → { INPUT: фамилия, SELECT: группа }
+const remember = (f) => { const k = f.matches('input, select') && keyOf(f); if (k) drafts.set(k, { ...drafts.get(k), [f.tagName]: f.value }); };
 function keepPlace(box, redraw) {
-  const was = new Map([...box.querySelectorAll('[data-code]')].map((r) => [r.dataset.code, [...r.querySelectorAll('.mg-place .input')].map((f) => [f.tagName, f.value])]));
-  const a = document.activeElement, at = box.contains(a) && a.closest('.mg-place') ? [a.closest('[data-code]').dataset.code, a.tagName] : null;
+  const was = new Map([...box.querySelectorAll(ROW)].map((r) => [keyOf(r), [...r.querySelectorAll('input, select')].map((f) => [f.tagName, f.value])]));
+  const a = document.activeElement, at = box.contains(a) && keyOf(a) ? [keyOf(a), a.tagName] : null;
   redraw();
-  for (const r of box.querySelectorAll('[data-code]')) for (const f of r.querySelectorAll('.mg-place .input')) {
-    const v = was.get(r.dataset.code)?.find(([t]) => t === f.tagName)?.[1];
+  for (const r of box.querySelectorAll(ROW)) for (const f of r.querySelectorAll('.input')) {
+    const k = keyOf(r), v = drafts.get(k)?.[f.tagName] ?? was.get(k)?.find(([t]) => t === f.tagName)?.[1];
     if (v && (f.tagName !== 'SELECT' || [...f.options].some((o) => o.value === v))) f.value = v;
-    if (at && at[0] === r.dataset.code && at[1] === f.tagName) f.focus({ preventScroll: true });
+    if (at && at[0] === k && at[1] === f.tagName) f.focus({ preventScroll: true });
   }
 }
 function codeBlocks(c) {
@@ -146,7 +168,8 @@ function codeBlocks(c) {
   peopleRedraw?.();
   const unpaid = list.filter((x) => x.blocked).length;
   const cnt = (f) => list.filter(f).length, frozen = cnt((x) => !x.group && x.left === 'freeze'), quit = cnt((x) => !x.group && x.left && x.left !== 'freeze');
-  keepPlace(all, () => { all.innerHTML = `<details open><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free} · без группы ${cnt((x) => !x.group && !x.left)}${frozen ? ' · заморозили ' + frozen : ''}${quit ? ' · прекратили ' + quit : ''}${unpaid ? ' · доступ закрыт ' + unpaid : ''}</span></summary>
+  const shown = all.querySelector('details')?.open ?? true; // свернули список — свежий ответ его не разворачивает
+  keepPlace(all, () => { all.innerHTML = `<details${shown ? ' open' : ''}><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free} · без группы ${cnt((x) => !x.group && !x.left)}${frozen ? ' · заморозили ' + frozen : ''}${quit ? ' · прекратили ' + quit : ''}${unpaid ? ' · доступ закрыт ' + unpaid : ''}</span></summary>
     <p class="mg-none">Оплату присылает CRM. Заблокировала (не оплатил): кабинет ученика закрыт, пока CRM не разблокирует; потом открывается сам, код заново не нужен.</p>`
     + list.map(crmRow).join('') + '</details>'; });
 }
@@ -154,19 +177,25 @@ function codeBlocks(c) {
 // ───────── Ученики: все по группам и поиск
 export async function renderPeople(query) {
   let data;
-  try { data = await api('/api/manager/people'); } catch (e) { return fail(e); }
+  const here = visit();
+  try { data = await api('/api/manager/people'); } catch (e) { return here() && fail(e); }
+  if (!here()) return;
+  drafts.clear();
   const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е');
   const coll = (a, b) => a.localeCompare(b, 'ru', { numeric: true });
-  const groups = data.groups.filter((g) => !g.archived).sort((a, b) => coll(a.title, b.title));
+  const live = () => data.groups.filter((g) => !g.archived).sort((a, b) => coll(a.title, b.title));
+  let groups = live();
   // строка ученика: вся ведёт в карточку; WhatsApp — сразу из списка
   const row = (s, sub) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     ${tel(s.phone, 'нет телефона')}<span class="mg-act">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
+  const frozenHtml = () => (data.frozenOver?.length ? `<div class="mg-lesson-h"><b>Срок заморозки вышел</b><span>${data.frozenOver.length}</span></div>
+      <p class="mg-none">Ученик сам в группу не возвращается: свяжитесь с ним, затем в карточке «Разморозить» или «Новый срок заморозки».</p>
+      ${data.frozenOver.map((x) => row({ ...x, ...(data.groups.flatMap((g) => g.students).find((s) => s.id === x.id) || {}) }, 'заморожен(а) до ' + day(x.until))).join('')}` : '');
   app.innerHTML = `<main class="tq-page mg-page" id="mgPeople">
     <label class="mg-search"><input class="input big" type="search" id="mgQ" value="${esc(query?.get('q') || '')}" placeholder="Фамилия, имя, телефон, логин, код или группа" aria-label="Найти ученика: фамилия, имя, цифры телефона, логин, код CRM или группа" autocomplete="off" spellcheck="false">
       <small>Ищутся ушедшие ученики, ученики из CRM и гости без кода.</small></label>
-    ${data.frozenOver?.length ? `<section class="pairs-card" id="mgFrozen"><div class="mg-lesson-h"><b>Срок заморозки вышел</b><span>${data.frozenOver.length}</span></div>
-      <p class="mg-none">Ученик сам в группу не возвращается: свяжитесь с ним, затем в карточке «Разморозить» или «Новый срок заморозки».</p>
-      ${data.frozenOver.map((x) => row({ ...x, ...(data.groups.flatMap((g) => g.students).find((s) => s.id === x.id) || {}) }, 'заморожен(а) до ' + day(x.until))).join('')}</section>` : ''}
+    <section class="pairs-card" id="mgFrozen"${data.frozenOver?.length ? '' : ' hidden'}>${frozenHtml()}</section>
+    <p class="callout red" id="mgCrmErr" role="alert" hidden></p>
     <section class="pairs-card" id="mgWait" hidden></section>
     <section class="pairs-card" id="mgNoCode" hidden></section>
     <section class="pairs-card" id="mgFound"></section>
@@ -174,9 +203,20 @@ export async function renderPeople(query) {
     <section class="pairs-card" id="mgPay" hidden></section>
   </main>`;
   groupOpts = optsOf(groups); // сразу свежие: до ответа CRM в списке не было только что созданной группы (25.12)
-  crmBlocks(groups, () => renderPeople(query));
-  $('#mgPeople').addEventListener('click', (e) => crmClicks(e, () => renderPeople(new URLSearchParams(location.hash.split('?')[1] || ''))));
-  const input = $('#mgQ'), out = $('#mgFound');
+  const input = $('#mgQ'), out = $('#mgFound'), page = $('#mgPeople');
+  // поставили ученика в группу: обновляются списки, а не вся страница — поиск, вписанное в других строках и прокрутка остаются (25.12)
+  const refresh = async () => {
+    try { data = await api('/api/manager/people'); } catch (e) { lost(e); return toast(e.message); }
+    if (!page.isConnected) return;
+    groups = live();
+    groupOpts = optsOf(groups);
+    $('#mgFrozen').hidden = !data.frozenOver?.length;
+    $('#mgFrozen').innerHTML = frozenHtml();
+    keepPlace(out, draw);
+    crmBlocks(groups, refresh, { sync: false });
+  };
+  page.addEventListener('click', (e) => crmClicks(e, refresh));
+  for (const type of ['input', 'change']) page.addEventListener(type, (e) => remember(e.target));
   const draw = () => {
     const q = input.value.trim();
     history.replaceState(null, '', '#/students' + (q ? '?q=' + encodeURIComponent(q) : ''));
@@ -198,12 +238,14 @@ export async function renderPeople(query) {
     out.innerHTML = (hit.size || crm.length || guests.length)
       ? [...hit.values()].map(({ student: s, group: g }) => row(s, g.title + (s.gone ? ' · ушёл' : ''))).join('')
         + part('Из CRM', crm.length, crm.map(crmRow).join('')) + part('Гости: не активированы', guests.length, guests.map(guestRow).join(''))
+      : !crmSeen || crmFail ? `<p class="mg-none">Среди учеников не нашли. ${crmFail ? 'Данные CRM не загрузились: обновите страницу.' : 'Ищем в CRM…'}</p>`
       : '<p class="mg-none">Никого не нашли ни среди учеников, ни в CRM. Проверьте букву или наберите цифры телефона.</p>';
   };
   peopleRedraw = () => { if (input.isConnected && input.value.trim()) keepPlace(out, draw); };
-  input.addEventListener('input', draw);
+  input.addEventListener('input', () => keepPlace(out, draw));
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = out.querySelector('a.mg-name'); if (a) a.click(); } }); // переход как по самой ссылке: кабинет откроет карточку без перезагрузки (web/app/core.js cleanUrls)
   draw();
+  crmBlocks(groups, refresh);
   if (matchMedia('(pointer: fine)').matches) input.focus();
 }
 
@@ -214,7 +256,9 @@ const DAYS = ['', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'];
 
 export async function renderCard(id) {
   let c;
-  try { c = await api('/api/manager/students/' + encodeURIComponent(id)); } catch (e) { return fail(e); }
+  const here = visit();
+  try { c = await api('/api/manager/students/' + encodeURIComponent(id)); } catch (e) { return here() && fail(e); }
+  if (!here()) return;
   const s = c.student, a = c.attendance;
   const counted = a.present + a.partial + a.absent;
   const sched = c.group.schedule.map((x) => DAYS[x.d] + ' ' + x.t).join(', ');
@@ -272,25 +316,25 @@ export async function renderCard(id) {
     <p class="mg-src">Данные на ${esc(new Date(c.updatedAt).toLocaleString('ru-RU', { timeZone: TZ, day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }))}. Посещаемость считается сама: по трансляции урока и отметке ученика с телефона; короткие проверочные трансляции не считаются.</p>
   </main>`;
   // 29.11 (Кирилл: «если отчисляется, это фиксирует менеджер; обязательно узнавал причину»): отчислить — только с причиной
-  const again = () => renderCard(id), B = '/api/manager';
+  const again = onPage(() => renderCard(id)), B = '/api/manager';
   $('#mgOut')?.addEventListener('click', () => leaveStudent(s, again, B, { omit: ['freeze', 'silent', 'done'] }));
   $('#whyEdit')?.addEventListener('click', () => leaveStudent(s, again, B));
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
-  $('#mgBack')?.addEventListener('click', async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
-  $('#mgMove')?.addEventListener('click', () => moveDialog(s, c.group, again));
+  once($('#mgBack'), async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
+  once($('#mgMove'), () => moveDialog(s, c.group, again));
   // 24.12, Кирилл: «Пусть это указывает ученик, а менеджер имеет возможность менять формат»
   $('#mgMode')?.addEventListener('change', async (e) => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { mode: e.target.value } }); toast(`${s.fullName}: формат ${MODE[e.target.value]}`); again(); } catch (x) { toast(x.message); again(); } });
-  $('#mgRe')?.addEventListener('click', () => moveDialog(s, c.group, again, { restudy: true }));
+  once($('#mgRe'), () => moveDialog(s, c.group, again, { restudy: true }));
   $('#mgFreeze')?.addEventListener('click', () => freezeDialog(s, again));
   // пропал: не выходит на связь — из группы с причиной «Не выходит на связь», отменить можно сразу из уведомления
-  $('#mgLost')?.addEventListener('click', async () => {
+  once($('#mgLost'), async () => {
     try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: 'silent' } }); } catch (e) { return toast(e.message); }
-    toast(s.fullName + ': отмечен(а) как пропавший(ая)', 9000, { label: 'Отменить', run: async () => { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); again(); } });
+    toast(s.fullName + ': отмечен(а) как пропавший(ая)', 9000, { label: 'Отменить', run: async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } } });
     again();
   });
   $('#mgContact')?.addEventListener('click', async () => { if (await askContact(s.id, s.fullName, B)) again(); }); // 22.12: отметку видят учитель и саппорт
   // 21.12: забытый пароль — ссылка от менеджера (писем платформа не шлёт)
-  $('#mgReset')?.addEventListener('click', async () => {
+  once($('#mgReset'), async () => { // двойное нажатие выпускало две ссылки, первая уже не работала
     try {
       const r = await api(B + '/accounts/' + c.account.id + '/reset', { method: 'POST' });
       const url = location.origin + r.path, text = `Здравствуйте! Ссылка для нового пароля от кабинета MetaLabs (действует 3 дня): ${url}`;
@@ -406,8 +450,10 @@ function freezeDialog(s, after) {
 // ───────── Перевести в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»): история остаётся при ученике;
 // для удержания учителя в старой группе он слился, в новой — переведённый (server/services/retention.js)
 async function moveDialog(s, from, after, { restudy = false } = {}) {
+  const at = location.pathname;
   let list;
   try { list = (await api('/api/manager/people')).groups.filter((g) => !g.archived && g.id !== from.id).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true })); } catch (e) { return toast(e.message); }
+  if (at !== location.pathname) return;
   if (!list.length) return toast('Других групп нет');
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
@@ -444,7 +490,12 @@ const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
 const iso = (t) => new Date(t + 6 * 3600_000).toISOString().slice(0, 10);
 export async function renderRetention() {
   let d;
-  try { d = await api('/api/manager/retention'); } catch (e) { return fail(e); }
+  const here = visit();
+  try { d = await api('/api/manager/retention'); } catch (e) { return here() && fail(e); }
+  if (!here()) return;
+  // сменили преподавателя одной группы — раскрытые списки и вписанная дата старта у других остаются
+  const card0 = (g) => app.querySelector(`#mgRetention [data-g="${CSS.escape(g.id)}"]`);
+  const was = d.groups.map((g) => ({ id: g.id, open: [...(card0(g)?.querySelectorAll('details') || [])].map((x) => x.open), date: card0(g)?.querySelector('.rt-start [name=date]')?.value }));
   // 22.12, Кирилл: «привязывать учителей к определённым группам… от этого же зп учителя зависит»: учитель группы — здесь же
   const teacherOptions = (g) => {
     const list = d.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? d.teachers : [...d.teachers, { id: g.teacherId, name: g.teacher || 'сотрудник' }];
@@ -475,11 +526,12 @@ export async function renderRetention() {
     ${pays}
     ${d.groups.map(card).join('') || '<p class="mg-none">Групп пока нет.</p>'}
   </main>`;
+  const again = onPage(renderRetention);
   app.onchange = async (e) => {
     const s = e.target.closest('[data-teacher]');
     if (!s) return;
     s.disabled = true;
-    try { await api('/api/manager/groups/' + s.dataset.teacher + '/teacher', { method: 'PUT', body: { teacherId: s.value || null } }); toast(s.value ? 'Основной преподаватель сохранён: группа у него в кабинете' : 'Основной преподаватель снят с группы'); renderRetention(); } catch (err) { s.disabled = false; toast(err.message); }
+    try { await api('/api/manager/groups/' + s.dataset.teacher + '/teacher', { method: 'PUT', body: { teacherId: s.value || null } }); toast(s.value ? 'Основной преподаватель сохранён: группа у него в кабинете' : 'Основной преподаватель снят с группы'); again(); } catch (err) { s.disabled = false; s.value = d.groups.find((g) => g.id === s.dataset.teacher)?.teacherId || ''; toast(err.message); }
   };
   // «Изменить старт» — поле даты на месте; пусто и «Сохранить» — снова по первому занятию
   app.onclick = (e) => {
@@ -490,12 +542,17 @@ export async function renderRetention() {
     box.innerHTML = `<input class="input" type="date" name="date" value="${esc(b.dataset.date)}" aria-label="Дата старта группы"><button class="btn">Сохранить</button><button type="button" class="text-btn" data-r="0">Отмена</button>`;
     b.replaceWith(box);
     box.date.focus();
-    box.querySelector('[data-r="0"]').onclick = () => renderRetention();
+    box.querySelector('[data-r="0"]').onclick = () => { box.remove(); again(); };
     box.onsubmit = async (x) => {
       x.preventDefault();
-      try { await api('/api/manager/groups/' + b.dataset.start + '/start', { method: 'PUT', body: { date: box.date.value } }); toast('Старт группы сохранён'); renderRetention(); } catch (err) { toast(err.message); }
+      try { await api('/api/manager/groups/' + b.dataset.start + '/start', { method: 'PUT', body: { date: box.date.value } }); toast('Старт группы сохранён'); box.remove(); again(); } catch (err) { toast(err.message); }
     };
   };
+  for (const w of was) {
+    const el = card0(w);
+    el.querySelectorAll('details').forEach((x, i) => { x.open = !!w.open[i]; });
+    if (w.date !== undefined) { el.querySelector('[data-start]').click(); el.querySelector('.rt-start [name=date]').value = w.date; }
+  }
 }
 
 // ───────── Подмены (08.12, Кирилл: «подмену назначает менеджер с согласия учителя. Либо можно высветить учителям другим в уведомлениях,
@@ -509,7 +566,10 @@ const SUB = {
 };
 export async function renderSubs() {
   let d;
-  try { d = await api('/api/manager/subs'); } catch (e) { return fail(e); }
+  const here = visit();
+  try { d = await api('/api/manager/subs'); } catch (e) { return here() && fail(e); }
+  if (!here()) return;
+  const again = onPage(renderSubs);
   const days = new Map();
   for (const x of d.sessions) { const k = cap(date(x.at)); if (!days.has(k)) days.set(k, []); days.get(k).push(x); }
   const row = (x) => {
@@ -528,12 +588,12 @@ export async function renderSubs() {
   </main>`;
   app.onclick = async (e) => {
     const c = e.target.closest('[data-cancel]');
-    if (c) { c.disabled = true; try { await api('/api/manager/subs/' + c.dataset.cancel + '/cancel', { method: 'POST', body: {} }); toast('Просьба отменена: учитель узнает'); } catch (x) { toast(x.message); } return renderSubs(); }
+    if (c) { c.disabled = true; try { await api('/api/manager/subs/' + c.dataset.cancel + '/cancel', { method: 'POST', body: {} }); toast('Просьба отменена: учитель узнает'); } catch (x) { toast(x.message); } return again(); }
     const a = e.target.closest('[data-ask]');
     if (!a) return;
     const [groupId, slot] = a.dataset.ask.split('|');
     const x = d.sessions.find((s) => s.groupId === groupId && String(s.slot) === slot);
-    askDialog(x, d.teachers.filter((t) => t.id !== x.teacher?.id && t.id !== x.sub?.askedTo), renderSubs);
+    askDialog(x, d.teachers.filter((t) => t.id !== x.teacher?.id && t.id !== x.sub?.askedTo), again);
   };
 }
 
@@ -582,10 +642,22 @@ const schedFields = (slots, sch = []) => {
 const schedOf = (f) => { const v = f.slot.value; return v === 'old' ? null : v ? [...v.slice(0, 3)].map((d) => ({ d: Number(d), t: v.slice(4) })) : []; };
 const teacherSelect = (list, cur) => `<option value="">Не назначен</option>` + list.map((t) => `<option value="${esc(t.id)}"${t.id === cur ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
 
+// Страница перерисовывается после «Сохранить» в одной форме: вписанное в других, ещё не сохранённых, остаётся (25.12).
+// Помним только поля, которые человек трогал; form — форма, которую сейчас сохранили: её значения уже с сервера
+const touched = (root) => { for (const t of ['input', 'change']) root.addEventListener(t, (e) => { if (e.target.form && e.target.name) e.target.dataset.touched = '1'; }); };
+const unsaved = (root, form) => [...(root?.querySelectorAll('[data-touched]') || [])].filter((f) => f.form !== form).map((f) => [f.form.id, f.name, f.value]);
+const putBack = (list, formId) => { for (const [id, name, value] of list) {
+  const f = (!formId || id === formId) && document.getElementById(id)?.elements[name];
+  if (f && (f.tagName !== 'SELECT' || [...f.options].some((o) => o.value === value && !o.disabled))) { f.value = value; f.dataset.touched = '1'; }
+} };
+
 export async function renderGroups(id, { archived = false } = {}) {
   if (id) return renderGroup(id);
   let d;
-  try { d = await api('/api/manager/groups' + (archived ? '?archived=1' : '')); } catch (e) { return fail(e); }
+  const here = visit();
+  try { d = await api('/api/manager/groups' + (archived ? '?archived=1' : '')); } catch (e) { return here() && fail(e); }
+  if (!here()) return;
+  const left = unsaved($('#mgGroups')), opened = $('#mgNew')?.open;
   const name = (tid) => d.teachers.find((t) => t.id === tid)?.name || (tid ? 'сотрудник' : 'учитель не назначен');
   app.innerHTML = `<main class="tq-page mg-page" id="mgGroups">
     <details class="card lp-more" id="mgNew"${d.groups.length ? '' : ' open'}><summary><b>Создать группу</b></summary>
@@ -602,10 +674,13 @@ export async function renderGroups(id, { archived = false } = {}) {
     </section>
     <button type="button" class="text-btn" id="mgArch">${archived ? 'Скрыть группы в архиве' : 'Показать группы в архиве'}</button>
   </main>`;
+  touched($('#mgGroups'));
+  putBack(left);
+  if (opened) $('#mgNew').open = true;
   $('#mgArch').onclick = () => renderGroups('', { archived: !archived });
   $('#mgNewForm').onsubmit = async (e) => {
     e.preventDefault();
-    const f = e.target, b = f.querySelector('button');
+    const f = e.target, b = f.querySelector('button.action'); // просто 'button' — это кнопка своего списка (web/app/select.js)
     if (!f.title.value.trim()) return toast('Впишите название группы');
     b.disabled = true;
     const sch = schedOf(f);
@@ -619,10 +694,12 @@ export async function renderGroups(id, { archived = false } = {}) {
 
 // 24.12, группы из CRM: в CRM указан сотрудник, которого в LMS не узнали по имени — менеджер выбирает его здесь один раз, дальше связь сама
 const crmWho = (crmName, chosen) => (crmName && !chosen ? ` <b>В CRM: ${esc(crmName)}</b>: выберите этого человека, и связь запомнится.` : '');
-async function renderGroup(id) {
+async function renderGroup(id, left = []) {
   let g;
-  try { g = await api('/api/manager/groups/' + encodeURIComponent(id)); } catch (e) { return fail(e); }
-  const again = () => renderGroup(id);
+  const here = visit();
+  try { g = await api('/api/manager/groups/' + encodeURIComponent(id)); } catch (e) { return here() && fail(e); }
+  if (!here()) return;
+  const again = onPage(() => renderGroup(id, unsaved($('#mgGroup'), saved)));
   app.innerHTML = `<main class="tq-page mg-page" id="mgGroup">
     <a class="text-btn" href="#/groups">← Все группы</a>
     <section class="card mg-form">
@@ -651,15 +728,26 @@ async function renderGroup(id) {
     <button type="button" class="text-btn" id="mgArchive">${g.archived ? 'Вернуть группу из архива' : 'Отправить группу в архив'}</button>
   </main>`;
   // crmReply: изменение сохранено в LMS, а CRM его не приняла — сказать об этом, а не молча разойтись
-  const send = async (path, method, body, ok) => { try { const r = await api('/api/manager/groups/' + g.id + path, { method, body }); toast(r?.crmReply && !r.crmReply.ok ? ok + '. В CRM не ушло: ' + r.crmReply.error : ok); again(); } catch (x) { toast(x.message); } };
-  $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено'); };
+  // Пока ответа нет, второй запрос не уходит (двойное нажатие); отказ → false: выбор на странице вернуть как был
+  let busy = false, saved = null;
+  const send = async (path, method, body, ok, form = null) => { if (busy) { toast('Подождите: сохраняется предыдущее изменение'); return false; } busy = true; try { const r = await api('/api/manager/groups/' + g.id + path, { method, body }); toast(r?.crmReply && !r.crmReply.ok ? ok + '. В CRM не ушло: ' + r.crmReply.error : ok); saved = form; again(); return true; } catch (x) { toast(x.message); return false; } finally { busy = false; } };
+  // списки групп приходят отдельно: до ответа «Сохранить» выключена, иначе «Загрузка…» сохранялась как «отдельно» и пара групп разъединялась
+  const wait = (form, load, fill) => {
+    const b = form.querySelector('button.action'); b.disabled = true;
+    load.then((r) => { fill(r); b.disabled = false; putBack(left, form.id); }).catch((x) => { form.querySelector('option').textContent = 'Не загрузилось: обновите страницу'; toast(x.message); });
+  };
+  touched($('#mgGroup'));
+  putBack(left);
+  $('#mgTitle').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { title: e.target.title.value }, 'Название сохранено', e.target); };
   if ($('#mgLinkF')) {
-    api('/api/manager/groups/' + g.id + '/lms-match').then((r) => {
+    wait($('#mgLinkF'), api('/api/manager/groups/' + g.id + '/lms-match'), (r) => {
       $('#mgLinkF').groupId.innerHTML = r.groups.length ? '<option value="">Выберите группу</option>' + r.groups.map((x) => `<option value="${esc(x.id)}">${esc(x.title)} · ${people(x.students)}${x.same ? ' · совпали ' + x.same : ''}</option>`).join('') : '<option value="">Прежних групп нет</option>';
-    }).catch((x) => toast(x.message));
+    });
+    const ask = $('#mgLinkF').querySelector('button.action'); // просто 'button' — это кнопка своего списка (web/app/select.js): «Да, связать» писалось в неё
+    $('#mgLinkF').groupId.addEventListener('change', () => { delete ask.dataset.sure; ask.textContent = 'Связать'; }); // выбрали другую группу — подтвердить заново
     $('#mgLinkF').onsubmit = async (e) => {
       e.preventDefault();
-      const b = e.target.querySelector('button');
+      const b = ask;
       if (!e.target.groupId.value) return toast('Выберите прежнюю группу');
       if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Да, связать: отменить нельзя'; return; }
       b.disabled = true;
@@ -667,24 +755,25 @@ async function renderGroup(id) {
       catch (x) { b.disabled = false; toast(x.message); }
     };
   }
-  $('#mgStretch').onchange = (e) => send('', 'PATCH', { stretch: e.target.checked }, e.target.checked ? 'Второй месяц HTML&CSS включён' : 'Второй месяц HTML&CSS выключен');
-  api('/api/manager/groups').then((r) => { $('#mgJoint').jointWith.innerHTML = '<option value="">— отдельно —</option>' + r.groups.filter((x) => x.id !== g.id).map((x) => `<option value="${esc(x.id)}"${x.id === g.jointWith ? ' selected' : ''}>${esc(x.title)}</option>`).join(''); }).catch((x) => toast(x.message));
-  $('#mgJoint').onsubmit = (e) => { e.preventDefault(); const v = e.target.jointWith.value; send('', 'PATCH', { jointWith: v || null }, v ? 'Группы учатся вместе: одна трансляция на обе' : 'Группа учится отдельно'); };
-  $('#mgStart').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { startsOn: e.target.startsOn.value }, 'Старт группы сохранён'); };
-  if ($('#mgSwapF')) api('/api/manager/groups').then((r) => { $('#mgSwapF').groupId.innerHTML = '<option value="">Выберите группу</option>' + r.groups.filter((x) => x.crm && x.id !== g.id).map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join(''); }).catch((x) => toast(x.message));
+  $('#mgStretch').onchange = async (e) => (await send('', 'PATCH', { stretch: e.target.checked }, e.target.checked ? 'Второй месяц HTML&CSS включён' : 'Второй месяц HTML&CSS выключен')) || (e.target.checked = !!g.stretch);
+  const list = api('/api/manager/groups');
+  wait($('#mgJoint'), list, (r) => { $('#mgJoint').jointWith.innerHTML = '<option value="">— отдельно —</option>' + r.groups.filter((x) => x.id !== g.id).map((x) => `<option value="${esc(x.id)}"${x.id === g.jointWith ? ' selected' : ''}>${esc(x.title)}</option>`).join(''); });
+  $('#mgJoint').onsubmit = (e) => { e.preventDefault(); const v = e.target.jointWith.value; send('', 'PATCH', { jointWith: v || null }, v ? 'Группы учатся вместе: одна трансляция на обе' : 'Группа учится отдельно', e.target); };
+  $('#mgStart').onsubmit = (e) => { e.preventDefault(); send('', 'PATCH', { startsOn: e.target.startsOn.value }, 'Старт группы сохранён', e.target); };
+  if ($('#mgSwapF')) wait($('#mgSwapF'), list, (r) => { $('#mgSwapF').groupId.innerHTML = '<option value="">Выберите группу</option>' + r.groups.filter((x) => x.crm && x.id !== g.id).map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join(''); });
   if ($('#mgSwapF')) $('#mgSwapF').onsubmit = async (e) => {
     e.preventDefault();
     if (!e.target.groupId.value) return toast('Выберите группу');
-    try { await api('/api/manager/groups/' + g.id + '/swap', { method: 'POST', body: { groupId: e.target.groupId.value } }); toast('Группы поменялись местами', 6000); again(); } catch (x) { toast(x.message); }
+    send('/swap', 'POST', { groupId: e.target.groupId.value }, 'Группы поменялись местами', e.target); // второе нажатие вернуло бы всё как было
   };
-  $('#mgPos').onsubmit = (e) => { e.preventDefault(); if (!e.target.position.value) return toast('Выберите урок'); send('', 'PATCH', { position: e.target.position.value }, 'Урок группы сохранён: у учеников пройденное посчитано'); };
-  $('#mgTeacher').onchange = (e) => send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Основной преподаватель сохранён' : 'Основной преподаватель снят с группы');
-  $('#mgSupport').onchange = (e) => send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы');
-  $('#mgSched').onsubmit = (e) => { e.preventDefault(); const sch = schedOf(e.target); if (!sch) return toast('Выберите смену'); send('/schedule', 'PUT', { schedule: sch }, 'Расписание сохранено'); };
+  $('#mgPos').onsubmit = (e) => { e.preventDefault(); if (!e.target.position.value) return toast('Выберите урок'); send('', 'PATCH', { position: e.target.position.value }, 'Урок группы сохранён: у учеников пройденное посчитано', e.target); };
+  $('#mgTeacher').onchange = async (e) => (await send('/teacher', 'PUT', { teacherId: e.target.value || null }, e.target.value ? 'Основной преподаватель сохранён' : 'Основной преподаватель снят с группы')) || (e.target.value = g.teacherId || '');
+  $('#mgSupport').onchange = async (e) => (await send('/support', 'PUT', { supportId: e.target.value || null }, e.target.value ? 'Саппорт группы сохранён: группа у него в кабинете' : 'Саппорт снят с группы')) || (e.target.value = g.supportId || '');
+  $('#mgSched').onsubmit = (e) => { e.preventDefault(); const sch = schedOf(e.target); if (!sch) return toast('Выберите смену'); send('/schedule', 'PUT', { schedule: sch }, 'Расписание сохранено', e.target); };
   // архив вторым нажатием: группа пропадёт у учителя и в списках, ученики и их прогресс остаются
   $('#mgArchive').onclick = (e) => {
     if (g.archived) return send('', 'PATCH', { archived: false }, 'Группа снова учится');
-    if (e.target.dataset.sure) return send('', 'PATCH', { archived: true }, 'Группа в архиве').then(() => { location.hash = '#/groups'; });
+    if (e.target.dataset.sure) return send('', 'PATCH', { archived: true }, 'Группа в архиве').then((ok) => { if (ok) location.hash = '#/groups'; });
     e.target.dataset.sure = '1';
     e.target.textContent = 'Да, в архив: группа пропадёт у учителя, прогресс учеников сохранится';
   };

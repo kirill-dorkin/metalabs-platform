@@ -11,11 +11,12 @@ export const contactText = (c) => `Связался ${c.roleWord ? c.roleWord + 
 export const contactHtml = (c) => (c ? `<p class="care-contact">${esc(contactText(c))}</p>` : '');
 
 // окно: о чём договорились (по желанию) → отметка. true — отмечено
-export async function askContact(studentId, name, base = '/api/teacher') {
+// text — уже вписанное: сервер отказал или пропала связь, окно открывается снова с тем же текстом
+export async function askContact(studentId, name, base = '/api/teacher', text = '') {
   const shown = confirmDialog({
     title: `Связался: ${name}`,
     text: `<p class="note" style="margin:0 0 8px">Отметку увидят учитель, саппорт и менеджер: второй не будет звонить о том же.</p>
-      <label class="field"><span>О чём договорились (по желанию)</span><textarea class="input" id="contactNote" rows="3" maxlength="300" placeholder="Например: мама сказала, болел; с понедельника придёт"></textarea></label>`,
+      <label class="field"><span>О чём договорились (по желанию)</span><textarea class="input" id="contactNote" rows="3" maxlength="300" placeholder="Например: мама сказала, болел; с понедельника придёт">${esc(text)}</textarea></label>`,
     ok: 'Отметить',
   });
   const note = document.querySelector('.overlay:last-of-type #contactNote');
@@ -25,5 +26,5 @@ export async function askContact(studentId, name, base = '/api/teacher') {
     await api(`${base}/students/${encodeURIComponent(studentId)}/contact`, { method: 'POST', body: { note: note?.value || '' } });
     toast('Отмечено');
     return true;
-  } catch (e) { toast(e.message); return false; }
+  } catch (e) { toast(e.message); return askContact(studentId, name, base, note?.value || ''); }
 }

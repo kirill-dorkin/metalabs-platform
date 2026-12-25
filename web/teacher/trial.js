@@ -39,9 +39,11 @@ function others(list) {
 
 export async function render() {
   const manager = window.MLU?.role === 'manager';
+  const at = location.pathname;
   let data, me = null;
   try { [data, me] = await Promise.all([api(manager ? '/api/manager/trials' : '/api/teacher/trials'), manager ? null : api('/api/teacher/about')]); }
-  catch (e) { app.innerHTML = `<main class="tq-page mg-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
+  catch (e) { if (at !== location.pathname) return; if (e.status === 401) dispatchEvent(new Event('teacher-auth-lost')); app.innerHTML = `<main class="tq-page mg-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
+  if (at !== location.pathname) return; // ответ пришёл, когда человек уже на другой странице
   const month = data.shows.filter((s) => s.at > data.now - 30 * DAY), came = month.reduce((a, s) => a + s.guests.length, 0);
   app.innerHTML = `<main class="tq-page mg-page" id="trialPage">
     ${manager ? '' : `<section class="card mg-form" id="trialGo">
@@ -72,17 +74,19 @@ export async function render() {
   </main>`;
   if (manager) return;
   $('[data-go]').onclick = async (e) => {
-    e.currentTarget.disabled = true;
+    const b = e.currentTarget; // после await у события currentTarget уже пуст: кнопка оставалась выключенной
+    b.disabled = true;
     try { location.href = '/free/01/?live=' + encodeURIComponent((await api('/api/teacher/trial', { method: 'POST' })).code); }
-    catch (x) { toast(x.message); e.currentTarget.disabled = false; }
+    catch (x) { toast(x.message); b.disabled = false; }
   };
   const form = $('#aboutForm'), err = $('#aboutErr');
   form.onsubmit = async (e) => {
     e.preventDefault();
     form.querySelectorAll('.invalid').forEach((i) => i.classList.remove('invalid'));
+    const sent = Object.fromEntries(['name', 'role', 'bio', 'instagram', 'site'].map((k) => [k, form[k].value]));
     try {
-      const v = await api('/api/teacher/about', { method: 'PUT', body: Object.fromEntries(['name', 'role', 'bio', 'instagram', 'site'].map((k) => [k, form[k].value])) });
-      for (const k of ['name', 'role', 'bio', 'instagram', 'site']) form[k].value = v[k]; // как сохранилось: @имя → ссылка, пустая подпись → по умолчанию
+      const v = await api('/api/teacher/about', { method: 'PUT', body: sent });
+      for (const k of ['name', 'role', 'bio', 'instagram', 'site']) if (form[k].value === sent[k]) form[k].value = v[k]; // дописали, пока сохранялось, — не стирать; остальное как сохранилось: @имя → ссылка, пустая подпись → по умолчанию
       err.hidden = true;
       toast('Сохранено: так будет на слайде знакомства');
     } catch (x) { err.textContent = x.message; err.hidden = false; form[x.field]?.classList.add('invalid'); form[x.field]?.focus(); }
