@@ -127,7 +127,7 @@ test('сценарий менеджера: перевод между групп�
 // 22.12, Кирилл: «надо привязывать учителей к определённым группам и что бы мог менеджер увидеть сколько людей ушло и осталось
 // от этого же зп учителя зависит». Менеджер сам ставит учителя группе (раньше только владелец и руководитель); в «Удержании» —
 // сколько ушло, и зарплата каждого учителя по всем его группам за этот месяц
-test('менеджер привязывает учителя к группе; в удержании видно, сколько ушло, и зарплату учителя по всем его группам', async () => {
+test('менеджер привязывает учителя к группе; в удержании видно, сколько ушло; денег учителя не видит никто', async () => {
   const { call: owner, server } = await startServer();
   const base = `http://localhost:${server.address().port}`;
   const [mgr, teacher] = [client(base), client(base)];
@@ -152,7 +152,12 @@ test('менеджер привязывает учителя к группе; в
     assert.deepEqual([r1.teacherId, r1.cohort, r1.kept, r1.left], [acc.nur.id, 2, 1, 1], 'сколько осталось и ушло');
     assert.ok(d.teachers.some((t) => t.id === acc.aida.id) && !d.teachers.some((t) => t.id === acc.aigerim.id), 'выбор — только учителя');
     const nur = d.byTeacher.find((t) => t.id === acc.nur.id);
-    assert.deepEqual([nur.groups, nur.cohort, nur.kept, nur.left, nur.pay], [2, 3, 2, 1, 2 * PAY.base], 'зарплата учителя — сумма по его группам');
+    assert.deepEqual([nur.groups, nur.cohort, nur.kept, nur.left], [2, 3, 2, 1], 'статистика учителя по всем его группам');
+    // 25.12, Кирилл: «Не надо у менеджера писать, сколько должен получиться учитель денег. Только аналитику и статистику»
+    assert.doesNotMatch(JSON.stringify(d), /"pay"|:(40000|50000)\b/, 'менеджеру денег нет и в ответе сервера');
+    const own = (await owner('GET', '/api/manager/retention')).data;
+    assert.doesNotMatch(JSON.stringify(own), /"pay"|:(40000|50000)\b/, 'владельцу тоже только статистика (25.12)');
+    assert.deepEqual(own.byTeacher.find((t) => t.id === acc.nur.id), nur, 'владелец видит то же, что менеджер');
 
     assert.equal((await mgr('PUT', `/api/manager/groups/${g2.id}/teacher`, { teacherId: null })).status, 200, 'снять учителя');
     assert.equal((await mgr('GET', '/api/manager/retention')).data.byTeacher.find((t) => t.id === acc.nur.id).groups, 1);

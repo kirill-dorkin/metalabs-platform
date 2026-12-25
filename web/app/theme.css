@@ -592,7 +592,7 @@ body.has-shell #course .row h3 { font-weight: 600; } /* название уро�
 .ss-row.off .ss-l { color: var(--muted); } .ss-row.off time { color: var(--muted); text-decoration: line-through; }
 .ss-a { display: flex; gap: 12px; }
 .ss-move { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0 12px; }
-@media (max-width: 760px) { .ss-row { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 960px) { .ss-row { grid-template-columns: 1fr; gap: 4px; } }
 /* 22.11 страница группы одной лентой (docs/UX.md §5с) */
 .g-sec { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; } /* столбец не шире ленты: переключатель «Все · Нужно внимание · …» прокручивается внутри, а не раздвигает страницу (28.11) */
 .g-h { font: 700 18px/24px var(--font); margin: 0; }
@@ -618,9 +618,11 @@ a.ss-row.done:hover { background: var(--hover); }
 /* 22.11 «Уроки» группы: название урока не обрезается (обрезанное — потерянное), «Когда» вмещает «следующий · вт, 24.11, 19:00» */
 .gl-row { grid-template-columns: 48px minmax(0, 1fr) 190px 100px 100px; }
 .gl-row .t { white-space: normal; }
-@media (max-width: 760px) { .gl-row { grid-template-columns: 36px minmax(0, 1fr) auto; } }
+/* 25.12: «когда» у следующего урока («идёт, продолжить · сб, 26.12, 19:00») занимало всю строку, и название урока на телефоне пропадало */
+@media (max-width: 1100px) { .gl-row { grid-template-columns: 36px minmax(0, 1fr) fit-content(42%); } .gl-row .p, .gl-row .q { display: none; } }
+@media (max-width: 460px) { .gl-row { grid-template-columns: 36px minmax(0, 1fr); gap: 2px 12px; } .gl-row .t { overflow-wrap: anywhere; } .gl-row .s { grid-column: 2; } .gl-head { display: none; } .gl-row .s:empty { display: none; } }
 /* 22.11 состояние группы с одного взгляда (docs/UX.md §5у): точка цветом + слово; строка ведёт к подробностям */
-.g-board { margin-top: 16px; padding: 8px 24px; display: grid; }
+.g-board { margin-top: 16px; padding: 8px 24px; display: grid; grid-template-columns: minmax(0, 1fr); }
 .gb-row { display: grid; grid-template-columns: 10px 120px minmax(0, 1fr) auto 120px; gap: 14px; align-items: center; min-height: 48px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
 .gb-row:first-child { border-top: 0; }
 a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-radius: var(--r-ctl); }
@@ -636,7 +638,8 @@ a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; 
 .gb-spark rect { fill: var(--muted); opacity: .55; }
 .gb-bar { display: block; width: 120px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .gb-bar b { display: block; height: 100%; width: var(--p); background: var(--c, var(--brand)); }
-@media (max-width: 760px) { .gb-row { grid-template-columns: 10px minmax(0, 1fr) auto; } .gb-k { grid-column: 2; } .gb-v { grid-column: 2 / -1; } .gb-x { display: none; } .gb-s { grid-row: 1; grid-column: 3; } }
+/* до 960: рядом с меню кабинета (планшет) пять колонок не помещались, строки выезжали за карточку; кнопка «Сейчас» видна и на телефоне (25.12) */
+@media (max-width: 960px) { .gb-row { grid-template-columns: 10px minmax(0, 1fr) auto; } .gb-k { grid-column: 2; } .gb-v { grid-column: 2 / -1; } .gb-x { display: none; } #gNowBtn:not(:empty) { display: block; grid-column: 2 / -1; } .gb-s { grid-row: 1; grid-column: 3; } }
 .gb-sub { display: block; font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px; }
 /* 23.11 «Сотрудники» (docs/TZ.md §1) */
 .staff-list { display: grid; }
@@ -653,4 +656,5 @@ a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; 
 .staff-cred dt { font: 500 13px var(--font); color: var(--muted); }
 .staff-cred dd { margin: 2px 0 0; font-size: 16px; user-select: all; }
 .staff-pass p { margin: 0; }
-@media (max-width: 760px) { .staff-row, .staff-form { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .staff-row, .staff-form { grid-template-columns: minmax(0, 1fr); } .staff-act { flex-wrap: wrap; } .staff-row { overflow-wrap: anywhere; } }
+.instruction-rows p { min-width: 0; overflow-wrap: anywhere; } .instruction-rows .step-num { flex-shrink: 1; } /* длинное слово или подпись в банке вопросов не раздвигает страницу телефона (25.12) */

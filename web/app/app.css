@@ -224,8 +224,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .paper .check-row { color: var(--t-muted, #4e5546); font-size: 13px; }
 .paper .check-row input { accent-color: var(--t-brand-text, var(--pa)); }
 .paper .check-row:has(input:checked) { color: var(--paper-ink); }
-.field-error { display: none !important; color: var(--red); font-size: 12px; margin-top: 6px; line-height: 1.4; }
-.field-error.show { display: block !important; }
+.field-error, .field > small.field-error { display: none !important; color: var(--red); font-size: 12px; margin-top: 6px; line-height: 1.4; }
+.field-error.show, .field > small.field-error.show { display: block !important; } /* 25.12: серое «.field > small» перебивало красный, ошибка читалась как пояснение */
 .paper .field > small.field-error, .paper .field-error { color: var(--t-bad-text, #b4233a); font-weight: 500; }
 .paper .input.valid { border-color: var(--t-brand-line, #6f8f3c); }
 .check-row.invalid span { color: var(--t-bad-text, #b4233a); }
@@ -551,6 +551,7 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .away-meter.bad { border-color: var(--t-bad-line, #6a3c43); background: var(--t-bad-bg, #2a181c); color: var(--t-bad-text, #f0bcc2); }
 .away-meter.bad .dot, .away-meter.bad b { color: var(--red); }
 @media (max-width: 760px) { .away-meter { padding: 6px 8px; font-size: 10px; } .away-meter .lbl, .nav-toggle .lbl { display: none; } .exam-main .mini-bar { gap: 8px; } }
+@media (max-width: 480px) { .exam-main .mini-bar { gap: 5px; padding: 0 8px; } .exam-main .mini-bar .timer { min-width: 0; flex: none; font-size: 14px; padding: 8px; } .exam-main .mini-bar .spacer { display: none; } .exam-main .mini-bar .away-meter { white-space: normal; min-width: 0; margin-left: auto; line-height: 1.25; } .exam-main .mini-bar .action { flex: none; } } /* 25.12: на 320 «Завершить» уходило за край, а с «3 ухода» тем более */
 
 /* Тест без давящих линий: разделение фоном, а не рамками */
 .exam .qnav { border-right: 0; background: var(--t-bg, #0c0d11); }

@@ -13,6 +13,7 @@ import * as groups from './groups.js';
 import { notify } from './notices.js';
 import { CRM } from './history.js';
 import { HttpError } from '../http.js';
+import { nameWords } from './lesson.js';
 
 export const TYPES = ['group.snapshot', 'group.created', 'group.updated', 'group.deleted', 'group.restored', 'group.members'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -110,19 +111,100 @@ export async function apply(name, ev, now = Date.now()) {
   return true;
 }
 
+// Один человек (25.12): те же слова в любом порядке («Айбек Токтогулов» и «Токтогулов Айбек») или то же без отчества.
+// Одно слово — не ответ: «Алина» и «Асанова Алина» могут быть разными людьми
+const PATRO = new Set(['уулу', 'кызы', 'улы', 'кизи']);
+export function samePerson(a, b) {
+  const [x, y] = [nameWords(a), nameWords(b)].sort((p, q) => p.length - q.length);
+  if (x.length < 2) return false;
+  if (x.length === y.length) return x.join(' ') === y.join(' ');
+  return x.length === 2 && !x.some((w) => PATRO.has(w)) && x.every((w) => y.includes(w));
+}
+
+// Всё, что ученик сделал под второй записью, — на прежнюю. Ничего не удаляется: строка, для которой у прежней уже есть своя
+// (тот же урок, тот же опрос), остаётся при архивной записи
+const BY_ID = ['quiz_attempts', 'exam_attempts', 'self_answers', 'poll_events', 'lesson_questions', 'practice_attempts', 'kit_answers', 'extra_lessons',
+  'typing_results', 'typing_live', 'away_log', 'speed_results', 'push_tokens', 'push_log', 'work_submissions', 'student_contacts', 'study_events', 'attendance_marks', 'enroll_invites'];
+const BY_KEY = { poll_answers: ['meeting_id', 'slide', 'round'], lesson_prep: ['group_id', 'lesson_id'], gitsim_progress: ['mission'], battle_plays: ['duel_id'], student_devices: ['device'] };
+export async function joinInto(db, from, into, note, now) {
+  await db.tx(async () => {
+    for (const t of BY_ID) await db.run(`UPDATE ${t} SET student_id = ? WHERE student_id = ?`, [into.id, from.id]);
+    for (const [t, keys] of Object.entries(BY_KEY)) await db.run(`UPDATE ${t} SET student_id = ? WHERE student_id = ? AND NOT EXISTS (SELECT 1 FROM ${t} o WHERE o.student_id = ? AND ${keys.map((k) => `o.${k} = ${t}.${k}`).join(' AND ')})`, [into.id, from.id, into.id]);
+    // посещаемость: занятие, где уже есть прежняя запись (по ученику или имени), не трогаем
+    await db.run('UPDATE attendance SET student_id = ?, name_key = ? WHERE student_id = ? AND NOT EXISTS (SELECT 1 FROM attendance o WHERE o.meeting_id = attendance.meeting_id AND (o.student_id = ? OR (o.name_key = ? AND o.name_key <> attendance.name_key)))',
+      [into.id, into.name_key, from.id, into.id, into.name_key]);
+    for (const c of ['a_id', 'b_id']) await db.run(`UPDATE battle_duels SET ${c} = ? WHERE ${c} = ? AND ${c === 'a_id' ? 'b_id' : 'a_id'} <> ?`, [into.id, from.id, into.id]);
+    await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [into.group_id, into.id]);
+    // вход, код CRM, телефон и выбранный формат
+    await db.run('UPDATE student_accounts SET student_id = ? WHERE student_id = ?', [into.id, from.id]);
+    await db.run('UPDATE crm_codes SET student_id = ? WHERE student_id = ?', [into.id, from.id]);
+    const f = await db.get('SELECT phone, study_mode, mode_set FROM students WHERE id = ?', [from.id]);
+    if (f.phone) await db.run("UPDATE students SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = '')", [f.phone, into.id]);
+    if (Number(f.mode_set)) await db.run('UPDATE students SET study_mode = ?, mode_set = 1 WHERE id = ? AND mode_set = 0', [f.study_mode, into.id]);
+    await db.run('UPDATE students SET archived = 0 WHERE id = ?', [into.id]);
+    // причина «Добавлен по ошибке»: двойник не ушедший ученик, удержание и оплату учителя не меняет (retention.js)
+    await db.run("UPDATE students SET archived = 1, left_reason = 'mistake', left_note = ?, left_at = ? WHERE id = ?", [note, now, from.id]);
+  });
+}
+
+// Двойники в группах CRM (25.12): до правки порядка имени CRM заводила «Айбек Токтогулов» рядом с прежним «Токтогулов Айбек».
+// Склеиваются сами, только когда сомнений нет: в одной группе ровно две такие записи, и вход или код CRM есть только у одной
+export async function joinTwins(now = Date.now()) {
+  const db = await getDb();
+  await db.run("UPDATE students SET left_reason = 'mistake' WHERE left_reason = 'dup'"); // двойники от «Связать» до 25.12 считались в удержании ушедшими
+  const rows = await db.all(`SELECT s.id, s.group_id, s.full_name, s.name_key, g.title, CASE WHEN EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id)
+    OR EXISTS (SELECT 1 FROM crm_codes c WHERE c.student_id = s.id) THEN 1 ELSE 0 END AS linked
+    FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.archived = 0 AND g.archived = 0 AND g.crm_id IS NOT NULL`);
+  const out = [];
+  for (const from of rows.filter((x) => Number(x.linked))) {
+    const same = rows.filter((x) => x.group_id === from.group_id && x.id !== from.id && samePerson(x.full_name, from.full_name));
+    if (same.length !== 1 || Number(same[0].linked)) continue;
+    const into = same[0];
+    if (rows.filter((x) => x.group_id === into.group_id && x.id !== into.id && samePerson(x.full_name, into.full_name)).length !== 1) continue;
+    await joinInto(db, from, into, 'та же запись, что «' + into.full_name + '»', now);
+    groups.forgetGroup(into.group_id);
+    out.push({ from: from.id, into: into.id });
+    await notify({ id: `crm-join:${from.id}`, kind: 'pay', title: 'Две записи ученика объединены', text: `${into.full_name}, ${into.title}: CRM завела вторую запись «${from.full_name}». Теперь это одна запись, прогресс сохранён.`, href: '/manager/students/' + into.id, at: now, to: 'managers', group: into.group_id }, db);
+  }
+  for (const id of new Set(out.map((x) => rows.find((r) => r.id === x.into).group_id))) {
+    try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(id)); } catch (e) { console.error('join roster', e.message); }
+  }
+  return out;
+}
+
+// Фамилия ученику, который стоит в группе под одним именем: сам написал в кабинете или её дописала CRM.
+// Прежняя запись с этим именем («Асанова Алина» без кода) — та же, если в новом имени есть имя из CRM
+export async function setName(studentId, p, now = Date.now()) {
+  const db = await getDb();
+  const st = await db.get('SELECT id, group_id, first_name, last_name FROM students WHERE id = ?', [studentId]);
+  if (!st || st.last_name) return;
+  const full = groups.fullOf(p);
+  const twin = (await db.all(`SELECT s.id, s.group_id, s.full_name, s.name_key FROM students s WHERE s.group_id = ? AND s.id <> ? AND s.archived = 0
+    AND NOT EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id) AND NOT EXISTS (SELECT 1 FROM crm_codes c WHERE c.student_id = s.id)`, [st.group_id, st.id]))
+    .filter((x) => samePerson(x.full_name, full));
+  if (twin.length === 1 && nameWords(full).includes(nameWords(st.first_name)[0])) {
+    await joinInto(db, st, twin[0], 'та же запись, что «' + twin[0].full_name + '»', now);
+    groups.forgetGroup(st.group_id);
+  } else await groups.updateStudent(st.id, p, now, { by: CRM });
+  try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(st.group_id)); } catch (e) { console.error('name roster', e.message); }
+}
+
 // Расставить учеников по группам CRM (после каждого сеанса: код мог прийти в /students позже, чем состав в /groups).
 // Только тех, кто не там: перевод (moveStudent, история остаётся при ученике), возврат убранного, новая запись по коду (placeCode).
-// В CRM только имя без фамилии — пропуск: такого ставит менеджер, вписав фамилию (codes() покажет «без группы»)
+// В CRM одно имя без фамилии: ставим под ним (25.12), если в группе нет другого ученика с этим именем; есть («Асанова Алина») —
+// пропуск, кто это, решает менеджер, вписав фамилию (codes() покажет «без группы, в CRM: …»)
 export async function seat({ moveStudent, placeCode, addStudent }) {
   const db = await getDb();
-  const rows = await db.all(`SELECT m.code, g.id AS group_id, c.student_id AS crm_student, a.student_id AS acc_student
+  const rows = await db.all(`SELECT m.code, g.id AS group_id, c.name, c.student_id AS crm_student, a.student_id AS acc_student
     FROM crm_members m JOIN study_groups g ON g.crm_id = m.group_crm JOIN crm_codes c ON c.code = m.code
     LEFT JOIN student_accounts a ON a.crm_code = m.code WHERE g.archived = 0`);
   const out = { placed: 0, moved: 0, skipped: [] };
   for (const r of rows) {
     const sid = r.acc_student || r.crm_student;
-    const st = sid ? await db.get('SELECT id, group_id, archived FROM students WHERE id = ?', [sid]) : null;
+    const st = sid ? await db.get('SELECT id, group_id, archived, last_name FROM students WHERE id = ?', [sid]) : null;
     try {
+      const full = groups.parseName(r.name || '');
+      if (st && !st.last_name && full && !Number(st.archived)) { await setName(st.id, full); continue; } // CRM дописала фамилию; место проверит следующий сеанс
       if (st && st.group_id === r.group_id) {
         if (Number(st.archived)) { await groups.updateStudent(st.id, { archived: false }, Date.now(), { by: CRM }); out.placed++; }
         continue;
@@ -133,15 +215,22 @@ export async function seat({ moveStudent, placeCode, addStudent }) {
         await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [st.id, r.code]);
         continue;
       }
-      await placeCode(r.code, r.group_id, addStudent); out.placed++;
+      if (!full) {
+        const word = nameWords(r.name || '')[0];
+        const near = word && (await db.all('SELECT full_name FROM students WHERE group_id = ? AND archived = 0', [r.group_id])).find((x) => nameWords(x.full_name).includes(word));
+        if (near) throw new HttpError(409, `В CRM «${r.name}» без фамилии, в группе уже есть «${near.full_name}»`);
+      }
+      await placeCode(r.code, r.group_id, addStudent, undefined, { single: true }); out.placed++;
     } catch (e) { out.skipped.push({ code: r.code, why: e.message }); }
   }
+  out.joined = (await joinTwins()).length;
   return out;
 }
 
 // Запись ученика по имени в группу (как «В группу» у менеджера: api.js addOne) — для placeCode
 export async function addStudent(gid, name) {
   const exam = await import('./exam.js');
+  if (!groups.parseName(name)) { const st = await groups.addSingle(gid, name); await exam.syncGroupRoster(await groups.get(gid)); return st; }
   const before = new Set((await groups.get(gid, { withArchived: true })).students.map((x) => x.id));
   const g = await groups.addStudents(gid, { students: name });
   await exam.syncGroupRoster(g);
@@ -249,13 +338,8 @@ export async function linkLms(crmGroupId, lmsGroupId, now = Date.now()) {
     const twin = byKey.get(await anyOrder(x.fullName));
     if (!twin) { await moveStudent(x.id, old.id, now); out.moved++; continue; }
     // тот же человек: вход, код CRM и устройства — на прежнюю запись с прогрессом; новая запись в архив
-    await db.run('UPDATE student_accounts SET student_id = ? WHERE student_id = ?', [twin.id, x.id]);
-    await db.run('UPDATE crm_codes SET student_id = ? WHERE student_id = ?', [twin.id, x.id]);
-    await db.run('UPDATE student_devices SET student_id = ?, group_id = ? WHERE student_id = ?', [twin.id, old.id, x.id]);
-    const ph = await db.get('SELECT phone FROM students WHERE id = ?', [x.id]);
-    if (ph?.phone) await db.run(`UPDATE students SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = '')`, [ph.phone, twin.id]);
     if (twin.archived) await groups.updateStudent(twin.id, { archived: false });
-    await db.run("UPDATE students SET archived = 1, left_reason = 'dup', left_note = ?, left_at = ? WHERE id = ?", ['та же запись, что в группе «' + old.title + '»', now, x.id]);
+    await joinInto(db, { id: x.id }, { id: twin.id, group_id: old.id, name_key: twin.key }, 'та же запись, что в группе «' + old.title + '»', now); // с 25.12 и сделанное под новой записью
     out.joined++;
   }
   // связь с CRM — у прежней группы; новая в архив и забирает прежнюю связь прежней (пробную группу CRM), чтобы обмен не завёл её заново

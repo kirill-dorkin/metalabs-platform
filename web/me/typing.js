@@ -16,6 +16,7 @@ let pasted = false;
 let errors = 0;     // сколько раз нажат неверный знак: набор дальше не идёт, точность падает (§5з48)
 let miss = false;   // последнее нажатие было неверным: текущий знак красный, пока не нажат верный
 let busy = false;
+let loading = false; // кусок уже спросили: второй ответ не сменит код под руками
 
 export const init = (x) => { io = x; };
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -39,9 +40,15 @@ function tintOf(code) {
   return out.length === [...code].length ? out : [];
 }
 
+// ученик перешёл в другой раздел (web/me/me.js): прежняя ошибка не мешает загрузить код снова
+export const moved = () => { fail = ''; };
+
 async function load() {
+  if (loading) return;
+  loading = true;
   fail = ''; res = null; startAt = 0; pasted = false; errors = 0; miss = false; T = null;
   try { T = await io.get('/speed'); tint = tintOf(T.snippet.code); } catch (e) { fail = e.message || 'Нет связи: попробуйте ещё раз'; }
+  loading = false;
   io.render();
 }
 
@@ -88,6 +95,7 @@ export function html() {
       <div class="ty-pad ty-res"><h2 class="ty-title">${title}</h2><p class="me-hint" id="tyWhy">${why}</p>
         <button type="button" class="action" data-ty-next>Ещё код</button></div></section>`;
   }
+  startAt = 0; errors = 0; miss = false; pasted = false; // поле рисуется пустым: время и ошибки прошлого захода в новый набор не идут
   return `${head}${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: результат здесь не сохраняется.</p>' : ''}
     <section class="tr-card ty">
       <div class="ty-stats">${stat('tySpeed', 0, 'знаков в минуту')}${stat('tyAcc', '100%', 'точность')}${stat('', best ? cpmOf(best) : '—', 'ваш рекорд')}</div>

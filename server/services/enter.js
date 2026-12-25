@@ -7,7 +7,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { limit, exhausted, clear } from '../limits.js';
 import { cleanName } from './lesson.js';
-import { bindDevice } from './groups.js';
+import { bindDevice, callName } from './groups.js';
 import { reportLink } from './summary.js';
 
 // Неверных попыток: по фамилии, с устройства и с адреса — за 15 минут; по всей школе — за час (подбор с многих адресов упирается в общий счёт).
@@ -17,7 +17,7 @@ export const WINDOW = 15 * 60_000, ALL_WINDOW = 3600_000;
 
 const norm = (s) => cleanName(s).toLowerCase().replace(/ё/g, 'е');
 const cut = (device) => String(device || '').trim().slice(0, 80);
-const out = async (s) => ({ name: s.full_name, firstName: s.first_name, k: (await reportLink(s.id)).token });
+const out = async (s) => ({ name: s.full_name, firstName: callName(s.full_name), k: (await reportLink(s.id)).token });
 
 // Знакомое устройство → ученики, которые вводили на нём свой код (обычно один; брат и сестра на одном телефоне — оба)
 export async function known(device) {

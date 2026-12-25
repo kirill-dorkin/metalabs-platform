@@ -2748,10 +2748,10 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .q-box .q-head{display:block;padding:10px 14px;border-radius:999px;border:1px solid var(--bar-accent);background:#17191ef2;color:#f1f2f4;font:inherit;cursor:pointer;box-shadow:0 8px 24px #0005;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .q-box.open .q-head{border-radius:14px 14px 0 0}
 .q-box .q-list{background:#17191ef7;border:1px solid #353841;border-top:0;border-radius:0 0 14px 14px;max-height:50vh;overflow:auto;box-shadow:0 12px 30px #0006}
-.q-box .q-item{padding:10px 14px;border-top:1px solid #2a2d35;color:#f1f2f4;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}
+.q-box .q-item{padding:10px 14px;border-top:1px solid #2a2d35;color:#f1f2f4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline}
 .q-box .q-item.now{background:color-mix(in srgb,var(--bar-accent) 10%,transparent)}
 .q-box .q-item small{color:#a9adb9;font-weight:500}
-.q-box .q-item p{grid-column:1/-1;margin:2px 0 0;font-weight:500;color:#c9ccd5}
+.q-box .q-item p{overflow-wrap:anywhere;grid-column:1/-1;margin:2px 0 0;font-weight:500;color:#c9ccd5}
 .q-box .q-item span{grid-column:1/-1;display:flex;gap:8px;margin-top:6px}
 .q-box .q-item button{font:700 13px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:10px;border:1px solid #474b56;background:#22252e;color:#f1f2f4;cursor:pointer}
 .q-box .q-knock{background:#17191ef7;border:1px solid var(--bar-accent);border-radius:14px;margin-bottom:6px;box-shadow:0 8px 24px #0005} /* гость просит впустить (24.12) */
@@ -2948,6 +2948,9 @@ body:not(.light) .me-corner .att-chip button{color:var(--accent-bright)}
 .m-flow .dock{display:none}
 .m-flow .me-corner{left:12px;right:12px;bottom:12px;max-width:none}
 .m-flow .me-corner .att-chip{width:100%}
+/* 25.12: практика с телефона: плашка «Вы на уроке» лежала поверх «← Назад / Дальше →», листать было нечем. Кнопки встают над плашкой (--me-h: её высота, engine.js) */
+.m-flow.self-mode .self-nav{bottom:var(--me-h,0px)}
+.m-flow.self-mode .self-panel{padding-bottom:var(--me-h,0px)}
 .m-flow .prog{display:none}
 /* старые правила верхней панели больше не участвуют */
 .tb{display:none}
@@ -3917,14 +3920,15 @@ body.light .tp-warn{color:var(--bad)}
 /* ── Батл группы (30.11, SPEC.md §7.28): окно на весь экран поверх слайда. На проекторе крупно: вопрос, варианты в два столбца,
    «Ответили N из M» и время; после «Показать ответ» верный вариант зелёной рамкой; итог — доля верных по вопросам, без имён.
    У ученика то же окно, варианты в один столбец; раскладка одна во всех фазах — ничего не сдвигается */
-.cb-ov{position:fixed;inset:0;z-index:310;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px;overflow:auto}
+/* 25.12: середина через margin у .cb-box: на телефоне с длинным кодом верх («вопрос 1 из 5», время) уходил за экран, и до него не долистать; цвет кода по теме: на светлой он сливался с фоном */
+.cb-ov{position:fixed;inset:0;z-index:310;display:flex;background:var(--bg);padding:24px;overflow:auto}
 .cb-ov[hidden]{display:none}
-.cb-box{width:min(1100px,100%);display:flex;flex-direction:column;gap:20px}
+.cb-box{margin:auto;width:min(1100px,100%);display:flex;flex-direction:column;gap:20px}
 .cb-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
 .cb-head .caps{font-size:18px;color:var(--accent-ink)}
 .cb-info{font:600 18px var(--sans);color:var(--muted);font-variant-numeric:tabular-nums;min-width:16ch;text-align:right}
 .cb-text{font:800 clamp(26px,3.4vw,46px)/1.2 var(--sans);letter-spacing:-.02em;color:var(--ink);margin:0}
-.cb-code{margin:0;padding:18px 22px;border-radius:16px;background:var(--code);color:#eceaf8;font:clamp(16px,1.6vw,24px)/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.cb-code{margin:0;padding:18px 22px;border-radius:16px;background:var(--code);color:var(--code-ink,#eceaf8);font:clamp(16px,1.6vw,24px)/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .cb-opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .cb-opt{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 18px;border-radius:16px;border:2px solid var(--line-2);background:var(--surface);color:var(--ink);font:600 clamp(17px,1.7vw,24px)/1.3 var(--sans);text-align:left;cursor:pointer}
 .cb-opt:disabled{cursor:default;opacity:1}

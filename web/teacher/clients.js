@@ -46,7 +46,7 @@ function row(x) {
 
 export async function render() {
   let d;
-  try { d = await api('/api/clients/list'); } catch (e) { app.innerHTML = `<main class="tq-page mg-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
+  try { d = await api('/api/clients/list'); } catch (e) { if (e.status === 401) dispatchEvent(new Event('teacher-auth-lost')); app.innerHTML = `<main class="tq-page mg-page"><div class="callout red">${esc(e.message)}</div></main>`; return; }
   app.innerHTML = `<main class="tq-page mg-page" id="clCalls">
     <section class="pairs-card"><div class="mg-lesson-h"><b>С кем связаться</b><span>${d.todo.length || ''}</span></div>
       ${d.todo.map(row).join('') || '<p class="mg-none">Сейчас связываться не с кем: все ходят, договоры подписаны.</p>'}</section>

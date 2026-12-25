@@ -266,6 +266,26 @@ export async function setPosition(groupId, lessonId, now = Date.now()) {
   return program(group.id, now);
 }
 
+// Догнать группу-партнёра (25.12, совместные занятия): что прошла она, отмечается пройденным и здесь, и следующий урок у обеих один.
+// Только вперёд: своё пройденное, даты и занятия не меняются. Группа сама ушла дальше партнёра — ничего не делаем ('ahead'): решает человек
+export async function catchUp(groupId, partnerId, now = Date.now()) {
+  if (await unplaced(partnerId)) return 'no';
+  const [a, b] = [await program(groupId, now), await program(partnerId, now)];
+  const doneOf = (p) => new Set(p.tracks.flatMap((t) => t.lessons.filter((l) => l.done).map((l) => l.id)));
+  const mine = doneOf(a), theirs = doneOf(b), empty = await unplaced(groupId);
+  if (!empty && ORDER.some((l) => mine.has(l.id) && !theirs.has(l.id))) return 'ahead';
+  const add = ORDER.filter((l) => theirs.has(l.id) && !mine.has(l.id)).map((l) => l.id);
+  if (!empty && !add.length) return 'same';
+  const reached = Math.max(-1, ...ORDER.filter((l) => theirs.has(l.id)).map((l) => INDEX[l.id]));
+  const seconds = Object.entries(SECOND).filter(([id, s]) => !mine.has(id) && INDEX[canon(s.after)] < reached).map(([id]) => id);
+  const db = await getDb();
+  await upsertMany(db, groupId, [...add, ...seconds].map((id) => [id, 'done']), 'start', now);
+  if (empty) await upsertMany(db, groupId, ORDER.filter((l) => !theirs.has(l.id)).map((l) => [l.id, 'undone']), 'start', now); // место в программе задано, даже если партнёр на первом уроке
+  await markSet(db, groupId, now);
+  forgetPassed(groupId);
+  return 'done';
+}
+
 // Одно направление: «пройдено N уроков» (уроки 1…N — пройдены, остальные — нет)
 export async function setTrack(groupId, trackId, count, now = Date.now()) {
   const group = await groups.get(groupId);

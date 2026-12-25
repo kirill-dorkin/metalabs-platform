@@ -14,6 +14,7 @@ const st = document.createElement('style');
 st.textContent = CSS + `.pa-kids{display:flex;flex-wrap:wrap;gap:8px}.pa-ls{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .pa-ls li{display:grid;gap:4px;padding-top:12px;border-top:1px solid var(--line)}.pa-ls li:first-child{border-top:0;padding-top:0}
 .pa-ls .pa-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pa-ls small{color:var(--muted);font-size:12px}
+.en-err{color:var(--bad);font-size:13px}.en-err:empty{display:none}
 .pa-mods{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pa-mods li{display:flex;justify-content:space-between;gap:12px}`;
 document.head.append(st);
 
@@ -25,7 +26,7 @@ const day = (ms) => (ms ? new Date(ms).toLocaleDateString('ru-RU', { day: 'numer
 const top = `<header class="me-top"><span class="me-brand" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</span><button type="button" class="me-link" id="paOut">Выйти</button></header>`;
 
 async function post(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: ls.get('mlp_par'), ...body }) });
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: ls.get('mlp_par'), ...body }) }).catch(() => { throw new Error('Нет связи: проверьте интернет и попробуйте ещё раз'); });
   const d = await r.json().catch(() => ({}));
   if (r.status === 401) { ls.del('mlp_par'); location.replace('/me/'); throw new Error('Войдите заново'); }
   if (!r.ok) throw Object.assign(new Error(d.error || 'Не получилось'), { status: r.status });
@@ -64,7 +65,7 @@ function studyHtml(c) {
   const g = c.progress;
   const test = (w) => (!w?.test ? '' : w.test.taken ? `<span class="sm-pill ${w.test.ok ? 'good' : 'mid'}">тест ${w.test.best}%</span>` : '<span class="sm-pill bad">тест не сдан</span>');
   const hw = (l) => (!l.work?.homework ? '' : l.work.homework.sent ? `<span class="sm-pill ${l.work.homework.grade === null ? 'mid' : 'good'}">домашнее ${l.work.homework.grade === null ? 'сдано, ждёт проверки' : 'оценка ' + l.work.homework.grade}</span>` : '<span class="sm-pill bad">домашнее не сдано</span>');
-  const lessons = [...c.lessons].reverse(); // свежие сверху
+  const lessons = c.lessons; // свежие сверху: так их уже отдаёт кабинет (cabinet.js), переворот ставил сверху самый старый
   return `<section class="me-card"><h2>Успеваемость</h2>
       <div class="me-kpis">
         <div class="me-kpi"><b>${g.attendance !== null ? g.attendance + '%' : '—'}</b><span>посещаемость</span></div>
@@ -77,15 +78,18 @@ function studyHtml(c) {
     </section>`;
 }
 
-let kids = [];
+let kids = [], asked = '';
 async function child(id) {
+  asked = id;
   ls.set('mlp_par_kid', id);
   const name = kids.find((k) => k.id === id)?.name || '';
   const pick = kids.length > 1 ? `<div class="pa-kids" role="group" aria-label="Ребёнок">${kids.map((k) => `<button type="button" class="action sm${k.id === id ? '' : ' secondary'}" data-kid="${esc(k.id)}" aria-pressed="${k.id === id}">${esc(k.name)}</button>`).join('')}</div>` : '';
   const head = `<section class="me-card"><h1 class="me-h1">${esc(name)}</h1>${pick}</section>`;
   show(head + '<p class="me-hint" role="status">Загружаю…</p>');
+  bind(); // и пока загружается, можно выбрать другого ребёнка
   let c;
-  try { c = await post('/api/parent/child', { id }); } catch (x) { show(head + `<div class="callout red" role="alert">${esc(x.message)}</div>`); return bind(); }
+  try { c = await post('/api/parent/child', { id }); } catch (x) { if (asked !== id) return; show(head + `<div class="callout red" role="alert">${esc(x.message)}</div>`); return bind(); }
+  if (asked !== id) return; // уже выбрали другого ребёнка: его страницу не заменяем
   document.title = c.name + ' · MetaLabs';
   show(head + (c.group ? `<p class="me-hint">Группа ${esc(c.group)}</p>` : '') + payHtml(c) + studyHtml(c)
     + `<section class="me-card"><h2>Вопрос по оплате или учёбе</h2><p><a class="action secondary" href="${wa(`Здравствуйте! Я родитель ученика ${c.name}${c.group ? ', группа ' + c.group : ''}. `)}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>`);

@@ -20,6 +20,8 @@
 .mg-lesson-h b { max-width: 60%; } /* название группы бывает длинным (до 60 знаков): обрезается на 60% строки, а не распирает страницу на телефоне; короткое не сжимается совсем — иначе и «Группа 21» теряла бы цифры */
 .mg-lesson-h span, .mg-lesson-h b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-lesson-h span { min-width: 0; } /* урок и преподаватель — справка: не помещается — обрезается первой, состояние урока остаётся в строке */
+.mg-lesson-h b:only-child { max-width: 100%; } :is(#mgNoCode, #mgPay) .mg-lesson-h b { max-width: none; } /* 25.12: рядом ничего нет — «Понедельник, 28 декабря» на телефоне целиком */
+summary.mg-lesson-h { flex-wrap: wrap; } summary.mg-lesson-h span { white-space: normal; } /* счёт учеников CRM длинный: переносится, а не обрезается */
 .mg-lesson-h i { flex: none; margin-left: auto; font: 600 12px var(--font); font-style: normal; white-space: nowrap; }
 .mg-lesson-h i.live { color: var(--brand-text); }
 .mg-none { margin: 0; padding: 8px 16px 16px; font: 500 14px var(--font); color: var(--muted); text-wrap: pretty; }
@@ -89,6 +91,7 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-dl dt { color: var(--muted); }
 .mg-dl dd { margin: 0; overflow-wrap: anywhere; }
 .mg-dl .mg-tel { font-size: 14px; }
+.mg-page .mg-dl .btn { white-space: normal; } /* 25.12: «Ссылка для нового пароля» шире колонки: вылезала из карточки */
 .mg-prog dd.ok { color: var(--good); } .mg-prog dd.mid { color: var(--mid); } .mg-prog dd.bad { color: var(--bad); }
 .mg-lessons { margin-top: 24px; padding: 24px; } .mg-lessons h2 { margin: 0 0 12px; font: 700 18px var(--font); letter-spacing: -.015em; }
 .mg-src { margin: 0; font: 400 13px var(--font); color: var(--muted); }
@@ -106,6 +109,10 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
   #mgWait .mg-row { grid-template-columns: minmax(0, 1fr) auto; } #mgWait .mg-row .mg-who { grid-column: 1 / -1; } /* на телефоне: занятие и кнопка, плашка — строкой ниже */
   #mgSubs .sb-st { grid-column: 1 / -1; grid-row: 2; }
   #mgSubs .sb-st:empty { display: none; }
+  #mgPeople [data-code] > :is(.mg-who, .pill) { grid-column: 1 / -1; } /* 25.12: «доступ закрыт: просрочена оплата» сжимала имя до двух букв в строке */
+  #mgWait .mg-row > .input { grid-column: 1 / -1; } /* выбранная группа видна целиком, кнопка под ней */
+  #mgExtra :is(.mg-who, .sb-st, .mg-act) { grid-column: 1 / -1; } #mgExtra .mg-act { justify-content: flex-start; } #mgExtra .mg-lesson-h { flex-wrap: wrap; }
+  #trialShows .mg-lesson-h { flex-wrap: wrap; } /* имя учителя у показа — строкой ниже, а не одной буквой */
   .mg-page { gap: 16px; }
   .mg-fields { grid-template-columns: minmax(0, 1fr); }
   .mg-page .mg-form { padding: 16px; }
@@ -113,6 +120,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
   .mg-page :is(.wa-btn, .text-btn, .btn, a.mg-tel, .mg-name, .mg-back) { min-height: 44px; } /* цель касания — не меньше 44 */
   .mg-page .mg-back { display: inline-flex; align-items: center; }
 }
+
+@media (max-width: 350px) { #mgCrm .mg-act { grid-column: 1 / -1; justify-content: flex-start; } } /* самый узкий телефон: телефон и «Отправить вход» рядом не помещаются */
 
 /* мелочи, из которых складывается ощущение (навыки Э. Ковальски): кнопка отвечает на нажатие сразу; сделанное дело уходит плавно;
    цифры времени одной ширины — раз в минуту меняются, строки не прыгают; движение — только transform и opacity */
@@ -141,7 +150,7 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-form > p.muted { margin: 0; font: 400 14px/1.5 var(--font); }
 /* 29.11: отчислить (карточка ученика) и «Удержание» (web/teacher/manager.js renderRetention) */
 .mg-page .mg-out { color: var(--red); }
-.rt-card { display: grid; gap: 10px; }
+.rt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .rt-card p { margin: 0; line-height: 1.55; }
 .rt-big { font-size: 18px; font-weight: 700; }
 .rt-teacher { max-width: 320px; }
@@ -165,7 +174,13 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 a.mg-grow { color: inherit; text-decoration: none; grid-template-columns: minmax(0, 1fr); }
 a.mg-grow:hover .mg-name { text-decoration: underline; }
 #mgGroup > .text-btn, #mgArchive { justify-self: start; }
-@media (max-width: 600px) { .mg-inline { flex-direction: column; align-items: stretch; } }
+@media (max-width: 600px) {
+  .mg-inline { flex-flow: column nowrap; align-items: stretch; } /* 25.12: с переносом подпись уходила во вторую колонку, за край экрана */
+  .mg-inline > small { flex-basis: auto; margin-top: -4px; }
+  .mg-inline .field { flex: none; }
+  .mg-pills { justify-content: flex-start; } /* метки группы под именем, с того же края */
+}
+@media (min-width: 601px) { a.mg-grow:has(> .mg-pills) { grid-template-columns: minmax(0, 1fr) auto; } } /* метки группы справа в той же строке */
 
 /* «С кем связаться» (24.12, web/teacher/clients.js, docs/UX.md §5з60): строка — кто и почему слева, действия справа;
    главное действие — WhatsApp (первая и крупнее, но не яркая: строк много, яркая на странице одна), «Связался» рядом; на телефоне действия строкой ниже, во всю ширину, под палец */
@@ -179,3 +194,6 @@ a.mg-grow:hover .mg-name { text-decoration: underline; }
   #clCalls .cl-acts { justify-content: stretch; }
   #clCalls .cl-acts > * { flex: 1 1 auto; }
 }
+/* 25.12: длинное слово в окне («Константинопольская», имя в списке) распирало его шире телефона, «Отметить» уходила за край */
+.overlay { grid-template-columns: minmax(0, 1fr); }
+.overlay .dialog :is(h2, p) { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 16; }

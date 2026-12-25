@@ -13,7 +13,7 @@ export const SECTIONS = [
   // 22.12 работы учеников на проверку (web/teacher/work.js): домашние задания и работы без автопроверки, оценка 2–5
   ['work', '/teacher/work', 'Работы', I('<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6M8 15l2.5 2.5L16 12"/>')],
   ['students', '/teacher/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
-  // 29.11 удержание учеников и оплата учителя (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
+  // 29.11 удержание учеников (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
   ['pay', '/teacher/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
   // 08.12 подмена учителя (web/teacher/manager.js renderSubs): у менеджера в меню, у руководителя и владельца — в профиле
   ['subs', '/teacher/subs', 'Подмены', I('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M14 5h5v5M10 19H5v-5M19 5l-4 4M5 19l4-4"/>')],
@@ -34,14 +34,24 @@ const wa = (phone, label) => phone ? '<a class="shell-find-wa" href="https://wa.
 // Поиск ученика по всем группам: карточка ученика и WhatsApp ему или родителю — в один клик. «/» — к полю поиска.
 function mountFind(box) {
   const input = box.querySelector('input'), list = box.querySelector('.shell-find-list');
-  let groups = null;
-  const load = () => groups || (groups = fetch('/api/teacher/groups', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : [])).catch(() => []));
+  // 25.12: сбой сети не запоминаем (раньше после него до перезагрузки было «Никого не нашли»); список старше минуты берём заново:
+  // только что добавленный ученик находится
+  let groups = null, at = 0;
+  const load = () => {
+    if (groups && Date.now() - at < STALE) return groups;
+    at = Date.now();
+    const p = groups = fetch('/api/teacher/groups', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((r) => { if (!r && groups === p) groups = null; return r; });
+    return p;
+  };
   const card = (id) => '/teacher/students/' + encodeURIComponent(id);
   const show = async () => {
     const q = input.value;
     if (!q.trim()) { list.hidden = true; return; }
-    const found = findStudents(await load(), q);
+    const all = await load();
     if (q !== input.value) return; // пока грузили — набрали дальше
+    if (!all) { list.innerHTML = '<div class="shell-find-none">Список учеников не загрузился. Проверьте интернет и наберите ещё раз.</div>'; list.hidden = false; return; }
+    const found = findStudents(all, q);
     list.innerHTML = found.length
       ? found.map(({ student: s, group: g }) => '<div class="shell-find-row" role="option"><a class="shell-find-who" href="' + card(s.id) + '"><b>' + escHtml(s.fullName) + '</b><span>' + escHtml(g.title) + '</span></a>'
         + wa(s.phone, 'Написать ученику') + wa(s.parentPhone, 'Написать родителю') + '</div>').join('')
@@ -140,7 +150,8 @@ function notices(top, role) {
     if (b) {
       e.preventDefault();
       list.querySelectorAll('[data-sub="' + b.dataset.sub + '"]').forEach((x) => { x.disabled = true; });
-      const r = await fetch('/api/teacher/subs/' + encodeURIComponent(b.dataset.sub), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: b.dataset.a }) });
+      const r = await fetch('/api/teacher/subs/' + encodeURIComponent(b.dataset.sub), { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer: b.dataset.a }) }).catch(() => null);
+      if (!r) { toast('Нет связи с сервером', 6000); return draw(); } // кнопки снова нажимаются
       const d = await r.json().catch(() => ({}));
       toast(r.ok ? (b.dataset.a === 'yes' ? 'Спасибо! Менеджер узнает, что вы ведёте занятие' : 'Ответ отправлен менеджеру') : d.error || 'Не получилось ответить', 6000);
       return load();
@@ -220,7 +231,7 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
   const top = topBar();
   top.querySelector('.shell-menu-h').textContent = [name, ROLE_NAME[role] || ROLE_NAME.teacher].filter(Boolean).join(' · ');
   el.after(top);
-  if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
+  if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
   // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
   // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)

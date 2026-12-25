@@ -27,8 +27,10 @@
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* приватный режим */ } } };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const device = () => { let d = ls.get('mlp_device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); ls.set('mlp_device', d); } return d; };
+  const NO_NET = 'Нет связи: попробуйте ещё раз.';
   const post = (path, body) => fetch('/api/live/' + code + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', keepalive: true })
-    .then((r) => r.json().then((d) => (r.ok ? d : Promise.reject(Object.assign(new Error(d.error || 'Ошибка'), d)))));
+    .catch(() => Promise.reject(Object.assign(new Error(NO_NET), { net: true }))) // 25.12: иначе ученик видел «Failed to fetch»
+    .then((r) => r.json().catch(() => ({})).then((d) => (r.ok ? d : Promise.reject(Object.assign(new Error(d.error || 'Не получилось: попробуйте ещё раз.'), d)))));
 
   const css = document.createElement('style');
   css.textContent = `
@@ -98,6 +100,7 @@
         return d;
       };
       const send = async () => {
+        if (btn.disabled) return; // Enter второй раз, пока входим
         if (!mail.value.trim() || !pass.value) { err.textContent = 'Введите номер телефона и пароль.'; return; }
         btn.disabled = true; err.textContent = '';
         try {
@@ -115,13 +118,14 @@
               : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу. Пока смотрите урок гостем.'
               : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.';
           }
-        } catch (x) { err.textContent = x.message === 'Failed to fetch' ? 'Нет связи: попробуйте ещё раз.' : x.message; }
+        } catch (x) { err.textContent = x instanceof TypeError ? NO_NET : x.message; }
         btn.disabled = false;
       };
       const pin = ov.querySelector('#attPin');
       pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
       const sendPin = async () => {
         const perr = ov.querySelector('#attPinErr'), ok = ov.querySelector('#attOk');
+        if (ok.disabled) return;
         if (pin.value.length !== 6) { perr.textContent = 'В коде 6 цифр.'; return; }
         ok.disabled = true;
         try { const r = await post('/beat', { pin: pin.value, device: device(), visible: true }); ov.remove(); resolve({ name: r.name, tracking: r.tracking }); } catch (x) { perr.textContent = x.message; ok.disabled = false; }
@@ -338,7 +342,7 @@
     const a = e.target.closest('[data-a]');
     if (!a) return;
     if (a.dataset.a === 'me') { // «не вы?» — отвязать это устройство, дальше снова по коду
-      try { await post('/forget', { device: device() }); } catch (err) { /* всё равно спросим заново */ }
+      try { await post('/forget', { device: device() }); } catch (err) { if (err.net) { chipNote('нет связи'); return; } /* иначе всё равно спросим заново */ }
       ls.set('ml_me:' + group.title, ''); me = null; start();
     }
     if (a.dataset.a === 'ex') askExcuse();
@@ -416,8 +420,9 @@
     ov.addEventListener('click', async (e) => {
       if (e.target.id === 'attPrepLater' || e.target.id === 'attPrepClose' || e.target === ov) return ov.remove();
       if (e.target.id !== 'attPrepOk') return;
+      e.target.disabled = true;
       try { await post('/prep', { device: device(), name: me.free ? me.name : undefined }); prep.ready = true; ov.remove(); paintChip('wait'); }
-      catch (err) { ov.querySelector('#attErr').textContent = err.message; }
+      catch (err) { ov.querySelector('#attErr').textContent = err.message; e.target.disabled = false; }
     });
   }
 
@@ -428,8 +433,9 @@
     ov.addEventListener('click', async (e) => {
       if (e.target.id === 'attCancel' || e.target === ov) return ov.remove();
       if (e.target.id !== 'attSend') return;
+      e.target.disabled = true;
       try { await post('/excuse', { device: device(), name: me.free ? me.name : undefined, reason: ov.querySelector('#attReason').value }); ov.remove(); paintChip('excused'); }
-      catch (err) { ov.querySelector('#attErr').textContent = err.message; }
+      catch (err) { ov.querySelector('#attErr').textContent = err.message; e.target.disabled = false; }
     });
   }
 
@@ -455,8 +461,11 @@
     ov.querySelector('#attHere').onclick = async (e) => {
       e.currentTarget.disabled = true;
       await beat(); // сначала «я здесь» с пометкой «отошёл»: время, пока телефон спал, засчитывается
-      try { await post('/away', { device: device(), name: me.free ? me.name : undefined, on: false }); } catch (err) { /* урок закончился — экран всё равно убрать */ }
-      ls.set(KEY_AWAY(), ''); clearInterval(awayTick); ov.remove();
+      ls.set(KEY_AWAY(), '');
+      // урок закончился — экран всё равно убрать; нет связи — повторяем сами (25.12): иначе у преподавателя ученик так и «на перерыве»
+      const back = () => (me && !ls.get(KEY_AWAY()) ? post('/away', { device: device(), name: me.free ? me.name : undefined, on: false }).catch((err) => { if (err.net) setTimeout(back, 5000); }) : null);
+      await back();
+      clearInterval(awayTick); ov.remove();
     };
   }
 
@@ -486,7 +495,7 @@
         catch (err) { ov.querySelector('#attErr').textContent = err.message; e.target.disabled = false; }
       });
     }
-    ov.innerHTML = '<h2>Вы гость урока</h2>' + text;
+    if (ov.was !== text) { ov.was = text; ov.innerHTML = '<h2>Вы гость урока</h2>' + text; } // то же самое не перерисовываем: кнопка под пальцем и сообщение об ошибке остаются
     if (r.asked === 'wait') lockTimer = setTimeout(beat, 5000);
   }
 
@@ -509,14 +518,20 @@
     } catch (err) {
       // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
       // имя не принято (группа без списка) — забыть сохранённое и спросить заново
-      if (err.field === 'pin' || err.field === 'name') { if (me && me.free && group) ls.set('ml_me:' + group.title, ''); nameAgain = err.field === 'name' ? err.message || true : false; me = null; chip?.remove(); chip = null; start(); }
+      if (me && (err.field === 'pin' || err.field === 'name')) { if (me.free && group) ls.set('ml_me:' + group.title, ''); nameAgain = err.field === 'name' ? err.message || true : false; me = null; chip?.remove(); chip = null; start(); }
     }
   }
 
+  let startTimer = 0;
   async function start() {
-    clearInterval(timer);
+    clearInterval(timer); clearTimeout(startTimer);
     let info;
-    try { info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json(); } catch (e) { return; }
+    // 25.12: сервер не ответил на первый же запрос — пробуем снова. Раньше страница молча оставалась без отметки: слайды идут, а ученика «нет на уроке»
+    try {
+      const r = await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' });
+      if (r.status >= 500 || r.status === 429) throw new Error('сервер ' + r.status);
+      info = await r.json();
+    } catch (e) { startTimer = setTimeout(start, 4000); return; }
     group = info.group;
     if (!group) return; // ссылка без группы — посещаемость не ведётся
     if (group.needCode && !info.me && ls.get(KEY_SKIP) && !GUEST_QR) return; // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
@@ -532,6 +547,7 @@
     clearInterval(myTimer); if (!group.trial) { loadMy(); myTimer = setInterval(loadMy, 40_000); } // на пробном голосований нет
     if (!me.guest) {
       try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()) + (me.free ? '&name=' + encodeURIComponent(me.name) : ''), { cache: 'no-store' })).json(); } catch (e) { prep = null; }
+      if (!prep || !Array.isArray(prep.items)) prep = null; // сервер ответил ошибкой — без подготовки, а не без плашки «Вы на уроке»
       // до начала урока — один раз показать, что подготовить
       if (mode === 'ready' && prep && prep.items && prep.items.length && !prep.ready && !ls.get('ml_prep_seen:' + code)) setTimeout(askPrep, 600);
     }

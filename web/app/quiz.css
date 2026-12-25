@@ -65,7 +65,7 @@
 .qz-tag { padding: 3px 9px; border-radius: 7px; font-weight: 700; }
 .qz-tag.good { background: var(--t-ok-bg, #1a2a1d); color: var(--good); } .qz-tag.mid { background: var(--t-warn-bg, #2c2419); color: var(--mid); } .qz-tag.bad { background: var(--t-bad-bg, #2c1c20); color: var(--bad); } .qz-tag.gap { background: var(--t-brand-bg, #211d33); color: var(--gap); }
 .qz-ropts { display: grid; gap: 6px; margin: 12px 0; }
-.qz-ropt { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 15px; }
+.qz-ropt { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: var(--surface-2); font-size: 15px; }
 .qz-ropt.right { background: var(--t-ok-bg, #1a2a1d); } .qz-ropt.right > span:first-child { color: var(--good); font-weight: 800; }
 .qz-ropt.wrong { background: var(--t-bad-bg, #2c1c20); } .qz-ropt.wrong > span:first-child { color: var(--bad); font-weight: 800; }
 .qz-ropt em { font: 11px var(--mono); font-style: normal; color: var(--muted); }
@@ -125,6 +125,10 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .qz-card, .qz-ritem, .qz-score { min-width: 0; }
 .qz-score .eyebrow { overflow-wrap: anywhere; }
 @media (max-width: 520px) { .inline-code { white-space: normal; overflow-wrap: anywhere; } }
+/* 25.12: на 320 вариант document.querySelector("…"), «Завершить и посмотреть разбор» и строки разбора уходили за край экрана */
+.qz-options, .qz-ropts { grid-template-columns: minmax(0, 1fr); }
+.qz-opt > span:last-child, .qz-ropt > span { min-width: 0; overflow-wrap: anywhere; }
+.qz-finish .action { max-width: 100%; white-space: normal; }
 .qz-ritem .text-btn { white-space: normal; text-align: left; display: inline-block; max-width: 100%; }
 
 /* ───────── Выбор урока */
@@ -308,8 +312,8 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .ex-after-row:last-child { padding-bottom: 0; }
 .ex-after-row > div:first-child { flex: 1 1 360px; min-width: 0; }
 .ex-entry + .tabs, .ex-after + .tabs { margin-top: 22px; }
-@media (max-width: 900px) { .ex-entry { grid-template-columns: minmax(0, 1fr); } .ex-entry-side { grid-auto-flow: column; justify-content: start; align-items: center; } }
-@media (max-width: 520px) { .ex-entry-side { grid-auto-flow: row; } }
+@media (max-width: 900px) { .ex-entry { grid-template-columns: minmax(0, 1fr); } .ex-entry-side { display: flex; flex-wrap: wrap; align-items: center; } }
+@media (max-width: 520px) { .ex-entry-side { display: grid; } }
 
 /* ── Посещаемость на странице урока (att-) */
 .att-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
@@ -343,7 +347,7 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .gp-who { min-width: 0; overflow-wrap: anywhere; }
 .gp-who .pill { margin-left: 6px; vertical-align: 1px; }
 .gp-l { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) { /* 25.12: было 760; на планшете рядом с меню колонки не помещались */
   .gp-st, .gp-st.no-code { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 12px; }
   .gp-st.gp-head { display: none; }
   .gp-who { grid-column: 1; margin-bottom: 2px; }

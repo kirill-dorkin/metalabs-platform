@@ -73,6 +73,11 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     const room = await roomOf(group.id, plan[0].lessonId);
     next = { at: plan[0].at, lessonId: plan[0].lessonId, name: lessonName(plan[0].lessonId), title: topic(plan[0].lessonId), path: `/${plan[0].lessonId}/?live=${room.code}`, live: room.mode === 'live' || room.mode === 'free' };
   }
+  // 25.12: идёт эфир группы — кабинет зовёт на него, какой бы урок это ни был (live.liveOf); место группы в программе ещё не указано —
+  // ученик видит хотя бы время занятия (soonAt), а не «Уроков по расписанию пока нет»
+  const on = await live.liveOf([group.id, group.jointWith].filter(Boolean), now);
+  if (on) next = { at: next && next.lessonId === on.lessonId ? next.at : now, lessonId: on.lessonId, name: lessonName(on.lessonId), title: topic(on.lessonId), path: `/${on.lessonId}/?live=${on.code}`, live: true };
+  const soonAt = !next && plan[0] ? plan[0].at : null;
   const passed = Object.fromEntries((await passedLinks(group.id, now)).map((x) => [x.lesson, x]));
   // оценки и работы (22.12, SPEC.md §7.35): тест урока обязателен и открывает ДЗ; оценки уроков и модулей; что подтянуть
   const full = await groups.get(group.id, { withArchived: true });
@@ -118,7 +123,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   return {
     // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет
     left: Number(st.archived) ? { answered: !!Number(st.exit_at) } : null,
-    student: { name: rep.name, firstName: st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
+    student: { name: rep.name, firstName: groups.callName(rep.name) || st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total, lessonsMine }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
     // lessons — вся программа блока по порядку (страница «Путь»): done — группа урок прошла (в том числе до платформы), before — до прихода ученика;
@@ -135,7 +140,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     // оценки модулей (блоков) и рекомендации: что сдать и что повторить (rep.repeat — слабые навыки по всем ответам)
     grades: { modules: gr.modules, recommend: grades.recommend(gr, rep.repeat || []) },
-    next, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
+    next, soonAt, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
     // ближайшее тестирование группы (SPEC.md §7.25): на главной одно дело «Подготовиться»; learn.js подключён по месту — он сам берёт studentOf отсюда
     testing: await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
     // 29.11: что прошло без ученика, пока у него был перерыв — дело «Повторить, что прошло без вас» (web/me/me.js tasksOf)

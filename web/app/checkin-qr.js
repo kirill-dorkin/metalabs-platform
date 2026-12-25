@@ -27,17 +27,21 @@
   .mlqr .cc b{font:800 clamp(56px,7vw,120px)/1 'JetBrains Mono',monospace;letter-spacing:.12em;color:#f1f2f4}
   .mlqr .two{margin-top:2.4vh;background:none;border:1px solid #474b56;color:#f1f2f4;border-radius:12px;padding:10px 16px;font:600 15px Inter,sans-serif;cursor:pointer}
   .mlqr .two:hover{border-color:var(--ml-brand-dual-dark);color:var(--ml-brand-dual-dark)}
-  @media (max-width:900px),(orientation:portrait){.mlqr{grid-template-columns:1fr;justify-items:center;text-align:center;gap:3vh}.mlqr .box{width:min(80vw,52vh)}.mlqr ol{justify-items:center}}`;
+  @media (max-width:900px),(orientation:portrait){.mlqr{grid-template-columns:1fr;justify-items:center;text-align:center;gap:3vh;padding-top:72px;align-content:start;overflow:auto}.mlqr .box{width:min(80vw,52vh)}.mlqr ol{justify-items:center}}`;
   document.head.append(css);
 
   let el = null, timer = null, tick = null, code = '', left = 0;
   // вне урока скрытая или забытая вкладка не опрашивает сервер: правило в course/engine/engine.js (awake), без движка — только скрытая
   const awake = () => (window.mlAwake ? window.mlAwake() : !document.hidden);
+  // 25.12: ответ сервера может прийти, когда экран уже закрыли или открыли другой (QR для гостей): el тогда не тот, что был
+  const plain = (e) => (e instanceof TypeError ? 'Нет связи с сервером' : e.message);
   async function load() {
+    const mine = el;
     if (!awake()) { clearTimeout(timer); timer = setTimeout(load, 5000); return; }
     try {
       const r = await fetch('/api/live/' + code + '/checkin-qr', { credentials: 'same-origin', cache: 'no-store' });
       const d = await r.json();
+      if (el !== mine) return;
       if (!r.ok) throw new Error(d.error || 'Не удалось получить QR');
       el.querySelector('.box').innerHTML = d.svg + '<div class="bar"><i></i></div>';
       el.querySelector('.cc b').textContent = d.classCode;
@@ -54,7 +58,8 @@
       clearTimeout(timer);
       timer = setTimeout(load, Math.min(left + 300, 5000)); // счётчик — каждые 5 с, новый код — сразу после смены
     } catch (e) {
-      el.querySelector('.err').textContent = e.message;
+      if (el !== mine) return;
+      el.querySelector('.err').textContent = plain(e);
       clearTimeout(timer); timer = setTimeout(load, 5000);
     }
   }
@@ -74,13 +79,16 @@
       <div class="box"></div>`;
     document.body.append(el);
     el.querySelector('.x').onclick = close;
+    const mine = el;
     el.querySelector('.two').onclick = async () => {
+      mine.querySelector('.two').disabled = true;
       try {
         const r = await fetch('/api/live/' + code + '/check2', { method: 'POST', credentials: 'same-origin' });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Не удалось начать вторую отметку');
-        load();
-      } catch (e) { el.querySelector('.err').textContent = e.message; }
+        if (el === mine) load();
+      } catch (e) { mine.querySelector('.err').textContent = plain(e); }
+      mine.querySelector('.two').disabled = false;
     };
     load();
   }
@@ -89,16 +97,18 @@
   // QR «Для гостей» (23.11): пришли посмотреть (пробный урок, родители) — подключаются с телефона, вписывают имя и телефон.
   // Код постоянный: экран можно показать на проекторе. Сколько гостей подключилось — раз в 10 секунд
   async function loadGuest() {
+    const mine = el;
     if (!awake()) { clearTimeout(timer); timer = setTimeout(loadGuest, 10000); return; }
     try {
       const r = await fetch('/api/live/' + code + '/guest-qr', { credentials: 'same-origin', cache: 'no-store' });
       const d = await r.json();
+      if (el !== mine) return;
       if (!r.ok) throw new Error(d.error || 'Не удалось получить QR');
       const box = el.querySelector('.box');
       if (!box.firstChild) box.innerHTML = d.svg;
       el.querySelector('.cnt').innerHTML = d.live ? `Подключились гости: <i>${d.guests}</i>` : 'Гости подключатся сейчас, а на уроке будут отмечены, когда вы начнёте трансляцию';
       el.querySelector('.err').textContent = '';
-    } catch (e) { el.querySelector('.err').textContent = e.message; }
+    } catch (e) { if (el !== mine) return; el.querySelector('.err').textContent = plain(e); }
     clearTimeout(timer); timer = setTimeout(loadGuest, 10000);
   }
   function openGuest(c) {

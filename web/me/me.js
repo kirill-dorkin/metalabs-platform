@@ -37,14 +37,14 @@ const when = (ms) => {
 };
 const absent = (a) => a && (a.status === 'absent' || a.status === 'excused');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
-const post = (path, body, type = 'application/json') => (LOOK ? Promise.resolve(new Response(JSON.stringify({ error: 'Это просмотр кабинета: сохраняет только сам ученик' }), { status: 403, headers: { 'Content-Type': 'application/json' } })) : fetch(api + path, { method: 'POST', headers: { 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body }));
+const post = (path, body, type = 'application/json') => (LOOK ? Promise.resolve(new Response(JSON.stringify({ error: 'Это просмотр кабинета: сохраняет только сам ученик' }), { status: 403, headers: { 'Content-Type': 'application/json' } })) : fetch(api + path, { method: 'POST', headers: { 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body }).catch(() => { throw new Error('Нет связи: попробуйте ещё раз'); }));
 const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
 const top = (who) => `<header class="me-top"><span class="me-brand" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</span>${who ? `<span class="me-who" title="${esc(who)}">${esc(who)}</span>` : ''}</header>`;
 
 async function get(path) {
-  const r = await fetch(path, { cache: 'no-store' });
+  const r = await fetch(path, { cache: 'no-store' }).catch(() => { throw new Error('Нет связи: проверьте интернет и обновите страницу'); }); // иначе ученик видел английское «Failed to fetch»
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || 'Ссылка не найдена');
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Ссылка не найдена'), { status: r.status });
   return d;
 }
 
@@ -140,6 +140,7 @@ function notesOf(S) {
   const c = S.c, out = [];
   if (S.live) out.push({ text: 'Урок идёт: ' + c.next.name, href: c.next.path, go: 'Подключиться' });
   else if (c.next) out.push({ text: 'Следующий урок: ' + when(c.next.at), sub: c.next.name + (c.next.title ? '. ' + c.next.title : '') });
+  else if (c.soonAt) out.push({ text: 'Следующий урок: ' + when(c.soonAt) });
   (c.extra || []).forEach((x) => out.push({ text: extraText(x) }));
   S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
   learn.pending(S.duels).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
@@ -169,6 +170,7 @@ function barHtml(S) {
 
 // следующий урок: когда и какой; «Не смогу быть» — поле причины открывается здесь же. На главной — блоком, на «Пути» — остановкой с флажком
 function nextInner(c) {
+  if (!c.next && c.soonAt) return `<span class="me-cap">Следующий урок</span><b>${esc(cap(when(c.soonAt)))}</b>`;
   if (!c.next) return '<span class="me-cap">Следующий урок</span><b>Уроков по расписанию пока нет</b>';
   return `<div class="me-line"><span class="me-cap">Следующий урок</span><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
     <b>${esc(cap(when(c.next.at)))}</b><p>${esc(c.next.name + (c.next.title ? '. ' + c.next.title : ''))}</p>
@@ -198,6 +200,7 @@ const extraText = (x) => `Доп. занятие: ${cap(when(x.at))}, ${x.place 
 const extraHtml = (c) => (c.extra || []).map((x) => `<p class="me-hint me-extra">${esc(extraText(x))}</p>`).join('');
 function nextHtml(S) {
   const n = S.c.next;
+  if (!n && S.c.soonAt) return `<section class="me-do"><span class="me-label">Следующий урок${inDays(S.c.soonAt)}</span><h2>${esc(cap(when(S.c.soonAt)))}</h2><p class="me-hint">Когда урок начнётся, здесь появится кнопка «Подключиться к уроку».</p>${extraHtml(S.c)}</section>`; // урок группы в программе ещё не указан (25.12)
   if (!n) return `<section class="me-do"><span class="me-label">Следующий урок</span><h2>Уроков по расписанию пока нет</h2>${extraHtml(S.c)}</section>`;
   const name = n.name + (n.title ? '. ' + n.title : '');
   if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
@@ -473,10 +476,12 @@ let flash = null; // сообщение после отправки: стран�
 function bindSend(box, id, part) {
   const res = box.querySelector('.me-hw-res');
   if (flash?.part === part && flash.id === id) { res.textContent = flash.text; flash = null; }
-  box.querySelectorAll(`input[data-send="${part}"]`).forEach((input) => {
+  const inputs = box.querySelectorAll(`input[data-send="${part}"]`), lock = (on) => inputs.forEach((x) => { x.disabled = on; });
+  inputs.forEach((input) => {
     input.onchange = async () => {
       if (!input.files.length) return;
       res.textContent = 'Отправляю…';
+      lock(true); // пока работа идёт на сервер, вторую не выбрать
       try {
         const zip = await zipOfPicked(input.files);
         if (zip.size > MAX_SEND) { res.textContent = 'Файлы больше 3 МБ: уберите лишнее (видео, большие картинки, node_modules) и отправьте снова'; return; }
@@ -485,8 +490,9 @@ function bindSend(box, id, part) {
         if (!r.ok) { res.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; return; }
         const cur = x[part]?.current;
         flash = { id, part, text: x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято. Автопроверка: сделано шагов ${cur.auto?.done ?? 0} из ${cur.auto?.total ?? 0}, оценка ${cur.grade}.` : 'Отправлено на проверку. Оценка появится здесь.' };
-        load(); // кабинет заново: задания, оценки, кирпичи на пути
-      } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; }
+        // кабинет заново: задания, оценки, кирпичи на пути. Он не ответил, а работа уже принята: сказать об этом на месте
+        if (await load() === false) { res.textContent = flash.text; flash = null; }
+      } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; lock(false); }
     };
   });
 }
@@ -598,21 +604,38 @@ function profileHtml(S) {
 
 
 const io = { get: (path) => get(api + path), post, look: LOOK, render: () => { if (S) render(); } };
-learn.init(io); typing.init(io);
+// ответ сервера пришёл, когда ученик уже в другом разделе: чужую страницу он не перерисовывает (25.12: поздний ответ тренажёра стирал набор в «Печати кода»)
+const only = (mine) => ({ ...io, render: () => { if (S && mine(hashPath())) render(); } });
+learn.init(only((h) => /^(train|skills)/.test(h) && h !== 'train/typing')); typing.init(only((h) => h === 'train/typing'));
 let tick = 0;     // таймер: с начала урока проверять, идёт ли он
 let S = null;       // данные кабинета и то, что из них посчитано один раз
 let wantHw = '';    // урок, у которого после перехода на страницу урока надо показать домашнее задание («Сдать» в «Заданиях»)
 const outBox = () => document.getElementById('meOut');
 
-async function load() {
-  // «Выйти на этом устройстве» (enter.js) живёт в «Профиле»: перед перерисовкой возвращаем его на место, чтобы он не пропал вместе со страницей
-  if (outBox() && app.contains(outBox())) app.after(outBox());
+// «Выйти на этом устройстве» (enter.js) живёт в «Профиле»: перед перерисовкой возвращаем его на место, чтобы он не пропал вместе со страницей
+const parkOut = () => { if (outBox() && app.contains(outBox())) app.after(outBox()); };
+// Перерисовка сотрёт то, что ученик делает: открыто окно цели или уведомления, пишет причину, идёт отправка файлов, тренажёр или печать
+function busy(live) {
+  const why = document.querySelector('#exForm [name="reason"]');
+  return !!document.querySelector('dialog[open], #notes:popover-open, .me-file input:disabled') || route() === 'train'
+    || !!why && (why === document.activeElement || !live && !!why.value.trim()); // урок начался: кнопка «Подключиться» важнее брошенной причины
+}
+let asked = 0, drawn = ''; // номер последнего запроса кабинета (ответ старого не нужен); данные, по которым нарисована страница
+// quiet: опрос раз в полминуты. Вернёт false, если сервер не ответил, а открытый кабинет остался как был
+async function load(quiet = false) {
+  const n = ++asked, from = hashPath();
   if (!key) { app.innerHTML = top() + '<section class="me-card"><h1 class="me-h1">Мой кабинет</h1><p>Откройте личную ссылку из WhatsApp: её присылает школа. Дальше кабинет будет открываться на этом устройстве сам.</p></section>'; return; }
   let c;
-  try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) { app.classList.remove('me-in'); app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return; }
+  try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) {
+    if (n !== asked) return;
+    if (S && (!e.status || e.status >= 500)) return false; // пропала связь: открытый кабинет не заменяем ошибкой
+    parkOut(); app.classList.remove('me-in'); app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return;
+  }
+  if (n !== asked) return;
+  const raw = JSON.stringify(c);
   document.title = c.student.name + ' · MetaLabs';
   if (!LOOK) toApp({ type: 'me', k: key }); // приложение заводит по этому ключу свой вход: уведомления и напоминания
-  if (c.left && !c.left.answered && !later) return exitPage(c);
+  if (c.left && !c.left.answered && !later) { parkOut(); return exitPage(c); }
   kind = c.student.goalKind || 'house';
   const mine = c.house.stage;
   // стройка проигрывается с этапа, который ученик видел в прошлый раз (в первый раз — с пустого участка)
@@ -623,7 +646,12 @@ async function load() {
   if (live) c.lessons.forEach((l) => { if (l.lessonId === c.next.lessonId) l.live = true; }); // урок идёт — его тест и домашнее задание ещё впереди
   const tasks = tasksOf(c);
   const duels = LOOK ? [] : await get(api + '/battles/incoming').catch(() => []); // вызовы на батл — в колокольчик
+  if (n !== asked) return;
+  const now = raw + JSON.stringify(duels), away = !!S && from !== hashPath();
+  if (quiet && now === drawn) return; // нового нет: страница, фокус и набранное остаются
   S = { c, live, tasks, mine, seen, duels };
+  if ((quiet || away) && busy(live)) return; // свежие данные покажет следующий опрос или переход
+  drawn = now;
   render();
 }
 
@@ -674,7 +702,7 @@ function render() {
   app.classList.toggle('me-still', still());
   // настало время урока — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
   clearTimeout(tick); clearInterval(tick);
-  if (r === '' && c.next && !S.live) tick = setTimeout(() => { tick = setInterval(() => { if (!document.hidden) load(); }, 30000); }, Math.max(0, c.next.at - Date.now()));
+  if (r === '' && (c.next || c.soonAt) && !S.live) tick = setTimeout(() => { tick = setInterval(() => { if (!document.hidden) load(true); }, 30000); }, Math.max(0, (c.next?.at || c.soonAt) - Date.now()));
   // в окне цели: слова меняются вместе с картинкой
   const dlg = document.getElementById('goalDlg');
   if (dlg) dlg.onchange = (e) => {
@@ -695,7 +723,7 @@ function render() {
       const res = await (f.id === 'goalForm' ? post('/goal', { goal, kind: f.kind.value }) : post('/excuse', { reason: f.reason.value, device: device() }));
       const x = await res.json().catch(() => ({}));
       if (!res.ok) msg.textContent = x.error || 'Не получилось: попробуйте ещё раз';
-      else if (f.id === 'goalForm') { if (x.kind !== kind) S.seen = 0; c.student.goal = x.goal; c.student.goalKind = kind = x.kind; render(); return; } // картинку сменили — она собирается заново до своего этапа
+      else if (f.id === 'goalForm') { if (x.kind !== kind) S.seen = 0; S.c.student.goal = x.goal; S.c.student.goalKind = kind = x.kind; render(); return; } // картинку сменили — она собирается заново до своего этапа
       else { // отправлено — поле больше не нужно: остаётся подтверждение на его месте
         f.querySelector('.me-row').remove(); msg.textContent = 'Отправлено. Преподаватель увидит причину.';
         document.querySelector('[data-excuse]').hidden = true;
@@ -720,7 +748,7 @@ function render() {
 }
 
 // ?k= (ключ у браузера без памяти) и ?look=1 остаются в адресе при переходах
-cleanUrls(() => { if (S) { render(); if (route() !== 'path') scrollTo(0, 0); } }, { keep: true });
+cleanUrls(() => { if (S) { learn.moved(); typing.moved(); render(); if (route() !== 'path') scrollTo(0, 0); } }, { keep: true });
 
 // «Сдать домашнее задание»: архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а)
 function openHw(lessonId) {
@@ -733,6 +761,7 @@ function bindUpload(input, res, lessonId, part) {
     const f = e.target.files[0];
     if (!f) return;
     res.textContent = 'Проверяю…';
+    input.disabled = true;
     try {
       const r = await post(`/practice/${lessonId}/${part}`, f, 'application/zip');
       const x = await r.json().catch(() => ({}));
@@ -740,8 +769,8 @@ function bindUpload(input, res, lessonId, part) {
       // отзыв по делу: что получилось (шаги ✓), один следующий шаг и что в нём проверить; без похвалы «ты молодец» (docs/TZ.md 3.5а)
       const steps = (x.steps || []).filter((s) => s.state !== 'skip');
       res.innerHTML = `${(x.notes || []).map((n) => `<p class="me-next">${esc(n)}</p>`).join('')}<p><b>Сделано шагов: ${x.done} из ${x.total}</b></p><ul class="me-steps">${steps.map((s) => `<li class="${s.state === 'ok' ? 'ok' : 'no'}">${s.state === 'ok' ? '✓' : '○'} ${esc(s.title || '')}</li>`).join('')}</ul>${x.first ? `<p class="me-next">Следующий шаг: <b>${esc(x.first.title || '')}</b>${x.first.what ? '. Проверьте: ' + esc(x.first.what) : ''}${x.first.more?.hint ? '. Подсказка: ' + esc(x.first.more.hint) : ''}</p>` : x.total && x.done >= x.total ? '<p class="me-next">Все шаги выполнены и проверены. <button type="button" class="me-link" data-reload>${esc(goalOf(kind).look)}</button></p>' : ''}`;
-      res.querySelector('[data-reload]')?.addEventListener('click', () => { history.replaceState(null, '', '#/'); scrollTo({ top: 0 }); load(); }); // на главную: картинка цели достраивается на глазах
-    } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; }
+      res.querySelector('[data-reload]')?.addEventListener('click', () => { location.hash = '#/'; load(); }); // на главную: картинка цели достраивается на глазах
+    } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; input.disabled = false; } // тот же исправленный архив можно выбрать снова
   };
 }
 const CSS_ESC = (s) => String(s).replace(/["\\]/g, '\\$&');

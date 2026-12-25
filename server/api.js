@@ -423,7 +423,7 @@ export function createApi() {
   M.get('/crm/reminders', wrap(async (req, res) => res.json({ list: await crmEvents.reminders() })));
   M.post('/crm/sync', wrap(async (req, res) => res.json(await crmEvents.sync())));
   // 29.11: удержание и оплата учителя, перевод между группами, отчисление с причиной (как «Убрать из группы» у учителя)
-  M.get('/retention', wrap(async (req, res) => res.json(await retention.overview())));
+  M.get('/retention', wrap(async (req, res) => res.json(retention.withoutPay(await retention.overview()))));
   M.put('/groups/:id/start', wrap(async (req, res) => res.json(await retention.setStart(req.params.id, req.body?.date))));
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
@@ -451,7 +451,7 @@ export function createApi() {
     if (req.body?.startsOn !== undefined) { const t = Date.parse(String(req.body.startsOn) + 'T00:00:00+06:00'); if (!Number.isFinite(t)) throw new HttpError(400, 'Укажите дату старта', { field: 'startsOn' }); await groups.setStart(before.id, t); }
     // 25.12: второй месяц HTML&CSS (растяжка) и «учится вместе с» (совместные занятия двух групп)
     if (req.body?.stretch !== undefined) await program.setStretch(before.id, !!req.body.stretch);
-    if (req.body?.jointWith !== undefined) await groups.setJoint(before.id, req.body.jointWith || null);
+    if (req.body?.jointWith !== undefined) { await groups.setJoint(before.id, req.body.jointWith || null); await (await import('./services/group-setup.js')).fill(); } // у пары недостающие урок и расписание — от партнёра
     if (req.body?.position !== undefined) { if (!program.isLesson(req.body.position)) throw new HttpError(400, 'Выберите урок, который у группы следующий', { field: 'position' }); await program.setPosition(before.id, req.body.position); }
     const g = await groups.update(req.params.id, { title: req.body?.title, archived: req.body?.archived });
     const crm = g.title !== before.title ? await toCrm(g.id, 'title') : g.archived !== before.archived ? await toCrm(g.id, 'archive') : null;
@@ -1049,7 +1049,9 @@ export function createApi() {
     const crmSync = req.query.crm === '1' ? await crmEvents.sync().catch((e) => ({ error: e.message })) : null;
     const crmInfo = { on: !!crmEvents.token(), students: await crmEvents.cursor('students').catch(() => 'повреждена'), payments: await crmEvents.cursor('payments').catch(() => 'повреждена'),
       ...(crmSync ? { sync: crmSync.channels ? crmSync.channels.map((c) => ({ channel: c.channel, events: c.events, error: c.error })) : crmSync } : {}) };
-    res.json({ ok: true, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
+    const groupGaps = await import('./services/group-setup.js').then((m) => m.gaps()).catch(() => null); // 25.12: числа без названий
+    const roster = req.query.crm === '1' ? await import('./services/group-setup.js').then((m) => m.studentsCheck()).catch((e) => ({ error: e.message })) : undefined;
+    res.json({ ok: true, groups: groupGaps, roster, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
   }));
 
   api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));

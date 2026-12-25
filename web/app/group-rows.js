@@ -3,19 +3,19 @@
 // внутри — следующий урок с кнопкой и тест сегодня. Строки «Последнее занятие» с «Отправить саппорту» нет с 28.11
 // (Кирилл: «не надо никуда данные … отправлять»; docs/UX.md §5з23): посещаемость CRM забирает сама, урок идёт — видно у урока.
 import { todayPairs } from '/app/today.js';
+import { api } from '/app/core.js';
 
 const e = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 const short = (x) => x.title.replace(/\..*$/, '');
 export const testLine = (x) => '<a href="/teacher/l/' + e(x.lessonId) + '">' + e(short(x)) + '</a>: прошли <b>' + x.students + '</b>' + (x.avgBest !== null ? ', в среднем <b>' + x.avgBest + '%</b>' : '') + (x.active ? ' · проходят сейчас: ' + x.active : '');
-const get = (url) => fetch(url, { cache: 'no-store', credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
 
 // группы, сегодняшние тесты и ссылки групп на их следующие уроки (идёт ли урок, есть ли ссылка)
 export async function loadGroups() {
   const since = new Date(new Date().setHours(0, 0, 0, 0)).getTime();
   // 22.11 скорость: один запрос (было 2, потом по одному на урок) — server/api.js /groups-board
-  const b = await get('/api/teacher/groups-board?since=' + since);
-  return Array.isArray(b) ? { list: [], tests: [], rooms: {} } : b; // ошибка — пусто, как раньше
+  // 25.12: ошибка — ошибкой. Раньше сбой сервера и истёкший вход выглядели как «групп нет», и «Сегодня» звало «Создайте первую группу»
+  return api('/api/teacher/groups-board?since=' + since);
 }
 
 // → { html: строки, rest: тесты сегодня, не привязанные к группе }

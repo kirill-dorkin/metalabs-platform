@@ -114,6 +114,13 @@ export async function overview(now = Date.now()) {
   return { now, pay: PAY, groups: out.sort((a, b) => a.start - b.start), byTeacher, teachers };
 }
 
+// 25.12, Кирилл: «Не надо у менеджера писать, сколько должен получиться учитель денег. Только аналитику и статистику»:
+// деньги с сайта не уходят никому. В тот же день сначала менеджеру, потом («Делай») руководителю и владельцу; сам расчёт выше оставлен
+export const withoutPay = ({ pay, ...d }) => {
+  const cut = ({ pay: _, ...x }) => x;
+  return { ...d, groups: d.groups.map((g) => ({ ...cut(g), months: g.months.map(cut) })), byTeacher: d.byTeacher.map(cut) };
+};
+
 // Старт группы задаёт менеджер или руководитель (дата ГГГГ-ММ-ДД; пусто — по первому занятию)
 export async function setStart(groupId, date) {
   const g = await groups.get(groupId, { withArchived: true });

@@ -153,7 +153,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
 export function careTexts(s, reasons) {
   const list = reasons.join('; ');
   return {
-    student: `${s.firstName}, здравствуйте! Это MetaLabs. По платформе вижу: ${list}. Всё в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
+    student: `${groups.callName(s.fullName) || s.firstName}, здравствуйте! Это MetaLabs. По платформе вижу: ${list}. Всё в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
     parent: `Здравствуйте${s.parentName ? ', ' + s.parentName : ''}! Это MetaLabs, пишу про учёбу: ${s.lastName} ${s.firstName}. По платформе: ${list}. Подскажите, всё ли в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
   };
 }

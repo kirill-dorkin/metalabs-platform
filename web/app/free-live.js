@@ -68,8 +68,8 @@
       go.disabled = true; go.blur();
       try {
         const r = await fetch('/api/live/' + encodeURIComponent(code) + '/go', { ...opts, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { slide: slideNo() } }) });
-        if (r.ok) { on = true; sent = slideNo(); paint(); }
-      } catch (e) { /* нет сети: кнопка остаётся, можно нажать ещё раз */ }
+        if (r.ok) { on = true; sent = slideNo(); paint(); } else go.textContent = r.status === 401 ? 'Войдите в кабинет' : 'Не началось';
+      } catch (e) { go.textContent = 'Нет связи'; } // 25.12: раньше кнопка молчала, и учитель думал, что урок идёт
       go.disabled = false;
     });
     fetch('/api/live/' + encodeURIComponent(code), opts).then((r) => (r.ok ? r.json() : null)).then((d) => { on = !!d && (d.mode === 'live' || d.mode === 'free'); paint(); push(true); }).catch(paint);
@@ -80,8 +80,12 @@
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'ml-free-link control-icon'; b.title = 'Короткая ссылка для гостей: показать на экране, продиктовать или отправить';
     b.style.cssText = 'width:auto;padding:0 12px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600';
-    b.innerHTML = '<span>Ссылка для гостей</span><b style="font-weight:700"></b>';
+    b.innerHTML = '<span>Ссылка<i style="font-style:normal"> для гостей</i></span><b style="font-weight:700"></b>';
     const nav = document.querySelector('.lesson-controls');
+    // 25.12: с телефона учителя кнопки не помещались в панель и ложились друг на друга: там остаются листание, «Начать урок» и «Ссылка»
+    const css = document.createElement('style');
+    css.textContent = '@media (max-width:640px){.lesson-controls{display:flex!important;align-items:center;gap:6px}.lesson-controls>#prevBtn{margin-right:auto}.lesson-controls>#prevBtn~:not(#nextBtn,.ml-free-go,.ml-free-on,.ml-free-link),.ml-free-link i,.ml-free-link b{display:none!important}.ml-free-link,.ml-free-go{flex:0 1 auto;min-width:0}}';
+    document.head.append(css);
     if (nav) { for (const x of [go, lamp, b]) nav.insertBefore(x, document.getElementById('fullscreenBtn')); nav.style.gridAutoFlow = 'column'; } // у панели сетка на свои кнопки: лишние — новыми колонками, не второй строкой
     else document.body.append(go, lamp, b);
     let ov = null;

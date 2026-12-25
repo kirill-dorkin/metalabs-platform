@@ -118,6 +118,18 @@ export async function rooms(lessonId) {
   return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at), group: r.group_id || null }));
 }
 
+// Какой урок группы идёт прямо сейчас (25.12), любой: не только следующий по программе. Группе из CRM место в программе могли ещё не
+// указать, учитель мог повторять пройденное, у совместных групп эфир идёт по ссылке партнёра. Идёт — статус «эфир» и пульт жив:
+// забытая незаконченная трансляция через 5 минут молчания уже не «урок идёт»
+const QUIET_MS = 5 * 60_000; // как IDLE_MS в attendance.js (он сам берёт этот файл)
+export async function liveOf(groupIds, now = Date.now()) {
+  const db = await getDb();
+  const rows = await db.all(`SELECT r.code, r.lesson_id, r.status, r.updated_at, (SELECT MAX(m.last_teacher_at) FROM class_meetings m WHERE m.room_code = r.code AND m.ended_at IS NULL) AS pulse
+    FROM live_rooms r WHERE r.alias_of IS NULL AND r.status IN ('live', 'free') AND r.group_id IN (${groupIds.map(() => '?').join(', ')}) ORDER BY r.updated_at DESC`, groupIds);
+  const x = rows.find((r) => MODES.has(phase(r, now)) && now - Math.max(Number(r.updated_at), Number(r.pulse) || 0) < QUIET_MS);
+  return x ? { code: x.code, lessonId: canon(x.lesson_id) } : null;
+}
+
 // Пройденный урок группы (16.11): ссылка на него не ждёт трансляцию — урок открыт «сам». Проверку даёт program.js
 // (здесь — без обратного импорта); ссылка, созданная, пока урок был следующим, закрывается при первом открытии.
 let passedCheck = null;

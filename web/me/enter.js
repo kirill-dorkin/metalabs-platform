@@ -1,7 +1,7 @@
 // Вход в кабинет ученика. С 21.12 — аккаунт: логин и пароль (с 23.12 вместо почты), активация кодом из CRM (ТЗ CRM: код не пароль, им связывают с оплатой).
 // Прежнего кода из 6 цифр на экранах аккаунта нет с 24.12: база новая, старых кодов нет, а неверный ввод расходовал счётчики подбора. Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
-import { esc, creditLine, toApp } from '/app/core.js';
+import { esc, creditLine, toApp, waiting } from '/app/core.js';
 import { houseSvg, TOTAL } from '/app/house.js';
 
 const app = document.getElementById('app'), outBox = document.getElementById('meOut');
@@ -102,6 +102,7 @@ function signIn(box, mode = 'login') {
 async function account(box, given) {
   let s = given;
   if (!s) {
+    if (!box.firstElementChild) box.innerHTML = waiting('Открываю кабинет…', true); // медленная сеть: карточка входа не стоит пустой
     try { s = await post('/api/account/state', { a: ls.get('mlp_acc'), device: device() }); } catch (x) {
       if (x.status === 401) { ls.del('mlp_acc'); return signIn(box); }
       box.innerHTML = '<p class="en-err">Нет связи: обновите страницу.</p>'; return;
@@ -142,6 +143,18 @@ async function account(box, given) {
     wire(box, async (f) => { const { a } = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); ls.set('mlp_acc', a); await account(box); });
     return;
   }
+  if (s.step === 'name' || (s.step === 'ready' && s.needName)) { // needName (25.12): уже в группе под одним именем из CRM; в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
+    title('Вход'); sub('');
+    box.innerHTML = `<form class="en-form" id="enForm" novalidate>
+      <h2 class="en-q">Как вас записать в группу?</h2>
+      ${field('name', 'Фамилия и имя', 'maxlength="80" autocomplete="name" autocapitalize="words" placeholder="Иванова Асель"')}
+      <button class="action">Готово</button>
+      <p class="en-err" id="enMsg" aria-live="polite"></p>
+    </form>`;
+    box.querySelector('[name=name]').value = s.crmName || s.name || '';
+    wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), name: f.name.value, device: device() })));
+    return;
+  }
   if (s.step === 'ready' && s.chooseMode) { // 24.12: формат обучения один раз выбирает сам ученик; поменять потом может менеджер
     title('Как вы учитесь'); sub(s.name);
     const opt = (v, b, t) => `<label class="en-mode"><input type="radio" name="mode" value="${v}"><b>${b}</b><small>${t}</small></label>`;
@@ -156,18 +169,6 @@ async function account(box, given) {
     return;
   }
   if (s.step === 'ready') return open(s.k);
-  if (s.step === 'name') { // в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
-    title('Вход'); sub('');
-    box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      <h2 class="en-q">Как вас записать в группу?</h2>
-      ${field('name', 'Фамилия и имя', 'maxlength="80" autocomplete="name" autocapitalize="words" placeholder="Иванова Асель"')}
-      <button class="action">Готово</button>
-      <p class="en-err" id="enMsg" aria-live="polite"></p>
-    </form>`;
-    box.querySelector('[name=name]').value = s.crmName || '';
-    wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), name: f.name.value, device: device() })));
-    return;
-  }
   title('Активируйте аккаунт'); sub(s.name);
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
       ${field('code', 'Код от менеджера', 'maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="например, aB3xZ9"')}

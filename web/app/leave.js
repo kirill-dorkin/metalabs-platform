@@ -51,9 +51,9 @@ export async function askWhy(s, w, base = '/api/teacher') {
 export async function leaveStudent(s, after, base = '/api/teacher', { omit = [] } = {}) {
   const r = await leaveDialog(s, { ask: !s.exitAt, omit });
   if (!r) return null;
-  try { await api(base + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: r.leftReason, leftNote: r.leftNote } }); } catch (e) { r.win?.close(); toast(e.message); return null; }
+  try { await api(base + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: r.leftReason, leftNote: r.leftNote } }); } catch (e) { r.win?.close(); toast(e.message); return leaveStudent({ ...s, leftReason: r.leftReason, leftNote: r.leftNote }, after, base, { omit }); } // не сохранилось: окно снова, с той же причиной и текстом
   if (r.win) askWhy(s, r.win, base);
-  if (!s.archived) toast(s.fullName + ' убран(а) из группы', 9000, { label: 'Вернуть', run: async () => { await api(base + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); after(); } });
+  if (!s.archived) toast(s.fullName + ' убран(а) из группы', 9000, { label: 'Вернуть', run: async () => { try { await api(base + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); after(); } catch (e) { toast(e.message); } } });
   else toast('Причина сохранена');
   after();
   return r;
