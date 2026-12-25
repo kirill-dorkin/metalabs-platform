@@ -2819,6 +2819,9 @@ function fadeFrames(root) {
     setTimeout(show, 900);
   });
 }
+// высота плашки «Вы на уроке» (одна–три строки) — для кнопок «Назад / Дальше» под слайдом на телефоне (25.12)
+new ResizeObserver(([e]) => document.body.style.setProperty('--me-h', (e.contentRect.height ? Math.ceil(e.contentRect.height) + 12 : 0) + 'px')).observe(document.getElementById('tbMe'));
+
 // ───────── Второй экран преподавателя (/teacher/presenter.html): слайд — через BroadcastChannel, данные окно берёт с сервера само.
 // В Meet показывают только вкладку с презентацией — второй экран ученики не видят.
 let PRES = null;
@@ -2841,7 +2844,7 @@ function liveClaim() {
 }
 function liveYield() {
   PASSIVE = true;
-  clearTimeout(livePushTimer); clearInterval(POLL.timer);
+  clearTimeout(livePushTimer); clearInterval(POLL.timer); POLL.timer = null;
   if (document.getElementById('liveTaken')) return;
   const el = document.createElement('div');
   el.id = 'liveTaken'; el.className = 'live-taken';
@@ -2981,6 +2984,7 @@ function render(isNavigation) {
   document.querySelectorAll('[data-slide]').forEach((b, i) => b.classList.toggle('active', i === current));
   if (SELF) selfPanel(s);
   if (liveRoom && !exploring) livePush();
+  if (st.poll && st.poll.open && !POLL.timer && !exploring && !PASSIVE && pollable(s)) pollWatch(); // вернулись на слайд с открытым голосованием: счёт ответов и закрытие по времени идут дальше (25.12)
   document.getElementById('notesContent').innerHTML = '<h3>' + esc(removeTags(s.title || L.title)) + '</h3><p>' + esc(s.notes || '') + '</p><p><b>План на слайд:</b> ' + (s.minutes || 1) + ' мин.</p>';
 }
 // ───────── При нажатии ничего не двигается
@@ -3285,20 +3289,21 @@ function pollBar(s, st) {
     + (p.advice === 'discuss' && p.round === 1 ? '<button class="poll-btn" data-action="poll-start" data-value="2">Голосовать ещё раз</button>' : '') + '</div>';
 }
 async function pollApi(path, body) {
-  const r = await liveFetch('/api/live/' + liveRoom + path, body ? 'POST' : 'GET', body);
+  const r = await liveFetch('/api/live/' + liveRoom + path, body ? 'POST' : 'GET', body).catch(() => { throw new Error('Нет связи с сервером'); });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || 'Не получилось'), d);
   return d;
 }
-async function pollStart(st, s, round) {
+// 25.12: номер слайда берём до запроса (at): пока ответ сервера в пути, слайд могли сменить, и он доставался чужому слайду
+async function pollStart(st, s, round, at = current) {
   try {
-    const d = await pollApi('/poll/start', { slide: current, correct: s.correct, skill: s.skill || null, seconds: ((POLL.min || {})[current] || pollMinutes()) * 60, round });
+    const d = await pollApi('/poll/start', { slide: at, correct: s.correct, skill: s.skill || null, seconds: ((POLL.min || {})[at] || pollMinutes()) * 60, round });
     delete st.answer; // ответ откроется после закрытия
     if (d.closed) { // уже было на этом слайде — показываем итог, не открываем заново
       st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
       if (Number.isInteger(s.correct)) st.answer = s.correct;
     } else st.poll = { round: d.round, open: true, endsAt: d.endsAt, startedAt: d.startedAt };
-    POLL.status[current] = d;
+    POLL.status[at] = d;
     render(false); livePush(); if (st.poll.open) pollWatch();
   } catch (e) { notify(e.message); liveCheck(); }
 }
@@ -3314,15 +3319,15 @@ async function pollLeave(i) {
     if (Number.isInteger(s.correct)) st.answer = s.correct;
   } catch (e) { /* закроется при возврате на слайд */ }
 }
-async function pollExtend(st) {
-  try { const d = await pollApi('/poll/extend', { slide: current }); st.poll.endsAt = d.endsAt; POLL.status[current] = d; render(false); livePush(); }
+async function pollExtend(st, at = current) {
+  try { const d = await pollApi('/poll/extend', { slide: at }); st.poll.endsAt = d.endsAt; POLL.status[at] = d; render(false); livePush(); }
   catch (e) { notify(e.message); }
 }
-async function pollClose(st, s, force) {
-  const v = POLL.status[current] || {};
+async function pollClose(st, s, force, at = current) {
+  const v = POLL.status[at] || {};
   if (force && !v.canClose && !confirm('Ответили ' + (v.answered ?? 0) + ' из ' + (v.expected ?? 0) + ' — меньше 80%. Закрыть голосование? Присутствующие без ответа получат «нет ответа».')) return;
   try {
-    const d = await pollApi('/poll/close', { slide: current, force });
+    const d = await pollApi('/poll/close', { slide: at, force });
     st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
     if (Number.isInteger(s.correct)) st.answer = s.correct; // ответ и разбор — всем
     render(false); livePush();
@@ -3332,14 +3337,15 @@ async function pollClose(st, s, force) {
 function pollWatch() {
   clearInterval(POLL.timer);
   POLL.timer = setInterval(async () => {
-    const s = slides[current], st = store[current] || {};
-    if (!pollable(s) || !st.poll || !st.poll.open) { clearInterval(POLL.timer); return; }
+    const at = current, s = slides[at], st = store[at] || {};
+    if (PASSIVE || !pollable(s) || !st.poll || !st.poll.open) { clearInterval(POLL.timer); POLL.timer = null; return; }
     try {
-      const d = await pollApi('/poll?slide=' + current);
-      POLL.status[current] = d;
+      const d = await pollApi('/poll?slide=' + at);
+      POLL.status[at] = d;
+      if (at !== current) return; // ушли со слайда, пока ответ был в пути: закрывает pollLeave
       if (srvNow() >= st.poll.endsAt) {
         if (d.canClose) { await pollClose(st, s, false); return; }
-        if (d.canExtend && !POLL['ext' + current + ':' + st.poll.endsAt]) { POLL['ext' + current + ':' + st.poll.endsAt] = 1; await pollExtend(st); return; }
+        if (d.canExtend && !POLL['ext' + at + ':' + st.poll.endsAt]) { POLL['ext' + at + ':' + st.poll.endsAt] = 1; await pollExtend(st); return; }
       }
       if (!document.querySelector('.try-modal')) render(false);
     } catch (e) { /* сеть — следующий раз */ }
@@ -3348,21 +3354,27 @@ function pollWatch() {
 // ученик: голос (последний до закрытия), свой ответ — после перезагрузки тоже
 async function pollVote(st, choice) {
   if (!st.poll || !st.poll.open) { notify(st.poll ? 'Голосование закрыто' : 'Голосование начнёт преподаватель — тогда отвечайте'); return; }
+  // 25.12: вопрос и номер нажатия запоминаем до запроса. Иначе при медленной связи ответ, пришедший после смены слайда,
+  // отмечался на следующем вопросе («Ответ принят»), и ученик его пропускал; поздний ответ на прежний выбор не затирает новый
+  const at = current, round = st.poll.round, turn = POLL.turn = (POLL.turn || 0) + 1;
   try {
-    const r = await fetch('/api/live/' + LIVE + '/poll/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: current, choice }) });
+    const r = await fetch('/api/live/' + LIVE + '/poll/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: at, choice }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { notify(d.error || 'Ответ не принят'); return; }
-    POLL.mine[current + ':' + st.poll.round] = choice;
-    render(false);
+    if (turn < (POLL.got || 0)) return;
+    POLL.got = turn; POLL.mine[at + ':' + round] = choice;
+    if (at === current) render(false);
   } catch (e) { notify('Нет связи — попробуйте ещё раз'); }
 }
 async function pollLoadMine() {
   if (!following || !LIVE) return;
-  const s = slides[current];
+  const at = current, s = slides[at];
   if (!s || s.type !== 'quiz') return;
   try {
-    const d = await (await fetch('/api/live/' + LIVE + '/poll/mine?device=' + encodeURIComponent(deviceId()) + '&slide=' + current)).json();
-    Object.entries(d || {}).forEach(([round, x]) => { if (x && x.choice >= 0) POLL.mine[current + ':' + round] = x.choice; });
+    const d = await (await fetch('/api/live/' + LIVE + '/poll/mine?device=' + encodeURIComponent(deviceId()) + '&slide=' + at)).json();
+    let fresh = false;
+    Object.entries(d || {}).forEach(([round, x]) => { const k = at + ':' + round; if (x && x.choice >= 0 && POLL.mine[k] === undefined) { POLL.mine[k] = x.choice; fresh = true; } });
+    if (fresh && at === current) render(false); // перезагрузил страницу во время голосования: свой ответ виден сразу
   } catch (e) { /* не важно */ }
 }
 // таймер на экране — раз в секунду, без перерисовки слайда
@@ -3617,6 +3629,11 @@ function breakFollow(b) {
   breakEl('breakOverlay').hidden = false; BREAK.left = Math.max(0, Number(b.left) || 0); BREAK.end = b.run && BREAK.left ? Date.now() + BREAK.left * 1000 : 0;
   clearInterval(BREAK.tick); BREAK.tick = BREAK.end ? setInterval(breakDraw, 250) : null; breakDraw();
 }
+// перерыв из состояния учителя: время уже шло, пока состояние доходило
+function breakFrom(x) {
+  const late = Date.now() - Number(x.seq || 0), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
+  breakFollow(b);
+}
 function breakStart(min) { BREAK.min = min; BREAK.left = min * 60; BREAK.end = Date.now() + BREAK.left * 1000; clearInterval(BREAK.tick); BREAK.tick = setInterval(breakDraw, 250); breakDraw(); breakShare(); }
 function breakOpen() { if (!TEACHER) return; breakEl('breakOverlay').hidden = false; breakStart(BREAK.min); breakEl('breakEnd').focus(); }
 function breakClose() { breakEl('breakOverlay').hidden = true; clearInterval(BREAK.tick); BREAK.tick = null; BREAK.end = 0; breakShare(); }
@@ -3632,11 +3649,13 @@ window.addEventListener('keydown', (e) => {
 // ───────── Батл группы на уроке (30.11, Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28).
 // Группа против цели, без имён на проекторе; правильный ответ приходит только после «Показать ответ»; время считает сервер.
 // Преподаватель ведёт кнопками; ученик видит то же окно с вариантами (у него урок без ответов) и свои очки.
-const CB = { on: false, v: null, tick: null, sent: false, pick: [] };
+const CB = { on: false, v: null, tick: null, sent: false, pick: [], gen: 0, busy: false }; // gen — номер действия: ответ опроса, ушедшего до него, не применяем (25.12)
 const cbEl = (id) => document.getElementById(id);
 const cbCode = () => (TEACHER ? liveRoom : LIVE);
+// разметку меняем, только когда она другая (25.12): опрос раз в секунду пересоздавал кнопки, и нажатие, попавшее на этот миг, пропадало
+const putHtml = (el, html) => { if (el.putHtml !== html) { el.innerHTML = html; el.putHtml = html; } };
 async function cbFetch(method, path, body) {
-  const r = await liveFetch('/api/live/' + cbCode() + '/battle' + path, method, body);
+  const r = await liveFetch('/api/live/' + cbCode() + '/battle' + path, method, body).catch(() => { throw new Error('Нет связи с сервером'); });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Нет связи');
   return d;
@@ -3647,28 +3666,28 @@ function cbDraw() {
   box.hidden = false;
   const asking = v.phase === 'ask', reveal = v.phase === 'reveal', done = v.phase === 'done';
   cbEl('cbCount').textContent = done ? 'Батл группы · итог' : 'Батл группы · вопрос ' + v.n + ' из ' + v.of;
-  const left = asking && v.endsAt ? Math.max(0, Math.ceil((v.endsAt - Date.now()) / 1000)) : 0;
+  if (asking) syncClock();
+  const left = asking && v.endsAt ? secLeft(v.endsAt) : 0; // по часам сервера, как у голосования
   cbEl('cbInfo').textContent = asking ? (TEACHER ? 'Ответили ' + v.answered + ' из ' + v.present + ' · ' : '') + (left ? 'осталось ' + left + ' с' : 'время вышло') : reveal ? 'Верно ' + Math.round(v.share * 100) + '% ответивших' : '';
   const it = v.item;
   cbEl('cbText').textContent = done ? (v.result.reached ? 'Цель группы есть: ' : 'Группа: ') + Math.round(v.result.share * 100) + '% верных' + (v.result.reached ? '' : ' (цель ' + Math.round(v.goal * 100) + '%)') : it ? it.text : '';
   cbEl('cbCode').hidden = !(it && it.code && !done); if (it && it.code) cbEl('cbCode').textContent = it.code;
   const right = reveal ? [].concat(v.right) : [];
-  cbEl('cbOpts').innerHTML = done
+  putHtml(cbEl('cbOpts'), done
     ? v.result.byQuestion.map((x, i) => '<div class="cb-bar"><span>Вопрос ' + (i + 1) + '</span><i style="--w:' + Math.round(x * 100) + '%"></i><b>' + Math.round(x * 100) + '%</b></div>').join('')
-    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' : '') + '" data-o="' + i + '"' + (TEACHER || !asking || CB.sent ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join('');
+    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' : '') + '" data-o="' + i + '"' + (TEACHER || !asking || CB.sent ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join(''));
   const me = v.me;
   cbEl('cbNote').textContent = TEACHER ? (reveal && v.explain ? v.explain : done ? 'Свои очки каждый видит у себя на телефоне.' : '')
     : done ? (me ? 'Ваши верные: ' + me.right + ' из ' + me.of + ' · ' + me.points + ' очков' : '')
     : reveal ? (me && me.ok === true ? 'Верно! ' : me && me.ok === false ? 'Не совсем. ' : 'Ответа не было. ') + (v.explain || '')
     : CB.sent || (me && me.answered) ? 'Ответ принят. Ждём остальных' : it && it.type === 'multi' ? 'Выберите все верные варианты' : 'Выберите вариант';
-  const acts = cbEl('cbActs');
-  acts.innerHTML = TEACHER
+  putHtml(cbEl('cbActs'), TEACHER
     ? '<button type="button" class="secondary" data-cb="stop">Закрыть</button><button type="button" class="primary" data-cb="next">' + (asking ? 'Показать ответ' : reveal ? (v.n < v.of ? 'Следующий вопрос' : 'Итог') : 'Готово') + '</button>'
-    : asking && it && it.type === 'multi' && !CB.sent && !(me && me.answered) ? '<button type="button" class="primary" data-cb="send"' + (CB.pick.length ? '' : ' disabled') + '>Ответить</button>' : '';
+    : asking && it && it.type === 'multi' && !CB.sent && !(me && me.answered) ? '<button type="button" class="primary" data-cb="send"' + (CB.pick.length ? '' : ' disabled') + '>Ответить</button>' : '');
 }
 function cbLoop(on) {
   clearInterval(CB.tick); CB.tick = null;
-  if (on) CB.tick = setInterval(async () => { try { cbSet(await cbFetch('GET', TEACHER ? '' : '?device=' + encodeURIComponent(deviceId()))); } catch (e) { /* следующий раз */ } }, TEACHER ? 1000 : 1500);
+  if (on) CB.tick = setInterval(async () => { const g = CB.gen; try { const v = await cbFetch('GET', TEACHER ? '' : '?device=' + encodeURIComponent(deviceId())); if (g === CB.gen) cbSet(v); } catch (e) { /* следующий раз */ } }, TEACHER ? 1000 : 1500);
 }
 function cbSet(v) {
   const was = CB.v;
@@ -3681,8 +3700,8 @@ function cbSet(v) {
 // ученик: состояние пришло с трансляцией; окно открывается и само опрашивает сервер, пока батл идёт
 function cbFollow(c) {
   if (TEACHER) return;
-  if (!c) { if (CB.v) { CB.v = null; CB.on = false; cbDraw(); cbLoop(false); } return; }
-  if (!CB.v || CB.v.id !== c.id || CB.v.phase !== c.phase || CB.v.n !== c.n) cbFetch('GET', '?device=' + encodeURIComponent(deviceId())).then(cbSet).catch(() => {});
+  if (!c) { CB.gen++; if (CB.v) { CB.v = null; CB.on = false; cbDraw(); } cbLoop(false); return; }
+  if (!CB.v || CB.v.id !== c.id || CB.v.phase !== c.phase || CB.v.n !== c.n) { const g = ++CB.gen; cbFetch('GET', '?device=' + encodeURIComponent(deviceId())).then((v) => { if (g === CB.gen) cbSet(v); }).catch(() => {}); }
   if (!CB.tick) cbLoop(true);
 }
 async function cbAnswer(a) {
@@ -3698,11 +3717,15 @@ cbEl('cbOpts').addEventListener('click', (e) => {
 cbEl('cbActs').addEventListener('click', async (e) => {
   const a = e.target.closest('[data-cb]')?.dataset.cb; if (!a) return;
   if (a === 'send') return cbAnswer(CB.pick);
+  if (CB.busy) return; // двойное нажатие (или Enter) перескакивало через «Показать ответ» сразу к следующему вопросу (25.12)
+  CB.busy = true; CB.gen++;
   try {
     const stop = a === 'stop' || (a === 'next' && CB.v && CB.v.phase === 'done');
-    cbSet(await cbFetch('POST', '', { action: stop ? 'stop' : a }));
-    if (stop) { CB.v = null; CB.on = false; cbDraw(); cbLoop(false); livePush(); }
+    const v = await cbFetch('POST', '', { action: stop ? 'stop' : a });
+    CB.gen++;
+    if (stop) { CB.v = null; CB.on = false; cbDraw(); cbLoop(false); livePush(); } else cbSet(v);
   } catch (err) { notify(err.message); }
+  CB.busy = false;
 });
 // пока открыт батл, клавиши не листают слайды за окном; у преподавателя Enter — следующий шаг
 window.addEventListener('keydown', (e) => {
@@ -3860,18 +3883,20 @@ function loadFull() {
   return fullLoading;
 }
 const liveFetch = (url, method, body) => fetch(url, { method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
-function livePush() {
+// again — повтор после обрыва: слайд, который листнули без связи, раньше доходил до учеников только со следующим нажатием (25.12)
+function livePush(again) {
   clearTimeout(livePushTimer);
-  livePushTimer = setTimeout(async () => {
+  const my = livePushTimer = setTimeout(async () => {
     if (PASSIVE || !liveRoom || !(liveMode === 'live' || liveMode === 'free')) return;
-    const snap = liveSnapshot();
-    if (ablyCh) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
+    const snap = liveSnapshot(), retry = () => { if (my === livePushTimer) livePush(true); }; // новее уже ушло — повторять нечего
+    if (ablyCh && again !== true) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
       const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: snap });
       if (r.status === 401) liveEnd('Вход преподавателя истёк. Войдите в кабинет и начните урок снова.');
       else if (r.status === 404) liveEnd('Урок закончился.');
-    } catch (e) { /* нет сети — следующий шаг отправит состояние снова */ }
-  }, 80);
+      else if (r.status >= 500) retry();
+    } catch (e) { retry(); }
+  }, again === true ? 3000 : 80);
 }
 function liveLabel() {
   const free = liveMode === 'free', on = (liveMode === 'live' || liveMode === 'free');
@@ -4020,18 +4045,18 @@ async function qTick() {
 function qDraw() {
   let box = document.getElementById('qBox');
   if (!qItems.length && !qAway.length && !qKnocks.length) { if (box) box.remove(); qOpen = false; return; }
-  if (!box) { box = document.createElement('div'); box.id = 'qBox'; box.className = 'q-box'; document.body.append(box); box.addEventListener('click', qClick); }
+  if (!box) { box = document.createElement('div'); box.id = 'qBox'; box.className = 'q-box'; document.body.append(box); box.addEventListener('click', qClick); } // putHtml: опрос раз в 4 секунды не пересоздаёт кнопку под пальцем
   const now = qItems.find((x) => x.status === 'now'), wait = qItems.filter((x) => x.status === 'wait');
   const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m ? m + ' мин' : 'только что'; };
   const awayLine = qKnocks.map((x) => '<div class="q-item q-knock"><b>Гость хочет посмотреть урок: ' + qEsc(x.name) + '</b><small>не в Wi-Fi класса · ' + ago(x.at) + '</small>'
     + '<span><button type="button" data-q="let" data-id="' + qEsc(x.guestId) + '">Впустить</button><button type="button" data-q="no" data-id="' + qEsc(x.guestId) + '">Нет</button></span></div>').join('')
     + (qAway.length ? '<div class="q-away">На перерыве: ' + qAway.map((x) => qEsc(x.name.split(' ').slice(0, 2).reverse().join(' ')) + ' · ' + ago(x.since)).join(', ') + '</div>' : '');
-  if (!qItems.length) { box.classList.remove('open'); box.innerHTML = awayLine; return; }
+  if (!qItems.length) { box.classList.remove('open'); putHtml(box, awayLine); return; }
   const head = '<button type="button" class="q-head" data-q="toggle">✋ ' + (now ? 'Слушаете: ' + qEsc(now.name) + (wait.length ? ' · ещё ' + wait.length : '') : 'Вопросы: ' + wait.length) + '</button>';
   box.classList.toggle('open', qOpen);
-  box.innerHTML = awayLine + head + (qOpen ? '<div class="q-list">' + qItems.map((x) => '<div class="q-item' + (x.status === 'now' ? ' now' : '') + '"><b>' + qEsc(x.name) + '</b><small>' + ago(x.at) + '</small>'
+  putHtml(box, awayLine + head + (qOpen ? '<div class="q-list">' + qItems.map((x) => '<div class="q-item' + (x.status === 'now' ? ' now' : '') + '"><b>' + qEsc(x.name) + '</b><small>' + ago(x.at) + '</small>'
     + (x.text ? '<p>' + qEsc(x.text) + '</p>' : '')
-    + '<span>' + (x.status === 'now' ? '' : '<button type="button" data-q="now" data-id="' + qEsc(x.id) + '">Слушаю</button>') + '<button type="button" data-q="done" data-id="' + qEsc(x.id) + '">Ответил</button></span></div>').join('') + '</div>' : '');
+    + '<span>' + (x.status === 'now' ? '' : '<button type="button" data-q="now" data-id="' + qEsc(x.id) + '">Слушаю</button>') + '<button type="button" data-q="done" data-id="' + qEsc(x.id) + '">Ответил</button></span></div>').join('') + '</div>' : ''));
 }
 async function qClick(e) {
   const b = e.target.closest('[data-q]');
@@ -4039,13 +4064,13 @@ async function qClick(e) {
   e.stopPropagation();
   if (b.dataset.q === 'toggle') { qOpen = !qOpen; qDraw(); return; }
   if (b.dataset.q === 'let' || b.dataset.q === 'no') { // гость не в Wi-Fi класса: впустить или нет
-    try { const r = await liveFetch('/api/live/' + liveRoom + '/guest/let', 'POST', { guestId: b.dataset.id, let: b.dataset.q === 'let' }); if (r.ok) qKnocks = qKnocks.filter((x) => x.guestId !== b.dataset.id); } catch (err) { /* нет сети */ }
+    try { const r = await liveFetch('/api/live/' + liveRoom + '/guest/let', 'POST', { guestId: b.dataset.id, let: b.dataset.q === 'let' }); if (r.ok) qKnocks = qKnocks.filter((x) => x.guestId !== b.dataset.id); else notify('Не получилось, нажмите ещё раз'); } catch (err) { notify('Нет связи с сервером'); }
     qDraw(); return;
   }
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/questions/' + b.dataset.id, 'POST', { status: b.dataset.q });
-    if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; }
-  } catch (err) { /* нет сети */ }
+    if (r.ok) { const d = await r.json(); qItems = d.items || []; qAnswered = d.answered || 0; } else notify('Не получилось, нажмите ещё раз');
+  } catch (err) { notify('Нет связи с сервером'); }
   qDraw();
 }
 setTimeout(qTick, 3000); // кто открыл (преподаватель или ученик) становится известно после загрузки — проверка внутри qTick
@@ -4127,13 +4152,19 @@ function liveEnd(msg) {
 }
 async function liveStopAll() {
   const code = liveRoom;
+  clearTimeout(livePushTimer);
+  // «Урок закончен» говорим после ответа сервера (25.12): без связи урок у учеников продолжался, а учитель этого не видел
+  try {
+    const r = await liveFetch('/api/live/' + code + '/stop', 'POST');
+    if (r.status === 401) { liveEnd('Вход преподавателя истёк. Войдите в кабинет и закончите урок снова.'); return; }
+    if (!r.ok && r.status !== 404) { notify('Урок не закончен: сервер не ответил. Нажмите ещё раз'); livePush(); return; }
+  } catch (e) { notify('Нет связи: урок не закончен. Нажмите ещё раз'); livePush(); return; }
   if (ablyCh && ablyCh.__ably) { try { ablyCh.__ably.close(); } catch (e) { /* */ } }
   ablyCh = null;
   liveMode = 'closed';
   liveSave(); liveLabel();
   closeOverlays();
   notify('Урок закончен. По ссылке ученики могут пройти его сами');
-  try { await liveFetch('/api/live/' + code + '/stop', 'POST'); } catch (e) { /* закончится сама через 6 часов */ }
 }
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
 // ученик пробует листать или нажимать во время объяснения — коротко говорим почему не выходит
@@ -4155,8 +4186,8 @@ function setFollowing(on) {
   render(true);
 }
 function liveApply(x) {
+  if (Number(x.slide) !== current || !liveLast) setTimeout(pollLoadMine, 50); // !liveLast: страницу открыли сразу на этом слайде (#N в адресе)
   liveLast = x;
-  if (Number(x.slide) !== current) setTimeout(pollLoadMine, 50);
   Object.entries(x.orders || {}).forEach(([i, o]) => { if (slides[i] && Array.isArray(o)) QUIZ_ORDER.set(slides[i], o); });
   const i = Math.max(0, Math.min(slides.length - 1, Number(x.slide) || 0));
   liveTakeAnswers(i, x.ans);
@@ -4164,8 +4195,7 @@ function liveApply(x) {
   if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
   if (i !== current) { go(i); cursorShow(null); } else render(false); // новый слайд — курсор прежнего не висит
   // перерыв преподавателя: остаток на момент отправки минус время в пути (если часы сильно расходятся, без поправки)
-  const late = Date.now() - Number(x.seq || 0), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
-  breakFollow(b);
+  breakFrom(x);
   cbFollow(x.cb);
 }
 // ученик: одно состояние от преподавателя (из Ably или из опроса) — применяем, только если оно новее
@@ -4184,7 +4214,10 @@ function liveHandle(snap, serverMode) {
   // отметка ученика (web/app/attend.js) узнаёт о начале/конце урока сразу, а не через 30 секунд
   if (mode !== liveModeSeen) { liveModeSeen = mode; document.dispatchEvent(new CustomEvent('ml-live-mode', { detail: mode })); }
   if (mode === 'free' || mode === 'closed') {
-    loadFull().then(() => { if (following && mode === 'free') liveApply(snap); setFollowing(false); });
+    // полный урок не загрузился (обрыв, сервер ещё не переключил режим) — следующий опрос попробует снова: иначе практика оставалась без ответов
+    loadFull().then(() => { if (following && mode === 'free') liveApply(snap); setFollowing(false); if (STRIPPED) liveSeq = 0; });
+    // батл и перерыв бывают и во время практики; урок закончен — окна перерыва и батла убрать: кнопок у ученика на них нет (25.12)
+    if (mode === 'free') { cbFollow(snap.cb); breakFrom(snap); } else { cbFollow(null); breakFollow(null); }
     liveBadge(mode === 'free' ? 'Практика — листайте и нажимайте сами' : 'Урок открыт — листайте сами', mode === 'free' ? 'free' : 'off');
     return;
   }
@@ -4205,19 +4238,26 @@ function awake() {
   return !(document.hidden && Date.now() - awakeHidden > 120_000) && Date.now() - awakeSeen < 30 * 60_000;
 }
 window.mlAwake = awake; // отметка ученика и экран QR (web/app/attend.js, checkin-qr.js, free-live.js)
+let liveLost = null; // надпись до обрыва: слайд учителя тот же — нового состояния не будет, и «Нет связи» висело бы до следующего листания
 async function livePoll() {
   let wait = document.hidden ? 4000 : ablyCh ? 3000 : 1000;
   if (!awake()) { setTimeout(livePoll, 5000); return; }
   try {
     const r = await liveFetch('/api/live/' + LIVE, 'GET');
-    if (r.status === 404) { loadFull().then(() => setFollowing(false)); liveBadge('Урок закончился: листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
+    if (r.status === 404) { loadFull().then(() => setFollowing(false)); cbFollow(null); breakFollow(null); liveBadge('Урок закончился: листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
+    if (!r.ok) throw new Error('сервер ' + r.status); // ошибка сервера — не «другой урок»: раньше всех учеников уводило на /undefined/ (25.12)
     const d = await r.json();
+    if (liveLost) { liveBadge(...liveLost); liveLost = null; }
     if (d.lesson !== LID) { location.replace('/' + d.lesson + '/?live=' + LIVE); return; }
     const snap = d.state || {};
     if (d.mode === 'closed' || d.mode === 'ready') { liveSeq = 0; wait = d.mode === 'closed' ? 6000 : wait; } // после конца — реже: вдруг преподаватель продолжит
     liveHandle(snap, d.mode);
     if (d.mode !== 'closed' && !ablyCh && !ablyTried) { ablyTried = true; ablyConnect(LIVE, false); } // если Ably уже принёс более новое — опрос его не откатит (номер seq)
-  } catch (e) { if (!ablyCh) liveBadge('Нет связи — переподключаемся…', 'wait'); wait = 2500; }
+  } catch (e) {
+    const b = document.getElementById('liveBadge');
+    if (!ablyCh && !liveLost && b) { liveLost = [b.querySelector('span').textContent, b.className.replace('live-badge ', '')]; liveBadge('Нет связи — переподключаемся…', 'wait'); }
+    wait = 2500;
+  }
   setTimeout(livePoll, wait);
 }
 // Ably: подключаемся, только если сервер выдал заявку на токен (ключ настроен); иначе остаётся опрос
@@ -4368,6 +4408,11 @@ render(true);
 // трансляция: ученик сразу подключается; преподаватель после перезагрузки продолжает свой эфир
 if (STUDENT_LINK) { livePoll(); if (FOLLOW) { ablyTried = true; ablyConnect(LIVE, false); } }
 else checkTeacher();
+// Продолжили урок с другого ноутбука, а его часы отстают: номера состояний были бы меньше прежних, и ученики не шли за слайдом,
+// пока часы не догонят (25.12). Начинаем с номера, который уже на сервере
+async function liveCatchUp() {
+  try { const r = await liveFetch('/api/live/' + liveRoom, 'GET'); if (r.ok) liveSeq = Math.max(liveSeq, Number(((await r.json()).state || {}).seq) || 0); } catch (e) { /* нет сети — по своим часам */ }
+}
 // Преподаватель? (cookie кабинета) — открываем полную презентацию и продолжаем его трансляцию после перезагрузки
 async function checkTeacher() {
   // урок, собранный движком-конструктором (страница /kit/, её отдаёт сервер только преподавателю): вид преподавателя
@@ -4400,7 +4445,7 @@ async function checkTeacher() {
   if (ACCESS && ACCESS.code) { // открыли ссылку группы: пульт этой группы; если трансляция идёт — продолжаем её
     liveRoom = ACCESS.code; liveMode = ACCESS.mode || 'ready';
     liveSave(); liveLabel();
-    if ((liveMode === 'live' || liveMode === 'free')) { liveClaim(); livePush(); ablyConnect(liveRoom, true); liveCheck(); }
+    if ((liveMode === 'live' || liveMode === 'free')) { await liveCatchUp(); liveClaim(); livePush(); ablyConnect(liveRoom, true); liveCheck(); }
     return;
   }
   try { const saved = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null'); if (saved && saved.code) { liveRoom = saved.code; liveMode = ['free', 'ready', 'closed'].includes(saved.mode) ? saved.mode : 'live'; liveLabel(); if ((liveMode === 'live' || liveMode === 'free')) { livePush(); ablyConnect(liveRoom, true); liveCheck(); } } } catch (e) { /* */ }

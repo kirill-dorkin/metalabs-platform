@@ -9,9 +9,11 @@ const code = qs.get('c') || '', t = qs.get('t') || '';
 const body = $('#body');
 let group = null;
 
-const fail = (text, again) => {
-  body.innerHTML = `<h2>Не получилось</h2><p class="sub">${esc(text)}</p>${again ? '<button class="action big" type="button" id="again" style="margin-top:8px">Ввести код ученика</button>' : ''}`;
-  $('#again')?.addEventListener('click', askCode);
+// retry — нет связи: «Попробовать ещё раз» с тем же кодом (25.12: раньше оставалось только обновлять страницу и вводить код заново)
+const fail = (text, again, retry) => {
+  body.innerHTML = `<h2>Не получилось</h2><p class="sub">${esc(text)}</p>${retry ? '<button class="action big" type="button" id="retry" style="margin-top:8px">Попробовать ещё раз</button>' : ''}${again ? '<button class="action big" type="button" id="again" style="margin-top:8px">Ввести код ученика</button>' : ''}`;
+  $('#again')?.addEventListener('click', () => askCode());
+  $('#retry')?.addEventListener('click', retry);
 };
 
 async function send(extra = {}) {
@@ -29,15 +31,15 @@ async function send(extra = {}) {
   } catch (e) {
     if (e.field === 'qr') fail('QR-код уже сменился. Наведите камеру на экран ещё раз — код обновляется каждые 30 секунд.');
     else if (e.field === 'pin') askCode(e.status === 401 ? '' : e.message);
-    else fail(e.message, e.field === 'device');
+    else fail(e.message, e.field === 'device', e.network || e.status >= 500 ? () => send(extra) : null);
   }
 }
 
 function askCode(err = '') {
   if (!group.needCode) { // группа без списка — фамилия и имя вводом
-    body.innerHTML = `<h2>Кто вы?</h2><label class="field" style="margin-top:14px"><span>Фамилия и имя — по-русски</span><input class="input" id="nm" autocomplete="name" placeholder="Иванова Айпери"></label>
+    body.innerHTML = `<h2>Кто вы?</h2><label class="field" style="margin-top:14px"><span>Фамилия и имя — по-русски</span><input class="input" id="nm" autocomplete="name" placeholder="Иванова Айпери"></label><div class="error hidden" id="err" style="margin-top:10px"></div>
       <button class="action big" type="button" id="go" style="margin-top:14px">Отметиться ↗</button>`;
-    $('#go').addEventListener('click', () => { const v = $('#nm').value.trim(); if (v.split(/\s+/).length >= 2) send({ name: v }); });
+    $('#go').addEventListener('click', () => { const v = $('#nm').value.trim(); if (v.split(/\s+/).length >= 2) send({ name: v }); else { $('#err').textContent = 'Напишите фамилию и имя.'; $('#err').classList.remove('hidden'); } });
     return;
   }
   body.innerHTML = `<h2>Кто вы?</h2><p class="sub">Код ученика из 6 цифр или логин и пароль от кабинета MetaLabs. Спросим один раз на этом телефоне.</p>
@@ -56,7 +58,7 @@ function askCode(err = '') {
 async function start() {
   if (!code || !t) return fail('Ссылка неполная. Отсканируйте QR-код с экрана в классе.');
   let info;
-  try { info = await api('/api/live/' + code + '/who?device=' + encodeURIComponent(deviceId())); } catch (e) { return fail(e.message); }
+  try { info = await api('/api/live/' + code + '/who?device=' + encodeURIComponent(deviceId())); } catch (e) { return fail(e.message, false, e.network || e.status >= 500 ? start : null); }
   group = info.group;
   if (!group) return fail('Эта ссылка не привязана к группе.');
   $('#groupTitle').textContent = group.title.toUpperCase();

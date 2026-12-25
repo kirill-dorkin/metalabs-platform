@@ -391,6 +391,152 @@ ui('голосование: часы телефона отстают на 7 се
   assert.deepEqual(errors(), []);
 });
 
+// 25.12 (проход «все такие проблемы»): обрывы связи, двойные нажатия и узкий телефон на уроке, в тесте урока и в итоговом тесте.
+// Своя группа: соседние тесты не задеты. bad — какие запросы страницы срываются или задерживаются, пока идёт проверка
+const phone = (width) => cdp('Emulation.setDeviceMetricsOverride', { width, height: 700, deviceScaleFactor: 1, mobile: true });
+const wide = () => cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+const BAD = `window.__f = window.fetch.bind(window); window.bad = []; window.sent = [];
+  window.fetch = async (u, o) => { sent.push(String(u)); const b = bad.find((x) => new RegExp(x.re).test(u) && (x.n === undefined || x.n-- > 0));
+    if (b?.wait) await new Promise((r) => setTimeout(r, b.wait)); else if (b?.status) return new Response('{"error":"сбой"}', { status: b.status, headers: { 'Content-Type': 'application/json' } }); else if (b) throw new TypeError('Failed to fetch');
+    return window.__f(u, o); };`;
+let was = null; // устройство соседних тестов: после своих проверок возвращаем
+const back = () => evaluate(was ? `localStorage.setItem('mlp_device', ${JSON.stringify(was)})` : "localStorage.removeItem('mlp_device')");
+async function badRoom(title) {
+  const g = await call('POST', '/api/teacher/groups', { title, students: 'Константинопольская Александра', position: 'js/14' });
+  const { code } = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
+  await open(`/js/14/?live=${code}`, { teacher: false });
+  was = await evaluate("localStorage.getItem('mlp_device')");
+  await evaluate("localStorage.removeItem('mlp_device')");
+  await open(`/js/14/?live=${code}`, { teacher: false });
+  await waitFor("document.querySelector('#attPin')");
+  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${g.students[0].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
+  return { g, code, push: (state) => call('PUT', `/api/live/${code}`, { state: { seq: Date.now(), mode: 'live', ...state } }) };
+}
+
+ui('ученик, плохая связь на уроке: сбой сервера не уводит с урока, поздний ответ не попадает в чужой вопрос, перерыв уходит с концом урока', async () => {
+  const { code, push } = await badRoom('UI связь ученик');
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `${BAD} bad.push({ re: '/who', n: 1 });` });
+  try {
+    await phone(320);
+    await open(`/js/14/?live=${code}`, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('.att-chip.on')", 9000), 'первый запрос сорвался — отметка всё равно появилась');
+    await evaluate(`bad.push({ re: '/api/live/${code}(\\\\?|$)', n: 1, status: 503 })`);
+    await sleep(3500);
+    assert.equal(await evaluate('location.pathname'), '/js/14/', 'сервер ответил 503 — ученик остался на уроке');
+    const [q1, q2] = await evaluate("JSON.stringify(LESSON.slides.map((s, i) => (s.type === 'quiz' ? i : -1)).filter((i) => i >= 0))").then(JSON.parse);
+    const poll = async (slide) => { const p = await call('POST', `/api/live/${code}/poll/start`, { slide, correct: 0, seconds: 60 }); await push({ slide, st: { poll: { round: 1, open: true, endsAt: p.endsAt } } }); };
+    await poll(q1);
+    assert.ok(await waitFor("document.querySelector('.poll-card.on')", 10000));
+    await evaluate("bad.push({ re: 'poll/answer', n: 1, wait: 4500 })");
+    await tap('.answer-option:nth-child(2)');
+    await poll(q2);
+    assert.ok(await waitFor(`current === ${q2}`), 'следующий вопрос');
+    await sleep(4000);
+    assert.equal(await evaluate("!!document.querySelector('.answer-option.mine') || /Ответ принят/.test(document.querySelector('.poll-card').innerText)"), false, 'ответ на прошлый вопрос здесь не отмечен');
+    // практика: «Дальше» не под плашкой
+    await call('POST', `/api/live/${code}/mode`, { mode: 'free' });
+    await push({ mode: 'free', slide: q2, brk: { left: 600, run: true } });
+    assert.ok(await waitFor("!document.querySelector('#breakOverlay').hidden", 10000), 'перерыв виден и во время практики');
+    await push({ mode: 'free', slide: q2 });
+    assert.ok(await waitFor("document.querySelector('#breakOverlay').hidden && document.body.classList.contains('self-mode') && document.querySelector('#selfNext')", 10000), 'практика');
+    await evaluate('scrollTo(0, document.documentElement.scrollHeight)');
+    await sleep(300);
+    assert.equal(await evaluate("(() => { const b = document.querySelector('#selfNext').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.id; })()"), 'selfNext', '«Дальше» нажимается, плашка его не закрывает');
+    await call('POST', `/api/live/${code}/mode`, { mode: 'live' });
+    await push({ slide: 0, brk: { left: 600, run: true } });
+    assert.ok(await waitFor("!document.querySelector('#breakOverlay').hidden", 10000), 'перерыв');
+    await call('POST', `/api/live/${code}/stop`);
+    assert.ok(await waitFor("document.querySelector('#breakOverlay').hidden", 10000), 'урок закончен — экран перерыва ушёл');
+    assert.deepEqual(errors(), []);
+  } finally { await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
+});
+
+ui('преподаватель, плохая связь: слайд доходит после обрыва, двойное «Показать ответ» — один шаг, «Закончить урок» без связи не говорит «закончен»', async () => {
+  const { code } = await badRoom('UI связь учитель');
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: BAD });
+  try {
+    await open(`/js/14/?live=${code}`);
+    assert.ok(await waitFor("typeof liveMode !== 'undefined' && liveMode === 'live'", 10000), 'урок идёт');
+    await sleep(800);
+    await evaluate("bad.push({ re: '/api/live/' }); go(5)");
+    await sleep(700);
+    await evaluate('bad.length = 0');
+    let at = 0;
+    for (let i = 0; i < 30 && at !== 5; i++) { await sleep(200); at = (await call('GET', `/api/live/${code}`)).state.slide; }
+    assert.equal(at, 5, 'слайд, который листнули без связи, дошёл сам');
+    await evaluate("cbFetch('POST', '', { action: 'start' }).then(cbSet)");
+    assert.ok(await waitFor("document.querySelector('#cbActs [data-cb=next]')"), 'батл идёт');
+    assert.ok(await evaluate("(() => { const c = document.querySelector('.cb-code'); return c.hidden || getComputedStyle(c).color !== 'rgb(236, 234, 248)' || !document.body.classList.contains('light'); })()"), 'код на светлой теме не сливается с фоном');
+    await evaluate("(() => { const b = document.querySelector('#cbActs [data-cb=next]'); b.click(); b.click(); })()");
+    await sleep(1500);
+    assert.match(await evaluate("document.querySelector('#cbCount').innerText"), /вопрос 1 из/i, 'двойное нажатие не перескочило к следующему вопросу');
+    await evaluate("cbFetch('POST', '', { action: 'stop' })");
+    await evaluate("bad.push({ re: '/stop' }); liveStopAll()");
+    await sleep(500);
+    assert.equal(await evaluate('liveMode'), 'live', 'без связи урок не закончен — и учитель это видит');
+    assert.equal((await call('GET', `/api/live/${code}`)).mode, 'live');
+    await evaluate('bad.length = 0; liveStopAll()');
+    assert.ok(await waitFor("liveMode === 'closed'"), 'связь есть — закончен');
+    assert.deepEqual(errors(), []);
+  } finally { await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
+});
+
+ui('тест урока с телефона 320: «Пропустить» во время отправки не портит ответы, двойное «Пройти ещё раз» — одна попытка, ничего не шире экрана', async () => {
+  const { code } = await badRoom('UI связь тест');
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: BAD });
+  const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+  try {
+    await phone(320);
+    await open(`/quiz/?lesson=js/14&g=${code}`, { teacher: false });
+    await waitFor("document.querySelector('#roster .session-chip')");
+    await evaluate("document.querySelector('#go').click()");
+    assert.ok(await waitFor("document.querySelector('.qz-opt')"));
+    await evaluate("bad.push({ re: 'lesson/answer', n: 1, wait: 1200 }); document.querySelectorAll('.qz-opt')[1].click(); document.querySelector('#answer').click(); [...document.querySelectorAll('.qz-nav button')].find((b) => /Пропустить/.test(b.textContent)).click()");
+    await evaluate("document.querySelectorAll('.qz-opt')[0].click()");
+    await sleep(1800);
+    assert.match(await evaluate("document.querySelector('.qz-num').innerText"), /вопрос 2/i, 'остался на втором вопросе');
+    assert.deepEqual(JSON.parse(await evaluate("JSON.stringify([document.querySelectorAll('.qz-dot.done').length, document.querySelectorAll('.qz-opt.on').length])")), [1, 1], 'первый ответ отмечен, выбор на втором цел');
+    const n = await evaluate("document.querySelectorAll('.qz-dot:not(.fin)').length");
+    for (let i = 0; i < n; i++) { await evaluate(`document.querySelectorAll('.qz-dot')[${i}].click()`); assert.equal(await fits(), true, `вопрос ${i + 1} на 320 — без прокрутки вбок`); }
+    await evaluate("document.querySelector('.qz-dot.fin').click()");
+    assert.equal(await fits(), true, 'последний экран на 320');
+    await evaluate("document.querySelector('#finish').click()");
+    await waitFor("document.querySelector('.overlay [data-r=\"1\"]')");
+    await evaluate("document.querySelector('.overlay [data-r=\"1\"]').click()");
+    assert.ok(await waitFor("document.querySelector('[data-retake]')"), 'разбор');
+    assert.equal(await fits(), true, 'разбор на 320');
+    await evaluate("sent.length = 0; (() => { const b = document.querySelector('[data-retake]'); b.click(); b.click(); })()");
+    await sleep(800);
+    assert.equal(await evaluate("sent.filter((u) => /retake/.test(u)).length"), 1, 'одна новая попытка');
+    assert.deepEqual(errors(), []);
+  } finally { await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
+});
+
+ui('итоговый тест: связь пропала на «Завершить» — кнопка снова нажимается; панель на 320 помещается', async () => {
+  const { g } = await badRoom('UI связь итоговый');
+  await call('POST', '/api/teacher/sessions', { groupId: g.id, block: 't3' });
+  const { code } = await (await (await import('../../server/db.js')).getDb()).get('SELECT code FROM exam_sessions WHERE group_id = ?', [g.id]);
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: BAD });
+  try {
+    await phone(320);
+    await open(`/exam/?code=${code}`, { teacher: false });
+    for (const b of ['#goR', '#start', '#finishBtn']) { assert.ok(await waitFor(`document.querySelector('${b}')`), b); if (b !== '#finishBtn') await evaluate(`document.querySelector('${b}').click()`); }
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'панель на 320 — без прокрутки вбок');
+    await evaluate("bad.push({ re: 'exam/' }); document.querySelector('#finishBtn').click()");
+    await waitFor("document.querySelector('.overlay [data-r=\"1\"]')");
+    await evaluate("document.querySelector('.overlay [data-r=\"1\"]').click()");
+    await sleep(500);
+    assert.ok(await waitFor("!document.querySelector('#finishBtn').disabled", 25000), 'связи нет — «Завершить» снова доступна');
+    await evaluate("bad.length = 0; document.querySelector('#finishBtn').click()");
+    await waitFor("document.querySelector('.overlay [data-r=\"1\"]')");
+    await evaluate("document.querySelector('.overlay [data-r=\"1\"]').click()");
+    assert.ok(await waitFor("/завершён/.test(document.body.innerText)"), 'тест сдан');
+    assert.deepEqual(errors(), []);
+  } finally { await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
+});
+
 ui('автопроверка практики на трансляции: ученик нажимает «Проверить работу», выбирает файл — шаги ✓ и попытка записана', async () => {
   // ученик уже вошёл в прошлом тесте (то же устройство); преподаватель переключил на слайд практики урока
   const { lessonPlan } = await import('../../server/services/pace.js');

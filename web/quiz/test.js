@@ -74,24 +74,39 @@ function paintOptions() {
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', String(on));
   });
-  $('#answer').disabled = !draft.length;
+  $('#answer').disabled = !draft.length || saving;
 }
 
+// 25.12: пока ответ отправляется, вопрос могли сменить («Пропустить», номер вверху) или отметить другой вариант: запоминаем
+// отправленный выбор. Раньше в вопрос записывался выбор уже другого экрана (сохранённый ответ выглядел пропущенным), и ученика перебрасывало
+let saving = false;
 async function save(q) {
-  if (!draft.length) return;
+  if (!draft.length || saving) return;
+  const choice = [...draft];
+  saving = true;
   $('#answer').disabled = true;
   try {
-    await api('/api/lesson/answer', { method: 'PUT', token, body: { id: q.id, choice: draft } });
-    q.choice = [...draft];
+    await api('/api/lesson/answer', { method: 'PUT', token, body: { id: q.id, choice } });
+    saving = false;
+    q.choice = choice;
+    if (state.questions[index] !== q || String(draft) !== String(choice)) { repaintDots(); return; } // уже на другом вопросе или передумал: остаёмся здесь
     // следующий вопрос без ответа (или финиш)
     const next = state.questions.findIndex((x, i) => i > index && !x.choice.length);
     index = next === -1 ? (answered() === state.questions.length ? state.questions.length : state.questions.findIndex((x) => !x.choice.length)) : next;
     render();
   } catch (e) {
+    saving = false;
     if (e.finished) return load();
-    toast(e.message);
-    $('#answer').disabled = false;
+    const here = state.questions[index] === q;
+    toast(here ? e.message : `Ответ на вопрос ${state.questions.indexOf(q) + 1} не сохранён: ${e.message}`);
+    if (index < state.questions.length) $('#answer').disabled = !draft.length;
   }
+}
+// ответ сохранился, когда ученик уже на другом экране: отметить номер вверху, выбранное на этом вопросе не трогать
+function repaintDots() {
+  if (index >= state.questions.length) return renderFinish();
+  $$('.qz-dot').forEach((b) => { if (state.questions[Number(b.dataset.go)]?.choice.length) b.classList.add('done'); });
+  $('#answer').disabled = !draft.length;
 }
 
 function renderFinish() {
@@ -110,12 +125,14 @@ function renderFinish() {
 }
 
 async function finish() {
+  $('#finish').disabled = true; // второе нажатие, пока считается разбор
   try {
     state = await api('/api/lesson/finish', { method: 'POST', token });
     renderReview();
     scrollTo(0, 0);
   } catch (e) {
     toast(e.message);
+    if ($('#finish')) $('#finish').disabled = false;
   }
 }
 
@@ -173,13 +190,15 @@ function renderReview() {
 }
 
 async function retake() {
+  const off = (v) => $$('[data-retake]').forEach((b) => { b.disabled = v; });
+  off(true);
   try {
     const r = await api('/api/lesson/retake', { method: 'POST', token });
     token = r.token;
     store.set('mlq_token', token);
     await load();
     scrollTo(0, 0);
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(e.message); off(false); }
 }
 
 document.addEventListener('keydown', (e) => {
