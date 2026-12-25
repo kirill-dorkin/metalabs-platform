@@ -1200,6 +1200,73 @@ t6 146 (126), t7 201 (161).
 
 Проверки: `tests/lesson/teacher-and-support.test.js`, `tests/lesson/staff.test.js` (исправить имя и роль). На уроке не проверено.
 
+### 7.37. Программа React: каждый урок начинается с задачи, как на работе (09.12)
+
+Перенесено 25.12 из ветки `react-programma` (коммит `0c0202a30`, номер 7.30 к тому времени занял другой раздел).
+
+Кирилл 09.12: «Мне хочется, что бы всё, что объясняется было с реальными кейсами из практики. Даже частично. Но это тяжело
+реализовать на этапе обучения»; «Я вот React хочу пока сам курс проработать, что бы он идеальным был. Прям проблематика, примеры
+реальные, что нужно и так далее. Прям пока программу продумаем».
+
+Это план программы. Уроки `course/react/*` по нему ещё не переделаны.
+
+**Что мешает в нынешних 18 уроках** (по целям и практикам из `lesson.js`):
+1. Загрузку данных учат тремя способами: `useEffect` (#5), `createAsyncThunk` (#13), TanStack Query (#15–16). Какой правильный, не сказано.
+2. Кофейня сквозная, но учебная: нет заказчика, нет «что просили и почему», нет неудобных деталей (телефон +996, цены в сомах, медленный сервер).
+3. Нет повседневных задач джуна: вход и закрытые страницы, проверка полей формы, фильтры в адресе, выкладка сайта.
+4. Хакатоны не помещаются в пару: #8 идёт 157 минут, #17 идёт 164 (раздел «Фактическое время по слайдам»).
+
+**Что требуют работодатели** (проверка 09.12). В Бишкеке прочитано 7 вакансий frontend: 3 для джунов (все закрыты), 4 открытых
+(ноябрь–декабрь 2026, опыт от 3 лет). React во всех 7; TypeScript в 4, это все открытые; Git в 5; Next.js в 2, обе открытые;
+Redux или MobX в 4; TanStack Query, Zustand, проверка форм, вход, тесты не названы ни разу. В мире (State of React 2025, около 3800
+человек) TanStack Query первая по использованию библиотека, Zustand вторая, Redux теряет популярность. Данных мало: это картина
+проектов, в которые попадёт джун, а не список требований на вход.
+
+**Решение.**
+1. **Урок начинается с задачи от заказчика или тимлида**, а не с темы. Навыки объясняются на этой задаче, тест задаёт вопросы
+   внутри неё, практика закрывает её кусок, итог показывает, как это решено у настоящего сайта. Задача настоящая, код учебного размера:
+   ученик делает ту часть, которая ему сейчас по силам, от урока к уроку она растёт.
+2. **Сквозной проект: кофейня, но настоящая**: заказчик, меню из таблицы Excel, макет, сервер. В конце блока у каждого выложенный сайт для работодателя.
+3. **Новые данные грузим через TanStack Query** (урок 5). `useEffect` показывается один раз, чтобы увидеть проблемы, которые Query снимает.
+4. **Redux Toolkit остаётся** двумя уроками: стор и срезы для того, что живёт только в браузере (корзина, настройки); `createAsyncThunk`
+   как случай «вам дали проект компании, данные в нём грузятся так, найдите, почему вечная загрузка». Местные проекты на Redux или MobX,
+   поэтому джун встретит Redux в чужом коде.
+5. **TypeScript с первого урока React**: его требуют все открытые вакансии, TypeScript в курсе идёт раньше React.
+6. **Next.js одним уроком в конце блока**: «что меняется, когда проект на Next». Целиком до Node и Nest рано.
+7. **Добавляются**: выкладка в первом уроке, проверка полей формы, фильтры в адресе, вход и закрытые страницы.
+8. **Хакатоны помещаются в пару.** Context и свои хуки сливаются в один урок, чтобы всё уложилось в 18.
+
+| № | Задача урока | Чему учимся |
+|---|---|---|
+| 1 | «Сделайте страницу меню по макету и выложите ссылку» | Vite, JSX, условия, выкладка |
+| 2 | «Карточек 40, а верстальщик один» | компоненты, props, children, CSS Modules |
+| 3 | «Нужна корзина: плюс, минус, сумма» | useState, prev, копии массивов |
+| 4 | «Фильтр по категориям, „нет в наличии“ в конец» | map, key, фильтр, сортировка |
+| 5 | «Меню теперь меняет администратор, берите с сервера» | TanStack Query: загрузка, ошибка, повтор |
+| 6 | «Форма заказа: телефон +996, адрес, понятные ошибки» | управляемые формы, проверка полей |
+| 7 | «Страница блюда и ссылка на „только десерты“» | Router, useParams, фильтры в адресе |
+| 8 | Хакатон за одну пару | всё прошлое |
+| 9 | «Отправка заказа и „заказ принят“ без перезагрузки» | мутации, обновление кэша |
+| 10 | «Мои заказы видит только хозяин» | вход, токен, закрытые страницы |
+| 11 | «Тема и язык сайта переключаются везде» | Context, свои хуки |
+| 12 | «Корзина живёт на всех страницах» | Redux Toolkit: срез, стор, селекторы |
+| 13 | «Проект компании: данные грузятся через Redux, вечная загрузка» | `createAsyncThunk`, Redux DevTools |
+| 14 | «Каталог на 2000 позиций тормозит; белый экран при ошибке» | useRef, лишние перерисовки, Profiler, порталы, Error Boundary |
+| 15 | «Проект переезжает на Next.js: что меняется» | Next.js: страницы, загрузка на сервере |
+| 16–17 | Командный хакатон | структура, задачи с доски, ветки, ревью, Definition of Done |
+| 18 | Demo Day | показ за три минуты, README для работодателя |
+
+**Почему так.** Новичок без готового решения на настоящей задаче не учится (Kirschner, Sweller, Clark, 2006): поэтому задача
+настоящая, а объяснение это разобранный пример. Начинать с задачи из жизни и помогать всё меньше: «первые принципы обучения»
+(Merrill, 2002) и модель 4C/ID (van Merriënboer): учебные задания это настоящие целые задачи, сначала упрощённые. Обе работы
+я знаю по пересказам, ссылки ниже не сверял.
+
+**Не проверено.** Что спрашивают у джуна на собеседовании в Бишкеке: открытых вакансий для джунов сейчас нет. Проценты State of React
+взяты из пересказов опроса. Задачи уроков придуманы мной: их нужно заменить настоящими случаями Кирилла и знакомых разработчиков.
+
+**Что я решил сам:** сквозной проект (кофейня осталась, потому что на ней уже построены практики); порядок уроков; слияние
+Context и своих хуков; Next.js одним уроком.
+
 ## 8. Источники
 
 - Движок-конструктор (7.14): список в `docs/ENGINE-TZ.md`, раздел 16.
@@ -1224,3 +1291,4 @@ t6 146 (126), t7 201 (161).
 - EEF Teaching and Learning Toolkit: [деление на потоки](https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/setting-or-streaming), [группировка внутри класса](https://educationendowmentfoundation.org.uk/news/eef-blog-within-class-attainment-grouping-setting-and-streaming/)
 - Обратная связь: [Hattie & Timperley — краткий обзор (BERA)](https://www.bera.ac.uk/blog/how-to-optimise-the-use-of-hattie-and-timperleys-feedback-levels-for-student-learning), [Wisniewski, Zierer, Hattie 2020 (Frontiers)](https://www.frontiersin.org/articles/10.3389/fpsyg.2019.03087/pdf)
 - Автопроверка программ: [Keuning и др. — подсказки начинающим (ITiCSE 2022)](https://research-portal.uu.nl/en/publications/towards-giving-timely-formative-feedback-and-hints-to-novice-prog/), [систематический обзор инструментов (arXiv 2306.11722)](https://arxiv.org/pdf/2306.11722), [Baniassad и др., «Stop the (Autograder) Insanity», SIGCSE 2021](https://www.cs.ubc.ca/~rtholmes/papers/sigcse_2021_baniassad.pdf), [Relaford-Doyle, ASEE](https://peer.asee.org/effect-of-automated-instantaneous-feedback-unlimited-submission-attempts-and-optional-exercises-on-student-engagement-performance-and-academic-integrity-in-an-introductory-computer-programming-course-for-engineers)
+- Программа React (7.37): вакансии [headhunter.kg](https://bishkek.headhunter.kg/vacancies/frontend-developer) ([Нью Вэйв Гейминг](https://bishkek.headhunter.kg/vacancy/140092840), [Smartco](https://bishkek.headhunter.kg/vacancy/140234720)), careerist ([Вектор Лоджик](https://bishkek.careerist.ru/vakansii/frontend-razrabotchik-90777082.html), [БитБлум](https://bishkek.careerist.ru/vakansii/mid-senior-frontend-engineer-91514920.html)), devkg ([Smartuchet](https://devkg.com/ru/jobs/frontend-razrabotchik-strong-junior-smartuchet-16584), [Sibers](https://devkg.com/ru/jobs/junior-frontend-developer-sibers-20275), [ChocoFamily](https://devkg.com/ru/jobs/junior-front-end-developer-chocofamily-367)); [State of React 2025](https://survey.devographics.com/survey/state-of-react/2025), пересказы: [Strapi](https://strapi.io/blog/state-of-react-2025-key-takeaways), [The Register](https://www.theregister.com/2026/02/17/react_survey_shows_tanstack_gains/). Kirschner, Sweller, Clark, 2006, «Why Minimal Guidance During Instruction Does Not Work» (Educational Psychologist, 41(2)); Merrill, 2002, «First Principles of Instruction» (ETR&D, 50(3)); van Merriënboer, Kirschner, «Ten Steps to Complex Learning». Ссылки на три последние не проставлены: адреса по памяти не подтверждаю.
