@@ -104,10 +104,10 @@ const crmText = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! 
 // В CRM только имя — поле «Фамилия Имя», как в «Ждут группу». Уже в группе — её название; перевести — в карточке ученика
 let groupOpts = '';
 // где ученик CRM: группа, заморозил, прекратил (причина из «Отчислить»), или без группы. Вернуть — «В группу»
-const where = (x) => x.group || (x.left === 'freeze' ? 'заморозил(а) обучение' : x.left ? 'прекратил(а): ' + (LEAVE[x.left] || x.left).toLowerCase() : 'без группы');
+const where = (x) => x.group || (x.left === 'freeze' ? 'заморозил(а) обучение' : x.left ? 'прекратил(а): ' + (LEAVE[x.left] || x.left).toLowerCase() : 'без группы') + (x.want ? `, в CRM: ${x.want.title}${String(x.name || '').trim().split(/\s+/).length < 2 ? ' (впишите фамилию)' : ''}` : ''); // 25.12: в группе CRM стоит, а сюда сам не встал
 const crmRow = (x) => `<div class="mg-row" data-code="${esc(x.code)}"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'} · ${esc(where(x))}</small></span>
       ${payPill(x)}${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить вход', crmText(x))}</span>
-      ${x.group || !groupOpts ? '' : `<span class="mg-place">${String(x.name || '').trim().split(/\s+/).length < 2 ? `<input class="input" name="name" value="${esc(x.name)}" placeholder="Фамилия Имя" maxlength="80" autocomplete="off" aria-label="Фамилия и имя для ${esc(x.name || x.code)}: в CRM только имя">` : ''}<select class="input" aria-label="Группа для ${esc(x.name || x.code)}"><option value="">Группа…</option>${groupOpts}</select><button type="button" class="btn" data-to-group>В группу</button></span>`}</div>`;
+      ${x.group || !groupOpts ? '' : `<span class="mg-place">${String(x.name || '').trim().split(/\s+/).length < 2 ? `<input class="input" name="name" value="${esc(x.name)}" placeholder="Фамилия Имя" maxlength="80" autocomplete="off" aria-label="Фамилия и имя для ${esc(x.name || x.code)}: в CRM только имя">` : ''}<select class="input" aria-label="Группа для ${esc(x.name || x.code)}"><option value="">Группа…</option>${x.want ? groupOpts.replace(`value="${esc(x.want.id)}"`, `value="${esc(x.want.id)}" selected`) : groupOpts}</select><button type="button" class="btn" data-to-group>В группу</button></span>`}</div>`;
 // кнопки строк CRM — и в «Учениках из CRM», и в поиске
 function crmClicks(e, again) {
   const row = e.target.closest('[data-code]'); if (!row) return;

@@ -12,6 +12,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { limit, exhausted, clear } from '../limits.js';
 import { hash, verify } from './staff.js';
+import * as crmGroups from './crm-groups.js';
 import * as crmEvents from './crm-events.js';
 import * as enter from './enter.js';
 import { reportLink } from './summary.js';
@@ -149,11 +150,12 @@ export async function state(a, { device } = {}) {
   // в CRM только имя без фамилии (ТЗ: name — «отображаемое имя»): группе и журналу нужны фамилия и имя — один раз спросить
   if (!r.student_id && !parseName(r.name)) return { ...base, step: 'name', crmName: crm?.name || '' };
   if (crm?.blocked) return { ...base, step: 'blocked', reason: crmEvents.REASON_TEXT[crm.reason] || 'доступ приостановлен' };
-  const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, mode_set FROM students WHERE id = ?', [r.student_id]) : null;
+  const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, mode_set, last_name FROM students WHERE id = ?', [r.student_id]) : null;
   if (!st || st.archived) return { ...base, step: 'group' };
   if (cut(device)) await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
   // chooseMode (24.12): формат обучения ещё никто не указал — кабинет один раз спрашивает; урок от этого не ждёт
-  return { ...base, step: 'ready', k: (await reportLink(st.id)).token, chooseMode: !Number(st.mode_set) };
+  return { ...base, step: 'ready', k: (await reportLink(st.id)).token, chooseMode: !Number(st.mode_set),
+    needName: !st.last_name }; // 25.12: в CRM одно имя, ученик уже в группе — кабинет один раз спросит фамилию; урок от этого не ждёт
 }
 
 // Формат обучения выбирает сам ученик, один раз (24.12, Кирилл: «Пусть это указывает ученик, а менеджер имеет возможность менять формат»).
@@ -202,6 +204,16 @@ export async function activate(a, { code, oldCode, lastName, device, name } = {}
     if (!p) throw new HttpError(400, 'Напишите фамилию и имя: например, Иванова Асель', { field: 'name' });
     await db.run('UPDATE student_accounts SET name = ? WHERE id = ?', [fullOf(p), r.id]);
   }
+  // ученик уже в группе под одним именем из CRM (25.12): фамилию дописывает сам, один раз; есть фамилия — меняет только менеджер
+  if (name !== undefined && r.crm_code && r.student_id) {
+    const st = await db.get('SELECT last_name FROM students WHERE id = ?', [r.student_id]);
+    if (st && !st.last_name) {
+      const p = parseName(String(name).replace(/\s+/g, ' ').trim().slice(0, 80));
+      if (!p) throw new HttpError(400, 'Напишите фамилию и имя: например, Иванова Асель', { field: 'name' });
+      await crmGroups.setName(r.student_id, p, now);
+      await db.run('UPDATE student_accounts SET name = ? WHERE id = ?', [fullOf(p), r.id]);
+    }
+  }
   // старый код ученика — через обычный вход по коду (его счётчики подбора); прогресс — это запись students
   if (!r.student_id && String(oldCode || '').replace(/\D/g, '').length === 6) {
     let k;
@@ -240,7 +252,8 @@ export async function codes() {
   const db = await getDb();
   // группа: ученик аккаунта или запись, которую менеджер поставил по коду до регистрации (24.12). Убран из группы — left: причина
   // (freeze — заморозил обучение; остальное — прекратил), 24.12, Кирилл: «либо в группе… Либо замораживают обучение… либо прекращают»
-  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, c.reason, a.email, s.archived AS gone, s.left_reason, g.id AS group_id, g.title AS group_title, g.archived AS group_gone
+  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, c.reason, a.email, s.archived AS gone, s.left_reason, g.id AS group_id, g.title AS group_title, g.archived AS group_gone,
+      (SELECT q.id FROM crm_members m JOIN study_groups q ON q.crm_id = m.group_crm WHERE m.code = c.code AND q.archived = 0) AS want_id, (SELECT q.title FROM crm_members m JOIN study_groups q ON q.crm_id = m.group_crm WHERE m.code = c.code AND q.archived = 0) AS want_title
     FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code
     LEFT JOIN students s ON s.id = COALESCE(a.student_id, c.student_id)
     LEFT JOIN study_groups g ON g.id = s.group_id ORDER BY c.name, c.code`);
@@ -248,7 +261,8 @@ export async function codes() {
   const noCode = await db.all('SELECT id, email, created_at FROM student_accounts WHERE crm_code IS NULL ORDER BY created_at');
   return {
     crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, reason: r.blocked && r.reason ? crmEvents.REASON_TEXT[r.reason] || null : null, login: r.email || null,
-      groupId: inGroup(r) ? r.group_id : null, group: inGroup(r) ? r.group_title : null, left: Number(r.gone) ? r.left_reason || 'other' : null })),
+      groupId: inGroup(r) ? r.group_id : null, group: inGroup(r) ? r.group_title : null, left: Number(r.gone) ? r.left_reason || 'other' : null,
+      want: !inGroup(r) && r.want_id ? { id: r.want_id, title: r.want_title } : null })),
     noCode: noCode.map((r) => ({ id: r.id, login: r.email, at: Number(r.created_at) })),
   };
 }
@@ -263,11 +277,16 @@ async function copyPhone(db, accountId) {
   forgetGroup(r.group_id);
 }
 
-// «Иванов Пётр» и «Пётр Иванов» — один человек: CRM пишет имя первым, менеджер в списке группы — фамилию (24.12)
-const anyOrder = (s) => nameKey(s).split(' ').sort().join(' ');
+// «Иванов Пётр» и «Пётр Иванов» — один человек: CRM пишет имя первым, менеджер в списке группы — фамилию (24.12): crm-groups.js samePerson
+
+// Список группы узнаёт ученика по двум первым словам: «Нурбек уулу Азамат» получил бы запись и вход «Нурбек уулу Эмира» (25.12)
+async function otherPerson(db, groupId, full) {
+  const x = await db.get('SELECT full_name FROM students WHERE group_id = ? AND name_key = ?', [String(groupId), nameKey(full)]);
+  if (x && parseName(full) && !crmGroups.samePerson(x.full_name, full)) throw new HttpError(409, `В группе есть «${x.full_name}», это другой человек. Впишите имя первым: «${[full.split(' ').at(-1), ...full.split(' ').slice(0, -1)].join(' ')}»`, { field: 'name' });
+}
 
 // name — фамилия и имя, которые вписал менеджер (в CRM было только имя); тестовая группа преподавателя — не для учеников
-export async function placeInGroup(accountId, groupId, addStudent, name) {
+export async function placeInGroup(accountId, groupId, addStudent, name, { single = false } = {}) {
   const db = await getDb();
   const r = await db.get('SELECT id, name, crm_code, student_id FROM student_accounts WHERE id = ?', [String(accountId)]);
   if (!r) throw new HttpError(404, 'Аккаунт не найден');
@@ -279,10 +298,11 @@ export async function placeInGroup(accountId, groupId, addStudent, name) {
     r.name = fullOf(p);
     await db.run('UPDATE student_accounts SET name = ? WHERE id = ?', [r.name, r.id]);
   }
-  if (!parseName(r.name)) throw new HttpError(400, `У «${r.name || r.email}» нет фамилии: впишите фамилию и имя`, { field: 'name' });
+  if (!parseName(r.name) && !single) throw new HttpError(400, `У «${r.name || r.email}» нет фамилии: впишите фамилию и имя`, { field: 'name' });
   // уже в списке группы (менеджер вписал заранее, порядок слов любой) и без своего аккаунта — связать с этой записью, второго не заводить
   const same = (await db.all(`SELECT s.id, s.full_name FROM students s LEFT JOIN student_accounts a ON a.student_id = s.id
-    WHERE s.group_id = ? AND a.id IS NULL`, [String(groupId)])).filter((s) => anyOrder(s.full_name) === anyOrder(r.name));
+    WHERE s.group_id = ? AND a.id IS NULL`, [String(groupId)])).filter((s) => crmGroups.samePerson(s.full_name, r.name));
+  if (!same.length) await otherPerson(db, groupId, r.name);
   const st = same.length === 1 ? { id: same[0].id, fullName: same[0].full_name } : await addStudent(groupId, r.name);
   if (!st) throw new HttpError(409, 'Не получилось поставить в группу: проверьте ФИО в аккаунте');
   const other = await db.get('SELECT id FROM student_accounts WHERE student_id = ? AND id <> ?', [st.id, r.id]);
@@ -296,7 +316,8 @@ export async function placeInGroup(accountId, groupId, addStudent, name) {
 // 24.12, Кирилл: «надо учеников из crm распределить по группам в lms. Только ученики из crm могут состоять в группах»:
 // менеджер ставит в группу по коду CRM, даже если ученик ещё не зарегистрировался. Запись ученика связывается с кодом
 // (crm_codes.student_id); кто потом активирует аккаунт этим кодом, сразу в своей группе (activate). Уже в группе — второй раз не ставим
-export async function placeCode(code, groupId, addStudent, name) {
+// single (25.12): в CRM одно имя — поставить под ним (crm-groups.js seat); менеджер вручную по-прежнему вписывает фамилию
+export async function placeCode(code, groupId, addStudent, name, { single = false } = {}) {
   const db = await getDb();
   const c = await db.get('SELECT code, name, student_id FROM crm_codes WHERE code = ?', [String(code || '')]);
   if (!c) throw new HttpError(404, 'Такого кода нет в CRM');
@@ -304,21 +325,22 @@ export async function placeCode(code, groupId, addStudent, name) {
   const now = await db.get(`SELECT g.title FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.id = ? AND s.archived = 0 AND g.archived = 0`, [acc ? acc.student_id : c.student_id]);
   if (now) throw new HttpError(409, `Уже в группе «${now.title}». Перевести в другую — в карточке ученика`);
   if (acc) { // уже зарегистрировался и активировал: как из «Ждут группу»
-    const out = await placeInGroup(acc.id, groupId, addStudent, name);
+    const out = await placeInGroup(acc.id, groupId, addStudent, name, { single });
     await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [out.studentId, c.code]);
     return out;
   }
   if (!(await db.get('SELECT 1 AS x FROM study_groups WHERE id = ? AND archived = 0 AND (is_test IS NULL OR is_test = 0)', [String(groupId)]))) throw new HttpError(404, 'Группа не найдена');
   const p = parseName(String((name !== undefined && name !== null && String(name).trim()) ? name : c.name || '').replace(/\s+/g, ' ').trim().slice(0, 80));
-  if (!p) throw new HttpError(400, `В CRM «${c.name || c.code}» без фамилии: впишите фамилию и имя`, { field: 'name' });
-  const full = fullOf(p);
+  if (!p && !(single && String(c.name || '').trim())) throw new HttpError(400, `В CRM «${c.name || c.code}» без фамилии: впишите фамилию и имя`, { field: 'name' });
+  const full = p ? fullOf(p) : String(c.name).trim();
   // тёзка в группе (порядок слов любой) уже со своим аккаунтом или кодом — не склеивать двух людей в одну запись
   const twin = (await db.all(`SELECT s.full_name FROM students s WHERE s.group_id = ? AND (EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id)
-    OR EXISTS (SELECT 1 FROM crm_codes k WHERE k.student_id = s.id AND k.code <> ?))`, [String(groupId), c.code])).some((s) => anyOrder(s.full_name) === anyOrder(full));
+    OR EXISTS (SELECT 1 FROM crm_codes k WHERE k.student_id = s.id AND k.code <> ?))`, [String(groupId), c.code])).some((s) => crmGroups.samePerson(s.full_name, full) || nameKey(s.full_name) === full.toLowerCase());
   if (twin) throw new HttpError(409, `В этой группе уже есть «${full}» с другим кодом. Если это тёзка, впишите фамилию и имя с отчеством`, { field: 'name' });
   // запись без аккаунта и кода под этим именем (старый список группы) — связывается, а не задваивается; порядок слов любой:
   // в списке «Токтогулов Айбек», CRM пишет «Айбек Токтогулов» (25.12). Таких две — не угадываем, заводим новую
-  const same = (await db.all('SELECT id, full_name FROM students WHERE group_id = ?', [String(groupId)])).filter((s) => anyOrder(s.full_name) === anyOrder(full));
+  const same = (await db.all('SELECT id, full_name FROM students WHERE group_id = ?', [String(groupId)])).filter((s) => crmGroups.samePerson(s.full_name, full));
+  if (!same.length) await otherPerson(db, groupId, full);
   const st = same.length === 1 ? { id: same[0].id } : await addStudent(groupId, full);
   if (!st) throw new HttpError(409, 'Не получилось поставить в группу: проверьте фамилию и имя');
   if (same.length === 1) await db.run('UPDATE students SET archived = 0 WHERE id = ?', [st.id]); // был убран из группы — вернуть, как addStudents

@@ -271,7 +271,8 @@ export async function join({ code, lastName, firstName, middleName, device, conf
     catch (e) { if (pin || !groups.namesAllowed(g)) throw e; } // переходный режим (анкета ещё не у всех): по ФИО, как «не из списка»
   }
   if (student) ({ lastName, firstName, middleName } = student);
-  const name = validateName({ lastName, firstName, middleName });
+  // ученик узнан: имя из его записи (фамилии может ещё не быть, если в CRM одно имя, 25.12)
+  const name = student ? { lastName: lastName || '', firstName, middleName: middleName || '', fullName: student.fullName } : validateName({ lastName, firstName, middleName });
   if (!confirm && !student) throw new HttpError(400, 'Подтвердите, что ФИО введено как в паспорте.', { field: 'confirm' });
   const key = nameKey(name.lastName, name.firstName, name.middleName);
   const dev = String(device || '').slice(0, 80);

@@ -37,10 +37,10 @@ test('группа CRM связывается с группой LMS того ж�
     assert.ok(await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G2]), 'новая группа из CRM заведена');
 
     const seated = await crm.seatAll();
-    assert.equal(seated.placed, 2);
-    assert.deepEqual(seated.skipped.map((x) => x.code), ['Cg3Cc3'], 'без фамилии — пропуск, код Cg9Zz9 ещё не пришёл из /students');
+    assert.equal(seated.placed, 3);
+    assert.deepEqual(seated.skipped, [], 'без фамилии — под одним именем (25.12); код Cg9Zz9 ещё не пришёл из /students');
     const roster = (await call('GET', '/api/manager/groups/' + g15.id)).data;
-    assert.deepEqual(roster.students.map((x) => x.fullName).sort(), ['Асанова Бермет', 'Касымов Эмир']);
+    assert.deepEqual(roster.students.map((x) => x.fullName).sort(), ['Алина', 'Асанова Бермет', 'Касымов Эмир']);
     assert.equal(roster.crmSupport, 'Неизвестный', 'менеджер видит саппорта из CRM, которого нет в LMS');
     assert.equal((await crm.seatAll()).placed, 0, 'повтор ничего не меняет');
 
@@ -275,5 +275,72 @@ test('ученик уже в группе «Фамилия Имя», CRM при�
     assert.deepEqual(rows.map((r) => r.full_name).sort(), ['Асанова Бермет', 'Токтогулов Айбек'], 'двойника нет');
     assert.equal((await db.get('SELECT student_id FROM crm_codes WHERE code = ?', ['Or1Aa1'])).student_id, was.id, 'код у прежней записи: прогресс при ней');
     assert.equal((await call('POST', '/api/manager/accounts/codes/Or2Bb2/place', { groupId: g.id })).status, 409, 'тёзка с другим кодом не склеивается');
+  } finally { server.close(); }
+});
+
+// 25.12 (Кирилл: «Сам можешь проанализировать и все исправить по ученикам?»)
+test('двойники, которые CRM уже завела, склеиваются сами: прогресс обеих записей, вход и код у прежней; спорные не трогаются', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const db = await getDb();
+    const names = ['Токтогулов Айбек', 'Айбек Токтогулов', 'Нурбек уулу Эмир', 'Иванова Анна', 'Анна Иванова'];
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Двойники', position: 'js/14', students: names.join('\n') })).data;
+    const id = Object.fromEntries((await db.all('SELECT id, full_name FROM students WHERE group_id = ?', [g.id])).map((s) => [s.full_name, s.id]));
+    const [old, twin, emir] = [id['Токтогулов Айбек'], id['Айбек Токтогулов'], id['Нурбек Уулу Эмир']];
+    // двойник от прежнего кода: код CRM, телефон, вход, работа под новой записью
+    for (const [n, c, name, sid] of [[1, 'Tw1Aa1', 'Айбек Токтогулов', twin], [2, 'Tw2Bb2', 'Нурбек уулу Азамат', null], [3, 'Tw3Cc3', 'Иванова Анна', id['Иванова Анна']], [4, 'Tw4Dd4', 'Анна Иванова', id['Анна Иванова']]]) {
+      await crm.apply('students', 'student.sale', { ...sale(99600 + n, c, name), phone: '+99670099960' + n });
+      if (sid) await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [sid, c]);
+    }
+    const { a } = (await call('POST', '/api/account/login', { login: '0700999601', password: '0000' })).data;
+    assert.ok(a, 'вход по телефону');
+    for (const [st, m] of [[old, 'm1'], [old, 'm2'], [twin, 'm2'], [twin, 'm3']]) await db.run('INSERT INTO gitsim_progress (student_id, mission, done, total, updated_at) VALUES (?, ?, 1, 2, 1)', [st, m]);
+    await crm.apply('groups', 'group.snapshot', ev(99610, 'group.snapshot', { id: '88888888-2222-4333-8444-555555555555', name: 'Двойники', studentCodes: ['Tw1Aa1', 'Tw2Bb2', 'Tw3Cc3', 'Tw4Dd4'] }));
+    const out = await crm.seatAll();
+    assert.equal(out.joined, 1, JSON.stringify(out));
+    assert.deepEqual([(await db.get("SELECT student_id FROM crm_codes WHERE code = 'Tw1Aa1'")).student_id, (await db.get('SELECT student_id FROM student_accounts WHERE token = ?', [a])).student_id], [old, old], 'код и вход у прежней записи');
+    assert.deepEqual((await db.all('SELECT mission FROM gitsim_progress WHERE student_id = ? ORDER BY mission', [old])).map((x) => x.mission), ['m1', 'm2', 'm3'], 'сделанное под обеими записями вместе');
+    const gone = await db.get('SELECT archived, left_reason FROM students WHERE id = ?', [twin]);
+    assert.deepEqual([Number(gone.archived), gone.left_reason], [1, 'mistake'], 'двойник в архиве, не удалён и не «ушёл» для удержания');
+    assert.equal((await db.get('SELECT phone FROM students WHERE id = ?', [old])).phone, '+996700999601');
+    assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM crm_codes WHERE student_id = ?', [emir])).n), 0, '«Нурбек уулу Азамат» не привязан к «Нурбек уулу Эмир»');
+    assert.ok(out.skipped.some((x) => x.code === 'Tw2Bb2'), 'ждёт менеджера');
+    assert.equal((await call('POST', '/api/manager/accounts/codes/Tw2Bb2/place', { groupId: g.id, name: 'Азамат Нурбек уулу' })).status, 200, 'имя первым: свой человек, своя запись');
+    assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM crm_codes WHERE student_id = ?', [emir])).n), 0);
+    for (const n of ['Иванова Анна', 'Анна Иванова']) assert.equal(Number((await db.get('SELECT archived FROM students WHERE id = ?', [id[n]])).archived), 0, 'у обеих свой код: разные люди');
+    assert.equal((await crm.seatAll()).joined, 0, 'повтор ничего не меняет');
+  } finally { server.close(); }
+});
+test('в CRM одно имя: ученик сразу в группе, фамилию спросит кабинет; похожий уже есть — ждёт менеджера, и видно группу CRM', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const db = await getDb();
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Одно имя', position: 'js/14', students: 'Асанова Алина\nПетров Пётр' })).data;
+    for (const [n, c, name] of [[1, 'On1Aa1', 'Бекзат'], [2, 'On2Bb2', 'Алина'], [3, 'On3Cc3', 'Жылдыз']]) await crm.apply('students', 'student.sale', { ...sale(99700 + n, c, name), phone: '+99670099970' + n });
+    await crm.apply('groups', 'group.snapshot', ev(99710, 'group.snapshot', { id: '99999999-2222-4333-8444-555555555555', name: 'Одно имя', studentCodes: ['On1Aa1', 'On2Bb2', 'On3Cc3'] }));
+    await crm.seatAll();
+    const list = async () => (await db.all('SELECT full_name FROM students WHERE group_id = ? AND archived = 0 ORDER BY full_name', [g.id])).map((x) => x.full_name).sort();
+    assert.deepEqual(await list(), ['Асанова Алина', 'Бекзат', 'Жылдыз', 'Петров Пётр'], '«Алина» не заведена рядом с «Асановой Алиной»');
+    const wait = (await call('GET', '/api/manager/accounts/codes')).data.crm.find((x) => x.code === 'On2Bb2');
+    assert.deepEqual([wait.group, wait.want?.title], [null, 'Одно имя'], 'менеджер видит, в какой группе ученик по CRM');
+    // менеджер вписал фамилию: привязан к прежней записи
+    assert.equal((await call('POST', '/api/manager/accounts/codes/On2Bb2/place', { groupId: g.id, name: 'Асанова Алина' })).status, 200);
+    assert.equal((await db.get("SELECT student_id FROM crm_codes WHERE code = 'On2Bb2'")).student_id, g.students.find((s) => s.lastName === 'Асанова').id);
+    // ученик входит: урок не ждёт, кабинет спрашивает фамилию один раз
+    const { a } = (await call('POST', '/api/account/login', { login: '0700999701', password: '0000' })).data;
+    const s1 = (await call('POST', '/api/account/state', { a })).data;
+    assert.deepEqual([s1.step, s1.needName], ['ready', true]);
+    assert.equal((await call('POST', '/api/account/activate', { a, name: 'Бекзат' })).status, 400, 'нужны фамилия и имя');
+    const s2 = (await call('POST', '/api/account/activate', { a, name: 'Усенов Бекзат' })).data;
+    assert.deepEqual([s2.step, s2.needName, s2.name], ['ready', false, 'Усенов Бекзат']);
+    await call('POST', '/api/account/activate', { a, name: 'Чужой Человек' });
+    // формат менеджер меняет и без фамилии; CRM дописала фамилию — она появляется и у нас
+    const zh = await db.get("SELECT id FROM students WHERE full_name = 'Жылдыз' AND group_id = ?", [g.id]);
+    assert.equal((await call('PATCH', '/api/manager/students/' + zh.id, { mode: 'online' })).status, 200);
+    await crm.apply('students', 'student.sale', sale(99720, 'On3Cc3', 'Осмонова Жылдыз'));
+    await crm.seatAll();
+    assert.deepEqual(await list(), ['Асанова Алина', 'Осмонова Жылдыз', 'Петров Пётр', 'Усенов Бекзат'], 'второй раз имя сам ученик не меняет');
   } finally { server.close(); }
 });

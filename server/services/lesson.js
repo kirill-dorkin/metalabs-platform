@@ -47,6 +47,9 @@ export function nameProblem(raw) {
 }
 export const nameKey = (s) => cleanName(s).toLowerCase().replace(/ё/g, 'е').split(' ').slice(0, 2).join(' ');
 
+// все слова имени в одном виде (nameKey берёт только два первых: «Нурбек уулу Эмир» и «Нурбек уулу Азамат» по нему одинаковы)
+export const nameWords = (s) => cleanName(s).toLowerCase().replace(/ё/g, 'е').split(' ').filter(Boolean).sort();
+
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {

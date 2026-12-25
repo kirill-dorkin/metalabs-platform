@@ -73,11 +73,23 @@ const studentView = (r, devices = 0) => ({
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 
 async function insertStudent(db, groupId, p, mode, taken = new Set()) {
-  const full = fullOf(p);
+  const full = fullOf(p), id = uid();
   let pin; do pin = newPin(); while (taken.has(pin));
   taken.add(pin);
   await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, archived, created_at, pin)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`, [uid(), groupId, p.lastName, p.firstName, p.middleName || null, full, nameKey(full), modeOf(mode), Date.now(), pin]);
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`, [id, groupId, p.lastName, p.firstName, p.middleName || null, full, nameKey(full), modeOf(mode), Date.now(), pin]);
+  return id;
+}
+
+// Одно имя без фамилии (25.12): так пишет CRM. Ученик встаёт в группу сразу, фамилию кабинет спросит у него самого (accounts.js state needName)
+export async function addSingle(groupId, name) {
+  const g = await get(groupId, { withArchived: true });
+  const p = { lastName: '', firstName: capitalize(name).split(' ')[0] || '', middleName: '' };
+  if (!p.firstName) throw new HttpError(400, 'В CRM нет имени ученика', { field: 'name' });
+  if (g.count >= MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
+  const id = await insertStudent(await getDb(), g.id, p, 'class', new Set([...g.students, ...g.archivedStudents].map((s) => s.pin).filter(Boolean)));
+  forget(g.id);
+  return { id, fullName: p.firstName };
 }
 
 // Группы с учениками — одним набором запросов (а не по запросу на группу).
@@ -368,7 +380,8 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     firstName: firstName === undefined ? r.first_name : capitalize(firstName),
     middleName: middleName === undefined ? r.middle_name || '' : capitalize(middleName),
   };
-  if (!p.lastName || !p.firstName) throw new HttpError(400, 'Нужны фамилия и имя', { field: !p.lastName ? 'lastName' : 'firstName' });
+  // фамилии ещё нет (в CRM одно имя, addSingle): архив, код и формат менять можно, стереть имеющуюся фамилию нельзя
+  if ((!p.lastName && (lastName !== undefined || r.last_name)) || !p.firstName) throw new HttpError(400, 'Нужны фамилия и имя', { field: !p.lastName ? 'lastName' : 'firstName' });
   const full = fullOf(p);
   const clash = await db.get('SELECT id FROM students WHERE group_id = ? AND name_key = ? AND id <> ?', [r.group_id, nameKey(full), r.id]);
   if (clash) throw new HttpError(409, 'В группе уже есть ученик с такими фамилией и именем', { field: 'lastName' });
