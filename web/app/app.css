@@ -224,8 +224,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .paper .check-row { color: var(--t-muted, #4e5546); font-size: 13px; }
 .paper .check-row input { accent-color: var(--t-brand-text, var(--pa)); }
 .paper .check-row:has(input:checked) { color: var(--paper-ink); }
-.field-error { display: none !important; color: var(--red); font-size: 12px; margin-top: 6px; line-height: 1.4; }
-.field-error.show { display: block !important; }
+.field-error, .field > small.field-error { display: none !important; color: var(--red); font-size: 12px; margin-top: 6px; line-height: 1.4; }
+.field-error.show, .field > small.field-error.show { display: block !important; } /* 25.12: серое «.field > small» перебивало красный, ошибка читалась как пояснение */
 .paper .field > small.field-error, .paper .field-error { color: var(--t-bad-text, #b4233a); font-weight: 500; }
 .paper .input.valid { border-color: var(--t-brand-line, #6f8f3c); }
 .check-row.invalid span { color: var(--t-bad-text, #b4233a); }
