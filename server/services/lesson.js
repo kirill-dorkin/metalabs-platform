@@ -39,9 +39,11 @@ export function nameProblem(raw) {
   if (RUDE.test(low) || MASH.test(low)) return real;
   for (const x of w) {
     const parts = x.split('-').filter(Boolean);
-    if (!parts.length || parts.some((p) => p.length < 2 || p.length > 25)) return 'В фамилии и имени — хотя бы по 2 буквы';
-    if (parts.some((p) => JUNK.has(p) || !VOWEL.test(p) || /(\p{L})\1\1/u.test(p) || new Set(p).size === 1)) return real;
+    // фамилия из одной гласной бывает настоящей (26.12: корейские «Ю», «О», «Э» в Бишкеке)
+    if (!parts.length || parts.some((p) => p.length < (VOWEL.test(p) ? 1 : 2) || p.length > 25)) return 'В фамилии и имени — хотя бы по 2 буквы';
+    if (parts.some((p) => JUNK.has(p) || !VOWEL.test(p) || /(\p{L})\1\1/u.test(p) || (p.length > 1 && new Set(p).size === 1))) return real;
   }
+  if (w.every((x) => x.length < 2)) return real;
   if (new Set(w).size < w.length) return real;
   return null;
 }
