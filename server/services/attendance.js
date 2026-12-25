@@ -281,7 +281,7 @@ export async function guest(code, { device, name, contact, notMe, qr }, now = Da
   // 19.11, Кирилл: гость с ФИО, похожим на ученика из списка, — «Возможно, это вы: Фамилия Имя?»; «Да» — код ученика,
   // «Нет» (notMe) — гостем. Показываем только фамилию и имя (без отчества и кода); по имени урок ученику не засчитывается
   const st = !notMe && g && g.students.length ? similarStudent(g.students, String(name ?? '')) : null;
-  if (st) throw new HttpError(409, 'Похоже, вы ученик этой группы — войдите по коду ученика (6 цифр). Код можно уточнить у преподавателя.',
+  if (st) throw new HttpError(409, 'Похоже, вы ученик этой группы — войдите номером телефона и паролем кабинета.',
     { field: 'name', needCode: true, maybe: st.fullName.split(' ').slice(0, 2).join(' ') });
   const problem = nameProblem(name); // 16.11: гость — тоже фамилия и имя, без «типо» и «побыстрее»
   if (problem) throw new HttpError(400, problem, { field: 'name' });

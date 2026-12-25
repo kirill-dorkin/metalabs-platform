@@ -143,34 +143,6 @@
     });
   }
 
-  function askCode(hint) {
-    return new Promise((resolve) => {
-      const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · ' + (hint || '<b>Ученик группы</b> — введите прежний код ученика из 6 цифр. Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.') + '</p>'
-        + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
-        + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="attOk">Войти по коду</button>'
-        + '<p style="margin:16px 0 0">Кода нет — войдите гостем: урок будет виден, но засчитается вам, только когда преподаватель подтвердит или вы заполните анкету.</p>'
-        + '<button class="att-go att-alt" type="button" id="attGuest">Я гость</button>'
-        + '<button type="button" class="att-skip" id="attSkip" style="margin-top:10px">Я не из этой группы</button>');
-      const input = ov.querySelector('#attPin');
-      input.focus();
-      input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); });
-      const send = async () => {
-        if (input.value.length !== 6) { ov.querySelector('#attErr').textContent = 'В коде 6 цифр.'; return; }
-        ov.querySelector('#attOk').disabled = true;
-        try {
-          const r = await post('/beat', { pin: input.value, device: device(), visible: true });
-          ov.remove(); resolve({ name: r.name, tracking: r.tracking });
-        } catch (err) { ov.querySelector('#attErr').textContent = err.message; await pause(); ov.querySelector('#attOk').disabled = false; }
-      };
-      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) send(); }); // повтор зажатой клавиши не отправляет (26.12)
-      ov.addEventListener('click', (e) => {
-        if (e.target.id === 'attOk') send();
-        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
-        if (e.target.id === 'attGuest') { ov.remove(); askGuest().then(resolve); }
-      });
-    });
-  }
-
   // Гость урока (подсадили посмотреть): имя и, по желанию, контакт — устройство запомнится, в статистику группы не входит
   // qr — пришёл по QR «Для гостей» (23.11): телефон обязателен — по нему менеджер видит, что записанный на пробный пришёл
   function askGuest(qr) {
@@ -200,13 +172,15 @@
         try { await send(false); } catch (x) {
           e.target.disabled = false;
           if (!x.maybe) { err(x.message, x.needCode); return; }
-          // 19.11: ФИО похоже на ученика из списка — пусть сам решит: «Да» — код ученика, «Нет» — гостем
-          const q = overlay('<h2>Возможно, это вы: ' + esc(x.maybe) + '?</h2><p>Такой ученик есть в списке группы. Если это вы — войдите по коду ученика, тогда урок засчитается вам.</p>'
+          // 19.11: ФИО похоже на ученика из списка — пусть сам решит: «Да» — вход телефоном и паролем (до 26.12 код ученика), «Нет» — гостем
+          const q = overlay('<h2>Возможно, это вы: ' + esc(x.maybe) + '?</h2><p>Такой ученик есть в списке группы. Если это вы — войдите номером телефона и паролем кабинета, тогда урок засчитается вам.</p>'
             + '<div class="att-two"><button class="att-go" type="button" id="gYes">Да, это я</button><button class="att-go att-alt" type="button" id="gNo">Нет, я гость</button></div><div class="att-err" id="gqErr"></div>');
           q.addEventListener('click', async (ev) => {
             if (ev.target.id === 'gYes') {
               q.remove(); ov.remove();
-              askCode('<b>' + esc(x.maybe) + '</b> — введите код ученика из 6 цифр. Не помните код — войдите логином кабинета или напишите менеджеру.').then(resolve);
+              // 26.12: с 22.12 у учеников вход по телефону и паролю, кода из 6 цифр у новых нет (урок 25.12: ученик застрял здесь на весь урок).
+              // Окно входа — то же, что у нового телефона; прежний код в нём свёрнут
+              askAccount().then(resolve);
             }
             if (ev.target.id === 'gNo') {
               ev.target.disabled = true;

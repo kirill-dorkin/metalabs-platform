@@ -253,9 +253,9 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
   };
   await askMaybe();
   assert.ok(!(await evaluate("[...document.querySelectorAll('.att-ov')].map((o) => o.innerText).join(' ')")).includes(seed.g.students[1].pin), 'код ученика не показан');
-  // «Да» → код ученика с подсказкой «уточнить у преподавателя» → урок его
+  // «Да» → вход телефоном и паролем (26.12: кода из 6 цифр у новых учеников нет), прежний код свёрнут в том же окне → урок его
   await evaluate("document.querySelector('#gYes').click()");
-  assert.ok(await waitFor("document.querySelector('#attPin') && /войдите логином кабинета/.test(document.querySelector('.att-card').innerText)"), 'код + подсказка');
+  assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPin')"), '«Да, это я» — вход телефоном и паролем, код свёрнут');
   await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.g.students[1].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
   assert.ok(await waitFor("/Беков Тимур/.test(document.querySelector('.att-chip')?.innerText || '') && !/гость/.test(document.querySelector('.att-chip').innerText)"), 'урок засчитан ученику');
   // другой телефон: «Нет, я гость» — гостем
