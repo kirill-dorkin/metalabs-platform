@@ -208,8 +208,15 @@ ui('ученик с аккаунтом на новом телефоне: на у
   await open(`/js/14/?live=${room.code}`, { teacher: false });
   assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPass')"), 'окно входа логином');
   assert.equal(await evaluate("document.querySelector('#attPin').closest('details').open"), false, 'код из 6 цифр свёрнут');
-  await evaluate(`(() => { document.querySelector('#attMail').value = 'Bermet.UI'; document.querySelector('#attPass').value = 'неверный-пароль'; document.querySelector('#attIn').click(); })()`);
-  assert.ok(await waitFor("/не подошли/.test(document.querySelector('#attErr').textContent)"), 'неверный пароль — понятная ошибка');
+  // 26.12 (журнал сайта, урок 25.12 в 19:11): зажатый Enter после неверного пароля отправляет его один раз, вход не закрывается на 15 минут
+  await evaluate(`(() => { document.querySelector('#attMail').value = 'Bermet.UI'; document.querySelector('#attPass').value = 'неверный-пароль'; document.querySelector('#attPass').focus(); performance.clearResourceTimings(); })()`);
+  const enter = (extra) => cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13, ...extra });
+  await enter({});
+  for (let i = 0; i < 12; i++) { await enter({ autoRepeat: true }); await new Promise((r) => setTimeout(r, 100)); }
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  assert.ok(await waitFor("/не подошли/.test(document.querySelector('#attErr').textContent)"), 'неверный пароль — понятная ошибка, а не «Слишком много попыток»');
+  assert.equal(await evaluate("performance.getEntriesByType('resource').filter((e) => e.name.includes('/api/account/login')).length"), 1, 'зажатый Enter отправил пароль один раз');
+  assert.ok(await waitFor("!document.querySelector('#attIn').disabled"), 'после паузы кнопка снова работает');
   await evaluate(`(() => { document.querySelector('#attPass').value = 'ui-lesson-1'; document.querySelector('#attIn').click(); })()`);
   assert.ok(await waitFor("/Осмонова Бермет/.test(document.querySelector('.att-chip.on')?.innerText || '')"), '«Вы на уроке» после входа логином');
   await open(`/js/14/?live=${room.code}`, { teacher: false });

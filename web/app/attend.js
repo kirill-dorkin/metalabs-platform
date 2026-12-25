@@ -79,6 +79,7 @@
   // hint — своё пояснение вместо обычного (гость сказал «Да, это я» — 19.11)
   // 22.12: с аккаунтами (вход по логину, web/me/enter.js) у новых учеников кода из 6 цифр нет — главный путь здесь логин и пароль кабинета:
   // вход привязывает этот телефон к ученику (accounts.state → bindDevice), и урок узнаёт его сам. Код из 6 цифр остаётся запасным
+  const pause = () => new Promise((r) => setTimeout(r, 1500));
   function askAccount() {
     return new Promise((resolve) => {
       const ov = overlay('<h2>Вход на урок</h2><p>' + esc(group.title) + ' · войдите номером телефона и паролем от кабинета MetaLabs (первый раз пароль 0000). Спросим один раз на этом телефоне — дальше урок будет засчитываться вам сам.</p>'
@@ -119,7 +120,7 @@
               : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.';
           }
         } catch (x) { err.textContent = x instanceof TypeError ? NO_NET : x.message; }
-        btn.disabled = false;
+        await pause(); btn.disabled = false;
       };
       const pin = ov.querySelector('#attPin');
       pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
@@ -128,9 +129,11 @@
         if (ok.disabled) return;
         if (pin.value.length !== 6) { perr.textContent = 'В коде 6 цифр.'; return; }
         ok.disabled = true;
-        try { const r = await post('/beat', { pin: pin.value, device: device(), visible: true }); ov.remove(); resolve({ name: r.name, tracking: r.tracking }); } catch (x) { perr.textContent = x.message; ok.disabled = false; }
+        try { const r = await post('/beat', { pin: pin.value, device: device(), visible: true }); ov.remove(); resolve({ name: r.name, tracking: r.tracking }); } catch (x) { perr.textContent = x.message; await pause(); ok.disabled = false; }
       };
-      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') (e.target === pin ? sendPin : send)(); });
+      // 26.12, урок 25.12 в 19:11 (журнал сайта): зажатый Enter за 2 секунды исчерпал попытки пароля, потом кода — вход закрыт на 15 минут.
+      // Повтор клавиши не отправляет; после отказа кнопка оживает через 1,5 с
+      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) (e.target === pin ? sendPin : send)(); });
       ov.addEventListener('click', (e) => {
         if (e.target.id === 'attIn') send();
         if (e.target.id === 'attOk') sendPin();
@@ -157,9 +160,9 @@
         try {
           const r = await post('/beat', { pin: input.value, device: device(), visible: true });
           ov.remove(); resolve({ name: r.name, tracking: r.tracking });
-        } catch (err) { ov.querySelector('#attErr').textContent = err.message; ov.querySelector('#attOk').disabled = false; }
+        } catch (err) { ov.querySelector('#attErr').textContent = err.message; await pause(); ov.querySelector('#attOk').disabled = false; }
       };
-      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) send(); }); // повтор зажатой клавиши не отправляет (26.12)
       ov.addEventListener('click', (e) => {
         if (e.target.id === 'attOk') send();
         if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
@@ -238,7 +241,7 @@
         const name = v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase()); // «ахмедова айжан» → «Ахмедова Айжан»
         ls.set('ml_me:' + group.title, name); ov.remove(); resolve({ name, free: true });
       };
-      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) send(); }); // повтор зажатой клавиши не отправляет (26.12)
       ov.addEventListener('click', (e) => { if (e.target.id === 'attOk') send(); });
     });
   }
@@ -309,9 +312,9 @@
         close();
         paintChip('on', 'class');
         if (r.late && !second) chipNote('опоздание ' + r.lateMin + ' мин');
-      } catch (err) { ov.querySelector('#attErr').textContent = err.message; ov.querySelector('#attCcOk').disabled = false; }
+      } catch (err) { ov.querySelector('#attErr').textContent = err.message; await pause(); ov.querySelector('#attCcOk').disabled = false; }
     };
-    ov.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+    ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) send(); }); // повтор зажатой клавиши не отправляет (26.12)
     ov.addEventListener('click', (e) => {
       if (e.target.id === 'attCcOk') send();
       if (e.target.id === 'attOnline') { ls.set(KEY_PLACE(), 'online'); close(); }
