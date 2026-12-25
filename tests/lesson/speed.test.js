@@ -83,3 +83,17 @@ test('скорость кода: неверные нажатия снижают 
     assert.equal((await send('много')).data.accuracy, 1, 'непонятное число ошибок не ломает подсчёт');
   } finally { server.close(); }
 });
+
+// 26.12 (STATUS «Известные проблемы» 01.12): резка кода берётся из движка между явными метками. Перестановка соседнего кода её не ломает;
+// пропавшие метки — понятная ошибка, а не тихо пустая «Печать кода»
+test('скорость кода: резка из движка по меткам <type-snippet>, без меток — явная ошибка', async () => {
+  const fs = await import('node:fs');
+  const E = fs.readFileSync(new URL('../../course/engine/engine.js', import.meta.url), 'utf8');
+  const cut = speed.engineSnippet(E);
+  assert.equal(cut('const a = 1; // пояснение\nconsole.log(a);'), 'const a = 1;\nconsole.log(a);', 'комментарии срезаны, код тот же, что на слайде');
+  // соседний код переставили: метки едут вместе с куском — работает
+  const moved = 'let TYPE_ITEMS = null;\nfunction other() {}\n' + E.slice(E.indexOf('// <type-snippet>'), E.indexOf('// </type-snippet>') + 18) + '\nconst x = 1;';
+  assert.equal(speed.engineSnippet(moved)('let b = 2;\nb++;'), 'let b = 2;\nb++;');
+  assert.throws(() => speed.engineSnippet(E.replace('// <type-snippet>', '')), /нет меток/);
+  assert.throws(() => speed.engineSnippet('// <type-snippet>\nconst y = 1;\n// </type-snippet>'), /нет функции typeSnippet/);
+});

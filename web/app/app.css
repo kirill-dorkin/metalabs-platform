@@ -99,21 +99,26 @@ kbd { font: 10px var(--mono); padding: 3px 6px; border: 1px solid var(--line); b
 /* ── Кнопки */
 .action {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 44px; padding: 11px 19px; border-radius: 10px;
+  min-height: 40px; padding: 8px 16px; border-radius: 10px; /* высоты как в наборе web/app/ui.css (26.12): 32, 40, 48; пальцем не ниже 44 */
   background: var(--ml-brand); color: var(--ml-on-brand); font-size: 14px; font-weight: 650; line-height: 1.3;
   text-decoration: none; white-space: nowrap; border: 1px solid var(--ml-brand);
-  transition: background-color .15s, transform .08s, border-color .15s, color .15s;
+  transition: background-color .15s, transform .16s cubic-bezier(.23, 1, .32, 1), border-color .15s, color .15s;
 }
-.action:hover { background: var(--ml-brand-hover-light); border-color: var(--ml-brand-hover-light); } /* темнее заливки: белый текст под курсором остаётся не ниже 4,5:1 */
-.action:active { transform: translateY(1px); }
+/* подсветка под курсором только у мыши: на телефоне касание оставляло кнопку «наведённой» */
+@media (hover: hover) and (pointer: fine) {
+  .action:hover { background: var(--ml-brand-hover-light); border-color: var(--ml-brand-hover-light); } /* темнее заливки: белый текст под курсором остаётся не ниже 4,5:1 */
+  .action.secondary:hover { background: var(--surface-2); border-color: var(--line-2); }
+  .action.danger:hover { background: var(--red-soft); }
+  .action.ghost:hover { color: var(--text); background: var(--surface-2); }
+}
+.action:active:not(:disabled) { transform: scale(.97); }
 .action.secondary { background: transparent; color: var(--text); border-color: var(--line); }
-.action.secondary:hover { background: var(--surface-2); border-color: var(--line-2); }
 .action.danger { background: transparent; color: var(--red); border-color: var(--t-bad-line, #5a3a40); }
-.action.danger:hover { background: var(--red-soft); }
 .action.ghost { background: transparent; border-color: transparent; color: var(--muted); }
-.action.ghost:hover { color: var(--text); background: var(--surface-2); }
-.action.big { min-height: 54px; font-size: 16px; padding: 14px 26px; border-radius: 12px; }
-.action.sm { min-height: 34px; padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+.action.big { min-height: 48px; font-size: 16px; padding: 12px 24px; border-radius: 12px; }
+.action.sm { min-height: 32px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+@media (pointer: coarse), (max-width: 640px) { .action:not(.big) { min-height: 44px; } .action { white-space: normal; } }
+@media (prefers-reduced-motion: reduce) { .action { transition: none; } .action:active:not(:disabled) { transform: none; } }
 .action:disabled { opacity: .4; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
@@ -127,7 +132,7 @@ kbd { font: 10px var(--mono); padding: 3px 6px; border: 1px solid var(--line); b
   transition: border-color .15s, box-shadow .15s;
 }
 .input::placeholder { color: var(--t-muted, #6c717d); }
-.input:focus { outline: none; border-color: var(--lime); box-shadow: 0 0 0 3px var(--t-brand-bg, color-mix(in srgb, var(--lime) 15%, transparent)); }
+.input:focus { outline: none; border-color: var(--lime); box-shadow: none; } /* фокус тонкой рамкой, без толстого кольца, как в наборе (25.12) */
 .input.invalid { border-color: var(--red); box-shadow: 0 0 0 3px var(--red-soft); }
 textarea.input { min-height: 140px; resize: vertical; line-height: 1.55; }
 select.input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 38px; }

@@ -19,12 +19,20 @@ export const MAX_CPM = 900;           // больше 900 знаков в мин
 const MIN_LEN = 40, MAX_LEN = 220;     // примерно 20–40 секунд набора
 
 let snippetFn = null;
+// резка кода у движка (course/engine/engine.js) между метками <type-snippet> и </type-snippet>: так её не сломает перестановка
+// соседнего кода. Метки пропали или функции нет — явная ошибка, а не тихо пустая «Печать кода» (26.12)
+export function engineSnippet(E) {
+  const a = E.indexOf('// <type-snippet>'), b = E.indexOf('// </type-snippet>');
+  if (a < 0 || b < a) throw new Error('speed: в course/engine/engine.js нет меток <type-snippet> … </type-snippet>');
+  const X = {};
+  vm.runInNewContext(E.slice(a, b) + ';this.typeSnippet = typeof typeSnippet === "function" ? typeSnippet : null;', X);
+  if (!X.typeSnippet) throw new Error('speed: между метками <type-snippet> нет функции typeSnippet');
+  return X.typeSnippet;
+}
 function typeSnippet(code, sh) {
   if (!snippetFn) {
     const E = fs.readFileSync(path.join(ROOT, 'course/engine/engine.js'), 'utf8');
-    const X = {};
-    vm.runInNewContext(E.slice(E.indexOf('function typeCut('), E.indexOf('let TYPE_ITEMS')) + ';this.typeSnippet = typeSnippet;', X);
-    snippetFn = X.typeSnippet;
+    snippetFn = engineSnippet(E);
   }
   return snippetFn(code, sh);
 }
