@@ -231,7 +231,9 @@ export function createApi() {
   LV.post('/:code/questions/:id', ownRoom, wrap(async (req, res) => res.json(await questions.setStatus(req.params.code, req.params.id, req.body?.status))));
   LV.post('/:code/locate', dbLimit('locate', 120), wrap(async (req, res) => res.json(await attendance.locate(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await attendance.excuse(req.params.code, req.body || {}, clientIp(req)))));
-  LV.post('/:code/forget', dbLimit('forget', 10), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
+  // 26.12 (журнал сайта 19.12 и 22.12): было 10 в минуту на адрес, а весь класс выходит с одного адреса школы — на компьютерах класса
+  // «не вы?» в начале урока получало «Слишком много попыток». 120, как у других действий класса; устройство отвязывает только своё
+  LV.post('/:code/forget', dbLimit('forget', 120), wrap(async (req, res) => res.json(await attendance.forgetDevice(req.params.code, req.body?.device))));
   // пульт преподавателя раз в минуту: «я здесь» (занятие не закроется, пока пульт открыт, даже если слайды не листают)
   // ответ: идёт ли занятие (meeting — id или null: урок закончился сам, пока пульт молчал больше часа — пульт предложит начать заново)
   LV.post('/:code/alive', ownRoom, wrap(async (req, res) => {

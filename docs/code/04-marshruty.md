@@ -125,7 +125,7 @@
 | POST `/:code/place` | учитель | `attendance.setClassPlace(code, body)` | точка класса по ноутбуку учителя |
 | POST `/:code/locate` | база 120 | `attendance.locate(...)` | ученик подтверждает «в классе» местоположением |
 | POST `/:code/excuse` | база 10 | `attendance.excuse(...)` | «не смогу быть» |
-| POST `/:code/forget` | база 10 | `attendance.forgetDevice(code, device)` | «это не я»: отвязать устройство |
+| POST `/:code/forget` | база 120 | `attendance.forgetDevice(code, device)` | «это не я»: отвязать устройство. До 26.12 предел 10: класс с одного адреса школы упирался в него в начале урока |
 | POST `/:code/away` | база 120 | `attendance.away(...)` | «Отойти» и «Вернулся» |
 | POST `/:code/self-answer` | память 300 | `attendance.selfAnswer(code, body)` | свой вариант в режиме «сам» |
 | GET `/:code/attendance` | учитель | `attendance.meetingOf`, `attendance.lessonMeetings` | второй экран учителя: кто в классе, кто онлайн, кто опоздал |

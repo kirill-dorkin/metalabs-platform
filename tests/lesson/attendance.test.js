@@ -169,6 +169,8 @@ test('QR «в классе»: только у преподавателя, код
       // «не вы?» — отвязать телефон, дальше снова по коду
       assert.equal((await stud.call('POST', `/api/live/${code}/forget`, { device: 'phone-1' })).status, 200);
       assert.equal((await stud.call('GET', `/api/live/${code}/who?device=phone-1`)).data.me, null);
+      // 26.12 (журнал сайта 19.12): весь класс с одного адреса школы — 15 «не вы?» за минуту на компьютерах класса не упираются в предел
+      for (let i = 0; i < 15; i++) assert.equal((await stud.call('POST', `/api/live/${code}/forget`, { device: 'pc-' + i }, { 'x-real-ip': '10.9.9.9' })).status, 200, 'компьютер класса ' + i);
     } finally { stud.server.close(); }
     await assert.rejects(att.checkin(code, { pin: st['Ким'].pin, t, device: 'phone-3' }, null, Date.now() + 2 * att.QR_STEP_MS), /устарел/);
     const [m] = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data;
