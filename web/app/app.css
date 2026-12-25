@@ -551,6 +551,7 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .away-meter.bad { border-color: var(--t-bad-line, #6a3c43); background: var(--t-bad-bg, #2a181c); color: var(--t-bad-text, #f0bcc2); }
 .away-meter.bad .dot, .away-meter.bad b { color: var(--red); }
 @media (max-width: 760px) { .away-meter { padding: 6px 8px; font-size: 10px; } .away-meter .lbl, .nav-toggle .lbl { display: none; } .exam-main .mini-bar { gap: 8px; } }
+@media (max-width: 480px) { .exam-main .mini-bar { gap: 5px; padding: 0 8px; } .exam-main .mini-bar .timer { min-width: 0; flex: none; font-size: 14px; padding: 8px; } .exam-main .mini-bar .spacer { display: none; } .exam-main .mini-bar .away-meter { white-space: normal; min-width: 0; margin-left: auto; line-height: 1.25; } .exam-main .mini-bar .action { flex: none; } } /* 25.12: на 320 «Завершить» уходило за край, а с «3 ухода» тем более */
 
 /* Тест без давящих линий: разделение фоном, а не рамками */
 .exam .qnav { border-right: 0; background: var(--t-bg, #0c0d11); }

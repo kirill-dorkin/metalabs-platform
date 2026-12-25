@@ -533,17 +533,19 @@ function renderCodePractice(q, host) {
   if (!q.runnable) return;
   const run = async () => {
     const btn = $('#runBtn');
+    // 25.12: окна этого задания: пока сервер выполняет код, ученик мог перейти к другому, и чужой вывод появлялся там
+    const out = $('#consoleOut'), box = $('#console');
     btn.disabled = true;
-    $('#consoleOut').textContent = 'Выполняется…';
+    out.textContent = 'Выполняется…';
     try {
       const r = await api('/api/exam/run', { method: 'POST', token, body: { itemId: q.id, code: editor.value } });
       const lines = [...r.logs];
       if (r.error) lines.push('⛔ ' + r.error);
-      $('#consoleOut').textContent = lines.length ? lines.join('\n') : '(код выполнился, в консоль ничего не выведено)';
-      $('#console').classList.toggle('has-error', !!r.error);
+      out.textContent = lines.length ? lines.join('\n') : '(код выполнился, в консоль ничего не выведено)';
+      box.classList.toggle('has-error', !!r.error);
       if (frame && r.html !== null) frame.srcdoc = pageDoc(r.html);
     } catch (e) {
-      $('#consoleOut').textContent = e.message;
+      out.textContent = e.message;
     }
     btn.disabled = false;
   };
@@ -611,6 +613,12 @@ async function sendFinish() {
   }
   toast('Не удалось связаться с сервером. Не закрывайте страницу и позовите преподавателя — ответы сохранены на устройстве.', 12000);
   S.finishing = false;
+  // 25.12: «Завершить» снова нажимается, ответы продолжают сохраняться: раньше после обрыва кнопка оставалась выключенной
+  const btn = $('#finishBtn');
+  if (btn) btn.disabled = false;
+  S.dirty = true;
+  queueSave(4000);
+  setSaveState('нет связи — ответы на устройстве', 'err');
 }
 
 async function finishFlow() {
@@ -623,7 +631,7 @@ async function finishFlow() {
       <p>После завершения изменить ответы будет нельзя.</p>`,
     ok: 'Завершить тест', cancel: 'Вернуться',
   });
-  if (!ok) return;
+  if (!ok || S.finishing || !$('#finishBtn')) return; // пока окно было открыто, время вышло или тест закончил преподаватель
   S.finishing = true;
   clearTimeout(S.saveTimer);
   $('#finishBtn').disabled = true;
