@@ -17,6 +17,12 @@ let errors = 0;     // сколько раз нажат неверный зна�
 let miss = false;   // последнее нажатие было неверным: текущий знак красный, пока не нажат верный
 let busy = false;
 let loading = false; // кусок уже спросили: второй ответ не сменит код под руками
+// итог набора, который ещё не дошёл до сервера (26.12): связь пропала в момент отправки — набранное не пропадает, итог уходит сам,
+// когда браузер снова в сети, и раз в 15 секунд; ученик может нажать «Отправить сейчас».
+// shortcut: хранится только в памяти страницы, перезагрузка без связи его теряет; хранить на устройстве, если на уроках это будет случаться
+let pend = null;
+const RETRY_MS = 15_000;
+let retry = 0;
 
 export const init = (x) => { io = x; };
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -95,6 +101,9 @@ export function html() {
       <div class="ty-pad ty-res"><h2 class="ty-title">${title}</h2><p class="me-hint" id="tyWhy">${why}</p>
         <button type="button" class="action" data-ty-next>Ещё код</button></div></section>`;
   }
+  if (pend) return `${head}<section class="tr-card ty ty-end"><div class="ty-pad ty-res" role="status"><h2 class="ty-title">Набор закончен</h2>
+    <p class="me-hint">${busy ? 'Сохраняю итог…' : 'Связь пропала. Итог не потерян: он уйдёт сам, когда интернет вернётся.'}</p>
+    <button type="button" class="action" data-ty-send${busy ? ' disabled' : ''}>Отправить сейчас</button></div></section>`;
   startAt = 0; errors = 0; miss = false; pasted = false; // поле рисуется пустым: время и ошибки прошлого захода в новый набор не идут
   return `${head}${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: результат здесь не сохраняется.</p>' : ''}
     <section class="tr-card ty">
@@ -107,22 +116,32 @@ export function html() {
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>`;
 }
 
-async function finish(typed) {
-  if (busy) return;
-  busy = true;
+// итог считается один раз, в момент последней буквы: повторная отправка шлёт то же время, а не время ожидания связи
+function finish(typed) {
+  if (pend) return;
+  pend = { snippet: T.snippet.id, typed, errors, ms: Math.max(1000, Date.now() - startAt), device: device(), pasted };
+  send();
+}
+async function send() {
+  if (busy || !pend) return;
+  busy = true; fail = '';
+  clearTimeout(retry);
+  let lost = false;
   try {
-    const r = await io.post('/speed', { snippet: T.snippet.id, typed, errors, ms: Math.max(1000, Date.now() - startAt), device: device(), pasted });
+    const r = await io.post('/speed', pend);
     const d = await r.json().catch(() => ({}));
-    if (r.ok) res = d; else fail = d.error || 'Не получилось сохранить: попробуйте ещё раз';
-  } catch { fail = 'Нет связи: попробуйте ещё раз'; }
+    if (r.ok) { res = d; pend = null; } else if (r.status >= 500) lost = true; else { fail = d.error || 'Не получилось сохранить: попробуйте ещё раз'; pend = null; }
+  } catch { lost = true; }
   busy = false;
+  if (lost) retry = setTimeout(send, RETRY_MS);
   io.render();
 }
+addEventListener('online', () => send());
 
 // Поле набора живёт без перерисовки кабинета: иначе на каждой букве терялось бы место ввода. Меняются только подсветка и числа
 export function bind(root) {
   if (!T && !fail) { load(); return; }
-  if (res) { root.querySelector('[data-ty-next]')?.focus({ preventScroll: true }); return; } // Enter сразу даёт следующий кусок
+  if (res || pend) { root.querySelector('[data-ty-next], [data-ty-send]')?.focus({ preventScroll: true }); return; } // Enter сразу даёт следующий кусок
   const input = root.querySelector('#tyIn'), code = root.querySelector('#tyCode');
   if (!input || !code) return;
   const total = norm(T.snippet.code).length, speed = root.querySelector('#tySpeed'), acc = root.querySelector('#tyAcc'), bar = root.querySelector('#tyBar');
@@ -151,6 +170,7 @@ export function bind(root) {
 }
 
 export function click(e) {
+  if (e.target.closest('[data-ty-send]')) { send(); return true; }
   if (!e.target.closest('[data-ty-next]')) return false;
   load();
   return true;

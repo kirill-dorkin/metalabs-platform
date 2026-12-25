@@ -2371,6 +2371,27 @@ ui('печать кода в кабинете ученика: пункт мен�
   assert.deepEqual(errors(), []);
 });
 
+// 26.12 (STATUS «Известные проблемы» 25.12): связь пропала в момент отправки итога «Печати кода» — набранное не пропадает:
+// «Набор закончен», итог уйдёт сам; связь вернулась — «Отправить сейчас» (или само) даёт тот же итог, набирать заново не надо
+ui('печать кода: обрыв связи при отправке итога, итог уходит после возврата связи', async () => {
+  const st = seed.g.students[1], link = await call('POST', `/api/teacher/students/${st.id}/report-link`, { renew: false });
+  await open(link.path + '#/train/typing', { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#tyIn') && document.querySelector('#tyCode .cur')"), 'код и поле набора');
+  const body = await evaluate(`document.querySelector('#tyCode').innerText.replace(/↵/g, '').split('\\n').map((l) => l.trim()).join('\\n')`);
+  const typeIn = (text) => evaluate(`(() => { const i = document.querySelector('#tyIn'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, ${JSON.stringify(text)}); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await typeIn(body.slice(0, 1));
+  await new Promise((r) => setTimeout(r, Math.ceil(body.length / 900 * 60000) + 800));
+  await cdp('Network.enable');
+  await cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  try {
+    await typeIn(body);
+    assert.ok(await waitFor("/Связь пропала/.test(document.querySelector('.ty-end')?.innerText || '')"), 'набор закончен, итог ждёт связи');
+    assert.ok(await evaluate("!!document.querySelector('[data-ty-send]') && !document.querySelector('#tyIn')"), 'кнопка «Отправить сейчас», пустого поля нет');
+  } finally { await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
+  await evaluate("document.querySelector('[data-ty-send]')?.click()");
+  assert.ok(await waitFor("document.querySelector('.ty-end .ty-stat b') && /Новый рекорд|Засчитано|Не засчитано/.test(document.querySelector('.ty-end').innerText)"), 'итог пришёл после возврата связи');
+});
+
 // 30.11 (Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28): батл группы на уроке
 ui('батл группы: у ученика окно с вопросом, ответ касанием, «Ответ принят»; верный вариант только после «Показать ответ»; закрыли — окна нет', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
