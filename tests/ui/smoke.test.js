@@ -3075,6 +3075,10 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
       assert.ok(await waitFor(`document.getElementById('${id}') && !document.body.classList.contains('routing')`, 12000), page);
       await evaluate('document.querySelector("main")?.classList.remove("page-in")');
       assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты менеджера на ' + page);
+      if (id === 'mgRetention') { // 25.12: у менеджера статистика без денег учителя
+        assert.match(await evaluate("document.querySelector('#mgRetention').innerText"), /Осталось|Новых учеников нет/);
+        assert.doesNotMatch(await evaluate("document.querySelector('#mgRetention').textContent"), /\sсом|зарплат|оплат|undefined|NaN/i, 'в «Удержании» менеджера денег нет');
+      }
       assert.ok(await evaluate("[...document.querySelectorAll('#app .btn.main')].filter((b) => b.checkVisibility()).length <= 1"), 'одна яркая кнопка на ' + page);
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок на ' + page);
     }
