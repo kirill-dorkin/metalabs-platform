@@ -127,7 +127,7 @@ test('сценарий менеджера: перевод между групп�
 // 22.12, Кирилл: «надо привязывать учителей к определённым группам и что бы мог менеджер увидеть сколько людей ушло и осталось
 // от этого же зп учителя зависит». Менеджер сам ставит учителя группе (раньше только владелец и руководитель); в «Удержании» —
 // сколько ушло, и зарплата каждого учителя по всем его группам за этот месяц
-test('менеджер привязывает учителя к группе; в удержании видно, сколько ушло; деньги учителя видит владелец, а менеджер нет', async () => {
+test('менеджер привязывает учителя к группе; в удержании видно, сколько ушло; денег учителя не видит никто', async () => {
   const { call: owner, server } = await startServer();
   const base = `http://localhost:${server.address().port}`;
   const [mgr, teacher] = [client(base), client(base)];
@@ -156,8 +156,8 @@ test('менеджер привязывает учителя к группе; в
     // 25.12, Кирилл: «Не надо у менеджера писать, сколько должен получиться учитель денег. Только аналитику и статистику»
     assert.doesNotMatch(JSON.stringify(d), /"pay"|:(40000|50000)\b/, 'менеджеру денег нет и в ответе сервера');
     const own = (await owner('GET', '/api/manager/retention')).data;
-    assert.equal(own.byTeacher.find((t) => t.id === acc.nur.id).pay, 2 * PAY.base, 'владельцу зарплата учителя — сумма по его группам');
-    assert.ok(own.pay && own.groups.every((g) => g.months.every((m) => m.pay)));
+    assert.doesNotMatch(JSON.stringify(own), /"pay"|:(40000|50000)\b/, 'владельцу тоже только статистика (25.12)');
+    assert.deepEqual(own.byTeacher.find((t) => t.id === acc.nur.id), nur, 'владелец видит то же, что менеджер');
 
     assert.equal((await mgr('PUT', `/api/manager/groups/${g2.id}/teacher`, { teacherId: null })).status, 200, 'снять учителя');
     assert.equal((await mgr('GET', '/api/manager/retention')).data.byTeacher.find((t) => t.id === acc.nur.id).groups, 1);

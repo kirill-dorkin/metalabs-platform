@@ -13,7 +13,7 @@ export const SECTIONS = [
   // 22.12 работы учеников на проверку (web/teacher/work.js): домашние задания и работы без автопроверки, оценка 2–5
   ['work', '/teacher/work', 'Работы', I('<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6M8 15l2.5 2.5L16 12"/>')],
   ['students', '/teacher/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
-  // 29.11 удержание учеников и оплата учителя (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
+  // 29.11 удержание учеников (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
   ['pay', '/teacher/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
   // 08.12 подмена учителя (web/teacher/manager.js renderSubs): у менеджера в меню, у руководителя и владельца — в профиле
   ['subs', '/teacher/subs', 'Подмены', I('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M14 5h5v5M10 19H5v-5M19 5l-4 4M5 19l4-4"/>')],
@@ -220,7 +220,7 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
   const top = topBar();
   top.querySelector('.shell-menu-h').textContent = [name, ROLE_NAME[role] || ROLE_NAME.teacher].filter(Boolean).join(' · ');
   el.after(top);
-  if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах и оплата учителей">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
+  if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
   // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
   // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)

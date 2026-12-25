@@ -422,35 +422,28 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
 }
 
 // ───────── Удержание (29.11, Кирилл: «менеджер видел фактическое количество учеников пришедших, от этого зарплата зависит у учителя»).
-// По группе: сколько новых пришло в первый месяц и сколько осталось. Оплату учителя видят только руководитель и владелец (25.12, Кирилл:
-// «Не надо у менеджера писать, сколько должен получиться учитель денег. Только аналитику и статистику»). Как считаем —
+// По группе: сколько новых пришло в первый месяц и сколько осталось. Только статистика, без оплаты учителя: её на сайте
+// не видит никто (25.12, Кирилл: «Только аналитику и статистику»). Как считаем —
 // server/services/retention.js. Старт группы — по первому занятию на платформе; если группа начала раньше, менеджер задаёт дату сам
-const som = (n) => n.toLocaleString('ru-RU').replace(/ /g, ' ') + ' сом';
 const ST = { in: ['учится', 'green'], frozen: ['заморозил(а)', ''], done: ['закончил(а) курс', 'green'], left: ['ушёл', 'red'], moved: ['переведён в другую группу', 'red'] };
 const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
 const iso = (t) => new Date(t + 6 * 3600_000).toISOString().slice(0, 10);
 export async function renderRetention() {
   let d;
   try { d = await api('/api/manager/retention'); } catch (e) { return fail(e); }
-  const P = d.pay; // деньги есть только у руководителя и владельца (25.12): менеджеру сервер их не отдаёт
   // 22.12, Кирилл: «привязывать учителей к определённым группам… от этого же зп учителя зависит»: учитель группы — здесь же
   const teacherOptions = (g) => {
     const list = d.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? d.teachers : [...d.teachers, { id: g.teacherId, name: g.teacher || 'сотрудник' }];
     return `<option value="">Не назначен</option>` + list.map((t) => `<option value="${esc(t.id)}"${t.id === g.teacherId ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
   };
-  const pays = d.byTeacher.length ? `<section class="card"><div class="mg-lesson-h"><b>${P ? 'Зарплата учителей за этот месяц' : 'По преподавателям'}</b></div>${d.byTeacher.map((t) => `<div class="mg-row rt-pay">
+  const pays = d.byTeacher.length ? `<section class="card"><div class="mg-lesson-h"><b>По преподавателям</b></div>${d.byTeacher.map((t) => `<div class="mg-row rt-pay">
       <span class="mg-who"><b class="mg-name">${esc(t.name)}</b><small>${t.groups} ${t.groups === 1 ? 'группа' : t.groups < 5 ? 'группы' : 'групп'} · осталось ${t.kept} из ${t.cohort}, ушли ${t.left}</small></span>
-      <b>${P ? som(t.pay) : pct(t.cohort ? t.kept / t.cohort : null)}</b></div>`).join('')}</section>` : '';
+      <b>${pct(t.cohort ? t.kept / t.cohort : null)}</b></div>`).join('')}</section>` : '';
   const card = (g) => {
-    const cur = g.months.at(-1);
-    const payLine = !P ? '' : g.month < P.fromMonth
-      ? `Оплата учителя: ${som(P.base)}. С ${P.fromMonth}-го месяца ${som(P.raised)}, если останется больше половины новых учеников.`
-      : `Оплата учителя за ${g.month}-й месяц: <b>${som(g.pay)}</b>${cur?.current ? ', если так останется до конца месяца' : ''}.`;
     return `<section class="card rt-card" data-g="${esc(g.id)}">
       <div class="mg-h"><h2>${esc(g.title)}</h2><span class="muted">${g.month ? g.month + '-й месяц' : ''}</span></div>
       <label class="field rt-teacher"><span>Основной преподаватель</span><select class="input" data-teacher="${esc(g.id)}">${teacherOptions(g)}</select></label>
       <p class="rt-big ${g.share === null ? '' : g.share > 0.5 ? 'ok' : 'bad'}">${g.cohort ? `Осталось ${g.kept} из ${g.cohort} · ушли ${g.left} · ${pct(g.share)}` : 'Новых учеников нет'}</p>
-      ${payLine ? `<p>${payLine}</p>` : ''}
       <p class="muted small">Старт ${esc(short(g.start))}${g.startSource === 'set' ? '' : g.startSource === 'meeting' ? ' (первое занятие на платформе)' : ' (когда завели группу)'} · новые — пришли до ${esc(short(g.firstMonthEnd))}
         <button type="button" class="text-btn" data-start="${esc(g.id)}" data-date="${esc(iso(g.start))}">Изменить старт</button></p>
       <details class="lp-more"><summary>Кто в счёте: ${g.cohort}</summary><div class="rt-list">
@@ -458,13 +451,13 @@ export async function renderRetention() {
         ${g.transferred.length ? `<p class="muted small">Не в счёте, переведены из групп, начавших раньше: ${esc(g.transferred.map((p) => p.fullName).join(', '))}</p>` : ''}
         ${g.late.length ? `<p class="muted small">Не в счёте, пришли после первого месяца: ${esc(g.late.map((p) => p.fullName).join(', '))}</p>` : ''}
       </div></details>
-      ${g.months.length ? `<details class="lp-more"><summary>По месяцам</summary><div class="table-wrap"><table class="t"><thead><tr><th>Месяц</th><th>Осталось</th>${P ? '<th>Оплата</th>' : ''}</tr></thead><tbody>
-        ${g.months.map((m) => `<tr><td>${m.n}-й · с ${esc(short(m.from))}${m.current ? ' <span class="muted small">идёт</span>' : ''}</td><td>${m.cohort ? `${m.kept} из ${m.cohort} · ${pct(m.share)}` : '—'}</td>${P ? `<td>${som(m.pay)}</td>` : ''}</tr>`).join('')}
+      ${g.months.length ? `<details class="lp-more"><summary>По месяцам</summary><div class="table-wrap"><table class="t"><thead><tr><th>Месяц</th><th>Осталось</th></tr></thead><tbody>
+        ${g.months.map((m) => `<tr><td>${m.n}-й · с ${esc(short(m.from))}${m.current ? ' <span class="muted small">идёт</span>' : ''}</td><td>${m.cohort ? `${m.kept} из ${m.cohort} · ${pct(m.share)}` : '—'}</td></tr>`).join('')}
       </tbody></table></div></details>` : ''}
     </section>`;
   };
   app.innerHTML = `<main class="tq-page mg-page" id="mgRetention">
-    <p class="muted">Новые ученики — пришли в группу в первый месяц после старта; переведённые из групп, начавших раньше, не считаются. Остался — учится, заморозил или закончил курс. Ушёл или переведён в другую группу — не остался.${P ? ` С ${P.fromMonth}-го месяца учитель получает ${som(P.raised)} вместо ${som(P.base)}, пока осталось больше половины.` : ''}</p>
+    <p class="muted">Новые ученики — пришли в группу в первый месяц после старта; переведённые из групп, начавших раньше, не считаются. Остался — учится, заморозил или закончил курс. Ушёл или переведён в другую группу — не остался.</p>
     ${pays}
     ${d.groups.map(card).join('') || '<p class="mg-none">Групп пока нет.</p>'}
   </main>`;
