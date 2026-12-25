@@ -8,6 +8,37 @@
   Восстановить: `git push origin <номер>:refs/heads/<имя>`.
 - Из `docs/STATUS.md` убран пункт «Три ветки на GitHub: удалить?».
 
+## Дополнение: все остальные ветки
+Кирилл: «удали и остальные 27 веток» (27 вместе с основной `main`: её не удаляли, это сайт).
+Удалены 26 веток, все целиком входили в основную ветку (ни одного коммита вне `main`); `svyazat-pustye` удалена последней, после выкладки этой записи. На GitHub осталась одна ветка `main`.
+
+- `adresa-bez-reshetki` (`b491d2640`)
+- `belyj-tekst` (`ec805b642`)
+- `crm-uchenik` (`a1779dff5`)
+- `gruppy-knopki` (`4c6e466aa`)
+- `gruppy-stroki` (`8852157f6`)
+- `hotfix-0-urokov` (`0660f333a`)
+- `kabinet-uchenika-menyu` (`038eba0c8`)
+- `obedinit-temy` (`686a1387c`)
+- `pechat-krasivo` (`538bbf449`)
+- `pechataem-kod-v-kit` (`b2cda9e2c`)
+- `podmena-uchitelya` (`b955ca912`)
+- `probnyj-nachalo` (`684ccac6b`)
+- `put-uchitelya` (`ba62cb7b8`)
+- `put-uchitelya-2` (`02ae578e5`)
+- `resheniya-kirilla` (`24132c213`)
+- `signaly-menedzheru` (`f5752b78d`)
+- `sorevnovanie` (`62997f9a8`)
+- `sovmestnye-gruppy` (`694e8a1a4`)
+- `svyazat-pustye` (`9c3bb0a5b`)
+- `svyazat-pustye-gmk959` (`db96f90b8`)
+- `testovye-ucheniki` (`1d669e3b8`)
+- `testovyj-uchenik` (`bf98da673`)
+- `uchitel-bez-kodov` (`dffbe1aa1`)
+- `urok-stranica` (`9d421de32`)
+- `uroki-ponyatno` (`f4e9ebe10`)
+- `zagruzka-v-stile` (`595dba98c`)
+
 ## Как проверено
 - Перед удалением: у `typing-*` нет коммитов вне основной ветки; у двух других — только старая работа по «Печати кода», которая на сайте с 02.12.
 - После: `git ls-remote` этих веток не находит.
