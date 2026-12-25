@@ -257,3 +257,23 @@ test('перепутанные группы CRM меняются местами;
     assert.ok((await call('GET', '/api/teacher/groups')).data.some((g) => g.id === old.id));
   } finally { server.close(); }
 });
+
+// 25.12 (Кирилл: «У меня ученики криво отображены почему нормально ученики из crm не подгружаются?»): в группе ученик записан
+// «Фамилия Имя», CRM прислала «Имя Фамилия» — раньше заводилась вторая запись без прогресса, рядом с прежней
+test('ученик уже в группе «Фамилия Имя», CRM прислала «Имя Фамилия»: та же запись, а не двойник', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Порядок имени', position: 'js/14', students: 'Токтогулов Айбек\nАсанова Бермет' })).data;
+    const was = g.students.find((s) => s.fullName === 'Токтогулов Айбек');
+    await crm.apply('students', 'student.sale', sale(99501, 'Or1Aa1', 'Айбек Токтогулов'));
+    await crm.apply('students', 'student.sale', sale(99502, 'Or2Bb2', 'Айбек Токтогулов')); // тёзка с другим кодом: к чужой записи не привязывать
+    await crm.apply('groups', 'group.snapshot', ev(99503, 'group.snapshot', { id: '77777777-2222-4333-8444-555555555555', name: 'Порядок имени', studentCodes: ['Or1Aa1'] }));
+    await crm.seatAll();
+    const db = await getDb();
+    const rows = await db.all('SELECT id, full_name FROM students WHERE group_id = ? AND archived = 0', [g.id]);
+    assert.deepEqual(rows.map((r) => r.full_name).sort(), ['Асанова Бермет', 'Токтогулов Айбек'], 'двойника нет');
+    assert.equal((await db.get('SELECT student_id FROM crm_codes WHERE code = ?', ['Or1Aa1'])).student_id, was.id, 'код у прежней записи: прогресс при ней');
+    assert.equal((await call('POST', '/api/manager/accounts/codes/Or2Bb2/place', { groupId: g.id })).status, 409, 'тёзка с другим кодом не склеивается');
+  } finally { server.close(); }
+});

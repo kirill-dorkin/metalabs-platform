@@ -316,8 +316,12 @@ export async function placeCode(code, groupId, addStudent, name) {
   const twin = (await db.all(`SELECT s.full_name FROM students s WHERE s.group_id = ? AND (EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id)
     OR EXISTS (SELECT 1 FROM crm_codes k WHERE k.student_id = s.id AND k.code <> ?))`, [String(groupId), c.code])).some((s) => anyOrder(s.full_name) === anyOrder(full));
   if (twin) throw new HttpError(409, `В этой группе уже есть «${full}» с другим кодом. Если это тёзка, впишите фамилию и имя с отчеством`, { field: 'name' });
-  const st = await addStudent(groupId, full); // запись без аккаунта под этим именем (старый список группы) — связывается, а не задваивается
+  // запись без аккаунта и кода под этим именем (старый список группы) — связывается, а не задваивается; порядок слов любой:
+  // в списке «Токтогулов Айбек», CRM пишет «Айбек Токтогулов» (25.12). Таких две — не угадываем, заводим новую
+  const same = (await db.all('SELECT id, full_name FROM students WHERE group_id = ?', [String(groupId)])).filter((s) => anyOrder(s.full_name) === anyOrder(full));
+  const st = same.length === 1 ? { id: same[0].id } : await addStudent(groupId, full);
   if (!st) throw new HttpError(409, 'Не получилось поставить в группу: проверьте фамилию и имя');
+  if (same.length === 1) await db.run('UPDATE students SET archived = 0 WHERE id = ?', [st.id]); // был убран из группы — вернуть, как addStudents
   await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [st.id, c.code]);
   const ph = await db.get('SELECT phone FROM crm_codes WHERE code = ?', [c.code]);
   if (ph?.phone) await db.run(`UPDATE students SET phone = ? WHERE id = ? AND (phone IS NULL OR phone = '')`, [String(ph.phone).slice(0, 40), st.id]);
