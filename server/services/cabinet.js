@@ -62,7 +62,7 @@ async function streakOf(st, now, visit) {
   return days;
 }
 
-export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
+export async function cabinet(token, now = Date.now(), { visit = true, money = visit } = {}) {
   const st = await studentOf(token);
   const rep = await personalReport(token);
   const group = await groups.get(st.group_id);
@@ -143,6 +143,8 @@ export async function cabinet(token, now = Date.now(), { visit = true } = {}) {
     gitsim: await import('./gitsim.js').then(async (m) => m.ofStudent(await getDb(), st.id)).catch(() => []), // тренажёр Git: «Профиль»
     // «Печатаем код» (29.11): скорость печати по урокам — «Профиль» → «Мой прогресс»
     typing: await import('./typing.js').then(async (m) => m.history(await getDb(), st.id)).catch(() => []),
+    // оплата (25.12, Кирилл: «студент видит, когда платить и сколько осталось»): «Профиль» → «Оплата»; при просмотре сотрудником (money: false) не отдаётся
+    payment: money ? await import('./crm-events.js').then((m) => m.paymentOf(st.id, now)) : null,
   };
 }
 

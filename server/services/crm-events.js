@@ -133,6 +133,17 @@ export async function reminders({ limit = 100, now = Date.now() } = {}) {
   return out.slice(0, limit);
 }
 
+// Оплата одного ученика: этап и блокировка из CRM, взносы с суммой и сроком из напоминаний. Кабинет ученика («Профиль») и родителя
+// код CRM: через аккаунт ученика или запись, которую менеджер поставил в группу по коду. Нет кода — null
+export async function paymentOf(studentId, now = Date.now()) {
+  const c = await (await getDb()).get(`SELECT code, stage, blocked, reason FROM crm_codes WHERE student_id = ? OR code = (SELECT crm_code FROM student_accounts WHERE student_id = ?)`, [studentId, studentId]);
+  if (!c) return null;
+  return {
+    stage: c.stage || null, blocked: !!c.blocked, reason: c.blocked ? REASON_TEXT[c.reason] || 'доступ приостановлен' : null,
+    reminders: (await reminders({ now })).filter((x) => x.code === c.code).map((x) => ({ overdue: x.overdue, title: x.payment.title, amount: x.payment.amount, due: x.payment.due })),
+  };
+}
+
 // ───────── Сеанс чтения ─────────
 // Один канал: подключиться с позиции, события по очереди, выйти, когда тихо IDLE_MS (конца истории CRM не сообщает) или прошло MAX_MS.
 // connect(url, opts) — io из socket.io-client; в тестах подменяется

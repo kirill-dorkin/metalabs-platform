@@ -69,12 +69,7 @@ export async function child(p, id, now = Date.now()) {
   const st = (await kids(db, r.phone.slice(3))).find((s) => s.id === String(id || ''));
   if (!st) throw new HttpError(404, 'Ученик не найден');
   const { group_id: groupId } = await db.get('SELECT group_id FROM students WHERE id = ?', [st.id]);
-  // код CRM ребёнка: через его аккаунт или запись, которую менеджер поставил в группу по коду
-  const c = await db.get(`SELECT code, stage, blocked, reason FROM crm_codes WHERE student_id = ? OR code = (SELECT crm_code FROM student_accounts WHERE student_id = ?)`, [st.id, st.id]);
-  const payment = c ? {
-    stage: c.stage || null, blocked: !!c.blocked, reason: c.blocked ? crmEvents.REASON_TEXT[c.reason] || 'доступ приостановлен' : null,
-    reminders: (await crmEvents.reminders({ now })).filter((x) => x.code === c.code).map((x) => ({ overdue: x.overdue, title: x.payment.title, amount: x.payment.amount, due: x.payment.due })),
-  } : null;
+  const payment = await crmEvents.paymentOf(st.id, now);
   const out = { name: st.full_name, payment, group: null, progress: null, grades: [], lessons: [] };
   if (!groupId) return out;
   const cab = await cabinet((await reportLink(st.id)).token, now, { visit: false }); // visit: false — вход родителя не считается днём ученика

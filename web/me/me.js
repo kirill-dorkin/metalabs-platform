@@ -560,6 +560,18 @@ function gradesHtml(c) {
 
 // Менеджер MetaLabs для учеников (21.12, Кирилл: «если какие проблемы, чтобы менеджеру писали, а не учителю»; номер — его слова)
 const MANAGER_WA = '996990311113';
+// «Оплата» в «Профиле» (25.12, Кирилл: «студент видит, когда платить и сколько осталось»): взносы из напоминаний CRM, сумма крупно,
+// под ней срок и сколько дней осталось. Сведений нет (CRM не прислала) — карточки нет; блокировку показывает вход (enter.js)
+const daysTo = (due, now = Date.now()) => Math.round((Date.parse(due + 'T00:00:00+06:00') - Date.parse(new Date(now + 6 * 3_600_000).toISOString().slice(0, 10) + 'T00:00:00+06:00')) / 86_400_000);
+function payHtml(c) {
+  const rs = c.payment?.reminders || [];
+  if (!rs.length) return '';
+  const when = (r) => { const d = daysTo(r.due), on = new Date(r.due + 'T12:00:00+06:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    return d < 0 ? `срок был ${on}: прошло ${-d} ${plural(-d, 'день', 'дня', 'дней')}` : d === 0 ? `до ${on}: сегодня последний день` : `до ${on}: осталось ${d} ${plural(d, 'день', 'дня', 'дней')}`; };
+  return `<section class="me-card"><h2>Оплата</h2><div class="me-kpis me-pay">${rs.map((r) => `<div class="me-kpi"><b>${Number(r.amount).toLocaleString('ru-RU')} сом</b><span>${esc(r.title)}, ${when(r)}</span></div>`).join('')}</div>
+    <p class="me-hint">Уже оплатили: это напоминание можно не учитывать, оно пришло раньше. Нужна отсрочка или что-то не так: напишите менеджеру.</p></section>`;
+}
+
 // ───────── «Профиль»: кто, где учится и как идут дела (только свои, без сравнения с другими)
 function profileHtml(S) {
   const c = S.c, p = c.progress;
@@ -577,6 +589,7 @@ function profileHtml(S) {
       ${c.grades?.recommend?.length ? '' : p.repeat.length ? `<div><p class="me-hint" style="margin-bottom:6px">Что повторить</p><div class="me-rep">${p.repeat.map((x) => (repeatOf(x) ? `<a href="${esc(repeatOf(x))}">${esc(x.title)} · ${esc(x.lesson)}</a>` : `<span>${esc(x.title)} · ${esc(x.lesson)}</span>`)).join('')}</div></div>` : ''}
     </section>
     ${gradesHtml(c)}
+    ${payHtml(c)}
     <section class="me-card"><h2>Если что-то мешает учиться</h2><p class="me-hint">Вопрос по оплате, расписанию или учёбе: пишите менеджеру, он ответит и, если нужно, передаст преподавателю.</p><p><a class="me-link" href="https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(`Здравствуйте! Я ${c.student.name}, группа ${c.student.group}. `)}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>
     <section class="me-card">${ls.get('mlp_acc') /* с аккаунтом вход по логину и паролю: про пересылку ссылки ученику говорить нечего (22.12) */ ? '' : '<p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p>'}<div id="meOutSlot"></div></section>
     <p class="me-by">${creditLine()}</p>
