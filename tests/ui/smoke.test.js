@@ -3097,6 +3097,23 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate("document.querySelector('#mgSched [name=slot]').value"), '246-17:00', 'расписание сохранилось');
     assert.ok(await evaluate("[...document.querySelectorAll('#mgSched option')].every((o) => !/аудитории заняты/.test(o.textContent) || o.disabled)"), 'занятая смена не выбирается');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'группа без прокрутки вбок на телефоне');
+    // 25.12: сохранили одно (преподаватель, «Второй месяц») — вписанное в других формах страницы группы не пропадает; отказ сервера — прежний выбор
+    await evaluate("(() => { window.__grp = document.querySelector('#mgGroup'); const t = document.querySelector('#mgTitle').title; t.value = 'UI не сохранено'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#mgStretch').click(); })()");
+    assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgGroup') !== window.__grp"), 'страница группы перерисована');
+    assert.equal(await evaluate("document.querySelector('#mgTitle').title.value"), 'UI не сохранено', 'вписанное название осталось');
+    await evaluate("(() => { const f = window.fetch; window.fetch = (u, o) => (o?.method === 'PATCH' ? Promise.resolve(new Response('{\"error\":\"Сбой\"}', { status: 500 })) : f(u, o)); window.__back = () => { window.fetch = f; }; document.querySelector('#mgStretch').click(); })()");
+    assert.ok(await waitFor("/Сбой/.test(document.querySelector('.toast')?.innerText || '') || [...document.querySelectorAll('.toast')].some((t) => /Сбой/.test(t.innerText))"), 'отказ сервера виден');
+    assert.equal(await evaluate("document.querySelector('#mgStretch').checked"), true, 'сервер отказал: галочка как была');
+    // «Учится вместе с»: пока список групп не пришёл, «Сохранить» выключена (раньше «Загрузка…» разъединяла пару)
+    await evaluate("(() => { window.__back(); const f = window.fetch; window.fetch = async (u, o) => { if (String(u) === '/api/manager/groups') await new Promise((k) => setTimeout(k, 1000)); return f(u, o); }; window.__back = () => { window.fetch = f; }; window.__grp = document.querySelector('#mgGroup'); document.querySelector('#mgStretch').click(); })()");
+    assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgGroup') !== window.__grp"), 'снова перерисована');
+    assert.equal(await evaluate("document.querySelector('#mgJoint button.action').disabled"), true, 'до ответа сервера пару не сохранить');
+    assert.ok(await waitFor("!document.querySelector('#mgJoint button.action').disabled"), 'список пришёл — можно сохранять');
+    // ответ прошлой страницы пришёл позже новой — не поверх неё
+    await evaluate("(() => { window.__back(); const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (/manager\\/subs$/.test(String(u))) { await new Promise((k) => setTimeout(k, 900)); setTimeout(() => { window.__late = 1; }, 100); } return r; }; window.__back = () => { window.fetch = f; }; location.hash = '#/subs'; setTimeout(() => { location.hash = '#/pay'; }, 200); })()");
+    assert.ok(await waitFor("window.__late && document.querySelector('main')"), 'опоздавший ответ пришёл');
+    assert.ok(await waitFor("document.querySelector('#mgRetention')", 2000) && !await evaluate("!!document.querySelector('#mgSubs')"), 'на экране «Удержание», а не опоздавшие «Подмены»');
+    await evaluate('window.__back()');
     // «учеников из crm распределить по группам»: ученик CRM без аккаунта — в группу прямо из строки CRM
     await evaluate(`(() => { const f = window.fetch; window.__codes = 0; window.fetch = async (u, o) => { const r = await f(u, o); if (/accounts\\/codes$/.test(String(u?.url || u)) && !window.__codes) { await new Promise((k) => setTimeout(k, 1500)); setTimeout(() => window.__codes++, 0); } return r; }; })()`);
     await evaluate("location.hash = '#/students?q=' + encodeURIComponent('поиско')");
@@ -3110,6 +3127,14 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await tap('#mgFound [data-code="Ui3Sr7"] [data-to-group]');
     assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*UI группа менеджера/.test(document.querySelector('#mgFound')?.innerText || '') && !document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'в строке CRM — группа, кнопки больше нет');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'строки CRM без прокрутки вбок на телефоне');
+    // 25.12: поставили одного — обновились списки, а не вся страница: поиск на месте
+    assert.equal(await evaluate("document.querySelector('#mgQ').value"), 'поиско', 'поиск остался');
+    // 320: длинное имя и список учителей не распирают «Удержание» и окно подмены шире экрана
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+    await evaluate("location.hash = '#/pay'");
+    assert.ok(await waitFor("document.querySelector('#mgRetention .rt-card')"), '«Удержание»');
+    assert.equal(await evaluate("(async () => { const s = document.querySelector('[data-teacher]'); s.options[0].text = 'Константинопольская Александра Абдыкадыровна'; s.selectedIndex = 0; await new Promise((k) => setTimeout(k, 100)); return document.documentElement.scrollWidth <= 320 && [...document.querySelectorAll('.rt-card *')].every((x) => x.getBoundingClientRect().right <= 321 || x.closest('.table-wrap')); })()"), true, '«Удержание» на 320 не шире экрана');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на его главную
     await evaluate("location.hash = '#/exams'");
     assert.ok(await waitFor("location.pathname === '/manager/' && document.querySelector('#trialShows')"), 'чужой раздел — на главную менеджера');
