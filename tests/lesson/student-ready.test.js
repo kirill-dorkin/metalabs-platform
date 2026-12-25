@@ -38,6 +38,10 @@ test('оплатили только что: вход по телефону са�
     const { a } = await accounts.login({ login: '0555701001', password: '0000' }, '1.1.1.1', Date.now(), { connect });
     assert.ok(a && opened, 'вошёл, хотя до входа CRM не забирали');
     await assert.rejects(accounts.login({ login: '0555701999', password: '0000' }, '1.1.1.1', Date.now(), { connect }), (e) => e.status === 401 && /нет в списке учеников/.test(e.message));
+    // 26.12 (урок 25.12: ученик 40 минут подбирал пароль): номера нет — так и сказать при любом пароле, а не «пароль не подошёл».
+    // Перебор номеров это не облегчает: с паролем 0000 ответ тот же с 24.12. Верный номер, неверный пароль — по-прежнему «не подошли»
+    await assert.rejects(accounts.login({ login: '0555701999', password: 'moi-parol-1' }, '1.1.1.2', Date.now(), { connect }), (e) => e.status === 401 && /нет в списке учеников/.test(e.message));
+    await assert.rejects(accounts.login({ login: '0555701001', password: 'ne-tot-1' }, '1.1.1.3', Date.now(), { connect }), (e) => e.status === 401 && /не подошли/.test(e.message));
     for (const x of ['+996 0555 701 001', '00996555701001']) assert.equal(accounts.phoneKey(x), '555701001', x);
   } finally { if (was === undefined) delete process.env.STUDENT_EVENTS_TOKEN; else process.env.STUDENT_EVENTS_TOKEN = was; server.close(); }
 });

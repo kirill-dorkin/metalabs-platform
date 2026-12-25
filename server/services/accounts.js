@@ -133,7 +133,9 @@ export async function login({ login, email, password } = {}, ip, now = Date.now(
   if (!r || !ok) {
     for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now);
     // первый вход, а номера в CRM нет (часто записан номер родителя): сказать прямо, иначе ученик подбирает пароль
-    if (!r && nine && String(password) === FIRST_PASSWORD) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
+    // 26.12 (урок 25.12: ученик 40 минут подбирал пароль, а дело было в номере) — при любом пароле. Перебору номеров это не помогает:
+    // с паролем 0000 ответ тот же с 24.12. Номер родителя с неверным паролем — «не подошли»
+    if (!r && nine && (String(password) === FIRST_PASSWORD || !(await parents.knows(db, nine)))) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
     throw new HttpError(401, 'Логин или пароль не подошли', { field: 'password' });
   }
   await clear(keys[0][0]);
