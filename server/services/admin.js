@@ -69,13 +69,18 @@ export async function backup(which) {
     try { for (const [from] of PAIRS) dump.tables[from] = await src.all(`SELECT * FROM ${from}`); } finally { await src.close(); }
   } else {
     const db = await getDb();
-    for (const t of TABLES) {
-      const skip = BACKUP_SKIP[t];
-      if (skip === true) continue;
-      const rows = await db.all(`SELECT * FROM ${t}`);
-      if (skip) for (const row of rows) for (const col of skip) delete row[col];
-      dump.tables[t] = rows;
-    }
+    // один снимок (26.12, известная проблема с 01.12): все таблицы читаются в одной транзакции; в PostgreSQL REPEATABLE READ —
+    // строка, записанная во время скачивания, не попадёт в одну таблицу без соседней. На SQLite (только ноутбук) одно подключение
+    await db.tx(async () => {
+      if (db.kind === 'postgres') await db.run('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      for (const t of TABLES) {
+        const skip = BACKUP_SKIP[t];
+        if (skip === true) continue;
+        const rows = await db.all(`SELECT * FROM ${t}`);
+        if (skip) for (const row of rows) for (const col of skip) delete row[col];
+        dump.tables[t] = rows;
+      }
+    });
   }
   return dump;
 }
