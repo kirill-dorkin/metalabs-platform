@@ -519,7 +519,7 @@ export function wireAccountBox(onReady) {
         : st.step === 'name' ? 'Откройте кабинет и допишите фамилию и имя: один раз.'
         : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу.'
         : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.');
-    } catch (x) { say(x.message === 'Failed to fetch' ? 'Нет связи: попробуйте ещё раз.' : x.message); }
+    } catch (x) { say(x instanceof TypeError ? 'Нет связи: попробуйте ещё раз.' : x.message); }
     go.disabled = false;
   };
   go.addEventListener('click', run);
