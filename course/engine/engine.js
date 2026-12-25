@@ -1223,6 +1223,7 @@ function typeSendLive() {
       body: JSON.stringify({ device: typeDevice(), item: TYPE.i, run: TYPE.run, chars: right, of, errors: TYPE.errors, ms: Date.now() - TYPE.at }) }).catch(() => { /* нет сети — пришлём со следующим знаком */ });
   }, wait);
 }
+// итог не принят: телефон не узнан на уроке (журнал сайта 19–25.12: 7 таких итогов) — окно входа, как у голосования (attend.js, 26.12)
 function typeFinish(done) {
   const i = TYPE.i, it = typeItems()[i];
   if (TYPE.res[i] || !TYPE.at) return;
@@ -1235,7 +1236,7 @@ function typeFinish(done) {
   if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве
   fetch('/api/live/' + LIVE + '/typing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
     body: JSON.stringify({ device: typeDevice(), lesson: LID, item: i, run: following ? TYPE.run : '', code: it.code, chars: r.chars, of: r.of, errors: r.errors, ms: r.ms, done }) })
-    .then((x) => (x.ok ? x.json() : null)).then((d) => { if (d && d.prev) { r.prev = d.prev; if (slides[current].type === 'type' && TYPE.i === i) { const el = document.getElementById('tpRes'); if (el) el.innerHTML = typeResText(r); } } }).catch(() => { /* не записалось — результат остался на экране */ });
+    .then((x) => { if (x.status === 401) document.dispatchEvent(new CustomEvent('ml-need-login')); return x.ok ? x.json() : null; }).then((d) => { if (d && d.prev) { r.prev = d.prev; if (slides[current].type === 'type' && TYPE.i === i) { const el = document.getElementById('tpRes'); if (el) el.innerHTML = typeResText(r); } } }).catch(() => { /* не записалось — результат остался на экране */ });
 }
 // преподаватель: кто из присутствующих сколько набрал — раз в 2 секунды, пока слайд открыт
 function typeBoardWatch(delay) {

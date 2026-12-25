@@ -208,6 +208,7 @@ ui('ученик с аккаунтом на новом телефоне: на у
   await open(`/js/14/?live=${room.code}`, { teacher: false });
   assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPass')"), 'окно входа логином');
   assert.equal(await evaluate("document.querySelector('#attPin').closest('details').open"), false, 'код из 6 цифр свёрнут');
+  assert.match(await evaluate("document.querySelector('.att-ov a[href*=\"wa.me\"]')?.href || ''"), /wa\.me\/996990311113/, '«напишите менеджеру» — ссылкой в WhatsApp');
   // 26.12 (журнал сайта, урок 25.12 в 19:11): зажатый Enter после неверного пароля отправляет его один раз, вход не закрывается на 15 минут
   await evaluate(`(() => { document.querySelector('#attMail').value = 'Bermet.UI'; document.querySelector('#attPass').value = 'неверный-пароль'; document.querySelector('#attPass').focus(); performance.clearResourceTimings(); })()`);
   const enter = (extra) => cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13, ...extra });

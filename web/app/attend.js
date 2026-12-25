@@ -86,7 +86,8 @@
         + '<input id="attMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="tel" placeholder="Номер телефона" maxlength="200" style="margin-bottom:8px">'
         + '<input id="attPass" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="200">'
         + '<div class="att-err" id="attErr" aria-live="polite"></div><button class="att-go" type="button" id="attIn">Войти</button>'
-        + '<p style="margin:16px 0 0">Не входит по номеру — напишите менеджеру, а пока смотрите урок гостем.</p>'
+        // 26.12 (урок 25.12: ученик 40 минут не мог войти, а «напишите менеджеру» было без ссылки). Номер тот же, что в web/me/enter.js
+        + '<p style="margin:16px 0 0">Не входит по номеру — <a href="https://wa.me/996990311113?text=' + encodeURIComponent('Здравствуйте! Не могу войти на урок, группа ' + group.title + '.') + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">напишите менеджеру в WhatsApp</a>, а пока смотрите урок гостем.</p>'
         + '<details style="margin:12px 0 0"><summary style="cursor:pointer">У меня прежний код ученика из 6 цифр</summary>'
         + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="margin-top:8px;font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
         + '<div class="att-err" id="attPinErr" aria-live="polite"></div><button class="att-go att-alt" type="button" id="attOk">Войти по коду</button></details>'
