@@ -9,6 +9,7 @@
 import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
 import { studentOf } from './cabinet.js';
+import { callName } from './groups.js';
 
 const TZ_HOURS = 6, DAY = 864e5;
 export const QUIET = [21, 8];          // с 21:00 до 08:00 тишина
@@ -123,7 +124,7 @@ async function stateOf(db, st, now) {
   // ознакомительная неделя ученика: был меньше чем на 3 уроках (не по дате добавления: группу заводят заранее)
   const firstWeek = Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE student_id = ?', [st.id])).n) < 3;
   const battleWaiting = !!(await db.get("SELECT 1 AS x FROM battle_duels d WHERE d.b_id = ? AND d.status = 'open' AND d.expires_at > ? AND NOT EXISTS (SELECT 1 FROM battle_plays p WHERE p.duel_id = d.id AND p.student_id = d.b_id)", [st.id, now]));
-  return { name: st.first_name, prefs: await prefsRow(db, st.id), sent, lastActive, doneToday: !!doneToday, lessonToday, firstWeek, battleWaiting };
+  return { name: callName(st.full_name) || st.first_name, prefs: await prefsRow(db, st.id), sent, lastActive, doneToday: !!doneToday, lessonToday, firstWeek, battleWaiting };
 }
 
 export async function sendExpo(messages, fetchImpl = fetch) {
@@ -140,7 +141,7 @@ export async function run(now = Date.now(), fetchImpl = fetch) {
   for (const r of rows) byStudent.set(r.student_id, [...(byStudent.get(r.student_id) || []), r.token]);
   const out = [];
   for (const [sid, tokens] of byStudent) {
-    const st = await db.get('SELECT id, group_id, first_name, created_at FROM students WHERE id = ?', [sid]);
+    const st = await db.get('SELECT id, group_id, first_name, full_name, created_at FROM students WHERE id = ?', [sid]);
     const msg = decide(await stateOf(db, st, now), now);
     if (!msg) continue;
     const tickets = await sendExpo(tokens.map((to) => ({ to, title: 'MetaLabs', body: msg.body, sound: 'default', data: { kind: msg.kind } })), fetchImpl);

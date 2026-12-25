@@ -201,7 +201,7 @@ export async function check({ lessonId, part, files, code, device, ip, student =
   }
   const r = await grade(id, part, files);
   // не тот архив (нет index.html / script.js) — не попытка: не записываем и не заставляем ждать 30 секунд
-  if (r.empty) return { ...r, attempt: 0, saved: false, student: st ? st.firstName || null : named ? named.name.split(' ')[1] || named.name : null, next: now };
+  if (r.empty) return { ...r, attempt: 0, saved: false, student: st ? groups.callName(st.fullName) || st.firstName || null : named ? named.name.split(' ')[1] || named.name : null, next: now };
   // подсказка подробнее — после трёх попыток подряд, застрявших на том же шаге
   let streak = 0;
   if (r.first) {
@@ -214,7 +214,7 @@ export async function check({ lessonId, part, files, code, device, ip, student =
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   [crypto.randomBytes(8).toString('base64url'), who, group ? group.id : null, meeting ? meeting.id : null, st ? st.id : null, id, part, r.done, r.total,
     JSON.stringify(r.steps.filter((s) => s.state === 'ok').map((s) => s.n)), r.first ? r.first.n : null, r.notes.length, hashOf(files), now]);
-  return { ...r, attempt: streak + 1, saved: !!(st || named), student: st ? st.firstName || st.name || null : named ? named.name.split(' ')[1] || named.name : null, next: now + EVERY_MS };
+  return { ...r, attempt: streak + 1, saved: !!(st || named), student: st ? groups.callName(st.fullName) || st.firstName || st.name || null : named ? named.name.split(' ')[1] || named.name : null, next: now + EVERY_MS };
 }
 
 // Преподаватель: практика группы по уроку — у каждого ученика последняя попытка по каждой части, число попыток,

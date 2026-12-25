@@ -169,7 +169,7 @@ export async function ratingOf(c, now) { // и для экрана «Батлы�
   const all = await answersOf(list.map((s) => s.id));
   const db = await getDb();
   const out = new Set((await db.all(`SELECT id FROM students WHERE rating_out = 1 AND group_id = ?`, [c.group.id])).map((r) => r.id));
-  const rows = list.map((s) => ({ id: s.id, name: `${s.firstName} ${String(s.lastName || '').slice(0, 1)}.`.trim(), out: out.has(s.id), ...kit.weekScore(c.P, all.get(s.id) || [], { now, tz: TZ_HOURS }) }));
+  const rows = list.map((s) => ({ id: s.id, name: groups.shortName(s.fullName), out: out.has(s.id), ...kit.weekScore(c.P, all.get(s.id) || [], { now, tz: TZ_HOURS }) }));
   return kit.rating(rows, c.st.id);
 }
 

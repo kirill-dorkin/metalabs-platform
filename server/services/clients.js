@@ -8,6 +8,7 @@
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as contacts from './contacts.js';
+import { callName } from './groups.js';
 import { absentRuns } from './notices.js';
 import { TZ } from './attendance.js';
 
@@ -44,7 +45,7 @@ export async function board(user, now = Date.now()) {
   const todo = studs.map((s) => {
     const w = why.get(s.id), c = last[s.id] || null;
     if (handled(c, w.missed ? w.missed.at(-1) : 0, now)) return null;
-    return { id: s.id, name: s.full_name, firstName: s.first_name, group: s.title, phone: s.phone || null, parentName: s.parent_name || null, parentPhone: s.parent_phone || null,
+    return { id: s.id, name: s.full_name, firstName: callName(s.full_name), group: s.title, phone: s.phone || null, parentName: s.parent_name || null, parentPhone: s.parent_phone || null,
       missed: w.missed || [], contract: !!w.contract, ...(c?.outcome === 'no_answer' ? { noAnswerAt: c.at } : {}) };
   }).filter(Boolean).sort((a, b) => b.missed.length - a.missed.length || a.name.localeCompare(b.name, 'ru'));
   // «Сделано сегодня»: отметки с итогом этого сотрудника за сегодняшний день (время Бишкека)

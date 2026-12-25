@@ -140,6 +140,7 @@ function notesOf(S) {
   const c = S.c, out = [];
   if (S.live) out.push({ text: 'Урок идёт: ' + c.next.name, href: c.next.path, go: 'Подключиться' });
   else if (c.next) out.push({ text: 'Следующий урок: ' + when(c.next.at), sub: c.next.name + (c.next.title ? '. ' + c.next.title : '') });
+  else if (c.soonAt) out.push({ text: 'Следующий урок: ' + when(c.soonAt) });
   (c.extra || []).forEach((x) => out.push({ text: extraText(x) }));
   S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
   learn.pending(S.duels).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
@@ -169,6 +170,7 @@ function barHtml(S) {
 
 // следующий урок: когда и какой; «Не смогу быть» — поле причины открывается здесь же. На главной — блоком, на «Пути» — остановкой с флажком
 function nextInner(c) {
+  if (!c.next && c.soonAt) return `<span class="me-cap">Следующий урок</span><b>${esc(cap(when(c.soonAt)))}</b>`;
   if (!c.next) return '<span class="me-cap">Следующий урок</span><b>Уроков по расписанию пока нет</b>';
   return `<div class="me-line"><span class="me-cap">Следующий урок</span><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
     <b>${esc(cap(when(c.next.at)))}</b><p>${esc(c.next.name + (c.next.title ? '. ' + c.next.title : ''))}</p>
@@ -198,6 +200,7 @@ const extraText = (x) => `Доп. занятие: ${cap(when(x.at))}, ${x.place 
 const extraHtml = (c) => (c.extra || []).map((x) => `<p class="me-hint me-extra">${esc(extraText(x))}</p>`).join('');
 function nextHtml(S) {
   const n = S.c.next;
+  if (!n && S.c.soonAt) return `<section class="me-do"><span class="me-label">Следующий урок${inDays(S.c.soonAt)}</span><h2>${esc(cap(when(S.c.soonAt)))}</h2><p class="me-hint">Когда урок начнётся, здесь появится кнопка «Подключиться к уроку».</p>${extraHtml(S.c)}</section>`; // урок группы в программе ещё не указан (25.12)
   if (!n) return `<section class="me-do"><span class="me-label">Следующий урок</span><h2>Уроков по расписанию пока нет</h2>${extraHtml(S.c)}</section>`;
   const name = n.name + (n.title ? '. ' + n.title : '');
   if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
@@ -661,7 +664,7 @@ function render() {
   app.classList.toggle('me-still', still());
   // настало время урока — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
   clearTimeout(tick); clearInterval(tick);
-  if (r === '' && c.next && !S.live) tick = setTimeout(() => { tick = setInterval(() => { if (!document.hidden) load(); }, 30000); }, Math.max(0, c.next.at - Date.now()));
+  if (r === '' && (c.next || c.soonAt) && !S.live) tick = setTimeout(() => { tick = setInterval(() => { if (!document.hidden) load(); }, 30000); }, Math.max(0, (c.next?.at || c.soonAt) - Date.now()));
   // в окне цели: слова меняются вместе с картинкой
   const dlg = document.getElementById('goalDlg');
   if (dlg) dlg.onchange = (e) => {

@@ -33,6 +33,25 @@ export function parseName(raw) {
 }
 export const fullOf = (p) => [p.lastName, p.firstName, p.middleName].filter(Boolean).join(' ');
 
+// Как обращаться к ученику (25.12). CRM пишет имя первым («Бермет Асанова»), список группы — фамилию, и кабинет здоровался по фамилии.
+// Порядок меняем, только когда он ясен: одно из двух слов оканчивается на -ов/-ев (Асанова, Беков), другое нет; «Нурбек уулу Азамат» — Азамат.
+// Неясно («Ким Анна») — как в списке: второе слово. Сами записи не переписываем: по ним сверяют тесты, посещаемость и CRM
+const PATRO = /^(уулу|кызы|улы|кизи)$/i, SURNAME = /^(?!яков$).{2,}(ов|ев|ёв)а?$/i;
+export function callName(full) {
+  const w = String(full || '').trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2) return w[0] || '';
+  const k = w.findIndex((x) => PATRO.test(x));
+  if (k === 1) return w[2] || w[0];
+  if (k > 1) return w[0];
+  return SURNAME.test(w[1]) && !SURNAME.test(w[0]) ? w[0] : w[1];
+}
+// «Бермет А.»: имя и первая буква фамилии — батлы и рейтинг
+export function shortName(full) {
+  const w = String(full || '').trim().split(/\s+/).filter(Boolean), name = callName(full), k = w.findIndex((x) => PATRO.test(x));
+  const last = k > 0 ? w[k - 1] : w.slice(0, 2).find((x) => x !== name);
+  return last ? `${name} ${last[0]}.` : name;
+}
+
 // Строки списка → ученики; ошибки — с номерами строк
 export function parseList(input) {
   const lines = Array.isArray(input) ? input : String(input || '').split(/\r?\n/);
