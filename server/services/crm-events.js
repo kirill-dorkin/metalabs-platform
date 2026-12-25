@@ -196,5 +196,6 @@ export async function sync({ connect, now = Date.now(), force = false } = {}) {
   }));
   for (const r of out) if (r.error) console.error('CRM sync', r.channel, r.error);
   const seated = await seatAll().catch((e) => { console.error('CRM seat', e.message); return null; });
+  await import('./group-setup.js').then((m) => m.fill(now)).catch((e) => console.error('group setup', e.message)); // урок и расписание совместным группам (25.12)
   return { channels: out, seated };
 }
