@@ -57,15 +57,21 @@ const MANAGER_WA = '996990311113';
 const waLink = (text) => `https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(text)}`;
 // tip — правило поля под ним; пока у поля ошибка, правило скрыто (enter.css), чтобы не писать одно и то же дважды (22.12)
 const field = (name, label, attrs = '', tip = '') => `<div class="en-f"><label class="field"><span>${label}</span><input class="input" name="${name}" ${attrs} aria-describedby="enErr_${name}${tip ? ` enTip_${name}` : ''}"></label><p class="en-err" id="enErr_${name}"></p>${tip ? `<p class="me-hint en-tip" id="enTip_${name}">${tip}</p>` : ''}</div>`;
+const PAUSE_MS = 1500;
 function wire(box, onSubmit) {
   const f = box.querySelector('form'), btn = f.querySelector('button.action'), msg = box.querySelector('#enMsg'), label = btn.textContent;
   const clean = () => { box.querySelectorAll('.en-err').forEach((e) => { e.textContent = ''; }); f.querySelectorAll('[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid')); };
   f.addEventListener('input', clean);
+  // 26.12, урок 25.12 в 19:11 (журнал сайта): ответ «неверный пароль» приходит за 0,2 с, кнопка оживала сразу, и зажатая или
+  // залипшая клавиша Enter отправляла тот же пароль каждые 0,2 с: 8 неверных за 2 секунды, вход закрыт на 15 минут в начале урока.
+  // Повтор клавиши не отправляет форму; после отказа кнопка оживает через PAUSE_MS
+  f.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.repeat) e.preventDefault(); });
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
     clean(); btn.disabled = true; btn.textContent = 'Секунду…';
     try { await onSubmit(f); } catch (x) {
+      await new Promise((r) => setTimeout(r, PAUSE_MS));
       btn.disabled = false; btn.textContent = label;
       const el = x.field && f[x.field] && document.getElementById('enErr_' + x.field);
       if (el) { el.textContent = x.message; f[x.field].setAttribute('aria-invalid', 'true'); f[x.field].focus(); } else msg.textContent = x.status ? x.message : 'Нет связи: попробуйте ещё раз';

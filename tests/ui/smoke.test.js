@@ -975,6 +975,29 @@ ui('подсказки: при первом открытии группы сам
 // 21.12 (Кирилл: «пусть они регистрируются через lms, а уже статусы оплат только по коду, чтобы аккаунт могли активировать»; ТЗ CRM):
 // /me/ — вход по логину (с 23.12; было: почта) и паролю или регистрация; активация кодом из CRM (регистр важен) и прежним кодом — прогресс тот же; «Выйти»;
 // блокировка из CRM — «Доступ приостановлен» с кнопкой менеджеру; преподаватель выдал новую ссылку — вход заново, а не тупик
+// 26.12, журнал сайта за урок 25.12 в 19:11: с одного устройства 30 попыток входа за 2 секунды. Ответ «неверный пароль» приходил
+// за 0,2 с, кнопка оживала сразу, зажатый Enter отправлял пароль снова: 8 неверных, вход закрыт на 15 минут в начале урока
+ui('вход ученика: зажатый Enter после неверного пароля не закрывает вход на 15 минут', async () => {
+  const K = ['mlp_me', 'mlp_device', 'mlp_acc'];
+  let keep = null;
+  const key = (extra) => cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', unmodifiedText: '\r', windowsVirtualKeyCode: 13, ...extra });
+  try {
+    await open('/me/', { teacher: false });
+    keep = await evaluate(`JSON.stringify(${JSON.stringify(K)}.map((k) => localStorage.getItem(k)))`);
+    await evaluate(`${JSON.stringify(K)}.forEach((k) => localStorage.removeItem(k))`);
+    await cdp('Page.reload');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=password]')"), 'форма входа');
+    await evaluate(`(() => { const f = document.querySelector('#enForm'); f.login.value = '0555123987'; f.password.value = 'neverno-1'; f.password.focus(); performance.clearResourceTimings(); })()`);
+    await key({});
+    for (let i = 0; i < 12; i++) { await key({ autoRepeat: true }); await new Promise((r) => setTimeout(r, 100)); }
+    await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    assert.ok(await waitFor("/не подошли|нет в списке/i.test(document.querySelector('#enForm').innerText)"), 'неверный пароль: ответ «не подошли», а не «Слишком много попыток»');
+    assert.equal(await evaluate("performance.getEntriesByType('resource').filter((e) => e.name.includes('/api/account/login')).length"), 1, 'зажатый Enter отправил пароль один раз');
+  } finally {
+    if (keep) await evaluate(`(() => { const v = ${keep}; ${JSON.stringify(K)}.forEach((k, i) => { if (v[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, v[i]); }); })()`);
+  }
+});
+
 ui('вход ученика: регистрация по логину, активация кодом из CRM, менеджер ставит в группу; «Выйти» и вход по паролю; блокировка из CRM', async () => {
   const crm = await import('../../server/services/crm-events.js');
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вход', students: 'Садыкова Айгерим\nТокторов Нурлан', position: 'js/14' });
