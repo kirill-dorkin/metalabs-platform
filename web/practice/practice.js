@@ -37,7 +37,9 @@ async function load() {
   $('title').textContent = name.charAt(0).toUpperCase() + name.slice(1);
   document.title = `${$('title').textContent} · ${full}`;
   $('zip').href = ZIP;
-  const checks = await fetch(`/api/practice/${LESSON}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
+  const checks = await fetch(`/api/practice/${LESSON}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  // нет связи — не «у задания нет автопроверки» и не пустые файлы вместо заготовки
+  if (!checks) return fail(LOST);
   const t = checks.parts?.[PART];
   mode = t?.mode || 'none';
   steps = t?.steps || [];
@@ -48,7 +50,9 @@ async function load() {
     if (r?.status === 403) return fail('Домашнее задание откроется после теста урока: ответьте верно на все вопросы.');
     if (r?.status === 401) return fail('Домашнее задание открывается из кабинета ученика.');
   }
-  start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f).then((r) => (r.ok ? r.text() : '')).catch(() => '')])));
+  let lost = false;
+  start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f).then((r) => { if (r.status >= 500) lost = true; return r.ok ? r.text() : ''; }).catch(() => { lost = true; return ''; })])));
+  if (lost) return fail(LOST);
   let saved = null;
   try { saved = JSON.parse(ls.get(KEY) || 'null'); } catch { saved = null; }
   files = saved?.files && Object.keys(saved.files).length ? saved.files : { ...start };
@@ -60,7 +64,9 @@ async function load() {
   if (!steps.length) $('res').innerHTML = '<p class="pr-note">У этого задания нет автопроверки: сверяйте шаги по строке «Проверьте» в ТЗ.</p>';
   run();
 }
+const LOST = 'Не получилось загрузить задание: проверьте интернет и обновите страницу.';
 function fail(text, archive = false) {
+  $('editor').disabled = true; $('reset').hidden = true; // файлов нет: набранное здесь сохранилось бы вместо задания
   $('steps').innerHTML = `<li class="pr-wait">${esc(text)}</li>`;
   if (archive) $('zip').classList.add('pr-primary');
   $('check').hidden = true;

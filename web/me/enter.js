@@ -1,7 +1,7 @@
 // Вход в кабинет ученика. С 21.12 — аккаунт: логин и пароль (с 23.12 вместо почты), активация кодом из CRM (ТЗ CRM: код не пароль, им связывают с оплатой).
 // Прежнего кода из 6 цифр на экранах аккаунта нет с 24.12: база новая, старых кодов нет, а неверный ввод расходовал счётчики подбора. Ключ кабинета запоминается так же, как после личной ссылки (mlp_me).
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
-import { esc, creditLine, toApp } from '/app/core.js';
+import { esc, creditLine, toApp, waiting } from '/app/core.js';
 import { houseSvg, TOTAL } from '/app/house.js';
 
 const app = document.getElementById('app'), outBox = document.getElementById('meOut');
@@ -102,6 +102,7 @@ function signIn(box, mode = 'login') {
 async function account(box, given) {
   let s = given;
   if (!s) {
+    if (!box.firstElementChild) box.innerHTML = waiting('Открываю кабинет…', true); // медленная сеть: карточка входа не стоит пустой
     try { s = await post('/api/account/state', { a: ls.get('mlp_acc'), device: device() }); } catch (x) {
       if (x.status === 401) { ls.del('mlp_acc'); return signIn(box); }
       box.innerHTML = '<p class="en-err">Нет связи: обновите страницу.</p>'; return;

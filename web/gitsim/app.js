@@ -46,7 +46,7 @@ function folderHtml() {
 }
 function historyHtml() {
   const g = graph(S.world), p = project(S.world);
-  $('history').innerHTML = `<h3>История коммитов <small>${g.length ? g.length + ' снимк' + (g.length === 1 ? '' : g.length < 5 ? 'а' : 'ов') : ''}</small></h3>${!p?.repo ? '<p class="gs-empty">Истории нет: git init</p>' : g.length ? `<ul class="gs-commits">${g.map((c) => `<li class="gs-commit${c.head ? ' head' : ''}${c.merge ? ' merge' : ''}"><span class="dot"></span><div>${esc(c.msg)} <code>${c.id}</code><div>${c.branches.map((b) => `<span class="gs-tag${c.head && b === p.repo.head ? ' head' : ''}">${c.head && b === p.repo.head ? 'HEAD → ' : ''}${esc(b)}</span>`).join('')}${c.remote.map((b) => `<span class="gs-tag remote">${esc(b)}</span>`).join('')}</div></div></li>`).join('')}</ul>` : '<p class="gs-empty">Снимков ещё нет: git add и git commit -m "…"</p>'}`;
+  $('history').innerHTML = `<h3>История коммитов <small>${g.length ? g.length + ' ' + (g.length % 10 === 1 && g.length % 100 !== 11 ? 'снимок' : g.length % 10 >= 2 && g.length % 10 <= 4 && (g.length % 100 < 10 || g.length % 100 >= 20) ? 'снимка' : 'снимков') : ''}</small></h3>${!p?.repo ? '<p class="gs-empty">Истории нет: git init</p>' : g.length ? `<ul class="gs-commits">${g.map((c) => `<li class="gs-commit${c.head ? ' head' : ''}${c.merge ? ' merge' : ''}"><span class="dot"></span><div>${esc(c.msg)} <code>${c.id}</code><div>${c.branches.map((b) => `<span class="gs-tag${c.head && b === p.repo.head ? ' head' : ''}">${c.head && b === p.repo.head ? 'HEAD → ' : ''}${esc(b)}</span>`).join('')}${c.remote.map((b) => `<span class="gs-tag remote">${esc(b)}</span>`).join('')}</div></div></li>`).join('')}</ul>` : '<p class="gs-empty">Снимков ещё нет: git add и git commit -m "…"</p>'}`;
 }
 function githubHtml() {
   const w = S.world, mine = Object.entries(w.github).filter(([k]) => k.startsWith(w.user + '/'));
@@ -68,7 +68,14 @@ function outHtml() {
   $('prompt').textContent = promptText();
   $('termTitle').textContent = 'Терминал · ' + (S.world.cwd || '~');
 }
-function render() { tabs(); missionHtml(); folderHtml(); historyHtml(); githubHtml(); outHtml(); save(); report(); }
+function render() {
+  // команда в терминале перерисовывает всё: несохранённый текст открытого файла и имя репозитория остаются как были
+  const text = $('editText')?.value, was = editing, repo = document.querySelector('#newRepo input');
+  const name = repo && repo.value !== repo.defaultValue ? repo.value : null;
+  tabs(); missionHtml(); folderHtml(); historyHtml(); githubHtml(); outHtml(); save(); report();
+  if (text !== undefined && was && $('editText')) $('editText').value = text;
+  if (name !== null) document.querySelector('#newRepo input').value = name;
+}
 
 // ───────── результат за учеником (29.11, Кирилл: «чтобы результаты тренажёра записывались за учеником»): сколько шагов сделано.
 // Ученика узнаём по личной ссылке кабинета на этом устройстве (mlp_me) или по ссылке урока группы (?live=…) и устройству (mlp_device).
@@ -131,6 +138,7 @@ document.addEventListener('submit', (e) => {
     if (!name) return;
     const full = ghCreate(S.world, name);
     S.log.push({ t: 'why', s: `→ на GitHub создан пустой репозиторий ${full}. Адрес: https://github.com/${full}.git` });
+    e.target.reset(); // имя уже стало репозиторием
     render();
   }
 });

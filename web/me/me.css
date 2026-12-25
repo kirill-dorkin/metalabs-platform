@@ -270,7 +270,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-l[open] > summary::after { transform: rotate(-135deg); top: calc(50% - 2px); }
 .me-l[open] > summary { color: var(--text); margin-bottom: 0; } /* app.css красит открытый summary в цвет бренда и добавляет отступ */
 .me-state { color: var(--muted); font-size: 13px; line-height: 18px; }
-.me-state.left, .me-state.fine { justify-self: start; margin-top: 3px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.me-state.left, .me-state.wait, .me-state.fine { justify-self: start; margin-top: 3px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; }
 .me-state.left { background: var(--sun); color: var(--sun-t); }
 /* «Пройден», «Всё сделано», «Сдано»: спокойный текст с галочкой цвета MetaLabs. Зелёный на этих экранах — только трава в рисунках */
 .me-state.fine { padding: 0; background: none; color: var(--muted); font-weight: 500; }
@@ -395,6 +395,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-by { text-align: center; } /* подпись разработчика: только в «Профиле», на главной её нет */
 .me-in ~ .me-out { display: none; } /* вне «Профиля» кнопки выхода на странице нет */
 
+/* 320: шапке не хватало 15 точек, и кнопка профиля уходила за край: остаётся один знак, без слова */
+@media (max-width: 345px) { .me-in .me-top > .me-brand { width: 22px; gap: 14px; overflow: hidden; } .me-in .me-now .me-line { flex-wrap: wrap; gap: 0 12px; } .me-in .me-open { padding: 0 12px; } }
 @media (max-width: 1023px) { .me-streak-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .me-streak { padding: 0 11px 0 9px; } }
 /* планшет и шире: кнопка дела не на всю ширину; под отрезками дорожки — названия блоков и счёт */
 @media (min-width: 720px) {

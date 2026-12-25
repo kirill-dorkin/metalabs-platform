@@ -971,7 +971,11 @@ ui('кабинет родителя: вход номером и 0000, свой �
     assert.equal(await evaluate("document.querySelector('.me-h1').innerText"), 'Асанова Айпери');
     assert.match(await evaluate("document.querySelector('#app').innerText"), /Успеваемость[\s\S]*Посещения и задания/);
     assert.match(await evaluate("[...document.querySelectorAll('a[href*=\"wa.me\"]')].map((a) => a.href).join()"), /wa\.me\/996990311113\?text=.*%D0%90%D1%81%D0%B0%D0%BD%D0%BE%D0%B2%D0%B0/, 'менеджеру в WhatsApp с именем ребёнка');
+    // 25.12: первый ребёнок грузится медленно, родитель нажал второго: кнопка отвечает сразу, поздний ответ чужую страницу не ставит
+    await evaluate(`(() => { const real = window.fetch; let n = 0; window.fetch = async (u, o) => { if (String(u).endsWith('/parent/child') && !n++) await new Promise((r) => setTimeout(r, 1200)); return real(u, o); }; })()`);
+    await tap('.pa-kids [data-kid][aria-pressed="true"]');
     await tap('.pa-kids [data-kid]:not([aria-pressed="true"])');
+    await sleep(1600);
     assert.ok(await waitFor("document.querySelector('.me-h1')?.innerText === 'Бекова Бермет' && /Доступ приостановлен/.test(document.querySelector('.callout.red')?.innerText || '')"), 'второй ребёнок: доступ приостановлен');
     assert.match(await evaluate("document.querySelector('.callout.red').innerText"), /просрочена оплата/);
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок');
@@ -3249,6 +3253,73 @@ test('кабинет ученика глазами ученика: кнопка 
   }
   assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
   assert.deepEqual(errors(), []);
+});
+
+// 25.12: фоновый ответ сервера не стирает то, что ученик делает, а пропавшая связь не ломает раздел до перезагрузки
+test('кабинет ученика: опрос и поздний ответ не стирают набранное; связь пропала и вернулась; работа уходит один раз; 320', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI гонки ученика', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
+  const { hhmm } = await import('../../server/services/attendance.js');
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: hhmm(Date.now() + 3 * 3600_000) })) });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  // время урока уже настало, а учитель не начал: кабинет спрашивает сервер раз в полминуты (здесь раз в 0,3 с). __slow: задержка по адресу, __off: связи нет
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+    const si = window.setInterval; window.setInterval = (f, ms, ...a) => si(f, ms === 30000 ? 300 : ms, ...a);
+    const real = window.fetch; window.__asks = 0; window.__sent = 0;
+    window.fetch = async (u, o) => {
+      const url = String(u), post = o?.method === 'POST';
+      if (window.__off?.test(url)) throw new TypeError('Failed to fetch');
+      if (window.__slow?.test(url)) await new Promise((r) => setTimeout(r, 900));
+      if (post && url.endsWith('/work/js/13/joint')) { window.__sent++; await new Promise((r) => setTimeout(r, 700)); return new Response('{"error":"Архив пустой"}', { status: 400 }); }
+      const r = await real(u, o);
+      if (!/\\/cabinet$/.test(url) || !r.ok) return r;
+      window.__asks++; const d = await r.json(); if (d.next) d.next.at = Date.now() - 60000; d.streak = window.__asks; return new Response(JSON.stringify(d));
+    };
+  })();` });
+  const go = (h) => evaluate(`(() => { location.hash = '#/${h}'; })()`);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('document.querySelector("[data-excuse]")'), 'главная');
+    assert.ok(await evaluate('document.querySelector(".me-ava").getBoundingClientRect().right <= innerWidth'), '320: кнопка профиля не за краем');
+    await evaluate('(() => { document.querySelector("[data-excuse]").click(); document.querySelector("#exForm input").value = "Опаздываю"; window.__asks = 0; })()');
+    assert.ok(await waitFor('window.__asks >= 2'), 'опрос прошёл');
+    assert.deepEqual(await evaluate('[document.querySelector("#exForm").hidden, document.querySelector("#exForm input").value]'), [false, 'Опаздываю'], 'вписанная причина осталась');
+    await evaluate('(() => { const i = document.querySelector("#exForm input"); i.value = ""; i.blur(); document.querySelector("[data-goal-edit]").click(); document.querySelector("#goal").value = "Своя студия"; window.__asks = 0; })()');
+    assert.ok(await waitFor('window.__asks >= 2'));
+    assert.deepEqual(await evaluate('[document.querySelector("#goalDlg").open, document.querySelector("#goal").value]'), [true, 'Своя студия'], 'окно цели не закрылось');
+    await evaluate('(() => { document.querySelector("#goalDlg").close(); window.__off = /cabinet$/; })()');
+    await sleep(800);
+    assert.ok(await evaluate('!!document.querySelector(".me-home") && !/Failed to fetch/.test(document.body.innerText)'), 'опрос без связи: кабинет на месте');
+    await evaluate('window.__off = null');
+    // тренажёр ответил, когда ученик уже печатает код
+    await evaluate('window.__slow = /\\/learn$/');
+    await go('train'); await sleep(100); await go('train/typing');
+    assert.ok(await waitFor('document.querySelector("#tyIn")'));
+    await evaluate('(() => { const i = document.querySelector("#tyIn"); i.value = i.getAttribute("aria-label").replace("Наберите код: ", "").trim()[0]; i.dispatchEvent(new Event("input")); })()');
+    await sleep(1200);
+    assert.equal(await evaluate('document.querySelector("#tyIn").value.length'), 1, 'набранное не стёрто');
+    // связь пропала и вернулась: раздел загружается без перезагрузки страницы
+    await evaluate('window.__slow = null; window.__off = /\\/battles/; 0');
+    await go('train/battles');
+    assert.ok(await waitFor('/Нет связи/.test(document.querySelector(".tr-wait")?.textContent || "")'), 'сказано по-русски');
+    await evaluate('window.__off = null'); await go('tasks'); await go('train/battles');
+    assert.ok(await waitFor('document.querySelector("[data-challenge]")'), 'зашёл снова: батлы открылись');
+    await evaluate('(() => { window.__off = /\\/battles$/; document.querySelector("[data-challenge]").click(); })()');
+    assert.ok(await waitFor('/Нет связи/.test(document.querySelector(".tr-fail")?.textContent || "")'), 'вызов не ушёл: сказано');
+    await evaluate('(() => { window.__off = null; document.querySelector("[data-challenge]").click(); })()');
+    assert.ok(await waitFor('/^\\/me\\/train\\/battle\\//.test(location.pathname)'), 'второе нажатие работает');
+    // работа: пока отправляется, вторую не выбрать; после ошибки можно снова
+    await go('lesson/js/13');
+    assert.ok(await waitFor('document.querySelector("input[data-send=joint]")'));
+    await evaluate('(() => { const d = new DataTransfer(); d.items.add(new File(["x"], "a.zip")); document.querySelectorAll("input[data-send=joint]").forEach((i) => { if (i.disabled) return; i.files = d.files; i.dispatchEvent(new Event("change")); }); })()');
+    assert.ok(await waitFor('/Архив пустой/.test(document.querySelector(".me-hw-res").textContent)'));
+    assert.deepEqual(await evaluate('[window.__sent, document.querySelector("input[data-send=joint]").disabled]'), [1, false], 'один запрос, поле снова доступно');
+    assert.deepEqual(errors(), []);
+  } finally {
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    await evaluate('["mlp_me", "mlp_device"].forEach((k) => localStorage.removeItem(k))');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
 });
 
 // 25.11 тренажёр и навыки (docs/ENGINE-TZ.md, разделы 7 и 11; docs/UX.md §5з2): экран показывает то, что прислал движок-конструктор.

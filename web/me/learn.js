@@ -82,14 +82,20 @@ const pool = (it) => (it.type === 'order' ? it.parts : it.type === 'gaps' ? it.c
 const answerOf = (it) => (it.type === 'multi' ? sel.map((i) => it.options[i]) : it.type === 'choice' ? it.options[sel]
   : it.type === 'order' || it.type === 'gaps' || it.type === 'pairs' ? sel.map((i) => pool(it)[i]) : it.type === 'bug' ? sel : sel);
 
+let turn = 0;       // номер последней загрузки: ответ прежнего раздела не ложится поверх нового
+let stale = false;  // вошли в «Батлы»: список спросить заново, даже если он уже есть
+// ученик перешёл в другой раздел (web/me/me.js): старая ошибка не держит страницу, упражнение другого режима не показываем
+export const moved = () => { fail = ''; stale = true; if (D && mode !== modeOf()) { D = null; made = 0; } };
+
 export async function load(what) {
-  fail = '';
+  const n = ++turn;
+  fail = ''; stale = false;
   try {
-    if (what === 'skills') SK = await io.get('/learn/skills');
-    else if (modeOf() === 'battles') { mode = 'battles'; BH = await io.get('/battles'); D = null; }
-    else if (modeOf().startsWith('battle:')) { mode = modeOf(); gate = false; made = 0; await battlePlay(mode.slice(7)); }
-    else { mode = modeOf(); gate = false; D = await io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); shown = null; res = null; sel = fresh(cur()); }
-  } catch (e) { fail = e.message || 'Нет связи: попробуйте ещё раз'; }
+    if (what === 'skills') { const x = await io.get('/learn/skills'); if (n !== turn) return; SK = x; }
+    else if (modeOf() === 'battles') { mode = 'battles'; const x = await io.get('/battles'); if (n !== turn) return; BH = x; D = null; }
+    else if (modeOf().startsWith('battle:')) { mode = modeOf(); gate = false; made = 0; await battlePlay(mode.slice(7), () => n === turn); if (n !== turn) return; }
+    else { mode = modeOf(); gate = false; const x = await io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); if (n !== turn) return; D = x; shown = null; res = null; sel = fresh(cur()); }
+  } catch (e) { if (n !== turn) return; fail = e.message || 'Нет связи: попробуйте ещё раз'; }
   io.render();
 }
 
@@ -244,7 +250,7 @@ function testingHtml(x) {
 }
 
 export function trainHtml(duels) {
-  if (mode === 'battles' || modeOf() === 'battles') return battlesHtml();
+  if (modeOf() === 'battles') return battlesHtml();
   if (D && D.battle && !cur()) return battleEnd();
   if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю упражнения…')}`;
   const it = cur();
@@ -269,7 +275,7 @@ export function skillsHtml() {
 // после отрисовки: догрузить данные раздела и оживить поле ввода
 export function bind(root, view) {
   if (view === 'skills') { if (!SK && !fail) load('skills'); return; }
-  if (modeOf() === 'battles') { if ((mode !== 'battles' || !BH) && !fail) load('train'); return; } // список батлов: свежий при каждом входе
+  if (modeOf() === 'battles') { if ((mode !== 'battles' || !BH || stale) && !fail) load('train'); return; } // список батлов: свежий при каждом входе
   if (D && mode !== modeOf()) { D = null; made = 0; fail = ''; } // перешли из обычной тренировки в режим урока или подготовки и обратно
   if (!D && !fail) { load('train'); return; }
   const it = cur(), input = root.querySelector('#trIn');
@@ -312,7 +318,7 @@ export function click(e) {
 }
 async function act(b) {
   const it = cur();
-  if (b.dataset.challenge) { busy = true; const r = await io.post('/battles', { opponent: b.dataset.challenge }); const d = await r.json().catch(() => ({})); busy = false; if (!r.ok) { fail = d.error || 'Не получилось'; io.render(); return; } location.hash = '#/train/battle/' + d.id; return; }
+  if (b.dataset.challenge) { busy = true; fail = ''; const from = H(); let r = null, d = {}; try { r = await io.post('/battles', { opponent: b.dataset.challenge }); d = await r.json().catch(() => ({})); } catch (e) { d = { error: e.message }; } busy = false; if (!r?.ok) { fail = d.error || 'Не получилось'; io.render(); return; } if (H() !== from) return; /* ушёл в другой раздел: в игру не утаскиваем */ location.hash = '#/train/battle/' + d.id; return; }
   if (b.dataset.decline) { gone.add(b.dataset.decline); busy = true; await io.post('/battles/' + b.dataset.decline + '/decline', {}).catch(() => {}); busy = false; return load('train'); }
   if (b.dataset.rate) { busy = true; await io.post('/learn/rating', { on: b.dataset.rate === 'on' }).catch(() => {}); busy = false; return load('train'); }
   if (b.hasAttribute('data-more')) return load('more');
@@ -349,10 +355,11 @@ async function act(b) {
 export const reset = () => { D = null; SK = null; BH = null; res = null; shown = null; fail = ''; gate = false; };
 
 // ───────── батлы (server/services/battles.js): дуэль за сутки, 5 вопросов из пройденного; решают верные ответы, таймера нет
-async function battlePlay(id) {
+async function battlePlay(id, wanted) {
   const r = await io.post('/battles/' + id + '/play', {});
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Батл не открылся');
+  if (!wanted()) return;
   gone.add(id);
   D = { today: { items: d.question ? [d.question.item] : [] }, battle: { id, q: d.question || null, of: d.question?.of || d.duel?.questions || 5, duel: d.duel || null, name: d.opponent?.name || d.duel?.opponent.name || '' } };
   res = null; shown = null; sel = fresh(cur());
