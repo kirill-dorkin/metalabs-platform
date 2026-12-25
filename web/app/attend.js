@@ -211,7 +211,8 @@
       const send = () => {
         const v = input.value.replace(/\s+/g, ' ').trim();
         const parts = v.split(' ');
-        if (!/^[\p{Script=Cyrillic}\s-]+$/u.test(v) || parts.length < 2 || parts.every((x) => x.replace(/-/g, '').length < 2)) { // фамилия из одной буквы бывает настоящей («Ю Ирина»): подробно проверяет сервер (nameProblem) ov.querySelector('#attErr').textContent = 'Напишите фамилию и имя русскими буквами, например: Асанова Алина.'; input.focus(); return; }
+        // фамилия из одной буквы бывает настоящей («Ю Ирина», 26.12): подробно проверяет сервер (nameProblem)
+        if (!/^[\p{Script=Cyrillic}\s-]+$/u.test(v) || parts.length < 2 || parts.every((x) => x.replace(/-/g, '').length < 2)) { ov.querySelector('#attErr').textContent = 'Напишите фамилию и имя русскими буквами, например: Асанова Алина.'; input.focus(); return; }
         const name = v.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase()); // «ахмедова айжан» → «Ахмедова Айжан»
         ls.set('ml_me:' + group.title, name); ov.remove(); resolve({ name, free: true });
       };
