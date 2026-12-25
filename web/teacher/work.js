@@ -4,7 +4,7 @@
 // Кабинет саппорта (/teacher/ у роли support): кто требует внимания по всем его группам (не ходит, не сдаёт ДЗ, проседает тест) —
 // причины, WhatsApp ученику и родителю, «Связался»; сверху — сколько работ ждёт оценки и уроки, посещаемость которых он ещё не проверил
 // («Всё верно» или «Исправить» по ученику). Сервер: server/services/work.js, analytics.js, contacts.js, checks.js
-import { api, esc, toast, waiting, confirmDialog } from '/app/core.js';
+import { api, esc, toast, waiting, confirmDialog, keepWork, onPage } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
 import { contactHtml, askContact } from '/app/contact.js';
 
@@ -15,6 +15,7 @@ const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n 
 // ───────── «Работы»: очередь на проверку
 export async function renderQueue(app) {
   document.title = 'Работы · MetaLabs';
+  const live = onPage();
   const { list } = await api('/api/teacher/work');
   const row = (w) => `<li class="care-row wk-row" data-work="${esc(w.id)}">
       <div class="care-who"><a href="#/students/${esc(w.studentId)}"><b>${esc(w.name)}</b></a> <span class="muted small">${esc(w.group)}</span></div>
@@ -40,7 +41,11 @@ export async function renderQueue(app) {
     try {
       await api('/api/teacher/work/' + f.dataset.id + '/grade', { method: 'POST', body: { grade, comment } });
       toast('Оценка ' + grade + ' поставлена');
-      renderQueue(app);
+      if (!live()) return;
+      // убираем только эту работу: перерисовка всей очереди стирала начатый комментарий к соседней (25.12)
+      f.closest('.wk-row').remove();
+      const left = app.querySelectorAll('.wk-row').length;
+      if (left) app.querySelector('h1').textContent = 'Работы на проверке · ' + left; else renderQueue(app);
     } catch (err) { msg.textContent = err.message; send.disabled = false; }
   };
 }
@@ -49,10 +54,11 @@ async function openWork(li, btn) {
   const box = li.querySelector('.wk-box');
   const open = box.hidden;
   box.hidden = !open; btn.setAttribute('aria-expanded', open);
-  if (!open || box.dataset.ready) return;
+  if (!open || box.dataset.ready || box._load) return; // уже грузится: второй ответ стёр бы начатую оценку
+  box._load = true;
   box.innerHTML = waiting('Загружаю работу…', true);
   let w;
-  try { w = await api('/api/teacher/work/' + li.dataset.work); } catch (e) { box.textContent = e.message; return; }
+  try { w = await api('/api/teacher/work/' + li.dataset.work); } catch (e) { box.textContent = e.message; return; } finally { box._load = false; }
   box.dataset.ready = '1';
   const hist = w.history.filter((h) => h.id !== w.id);
   box.innerHTML = `${w.left ? '<p class="callout orange">Ученик убран из группы: оценка сохранится, но в его кабинете её уже не увидят.</p>' : ''}
@@ -109,7 +115,8 @@ async function askFix(b) {
 
 export async function renderSupport(app) {
   document.title = 'Сегодня · MetaLabs';
-  const s = await api('/api/teacher/support');
+  const live = onPage(), s = await api('/api/teacher/support');
+  const back = app.querySelector('.sup-page') ? keepWork(app) : () => {}; // «Связался» в свёрнутом списке его не закрывает
   const wa = (phone, text) => `https://wa.me/${esc(phone)}?text=${encodeURIComponent(text)}`;
   const row = (x) => `<li class="care-row">
       <div class="care-who"><a href="#/students/${esc(x.studentId)}"><b>${esc(x.name)}</b></a> <span class="muted small">${esc(x.group)}${x.mode === 'online' ? ' · онлайн' : x.mode === 'hybrid' ? ' · гибрид' : ''}</span></div>
@@ -118,7 +125,7 @@ export async function renderSupport(app) {
       <div class="actions care-acts">${x.phone ? `<a class="action secondary sm" href="${wa(x.phone, x.texts.student)}" target="_blank" rel="noopener">Ученику · ${esc(formatPhone(x.phone))}</a>` : ''}${x.parentPhone ? `<a class="action secondary sm" href="${wa(x.parentPhone, x.texts.parent)}" target="_blank" rel="noopener">Родителю${x.parentName ? ' ' + esc(x.parentName) : ''} · ${esc(formatPhone(x.parentPhone))}</a>` : ''}${!x.phone && !x.parentPhone ? '<span class="muted small">Номеров нет: спросите у менеджера</span>' : ''}
         <button type="button" class="action ghost sm" data-contact="${esc(x.studentId)}" data-name="${esc(x.name)}">Связался</button></div></li>`;
   const fresh = s.attention.filter((x) => !x.contact), done = s.attention.filter((x) => x.contact);
-  app.innerHTML = `<main class="t-main"><h1 class="title">Требуют внимания${s.attention.length ? ' · ' + s.attention.length : ''}</h1>
+  app.innerHTML = `<main class="t-main sup-page"><h1 class="title">Требуют внимания${s.attention.length ? ' · ' + s.attention.length : ''}</h1>
     <p class="note" style="margin:4px 0 16px">Ваши группы: ${s.groups.map((g) => `<a href="#/groups/${esc(g.id)}">${esc(g.title)}</a>`).join(', ') || 'пока не назначены (их назначает менеджер)'}. Причины считает платформа: пропуски, несданные домашние задания, тесты уроков. Связались с учеником или родителем — нажмите «Связался»: отметку увидят учитель и менеджер, второй не будет звонить о том же.</p>
     ${checksHtml(s.checks)}
     ${s.review ? `<section class="card wk-review"><p style="margin:0"><b>Работы на проверке: ${s.review}</b></p><a class="action sm" href="#/work">Проверить</a></section>` : ''}
@@ -126,15 +133,17 @@ export async function renderSupport(app) {
     ${done.length ? `<details class="card lp-more"><summary><b>Уже связались: ${done.length}</b> <span class="muted small">— причина осталась; через две недели без связи ученик вернётся наверх</span></summary><ul class="care-list">${done.map(row).join('')}</ul></details>` : ''}
     ${s.watch.length ? `<details class="card lp-more"><summary><b>Присмотреться: ${s.watch.length}</b> <span class="muted small">— пока одна причина</span></summary><ul class="care-list">${s.watch.map(row).join('')}</ul></details>` : ''}
     ${s.snoozed.length ? `<details class="card lp-more"><summary><b>Отложены учителем: ${s.snoozed.length}</b></summary><ul class="care-list">${s.snoozed.map(row).join('')}</ul></details>` : ''}</main>`;
+  back();
+  const again = () => live() && renderSupport(app);
   app.onclick = async (e) => {
     const b = e.target.closest('[data-contact]');
-    if (b && await askContact(b.dataset.contact, b.dataset.name)) renderSupport(app);
+    if (b && await askContact(b.dataset.contact, b.dataset.name)) again();
     const f = e.target.closest('[data-fix]');
-    if (f && await askFix(f)) renderSupport(app);
+    if (f && await askFix(f)) again();
     const c = e.target.closest('[data-confirm]');
     if (c) {
       c.disabled = true;
-      try { const r = await api('/api/teacher/meetings/' + c.dataset.confirm + '/confirm', { method: 'POST' }); toast('Посещаемость подтверждена' + (r.check.fixes ? ', исправлений: ' + r.check.fixes : '')); renderSupport(app); }
+      try { const r = await api('/api/teacher/meetings/' + c.dataset.confirm + '/confirm', { method: 'POST' }); toast('Посещаемость подтверждена' + (r.check.fixes ? ', исправлений: ' + r.check.fixes : '')); again(); }
       catch (err) { c.disabled = false; toast(err.message); }
     }
   };

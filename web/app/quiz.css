@@ -308,8 +308,8 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .ex-after-row:last-child { padding-bottom: 0; }
 .ex-after-row > div:first-child { flex: 1 1 360px; min-width: 0; }
 .ex-entry + .tabs, .ex-after + .tabs { margin-top: 22px; }
-@media (max-width: 900px) { .ex-entry { grid-template-columns: minmax(0, 1fr); } .ex-entry-side { grid-auto-flow: column; justify-content: start; align-items: center; } }
-@media (max-width: 520px) { .ex-entry-side { grid-auto-flow: row; } }
+@media (max-width: 900px) { .ex-entry { grid-template-columns: minmax(0, 1fr); } .ex-entry-side { display: flex; flex-wrap: wrap; align-items: center; } }
+@media (max-width: 520px) { .ex-entry-side { display: grid; } }
 
 /* ── Посещаемость на странице урока (att-) */
 .att-head { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
@@ -343,7 +343,7 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 .gp-who { min-width: 0; overflow-wrap: anywhere; }
 .gp-who .pill { margin-left: 6px; vertical-align: 1px; }
 .gp-l { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 1100px) { /* 25.12: было 760; на планшете рядом с меню колонки не помещались */
   .gp-st, .gp-st.no-code { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 6px 12px; }
   .gp-st.gp-head { display: none; }
   .gp-who { grid-column: 1; margin-bottom: 2px; }

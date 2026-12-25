@@ -55,14 +55,23 @@ export function cleanUrls(onRoute, { keep = false } = {}) {
   new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach(fix))).observe(document.body, { childList: true, subtree: true });
 }
 
+// Страница кабинета сменилась (web/teacher/main.js зовёт newPage при каждом переходе): ответ на чтение, которое начала прошлая
+// страница, никому не нужен. Раньше медленный ответ «Групп» рисовал группы поверх «Сотрудников», куда человек уже перешёл (25.12).
+// Такой запрос просто не завершается: код прошлой страницы дальше не идёт. Запись (POST, PATCH…) завершается всегда: её итог надо сказать.
+let pageNo = 0;
+export const newPage = () => { pageNo++; };
+// const live = onPage(); …после ответа: if (live()) — человек ещё на той же странице
+export const onPage = () => { const my = pageNo; return () => my === pageNo; };
+
 export async function api(path, { method = 'GET', body, token, keepalive } = {}) {
-  const headers = {};
+  const headers = {}, live = method === 'GET' && path !== '/api/teacher/me' ? onPage() : () => true;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['X-Attempt-Token'] = token;
   let res;
   try {
     res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, keepalive, credentials: 'same-origin' });
   } catch {
+    if (!live()) return new Promise(() => {});
     const err = new Error('Нет связи с сервером');
     err.network = true;
     throw err;
@@ -72,11 +81,12 @@ export async function api(path, { method = 'GET', body, token, keepalive } = {})
   if (!res.ok) {
     // вход в кабинет истёк: экран входа (web/teacher/main.js), а не ошибка той страницы, что сама ловит ошибки (22.11)
     if (res.status === 401 && path.startsWith('/api/teacher/') && !path.startsWith('/api/teacher/login')) dispatchEvent(new Event('teacher-auth-lost'));
+    if (!live()) return new Promise(() => {});
     const err = new Error(data?.error || `Ошибка ${res.status}`);
     Object.assign(err, { status: res.status, field: data?.field, finished: data?.finished, errors: data?.errors, warnings: data?.warnings, needConfirm: data?.needConfirm });
     throw err;
   }
-  return data;
+  return live() ? data : new Promise(() => {});
 }
 
 // ───────────── Подсветка синтаксиса
@@ -360,6 +370,49 @@ export function toast(text, ms = 3500, action) {
   }
   document.body.append(el);
   setTimeout(() => el.remove(), ms);
+}
+
+// Действие по кнопке или форме (25.12): второе нажатие, пока идёт первое, не отправляет ещё раз; отказ сервера виден, а не молчит.
+export async function once(el, run) {
+  if (el._busy) return;
+  const b = el.matches('form') ? el.querySelector('button:not([type=button])') : el;
+  el._busy = true; if (b) b.disabled = true;
+  try { return await run(); } catch (e) { toast(e.message); } finally { el._busy = false; if (b) b.disabled = false; }
+}
+
+// Перерисовка на месте не теряет чужую работу (25.12; у менеджера то же делает keepPlace): снять перед innerHTML, вызвать результат после.
+// Возвращаются набранное и отмеченное в полях, открытые пояснения, прокрутка таблиц и страницы, место курсора.
+// Форма, которую сейчас отправляют (once), не возвращается: её поля уже сохранены
+export function keepWork(root) {
+  const list = (sel, key) => { const n = {}; return $$(sel, root).map((el) => { const k = key(el); n[k] = (n[k] || 0) + 1; return [k + '|' + n[k], el]; }); };
+  const fields = () => list('input, textarea, select', (el) => { const f = el.closest('form, [data-work]'); return [f ? f.id || JSON.stringify(f.dataset) : '', el.id || el.name, /radio|checkbox/.test(el.type) ? el.value : ''].join('|'); }).filter(([, el]) => el.type !== 'file');
+  const folds = () => list('details:not(.gp-menu)', (d) => d.id || (d.querySelector('summary')?.textContent || '').replace(/: \d+/, ''));
+  const wide = () => list('.table-wrap', () => 'w');
+  const tick = (el) => /radio|checkbox/.test(el.type);
+  const changed = (el) => (tick(el) ? el.checked !== el.defaultChecked : el.tagName === 'SELECT' ? el.selectedIndex !== Math.max(0, [...el.options].findIndex((o) => o.defaultSelected)) : el.value !== el.defaultValue);
+  const was = new Map(fields().filter(([, el]) => !el.form?._busy && changed(el)).map(([k, el]) => [k, tick(el) ? el.checked : el.value]));
+  const at = fields().find(([, el]) => el === document.activeElement)?.[0];
+  const open = new Set(folds().filter(([, d]) => d.open).map(([k]) => k));
+  const left = new Map(wide().map(([k, el]) => [k, el.scrollLeft]));
+  const y = scrollY;
+  return () => {
+    for (const [k, el] of fields()) {
+      if (was.has(k)) { if (tick(el)) el.checked = was.get(k); else if (el.tagName !== 'SELECT' || [...el.options].some((o) => o.value === was.get(k))) el.value = was.get(k); }
+      if (k === at) el.focus({ preventScroll: true });
+    }
+    for (const [k, d] of folds()) if (open.has(k)) d.open = true;
+    for (const [k, el] of wide()) if (left.get(k)) el.scrollLeft = left.get(k);
+    if (scrollY !== y) scrollTo(0, y);
+  };
+}
+// Обновление по таймеру: то же самое не перерисовываем, новое — с keepWork. true — содержимое сменилось (обработчики внутри повесить заново)
+export function swap(box, html) {
+  if (box._html === html && box._first === box.firstChild) return false;
+  const back = keepWork(box);
+  box.innerHTML = html;
+  box._html = html; box._first = box.firstChild;
+  back();
+  return true;
 }
 
 export function confirmDialog({ title, text, ok = 'Да', cancel = 'Отмена', danger = false }) {

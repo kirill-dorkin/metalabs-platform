@@ -1689,6 +1689,26 @@ ui('программа курса: блоки с уроками, тестиро�
   assert.deepEqual(errors(), []);
 });
 
+// 25.12 (проверка интерфейса): выбор доп. навыков группы не загрузился (сбой сети) → галочки стояли пустыми, и первое же нажатие записывало
+// у группы только его: прежний выбор пропадал
+ui('урок в «Программе»: выбор доп. навыков не загрузился — галочки закрыты, сохранённое у группы цело', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI доп навыки', students: 'Асанова Алина', position: 'js/01' });
+  const xs = (await call('GET', '/api/teacher/kit/lessons/js/01/skills')).extra.filter((x) => x.slides).map((x) => x.id);
+  assert.ok(xs.length > 1, 'в JavaScript #1 есть два доп. навыка со слайдами');
+  const url = `/api/teacher/groups/${g.id}/kit/extras/js/01`;
+  await call('PUT', url, { skills: [xs[0]] });
+  await open('/teacher/program');
+  await evaluate(`(() => { const f = window.fetch; window.fetch = (u, o) => (/kit\\/extras/.test(u) && (o?.method || 'GET') === 'GET' ? Promise.resolve(new Response('{"error":"нет"}', { status: 500 })) : f(u, o)); location.hash = '#/program/l/js/01'; })()`);
+  assert.ok(await waitFor(`document.querySelector('[data-x="${xs[1]}"]')`), 'доп. навыки на странице');
+  await sleep(500);
+  await evaluate(`(() => { const s = document.querySelector('#plGroup'); if (s && s.value !== '${g.id}') { s.value = '${g.id}'; s.dispatchEvent(new Event('change', { bubbles: true })); } })()`);
+  await sleep(300);
+  await evaluate(`document.querySelector('[data-x="${xs[1]}"]').click()`);
+  await sleep(400);
+  assert.deepEqual((await call('GET', url)).skills, [xs[0]], 'сохранённый выбор группы не затёрт');
+  assert.deepEqual(errors(), []);
+});
+
 // 20.11 меню слева (Кирилл: «навигация и меню — по исследованиям»): разделы ментора со значком и подписью, выбранный подсвечен;
 // «Ученики» — все ученики, фильтры, имя → карточка. 21.11 вкладка «Расписание» убрана (Кирилл: «нужна ли?» — пары дня, следующий урок,
 // «кто был» и «задать расписание» уже есть на «Сегодня» и в группе): старая ссылка ведёт на «Сегодня»
@@ -2350,6 +2370,31 @@ ui('итоговое тестирование: первыми семь тест�
   assert.deepEqual(errors(), []);
 });
 
+// 25.12 (проверка интерфейса): «+1 день» двойным нажатием давало два дня, отказ сервера молчал, а «Мониторинг» (обновляется сам)
+// рисовался поверх открытых «Настроек» вместе с начатой правкой
+ui('страница теста: «+1 день» один раз, отказ виден, «Мониторинг» не стирает «Настройки»', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI тест кнопки', students: 'Асанова Алина', position: 'js/14' });
+  const s = await call('POST', '/api/teacher/sessions', { block: 'html', groupId: g.id });
+  await open('/teacher/exams/s/' + s.id);
+  assert.ok(await waitFor('document.querySelector("#extendDay")'));
+  await evaluate(`(() => { const f = window.fetch; window.__n = { patch: 0, late: 0 }; window.fetch = async (u, o) => {
+    if (!/sessions\\/${s.id}$/.test(u)) return f(u, o);
+    if (o?.method === 'PATCH') { window.__n.patch++; await new Promise((r) => setTimeout(r, 200)); return window.__deny ? new Response('{"error":"Сервер занят"}', { status: 500 }) : f(u, o); }
+    await new Promise((r) => setTimeout(r, window.__slow || 0)); const r = await f(u, o); if (window.__slow) window.__n.late++; return r; }; })()`);
+  await evaluate('(() => { const b = document.querySelector("#extendDay"); b.click(); b.click(); })()');
+  await sleep(900);
+  assert.equal(await evaluate('window.__n.patch'), 1, 'один день, а не два');
+  await evaluate('window.__deny = true; document.querySelectorAll(".toast").forEach((x) => x.remove()); document.querySelector("#closeEntry").click()');
+  assert.ok(await waitFor('/Сервер занят/.test(document.querySelector(".toast")?.textContent || "")'), 'отказ «Закрыть вход» виден');
+  await evaluate('window.__slow = 900');
+  await sleep(4300); // «Мониторинг» спросил сервер и ждёт ответа
+  await evaluate('document.querySelector("[data-tab=settings]").click(); document.querySelector("#setForm").title.value = "Начатое"');
+  assert.ok(await waitFor('window.__n.late > 0'), 'ответ «Мониторинга» пришёл');
+  await sleep(300);
+  assert.equal(await evaluate('document.querySelector("#setForm")?.elements.title.value'), 'Начатое', '«Настройки» и начатая правка на месте');
+  assert.deepEqual(errors(), []);
+});
+
 // 22.11 (снимок Кирилла): кабинет открыт, вход истёк (12 часов) → «Ученики» показывали красное «Требуется вход преподавателя»
 // с меню вокруг. Страницы сами ловят ошибки запросов, поэтому общий переход на вход не срабатывал. Нужно: сразу экран входа,
 // после входа — та же страница.
@@ -2367,6 +2412,27 @@ test('вход истёк на открытом кабинете — экран 
   assert.ok(await waitFor(`document.querySelector('#loginForm') && location.pathname === '/me/'`), 'вход сотрудника — на общем экране входа');
   await evaluate(`document.querySelector('#pw').value = 'ui-pass'; document.querySelector('#loginForm').requestSubmit()`);
   assert.ok(await waitFor(`location.pathname === '/teacher/groups' && document.querySelector('#whyBox')`), 'после входа — «Группы»');
+});
+
+// 25.12 (проверка интерфейса). Медленный ответ страницы, с которой ушли, рисовал её поверх новой; сбой сервера на «Сегодня» выглядел
+// как «Создайте первую группу». Ответы задерживаем и портим прямо в странице (fetch), дальше обычный переход по меню
+test('медленная сеть: ответ прошлой страницы не рисуется поверх новой; сбой сервера не выглядит как «групп нет»', { skip: !CHROME && 'нет Chrome' }, async () => {
+  await open('/teacher/exams');
+  assert.ok(await waitFor('document.querySelector("#createForm")'), 'кабинет открыт');
+  await evaluate(`(() => { const f = window.fetch; window.fetch = async (u, o) => {
+    if (/groups\\?archived/.test(u)) { await new Promise((r) => setTimeout(r, 900)); window.__late = 1; }
+    if (/groups-board/.test(u)) return new Response('{"error":"Сервер занят"}', { status: 500 });
+    return f(u, o); }; })()`);
+  await evaluate('location.hash = "#/groups"');
+  await sleep(150);
+  await evaluate('location.hash = "#/staff"');
+  assert.ok(await waitFor('window.__late && document.querySelector("#staffForm")'), 'открылись «Сотрудники», ответ «Групп» пришёл позже');
+  await sleep(500);
+  assert.ok(await evaluate('!!document.querySelector("#staffForm")'), '«Сотрудники» на месте: опоздавшие «Группы» их не стёрли');
+  await evaluate('location.hash = "#/"');
+  assert.ok(await waitFor('/Сервер занят/.test(document.querySelector("#app").innerText)'), '«Сегодня» говорит об ошибке');
+  assert.ok(!(await evaluate('/Создайте первую группу/.test(document.querySelector("#app").innerText)')), 'и не зовёт создать первую группу');
+  assert.deepEqual(errors(), []);
 });
 
 // 22.11 (Кирилл: «тесты и марафоны отдельно от программы»; docs/UX.md §5о): «Тесты» — пункт меню в «Работа», пока итоговый тест идёт —
@@ -2597,6 +2663,45 @@ test('страница группы одной лентой без повтор�
   assert.deepEqual(errors(), []);
 });
 
+// 25.12 (проверка интерфейса): любое действие на странице группы перерисовывало её и стирало вписанный список учеников, закрывало
+// «Настройки», возвращало вкладку «Все»
+test('страница группы: действие рядом не стирает набранное, «Настройки» и вкладка остаются открыты', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI не терять', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
+  await open(`/teacher/groups/${g.id}?tab=settings`);
+  assert.ok(await waitFor('document.querySelector("#gSettings")?.open && document.querySelector("#addForm")'));
+  await evaluate(`(() => { window.__old = document.querySelector('#gStudents'); document.querySelector('#addForm').students.value = 'Новиков Иван'; document.querySelector('[data-seg=att]').click(); document.querySelector('[data-mode=online]').click(); })()`);
+  assert.ok(await waitFor('document.querySelector("#gStudents") && document.querySelector("#gStudents") !== window.__old'), 'формат сменён, страница обновилась');
+  assert.deepEqual(await evaluate('[document.querySelector("#addForm").students.value, document.querySelector("#gSettings").open, document.querySelector("[data-gpane=att]").hidden]'), ['Новиков Иван', true, false], 'список, настройки и вкладка на месте');
+  await evaluate('document.querySelector("#addForm").requestSubmit()');
+  assert.ok(await waitFor('/Новиков Иван/.test(document.querySelector(".gp-students")?.textContent || "") && document.querySelector("#addForm").students.value === ""'), 'добавлен, поле пустое');
+  assert.deepEqual(errors(), []);
+});
+
+// 25.12 (проверка интерфейса): между телефоном и широким окном меню кабинета забирает 240 точек, и колонки не помещались: «Действия» ученика
+// и «Завершить у всех» уходили за край, в «Группах» кнопка ложилась на урок; на узком телефоне пропадало название идущего урока
+test('планшет и узкий телефон: группа, «Группы», тест и «Сотрудники» не шире окна, название урока видно', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI планшет', students: 'Константинопольская Александра', position: 'js/14' });
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [{ d: 2, t: '19:00' }] });
+  const ex = await call('POST', '/api/teacher/sessions', { block: 'html', groupId: g.id });
+  const st = await (await import('../../server/services/staff.js')).create({ name: 'Нурлан Константинопольский', login: 'ui-wide', role: 'teacher' });
+  assert.ok(st);
+  try {
+    for (const width of [768, 1000, 320]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: false });
+      for (const [page, ready] of [[`groups/${g.id}?tab=settings`, '.gp-act'], ['groups', '.groups .grow'], [`exams/s/${ex.id}`, '#finishAll'], ['staff', '.staff-act']]) {
+        await open('/teacher/' + page);
+        assert.ok(await waitFor(`document.querySelector(${JSON.stringify(ready)})`), page);
+        await sleep(250);
+        assert.deepEqual(await evaluate(`[...document.querySelectorAll('main, .gp-act, .groups .acts > *, #finishAll, .staff-act button, .ss-a button, .gb-s')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > ${width} - 8 && e.tagName !== 'MAIN').map((e) => e.className + ' ' + e.textContent.trim().slice(0, 20))`), [], `${width}: ${page} — кнопки в окне`);
+        assert.ok(await evaluate(`document.documentElement.scrollWidth <= ${width}`), `${width}: ${page} — без прокрутки вбок`);
+        if (page === 'groups') assert.ok(await evaluate(`[...document.querySelectorAll('.groups .grow')].every((r) => { const a = r.querySelector('.acts')?.getBoundingClientRect(), t = r.querySelector('.gl-t')?.getBoundingClientRect(); return !a || !t || a.left >= t.right - 1 || a.top >= t.bottom - 1; })`), `${width}: кнопки не поверх урока`);
+        if (page.includes('tab=')) assert.ok(await evaluate('document.querySelector(".gl-row.next .t").getBoundingClientRect().width > 80'), `${width}: название следующего урока видно`);
+      }
+    }
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+
 // 23.11 (docs/TZ.md §1): «Сотрудники» — руководитель или владелец добавляет учителя (пароль показывается один раз), назначает группу, отключает
 test('«Сотрудники»: добавить учителя — пароль один раз; назначить группу; отключить', { skip: !CHROME && 'нет Chrome' }, async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI для учителя', students: 'Асанова Алина', position: 'js/14' });
@@ -2614,6 +2719,14 @@ test('«Сотрудники»: добавить учителя — пароль
   await evaluate(`(() => { const f = document.querySelector('[data-staff-save="${id}"]'); f.name.value = 'Нурлан Исправленный'; })()`);
   await tap(`[data-staff-save="${id}"] button[type=submit]`);
   assert.ok(await waitFor('[...document.querySelectorAll(".staff-row")].some((r) => /Нурлан Исправленный/.test(r.textContent) && /Преподаватель/.test(r.textContent))'), 'имя исправлено');
+  // 25.12: двойное нажатие «Новый пароль» сбрасывало пароль дважды (на экране мог остаться уже недействительный); соседняя кнопка
+  // стирала вписанное в «Добавить» и показанный один раз пароль
+  await evaluate(`(() => { const f = window.fetch; window.__pass = 0; window.fetch = async (u, o) => { if (/\\/password$/.test(u)) { window.__pass++; await new Promise((r) => setTimeout(r, 200)); } return f(u, o); };
+    document.querySelector('#staffForm').name.value = 'Начатое Имя'; const b = document.querySelector('[data-staff-pass="${id}"]'); b.click(); b.click(); })()`);
+  assert.ok(await waitFor('document.querySelector("#staffPass")'), 'новый пароль показан');
+  await sleep(400);
+  await evaluate(`document.querySelector('[data-staff-edit="${id}"]').click()`);
+  assert.deepEqual(await evaluate('[window.__pass, document.querySelector("#staffForm").name.value, !!document.querySelector("#staffPass")]'), [1, 'Начатое Имя', true], 'один сброс; начатое имя и пароль на экране');
   // назначить группу — в настройках группы
   await open(`/teacher/groups/${g.id}?tab=settings`);
   assert.ok(await waitFor('document.querySelector("#gTeacher")'), '«Преподаватель группы» в настройках');

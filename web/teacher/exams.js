@@ -1,6 +1,6 @@
 // Кабинет · итоговые тесты блоков: тестирования по коду, мониторинг, аналитика, отчёты, банк вопросов блока.
 // Адреса: #/exams, #/exams/s/<сессия>, #/exams/a/<попытка>, #/bank/exam/<блок>
-import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, store } from '/app/core.js';
+import { $, $$, api, esc, codeWindow, inlineCode, toast, confirmDialog, pctClass, gradeOf, fmtTime, fmtLeft, store, once, keepWork, swap, onPage } from '/app/core.js';
 import { pointsError } from '/app/validate.js';
 import { fieldErr, checkSessionForm, liveValidate, serverErr, examState } from './exam-form.js';
 import { renderHome } from './exam-home.js';
@@ -9,6 +9,8 @@ const app = $('#app');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 let refreshTimer = null;
 let serverOffset = 0;
+let tabNo = 0; // номер открытой вкладки тестирования: ответ прошлой вкладки новую не перерисует
+const patch = (s, body) => api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body });
 
 const STATUS = {
   ready: ['вошёл, не начал', 'orange'],
@@ -42,7 +44,7 @@ const examOptions = (selected) => examState.exams.map((b) => `<option value="${b
 let sessionTab = 'monitor';
 
 async function renderSession(id) {
-  const data = await api(`/api/teacher/sessions/${id}`);
+  const live = onPage(), data = await api(`/api/teacher/sessions/${id}`);
   serverOffset = data.serverNow - Date.now();
   const s = data.session;
   const link = `${location.origin}/exam/?code=${s.code}`;
@@ -85,7 +87,8 @@ async function renderSession(id) {
 `;
   const top = done ? afterHtml : entryHtml;
   const bottom = done ? entryHtml : afterHtml;
-  app.innerHTML = `<main class="t-main">
+  const back = app.querySelector('main')?.dataset.s === s.id ? keepWork(app) : () => {}; // «Закрыть вход» не стирает начатую правку в «Настройках»
+  app.innerHTML = `<main class="t-main" data-s="${s.id}">
     <a href="#/exams" class="text-btn">← Все тестирования</a>
     <div class="row" style="margin:22px 0 18px">
       <div style="flex:1;min-width:260px"><span class="eyebrow">${esc(s.blockTitle)}${s.variants ? ' · разные вопросы у соседей' : ''} · ${s.durationMin} мин</span><h1 class="title">${esc(s.title)}</h1></div>
@@ -98,41 +101,46 @@ ${top}
 ${bottom}
   </main>`;
 
+  // 25.12: каждая кнопка через once: двойное нажатие «+1 день» давало два дня, а отказ сервера был не виден
+  const again = () => live() && renderSession(id);
+  const click = (sel, run) => { const b = $(sel); if (b) b.onclick = () => once(b, run); };
   $('#projector').onclick = () => showProjector(s);
-  $('#reviewToggle').onclick = async () => {
+  click('#reviewToggle', async () => {
     if (!s.reviewOpen && !(await confirmDialog({ title: 'Открыть разбор?', text: `<p>Ученики, завершившие тест, смогут войти по коду <b>${s.code}</b> и своему ФИО и посмотреть свои ответы${$('#reviewAnswers').checked ? ' вместе с правильными' : ''}.</p><p>Только просмотр — результаты и оценки не изменятся.</p>`, ok: 'Открыть разбор' }))) return;
-    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewOpen: !s.reviewOpen, reviewAnswers: $('#reviewAnswers').checked } });
+    await patch(s, { reviewOpen: !s.reviewOpen, reviewAnswers: $('#reviewAnswers').checked });
     toast(s.reviewOpen ? 'Разбор закрыт' : 'Разбор открыт');
-    renderSession(id);
-  };
+    await again();
+  });
   $('#reviewAnswers').onchange = async (e) => {
-    await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { reviewAnswers: e.target.checked } });
+    try { await patch(s, { reviewAnswers: e.target.checked }); } catch (err) { e.target.checked = !e.target.checked; toast(err.message); return; }
     s.reviewAnswers = e.target.checked;
     toast(e.target.checked ? 'Правильные ответы будут видны' : 'Правильные ответы скрыты');
   };
   $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(invite); toast(until ? 'Скопировано: ссылка и срок — отправьте в группу' : 'Ссылка скопирована'); } catch { toast(invite, 8000); } };
-  $('#extendDay')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { extendDay: true } }); toast('Ещё день на тест'); renderSession(id); });
-  $('#closeEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'closed' } }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); renderSession(id); });
-  $('#openEntry')?.addEventListener('click', async () => { await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { status: 'open' } }); renderSession(id); });
-  $('#finishAll').onclick = async () => {
+  click('#extendDay', async () => { await patch(s, { extendDay: true }); toast('Ещё день на тест'); await again(); });
+  click('#closeEntry', async () => { await patch(s, { status: 'closed' }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); await again(); });
+  click('#openEntry', async () => { await patch(s, { status: 'open' }); await again(); });
+  click('#finishAll', async () => {
     const active = data.attempts.filter((a) => a.status !== 'submitted').length;
     if (!(await confirmDialog({ title: 'Завершить у всех?', text: `<p>Не завершено попыток: <b>${active}</b>. Их ответы засчитаются в том виде, в котором сохранены.</p>`, ok: 'Завершить у всех', danger: true }))) return;
     const r = await api(`/api/teacher/sessions/${s.id}/finish-all`, { method: 'POST' });
     toast(`Завершено попыток: ${r.finished}`);
-    renderSession(id);
-  };
+    await again();
+  });
   $$('[data-tab]').forEach((b) => { b.onclick = () => { sessionTab = b.dataset.tab; $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); renderTab(s, data); }; });
   renderTab(s, data);
+  back();
 }
 
 function renderTab(s, data) {
   stopRefresh();
+  tabNo++;
   const host = $('#tabHost');
   if (sessionTab === 'monitor') {
     renderMonitor(host, s, data);
-    refreshTimer = setInterval(async () => {
+    const mine = refreshTimer = setInterval(async () => {
       if (document.hidden || !location.pathname.includes(`/exams/s/${s.id}`) || sessionTab !== 'monitor') return;
-      try { const d = await api(`/api/teacher/sessions/${s.id}`); serverOffset = d.serverNow - Date.now(); renderMonitor(host, d.session, d); } catch (e) { if (e.status === 401) location.reload(); }
+      try { const d = await api(`/api/teacher/sessions/${s.id}`); if (mine !== refreshTimer) return; /* открыли другую вкладку, пока ждали ответ */ serverOffset = d.serverNow - Date.now(); renderMonitor(host, d.session, d); } catch (e) { if (e.status === 401) location.reload(); }
     }, 4000);
   } else if (sessionTab === 'analytics') renderAnalytics(host, s);
   else if (sessionTab === 'roster') renderRoster(host, s);
@@ -144,7 +152,7 @@ function renderMonitor(host, s, data) {
   const now = Date.now() + serverOffset;
   const count = (st) => list.filter((a) => a.status === st).length;
   const rosterLeft = s.roster.length ? s.roster.filter((r) => !list.some((a) => a.rosterName === r)).length : null;
-  host.innerHTML = `<div class="kpis">
+  if (!swap(host, `<div class="kpis">
       <div class="kpi"><span>Вошли</span><b>${list.length}</b></div>
       <div class="kpi"><span>Проходят сейчас</span><b class="lime">${count('in_progress')}</b></div>
       <div class="kpi"><span>Завершили</span><b>${count('submitted')}</b></div>
@@ -166,7 +174,7 @@ function renderMonitor(host, s, data) {
           <td class="num ${a.blurCount >= 5 || a.blurMs >= 180000 ? 'c-bad' : ''}">${a.blurCount}${a.blurMs ? ` · ${Math.round(a.blurMs / 60000)}м` : ''}</td>
           <td class="num ${a.pasteCount >= 3 ? 'c-bad' : ''}">${a.pasteCount}</td>
           <td>${a.status === 'submitted' ? `${pctPill(a.percent)} <span class="small muted">${gradeOf(a.percent)}</span>` : '—'}</td></tr>`;
-      }).join('')}</tbody></table></div>` : `<div class="card empty-state"><span class="eyebrow">Ждём учеников</span>Ещё никто не вошёл. Покажите код на экран.</div>`}`;
+      }).join('')}</tbody></table></div>` : `<div class="card empty-state"><span class="eyebrow">Ждём учеников</span>Ещё никто не вошёл. Покажите код на экран.</div>`}`)) return;
   host.querySelector('tbody')?.addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-id]');
     if (tr) location.hash = `#/exams/a/${tr.dataset.id}`;
@@ -175,7 +183,10 @@ function renderMonitor(host, s, data) {
 
 async function renderAnalytics(host, s) {
   host.innerHTML = '<p class="note">Считаем…</p>';
-  const st = await api(`/api/teacher/sessions/${s.id}/stats`);
+  const my = tabNo;
+  let st;
+  try { st = await api(`/api/teacher/sessions/${s.id}/stats`); } catch (e) { if (my === tabNo) host.innerHTML = `<div class="callout red">${esc(e.message)}</div>`; return; }
+  if (my !== tabNo) return;
   if (!st.finishedCount) { host.innerHTML = '<div class="card empty-state"><span class="eyebrow">Пока пусто</span>Аналитика появится, когда хотя бы один ученик завершит тест.</div>'; return; }
   const problem = st.skillStats.filter((k) => st.problemSkills.includes(k.id));
   const skillList = problem.length ? problem : st.skillStats.slice(0, 8);
@@ -264,7 +275,12 @@ function questionRow(q, i) {
 }
 
 async function renderRoster(host, s) {
-  const st = await api(`/api/teacher/sessions/${s.id}/stats`);
+  const my = tabNo, live = onPage();
+  if (!$('#rosterForm')) host.innerHTML = '<p class="note">Загружаю…</p>';
+  let st;
+  try { st = await api(`/api/teacher/sessions/${s.id}/stats`); } catch (e) { if (my === tabNo && !$('#rosterForm')) host.innerHTML = `<div class="callout red">${esc(e.message)}</div>`; return; }
+  if (my !== tabNo) return;
+  const back = keepWork(host);
   host.innerHTML = `<div class="t-grid">
     <form class="card stack" id="rosterForm" novalidate>
       <span class="eyebrow" style="margin:0">Список группы</span>
@@ -283,22 +299,24 @@ async function renderRoster(host, s) {
         }</td></tr>`).join('')}</tbody></table></div>` : '<p class="note">Список не заполнен.</p>'}
       </div>
     </div></div>`;
+  back();
   liveValidate($('#rosterForm'));
-  $('#rosterForm').onsubmit = async (e) => {
+  $('#rosterForm').onsubmit = (e) => {
     e.preventDefault();
     if (!checkSessionForm(e.target)) return;
-    try {
-      await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: { roster: new FormData(e.target).get('roster') } });
+    once(e.target, async () => { try {
+      await patch(s, { roster: new FormData(e.target).get('roster') });
       toast('Список сохранён');
-      renderSession(s.id);
-    } catch (ex) { serverErr(e.target, ex); }
+      if (live()) await renderSession(s.id);
+    } catch (ex) { serverErr(e.target, ex); } });
   };
   $$('[data-link]').forEach((sel) => {
     sel.onchange = async () => {
       if (!sel.value) return;
-      await api(`/api/teacher/exam-attempts/${sel.dataset.link}/link`, { method: 'POST', body: { rosterName: sel.value } });
+      try { await api(`/api/teacher/exam-attempts/${sel.dataset.link}/link`, { method: 'POST', body: { rosterName: sel.value } }); } catch (e) { sel.value = ''; toast(e.message); return; }
       toast('Привязано');
-      renderRoster(host, s);
+      sel.value = '';
+      if (live() && my === tabNo) renderRoster(host, s);
     };
   });
 }
@@ -312,28 +330,29 @@ function renderSettings(host, s) {
     </form>
     <div class="card stack"><span class="eyebrow" style="margin:0;color:var(--red)">Удаление</span><p class="note">Удалит тестирование и все ответы без возможности восстановления. Сначала скачайте PDF и CSV.</p>
       <div><button class="action danger" id="delSession">Удалить тестирование</button></div></div></div>`;
+  const live = onPage();
   liveValidate($('#setForm'));
-  $('#setForm').onsubmit = async (e) => {
+  $('#setForm').onsubmit = (e) => {
     e.preventDefault();
     if (!checkSessionForm(e.target)) return;
-    try {
-      await api(`/api/teacher/sessions/${s.id}`, { method: 'PATCH', body: Object.fromEntries(new FormData(e.target)) });
+    once(e.target, async () => { try {
+      await patch(s, Object.fromEntries(new FormData(e.target)));
       toast('Сохранено');
-      renderSession(s.id);
-    } catch (ex) { serverErr(e.target, ex); }
+      if (live()) await renderSession(s.id);
+    } catch (ex) { serverErr(e.target, ex); } });
   };
-  $('#delSession').onclick = async () => {
+  $('#delSession').onclick = (e) => once(e.currentTarget, async () => {
     if (!(await confirmDialog({ title: 'Удалить тестирование?', text: `<p>«${esc(s.title)}» и все ответы учеников будут удалены навсегда.</p>`, ok: 'Удалить навсегда', danger: true }))) return;
     await api(`/api/teacher/sessions/${s.id}`, { method: 'DELETE' });
-    location.hash = '#/exams';
-  };
+    if (live()) location.hash = '#/exams';
+  });
 }
 
 // Экран для проектора: огромный код + живой счётчик вошедших
 function showProjector(s) {
   const el = document.createElement('div');
   el.className = 'projector';
-  el.innerHTML = `<div class="p-top"><span class="eyebrow" style="margin:0">Итоговый тест · HTML, CSS, Git</span><button class="text-btn" data-close>Закрыть</button></div>
+  el.innerHTML = `<div class="p-top"><span class="eyebrow" style="margin:0">Итоговый тест · ${esc(s.blockTitle)}</span><button class="text-btn" data-close>Закрыть</button></div>
     <div class="p-body">
       <span class="eyebrow" style="font-size:clamp(12px,1.1vw,16px);color:var(--muted)">${esc(s.title)}</span>
       <div class="p-url"><span class="muted">открой</span> ${esc(location.host + '/exam')}</div>
@@ -360,7 +379,7 @@ function showProjector(s) {
 
 // ───────────────────────── Попытка ученика
 async function renderAttempt(id) {
-  const d = await api(`/api/teacher/exam-attempts/${id}`);
+  const live = onPage(), d = await api(`/api/teacher/exam-attempts/${id}`);
   const a = d.attempt;
   const r = d.result;
   const [st, cls] = STATUS[a.status] || [a.status, ''];
@@ -395,7 +414,8 @@ async function renderAttempt(id) {
     </div>`;
   }).join('');
 
-  app.innerHTML = `<main class="t-main stack">
+  const back = app.querySelector('main')?.dataset.a === id ? keepWork(app) : () => {}; // оценка одному заданию не стирает баллы, вписанные в соседние
+  app.innerHTML = `<main class="t-main stack" data-a="${esc(id)}">
     <a href="javascript:history.back()" class="text-btn">← Назад</a>
     <div class="card">
       <div class="row" style="align-items:flex-start">
@@ -422,15 +442,17 @@ async function renderAttempt(id) {
     <div>${itemsHtml}</div>
   </main>`;
 
-  const act = async (action, body, msg) => { try { await api(`/api/teacher/exam-attempts/${id}/${action}`, { method: 'POST', body: body || {} }); if (msg) toast(msg); renderAttempt(id); } catch (e) { toast(e.message); } };
-  $('#relogin')?.addEventListener('click', () => act('allow-relogin', null, 'Ученик может войти ещё раз по коду и тому же ФИО.'));
-  $('#extend')?.addEventListener('click', () => act('extend', { minutes: 10 }, 'Добавлено 10 минут'));
-  $('#finishOne')?.addEventListener('click', async () => { if (await confirmDialog({ title: 'Завершить тест ученика?', text: '<p>Сохранённые ответы будут засчитаны.</p>', ok: 'Завершить', danger: true })) act('finish'); });
-  $('#delAttempt').onclick = async () => {
+  back();
+  // el — кнопка или форма: «+10 минут» двойным нажатием не даёт двадцать (once)
+  const act = (el, action, body, msg) => once(el, async () => { await api(`/api/teacher/exam-attempts/${id}/${action}`, { method: 'POST', body: body || {} }); if (msg) toast(msg); if (live()) await renderAttempt(id); });
+  $('#relogin')?.addEventListener('click', (e) => act(e.currentTarget, 'allow-relogin', null, 'Ученик может войти ещё раз по коду и тому же ФИО.'));
+  $('#extend')?.addEventListener('click', (e) => act(e.currentTarget, 'extend', { minutes: 10 }, 'Добавлено 10 минут'));
+  $('#finishOne')?.addEventListener('click', async (e) => { const b = e.currentTarget; if (await confirmDialog({ title: 'Завершить тест ученика?', text: '<p>Сохранённые ответы будут засчитаны.</p>', ok: 'Завершить', danger: true })) act(b, 'finish'); });
+  $('#delAttempt').onclick = (e) => once(e.currentTarget, async () => {
     if (!(await confirmDialog({ title: 'Удалить попытку?', text: `<p>Ответы «${esc(a.fullName)}» будут удалены навсегда. Только для тестовых или ошибочных входов.</p>`, ok: 'Удалить', danger: true }))) return;
     await api(`/api/teacher/exam-attempts/${id}/delete`, { method: 'POST' });
-    history.back();
-  };
+    if (live()) history.back();
+  });
   $$('form.ovr').forEach((f) => {
     f.onsubmit = (e) => {
       e.preventDefault();
@@ -439,9 +461,9 @@ async function renderAttempt(id) {
       const err = String(fd.get('points') || '').trim() === '' ? 'Введите баллы.' : pointsError(fd.get('points'), max);
       fieldErr(f, 'points', err);
       if (err) { f.querySelector('[name="points"]').focus(); return; }
-      act('override', { itemId: f.dataset.item, points: fd.get('points'), comment: fd.get('comment') }, 'Оценка изменена');
+      act(f, 'override', { itemId: f.dataset.item, points: fd.get('points'), comment: fd.get('comment') }, 'Оценка изменена');
     };
-    f.querySelector('[data-clear]')?.addEventListener('click', (e) => { e.preventDefault(); act('override', { itemId: f.dataset.item, points: null }, 'Возвращена автооценка'); });
+    f.querySelector('[data-clear]')?.addEventListener('click', (e) => { e.preventDefault(); act(f, 'override', { itemId: f.dataset.item, points: null }, 'Возвращена автооценка'); });
   });
 }
 
@@ -483,7 +505,7 @@ export async function renderBank(block) {
   };
   app.innerHTML = `<main class="t-main stack">
     <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="eyebrow">${b.sample ? `Запас: ${b.stats.questions} ${plural(b.stats.questions, 'вопрос', 'вопроса', 'вопросов')} тестов уроков и ${b.stats.practice} ${plural(b.stats.practice, 'задача', 'задачи', 'задач')} на код · ученику ${b.sample.questions} и ${b.sample.tasks}` : `Банк вопросов · ${b.stats.questions} вопросов + ${b.stats.practice} практики · ${b.stats.points} баллов`}</span><h1 class="title">Итоговый тест «${esc(b.title)}»</h1></div>
-      <select class="input" id="bankBlock" style="min-width:320px;max-width:460px">${examOptions(b.id)}</select></div>
+      <select class="input" id="bankBlock" style="width:460px;max-width:100%">${examOptions(b.id)}</select></div>
       ${b.sample ? `<p class="lead" style="margin-top:12px">Здесь всё, из чего собирается тестирование: вопросы тестов уроков и тренажёра (это одни и те же вопросы, ученики готовятся на них в тренажёре) и задачи на код. У каждого ученика свой набор: ${b.sample.questions} вопросов поровну с уроков, которые прошла его группа, и ${b.sample.tasks} задачи, все уроки которых пройдены. Вопрос — 1 балл, задача — 5. Порядок по урокам, варианты ответов перемешаны.</p>` : `<p class="lead" style="margin-top:12px">Ученики видят их в порядке «база → чтение кода → анализ → практика», внутри частей вопросы и варианты перемешаны. Полупрозрачные — запасные: попадают в тест, только если включены «разные вопросы у соседей».</p>`}</div>
     ${b.topics.map((t) => `<section style="margin-top:22px"><span class="eyebrow">Урок ${t.lesson} <span class="dim">/ ${esc(t.hint)}</span></span><h2 class="title" style="font-size:30px;margin-bottom:14px">${esc(t.title)}</h2>
       ${b.questions.filter((q) => q.topic === t.id).sort((x, y) => x.level - y.level).map(qHtml).join('')}</section>`).join('')}
