@@ -4,7 +4,7 @@
 // Ученик — запись: к ней привязаны его тесты уроков, итоговые и посещаемость. Убрать из группы — в архив, результаты остаются.
 import { $, $$, api, esc, toast, confirmDialog, pctClass, store, waiting, once, keepWork, onPage } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
-import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
+import { leaveStudent, askWhy, whyHtml, backDialog } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 import { programSetup, bindProgram, lessonOptions, editHtml } from './program.js';
@@ -14,6 +14,7 @@ import { contactHtml, contactText, askContact } from '/app/contact.js';
 import { gradesCard } from '/app/grades-view.js';
 import { presenceState, testsState, paceState, careState } from '/app/group-state.js';
 import { feedbackBox, bindFeedback } from './people.js';
+import { loadSess, sessAct, lessonName } from './sess.js';
 // 21.12: учителю коды учеников, родители и личные ссылки не нужны (их ведёт менеджер); сервер их учителю и не отдаёт
 // учитель и саппорт (22.12) — без кодов учеников, «Кабинета ученика» и выдачи кодов (это у менеджера); родителю саппорт пишет (careWrite)
 const isTeacher = () => window.MLU?.role === 'teacher' || window.MLU?.role === 'support';
@@ -25,14 +26,6 @@ const fail = (e) => { app.innerHTML = `<main class="tq-page"><div class="callout
 const MODE = { class: 'Очно', online: 'Онлайн', hybrid: 'Гибрид' }; // гибрид (24.12): то в классе, то онлайн
 const listHint = 'По одному в строке: Фамилия Имя Отчество. Можно вставить список из таблицы.';
 
-// Урок по id: «JavaScript #14» и полное название (из карты курса)
-function lessonName(id) {
-  const [tid, nn] = String(id).split('/');
-  const t = (window.COURSE?.tracks || []).find((x) => x.id === tid);
-  const l = t?.lessons.find((x) => x.n === Number(nn));
-  const head = (t ? t.prefix || t.name : tid) + ' #' + Number(nn);
-  return { head, full: l ? head + '. ' + l.title : head };
-}
 const hm = (ms) => (ms ? new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '');
 const dateLong = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
@@ -249,43 +242,6 @@ function lessonsCard(g, an, j) {
   </div></section>`;
 }
 
-// «Ближайшие занятия» (22.11, docs/TZ.md 3.2): занятия группы на 2 недели — урок каждому по программе; отменить, перенести, вернуть.
-// Время — по часам этого компьютера (как «Пары сегодня»: расписание задано по Бишкеку)
-async function loadSess(gid, moving = null) {
-  const box = $('#gSess');
-  if (!box) return;
-  let d;
-  try { d = await api('/api/teacher/groups/' + gid + '/sessions'); } catch { return; }
-  const now = Date.now();
-  const list = [...d.sessions, ...d.changes.filter((c) => c.kind === 'cancel' && c.slot > now).map((c) => ({ at: c.slot, slot: c.slot, off: true }))].sort((a, b) => a.at - b.at);
-  if (!list.length) { box.hidden = true; return; }
-  const when = (t) => new Date(t).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const form = (slot) => `<div class="ss-move"><input class="input" type="date" id="ssDate"><input class="input" type="time" id="ssTime" step="300"><button type="button" class="btn" id="ssSave" data-slot="${slot}">Перенести</button><button type="button" class="text-btn" id="ssCancelMove">Не переносить</button><p class="error" id="ssErr" hidden></p></div>`;
-  box.innerHTML = '<h3 class="ss-h">Ближайшие занятия: перенести или отменить</h3><div class="ss-list">' + list.map((x) => `<div class="ss-row${x.off ? ' off' : ''}"><time>${esc(when(x.at))}</time>
-    <span class="ss-l">${x.off ? 'отменено' : esc(x.lessonId ? lessonName(x.lessonId).full : 'урок не задан')}${x.moved ? ' <span class="muted small">перенесено</span>' : ''}</span>
-    <span class="ss-a">${x.off || x.moved ? `<button type="button" class="text-btn" data-ss-restore="${x.slot}">Вернуть</button>` : `<button type="button" class="text-btn" data-ss-move="${x.slot}">Перенести</button><button type="button" class="text-btn" data-ss-cancel="${x.slot}">Отменить</button>`}</span></div>${moving === x.slot ? form(x.slot) : ''}`).join('') + '</div>';
-  box.hidden = false;
-}
-async function sessAct(gid, e) {
-  const b = e.target.closest('[data-ss-cancel], [data-ss-restore], [data-ss-move], #ssSave, #ssCancelMove');
-  if (!b) return false;
-  if (b._busy) return true; // второе нажатие, пока идёт первое
-  b._busy = true;
-  const base = '/api/teacher/groups/' + gid + '/sessions/';
-  try {
-    if (b.dataset.ssCancel) await api(base + b.dataset.ssCancel + '/cancel', { method: 'POST' });
-    else if (b.dataset.ssRestore) await api(base + b.dataset.ssRestore + '/restore', { method: 'POST' });
-    else if (b.dataset.ssMove) { await loadSess(gid, Number(b.dataset.ssMove)); return true; }
-    else if (b.id === 'ssSave') {
-      const dv = $('#ssDate').value, tv = $('#ssTime').value;
-      if (!dv || !tv) { const er = $('#ssErr'); er.textContent = 'Выберите день и время'; er.hidden = false; return true; }
-      await api(base + b.dataset.slot + '/move', { method: 'POST', body: { to: new Date(dv + 'T' + tv).getTime() } });
-    }
-  } catch (err) { const er = $('#ssErr'); if (er) { er.textContent = err.message; er.hidden = false; } else toast(err.message); return true; } finally { b._busy = false; }
-  await loadSess(gid);
-  return true;
-}
-
 // Страница группы одной лентой (22.11, docs/UX.md §5с): разделов не прячем; старые ссылки ?tab=… и кнопки data-gtab-link ведут к разделу
 const GTABS = [['lessons', 'Уроки'], ['students', 'Ученики'], ['care', 'Нужно внимание'], ['att', 'Посещаемость'], ['tests', 'Тесты'], ['settings', 'Настройки']];
 const gTabs = {}; // куда вести при открытии (из адреса ?tab=)
@@ -475,7 +431,7 @@ async function renderGroup(id) {
   $('#toExam')?.addEventListener('click', () => store.set('mle_group', g.id));
   const again = () => live() && renderGroup(g.id); // ушли со страницы, пока сохраняли: её не возвращаем
   bindProgram(app, g.id, { api, toast, confirmDialog, after: again });
-  loadSess(g.id);
+  loadSess('/api/teacher/groups/' + g.id);
   loadTeacher(g);
   loadSkills(g);
   loadProfile(g);
@@ -487,7 +443,7 @@ async function renderGroup(id) {
   }));
 
   app.onclick = async (e) => {
-    if (await sessAct(g.id, e)) return;
+    if (await sessAct('/api/teacher/groups/' + g.id, e)) return;
     const sg = e.target.closest('#gStudents [data-seg]');
     if (sg) { seg(sg.dataset.seg === 'all' ? 'students' : sg.dataset.seg); return; }
     const gl = e.target.closest('[data-gtab-link]');
@@ -523,7 +479,7 @@ async function renderGroup(id) {
       return;
     }
     const back = e.target.closest('[data-back]');
-    if (back) await once(back, async () => { await api('/api/teacher/students/' + back.dataset.back, { method: 'PATCH', body: { archived: false } }); await again(); });
+    if (back) backDialog(full.archivedStudents.find((x) => x.id === back.dataset.back), again);
   };
   app.onsubmit = (e) => {
     const f = e.target;

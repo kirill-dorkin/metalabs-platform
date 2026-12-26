@@ -8,9 +8,10 @@
 import { $, api, esc, toast, confirmDialog } from '/app/core.js';
 import { findStudents, filterStudents } from '/app/find-student.js';
 import { formatPhone, LEAVE, FREEZE, checkFreeze, MOVE, BACK, RESTUDY, SYSTEM, checkWhy } from '/app/validate.js';
-import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
+import { leaveStudent, askWhy, whyHtml, whyFields, backDialog } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { lessonOptions } from './program.js';
+import { loadSess, sessAct } from './sess.js';
 import { contactText, askContact } from '/app/contact.js';
 import { dates as missedDates, waText } from './clients.js';
 import { gradesCard } from '/app/grades-view.js';
@@ -378,7 +379,7 @@ export async function renderCard(id) {
   $('#mgOut')?.addEventListener('click', () => leaveStudent(s, again, B, { omit: ['freeze', 'silent', 'done'] }));
   $('#whyEdit')?.addEventListener('click', () => leaveStudent(s, again, B));
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
-  $('#mgBack')?.addEventListener('click', () => backDialog(s, frozen, again)); // 26.12: возврат с причиной
+  $('#mgBack')?.addEventListener('click', () => backDialog(s, again, B)); // 26.12: возврат с причиной
   once($('#mgMove'), () => moveDialog(s, c.group, again));
   // 24.12, Кирилл: «Пусть это указывает ученик, а менеджер имеет возможность менять формат»
   $('#mgMode')?.addEventListener('change', async (e) => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { mode: e.target.value } }); toast(`${s.fullName}: формат ${MODE[e.target.value]}`); again(); } catch (x) { toast(x.message); again(); } });
@@ -507,34 +508,6 @@ function freezeDialog(s, after) {
     if (F.error) { er.textContent = F.error; er.classList.add('show'); return; }
     const btn = f.querySelector('button:not([type])'); btn.disabled = true;
     try { await api('/api/manager/students/' + s.id + '/freeze', { method: 'POST', body }); close(); toast(`${s.fullName}: обучение заморожено до ${day(F.until)}`); after(); }
-    catch (x) { btn.disabled = false; er.textContent = x.message; er.classList.add('show'); }
-  };
-}
-
-// причина действия (26.12): список и «Подробнее»; «Другое» без слов не уйдёт (checkWhy, сервер так же)
-const whyFields = (list, pre) => `<div class="lv-list">${Object.entries(list).map(([k, t]) => `<label class="check-row"><input type="radio" name="reason" value="${k}"${k === pre ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
-  <label class="field" style="margin-top:12px"><span>Подробнее</span><textarea class="input" name="note" rows="2" maxlength="500"></textarea></label>`;
-
-// ───────── Вернуть в группу или разморозить (26.12): только с причиной; у замороженного сразу выбрано «Заморозка закончилась»
-function backDialog(s, frozen, after) {
-  const wrap = document.createElement('div');
-  wrap.className = 'overlay';
-  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="bkT" style="max-height:calc(100dvh - 32px);overflow:auto">
-    <h2 id="bkT">${frozen ? 'Разморозить' : 'Вернуть в группу'}</h2><p><b>${esc(s.fullName)}</b>. Почему возвращается?</p>
-    ${whyFields(BACK, frozen ? 'freeze' : '')}
-    <p class="field-error" id="bkErr" aria-live="polite"></p>
-    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${frozen ? 'Разморозить' : 'Вернуть'}</button></div></form>`;
-  document.body.append(wrap);
-  const f = wrap.querySelector('form'), close = () => wrap.remove(), er = wrap.querySelector('#bkErr');
-  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
-  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
-  (f.querySelector('[name=reason]:checked') || f.reason[0]).focus();
-  f.onsubmit = async (e) => {
-    e.preventDefault();
-    const W = checkWhy(BACK, { reason: f.reason.value, note: f.note.value });
-    if (W.error) { er.textContent = W.error; er.classList.add('show'); return; }
-    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
-    try { await api('/api/manager/students/' + s.id, { method: 'PATCH', body: { archived: false, backReason: W.reason, backNote: W.note } }); close(); toast(s.fullName + ': снова в группе'); after(); }
     catch (x) { btn.disabled = false; er.textContent = x.message; er.classList.add('show'); }
   };
 }
@@ -979,6 +952,7 @@ async function renderGroup(id, left = [], focus = '') {
   try { g = await api('/api/manager/groups/' + encodeURIComponent(id)); } catch (e) { return here() && fail(e); }
   if (!here()) return;
   const rareOpen = $('#mgGroup')?.dataset.id === g.id && $('#mgRare')?.open;
+  const sessOpen = $('#mgGroup')?.dataset.id === g.id && $('#mgSess')?.open;
   const again = onPage(() => renderGroup(id, unsaved($('#mgGroup'), saved), document.activeElement?.closest('[data-f]')?.dataset.f));
   const pick = (key, label, inner, note, miss) => `<label class="field" data-f="${key}"><span>${label}</span>${inner}<small${miss && !g.archived ? ' class="mg-miss"' : ''}>${esc((!g.archived && miss) || note)}</small></label>`;
   const staffPick = (key, list, cur, other) => `<select class="input" id="${key}">${teacherSelect((!cur || list.some((t) => t.id === cur) ? list : [...list, { id: cur, name: 'сотрудник' }]).filter((t) => t.id !== other), cur)}</select>`;
@@ -996,13 +970,14 @@ async function renderGroup(id, left = [], focus = '') {
     <section class="card mg-form mg-main">
       ${pick('teacher', 'Преподаватель', staffPick('mgTeacher', g.teachers, g.teacherId, g.supportId), 'Ведёт уроки, группа у него в кабинете', g.teacherId ? '' : crmWho(g.crmMentor, g.teacherId) || 'Не назначен: уроки вести некому')}
       ${pick('support', 'Саппорт', staffPick('mgSupport', g.supports || [], g.supportId, g.teacherId), g.supportId ? 'Проверяет работы и посещаемость' : 'Можно не назначать', crmWho(g.crmSupport, g.supportId))}
-      <div id="mgSched" data-f="slot">${schedFields(g.slots, g.schedule, g.room)}<small${(g.schedule.length && g.room) || g.archived ? '' : ' class="mg-miss"'}>${g.archived ? 'Занятое время не выбирается' : !g.schedule.length ? 'Не указано: занятий у учеников не видно' : !g.room ? 'Аудитория не указана: выберите смену с аудиторией' : 'Занятое время не выбирается'}</small></div>
+      <div id="mgSched" data-f="slot">${schedFields(g.slots, g.schedule, g.room)}<small${(g.schedule.length && g.room) || g.archived ? '' : ' class="mg-miss"'}>${g.archived ? 'Занятое время не выбирается' : !g.schedule.length ? 'Не указано: занятий у учеников не видно' : !g.room ? 'Аудитория не указана: выберите смену с аудиторией' : `Аудитория ${esc(g.room)}. Занятое время не выбирается`}</small></div>
       ${pick('lesson', 'Следующий урок', `<select class="input" id="mgPos">${listed ? '' : `<option value="" selected disabled>${esc(nowAt)}</option>`}${options}</select>`, g.dates?.next && g.lesson ? cap(wdText(g.dates.next)) + ', ' + time(g.dates.next) + ' · сдвигается сам' : 'Сдвигается сам, когда урок проведён', g.unplaced ? 'Не указан: у учеников «0 уроков»' : '')}
     </section>
     <section class="pairs-card" id="mgPupils"><div class="mg-h"><h2>Ученики <span>${g.students.length}</span></h2>${g.students.length ? `<a class="btn" href="#/students?group=${esc(g.id)}">Телефоны и оплата</a>` : ''}</div>
       ${g.students.length ? `<div class="mg-names">${g.students.map((s) => `<a href="#/students/${esc(s.id)}"><b class="mg-name">${esc(s.fullName)}</b>${s.modeSet && s.mode !== 'class' ? `<small>${esc(MODE[s.mode] || '')}</small>` : ''}</a>`).join('')}</div>` : '<p class="mg-none">Учеников пока нет.</p>'}
       <p class="mg-none">${g.crm ? 'Состав приходит из CRM: новых учеников добавляют там.' : 'Добавить ученика: <a class="me-link" href="#/students?group=none">«Без группы»</a>, кнопка «В группу».'}</p>
     </section>
+    ${g.schedule.length && !g.archived ? `<details class="pairs-card mg-fold" id="mgSess"${sessOpen ? ' open' : ''}><summary><b>Перенести или отменить занятие</b><small>${esc(g.jointTitle ? 'сразу у обеих групп, преподавателю придёт уведомление' : 'преподавателю придёт уведомление')}</small></summary><div id="gSess" hidden></div></details>` : ''}
     <details class="pairs-card mg-fold" id="mgRare"${rareOpen ? ' open' : ''}><summary><b>Редкие настройки</b><small>название, старт, совместные занятия, второй месяц HTML&amp;CSS${g.crm && !g.archived ? ', связь с прежней группой' : ''}${g.archived ? '' : ', архив'}</small></summary>
       ${rare('Название', g.crm ? 'Изменится и в CRM.' : 'Видят преподаватель и ученики.', form('mgTitle', `<input class="input" name="title" maxlength="60" aria-label="Название" value="${esc(g.title)}">`, 'Сохранить'))}
       ${rare('Старт группы', 'Если дата ещё впереди, преподаватель до неё группу не видит.', form('mgStart', `<input class="input" type="date" name="startsOn" aria-label="Старт группы" required value="${g.startsAt ? iso(g.startsAt) : ''}">`, 'Сохранить'))}
@@ -1024,6 +999,9 @@ async function renderGroup(id, left = [], focus = '') {
       .catch((x) => { sel.querySelector('option').textContent = 'Не загрузилось: обновите страницу'; toast(x.message); });
   };
   touched($('#mgGroup'));
+  // занятия на две недели (27.12): грузятся, когда открыли; после отмены или переноса даты группы сверху пересчитываются
+  const sess = $('#mgSess'), sessBase = '/api/manager/groups/' + g.id;
+  if (sess) { sess.ontoggle = () => { if (sess.open) loadSess(sessBase); }; sess.onclick = async (e) => { if (e.target.closest('#gSess') && await sessAct(sessBase, e) === 'saved') again(); }; }
   putBack(left);
   if (focus) setTimeout(() => { const s = $(`#mgGroup [data-f="${focus}"] select`); (s?._mlBtn || s)?.focus({ preventScroll: true }); }); // свой список (select.js) появляется следом за страницей
   // выбор сохраняется сразу; сервер отказал — на месте прежнее значение

@@ -237,7 +237,6 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-g .mg-row { min-height: 64px; border-radius: 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; } /* одна строка в ячейке или две — высота одна */
 .mg-g .mg-who > span:not(.pill) { font: 400 14px var(--font); overflow-wrap: anywhere; }
 .mg-page .mg-g .mg-name { min-height: 0; } /* нажимается вся строка; первая линия у всех ячеек одна */
-.mg-g .mg-g-when { white-space: nowrap; } /* 27.12: дни и время первой строкой, аудитория второй: в одной строке её обрезало */
 .mg-g .mg-who small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-g-n { justify-self: end; font: 500 14px var(--font); font-variant-numeric: tabular-nums; }
 .mg-cols .mg-g-n { font-size: 13px; }
@@ -255,6 +254,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-fold[open] > summary::before { transform: rotate(45deg); }
 .mg-fold > summary b { font: 600 14px var(--font); color: var(--text); }
 .mg-fold > summary small { font: inherit; }
+#mgSess #gSess { padding: 0 16px 8px; } #mgSess .ss-h { display: none; } /* 27.12: занятия на две недели; заголовок уже в строке, которую раскрыли */
+#mgSess .ss-a .text-btn { min-height: 44px; }
 .mg-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* страница группы: четыре главных поля по два в ряд; под каждым всегда одна подпись, поэтому после выбора ничего не сдвигается */
 .mg-head h1 { overflow-wrap: anywhere; }

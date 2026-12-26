@@ -49,7 +49,8 @@ test('сценарий: анкета с целью → ушёл → причин
     assert.equal((await call('PATCH', `/api/teacher/students/${st.id}`, { archived: true, leftReason: 'silent' })).status, 200);
     let card = (await call('GET', `/api/teacher/students/${st.id}/report`)).data.student;
     assert.equal(card.archived, true); assert.equal(card.leftReason, 'silent'); assert.ok(card.leftAt);
-    await call('PATCH', `/api/teacher/students/${st.id}`, { archived: false });
+    assert.equal((await call('PATCH', `/api/teacher/students/${st.id}`, { archived: false })).status, 400, 'вернуть тоже только с причиной (27.12)');
+    assert.equal((await call('PATCH', `/api/teacher/students/${st.id}`, { archived: false, backReason: 'changed' })).status, 200);
     assert.equal((await call('GET', `/api/teacher/students/${st.id}/report`)).data.student.leftReason, '', 'вернули — причины нет');
     await call('PATCH', `/api/teacher/students/${st.id}`, { archived: true, leftReason: 'silent' });
     // убранного можно поправить: узнали настоящую причину

@@ -85,7 +85,7 @@ async function card(db, g, now) {
 async function members(db, g, groupId, ev, now) {
   const before = (await db.all('SELECT code FROM crm_members WHERE group_crm = ?', [g.id])).map((r) => r.code);
   const keep = new Set(g.studentCodes);
-  for (const c of g.studentCodes) await db.run('INSERT INTO crm_members (code, group_crm, at) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET group_crm = excluded.group_crm, at = excluded.at', [c, g.id, now]);
+  for (const c of g.studentCodes) await db.run('INSERT INTO crm_members (code, group_crm, at) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET group_crm = excluded.group_crm, at = CASE WHEN crm_members.group_crm = excluded.group_crm THEN crm_members.at ELSE excluded.at END', [c, g.id, now]); // at — когда CRM поставила в эту группу; повтор того же состава время не двигает (seat)
   for (const c of before.filter((x) => !keep.has(x))) {
     const moved = await db.get('SELECT group_crm FROM crm_members WHERE code = ?', [c]);
     if (moved?.group_crm !== g.id) continue; // перевели: новая группа уже записала код
@@ -196,14 +196,18 @@ export async function setName(studentId, p, now = Date.now()) {
 // записью без кода); полный тёзка другого ученика встаёт с буквой: «Адилет-Б» (freeName)
 export async function seat({ moveStudent, placeCode, addStudent }) {
   const db = await getDb();
-  const rows = await db.all(`SELECT m.code, g.id AS group_id, c.name, c.student_id AS crm_student, a.student_id AS acc_student
+  const rows = await db.all(`SELECT m.code, m.at, g.id AS group_id, c.name, c.student_id AS crm_student, a.student_id AS acc_student
     FROM crm_members m JOIN study_groups g ON g.crm_id = m.group_crm JOIN crm_codes c ON c.code = m.code
     LEFT JOIN student_accounts a ON a.crm_code = m.code WHERE g.archived = 0`);
   const out = { placed: 0, moved: 0, skipped: [] };
   for (const r of rows) {
     const sid = r.acc_student || r.crm_student;
-    const st = sid ? await db.get('SELECT id, group_id, archived, last_name FROM students WHERE id = ?', [sid]) : null;
+    const st = sid ? await db.get('SELECT id, group_id, archived, last_name, left_at FROM students WHERE id = ?', [sid]) : null;
     try {
+      // 27.12: побеждает более позднее решение. Менеджер заморозил, отчислил или записал заново уже после того, как CRM поставила
+      // ученика в эту группу, — обмен не откатывает (раньше заморозка держалась до ближайшего сеанса). В CRM добавили или перевели снова — возвращаем
+      if (st && Number(st.archived) && Number(st.left_at) >= Number(r.at)) continue;
+      if (st && st.group_id !== r.group_id && await db.get("SELECT 1 AS x FROM study_events WHERE student_id = ? AND kind = 'restudy' AND from_group = ? AND at >= ?", [st.id, r.group_id, r.at])) continue;
       const full = groups.parseName(r.name || '');
       if (st && !st.last_name && full && !Number(st.archived)) { await setName(st.id, full); continue; } // CRM дописала фамилию; место проверит следующий сеанс
       if (st && st.group_id === r.group_id) {

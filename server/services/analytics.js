@@ -167,7 +167,7 @@ export async function overview(now = Date.now(), programs = {}) {
     const a = await groupAnalytics(g, now, { p: programs[g.id] });
     const m = a.attendance.last;
     // занятия на 2 недели и поправки расписания (docs/TZ.md 3.2): «Сегодня» убирает отменённые пары, переносит перенесённые
-    const [sess, changes] = await Promise.all([sessions.plan(g, a.program, now), sessions.changes(g.id)]);
+    const [sess, changes] = await Promise.all([sessions.plan(g, a.program, now), sessions.changes(g)]);
     return {
       id: g.id, title: g.title, count: a.group.count, online: a.group.online, sessions: sess, changes,
       set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,

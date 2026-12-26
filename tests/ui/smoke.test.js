@@ -571,7 +571,7 @@ ui('преподаватель, плохая связь: слайд доходи
 ui('тест урока с телефона 320: «Пропустить» во время отправки не портит ответы, двойное «Пройти ещё раз» — одна попытка, ничего не шире экрана', async () => {
   const { code } = await badRoom('UI связь тест');
   const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: BAD });
-  const fits = () => evaluate('document.documentElement.scrollWidth <= innerWidth');
+  const fits = () => evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth');
   try {
     await phone(320);
     await open(`/quiz/?lesson=js/14&g=${code}`, { teacher: false });
@@ -608,7 +608,7 @@ ui('итоговый тест: связь пропала на «Завершит
     await phone(320);
     await open(`/exam/?code=${code}`, { teacher: false });
     for (const b of ['#goR', '#start', '#finishBtn']) { assert.ok(await waitFor(`document.querySelector('${b}')`), b); if (b !== '#finishBtn') await evaluate(`document.querySelector('${b}').click()`); }
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'панель на 320 — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'панель на 320 — без прокрутки вбок');
     await evaluate("bad.push({ re: 'exam/' }); document.querySelector('#finishBtn').click()");
     await waitFor("document.querySelector('.overlay [data-r=\"1\"]')");
     await evaluate("document.querySelector('.overlay [data-r=\"1\"]').click()");
@@ -881,7 +881,7 @@ ui('анкета ученика с телефона: проверка полей
     await evaluate('localStorage.clear()');
     await open(`/anketa/?k=${inv[0].token}`, { teacher: false });
     assert.ok(await waitFor('document.querySelector("#f [name=firstName]")?.value === "Зулайка"'), 'имя из контактов подставлено');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки на телефоне');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без горизонтальной прокрутки на телефоне');
     // пустая отправка — ошибки у полей
     await tap('#send');
     assert.ok(await waitFor('document.querySelectorAll(".field-error.show").length >= 3'), 'ошибки у полей');
@@ -902,7 +902,7 @@ ui('анкета ученика с телефона: проверка полей
     await tap('#send');
     assert.ok(await waitFor('/^\\d{3} \\d{3}$/.test(document.querySelector("#pin")?.textContent || "")', 8000), 'код ученика на экране');
     assert.match(await evaluate('document.querySelector(".ak-done").innerText'), /Асанова Зулайка[\s\S]*Онлайн[\s\S]*Мээрим[\s\S]*Интерес и саморазвитие[\s\S]*брат учился/);
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'итог без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'итог без прокрутки вбок');
     // тот же телефон на уроке группы: узнаёт без кода и без имени
     await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
     await open(`/js/21/?live=${room.code}`, { teacher: false });
@@ -1108,7 +1108,7 @@ ui('вход ученика: регистрация по логину, акти�
     assert.ok(await evaluate("document.querySelector('.en-art .house') && document.querySelector('#enStaff.en-staff')"), 'на входе дом и «Вход для сотрудников»');
     assert.ok(await evaluate("document.querySelector('#enForm .action').getBoundingClientRect().bottom <= innerHeight"), 'кнопка «Войти» на первом экране телефона');
     assert.ok(await evaluate("[...document.querySelectorAll('#enForm .input')].every((i) => parseFloat(getComputedStyle(i).fontSize) >= 16) && document.querySelector('#enForm .action').getBoundingClientRect().height >= 44"), 'размеры полей и кнопки для телефона');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок');
     assert.equal(await evaluate("document.querySelector('#meOut').hidden"), true, 'на странице входа «Выйти» нет');
     // 2) регистрация: ошибка у своего поля; потом активация
     await tap('#enSwap');
@@ -1237,7 +1237,7 @@ ui('кабинет родителя: вход номером и 0000, свой �
     await sleep(1600);
     assert.ok(await waitFor("document.querySelector('.me-h1')?.innerText === 'Бекова Бермет' && /Доступ приостановлен/.test(document.querySelector('.callout.red')?.innerText || '')"), 'второй ребёнок: доступ приостановлен');
     assert.match(await evaluate("document.querySelector('.callout.red').innerText"), /просрочена оплата/);
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок');
     // устройство помнит родителя: /me/ сразу ведёт в его кабинет
     await open('/me/', { teacher: false });
     assert.ok(await waitFor("location.pathname === '/parent/' && document.querySelector('.pa-kids')"), 'запомненный вход родителя');
@@ -1568,13 +1568,13 @@ ui('сводка «ученик на уроке» и личная страниц
     await open(link.path + '#/path', { teacher: false }); // уроки — в разделе «Путь» (docs/UX.md §5б2)
     assert.ok(await waitFor('/Мои уроки/.test(document.body.innerText) && document.querySelector(".me-l")', 10000), 'личная страница');
     assert.match(await evaluate('document.title'), new RegExp(st.lastName));
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без горизонтальной прокрутки');
     assert.deepEqual(errors(), []);
     // 21.11: кабинет на телефоне — нижняя панель: все разделы в экране (единая шкала шрифтов раздвинула её — «Программа курса» уехала за край); 26.11: разделов 6, «Сотрудники» в меню профиля
     await open('/teacher/');
     assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 5 && document.querySelector("#pairs, #now")'), 'кабинет на телефоне');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a")].filter((a) => a.getBoundingClientRect().right > innerWidth + 1 || a.getBoundingClientRect().left < 0).map((a) => a.innerText)'), [], 'нижняя панель: все разделы в экране');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'кабинет: без горизонтальной прокрутки');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'кабинет: без горизонтальной прокрутки');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // ученик: «Мои ответы» → «Все мои уроки» (устройство pv-dev привязано в тесте голосований)
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
@@ -1771,7 +1771,7 @@ ui('«Группы»: в широком окне колонки с шапкой 
       return JSON.stringify({ head: [...document.querySelectorAll('.ghead span')].map((x) => x.textContent), headX: [...document.querySelectorAll('.ghead span')].slice(0, 4).map(left),
         rows: rows.map((r) => cells.slice(0, 4).map((q) => left(r.querySelector(q)))), mids: rows.map((r) => cells.map((q) => mid(r.querySelector(q)))),
         right: rows.map((r) => Math.round(box(document.querySelector('.groups')).right - box(r.querySelector('.acts')).right)), care: !!document.querySelector('.groups .gcare'),
-        bar: document.querySelectorAll('.gbar').length, fits: document.documentElement.scrollWidth <= innerWidth }); })()`));
+        bar: document.querySelectorAll('.gbar').length, fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth }); })()`));
     assert.deepEqual(wide.head, ['Группа', 'Следующий урок', 'Присутствие', 'Нужно внимание', ''], 'шапка колонок: кнопки последними');
     for (const r of wide.rows) assert.deepEqual(r, wide.headX, 'каждая строка стоит под подписями шапки');
     // 02.12 (Кирилл по снимку: «кнопки в правый край надо и нужно внимание по вертикали тоже выровняй, чтобы всё ровно было»)
@@ -1781,10 +1781,10 @@ ui('«Группы»: в широком окне колонки с шапкой 
     assert.ok(wide.bar === 0 && wide.fits, 'полоски из точек нет, страница не шире окна');
     await at(1280, 800);
     assert.ok(await waitFor('innerWidth === 1280 && getComputedStyle(document.querySelector(".ghead")).display === "none"'), 'обычное окно: шапки колонок нет');
-    assert.ok(await evaluate('[...document.querySelectorAll(".g-pres")].every((x) => !x.checkVisibility()) && document.documentElement.scrollWidth <= innerWidth'), 'присутствие стоит в строке сведений, отдельной колонки нет');
+    assert.ok(await evaluate('[...document.querySelectorAll(".g-pres")].every((x) => !x.checkVisibility()) && document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'присутствие стоит в строке сведений, отдельной колонки нет');
     await at(390, 844);
     assert.ok(await waitFor('innerWidth === 390'), 'телефон');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth && document.querySelector(".groups .grow .acts .btn").getBoundingClientRect().right <= innerWidth'), 'на телефоне строка столбиком и не шире экрана');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth && document.querySelector(".groups .grow .acts .btn").getBoundingClientRect().right <= innerWidth'), 'на телефоне строка столбиком и не шире экрана');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });
@@ -1831,7 +1831,7 @@ ui('дерево навыков: открывается из «Программ�
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
-    assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= innerWidth, Math.min(...[...document.querySelectorAll("details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
+    assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= document.documentElement.clientWidth, Math.min(...[...document.querySelectorAll("details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });
@@ -1852,7 +1852,7 @@ ui('урок у преподавателя: внутри список навык
   try {
     // 28.11: в полном прогоне окно не сужалось до 370 и за 10 секунд — значит, страница шире окна; в сообщении — что выступает
     assert.ok(await waitFor('innerWidth === 370', 10000), 'узкое окно: ' + await evaluate('innerWidth + " / " + document.documentElement.scrollWidth + " · " + [...document.querySelectorAll("body *")].filter((e) => { if (e.getBoundingClientRect().right <= 372) return false; for (let p = e; p; p = p.parentElement) { const c = getComputedStyle(p); if (c.position === "fixed" || (p !== e && /auto|hidden|scroll|clip/.test(c.overflowX))) return false; } return true; }).slice(0, 6).map((e) => e.tagName + "." + String(e.className).slice(0, 40) + (e.id ? "#" + e.id : "") + " " + Math.round(e.getBoundingClientRect().right)).join(", ")'));
-    assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= innerWidth, Math.min(...[...document.querySelectorAll("#lpSkills details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
+    assert.deepEqual(await evaluate('[document.documentElement.scrollWidth <= document.documentElement.clientWidth, Math.min(...[...document.querySelectorAll("#lpSkills details.sk summary")].map((s) => s.getBoundingClientRect().height)) >= 44]'), [true, true]);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // связь ведёт на страницу дерева: там навык открыт на своём месте в программе
   await evaluate('document.querySelector("#lpEntry").open = true; document.querySelector(\'#lpEntry .sk-ref[data-sk="html.attr"]\').click()');
@@ -1923,13 +1923,13 @@ ui('программа курса: блоки с уроками, тестиро�
   assert.ok(await evaluate('![...document.querySelectorAll(".pr-t")].some((b) => /второе занятие/.test(b.innerText))'), 'вторых занятий в программе нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark")].map((r) => [r.querySelector(".pr-t").innerText, r.querySelector(".pr-go").innerText, r.querySelector(".pr-t").getAttribute("href")])'),
     [['Тестирование 1. HTML&CSS', 'Провести тест', '/teacher/exams'], ['Повторение 1', 'Об уроке', '/teacher/program/review/t1/1'], ['Повторение 2', 'Об уроке', '/teacher/program/review/t1/2']], 'после тестирования два урока повторения');
-  assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= innerWidth'), 'строки не ниже 44 точек, вбок не уезжает');
+  assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'строки не ниже 44 точек, вбок не уезжает');
   // в узком окне (у Кирилла окно просмотра 370): «Презентация» под названием, справа стрелка без подписи; строка урока ниже прежних 120 точек
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
     assert.ok(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-t").innerText === "Позиционирование"), t = r.querySelector(".pr-t").getBoundingClientRect(), d = r.querySelector(".pr-deck").getBoundingClientRect();
-      return r.getBoundingClientRect().height <= 84 && d.top >= t.bottom && d.height >= 44 && !r.querySelector(".pr-go span").checkVisibility() && document.documentElement.scrollWidth <= innerWidth; })()`), 'строка урока в узком окне: две строки, кнопка не меньше 44 точек');
+      return r.getBoundingClientRect().height <= 84 && d.top >= t.bottom && d.height >= 44 && !r.querySelector(".pr-go span").checkVisibility() && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()`), 'строка урока в узком окне: две строки, кнопка не меньше 44 точек');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // настоящее нажатие мышью на пустое место строки открывает урок (ссылка названия растянута на строку)
   await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-t").innerText === "Позиционирование"); r.id = "prPos"; })()`);
@@ -1961,7 +1961,7 @@ ui('программа курса: блоки с уроками, тестиро�
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth && Math.min(...[...document.querySelectorAll(".pl-pick")].map((l) => l.getBoundingClientRect().height)) >= 44'), 'в узком окне без прокрутки вбок, галочки не меньше 44 точек');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth && Math.min(...[...document.querySelectorAll(".pl-pick")].map((l) => l.getBoundingClientRect().height)) >= 44'), 'в узком окне без прокрутки вбок, галочки не меньше 44 точек');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // 26.11: на странице урока выбрана группа, у которой этот урок следующий (раньше первая в списке)
   await open('/teacher/program/l/html/12');
@@ -2040,7 +2040,7 @@ ui('страница группы: без пересылки данных; уч�
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'));
-    assert.ok(await waitFor('document.documentElement.scrollWidth <= innerWidth'), 'без прокрутки вбок: ' + await evaluate('document.documentElement.scrollWidth'));
+    assert.ok(await waitFor('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без прокрутки вбок: ' + await evaluate('document.documentElement.scrollWidth'));
     assert.ok(await evaluate('[...document.querySelectorAll(".gp-st[data-name]")].every((r) => r.getBoundingClientRect().right <= document.querySelector(".gp-students").getBoundingClientRect().right + 1)'), 'строки в пределах списка');
     assert.ok(await evaluate('getComputedStyle(document.querySelector(".gp-st[data-name] .gp-l")).display !== "none"'), 'в узком окне у значений подписи');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
@@ -2061,7 +2061,7 @@ ui('тренажёр: подготовка к тестированию — бл�
     assert.match(await evaluate('document.querySelector("#trExam").innerText'), /80 минут: 30 вопросов и 2 задачи на код по пройденным урокам\. Вопросы — из тестов уроков и этого тренажёра\./);
     assert.match(await evaluate('document.querySelector("#trExam .tr-sum").innerText.replace(/\\s+/g, " ")'), /^0 из \d+ тем тестирования подтверждено/, 'готовность по темам');
     assert.equal(await evaluate('document.querySelectorAll("#trExam a[href*=\'/quiz/\']").length'), 0, 'не уводит на отдельные страницы тестов');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без прокрутки вбок');
     // режим подготовки: вопрос тестирования, ответ проверяется сразу
     await tap('#trExam a.action');
     assert.ok(await waitFor('location.pathname === "/me/train/testing" && /Подготовка/.test(document.querySelector(".tr-mode")?.innerText || "") && document.querySelector("#trTask")', 10000), 'режим подготовки с вопросом');
@@ -2070,7 +2070,7 @@ ui('тренажёр: подготовка к тестированию — бл�
     await tap('.tr-card [data-opt="0"]');
     await tap('#trGo');
     assert.ok(await waitFor('document.querySelector(".tr-res")', 10000), 'ответ проверен');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'и в режиме подготовки без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'и в режиме подготовки без прокрутки вбок');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });
@@ -2094,6 +2094,20 @@ ui('убрать ученика из группы — с причиной и «�
   assert.ok(await waitFor(`!document.querySelector('.gp-students [data-out="${st.id}"]')`), 'убран из списка');
   await tap('.toast .toast-act');
   assert.ok(await waitFor(`document.querySelector('.gp-students [data-out="${st.id}"]')`), '«Вернуть» — снова в списке');
+  // 27.12: вернуть позже, из «Убраны из группы», — тоже только с причиной, как у менеджера
+  await out();
+  assert.ok(await waitFor('document.querySelector(".overlay #lvT")'));
+  await tap('.overlay [name=reason][value=time]');
+  await tap('.overlay button.action:not(.secondary)');
+  assert.ok(await waitFor(`document.querySelector('[data-back="${st.id}"]')`), 'строка «Убраны из группы»');
+  await evaluate(`document.querySelector('[data-back="${st.id}"]').closest('details').open = true`);
+  await tap(`[data-back="${st.id}"]`);
+  assert.ok(await waitFor('document.querySelector(".overlay #bkT")'), 'окно «Почему возвращается?»');
+  await tap('.overlay button.action:not(.secondary)');
+  assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#bkErr")?.textContent || "")'), 'без причины не вернуть');
+  await tap('.overlay [name=reason][value=changed]');
+  await tap('.overlay button.action:not(.secondary)');
+  assert.ok(await waitFor(`!document.querySelector('.overlay') && document.querySelector('.gp-students [data-out="${st.id}"]')`), 'вернули — снова в списке');
   // убрали насовсем: ученик открывает свой кабинет — один вопрос, ответ виден в карточке
   await out();
   assert.ok(await waitFor('document.querySelector(".overlay #lvT")'));
@@ -2105,7 +2119,7 @@ ui('убрать ученика из группы — с причиной и «�
   try {
     await open(link.path, { teacher: false });
     assert.ok(await waitFor('document.querySelector("#exitForm")'), 'кабинет ушедшего: вопрос «почему»');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без прокрутки вбок');
     await tap('#exitForm [name=reason][value=money]');
     await evaluate(`document.querySelector('#exitForm [name=note]').value = 'Подорожало'`);
     await tap('#exitForm button.action');
@@ -2352,7 +2366,7 @@ ui('тренажёр Git: команды в терминале, шаги зас�
   try {
     await open('/gitsim/?m=git/02', { teacher: false });
     assert.ok(await waitFor("document.querySelector('#cmd')"));
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок');
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
   assert.deepEqual(errors(), []);
 });
@@ -2509,7 +2523,7 @@ ui('печать кода в кабинете ученика: пункт мен�
   assert.ok(await waitFor("document.querySelector('#tyIn') && /^\\d+$/.test(document.querySelectorAll('.ty-stat b')[2].textContent)"), 'следующий код; рекорд стоит в строке над ним');
   // телефон: «Печать» третьей частью переключателя под «Практикой»
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-  assert.deepEqual(await evaluate(`[[...document.querySelectorAll('.me-switch a')].map((a) => a.textContent.trim() + (a.hasAttribute('aria-current') ? '*' : '')), document.documentElement.scrollWidth <= innerWidth]`), [['Тренажёр', 'Батлы', 'Печать*'], true], 'переключатель из трёх частей, без прокрутки вбок');
+  assert.deepEqual(await evaluate(`[[...document.querySelectorAll('.me-switch a')].map((a) => a.textContent.trim() + (a.hasAttribute('aria-current') ? '*' : '')), document.documentElement.scrollWidth <= document.documentElement.clientWidth]`), [['Тренажёр', 'Батлы', 'Печать*'], true], 'переключатель из трёх частей, без прокрутки вбок');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   assert.deepEqual(errors(), []);
 });
@@ -2786,7 +2800,7 @@ test('марафон у преподавателя: без разваливше�
   assert.ok(await waitFor('document.querySelector(".card, .series")'), 'марафон открылся');
   assert.ok(await waitFor('document.querySelector("a[href=\'/teacher/#/program\']")'), 'у преподавателя — назад в «Программу курса» (раздел /projects не трогаем: старая ссылка с #/ переписывается кабинетом)');
   assert.equal(await evaluate('document.querySelectorAll(".shell, .shell-top, .shell-find").length'), 0, 'меню кабинета нет');
-  assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'без горизонтальной прокрутки');
+  assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без горизонтальной прокрутки');
   await open('/projects/', { teacher: false });
   assert.ok(await waitFor('document.querySelector(".card, .series")'));
   assert.equal(await evaluate('document.querySelectorAll("a[href=\'/teacher/program\']").length'), 0, 'у ученика ссылки в кабинет нет');
@@ -2944,6 +2958,44 @@ test('группа: «Ближайшие занятия» — отменить (
   await tap('#ssSave');
   assert.ok(await waitFor('[...document.querySelectorAll("#gSess .ss-row")].some((r) => /перенесено/.test(r.textContent) && /10:00/.test(r.textContent))'), 'перенесённое — в новое время');
   assert.deepEqual(errors(), []);
+});
+
+// 27.12: отменить и перенести занятие может и менеджер (раньше только учитель); блок свёрнут, у пары групп действует на обе
+test('менеджер: «Перенести или отменить занятие» на странице группы — отменить, вернуть, перенести; телефон без прокрутки вбок', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const saved = cookie, staff = await import('../../server/services/staff.js'), groups = await import('../../server/services/groups.js');
+  const m = await staff.create({ name: 'Мээрим Переносова', login: 'ui-sess-m', role: 'manager' });
+  const mk = (title) => call('POST', '/api/teacher/groups', { title, students: 'Токтогулов Эрлан', position: 'js/14' });
+  const a = await mk('UI перенос А'), b = await mk('UI перенос Б');
+  for (const g of [a, b]) await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '21:30' })) });
+  await groups.setJoint(a.id, b.id);
+  try {
+    await call('POST', '/api/teacher/login', { login: 'ui-sess-m', password: m.password });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await open('/manager/groups/' + a.id);
+    assert.ok(await waitFor('document.querySelector("#mgSess")'), 'блок есть');
+    assert.equal(await evaluate('document.querySelector("#mgSess").open'), false, 'свёрнут: редкое дело');
+    await tap('#mgSess > summary');
+    assert.ok(await waitFor('document.querySelectorAll("#gSess .ss-row").length >= 13'), 'занятия на две недели');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок');
+    assert.ok(await evaluate('[...document.querySelectorAll("#gSess .ss-a button")].every((x) => x.getBoundingClientRect().height >= 44)'), 'кнопки под палец');
+    await tap('#gSess .ss-row [data-ss-cancel]');
+    assert.ok(await waitFor('document.querySelector("#mgSess")?.open && document.querySelector("#gSess .ss-row.off [data-ss-restore]")'), 'отменено, блок остался открытым');
+    assert.equal((await call('GET', `/api/manager/groups/${b.id}/sessions`)).changes.length, 1, 'у второй группы пары тоже');
+    await tap('#gSess [data-ss-restore]');
+    assert.ok(await waitFor('document.querySelectorAll("#gSess .ss-row").length && !document.querySelector("#gSess .ss-row.off")'), 'вернули');
+    await sleep(400);
+    await tap('#gSess .ss-row [data-ss-move]');
+    assert.ok(await waitFor('document.querySelector("#ssDate")'), 'форма переноса');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'форма без прокрутки вбок');
+    await evaluate(`(() => { const d = new Date(Date.now() + 2 * 864e5); document.querySelector('#ssDate').value = d.toISOString().slice(0, 10); document.querySelector('#ssTime').value = '08:00'; })()`);
+    await tap('#ssSave');
+    assert.ok(await waitFor('[...document.querySelectorAll("#gSess .ss-row")].some((r) => /перенесено/.test(r.textContent) && /08:00/.test(r.textContent))'), 'перенесено');
+    assert.deepEqual(errors(), []);
+  } finally {
+    cookie = saved;
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+    await groups.setJoint(a.id, null);
+  }
 });
 
 // 22.11 (Кирилл: «ничерта же неясно» → «по исследованиям»; docs/UX.md §5с): страница группы — одна лента без вкладок:
@@ -3147,7 +3199,7 @@ ui('саппорт проверяет посещаемость: ученики �
     assert.ok(await waitFor('/Проверить посещаемость · 1/.test(document.querySelector(".ac-card h3")?.textContent || "") && document.querySelector(".ac-lesson[open]")'), 'урок на проверке, раскрыт');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".ac-lesson[open] .ac-row")].map((r) => [r.querySelector(".ac-name").textContent, r.querySelector(".ac-seen .pill").textContent])'),
       [['Пропускова Айсулуу', 'не был'], ['Ходоков Бакыт', 'не был']], 'каждый ученик — как решила система');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'с телефона без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'с телефона без прокрутки вбок');
     await evaluate('[...document.querySelectorAll("[data-fix]")].find((b) => /Пропускова/.test(b.dataset.name)).click()');
     assert.ok(await waitFor('document.getElementById("acWhy")'), 'окно «Исправить»');
     await evaluate('document.querySelector("input[name=acFix][value=class]").click(); document.getElementById("acWhy").value = "была в классе, сел телефон"; [...document.querySelectorAll(".overlay button")].find((b) => b.textContent === "Исправить").click()');
@@ -3272,7 +3324,7 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('(() => { const now = document.querySelector(".me-st.me-now").getBoundingClientRect(); return now.top >= 0 && now.bottom <= innerHeight; })()'), '«Путь» открывается на «вы здесь»: следующий урок на экране');
     assert.deepEqual(await evaluate('(() => { const y = (e) => e.getBoundingClientRect().top, now = y(document.querySelector(".me-st.me-now")), soon = [...document.querySelectorAll(".me-pl.ahead")].filter((e) => e.checkVisibility()); return [y(document.querySelector(".me-l")) < now, soon.length, soon.every((e) => y(e) > now), soon[0]?.querySelector(".me-cap").textContent]; })()'), [true, 3, true, 'JavaScript #16'], 'порядок: прошедшие уроки, «вы здесь», три ближайших урока впереди с названиями');
     assert.ok(await evaluate('(() => { const mid = (e) => { const b = e.getBoundingClientRect(); return b.left + b.width / 2; }, isl = [...document.querySelectorAll(".me-way .me-st svg.me-isl")].filter((e) => e.checkVisibility()); return isl.length >= 8 && isl.every((e, i) => !i || Math.abs(mid(e) - mid(isl[i - 1])) > 8); })()'), 'остановки стоят волной, как тропа на карте: соседние не на одной вертикали (§5г2)');
-    assert.ok(await evaluate('(() => { const gaps = [...document.querySelectorAll(".me-way .me-st")].filter((e) => e.checkVisibility()).map((e) => e.querySelector(".me-cap").getBoundingClientRect().left - e.querySelector("svg.me-isl").getBoundingClientRect().right); return gaps.length >= 8 && gaps[0] > 8 && gaps.every((g) => Math.abs(g - gaps[0]) < 1.5) && document.documentElement.scrollWidth <= innerWidth; })()'), 'подпись идёт сразу за своей остановкой на одном расстоянии; страница не шире экрана');
+    assert.ok(await evaluate('(() => { const gaps = [...document.querySelectorAll(".me-way .me-st")].filter((e) => e.checkVisibility()).map((e) => e.querySelector(".me-cap").getBoundingClientRect().left - e.querySelector("svg.me-isl").getBoundingClientRect().right); return gaps.length >= 8 && gaps[0] > 8 && gaps.every((g) => Math.abs(g - gaps[0]) < 1.5) && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()'), 'подпись идёт сразу за своей остановкой на одном расстоянии; страница не шире экрана');
     // урок — остановка пути: на ней кирпичи несделанных шагов, рядом словами, что осталось; по нажатию — шаги с действиями и материалы
     const card = '[...document.querySelectorAll(".me-l")].find((x) => /JavaScript #14/.test(x.textContent))';
     assert.ok(await waitFor(`${card} && /Повторить урок/.test(${card}.textContent) && ${card}.querySelector("a[href*='youtube.com/watch?v=AAAAAAAAAAA']") && /Тест/.test(${card}.textContent) && ${card}.querySelector("[data-hw]")`), 'у урока: повторить, запись, тест, ДЗ');
@@ -3321,7 +3373,7 @@ test('кабинет ученика: меню разделов, главная �
     await tap('.me-yt-poster');
     assert.ok(await waitFor('/youtube-nocookie\\.com\\/embed\\/AAAAAAAAAAA\\?autoplay=1&controls=[01]/.test(document.querySelector(".me-yt iframe")?.src || "")'), 'по нажатию — ролик YouTube в рамке без cookie');
     assert.equal(await evaluate('document.querySelector(".me-yt iframe").referrerPolicy'), 'strict-origin-when-cross-origin', 'рамка плеера сообщает YouTube только сайт (без пути и ключа): иначе ролик не показывается, ошибка 153');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'страница урока — без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'страница урока — без прокрутки вбок');
     await evaluate('history.back()');
     assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), '«назад» со страницы урока — на «Путь»');
     // открыть можно любой урок: строка урока без своих данных (пройден до платформы или ещё впереди) — ссылка на его страницу с презентацией и шпаргалкой
@@ -3370,7 +3422,7 @@ test('кабинет ученика: меню разделов, главная �
     await tap('.me-kinds-row .me-kind:nth-child(2)');
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".me .action, .me-link, .me-pill, .me summary, .me-rep a")].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.textContent.trim().slice(0, 30) + " · " + Math.round(e.getBoundingClientRect().height))'), [], 'кнопки, ссылки и строки — не ниже 44');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты кабинета ученика: одно семейство, размеры из шкалы');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'с телефона — без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'с телефона — без прокрутки вбок');
     await evaluate('document.querySelector("#goalForm").requestSubmit()');
     assert.ok(await waitFor('document.querySelector("h1").textContent === "Купить дом родителям" && !document.querySelector("#goalDlg").open && /^Машина: /.test(document.querySelector("#scene svg.house").getAttribute("aria-label"))'), 'цель словами та же, картинка — машина, окно закрыто');
     // устройство запомнило ссылку. 22.12: тест урока выше сдан на все верные, этап стройки вырос — новый кирпич один раз покажется
@@ -3393,7 +3445,7 @@ test('кабинет ученика: меню разделов, главная �
     // компьютер (docs/UX.md §5з46, 02.12): меню колонкой слева, как у преподавателя, остаётся на месте; урок слева, картинка цели справа от него
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     const wide = await evaluate(`new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => { const y = (q) => document.querySelector(q).getBoundingClientRect(), a = [...document.querySelectorAll(".me-nav a")].map((e) => e.getBoundingClientRect()), st = ${join}.getBoundingClientRect(), pic = y("#scene"), above = y(".me-bar").right <= y(".me-home").left + 1 && y(".me-side").left > y(".me-bar").right && !document.querySelector(".me-user");
-      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([above, a.length === 6 && a[0].bottom <= a[1].top + 1 && Math.abs(a[0].left - a[5].left) < 1, getComputedStyle(document.querySelector(".me-do")).position, pic.left >= st.right && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= innerWidth]))); })))`);
+      scrollTo(0, 300); requestAnimationFrame(() => requestAnimationFrame(() => r([above, a.length === 6 && a[0].bottom <= a[1].top + 1 && Math.abs(a[0].left - a[5].left) < 1, getComputedStyle(document.querySelector(".me-do")).position, pic.left >= st.right && st.bottom <= 800, Math.round(y(".me-bar").top), document.documentElement.scrollWidth <= document.documentElement.clientWidth]))); })))`);
     assert.deepEqual(wide, [true, true, 'static', true, 12, true], 'компьютер: меню колонкой слева от страницы (шесть разделов друг под другом, уведомления и профиль справа вверху, без плашки ученика), на месте при прокрутке с отступом 12; урок на первом экране, картинка цели справа от него; без прокрутки вбок');
     await evaluate('scrollTo(0, 0)');
     await call('POST', `/api/live/${code}/stop`, {});
@@ -3441,7 +3493,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // 26.12 (Кирилл: «Надо Сегодня, что бы у всех ролей было»): главная менеджера — «Сегодня», его дела
     assert.ok(await waitFor('document.querySelector("#mgToday #todo .mg-lesson-h")'), 'главная менеджера — «Сегодня» с делами');
     // 26.12, второй проход (Кирилл: «понятно и красиво и что бы не было ничего лишнего»): строка — что сделать, подробность, одна кнопка; строки одной высоты
-    assert.equal(await evaluate(`(() => { const r = [...document.querySelectorAll('#todo .td-row')]; return r.length > 0 && r.every((x) => x.querySelectorAll('a.btn').length === 1 && x.querySelector('.mg-who b').textContent.trim() && getComputedStyle(x).borderTopStyle === 'solid') && new Set(r.map((x) => Math.round(x.getBoundingClientRect().height))).size <= 2 && document.documentElement.scrollWidth <= innerWidth; })()`), true, 'дела: заголовок и одна кнопка, без прокрутки вбок');
+    assert.equal(await evaluate(`(() => { const r = [...document.querySelectorAll('#todo .td-row')]; return r.length > 0 && r.every((x) => x.querySelectorAll('a.btn').length === 1 && x.querySelector('.mg-who b').textContent.trim() && getComputedStyle(x).borderTopStyle === 'solid') && new Set(r.map((x) => Math.round(x.getBoundingClientRect().height))).size <= 2 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()`), true, 'дела: заголовок и одна кнопка, без прокрутки вбок');
     // 24.11, Кирилл: «какого у меня менеджер сидит по адресу /teacher/?» — у менеджера свой адрес; старая ссылка ведёт туда
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');
@@ -3459,7 +3511,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await evaluate(`(() => { const s = document.querySelector('select[data-at="${trialAt}"]'); s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     assert.ok(await waitFor(`!document.querySelector('select[data-at="${trialAt}"]').disabled && /уведомление/.test(document.body.innerText)`), 'сохранено, сказано про уведомление');
     assert.equal(await evaluate(`fetch('/api/manager/trials').then((r) => r.json()).then((d) => !!d.trials.find((x) => x.at === ${trialAt}).teacherId)`), true, 'кто проводит — сохранён');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Пробные уроки» с телефона без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, '«Пробные уроки» с телефона без прокрутки вбок');
     // 08.12: у менеджера свой колокольчик (ответы учителей о подмене, /api/manager/notices), а не уведомления преподавателя
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), true, 'колокольчик менеджера');
     // найти ученика → карточка
@@ -3485,7 +3537,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate(names), 'Сапарова Айым,Токторов Нурс', 'только эта группа, по алфавиту');
     await evaluate("document.querySelector('#mgMore summary').click()");
     assert.equal(await evaluate(place), before, 'метка и настройки ничего не сдвигают');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'настройки с телефона — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'настройки с телефона — без прокрутки вбок');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: метки и настройки');
     const set = (name, v) => evaluate(`(() => { const s = document.querySelector('#mgMore [name=${name}]'); s.value = '${v}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
     await set('sort', 'old');
@@ -3512,7 +3564,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('#mgGroups') && document.querySelector('.shell-find-in').value === ''"), 'на новой странице поле пустое');
     await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*UI пробная[\\s\\S]*из CRM/.test(document.querySelector('.shell-find-list:not([hidden])')?.innerText || '')"), 'найденное под полем');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'список под полем — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'список под полем — без прокрутки вбок');
     await evaluate("document.querySelector('.shell-find-in').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))");
     assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'Enter — карточка');
     await evaluate("location.hash = '#/students'");
@@ -3555,7 +3607,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await tap('#mgFound a[href^="/manager/students/"]');
     assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'карточка ученика');
     assert.match(await evaluate("document.querySelector('#app').innerText"), /UI пробная[\s\S]*Посещаемость[\s\S]*Учёба[\s\S]*Следующее занятие[\s\S]*Контакты[\s\S]*Данные на/);
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'карточка с телефона — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'карточка с телефона — без прокрутки вбок');
     // 24.12, Кирилл: «назначение доп. занятий через менеджера ученику и его подтверждение так же через менеджера»
     await staff.create({ name: 'Доп Преподаватель', login: 'ui-extra-teacher', role: 'teacher' }); // при запуске одного этого теста других преподавателей нет
     await evaluate('location.reload()');
@@ -3566,7 +3618,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
       f.teacherId.selectedIndex = 1; f.place.value = 'online'; f.topic.value = 'Циклы'; })()`);
     await tap('.overlay button.action:not(.secondary)');
     assert.ok(await waitFor("!document.querySelector('.overlay') && /Циклы[\\s\\S]*назначено/.test(document.querySelector('#mgExtra')?.innerText || '')"), 'доп. занятие в карточке: назначено');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'доп. занятие с телефона — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'доп. занятие с телефона — без прокрутки вбок');
     await tap('#mgExtra [data-ex^="cancelled|"]');
     assert.ok(await waitFor("/отменено/.test(document.querySelector('#mgExtra')?.innerText || '')"), 'отменено менеджером');
     // 29.11: перевести в другую группу (окно со списком групп) и отчислить — только с причиной
@@ -3574,7 +3626,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('.overlay #mvT') && document.querySelector('.overlay select[name=to] option')"), 'окно перевода со списком групп');
     await tap('.overlay button.action:not(.secondary)');
     assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#mvErr")?.textContent || "")'), '26.12: без причины не перевести');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'окно перевода с причинами — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'окно перевода с причинами — без прокрутки вбок');
     await tap('.overlay [data-r="0"]');
     await tap('#mgOut');
     assert.ok(await waitFor("document.querySelector('.overlay #lvT')"), 'отчислить — окно «Почему уходит?»');
@@ -3603,7 +3655,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await evaluate("document.querySelector('.overlay [name=until]').value = document.querySelector('.overlay [name=until]').min");
     await tap('.overlay button.action:not(.secondary)');
     assert.ok(await waitFor("/Разморозить/.test(document.querySelector('#mgBack')?.textContent || '') && /История обучения[\\s\\S]*Заморозка[\\s\\S]*Возвращён[\\s\\S]*Отчислен/.test(document.querySelector('.mg-history')?.innerText || '')"), 'заморожен, история по датам');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'история обучения с телефона — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'история обучения с телефона — без прокрутки вбок');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: история обучения');
     await tap('#mgBack');
     assert.ok(await waitFor("document.querySelector('.overlay [name=reason][value=freeze]:checked')"), 'разморозить: «Заморозка закончилась» уже выбрана');
@@ -3625,7 +3677,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
         assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: группа в «Удержании» раскрыта');
       }
       assert.ok(await evaluate("[...document.querySelectorAll('#app .btn.main')].filter((b) => b.checkVisibility()).length <= 1"), 'одна яркая кнопка на ' + page);
-      assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок на ' + page);
+      assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок на ' + page);
     }
     // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: «Группы» → «Создать группу» с телефона
     await evaluate("location.hash = '#/groups'");
@@ -3641,13 +3693,13 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgTitle').title.value === 'UI группа менеджера' && /Учеников пока нет/.test(document.querySelector('#mgGroup').innerText)"), 'группа создана, её страница');
     assert.equal(await evaluate("!!document.querySelector('#mgGroup textarea')"), false, 'на странице группы имён не вписывают');
     // 25.12: подписи под «Старт группы» и «Учится вместе с» вылезали за край телефона; служебных дат в подсказках нет
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'страница группы с телефона без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'страница группы с телефона без прокрутки вбок');
     assert.doesNotMatch(await evaluate("document.querySelector('#mgGroup').innerText"), /\(\d\d\.\d\d:/, 'в подсказках нет служебных дат');
     assert.equal(await evaluate("document.querySelector('#mgSched [name=slot]').value === window.__slot"), true, 'расписание и аудитория сохранились');
     assert.ok(await evaluate("[...document.querySelectorAll('#mgSched option')].every((o) => !/занята/.test(o.textContent) || o.disabled)"), 'занятая аудитория не выбирается');
     assert.match(await evaluate("document.querySelector('#mgGroup .mg-head p').textContent"), /окончание \d+ [а-я]+/, 'окончание под названием (старта у новой группы ещё нет)');
     assert.match(await evaluate("document.querySelector('#mgGroup [data-f=lesson] small').textContent"), /^[А-Я][а-я], \d+ [а-я]+, \d\d:\d\d · сдвигается сам$/, 'у следующего урока дата');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'группа без прокрутки вбок на телефоне');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'группа без прокрутки вбок на телефоне');
     // 26.12: название группы заголовком, текущий урок виден; преподаватель, расписание и урок сохраняются выбором, ничего не сдвигая
     assert.equal(await evaluate("document.querySelector('#mgGroup h1').textContent"), 'UI группа менеджера', 'название группы');
     assert.match(await evaluate("document.querySelector('#mgPos').selectedOptions[0].text"), /^HTML&CSS #1\. /, 'на каком уроке группа');
@@ -3675,7 +3727,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.match(await evaluate("document.querySelector('#mgPos').selectedOptions[0].text"), /^JavaScript #14\. /, 'новый урок виден');
     await tap('#mgRare > summary');
     assert.ok(await waitFor("!document.querySelector('#mgJoint button.action').disabled"), 'редкие настройки открыты, список групп пришёл');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'редкие настройки с телефона без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'редкие настройки с телефона без прокрутки вбок');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: редкие настройки');
     // 25.12: сохранили одно (преподаватель, «Второй месяц») — вписанное в других формах страницы группы не пропадает; отказ сервера — прежний выбор
     await evaluate("(() => { window.__grp = document.querySelector('#mgGroup'); const t = document.querySelector('#mgTitle').title; t.value = 'UI не сохранено'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#mgStretch').click(); })()");
@@ -3711,7 +3763,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate(`!!(${rowOf('UI в архиве')})`), false, 'архивной группы в списке нет');
     await tap('#mgArch > summary');
     assert.ok(await waitFor(rowOf('UI в архиве')), 'архив раскрылся');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'список групп без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'список групп без прокрутки вбок');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: список групп');
     // ответ прошлой страницы пришёл позже новой — не поверх неё
     await evaluate("(() => { const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (/manager\\/subs$/.test(String(u))) { await new Promise((k) => setTimeout(k, 900)); setTimeout(() => { window.__late = 1; }, 100); } return r; }; window.__back = () => { window.fetch = f; }; location.hash = '#/subs'; setTimeout(() => { location.hash = '#/pay'; }, 200); })()");
@@ -3736,7 +3788,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await waitFor("document.querySelector('#mgFound [data-all]')");
     await evaluate("document.querySelector('#mgFound [data-all]').click()");
     assert.ok(await waitFor("document.querySelectorAll('#mgFound .mg-row').length === 1 && /Поискова[\\s\\S]*UI группа менеджера[\\s\\S]*оплачено[\\s\\S]*/.test(document.querySelector('#mgFound').innerText)"), 'одна строка: группа и оплата из CRM: ' + await evaluate("document.querySelector('#mgFound').innerText"));
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'строки CRM без прокрутки вбок на телефоне');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'строки CRM без прокрутки вбок на телефоне');
     // 25.12: поставили одного — обновились списки, а не вся страница: поиск на месте
     assert.equal(await evaluate("document.querySelector('.shell-find-in').value"), 'поиско', 'поиск остался');
     // 26.12 (Кирилл: «объединенные группы в Удержание… по умолчанию… вместе слитыми, но при нажатии… что бы разделялись»)
@@ -3829,7 +3881,7 @@ test('пробный урок: «О себе» → «Провести» → в �
     assert.equal(await evaluate("!!document.querySelector('#gBack') || !!document.querySelector('.ml-free-link')"), false, 'без «У меня есть код ученика» и без кнопок учителя');
     await evaluate("document.querySelector('#gName').value = 'Орлова Мира'; document.querySelector('#gContact').value = '0555 987 654'; document.querySelector('#gOk').click()");
     assert.ok(await waitFor("/гость урока/.test(document.querySelector('.att-chip')?.innerText || '') && location.hash === '#slide-4'"), 'гость на показе, слайд — как у учителя');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'презентация с телефона — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'презентация с телефона — без прокрутки вбок');
     assert.deepEqual(errors(), []);
 
     // в кабинете учителя — «пришли 1» и имя (без телефона: связывается CRM)
@@ -3841,7 +3893,7 @@ test('пробный урок: «О себе» → «Провести» → в �
     await evaluate("location.hash = '#/trials'");
     // 26.12 (Кирилл: «Кто пришёл не надо указывать… посмотреть, сколько пришло»): строка пробного — время и «пришли 1», без имён и телефонов
     assert.ok(await waitFor("/без записи в CRM[\\s\\S]*пришли 1/.test(document.querySelector('#trialShows')?.innerText || '') && !/Орлова/.test(document.querySelector('#trialShows').innerText) && !document.querySelector('#trialShows .mg-tel')"), '«Пробные уроки»: сколько пришло, без имён');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Пробный урок» в окне 370 — без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, '«Пробный урок» в окне 370 — без прокрутки вбок');
     // записи на пробный больше нет: страницы /trial/ нет
     await open('/trial/', { teacher: false });
     assert.match(await evaluate('document.body.innerText'), /страницы нет/);
@@ -3896,7 +3948,7 @@ test('кабинет ученика глазами ученика: кнопка 
     const c = await (await fetch(base + `/api/me/${encodeURIComponent(link.token)}/cabinet`)).json();
     assert.ok(!c.student.goal, 'цель ученика не изменилась');
   }
-  assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
+  assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true);
   assert.deepEqual(errors(), []);
 });
 
@@ -3999,7 +4051,7 @@ test('тренажёр ученика с телефона: упражнение,
   const checks = async (what) => {
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-page button, .me-page a.action, .me-page a.tr-sum")].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 44).map((e) => e.className + " · " + Math.round(e.getBoundingClientRect().height))'), [], what + ': всё нажимаемое не ниже 44');
     assert.deepEqual(await evaluate(FONT_SCAN), [], what + ': шрифты из шкалы, код моноширинным');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), what + ': без прокрутки вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), what + ': без прокрутки вбок');
   };
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
   try {
@@ -4613,7 +4665,7 @@ test('презентация урока, собранная движком: пе
     await evaluate('document.getElementById("kitCount").click()');
     assert.ok(await waitFor('!document.getElementById("outlineOverlay").hidden'), 'номер слайда открывает «Состав урока»');
     // панель выезжает за 0,2 секунды: размеры смотрим, когда она встала на место. Подписи частей урока не налезают друг на друга
-    assert.ok(await waitFor('(() => { const p = document.querySelector("#outlineOverlay .side-panel").getBoundingClientRect(), cells = [...document.querySelectorAll(".kx-plan-row span")].map((c) => c.getBoundingClientRect()); return p.left >= 0 && p.right <= innerWidth + 1 && cells.at(-1).right <= p.right && cells.every((c, i) => !i || c.left >= cells[i - 1].right) && document.documentElement.scrollWidth <= innerWidth + 1; })()'), '«Состав урока» помещается в узкое окно');
+    assert.ok(await waitFor('(() => { const p = document.querySelector("#outlineOverlay .side-panel").getBoundingClientRect(), cells = [...document.querySelectorAll(".kx-plan-row span")].map((c) => c.getBoundingClientRect()); return p.left >= 0 && p.right <= innerWidth + 1 && cells.at(-1).right <= p.right && cells.every((c, i) => !i || c.left >= cells[i - 1].right) && document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1; })()'), '«Состав урока» помещается в узкое окно');
     await evaluate('document.querySelector("#outlineOverlay .close-btn").click()');
     assert.ok(await waitFor('document.getElementById("outlineOverlay").hidden'));
     for (let k = 2; k <= 4; k++) { await evaluate('document.getElementById("kitNext").click()'); assert.ok(await waitFor(`/Шаг ${k} \\/ 4/i.test(document.querySelector(".slide.active .pane-heading").textContent)`), 'Дальше: шаг ' + k); }
@@ -4623,7 +4675,7 @@ test('презентация урока, собранная движком: пе
     for (let n = 1; n <= 26; n++) {
       await evaluate(`location.hash = "#${n}"`);
       await waitFor(`document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд ${n} из 25"`);
-      if (!(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))) wide.push(n);
+      if (!(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'))) wide.push(n);
     }
     assert.deepEqual(wide, [], 'ни один слайд не уезжает вбок на телефоне');
     await evaluate('location.hash = "#1"');
@@ -4761,7 +4813,7 @@ test('ученик на первом уроке с телефона: тест у
     await evaluate('document.querySelector("[data-start]").click()');
     assert.ok(await waitFor('/Практика урока/.test(document.querySelector(".tr-mode")?.textContent || "") && !!document.querySelector(".tr-body")'), 'началась практика урока');
     assert.equal(await evaluate('document.querySelector(".tr-skill span").textContent'), 'разберём ещё раз', 'первая неделя, без слов «не получилось»: сначала вопрос попроще по навыку, который в тесте не получился');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'страница не уезжает вбок');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'), 'страница не уезжает вбок');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 });
@@ -4795,7 +4847,7 @@ test('менеджер по работе с клиентами: «С кем св
     assert.ok(await evaluate(`!!document.querySelector('${row} a.wa-btn[href^="https://wa.me/996700654321"]')`), '«Родителю» рядом');
     await evaluate('document.querySelector("main")?.classList.remove("page-in")');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты на «С кем связаться»');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок на телефоне');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок на телефоне');
     await tap(`${row} [data-done]`);
     assert.ok(await waitFor("document.querySelector('.overlay #clT')"), 'окно «Связался»');
     await tap('.overlay button.action:not(.secondary)');
@@ -4832,7 +4884,7 @@ test('отзыв: ученик в «Профиле» ставит звёзды �
     await evaluate("document.querySelector('#rvText').value = 'Понятно объясняют, но домашки много'");
     await tap('#rvForm button.action');
     assert.ok(await waitFor("/Спасибо/.test(document.querySelector('#rvForm [aria-live]')?.textContent || '') && /домашки много[\\s\\S]*Ответа пока нет/.test(document.querySelector('.me-rv-list').innerText)"), 'отзыв в списке, ответа пока нет');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Профиль» с телефона без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, '«Профиль» с телефона без прокрутки вбок');
 
     // менеджер: число новых у «Отзывы», отзыв с отметкой «новый», ответ
     await call('POST', '/api/teacher/login', { login: 'ui-rv-manager', password: m.password });
@@ -4849,7 +4901,7 @@ test('отзыв: ученик в «Профиле» ставит звёзды �
     await evaluate(`${it}.querySelector('[data-reply]').click()`);
     await evaluate(`(() => { const f = ${it}.querySelector('.rv-form'); f.text.value = 'Спасибо! Передали учителю.'; f.requestSubmit(); })()`);
     assert.ok(await waitFor(`/Спасибо! Передали учителю/.test(${it}?.querySelector('.rv-reply')?.innerText || '')`), 'ответ под отзывом');
-    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Отзывы» с телефона без прокрутки вбок');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, '«Отзывы» с телефона без прокрутки вбок');
     await evaluate('document.querySelector("main")?.classList.remove("page-in")');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты на «Отзывах»');
     assert.deepEqual(errors(), []);
@@ -4893,7 +4945,7 @@ ui('повторение после тестирования: слабые на�
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
-    assert.ok(await evaluate('Math.round(document.querySelector("#rvDeck").getBoundingClientRect().height) >= 44 && document.documentElement.scrollWidth <= innerWidth'), 'в узком окне кнопка не ниже 44 точек (высота дробная: округляем), вбок не уезжает');
+    assert.ok(await evaluate('Math.round(document.querySelector("#rvDeck").getBoundingClientRect().height) >= 44 && document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'в узком окне кнопка не ниже 44 точек (высота дробная: округляем), вбок не уезжает');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   // презентация повторения: обложка с навыком и процентом, слайд навыка с процентом, вопрос с разбором
   await open(`/kit/?review=t1&g=${g.id}&part=1`);
@@ -4928,7 +4980,7 @@ test('практика в браузере: правка сразу видна, 
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
     await tap('[data-tab="code"]');
     assert.ok(await waitFor('getComputedStyle(document.querySelector(".pr-code")).display !== "none" && getComputedStyle(document.querySelector(".pr-task")).display === "none"'), 'вкладка «Код»');
-    const vis = '(() => { const b = document.querySelector("#check").getBoundingClientRect(); return b.height >= 44 && b.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; })()';
+    const vis = '(() => { const b = document.querySelector("#check").getBoundingClientRect(); return b.height >= 44 && b.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()';
     assert.ok(await evaluate(vis), '«Проверить» видна на вкладке «Код», вбок ничего не уходит');
     await tap('[data-tab="out"]');
     assert.ok(await evaluate(vis), '…и на вкладке «Результат»');
@@ -4976,7 +5028,7 @@ ui('подпись разработчика: вход ученика на узк
     const a = JSON.parse(await evaluate(seen('.en-by a.credit')));
     check(a, 'вход ученика');
     assert.ok(a.right <= 370, 'подпись не шире экрана');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'страница не шире экрана');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'страница не шире экрана');
     assert.ok(await evaluate("document.querySelector('.en-by').getBoundingClientRect().top >= document.getElementById('enBox').getBoundingClientRect().bottom"), 'подпись ниже формы входа, поверх неё не ложится');
     // кабинет ученика: на главной подписи нет (одна сцена, ничего лишнего), она в «Профиле»
     const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {}); // вход по почте проверяет свой тест; здесь — личная ссылка
@@ -4987,7 +5039,7 @@ ui('подпись разработчика: вход ученика на узк
     assert.ok(await waitFor("document.querySelector('.me-by a.credit') && document.querySelector('#meOutSlot #meOut')"), 'в «Профиле» подпись есть');
     check(JSON.parse(await evaluate(seen('.me-by a.credit'))), 'профиль ученика');
     assert.ok(await evaluate("document.querySelector('.me-by').getBoundingClientRect().top >= document.querySelector('#meOutSlot').getBoundingClientRect().bottom"), 'подпись ниже «Выйти на этом устройстве»');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'профиль не шире экрана');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'профиль не шире экрана');
   } finally {
     if (kept) await evaluate(`(() => { const [me, dev] = ${kept}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -5032,7 +5084,7 @@ ui('презентация: подпись разработчика в меню 
     await sleep(600);
     assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".m-credit a.ms-credit")'), 'телефонный вид');
     check(JSON.parse(await evaluate(seen('.m-credit a.ms-credit'))), 'телефон, под слайдом');
-    assert.ok(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), 'страница не шире экрана');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'страница не шире экрана');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
 

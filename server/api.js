@@ -400,6 +400,13 @@ export function createApi() {
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
   const ONLY_CRM = 'В группе только ученики из CRM: поставьте ученика в группу по его коду на странице «Ученики»';
+  // «Ближайшие занятия» группы: одно и то же у учителя (свои группы) и у менеджера (все, с 27.12)
+  const sess = {
+    list: wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ sessions: await sessions.plan(g, await program.program(g.id)), changes: await sessions.changes(g) }); }),
+    cancel: wrap(async (req, res) => res.json(await sessions.cancel(req.params.id, req.params.slot, Date.now(), req.user))),
+    move: wrap(async (req, res) => res.json(await sessions.move(req.params.id, req.params.slot, req.body?.to, Date.now(), req.user))),
+    restore: wrap(async (req, res) => res.json(await sessions.restore(req.params.id, req.params.slot, Date.now(), req.user))),
+  };
   const mgrGroup = (g) => ({ room: g.room || null, jointWith: g.jointWith || null, planned: !!g.planned, startsAt: g.startsAt || null, id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
     crm: !!g.crmId, crmMentor: g.crmMentor || null, crmSupport: g.crmSupport || null });
   // 24.12, группы из CRM: действие менеджера уходит и в CRM (crm-groups.js push); ответ CRM — в поле crm, действие в LMS остаётся
@@ -477,6 +484,11 @@ export function createApi() {
   }));
   M.put('/groups/:id/schedule', wrap(async (req, res) => res.json(mgrGroup(await groups.setSchedule(req.params.id, await groups.checkSlot(req.body?.schedule, (await groups.get(req.params.id)).id), req.body?.room)))));
   // каникулы школы (26.12): периоды без занятий, у всех групп сразу (settings.js holidays)
+  // 27.12: отменить и перенести занятие может и менеджер, не только учитель
+  M.get('/groups/:id/sessions', sess.list);
+  M.post('/groups/:id/sessions/:slot/cancel', sess.cancel);
+  M.post('/groups/:id/sessions/:slot/move', sess.move);
+  M.post('/groups/:id/sessions/:slot/restore', sess.restore);
   M.get('/holidays', wrap(async (req, res) => res.json({ list: await settings.holidays() })));
   M.put('/holidays', wrap(async (req, res) => res.json({ list: await settings.setHolidays(req.body?.list) })));
   M.post('/groups/:id/students', wrap(async () => { throw new HttpError(400, ONLY_CRM, { field: 'students' }); })); // прежний адрес «Добавить учеников» (до 24.12)
@@ -829,10 +841,10 @@ export function createApi() {
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции», «вместе с прошлым уроком»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика
   // занятия группы на 2 недели (22.11, docs/TZ.md 3.2): урок каждому — по программе; отменить, перенести, вернуть
-  T.get('/groups/:id/sessions', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ sessions: await sessions.plan(g, await program.program(g.id)), changes: await sessions.changes(g.id) }); }));
-  T.post('/groups/:id/sessions/:slot/cancel', wrap(async (req, res) => res.json(await sessions.cancel(req.params.id, req.params.slot))));
-  T.post('/groups/:id/sessions/:slot/move', wrap(async (req, res) => res.json(await sessions.move(req.params.id, req.params.slot, req.body?.to))));
-  T.post('/groups/:id/sessions/:slot/restore', wrap(async (req, res) => res.json(await sessions.restore(req.params.id, req.params.slot))));
+  T.get('/groups/:id/sessions', sess.list);
+  T.post('/groups/:id/sessions/:slot/cancel', sess.cancel);
+  T.post('/groups/:id/sessions/:slot/move', sess.move);
+  T.post('/groups/:id/sessions/:slot/restore', sess.restore);
   // сотрудники (23.11, docs/TZ.md §1) — только руководитель и владелец; пароль в ответе — только при создании и сбросе
   const HEAD = requireRole('head', 'owner');
   T.get('/staff', HEAD, wrap(async (req, res) => res.json(await staff.list())));
@@ -990,7 +1002,7 @@ export function createApi() {
   }));
   T.patch('/students/:id', wrap(async (req, res) => {
     if (req.body?.newCode && (req.user.role === 'teacher' || req.user.role === 'support')) throw new HttpError(403, 'Новый код выдаёт менеджер'); // 21.12
-    const st = await groups.updateStudent(req.params.id, req.body || {}, Date.now(), { by: req.user });
+    const st = await groups.updateStudent(req.params.id, req.body || {}, Date.now(), { by: req.user, needWhy: true, backReason: req.body?.backReason, backNote: req.body?.backNote }); // 27.12: вернуть — с причиной, как у менеджера
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));
