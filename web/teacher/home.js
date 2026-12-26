@@ -89,7 +89,7 @@ export async function renderManagerToday(app) {
   const got = await api('/api/manager/todo').catch(() => null);
   document.title = 'Сегодня · MetaLabs';
   if (got) dispatchEvent(new CustomEvent('todo-count', { detail: got.length }));
-  const rows = (got || []).map((x) => '<div class="mg-row td-row"><span class="mg-who"><b>' + esc(x.title) + '</b>' + (x.text ? '<small>' + esc(x.text) + '</small>' : '') + '</span>'
+  const rows = (got || []).map((x) => '<div class="mg-row td-row"><span class="mg-who"><b>' + esc(x.title) + '</b></span><span class="td-text muted">' + esc(x.text || '') + '</span>'
     + '<a class="btn" href="' + esc(x.href) + '">' + esc(x.label) + '</a></div>').join('');
   app.innerHTML = '<main class="tq-page mg-page" id="mgToday"><section class="pairs-card" id="todo"><div class="mg-lesson-h"><b>Дела</b></div>'
     + (rows || '<p class="mg-none">' + (got ? 'Дел нет: у занятий есть учителя, ученики в группах, оплата в срок.' : 'Дела не загрузились: обновите страницу.') + '</p>') + '</section></main>';

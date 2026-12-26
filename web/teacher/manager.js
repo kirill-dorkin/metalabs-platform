@@ -71,7 +71,7 @@ function accountRows(a, s) {
 // Сами напоминания никому не уходят: решает менеджер, кнопка WhatsApp с готовым текстом CRM
 const optsOf = (groups) => groups.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('');
 let crmTurn = 0, crmFail = '';
-async function crmBlocks(groups, again, { sync = true } = {}) {
+async function crmBlocks(groups, again, { sync = true, toPay = false } = {}) {
   const wait = $('#mgWait'), pay = $('#mgPay');
   if (sync) await api('/api/manager/crm/sync', { method: 'POST' }).catch(() => {});
   const my = ++crmTurn;
@@ -103,6 +103,7 @@ async function crmBlocks(groups, again, { sync = true } = {}) {
     pay.innerHTML = `<div class="mg-lesson-h"><b>Напоминания об оплате</b><span>из CRM</span></div>` + r.list.slice(0, 20).map((x) => `<div class="mg-row">
       <span class="mg-who">${x.studentId ? `<a class="mg-name" href="#/students/${esc(x.studentId)}">${esc(x.name)}</a>` : `<b class="mg-name">${esc(x.name)}</b>`}<small>${esc(x.text)}</small></span>
       <span class="mg-tel">${x.overdue ? pill('просрочено ' + x.days + ' дн.', 'red') : pill(x.days ? 'через ' + x.days + ' дн.' : 'сегодня', 'orange')}</span></div>`).join('');
+    if (toPay && r.list.length) pay.scrollIntoView({ block: 'start' }); // пришли из «Сегодня» по «Просрочена оплата» (?to=pay, docs/UX.md §5з69): напоминания под таблицей учеников
   }
 }
 
@@ -301,8 +302,9 @@ export async function renderPeople(query) {
   on(document, 'keydown', (e) => { if (e.key === 'Escape' && more.open && !document.querySelector('.sel-list')) { more.open = false; more.querySelector('summary').focus(); } });
   chips();
   draw();
-  crmBlocks(groups, refresh);
-  if (matchMedia('(pointer: fine)').matches) input.focus();
+  const toPay = query.get('to') === 'pay'; // draw() уже переписал адрес по фильтрам, query — каким пришли
+  crmBlocks(groups, refresh, { toPay });
+  if (matchMedia('(pointer: fine)').matches && !toPay) input.focus();
 }
 
 // ───────── Ученики: карточка

@@ -66,13 +66,18 @@ test('«Сегодня» менеджера: занятие без учител�
     const g = (await call('POST', '/api/teacher/groups', { title: 'Без учителя', position: 'js/14', students: 'Асанова Алина' })).data;
     await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '12:00' })) });
     const raw = (await call('POST', '/api/teacher/groups', { title: 'Без расписания', position: 'js/14', students: '' })).data;
+    const raw2 = (await call('POST', '/api/teacher/groups', { title: 'Тоже без расписания', position: 'js/14', students: '' })).data;
     await call('POST', '/api/teacher/logout');
     await call('POST', '/api/teacher/login', { login: 'meerim-mt', password: m.password });
     const todo = async () => (await call('GET', '/api/manager/todo')).data;
     const subs = (await todo()).filter((x) => x.kind === 'sub');
     assert.ok(subs.length >= 1 && subs.length <= 2, 'занятия без учителя — только сегодня и завтра, а не на неделю: ' + subs.length);
     assert.ok(subs.every((x) => x.groupTitle === 'Без учителя' && x.href === '/manager/subs' && x.title === 'Занятие без учителя' && /^(Сегодня|Завтра), 12:00 · Без учителя/.test(x.text)), 'ведёт в «Подмены»: когда и какая группа');
-    assert.deepEqual((await todo()).filter((x) => x.groupTitle === 'Без расписания').map((x) => [x.kind, x.href]), [['setup', '/manager/groups/' + raw.id]]);
+    // две группы без расписания — одна строка с названиями, а не одна фраза дважды; ведёт в «Группы»
+    const many = (await todo()).filter((x) => x.kind === 'setup' && /Без расписания/.test(x.text));
+    assert.equal(many.length, 1); assert.match(many[0].title, /^Нет расписания: \d+ групп/); assert.match(many[0].text, /Тоже без расписания/); assert.equal(many[0].href, '/manager/groups');
+    // оплата ведёт сразу к напоминаниям (?to=pay), а не на верх общего списка
+    assert.ok(!(await todo()).some((x) => x.kind === 'pay' && x.href !== '/manager/students?to=pay'));
     // без группы: оплатили в CRM, а в группе их нет — одно дело с именами, ведёт сразу к ним; доступ закрыт — не в счёте
     const db = await getDb();
     for (const [code, name, blocked] of [['NG1', 'Алина Асанова', 0], ['NG2', 'Тимур Беков', 0], ['NG3', 'Закрытый Доступ', 1], ['NG4', 'Мира Орлова', 0], ['NG5', 'Нур Касымов', 0]]) await db.run('INSERT INTO crm_codes (code, name, stage, blocked, updated_at) VALUES (?, ?, ?, ?, ?)', [code, name, 'paid', blocked, Date.now()]);
@@ -81,7 +86,8 @@ test('«Сегодня» менеджера: занятие без учител�
     await db.run("DELETE FROM crm_codes WHERE code LIKE 'NG%'"); // только данные этого теста
     await call('PUT', `/api/manager/groups/${g.id}/teacher`, { teacherId: t.id });
     const put = await call('PUT', `/api/manager/groups/${raw.id}/schedule`, { schedule: [{ d: 1, t: '17:00' }, { d: 3, t: '17:00' }, { d: 5, t: '17:00' }] }); assert.equal(put.status, 200, JSON.stringify(put.data));
-    assert.deepEqual((await todo()).filter((x) => ['Без учителя', 'Без расписания'].includes(x.groupTitle)), [], 'сделали — дел нет');
+    await call('PUT', `/api/manager/groups/${raw2.id}/schedule`, { schedule: [{ d: 2, t: '17:00' }, { d: 4, t: '17:00' }, { d: 6, t: '17:00' }] });
+    assert.deepEqual((await todo()).filter((x) => ['Без учителя', 'Без расписания'].includes(x.groupTitle) || (x.kind === 'setup' && /расписани/.test(x.title + x.text))), [], 'сделали — дел нет'); // у «Тоже без расписания» теперь дело подмены: учителя нет
     await call('POST', '/api/teacher/logout');
     await call('POST', '/api/teacher/login', { login: 'aibek-mt', password: t.password });
     assert.equal((await call('GET', '/api/manager/todo')).status, 403, 'учителю — нет');

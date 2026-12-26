@@ -58,7 +58,7 @@ export async function manager(now = Date.now()) {
     else if (!s.teacher && !st) add('sub', 'Занятие без учителя', about, 'Нужна подмена', MGR + 'subs', s.group);
   }
   const pays = (await crmEvents.reminders({ now })).filter((x) => x.overdue);
-  if (pays.length) add('pay', `Просрочена оплата: ${pays.length}`, names(pays.map((x) => x.name)), 'Открыть', MGR + 'students');
+  if (pays.length) add('pay', `Просрочена оплата: ${pays.length}`, names(pays.map((x) => x.name)), 'Открыть', MGR + 'students?to=pay'); // сразу к напоминаниям, а не на верх общего списка
   // без группы: есть в CRM (оплатили), а записи в группе нет; доступ закрыт — не в счёте (там вопрос оплаты, а не группы)
   const none = (await accounts.codes()).crm.filter((x) => !x.studentId && !x.blocked);
   if (none.length) add('group', `Без группы: ${none.length}`, names(none.map((x) => x.name)), 'Поставить в группу', MGR + 'students?group=none');
@@ -75,10 +75,14 @@ export async function manager(now = Date.now()) {
       if ((g[k] || null) !== (p[k] || null)) add('setup', `${g.title} и ${p.title}: разные ${word}`, `${g.title}: ${nm(g[k])}, ${p.title}: ${nm(p[k])}. Занятие одно: выберите одного`, 'Выбрать', MGR + 'groups/' + g.id, g.title);
     }
   }
-  // группа без урока или расписания: у её учеников «занятие не запланировано»
+  // группа без урока или расписания: у её учеников «занятие не запланировано». Несколько групп с одной бедой — одна строка, а не одна фраза N раз
+  const noLesson = [], noTime = [];
   for (const g of all) {
-    if (!(await programOf(g.id, now)).set) add('setup', `${g.title}: не указан урок`, 'без него у учеников «0 уроков пройдено»', 'Указать', MGR + 'groups/' + g.id, g.title);
-    else if (!(g.schedule || []).length) add('setup', `${g.title}: нет расписания`, 'без него у учеников «занятие не запланировано»', 'Задать', MGR + 'groups/' + g.id, g.title);
+    if (!(await programOf(g.id, now)).set) noLesson.push(g); else if (!(g.schedule || []).length) noTime.push(g);
+  }
+  for (const [list, what, why, label] of [[noLesson, 'не указан урок', 'без него у учеников «0 уроков пройдено»', 'Указать'], [noTime, 'нет расписания', 'без него у учеников «занятие не запланировано»', 'Задать']]) {
+    if (list.length === 1) add('setup', `${list[0].title}: ${what}`, why, label, MGR + 'groups/' + list[0].id, list[0].title);
+    else if (list.length) add('setup', `${what[0].toUpperCase() + what.slice(1)}: ${list.length} ${list.length < 5 ? 'группы' : 'групп'}`, names(list.map((g) => g.title)), 'Открыть группы', MGR + 'groups');
   }
   return out; // по срочности: подмены → оплата → без группы → заморозка → настройка групп
 }
