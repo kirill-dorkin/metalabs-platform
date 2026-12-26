@@ -4,19 +4,20 @@
 import { esc } from '/app/core.js';
 
 const mark = (n) => `<b class="gr-n" data-g="${n}">${n}</b>`;
-function part(p, test) {
+// edit — оценка ведёт к работе: посмотреть и исправить (учитель и саппорт; у менеджера просто цифра) (27.12)
+function part(p, test, edit) {
   if (!p) return '<span class="muted">—</span>';
   if (p.missing) return '<span class="muted">не сдано</span>';
   if (test) return `${mark(p.mark)} <small class="muted">${p.first}% с первой попытки${p.ok ? '' : ', не все верно'}</small>`;
   if (p.pending) return `<span class="pill orange">на проверке</span>${p.mark !== null ? ` <small class="muted">было ${p.mark}</small>` : ''}`;
-  return mark(p.mark);
+  return edit && p.id ? `<a href="/teacher/work/${esc(p.id)}" title="Открыть работу">${mark(p.mark)}</a>` : mark(p.mark);
 }
 const lessonMark = (g) => (!g ? '' : g.mark !== null ? mark(g.mark) + (g.state === 'debt' ? ' <small class="muted">долг</small>' : '') : `<span class="muted">${g.state === 'wait' ? 'ждёт проверки' : 'не всё сдано'}</span>`);
 
-export function gradesCard(g) {
+export function gradesCard(g, { edit = false } = {}) {
   if (!g || (!g.lessons.length && !g.recommend?.length)) return '';
   const mods = g.modules.map((m) => `<div class="kpi"><span>${esc(m.title)}</span><b>${m.mark !== null ? m.mark : '—'}</b><small class="muted">${m.allDone ? 'всё сдано' : m.due ? `сдано уроков ${m.done} из ${m.due}` : 'по сданным урокам'}</small></div>`).join('');
-  const rows = [...g.lessons].reverse().map((l) => `<tr><td><b>${esc(l.name)}</b></td><td>${part(l.parts.test, true)}</td><td>${part(l.parts.joint)}</td><td>${part(l.parts.homework)}</td><td>${lessonMark(l.grade)}</td></tr>`).join('');
+  const rows = [...g.lessons].reverse().map((l) => `<tr><td><b>${esc(l.name)}</b></td><td>${part(l.parts.test, true)}</td><td>${part(l.parts.joint, false, edit)}</td><td>${part(l.parts.homework, false, edit)}</td><td>${lessonMark(l.grade)}</td></tr>`).join('');
   return `<section class="card gr-card"><h3>Оценки <span class="muted small" style="font-weight:400">— урок: тест по первой попытке, самостоятельное, домашнее (вес 2); блок: средняя по урокам</span></h3>
     ${mods ? `<section class="kpis">${mods}</section>` : ''}
     ${rows ? `<div class="table-wrap"><table class="t"><thead><tr><th>Урок</th><th>Тест</th><th>Самостоятельное</th><th>Домашнее</th><th>Оценка</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}

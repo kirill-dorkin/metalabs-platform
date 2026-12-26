@@ -55,8 +55,9 @@ export async function absentRuns(now = Date.now()) {
     per.get(k).list.push({ id: m.id, startedAt: m.startedAt, status: s.status });
   }
   // группа — та, где ученик сейчас (у совместного занятия в m.groupId группа, которую открыл учитель)
-  const now_ = new Map((await (await getDb()).all('SELECT id, group_id FROM students')).map((r) => [r.id, r.group_id]));
-  for (const x of per.values()) { x.groupId = now_.get(x.s.studentId) || x.groupId; x.list.sort((a, b) => a.startedAt - b.startedAt); }
+  const db = await getDb(), now_ = new Map((await db.all('SELECT id, group_id FROM students')).map((r) => [r.id, r.group_id]));
+  const test = new Set((await db.all('SELECT id FROM study_groups WHERE is_test = 1')).map((r) => r.id)); // тестовым ученикам не звонят (27.12)
+  for (const [k, x] of per) { if (test.has(now_.get(k))) { per.delete(k); continue; } x.groupId = now_.get(x.s.studentId) || x.groupId; x.list.sort((a, b) => a.startedAt - b.startedAt); }
   return [...per.values()];
 }
 // кому сигналы «надо связаться» (24.12, Кирилл: «Именно по этой роли надо, что бы приходили "надо связаться"»): менеджеру по работе
@@ -110,9 +111,9 @@ const isSet = (v) => v !== null && v !== undefined;
 const groupOf = (r) => r.group_id || (/[?&]g=([^&]+)/.exec(r.href || '') || [])[1] || null;
 
 // что видит этот сотрудник: последние 30 и число новых. Просьба о подмене, на которую ещё можно ответить, остаётся новой до ответа
-async function visible(db, user) {
+async function visible(db, user, now = Date.now()) {
   const rows = await db.all(`SELECT n.id, n.kind, n.title, n.text, n.href, n.at, n.read_at, n.to_uid, n.group_id, r.at AS my_read,
-      s.id AS sub_id, s.status AS sub_status, s.asked_to, s.from_teacher, s.teacher_id
+      s.id AS sub_id, s.status AS sub_status, s.at AS sub_at, s.asked_to, s.from_teacher, s.teacher_id
     FROM notices n LEFT JOIN notice_reads r ON r.notice_id = n.id AND r.uid = ? LEFT JOIN substitutions s ON s.id = n.sub_id
     WHERE n.to_uid IS NULL OR n.to_uid = ? OR n.to_uid IN ('managers', 'clients') ORDER BY n.at DESC LIMIT 200`, [user.id, user.id]);
   // to_uid 'managers' (21.12, сигналы «не ходит», «не платит») — менеджеру, руководителю и владельцу; учителю нет (люди и деньги у менеджера)
@@ -125,7 +126,7 @@ async function visible(db, user) {
   return mine.map((r) => {
     const sub = r.sub_id ? {
       id: r.sub_id, status: r.sub_status, open: !r.asked_to, mine: r.teacher_id === user.id, by: r.teacher_id ? names[r.teacher_id] || '' : null,
-      canAnswer: r.sub_status === 'asked' && (r.asked_to ? r.asked_to === user.id : r.from_teacher !== user.id),
+      canAnswer: r.sub_status === 'asked' && Number(r.sub_at) + 90 * 60_000 > now && (r.asked_to ? r.asked_to === user.id : r.from_teacher !== user.id),
     } : null;
     return { id: r.id, kind: r.kind, title: r.title, text: r.text, href: r.href || null, at: Number(r.at), read: isSet(r.my_read) || isSet(r.read_at), ...(sub ? { sub } : {}) };
   });
@@ -134,7 +135,7 @@ async function visible(db, user) {
 export async function list(user, now = Date.now()) {
   const db = await getDb();
   await sync(db, now, user);
-  const items = await visible(db, user);
+  const items = await visible(db, user, now);
   // «не ходит»: связался ли уже кто-то (саппорт, учитель, менеджер) после этого сигнала — чтобы не звонили дважды (22.12, SPEC.md §7.35)
   const sid = (x) => (x.kind === 'absent' && /^absent:([^:]+):/.exec(x.id)?.[1]) || null; // ученик — из id сигнала: у сигнала менеджеру по клиентам ссылка без ученика
   const marks = await contacts.latest([...new Set(items.map(sid).filter(Boolean))], now);
@@ -151,6 +152,6 @@ export async function list(user, now = Date.now()) {
 // открыл колокольчик — все его уведомления прочитаны (как «прочитать всё» в почте); у других сотрудников — нет
 export async function readAll(user, now = Date.now()) {
   const db = await getDb();
-  for (const x of await visible(db, user)) if (!x.read) await db.run('INSERT INTO notice_reads (notice_id, uid, at) VALUES (?, ?, ?) ON CONFLICT (notice_id, uid) DO NOTHING', [x.id, user.id, now]);
+  for (const x of await visible(db, user, now)) if (!x.read) await db.run('INSERT INTO notice_reads (notice_id, uid, at) VALUES (?, ?, ?) ON CONFLICT (notice_id, uid) DO NOTHING', [x.id, user.id, now]);
   return { ok: true };
 }

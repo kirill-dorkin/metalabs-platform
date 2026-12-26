@@ -30,7 +30,7 @@ const hash = (str) => { let x = 2166136261; for (const ch of str) x = Math.imul(
 // Вопросы дуэли: из пройденных уроков, по одному на навык; больше из последних уроков (вспоминание того, что было 2–7 дней назад)
 export function pickItems(P, taught, seed, n = QUESTIONS) {
   const recent = new Set(taught.slice(-6));
-  const pool = Object.values(P.items).filter((it) => taught.includes(it.lesson) && TYPES.has(it.type));
+  const pool = Object.values(P.items).filter((it) => taught.includes(it.lesson) && TYPES.has(it.type) && !P.skills[it.skill]?.extra); // дополнительного навыка группе могли не объяснять (27.12)
   const order = pool.sort((a, b) => (recent.has(b.lesson) - recent.has(a.lesson)) || hash(seed + a.id) - hash(seed + b.id));
   const out = [], skills = new Set();
   for (const it of order) { if (skills.has(it.skill)) continue; skills.add(it.skill); out.push(it.id); if (out.length === n) break; }
@@ -163,7 +163,7 @@ async function duelFor(c, db, duelId) {
 
 // Показать текущий вопрос: время пошло с этой минуты (по часам сервера)
 async function question(c, db, d, play, now) {
-  const items = parse(d.items, []);
+  const items = parse(d.items, []).filter((x) => c.P.items[x]); // вопрос убрали из курса, пока батл открыт
   if (play.cur >= items.length) return null;
   if (play.shown_at == null) await db.run('UPDATE battle_plays SET shown_at = ? WHERE duel_id = ? AND student_id = ?', [now, d.id, c.st.id]);
   const it = c.P.items[items[play.cur]];
@@ -198,16 +198,23 @@ export async function answer(token, duelId, { item, answer: given } = {}, now = 
   const d = await duelFor(c, db, duelId);
   const p = await db.get('SELECT * FROM battle_plays WHERE duel_id = ? AND student_id = ?', [d.id, c.st.id]);
   if (!p || p.shown_at == null) throw new HttpError(409, 'Сначала откройте вопрос');
-  const items = parse(d.items, []), cur = Number(p.cur);
+  const items = parse(d.items, []).filter((x) => c.P.items[x]), cur = Number(p.cur);
   if (cur >= items.length) throw new HttpError(409, 'Батл уже сыгран');
+  // ответ принят, а телефон об этом не узнал (пропала связь): тот же итог и текущий вопрос, время вопроса с этой минуты (27.12)
+  const was = parse(p.answers, []).at(-1);
+  if (cur > 0 && String(item || '') === items[cur - 1] && was?.item === items[cur - 1]) {
+    const x = kit.grade(c.P.items[was.item], given);
+    return { ok: was.ok, right: x.right, explain: x.explain, ms: was.ms, question: await question(c, db, d, { cur, shown_at: null }, now) };
+  }
   if (String(item || '') !== items[cur]) throw new HttpError(409, 'Это не текущий вопрос');
   const it = c.P.items[items[cur]];
   const g = kit.grade(it, given);
   const ms = Math.max(0, now - Number(p.shown_at));
   const answers = [...parse(p.answers, []), { item: it.id, ok: g.ok, ms, fast: g.ok && ms < FAST_MS && !!it.code }];
   const done = cur + 1 >= items.length;
-  await db.run(`UPDATE battle_plays SET cur = ?, shown_at = NULL, answers = ?, right_n = right_n + ?, ms_total = ms_total + ?, finished_at = ? WHERE duel_id = ? AND student_id = ?`,
-    [cur + 1, JSON.stringify(answers), g.ok ? 1 : 0, ms, done ? now : null, d.id, c.st.id]);
+  const ch = await db.run(`UPDATE battle_plays SET cur = ?, shown_at = NULL, answers = ?, right_n = right_n + ?, ms_total = ms_total + ?, finished_at = ? WHERE duel_id = ? AND student_id = ? AND cur = ?`,
+    [cur + 1, JSON.stringify(answers), g.ok ? 1 : 0, ms, done ? now : null, d.id, c.st.id, cur]);
+  if (!ch.changes) throw new HttpError(409, 'Это не текущий вопрос'); // вторая вкладка успела раньше
   // в навыки — как упражнение тренировки (повтор того же упражнения в тот же день навык не подтверждает)
   const before = (await answersOf([c.st.id])).get(c.st.id) || [];
   const retry = before.some((a) => a.item === it.id && dayOf(a.at) === dayOf(now));

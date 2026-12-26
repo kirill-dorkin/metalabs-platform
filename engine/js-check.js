@@ -84,7 +84,7 @@ export async function runJs(task, code) {
   const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page: task.page || null, fetch: task.fetch || null, checks: [], maxLogs: 500 });
   const logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR '));
   const aerr = (out.logs || []).find((l) => String(l).startsWith('\u0000ERR '));
-  return { logs, error: out.error || (aerr ? aerr.slice(5) : null) };
+  return { logs, ...(out.crashed ? { crashed: true } : {}), error: out.error || (aerr ? aerr.slice(5) : null) };
 }
 
 // Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.

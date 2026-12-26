@@ -53,7 +53,7 @@ export async function board(now = Date.now()) {
   const subs = await db.all('SELECT * FROM substitutions WHERE at > ? ORDER BY created_at', [now - 30 * DAY]);
   const last = new Map(); // по занятию — последняя просьба (отказ и отмена тоже видны, пока не попросили снова)
   for (const r of subs) last.set(r.group_id + '|' + r.slot_at, r);
-  const title = Object.fromEntries(list.map((g) => [g.id, g.title]));
+  const title = Object.fromEntries(list.map((g) => [g.id, g.title])), mateOf = Object.fromEntries(list.map((g) => [g.id, g.jointWith]));
   const out = [];
   for (const g of list) {
     const plan = await sessions.plan(g, await program(g.id, now), now, BOARD_DAYS);
@@ -67,23 +67,27 @@ export async function board(now = Date.now()) {
   // занятие, одна строка. groups — все группы строки; groupId и slot — первой (по ним просьба, ask сам берёт остальные)
   const merged = [];
   for (const x of out) {
-    const same = x.teacher && merged.find((y) => y.at === x.at && y.teacher?.id === x.teacher.id);
+    const same = merged.find((y) => y.at === x.at && (x.teacher ? y.teacher?.id === x.teacher.id : !y.teacher && y.groupId === mateOf[x.groupId])); // пара без учителя — тоже одно занятие (27.12)
     if (!same) { merged.push({ ...x, groups: [{ id: x.groupId, title: x.group }] }); continue; }
     same.groups.push({ id: x.groupId, title: x.group });
     same.group = same.groups.map((g) => g.title).join(' + ');
     if (!same.sub && x.sub) same.sub = x.sub;
   }
   const teachers = (await staff.list()).filter((s) => s.active && CAN_TEACH.includes(s.role)).map((s) => ({ id: s.id, name: s.name }));
-  const journal = subs.filter((r) => r.status === 'accepted' && Number(r.at) <= now).reverse().map((r) => view(r, n, title[r.group_id] ?? null));
-  return { sessions: merged, teachers, journal };
+  // журнал: пара групп — одна строка; название группы из архива тоже нужно (27.12)
+  const done = [];
+  for (const r of subs.filter((x) => x.status === 'accepted' && Number(x.at) <= now).reverse()) {
+    const t = title[r.group_id] ?? await titleOf(db, r.group_id), y = done.find((d) => d.at === Number(r.at) && d.teacher?.id === r.teacher_id);
+    if (y) y.group += ' + ' + t; else done.push(view(r, n, t));
+  }
+  return { sessions: merged, teachers, journal: done };
 }
 
 // группы того же учителя с занятием в то же время (вместе с самой группой): одно занятие на несколько групп (26.12)
 async function together(g, s, now) {
-  if (!g.teacherId) return [{ g, s }];
   const out = [{ g, s }];
   for (const o of await groups.list()) {
-    if (o.id === g.id || o.teacherId !== g.teacherId || !(o.schedule || []).length) continue;
+    if (o.id === g.id || (g.teacherId ? o.teacherId !== g.teacherId : o.teacherId || o.id !== g.jointWith) || !(o.schedule || []).length) continue;
     const x = (await sessions.plan(o, await program(o.id, now), now)).find((y) => y.at === s.at);
     if (x) out.push({ g: o, s: x });
   }
@@ -107,6 +111,8 @@ export async function ask(user, { groupId, slot, teacherId } = {}, now = Date.no
     if (!to || !to.active || !CAN_TEACH.includes(to.role)) throw new HttpError(400, 'Нет такого учителя', { field: 'teacherId' });
     if (to.id === g.teacherId) throw new HttpError(400, 'Это учитель этой группы: попросите другого', { field: 'teacherId' });
   }
+  const own = to && await sessions.busyWith(to.id, s.at, all.map((x) => x.g.id));
+  if (own) throw new HttpError(409, `${to.name} в это время ${own}: попросите другого`, { field: 'teacherId' });
   for (const x of all) {
     const busy = await db.get(`SELECT id FROM substitutions WHERE group_id = ? AND slot_at = ? AND status IN ('asked', 'accepted')`, [x.g.id, x.s.slot]);
     if (busy) throw new HttpError(409, 'На это занятие уже есть просьба о подмене: сначала отмените её');
@@ -142,6 +148,9 @@ export async function answer(user, id, yes, now = Date.now()) {
     await notify({ id: `subno:${r.id}`, kind: 'sub-answer', title: 'Отказ от подмены', text: `${n[user.id] || user.name} не может подменить: ${g.title}, ${when(Number(r.at))}. Попросите другого.`, href: '/manager/subs', at: now, to: r.asked_by });
     return view({ ...r, status: 'declined', answered_at: now }, n, g.title);
   }
+  if (Number(r.at) + 90 * 60_000 <= now) throw new HttpError(409, 'Это занятие уже прошло');
+  const own = await sessions.busyWith(user.id, Number(r.at), [r.group_id, ...sib.map((x) => x.group_id)]);
+  if (own) throw new HttpError(409, `Вы не можете взять подмену: в это время вы ${own.replace('ведёт', 'ведёте').replace('подменяет', 'подменяете')}`);
   // берёт первый: строку меняет только тот, кто успел, пока она ещё «asked»
   const ch = await db.run("UPDATE substitutions SET status = 'accepted', teacher_id = ?, answered_at = ? WHERE id = ? AND status = 'asked'", [user.id, now, r.id]);
   if (!ch.changes) { Object.assign(r, await db.get('SELECT * FROM substitutions WHERE id = ?', [r.id])); throw new HttpError(409, taken()); }

@@ -39,6 +39,7 @@ const TRACKS = COURSE.tracks.map((t) => ({ ...t, lessons: t.lessons.map((l) => (
 const BY_TRACK = Object.fromEntries(TRACKS.map((t) => [t.id, t]));
 export const ORDER = TRACKS.flatMap((t) => t.lessons);           // весь курс по порядку
 const INTRO = new Set(TRACKS.filter((t) => t.intro).map((t) => t.id)); // вводные занятия первой недели («Старт»)
+export const isIntro = (id) => INTRO.has(String(id).split('/')[0]); // у вводного занятия нет теста урока и шпаргалки
 const INDEX = Object.fromEntries(ORDER.map((l, i) => [l.id, i]));
 export const isLesson = (id) => INDEX[canon(id)] !== undefined;
 

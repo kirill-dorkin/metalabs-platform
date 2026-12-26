@@ -252,7 +252,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .name-grid .full { grid-column: 1 / -1; }
 .session-chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--t-brand, var(--pa-soft)); color: var(--t-brand-text, var(--pa-text)); font-size: 13px; margin-bottom: 16px; }
 .session-chip b { font-weight: 650; }
-.session-chip button { margin-left: auto; font-size: 12px; color: var(--t-brand-text, var(--pa-text)); text-decoration: underline; }
+.session-chip button { margin: -10px -12px -10px auto; padding: 12px; font-size: 13px; color: var(--t-brand-text, var(--pa-text)); text-decoration: underline; }
 
 /* ── Экран теста */
 .stage { overflow: auto; padding: clamp(20px, 4vh, 44px) 5vw; scrollbar-width: thin; scrollbar-color: var(--t-muted, #444751) transparent; }

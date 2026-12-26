@@ -13,18 +13,22 @@ const size = (b) => (b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' К�
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
 // ───────── «Работы»: очередь на проверку
-export async function renderQueue(app) {
+// one — открыть одну работу из карточки ученика, чтобы исправить оценку (27.12)
+export async function renderQueue(app, one) {
   document.title = 'Работы · MetaLabs';
   const live = onPage();
-  const { list } = await api('/api/teacher/work');
+  const single = one ? await api('/api/teacher/work/' + encodeURIComponent(one)) : null;
+  const list = single ? [{ ...single, group: '' }] : (await api('/api/teacher/work')).list;
+  if (!live()) return;
   const row = (w) => `<li class="care-row wk-row" data-work="${esc(w.id)}">
       <div class="care-who"><a href="#/students/${esc(w.studentId)}"><b>${esc(w.name)}</b></a> <span class="muted small">${esc(w.group)}</span></div>
       <p class="wk-what">${esc(w.lesson)} · ${esc(w.partName)} <span class="muted small">· сдано ${esc(day(w.at))}, ${w.files} ${plural(w.files, 'файл', 'файла', 'файлов')}${w.auto ? `, автопроверка: шагов ${w.auto.done} из ${w.auto.total}` : ''}${w.before ? ` · прошлая оценка ${w.before.grade}` : ''}</span></p>
       <div class="actions care-acts"><button type="button" class="action secondary sm" data-open="${esc(w.id)}" aria-expanded="false">Проверить</button></div>
       <div class="wk-box" hidden></div></li>`;
-  app.innerHTML = `<main class="t-main"><h1 class="title">Работы на проверке${list.length ? ' · ' + list.length : ''}</h1>
+  app.innerHTML = `<main class="t-main"><h1 class="title">${single ? 'Оценка за работу' : 'Работы на проверке' + (list.length ? ' · ' + list.length : '')}</h1>
     <p class="note" style="margin:4px 0 16px">Самостоятельные задания с автопроверкой оцениваются сами; здесь домашние задания и работы без автопроверки, старые сверху. Оценка 2–5, у тройки и двойки — комментарий: что исправить. Ученик видит оценку и комментарий в своём кабинете.</p>
     ${list.length ? `<ul class="care-list">${list.map(row).join('')}</ul>` : '<section class="card"><p class="note" style="margin:0">Все работы проверены.</p></section>'}</main>`;
+  if (single) openWork(app.querySelector('.wk-row'), app.querySelector('[data-open]'));
   app.onclick = async (e) => {
     const b = e.target.closest('[data-open]');
     if (b) { openWork(b.closest('.wk-row'), b); return; }
@@ -39,9 +43,10 @@ export async function renderQueue(app) {
     if (grade <= 3 && !comment) { msg.textContent = 'У тройки и двойки нужен комментарий: что исправить'; f.comment.focus(); return; }
     send.disabled = true;
     try {
-      await api('/api/teacher/work/' + f.dataset.id + '/grade', { method: 'POST', body: { grade, comment } });
+      await api('/api/teacher/work/' + f.dataset.id + '/grade', { method: 'POST', body: { grade, comment, seen: Number(f.dataset.seen) || 0 } });
       toast('Оценка ' + grade + ' поставлена');
       if (!live()) return;
+      if (single) return renderQueue(app, one);
       // убираем только эту работу: перерисовка всей очереди стирала начатый комментарий к соседней (25.12)
       f.closest('.wk-row').remove();
       const left = app.querySelectorAll('.wk-row').length;
@@ -67,9 +72,10 @@ async function openWork(li, btn) {
     <details class="lp-more"><summary>Файлы в архиве: ${w.fileNames.length}</summary><ul class="wk-names">${w.fileNames.map((n) => `<li><code>${esc(n)}</code></li>`).join('')}</ul></details>
     ${w.auto ? `<p class="note">Автопроверка: сделано шагов ${w.auto.done} из ${w.auto.total}${w.auto.first ? `; первый несделанный: ${esc(w.auto.first)}` : ''}.</p>` : ''}
     ${hist.length ? `<p class="note">Прошлые сдачи: ${hist.map((h) => `${esc(day(h.at))}${h.grade !== null ? ' — ' + h.grade + (h.comment ? ' («' + esc(h.comment) + '»)' : '') : ''}`).join('; ')}</p>` : ''}
-    <form class="wk-form" data-id="${esc(w.id)}" novalidate>
-      <fieldset class="wk-grades"><legend>Оценка</legend>${[5, 4, 3, 2].map((g) => `<label class="wk-g"><input type="radio" name="grade" value="${g}"><span>${g}</span></label>`).join('')}</fieldset>
-      <label class="field"><span>Комментарий ученику (у 3 и 2 обязателен)</span><textarea class="input" name="comment" rows="3" maxlength="1000" placeholder="Что получилось, что исправить: шаг и что именно"></textarea></label>
+    <form class="wk-form" data-id="${esc(w.id)}" data-seen="${w.gradedAt || 0}" novalidate>
+      ${w.grade !== null ? `<p class="note" style="margin:0">Сейчас оценка ${w.grade}${w.byRole === 'auto' ? ' от автопроверки' : w.by ? ', поставил(а) ' + esc(w.by) : ''}. Новая заменит её.</p>` : ''}
+      <fieldset class="wk-grades"><legend>Оценка</legend>${[5, 4, 3, 2].map((g) => `<label class="wk-g"><input type="radio" name="grade" value="${g}"${w.grade === g ? ' checked' : ''}><span>${g}</span></label>`).join('')}</fieldset>
+      <label class="field"><span>Комментарий ученику (у 3 и 2 обязателен)</span><textarea class="input" name="comment" rows="3" maxlength="1000" placeholder="Что получилось, что исправить: шаг и что именно">${esc(w.comment || '')}</textarea></label>
       <p class="note" aria-live="polite" style="margin:0"></p>
       <div class="actions"><button type="submit" class="action sm">Поставить оценку</button></div></form>`;
 }

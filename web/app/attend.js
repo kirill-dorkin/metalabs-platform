@@ -57,10 +57,10 @@
   .att-list{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .att-list button,.att-card .att-go{font:600 15px Inter,system-ui,sans-serif;text-align:left;padding:11px 12px;border-radius:12px;border:1.5px solid #d4d8cb;background:#fff;color:#20231d;cursor:pointer}
   .att-list button:hover{border-color:#20231d}
-  .att-card input,.att-card textarea{width:100%;box-sizing:border-box;font:15px Inter,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1.5px solid #b9bfae;background:#fff;color:#20231d}
+  .att-card input,.att-card textarea{width:100%;box-sizing:border-box;font:16px Inter,system-ui,sans-serif;padding:11px 12px;border-radius:12px;border:1.5px solid #b9bfae;background:#fff;color:#20231d}
   .att-card .att-go{background:var(--ml-brand);color:var(--ml-on-brand);border-color:var(--ml-brand);text-align:center;width:100%;margin-top:10px}
 .att-away{text-align:center}.att-away .att-away-t{font:700 56px/1.1 Inter,system-ui,sans-serif;color:#20231d;margin:10px 0 12px;font-variant-numeric:tabular-nums}
-  .att-card .att-skip{display:block;margin:14px auto 0;background:none;border:0;color:#5d6455;font:13px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
+  .att-card .att-skip{display:block;margin:4px auto 0;padding:12px;background:none;border:0;color:#5d6455;font:13px Inter,system-ui,sans-serif;text-decoration:underline;cursor:pointer}
   .att-err{color:#b4233a;font-size:13px;margin-top:8px;min-height:1em}
   .att-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
   .att-two .att-go{margin-top:0}

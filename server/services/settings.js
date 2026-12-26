@@ -67,6 +67,7 @@ export async function setHolidays(list) {
   if (await db.get("SELECT key FROM settings WHERE key = 'holidays'")) await db.run("UPDATE settings SET value = ? WHERE key = 'holidays'", [v]);
   else await db.run("INSERT INTO settings (key, value) VALUES ('holidays', ?)", [v]);
   hol = clean; holAt = Date.now();
+  await (await import('./sessions.js')).syncSubs(); // занятие попало на каникулы — подмена не нужна
   return clean;
 }
 // местный день школы «ГГГГ-ММ-ДД» (en-CA пишет дату именно так)

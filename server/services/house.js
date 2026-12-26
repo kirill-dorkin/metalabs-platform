@@ -1,6 +1,7 @@
 // Дом ученика (24.11, docs/UX.md §5ч, SPEC.md 7.11): по шагам ученика — этап стройки (из 200) и ступень дохода.
 // Шаг — то, что ученик сделал сам: был на уроке (или догнал тестом), сдал тест урока, сдал ДЗ. Рисунок — web/app/house.js.
 import * as practice from './practice.js';
+import { isIntro } from './program.js';
 
 export const STAGES = 200;
 // картинки цели, из которых выбирает ученик (docs/UX.md §5э): рисунки и слова — web/app/goals.js, ключи те же
@@ -11,30 +12,31 @@ const NEED = 0.91; // дому хватает 9 шагов из 10: пара н�
 const here = (a) => a.status === 'present' || a.status === 'partial';
 
 // Шаги одного урока. l — урок из программы группы, row — строка «ученик на уроке» (или её нет), hwTotal — шагов в ДЗ (0 — автопроверки нет).
-// hw: доля сданных шагов ДЗ; null — у урока нет автопроверки, шаг не считается
+// hw: доля сданных шагов ДЗ; null — у урока нет автопроверки, шаг не считается. test: null — вводное занятие, теста у него нет (27.12)
 export function lessonSteps(l, row, hwTotal) {
-  if (l.done && l.source === 'start') return { lesson: 1, test: 1, hw: hwTotal ? 1 : null }; // пройдено до платформы — засчитано целиком
-  const test = row?.test?.passed ? 1 : 0;
+  if (l.done && l.source === 'start') return { lesson: 1, test: isIntro(l.id) ? null : 1, hw: hwTotal ? 1 : null }; // пройдено до платформы — засчитано целиком
+  const test = isIntro(l.id) ? null : row?.test?.passed ? 1 : 0;
   // был на уроке; не был — догнал тестом; записи о присутствии нет (вели без трансляции, пришёл в группу позже) — урок засчитан
-  const lesson = row?.att ? (here(row.att) ? 1 : test) : l.done ? 1 : 0;
+  const lesson = row?.att ? (here(row.att) ? 1 : test || 0) : l.done ? 1 : 0;
   return { lesson, test, hw: hwTotal ? Math.min(1, (row?.practice?.homework?.best || 0) / hwTotal) : null };
 }
 
 // Этап дома: доля сделанных шагов всего курса. p — программа группы, rows — уроки ученика (summary.studentLessons)
+const stepsOf = (s) => 1 + (s.test !== null) + (s.hw !== null); // сколько шагов у урока
 const stageAt = (earned, max) => Math.min(STAGES, START + Math.floor((STAGES - START) * earned / (NEED * max)));
-export function houseOf(p, rows, hwTotalOf = (id) => practice.available(id).homework?.steps.length || 0) {
+export function houseOf(p, rows, hwTotalOf = (id) => practice.checkedOf(practice.available(id).homework)) {
   const by = new Map(rows.map((r) => [r.lessonId, r]));
   const steps = {};
   let earned = 0, max = 0;
   for (const t of p.tracks) for (const l of t.lessons) {
     const s = steps[l.id] = lessonSteps(l, by.get(l.id), hwTotalOf(l.id));
-    earned += s.lesson + s.test + (s.hw || 0);
-    max += s.hw === null ? 2 : 3;
+    earned += s.lesson + (s.test || 0) + (s.hw || 0);
+    max += stepsOf(s);
   }
   // ends — этап, на котором картинка окажется, когда сделаны все шаги уроков по этот включительно (страница «Путь»: картинка на конец блока)
   let upTo = 0;
   const ends = {};
-  for (const t of p.tracks) for (const l of t.lessons) { upTo += steps[l.id].hw === null ? 2 : 3; ends[l.id] = stageAt(upTo, max); }
+  for (const t of p.tracks) for (const l of t.lessons) { upTo += stepsOf(steps[l.id]); ends[l.id] = stageAt(upTo, max); }
   return { stage: stageAt(earned, max), of: STAGES, steps, ends };
 }
 

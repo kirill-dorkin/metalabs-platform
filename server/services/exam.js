@@ -119,7 +119,10 @@ export const lateOf = (startedAt, sessionCreated) => (startedAt && sessionCreate
 // Вход сам закрывается, когда вышло время (ленивый «будильник», как expireDue). Начатые попытки идут до конца своего таймера.
 export async function closeDue() {
   const db = await getDb();
-  await db.run("UPDATE exam_sessions SET status = 'closed', closed_at = open_until, roster_frozen = CASE WHEN group_id IS NULL THEN roster_frozen ELSE 1 END WHERE status = 'open' AND open_until IS NOT NULL AND open_until < ?", [now()]);
+  // список группы закрепляется нынешний, а не тот, что был в день создания (27.12)
+  for (const s of await db.all("SELECT * FROM exam_sessions WHERE status = 'open' AND open_until IS NOT NULL AND open_until < ?", [now()])) {
+    await db.run("UPDATE exam_sessions SET status = 'closed', closed_at = open_until, roster = ?, roster_frozen = ? WHERE id = ? AND status = 'open'", [(await liveRoster(s)).roster, s.group_id ? 1 : Number(s.roster_frozen) || 0, s.id]);
+  }
 }
 
 // groupId — тестирование группы: название, список учеников и время подставляются сами (достаточно группы и блока);
@@ -151,8 +154,11 @@ export async function createSession({ title, durationMin, roster, block = 'html'
 // при закрытии закрепляется (roster_frozen), чтобы отчёт не менялся от правок группы задним числом
 async function liveRoster(s) {
   if (!s || !s.group_id || Number(s.roster_frozen)) return s;
-  const g = await groups.find(s.group_id, { cached: true });
-  return g ? { ...s, roster: JSON.stringify(g.roster) } : s;
+  const g = await scope.run({ groupIds: null }, () => groups.find(s.group_id, { cached: true }));
+  if (!g) return s;
+  // группы учатся вместе и пишут вместе: в списке обе, если второй группе не открыли свой такой же тест (27.12)
+  const mate = g.jointWith && !(await (await getDb()).get('SELECT id FROM exam_sessions WHERE group_id = ? AND block = ?', [g.jointWith, s.block])) ? await scope.run({ groupIds: null }, () => groups.find(g.jointWith, { cached: true })) : null;
+  return { ...s, roster: JSON.stringify([...g.roster, ...(mate && !mate.archived ? mate.roster : [])]) };
 }
 
 export async function getSession(sessionId) {
@@ -187,7 +193,9 @@ export async function updateSession(sessionId, patch) {
   const duration = patch.durationMin !== undefined ? Number(patch.durationMin) : s.duration_min;
   // тестирование группы: закрыто — список закреплён (как был на момент закрытия); открыто — снова живой из группы;
   // список вручную у тестирования группы — тоже закрепляет его
-  const frozen = s.group_id ? (patch.roster !== undefined || status === 'closed' ? 1 : 0) : 0;
+  // другие правки (название, время, разбор) закрепление не снимают (27.12)
+  const touched = patch.roster !== undefined || patch.status !== undefined || patch.extendDay;
+  const frozen = !s.group_id ? 0 : !touched ? Number(s.roster_frozen) || 0 : patch.roster !== undefined || status === 'closed' ? 1 : 0;
   await db.run('UPDATE exam_sessions SET title = ?, roster = ?, status = ?, closed_at = ?, duration_min = ?, roster_frozen = ?, open_until = ? WHERE id = ?', [title, roster, status, closedAt, duration, frozen, openUntil, sessionId]);
   // Разбор ошибок для учеников: только флаги показа, результаты не меняются
   if (patch.reviewOpen !== undefined) await db.run('UPDATE exam_sessions SET review_open = ? WHERE id = ?', [patch.reviewOpen ? 1 : 0, sessionId]);
@@ -239,17 +247,24 @@ function pushEvent(a, ev) {
   return JSON.stringify(events.slice(-MAX_EVENTS));
 }
 
+// Ученика перевели в другую группу, а тест он начал в этой: узнаём по его устройству среди тех, кто уже пишет этот тест (27.12)
+async function movedStudent(sessionId, device) {
+  if (!device) return null;
+  const r = await (await getDb()).get('SELECT s.id, s.last_name, s.first_name, s.middle_name, s.full_name FROM student_devices d JOIN exam_attempts a ON a.student_id = d.student_id JOIN students s ON s.id = d.student_id WHERE d.device = ? AND a.session_id = ?', [String(device).slice(0, 80), sessionId]);
+  return r ? { id: r.id, lastName: r.last_name, firstName: r.first_name, middleName: r.middle_name, fullName: r.full_name } : null;
+}
+
 export async function checkCode(code, device) {
   const db = await getDb();
   const clean = String(code || '').replace(/\D/g, '');
   if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
   await closeDue();
-  const s = await db.get('SELECT title, status, duration_min, group_id, open_until, closed_at FROM exam_sessions WHERE code = ?', [clean]);
+  const s = await db.get('SELECT id, title, status, duration_min, group_id, open_until, closed_at FROM exam_sessions WHERE code = ?', [clean]);
   if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
   // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже привязано); список ФИО не показываем
   const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
   let me = null;
-  if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { me = null; } }
+  if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { const m = await movedStudent(s.id, device); me = m ? { name: m.fullName } : null; } }
   return { title: s.title, open: s.status === 'open', openUntil: s.status === 'open' && s.open_until ? Number(s.open_until) : null, timeUp: s.status !== 'open' && !!s.open_until && Number(s.closed_at) === Number(s.open_until), durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
 }
 
@@ -268,7 +283,7 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   let student = null;
   if (g && g.students.length && !manual) {
     try { student = await groups.identify(g, { device, pin }, ip); }
-    catch (e) { if (pin || !groups.namesAllowed(g)) throw e; } // переходный режим (анкета ещё не у всех): по ФИО, как «не из списка»
+    catch (e) { student = await movedStudent(s.id, device); if (!student && (pin || !groups.namesAllowed(g))) throw e; } // переходный режим (анкета ещё не у всех): по ФИО, как «не из списка»
   }
   if (student) ({ lastName, firstName, middleName } = student);
   // ученик узнан: имя из его записи (фамилии может ещё не быть, если в CRM одно имя, 25.12)
@@ -281,8 +296,10 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const LOGIN = () => new HttpError(409, 'Такой ученик есть в группе. Вернитесь назад и войдите номером телефона и паролем. Забыли пароль: новый даст менеджер.', { field: 'lastName' });
   if (g && manual && matchRoster(g.students.map((x) => x.fullName), key)) throw LOGIN();
   const existing = await db.all('SELECT * FROM exam_attempts WHERE session_id = ? ORDER BY created_at DESC', [s.id]);
-  const same = existing.find((a) => a.name_key === key)
-    || existing.find((a) => { const [l, f] = a.name_key.split(' '); const [l2, f2] = key.split(' '); return l === l2 && f === f2 && (!a.middle_name || !name.middleName); });
+  // узнанный ученик: его попытка по записи, а не по имени (дописал фамилию в кабинете; тёзка из второй группы) (27.12)
+  const other = (a) => student && a.student_id && a.student_id !== student.id;
+  const same = (student && existing.find((a) => a.student_id === student.id)) || existing.find((a) => !other(a) && a.name_key === key)
+    || existing.find((a) => { if (other(a)) return false; const [l, f] = a.name_key.split(' '); const [l2, f2] = key.split(' '); return l === l2 && f === f2 && (!a.middle_name || !name.middleName); });
   if (same) {
     if (same.student_id && !student) throw LOGIN();
     if (same.status === 'submitted') {
@@ -292,9 +309,11 @@ export async function join({ code, lastName, firstName, middleName, device, conf
       return { token: same.token, review: true };
     }
     if (same.device === dev || same.allow_relogin) {
-      await db.run('UPDATE exam_attempts SET device = ?, allow_relogin = 0, events = ?, last_seen = ? WHERE id = ?',
-        [dev, pushEvent(same, { type: 'relogin', device: dev.slice(0, 8), ip }), now(), same.id]);
-      return { token: same.token };
+      // другое устройство — новый ключ: открытая страница прежнего больше не отправит свои старые ответы поверх новых (27.12)
+      const token = same.device === dev ? same.token : id(24);
+      await db.run('UPDATE exam_attempts SET device = ?, token = ?, allow_relogin = 0, events = ?, last_seen = ? WHERE id = ?',
+        [dev, token, pushEvent(same, { type: 'relogin', device: dev.slice(0, 8), ip }), now(), same.id]);
+      return { token };
     }
     throw new HttpError(409, 'Тест на это ФИО уже открыт на другом устройстве. Попросите преподавателя разрешить повторный вход.');
   }
@@ -341,14 +360,23 @@ export async function startAttempt(token) {
   return studentState(token);
 }
 
-export async function finalize(a, reason) {
+// Балл считается по ответам, которые лежат в базе в момент завершения: пока проверяли, ученик мог прислать новые — тогда ещё раз (27.12)
+export async function finalize(was, reason) {
+  for (let i = 0; i < 5; i++) {
+    const a = await getAttempt(was.id);
+    if (a.status === 'submitted') return false;
+    if (await finalizeOnce(a, reason, i === 4)) return true;
+  }
+  return false;
+}
+async function finalizeOnce(a, reason, last) {
   const db = await getDb();
   if (a.status === 'ready') reason = 'not_started';
   await prepareAttempt(bankOf(a), parse(a.layout, { items: [] }), parse(a.answers, {}));
   const result = gradeAttempt(bankOf(a), parse(a.layout, { items: [] }), parse(a.answers, {}), parse(a.overrides, {}));
   const finishedAt = reason === 'timeout' ? Math.max(a.started_at || 0, Math.min(now(), a.deadline_at || now())) : now();
-  const r = await db.run("UPDATE exam_attempts SET status = 'submitted', finished_at = ?, finish_reason = ?, result = ?, percent = ?, events = ? WHERE id = ? AND status IN ('in_progress', 'ready')",
-    [finishedAt, reason, JSON.stringify(result), result.percent, pushEvent(a, { type: 'finish', reason }), a.id]);
+  const r = await db.run("UPDATE exam_attempts SET status = 'submitted', finished_at = ?, finish_reason = ?, result = ?, percent = ?, events = ? WHERE id = ? AND status IN ('in_progress', 'ready')" + (last ? '' : ' AND answers_rev = ?'),
+    [finishedAt, reason, JSON.stringify(result), result.percent, pushEvent(a, { type: 'finish', reason }), a.id, ...(last ? [] : [a.answers_rev])]);
   return r.changes > 0;
 }
 
@@ -482,7 +510,8 @@ export async function saveAnswers(token, { answers, rev }) {
   const clean = sanitizeAnswers(bankOf(a), layout, answers);
   const r = Math.floor(Number(rev) || 0);
   if (r <= a.answers_rev) return { ok: true, rev: a.answers_rev, stale: true };
-  await db.run('UPDATE exam_attempts SET answers = ?, answers_rev = ?, last_seen = ? WHERE id = ? AND answers_rev < ?', [JSON.stringify(clean), r, now(), a.id, r]);
+  const ch = await db.run("UPDATE exam_attempts SET answers = ?, answers_rev = ?, last_seen = ? WHERE id = ? AND answers_rev < ? AND status = 'in_progress'", [JSON.stringify(clean), r, now(), a.id, r]);
+  if (!ch.changes && (await getAttempt(a.id)).status === 'submitted') throw new HttpError(409, 'Тест уже завершён. Ответы больше не принимаются.', { finished: true }); // закрыли, пока ответ шёл
   return { ok: true, rev: r, serverNow: now(), deadlineAt: a.deadline_at };
 }
 

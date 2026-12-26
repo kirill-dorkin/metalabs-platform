@@ -6,7 +6,7 @@
 //                   контакты, посещаемость, учёба, следующее занятие, «Скопировать сводку» для родителя.
 // Общее для списков: телефон — ссылкой; WhatsApp — кнопкой в строке.
 import { $, api, esc, toast, confirmDialog } from '/app/core.js';
-import { findStudents, filterStudents } from '/app/find-student.js';
+import { findStudents, filterStudents, plain } from '/app/find-student.js';
 import { formatPhone, LEAVE, FREEZE, checkFreeze, MOVE, BACK, RESTUDY, SYSTEM, checkWhy } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml, whyFields, backDialog } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
@@ -21,8 +21,8 @@ if (!document.getElementById('smCss')) { const st = document.createElement('styl
 function progressLines(p) {
   const hw = p.homework, cw = p.classwork, t = p.tests, q = p.polls;
   return [
-    ['Домашка', hw.lessons ? `сдана по ${hw.lessons} ${plural(hw.lessons, 'уроку', 'урокам', 'урокам')}, полностью ${hw.full}; сделано верно ${hw.percent}% шагов` : 'ещё не сдавал(а)', hw.percent],
-    ['Практика на уроке', cw.lessons ? `по ${cw.lessons} ${plural(cw.lessons, 'уроку', 'урокам', 'урокам')}, полностью ${cw.full}; сделано верно ${cw.percent}% шагов` : 'нет данных', cw.percent],
+    ['Домашка', hw.lessons ? `сдана по ${hw.lessons} ${plural(hw.lessons, 'уроку', 'урокам', 'урокам')}, полностью ${hw.full}${hw.percent !== null ? `; сделано верно ${hw.percent}% шагов` : ''}` : 'ещё не сдавал(а)', hw.percent],
+    ['Практика на уроке', cw.lessons ? `по ${cw.lessons} ${plural(cw.lessons, 'уроку', 'урокам', 'урокам')}, полностью ${cw.full}${cw.percent !== null ? `; сделано верно ${cw.percent}% шагов` : ''}` : 'нет данных', cw.percent],
     ['Тесты после уроков', t.lessons ? `проходил ${t.taken} из ${t.lessons}, сдал ${t.passed}${t.avg !== null ? `; в среднем ${t.avg}%` : ''} (порог ${t.passPercent}%)` : 'тестов ещё не было', t.avg],
     ...p.exams.map((x) => [x.title, x.best !== null ? `${x.best}%${x.tries > 1 ? `, попыток ${x.tries}` : ''}` : 'не сдавал(а)', x.best]),
     ['Вопросы на уроке', q.scored ? `верно ${q.right} из ${q.scored} (${q.percent}%), с первого раза ${q.rightFirst}${q.none ? `; не ответил(а) на ${q.none}` : ''}` : 'ещё не отвечал(а)', q.percent],
@@ -183,7 +183,7 @@ export async function renderPeople(query) {
   try { [data, crmSeen] = await Promise.all([api('/api/manager/people'), api('/api/manager/accounts/codes').catch((e) => { lost(e); return null; })]); } catch (e) { return here() && fail(e); }
   if (!here()) return;
   drafts.clear();
-  const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е');
+  const norm = plain;
   const coll = (a, b) => a.localeCompare(b, 'ru', { numeric: true });
   const live = () => data.groups.filter((g) => !g.archived).sort((a, b) => coll(a.title, b.title));
   let groups = live();
@@ -339,7 +339,7 @@ export async function renderCard(id) {
       <p>${esc(c.group.title)}${c.group.teacher ? ' · ' + esc(c.group.teacher) : ''}${c.support ? ' · саппорт ' + esc(c.support) : ''} ${sched ? ' · ' + esc(sched) : ''}${s.archived ? ' ' + pill(gone, 'red') : ''}</p>
       <div class="mg-acts">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}<button type="button" class="btn" id="mgCopy">Скопировать сводку</button><button type="button" class="btn" id="mgContact">Связался</button></div>
       ${c.contacts?.length ? `<p class="care-contact">${esc(contactText(c.contacts[0]))}${c.contacts.length > 1 ? ` <span class="muted">· всего отметок ${c.contacts.length}</span>` : ''}</p>` : ''}
-      ${s.groupArchived || s.leftReason === 'done' ? '' : `<div class="mg-acts">${s.archived ? `<button type="button" class="btn" id="mgBack">${frozen ? 'Разморозить' : 'Вернуть в группу'}</button>${frozen ? '<button type="button" class="btn" id="mgFreeze">Новый срок заморозки</button>' : ''}`
+      ${s.groupArchived && frozen ? '<div class="mg-acts"><button type="button" class="btn" id="mgRe">Повторное обучение</button><button type="button" class="btn" id="mgFreeze">Новый срок заморозки</button></div>' : s.groupArchived || s.leftReason === 'done' ? '' : `<div class="mg-acts">${s.archived ? `<button type="button" class="btn" id="mgBack">${frozen ? 'Разморозить' : 'Вернуть в группу'}</button>${frozen ? '<button type="button" class="btn" id="mgFreeze">Новый срок заморозки</button>' : ''}`
     : '<button type="button" class="btn" id="mgMove">Перевести в группу</button><button type="button" class="btn" id="mgRe">Повторное обучение</button><button type="button" class="btn" id="mgFreeze">Заморозить</button><button type="button" class="btn" id="mgLost">Пропал</button><button type="button" class="btn mg-out" id="mgOut">Отчислить</button>'}</div>`}
     </header>
     ${frozen ? '' : whyHtml({ ...s, archived: s.archived && !s.groupArchived })}

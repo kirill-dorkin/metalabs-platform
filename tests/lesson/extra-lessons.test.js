@@ -40,8 +40,10 @@ test('менеджер назначает доп. занятие: проверк
     assert.equal(r.status, 409); assert.match(r.data.error, /ведёт группу «Доп-А»/, 'Азамат в это время ведёт свою группу');
     r = await add({ time: '12:30' });
     assert.equal(r.status, 409); assert.match(r.data.error, /обе аудитории заняты/, 'две группы заняли обе аудитории');
-    assert.equal((await add({ time: '12:30', place: 'online' })).status, 200, 'онлайн аудитория не нужна');
-    assert.equal((await add({ time: '13:00' })).status, 409, 'у Чынары уже доп. занятие в 12:30, час не кончился');
+    r = await add({ time: '12:30', place: 'online' });
+    assert.equal(r.status, 409); assert.match(r.data.error, /у ученика занятие его группы/, 'онлайн аудитория не нужна, но ученик в это время на своём уроке (27.12)');
+    assert.equal((await add({ time: '13:30', place: 'online' })).status, 200);
+    assert.equal((await add({ time: '14:00' })).status, 409, 'у Чынары уже доп. занятие в 13:30, час не кончился');
     r = await add({ time: '15:00' });
     assert.equal(r.status, 200);
     const id = r.data.id;

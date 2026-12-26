@@ -366,7 +366,9 @@ export async function setSchedule(id, schedule, room) {
   if (p && r && room !== undefined && slotOf(p.schedule)?.id === slotOf(clean)?.id) { await db.run('UPDATE study_groups SET room = ? WHERE id = ?', [r, p.id]); forget(p.id); }
   forget(g.id);
   const saved = await get(g.id);
-  await (await import('./sessions.js')).rescheduled(saved); // отмены и переносы прежнего расписания
+  const ses = await import('./sessions.js');
+  await ses.rescheduled(saved); // отмены и переносы прежнего расписания
+  await ses.syncSubs(); // подмены на прежнее время
   return saved;
 }
 
@@ -465,6 +467,7 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     const kind = a ? history.leaveKind(left.reason) : r.left_reason === 'freeze' ? 'unfreeze' : 'return';
     await history.add(db, { studentId: r.id, kind, from: r.group_id, reason: !a ? back.reason : kind === 'freeze' ? ev.why : left.reason, note: a ? left.note : back.note,
       since: kind === 'freeze' && ev.until ? now : null, until: kind === 'freeze' ? ev.until : null, by: ev.by }, now);
+    if (a) await (await import('./extra.js')).dropOf(r.id, ev.by, now);
   }
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается
   if (newCode || resetDevices || a) await forgetDevices(r.id);

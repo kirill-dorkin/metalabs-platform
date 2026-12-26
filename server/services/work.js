@@ -139,6 +139,19 @@ export async function lessonWork(token, lessonId) {
   };
 }
 
+// «Отправить файлы»: браузер отдаёт имена без папок (src/main.ts → main.ts, img/latte.svg → latte.svg), и верная работа теряла шаги.
+// Файлы без единой папки раскладываем для автопроверки: по списку файлов задания и по ссылкам в самом коде. Архив остаётся как прислан
+export function placeFiles(files, want = []) {
+  if (Object.keys(files).some((f) => f.includes('/'))) return files;
+  const out = { ...files };
+  const links = Object.values(files).flatMap((t) => [...String(t || '').matchAll(/["'(](?:\.{1,2}\/)*((?:[^"'()\s/:]+\/)+[^"'()\s/:]+)["')]/g)].map((m) => m[1]));
+  for (const p of [...want, ...links]) {
+    const name = p.split('/').pop();
+    if (name && p.includes('/') && !(p in out) && name in files && !want.includes(name)) out[p] = files[name];
+  }
+  return out;
+}
+
 const sha = (buf) => crypto.createHash('sha1').update(buf).digest('hex');
 // оценка самостоятельного по автопроверке: доля сделанных шагов → 2–5 (те же пороги, что у теста: server/services/grades.js markOf)
 const autoMark = (done, total) => { const s = total ? done / total : 0; return s >= 0.9 ? 5 : s >= 0.75 ? 4 : s >= 0.5 ? 3 : 2; };
@@ -167,7 +180,12 @@ export async function submit(token, lessonId, part, buf, now = Date.now()) {
   // автопроверка — помощь проверяющему (и оценка самостоятельного); не получилось проверить — работа всё равно сдана
   let auto = null;
   try {
-    if (practice.available(id)[part]) { const r = await practice.grade(id, part, files); if (!r.empty && r.total) auto = { done: r.done, total: r.total, first: r.first ? r.first.title : null }; }
+    if (practice.available(id)[part]) {
+      const placed = placeFiles(files, partsOf(id)[part].files);
+      let r = await practice.grade(id, part, placed);
+      if (r.crashed) r = await practice.grade(id, part, placed); // сбой проверки, а не ошибка ученика: ещё раз, не вышло — работу посмотрит человек
+      if (!r.empty && !r.crashed && r.total) auto = { done: r.done, total: r.total, first: r.first ? r.first.title : null };
+    }
   } catch { auto = null; }
   const self = part === 'joint' && auto;
   await db.run(`INSERT INTO work_submissions (id, student_id, group_id, lesson_id, part, files, size, hash, data, auto, status, grade, comment, graded_by, graded_role, graded_at, created_at)
@@ -230,10 +248,16 @@ export async function grade(id, user, body = {}, now = Date.now()) {
   const db = await getDb();
   const last = await db.get('SELECT id FROM work_submissions WHERE student_id = ? AND lesson_id = ? AND part = ? ORDER BY created_at DESC, id DESC LIMIT 1', [r.student_id, r.lesson_id, r.part]);
   if (last.id !== r.id) throw new HttpError(409, 'Ученик сдал новую версию: проверьте её', { reason: 'newer', id: last.id });
-  await db.run("UPDATE work_submissions SET status = 'graded', grade = ?, comment = ?, graded_by = ?, graded_role = ?, graded_at = ? WHERE id = ?",
-    [g, comment || null, user?.name || 'Сотрудник', user?.role || null, now, r.id]);
+  // пока форма была открыта, работу оценил другой: его оценку молча не стираем (27.12). seen — время оценки, которую видел проверяющий
+  const seen = body.seen === undefined ? Number(r.graded_at) || 0 : Number(body.seen) || 0;
+  const ch = await db.run("UPDATE work_submissions SET status = 'graded', grade = ?, comment = ?, graded_by = ?, graded_role = ?, graded_at = ? WHERE id = ? AND COALESCE(graded_at, 0) = ?",
+    [g, comment || null, user?.name || 'Сотрудник', user?.role || null, now, r.id, seen]);
+  if (!ch.changes) { const x = await rowById(r.id); throw new HttpError(409, `Работу уже оценил(а) ${x.graded_by || 'другой сотрудник'}: ${x.grade}. Откройте её заново, если оценку надо исправить`, { reason: 'graded' }); }
   return detail(r.id);
 }
+
+// каждая сдача ученика по времени: урок, часть, итог автопроверки (server/services/analytics.js)
+export const submissionsOf = async (studentId) => (await rowsOf([studentId])).map((r) => ({ lessonId: canon(r.lesson_id), part: r.part, at: Number(r.created_at), auto: r.auto ? JSON.parse(r.auto) : null }));
 
 // все работы учеников (для оценок: server/services/grades.js) → byKey
 export async function stateOf(studentIds) { return byKey(await rowsOf(studentIds)); }

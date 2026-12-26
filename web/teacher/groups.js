@@ -776,7 +776,7 @@ export async function renderStudent(id) {
       <div class="kpi"><span>Опоздания</span><b>${lateN}</b><small class="muted">ушёл раньше: ${leftN}</small></div>
       <div class="kpi"><span>Уроки пройдены</span><b>${d.lessonsTotal ? `${d.passed} <small>из ${d.lessonsTotal}</small>` : '—'}</b><small class="muted">${d.avg !== null ? `тест в среднем ${d.avg}%` : 'тестов нет'} · порог ${d.passPercent}%</small></div>
     </section>
-    ${gradesCard(gr)}
+    ${gradesCard(gr, { edit: true })}
     ${d.byLesson && d.byLesson.length ? `<section class="card"><h3>Уроки <span class="muted small" style="font-weight:400">— по каждому: был ли, вопросы на уроке, «сам», практика, тест и вывод</span></h3>
       <div class="table-wrap"><table class="t sm-table"><thead><tr><th>Урок</th>${SM_COLS.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
       <tbody>${d.byLesson.map((r) => `<tr><td><a href="#/l/${esc(r.lessonId)}?g=${d.group.id}"><b>${esc(r.name)}</b></a>${r.date ? `<small class="muted" style="display:block">${esc(dateLong(r.date))}</small>` : ''}</td>${rowCells(r).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}

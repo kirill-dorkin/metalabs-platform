@@ -273,7 +273,7 @@ function lessonHtml(l) {
   const hwState = !hw ? '' : !hwLeft ? '<span class="sm-pill good">сдано</span>' : hw.done ? `<span class="sm-pill mid">сдано шагов ${hw.done} из ${hw.total}</span>` : '<span class="muted">не сдавали</span>';
   const { homework: _, ...inClass } = l.practice || {}; // домашнее задание — своей строкой, в «Практике на уроке» его нет
   const materials = l.recording.map((u, i) => link(u, 'Запись урока' + (l.recording.length > 1 ? ', часть ' + (i + 1) : ''))).join('')
-    + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + link(l.cheat, 'Шпаргалка');
+    + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + (l.cheat ? link(l.cheat, 'Шпаргалка') : '');
   return `<details class="me-st me-l" data-lesson="${esc(l.lessonId)}" data-left="${n}"><summary>${stop(l.live ? 'next' : 'lesson', { left: n, plain: !s, id: l.lessonId })}<span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span>
       <h3>${esc(l.title || l.name)}</h3>${state ? `<span class="me-state ${l.live ? 'live' : n ? 'left' : 'fine'}">${esc(cap(state))}</span>` : ''}${openBtn(l.lessonId)}</summary>
     <div class="me-l-body"><dl class="me-grid">
@@ -511,7 +511,7 @@ function loadJobs(id, hwBox, partsBox) {
           ${markHtml(joint)}
           <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download>Скачать файлы</a>${parts.joint && parts.joint.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
           ${sendHtml('joint', !!joint.current)}</li>` : '';
-      const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет.</p>${howTo(id, 'solo', solo.mode !== 'git', true)}</li>` : '';
+      const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет.</p>${howTo(id, 'solo', solo.mode !== 'git', true)}</li>` : '';
       if (jointHtml || soloHtml) {
         partsBox.hidden = false;
         partsBox.innerHTML = `<h2>Задания с урока</h2><ul class="me-parts">${jointHtml}${soloHtml}</ul>`;

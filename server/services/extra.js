@@ -31,7 +31,8 @@ function atOf(date, time) {
 }
 
 // занят ли преподаватель и есть ли место в аудитории: занятия групп (с переносами), подмены, другие доп. занятия
-export async function check(at, teacherId, place, exceptId = '') {
+// st — ученик: в это время у него нет ни пары своей группы, ни другого доп. занятия (27.12)
+export async function check(at, teacherId, place, exceptId = '', st = null) {
   const db = await getDb();
   let rooms = 0;
   const seen = new Set(); // группы, которые учатся вместе, — одна аудитория (27.12)
@@ -49,6 +50,11 @@ export async function check(at, teacherId, place, exceptId = '') {
     if (x.place === 'room') rooms++;
   }
   if (place === 'room' && rooms >= groups.ROOMS) throw new HttpError(409, 'В это время обе аудитории заняты: выберите другое время или онлайн', { field: 'place' });
+  if (st) {
+    const g = Number(st.archived) ? null : await groups.find(st.group_id);
+    if (g && !g.archived && (await sessions.plan(g, null, at - PAIR, 1)).some((x) => overlaps(x.at, PAIR, at, LEN))) throw new HttpError(409, 'В это время у ученика занятие его группы', { field: 'time' });
+    if (await db.get("SELECT id FROM extra_lessons WHERE student_id = ? AND status = 'planned' AND id <> ? AND at > ? AND at < ?", [st.id, exceptId, at - LEN, at + LEN])) throw new HttpError(409, 'У ученика в это время другое доп. занятие', { field: 'time' });
+  }
 }
 
 async function names() { return Object.fromEntries((await staff.list()).map((s) => [s.id, s.name])); }
@@ -82,7 +88,7 @@ async function fields(body, now) {
 }
 
 async function studentOf(db, id) {
-  const st = await db.get('SELECT id, full_name FROM students WHERE id = ?', [String(id || '')]);
+  const st = await db.get('SELECT id, full_name, group_id, archived, left_reason FROM students WHERE id = ?', [String(id || '')]);
   if (!st) throw new HttpError(404, 'Ученик не найден');
   return st;
 }
@@ -91,7 +97,8 @@ async function studentOf(db, id) {
 export async function create(user, studentId, body = {}, now = Date.now()) {
   const db = await getDb(), st = await studentOf(db, studentId);
   const { at, b } = await fields(body, now);
-  await check(at, b.teacherId, b.place);
+  if (Number(st.archived) && st.left_reason !== 'freeze') throw new HttpError(409, 'Ученик уже не учится: сначала верните его в группу');
+  await check(at, b.teacherId, b.place, '', st);
   const r = await insert(db, row(user, st, b, at, now));
   await notify({ id: `extra:${r.id}`, kind: 'extra', title: 'Доп. занятие', text: line(r, st.full_name) + (r.note ? `. ${r.note}` : ''), at: now, to: r.teacher_id });
   return view(r, await names());
@@ -110,7 +117,7 @@ export async function mark(user, id, body = {}, now = Date.now()) {
   let next = null;
   if (status === 'moved') {
     const { at, b } = await fields({ teacherId: r.teacher_id, place: r.place, topic: r.topic, note: r.note, ...body }, now);
-    await check(at, b.teacherId, b.place, r.id);
+    await check(at, b.teacherId, b.place, r.id, st);
     next = row(user, st, b, at, now);
   }
   const ch = await db.run("UPDATE extra_lessons SET status = ?, moved_to = ?, moved_to_at = ?, marked_by_name = ?, marked_at = ? WHERE id = ? AND status = 'planned'",
@@ -120,6 +127,15 @@ export async function mark(user, id, body = {}, now = Date.now()) {
   if (status === 'moved') await notify({ id: `extramove:${r.id}`, kind: 'extra', title: 'Доп. занятие перенесено', text: line(next, st.full_name), at: now, to: next.teacher_id });
   if (status === 'cancelled') await notify({ id: `extracancel:${r.id}`, kind: 'extra', title: 'Доп. занятие отменено', text: line(r, st.full_name), at: now, to: r.teacher_id });
   return { ok: true, ...(next ? { next: view(next, await names()) } : {}) };
+}
+
+// ученик ушёл или заморожен: будущие доп. занятия снимаются, преподаватель узнаёт (27.12: ждал того, кто уже не учится)
+export async function dropOf(studentId, by = null, now = Date.now()) {
+  const db = await getDb();
+  for (const r of await db.all("SELECT e.*, s.full_name FROM extra_lessons e JOIN students s ON s.id = e.student_id WHERE e.student_id = ? AND e.status = 'planned' AND e.at > ?", [studentId, now])) {
+    await db.run("UPDATE extra_lessons SET status = 'cancelled', marked_by_name = ?, marked_at = ? WHERE id = ?", [by?.name || null, now, r.id]);
+    await notify({ id: `extracancel:${r.id}`, kind: 'extra', title: 'Доп. занятие отменено', text: `${line(r, r.full_name)}. Ученик сейчас не учится`, at: now, to: r.teacher_id });
+  }
 }
 
 // карточка ученика у менеджера: все, новые сверху

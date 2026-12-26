@@ -34,7 +34,7 @@ async function recentQuestions(db, groupId, now) {
   // и группы, влитые в эту (объединение групп): их ученики эти вопросы недавно уже видели
   let ids = [groupId];
   try { ids = ids.concat((await db.all('SELECT from_group FROM group_merges WHERE into_group = ? AND undone_at IS NULL', [groupId])).map((r) => r.from_group)); } catch { /* объединений нет */ }
-  const rows = await db.all(`SELECT picks FROM warmup_picks WHERE group_id IN (${ids.map(() => '?').join(', ')}) AND created_at >= ?`, [...ids, now - 14 * DAY]);
+  const rows = await db.all(`SELECT picks FROM warmup_picks WHERE group_id IN (${ids.map(() => '?').join(', ')}) AND created_at >= ? AND meeting_id IS NOT NULL`, [...ids, now - 14 * DAY]);
   return new Set(rows.flatMap((r) => { try { return JSON.parse(r.picks).map((x) => x.lesson + ':' + x.qid); } catch { return []; } }));
 }
 
@@ -120,6 +120,7 @@ export async function edit(groupId, lessonId, { action, qid }, now = Date.now())
   else if (action === 'replace') {
     const keep = picks.filter((x) => x.lesson + ':' + x.qid !== qid);
     picks = await pick(group, lessonId, { exclude: [qid, ...keep.map((x) => x.lesson + ':' + x.qid)], keep, count: picks.length }, now);
+    if (picks.length < d.picks.length) throw new HttpError(409, 'Другого вопроса сейчас нет: этот можно оставить или убрать');
   } else if (action === 'refresh') picks = await pick(group, lessonId, { count: await countFor(groupId, now) }, now);
   else throw new HttpError(400, 'Неизвестное действие');
   await save(db, groupId, lessonId, picks, now);

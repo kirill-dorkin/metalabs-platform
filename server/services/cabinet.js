@@ -6,7 +6,7 @@ import * as groups from './groups.js';
 import * as live from './live.js';
 import * as sessions from './sessions.js';
 import * as practice from './practice.js';
-import { program, passedLinks, lessonName, lessonTitle, heldLessons } from './program.js';
+import { program, passedLinks, lessonName, lessonTitle, heldLessons, isIntro } from './program.js';
 
 // тема урока без «JavaScript #14.» (название показывается отдельно)
 const topic = (id) => lessonTitle(id).replace(/^.*?#\d+\.\s*/, ''); // по «#N.», а не по первой точке: у «Node.js #1. …» точка есть в самом названии
@@ -100,7 +100,13 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   if (stage > (Number(st.house_stage) || 0)) await (await getDb()).run('UPDATE students SET house_stage = ? WHERE id = ?', [stage, st.id]);
   // уроки кабинета — только те, что группа проходила и что есть на её карте курса (22.12): тест или практика впрок не долг и не задание
   const held = await heldLessons(group.id, now);
-  const lessons = await Promise.all(rep.lessons.filter((l) => l.lessonId && held.has(l.lessonId)).map(async (l) => {
+  // и те, по которым ученик сдал работу (перевели в группу, которая до урока ещё не дошла: оценку и «исправьте» он обязан увидеть), и уроки
+  // без единой записи об ученике (проведён без трансляции): иначе «Заданий» нет, а через неделю двойка (27.12)
+  const sent = (x) => ['joint', 'homework'].some((k) => x?.parts[k] && !x.parts[k].missing);
+  const seen = new Set(rep.lessons.map((l) => l.lessonId));
+  const rows = [...rep.lessons, ...gr.lessons.filter((x) => !seen.has(x.lessonId)).map((x) => ({ lessonId: x.lessonId, name: x.name, date: x.date || 0, att: null, test: null, polls: null, self: null, practice: null, live: false, signals: [] }))]
+    .sort((a, b) => b.date - a.date);
+  const lessons = await Promise.all(rows.filter((l) => l.lessonId && (held.has(l.lessonId) || sent(grOf[l.lessonId]))).map(async (l) => {
     // пройденный — ссылка «сам»; только что прошедший (программа ещё считает «можно продолжить») — ссылка урока группы
     const link = passed[l.lessonId] || await roomOf(group.id, l.lessonId).then((r) => ({ code: r.code, path: `/${l.lessonId}/?live=${r.code}` })).catch(() => null);
     // практика урока: совместная, самостоятельная, домашняя — что есть у урока и сколько шагов ученик уже сдал (страница урока: сдача на автопроверку)
@@ -109,13 +115,14 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     const best = (part) => all.filter((x) => x.part === part).reduce((m, x) => Math.max(m, x.done), 0);
     const tries = all.filter((x) => x.part === 'homework');
     return {
-      lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link ? `/quiz/?lesson=${l.lessonId}&g=${link.code}&me=1` : null,
+      lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link && !isIntro(l.lessonId) ? `/quiz/?lesson=${l.lessonId}&g=${link.code}&me=1` : null,
       // работы урока: тест (ok — все ответы верные, открыто ДЗ), самостоятельное и домашнее (сдано, оценка), оценка за урок
       work: workOf(grOf[l.lessonId]),
       testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
-      homework: hw ? { total: hw.steps.length, done: tries.reduce((m, x) => Math.max(m, x.done), 0), task: `/view/?l=${l.lessonId}&p=homework&me=1` } : null,
-      parts: practice.PARTS.filter((part) => avail[part]).map((part) => ({ part, total: avail[part].steps.length, done: best(part), task: `/view/?l=${l.lessonId}&p=${part}` })),
-      cheat: `/${l.lessonId}/materials/SUMMARY.md`, steps: house.steps[l.lessonId] || null,
+      homework: hw ? { total: practice.checkedOf(hw), done: Math.max(best('homework'), l.practice?.homework?.best || 0), // и сданное архивом
+        task: `/view/?l=${l.lessonId}&p=homework&me=1` } : null,
+      parts: practice.PARTS.filter((part) => avail[part]).map((part) => ({ part, total: practice.checkedOf(avail[part]), done: best(part), task: `/view/?l=${l.lessonId}&p=${part}` })),
+      cheat: isIntro(l.lessonId) ? null : `/${l.lessonId}/materials/SUMMARY.md`, steps: house.steps[l.lessonId] || null,
       // «как прошёл урок» — здесь же: кабинету хватает одного запроса вместо двух (раньше второй раз считался тот же отчёт)
       polls: l.polls, self: l.self, practice: l.practice, signals: l.signals,
     };
@@ -134,7 +141,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
         // пройденный урок открывается со страницы урока с кодом группы, даже если прошёл до платформы (02.12, Кирилл: «чтобы автоматически
         // код группы, всё как надо было»): та же ссылка «сам», что у преподавателя в «Ссылках на пройденные уроки»
         lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done, ...(before(l) ? { before: true } : {}),
-          ...(passed[l.id] ? { path: passed[l.id].path, test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}&me=1` } : { path: `/api/me/${encodeURIComponent(token)}/open/${l.id}` }) })) }; }),
+          ...(passed[l.id] ? { path: passed[l.id].path, ...(isIntro(l.id) ? {} : { test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}&me=1` }) } : { path: `/api/me/${encodeURIComponent(token)}/open/${l.id}` }) })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     extra: await import('./extra.js').then((m) => m.upcomingOfStudent(st.id, now)), // доп. занятия, назначенные менеджером (24.12)
     reviews: await import('./reviews.js').then((m) => m.ofStudent(st.id)), // свои отзывы и ответы менеджера (26.12): «Профиль», колокольчик

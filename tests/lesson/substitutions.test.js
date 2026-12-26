@@ -15,7 +15,7 @@ const M = 60_000, DAY = 86_400_000;
 const EVERY_DAY = (t) => [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t }));
 
 // школа: владелец, два учителя со своими группами, менеджер. Возвращает входы и группы
-async function school(call, k) {
+async function school(call, k, gbAt = '12:00') {
   await call('POST', '/api/teacher/login', { password: 'secret' }); // владелец
   const a = await staff.create({ name: 'Азамат Учитель', login: 'azamat' + k, role: 'teacher' });
   const b = await staff.create({ name: 'Бекзат Учитель', login: 'bekzat' + k, role: 'teacher' });
@@ -23,9 +23,9 @@ async function school(call, k) {
   const m = await staff.create({ name: 'Мээрим Менеджер', login: 'meerim' + k, role: 'manager' });
   const ga = (await call('POST', '/api/teacher/groups', { title: 'Группа Азамата' + k, position: 'js/14', students: 'Асанова Алина' })).data;
   const gb = (await call('POST', '/api/teacher/groups', { title: 'Группа Бекзата' + k, position: 'js/14', students: 'Беков Тимур' })).data;
-  for (const [g, t] of [[ga, a], [gb, b]]) {
+  for (const [g, t, at] of [[ga, a, '12:00'], [gb, b, gbAt]]) {
     assert.equal((await call('PUT', `/api/teacher/groups/${g.id}/teacher`, { teacherId: t.id })).status, 200);
-    assert.equal((await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: EVERY_DAY('12:00') })).status, 200);
+    assert.equal((await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: EVERY_DAY(at) })).status, 200);
   }
   await call('POST', '/api/teacher/logout');
   const as = async (u) => { await call('POST', '/api/teacher/logout'); assert.equal((await call('POST', '/api/teacher/login', { login: u.login, password: u.password })).status, 200); };
@@ -160,7 +160,7 @@ test('подмена: менеджер просит Чынару подмени�
 test('подмена: «нужна подмена» всем — берёт первый, у остальных «уже взял»; отказ и отмена видны менеджеру', async () => {
   const { call, server } = await startServer();
   try {
-    const s = await school(call, '-4');
+    const s = await school(call, '-4', '15:00'); // у Бекзата другое время: занятый подмену взять не может (27.12)
     await s.as(s.m);
     const sessions = (await call('GET', '/api/manager/subs')).data.sessions.filter((x) => x.groupId === s.ga.id);
     const open = (await call('POST', '/api/manager/subs', { groupId: s.ga.id, slot: sessions[0].slot })).data;

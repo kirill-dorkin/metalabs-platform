@@ -44,6 +44,9 @@ export function available(lessonId) {
   return Object.fromEntries(Object.entries(l).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map(({ n, title, checked, what, how, hint, see }) => ({ n, title, checked, ...(what ? { what } : {}), ...(how ? { how } : {}), ...(hint ? { hint } : {}), ...(see ? { see } : {}) })), files: t.files }]));
 }
 
+// сколько шагов проверяются сами: «сдано полностью» считают по ним, остальные ученик сверяет сам (27.12)
+export const checkedOf = (t) => (t?.steps || []).filter((s) => s.checked).length;
+
 // Файлы из формы (не архив): { 'index.html': '…', 'img/a.svg': '' } — те же правила путей и объёмов, что у архива
 export function fromList(list) {
   if (!list || typeof list !== 'object' || Array.isArray(list)) throw new HttpError(400, 'Нет файлов');
@@ -92,7 +95,7 @@ async function gradeJs(t, rawFiles) {
   const notes = err ? [/бесконечный/.test(err) ? err : explainError(err)] : [];
   if (/^ts\//.test(t.id)) notes.push('Типы здесь не проверяются — только вывод. Запустите у себя «npm run check»: должно быть 0 ошибок.');
   // вывод консоли ученика (его же программы): у TypeScript в браузере его больше негде увидеть (страница «Практика в браузере»)
-  return { steps, done, total, first, notes, logs: (run.logs || []).slice(0, 60).map((x) => String(x).slice(0, 300)) };
+  return { steps, done, total, first, notes, ...(run.crashed ? { crashed: true } : {}), logs: (run.logs || []).slice(0, 60).map((x) => String(x).slice(0, 300)) };
 }
 
 // Git: история из папки .git ученика → факты (коммиты, файлы в последнем коммите, .gitignore, ветки, GitHub) против эталона

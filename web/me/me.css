@@ -713,6 +713,7 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .me-stars { border: 0; padding: 0; margin: 0; display: flex; gap: 2px; align-items: center; }
 .me-stars legend { float: left; margin-right: 10px; padding: 0; }
 .me-stars label { display: grid; place-items: center; width: 44px; height: 44px; font-size: 28px; font-weight: 700; line-height: 1; color: var(--line-2); cursor: pointer; border-radius: 10px; }
+@media (max-width: 340px) { .me-stars { gap: 0; } .me-stars label { width: 42px; } }
 .me-stars input:focus-visible + label { outline: 2px solid var(--brand); outline-offset: -2px; }
 .me-stars label:has(~ input:checked), .me-stars input:checked + label { color: var(--orange); }
 @media (hover: hover) { .me-stars:hover label { color: var(--orange); } .me-stars label:hover ~ label { color: var(--line-2); } }

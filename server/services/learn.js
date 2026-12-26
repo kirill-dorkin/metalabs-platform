@@ -266,7 +266,8 @@ export async function home(token, { extra = false, lesson = '', testing = false 
 // Тест урока старого образца — страница /quiz/ по ссылке группы, нового — режим урока в тренажёре. Рано или всё написано: null
 async function nextTesting(c) {
   const P = c.P, passed = new Set(c.taught);
-  const written = new Set((await (await getDb()).all("SELECT block FROM exam_sessions WHERE group_id = ? AND status = 'closed'", [c.group.id])).map((r) => r.block));
+  const written = new Set((await (await getDb()).all(`SELECT block FROM exam_sessions s WHERE (group_id IN (?, ?) AND (status = 'closed' OR open_until < ?))
+    OR EXISTS (SELECT 1 FROM exam_attempts a WHERE a.session_id = s.id AND a.student_id = ? AND a.status = 'submitted')`, [c.group.id, c.group.jointWith || c.group.id, Date.now(), c.st.id])).map((r) => r.block));
   // ближайшее тестирование: первое, у которого пройдены не все уроки; 3 урока или меньше до него — оно. Только что законченное
   // (все уроки пройдены), пока группа не начала уроки следующего, — тоже оно, если его ещё не писали
   const list = Object.entries(P.exams || {}), k = list.findIndex(([, x]) => x.lessons.some((l) => !passed.has(l)));

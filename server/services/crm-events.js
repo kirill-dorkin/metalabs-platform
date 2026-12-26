@@ -101,9 +101,9 @@ async function paySignal(db, ev, now) {
   const blocked = ev.type.endsWith('.blocked');
   if (!blocked && ev.type !== 'payment.overdue') return;
   if (Date.parse(ev.at) < now - SIGNAL_DAYS * 86_400_000) return; // догоняем историю после перерыва: доступ применён, а старое в колокольчик не несём
-  const st = await db.get(`SELECT s.id, s.full_name, g.title FROM student_accounts a JOIN students s ON s.id = a.student_id
-    JOIN study_groups g ON g.id = s.group_id WHERE a.crm_code = ?`, [ev.code]);
-  const who = st ? `${st.full_name}, ${st.title}` : `${ev.name || 'Ученик'} (код ${ev.code}, на платформе ещё не зарегистрирован)`;
+  const st = await db.get(`SELECT s.id, s.full_name, g.title FROM students s JOIN study_groups g ON g.id = s.group_id
+    WHERE s.id = COALESCE((SELECT student_id FROM student_accounts WHERE crm_code = ?), (SELECT student_id FROM crm_codes WHERE code = ?))`, [ev.code, ev.code]);
+  const who = st ? `${st.full_name}, ${st.title}` : `${ev.name || 'Ученик'} (код ${ev.code}, ещё не в группе)`;
   const href = st ? `/manager/students/${st.id}` : null;
   if (blocked) {
     await notify({ id: `crm:${ev.id}`, kind: 'pay', title: 'Не платит: доступ закрыт', text: `${who}: ${REASON_TEXT[ev.reason]}. Кабинет ученика закрыт, пока CRM не снимет блокировку.`, href, at: now, to: 'managers' }, db);
@@ -129,14 +129,14 @@ export async function codeState(code) {
 
 // Напоминания об оплате (последние) — для менеджера: доставку решает человек, событие доставку не подтверждает (ТЗ §4)
 export async function reminders({ limit = 100, now = Date.now() } = {}) {
-  const rows = await (await getDb()).all(`SELECT e.id, e.type, e.code, e.at, e.body, a.student_id FROM crm_events e
-    LEFT JOIN student_accounts a ON a.crm_code = e.code WHERE e.channel = 'payments' AND e.got_at >= ? ORDER BY e.id DESC LIMIT 500`, [now - REMIND_DAYS * 86_400_000]);
+  const rows = await (await getDb()).all(`SELECT e.id, e.type, e.code, e.at, e.body, s.id AS student_id, s.archived, s.left_reason FROM crm_events e LEFT JOIN crm_codes c ON c.code = e.code
+    LEFT JOIN student_accounts a ON a.crm_code = e.code LEFT JOIN students s ON s.id = COALESCE(a.student_id, c.student_id) WHERE e.channel = 'payments' AND e.got_at >= ? ORDER BY e.id DESC LIMIT 500`, [now - REMIND_DAYS * 86_400_000]);
   const seen = new Set(), out = [];
   for (const r of rows) {
     const b = JSON.parse(r.body), key = r.code + '\n' + b.payment.title; // по одному взносу — только последнее: после переноса срока прежнее уже неправда
     if (Date.parse(r.at) < now - REMIND_DAYS * 86_400_000 || seen.has(key)) continue;
     seen.add(key);
-    out.push({ id: Number(r.id), code: r.code, at: r.at, overdue: r.type === 'payment.overdue', days: b.days, text: b.text, payment: b.payment, name: b.name, studentId: r.student_id || null });
+    out.push({ id: Number(r.id), code: r.code, at: r.at, overdue: r.type === 'payment.overdue', days: b.days, text: b.text, payment: b.payment, name: b.name, studentId: r.student_id || null, gone: !!Number(r.archived) && r.left_reason !== 'freeze' });
   }
   return out.slice(0, limit);
 }

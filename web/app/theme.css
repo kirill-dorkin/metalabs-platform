@@ -667,3 +667,6 @@ a.gb-row:hover { background: var(--hover); margin: 0 -12px; padding-left: 12px; 
 .shell-menu-i:has(.shell-count) { display: flex; align-items: center; gap: 8px; }
 .shell-menu-i.shell-phone { display: none; } /* после :has — та же сила правила, побеждает последнее */
 @media (max-width: 760px) { .shell nav a[data-nav=reviews] { display: none; } .shell-menu-i.shell-phone { display: flex; } }
+
+/* палец: поле мельче 16px айфон увеличивает вместе со всей страницей, и её приходится возвращать руками (27.12) */
+@media (pointer: coarse) { .shell-find-in, textarea { font-size: 16px !important; } }

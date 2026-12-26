@@ -7,8 +7,9 @@ import { groupAttendance, LESSON_MIN } from './attendance.js';
 import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
 import { available as practiceOf_ } from './practice.js';
-import { partsOf, stateOf, WORK_SINCE } from './work.js';
+import { partsOf, stateOf, submissionsOf, WORK_SINCE } from './work.js';
 import { DUE_DAYS } from './grades.js';
+import { canon } from '../../engine/lessons.js';
 import * as contacts from './contacts.js';
 import { getDb } from '../db.js';
 import * as sessions from './sessions.js';
@@ -85,7 +86,9 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   if (pracLessons.length && roster.length) {
     const db = await getDb();
     const rows2 = await db.all(`SELECT DISTINCT student_id, lesson_id FROM practice_attempts WHERE student_id IN (${roster.map(() => '?').join(', ')})`, roster.map((x) => x.id)).catch(() => []);
-    for (const r of rows2) tried.add(r.student_id + '|' + r.lesson_id);
+    for (const r of rows2) tried.add(r.student_id + '|' + canon(r.lesson_id));
+    // сдал архивом или файлами — тоже практика, а не только кнопка «Проверить» (27.12)
+    for (const k of Object.keys(await stateOf(roster.map((x) => x.id)))) tried.add(k.split('|').slice(0, 2).join('|'));
   }
   // домашнее задание (22.12, SPEC.md §7.35; Кирилл: «кто требует внимания. Типо не ходят или не сдают дз»): уроки на платформе после
   // начала сдачи в LMS, у которых есть ДЗ и прошла неделя (grades.DUE_DAYS), — без единой сдачи
@@ -106,7 +109,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
       reasons.push(`не пройдены тесты ${debt.length} ${plural(debt.length, 'урока', 'уроков', 'уроков')}: ${debt.slice(-3).map(one).join(', ')}${debt.length > 3 ? '…' : ''} (нужно от ${cfg.passPercent}%)`);
       level += debt.length;
     }
-    const noPrac = pracLessons.filter((l) => his(s, l) && !tried.has(s.id + '|' + l.id));
+    const noPrac = pracLessons.filter((l) => his(s, l) && !tried.has(s.id + '|' + canon(l.id)));
     if (noPrac.length >= 2) { reasons.push(`не сдана практика ${noPrac.length} ${plural(noPrac.length, 'урока', 'уроков', 'уроков')}: ${noPrac.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += 1; }
     const noHw = hwLessons.filter((l) => his(s, l) && !work[`${s.id}|${l.id}|homework`]);
     if (noHw.length >= 2) { reasons.push(`не сдано домашнее задание ${noHw.length} ${plural(noHw.length, 'урока', 'уроков', 'уроков')}: ${noHw.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += noHw.length; }
@@ -233,6 +236,7 @@ export async function studentReport(studentId, now = Date.now()) {
     attention: ([...a.attention, ...a.snoozed, ...a.watch].find((x) => x.studentId === st.id) || { reasons: [] }).reasons,
     skills: await (await import('./skills.js')).studentSkills(st.id, now),
     practice: await practiceOf(db, st.id),
+    sent: await sentOf(st.id), // сданные работы, в том числе без автопроверки: { joint: [уроки], homework: [уроки] }
     polls: await (await import('./pollstats.js')).studentPolls(st.id).catch(() => []),
     gitsim: await (await import('./gitsim.js')).ofStudent(db, st.id).catch(() => []), // тренажёр Git (29.11)
     app: await (await import('./battles.js')).ofStudent(db, st.id).catch(() => null), // приложение: батлы, «Скорость кода» (30.11)
@@ -241,10 +245,18 @@ export async function studentReport(studentId, now = Date.now()) {
   return out;
 }
 
+async function sentOf(studentId) {
+  const out = { joint: [], homework: [] };
+  for (const x of await submissionsOf(studentId)) if (!out[x.part].includes(x.lessonId)) out[x.part].push(x.lessonId);
+  return out;
+}
 // Автопроверка практики (модуль 12): по уроку и части — последняя попытка, лучший результат, число попыток
 async function practiceOf(db, studentId) {
   let rows = [];
   try { rows = await db.all('SELECT lesson_id, part, done, total, first_bad, at FROM practice_attempts WHERE student_id = ? ORDER BY at', [studentId]); } catch { return []; }
+  // сданные архивом или файлами: их проверила та же автопроверка (27.12: они не считались, и отлично сданное стояло «не сдано»)
+  for (const x of await submissionsOf(studentId)) if (x.auto) rows.push({ lesson_id: x.lessonId, part: x.part, done: x.auto.done, total: x.auto.total, first_bad: null, at: x.at });
+  rows.sort((a, b) => Number(a.at) - Number(b.at));
   const by = new Map();
   for (const r of rows) {
     const k = r.lesson_id;

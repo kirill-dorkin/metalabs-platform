@@ -34,11 +34,13 @@ function prepare(job) {
 const TIMEOUT_MS = 6000;
 const MAX_OUT = 1 << 20;
 const timeoutResult = () => ({ r: {}, err: {}, logs: [], error: 'Код выполнялся слишком долго (возможно, бесконечный цикл).' });
-const failedResult = () => ({ r: {}, err: {}, logs: [], error: 'Код не удалось выполнить: слишком долго или слишком много памяти.' });
+// crashed — процесс не ответил (сбой сервера или код съел всю память): не ответ о коде, в кэш не кладём (27.12)
+const failedResult = () => ({ crashed: true, r: {}, err: {}, logs: [], error: 'Код не удалось выполнить: слишком долго или слишком много памяти.' });
 function parseOut(stdout, timedOut) {
   try { return JSON.parse(stdout); } catch { return timedOut ? timeoutResult() : failedResult(); }
 }
 function remember(key, out) {
+  if (out.crashed) return out;
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
   cache.set(key, out);
   return out;

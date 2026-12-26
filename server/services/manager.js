@@ -4,7 +4,7 @@
 import * as groups from './groups.js';
 import * as staff from './staff.js';
 import * as sessions from './sessions.js';
-import { program, lessonTitle } from './program.js';
+import { program, lessonTitle, isIntro } from './program.js';
 import { studentReport } from './analytics.js';
 import { ofStudent } from './accounts.js';
 import * as parents from './parents.js';
@@ -21,11 +21,11 @@ export function progressOf(r) {
   const part = (k) => {
     const ls = (r.practice || []).map((l) => l.parts[k]).filter((p) => p && p.total);
     const done = ls.reduce((n, p) => n + p.best, 0), total = ls.reduce((n, p) => n + p.total, 0);
-    return { lessons: ls.length, full: ls.filter((p) => p.best >= p.total).length, percent: pct(done, total) };
+    return { lessons: ls.length + (r.sent?.[k] || []).filter((id) => !(r.practice || []).some((l) => l.lesson === id && l.parts[k]?.total)).length, full: ls.filter((p) => p.best >= p.total).length, percent: pct(done, total) };
   };
   // уроки: столбцы журнала (тест кто-то проходил) и уроки из сводки ученика (был, практика, вопросы) — иначе «тестов не было», когда их просто не начинали
   // урок до прихода в группу (ни отметки, ни работ) — не его: у новичка было «0 из 2», а в его кабинете 0 (27.12)
-  const own = new Set([...r.lessons.filter((l) => !l.exam).map((l) => l.id), ...(r.byLesson || []).filter((x) => x.att || x.test || x.practice || x.polls || x.self).map((x) => x.lessonId)]);
+  const own = new Set([...r.lessons.filter((l) => !l.exam).map((l) => l.id), ...(r.byLesson || []).filter((x) => x.att || x.test || x.practice || x.polls || x.self).map((x) => x.lessonId)].filter((id) => !isIntro(id))); // у «Старта» теста нет
   const taken = r.lessons.filter((l) => !l.exam && l.cell);
   const polls = (r.polls || []).map((p) => p.summary).filter(Boolean);
   const sum = (f) => polls.reduce((n, s) => n + (s[f] || 0), 0);

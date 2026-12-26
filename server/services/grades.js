@@ -55,7 +55,7 @@ export function moduleGrade(list) {
 const partOf = (x) => {
   if (!x || !x.current) return { missing: true };
   const mark = x.mark ? Number(x.mark.grade) : null;
-  return { mark, pending: x.current.status === 'sent', grade: mark, comment: x.mark?.comment || '', at: Number(x.current.created_at) };
+  return { id: x.current.id, mark, pending: x.current.status === 'sent', grade: mark, comment: x.mark?.comment || '', at: Number(x.current.created_at) };
 };
 
 // Все уроки ученика с оценками и модули. st — ученик (groups: studentView), group — его группа
@@ -72,10 +72,10 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     // урок «его»: проведён на платформе после его прихода (тот же порог «день после урока», что в журнале)
     // и после того, как работы стали сдаваться в LMS (WORK_SINCE): за уроки раньше долгов нет
     const due = !!(onPlatform && l.date && l.date >= WORK_SINCE && groups.wasIn(st, l.date));
-    const active = !!(t || w('joint') || w('homework'));
+    const sent = !!(w('joint') || w('homework'));
     // урок, который группа ещё не проходила (тест впрок с итогового слайда), — не оценка и не «сдайте» (22.12; program.heldLessons)
     const held = !p.set || !!(l.done || l.minutes > 0 || l.lastMeeting) || cur.has(id);
-    if (!due && !(active && held)) continue;
+    if (!due && !sent && !(t && held)) continue; // сданная работа видна всегда: и после перевода в группу, которая урока ещё не проходила (27.12)
     const ps = {
       test: has.test ? (t ? { mark: markOf(t.first / 100), first: t.first, best: t.best, ok: t.ok, tries: t.tries } : { missing: true }) : null,
       joint: has.joint ? partOf(w('joint')) : null,

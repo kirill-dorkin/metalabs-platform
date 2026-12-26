@@ -590,6 +590,12 @@ function tick() {
 
 async function timeUp() {
   S.finishing = true;
+  // преподаватель мог продлить время в последнюю минуту: спросить срок до отправки (27.12)
+  try {
+    const st = await api('/api/exam/state', { token, timeout: 6_000 });
+    if (st.serverNow) S.offset = st.serverNow - Date.now();
+    if (st.status === 'in_progress' && st.deadlineAt - (Date.now() + S.offset) > 1000) { S.state.deadlineAt = st.deadlineAt; S.warned1 = false; S.finishing = false; toast('Преподаватель продлил время.', 6000); if (S.dirty) queueSave(50); return; }
+  } catch { /* нет связи — отправляем как раньше */ }
   app.querySelectorAll('textarea, input, select, button').forEach((el) => { el.disabled = true; });
   setSaveState('время вышло — отправляем…', 'busy');
   await sendFinish();

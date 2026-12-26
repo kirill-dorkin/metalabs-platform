@@ -1,16 +1,18 @@
 // Поиск ученика по всем группам: часть ФИО (в любом порядке, «е» = «ё») или цифры номера — ученика или родителя.
 // findStudents(группы, строка, { limit, left }) → [{ student, group }], сначала те, у кого фамилия начинается с запроса;
 // left — вместе с ушедшими (менеджер). Поле и список под ним — student-find.js; фильтры общего списка — filterStudents ниже.
-const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
+// и кыргызские буквы как русские: «Омурбеков» находит «Өмүрбеков» (27.12)
+export const plain = (s) => String(s || '').toLowerCase().replace(/[ёөүң]/g, (c) => ({ ё: 'е', ө: 'о', ү: 'у', ң: 'н' }[c]));
+const norm = (s) => plain(s).trim();
 
 export function findStudents(groups, query, { limit = 8, left = false } = {}) {
   const q = norm(query);
   if (!q) return [];
   const words = q.split(/\s+/);
   const digits = q.replace(/\D/g, '');
-  const byPhone = digits.length >= 3 && digits.length === q.replace(/[\s+()-]/g, '').length;
+  const byPhone = digits.length >= 3 && digits.length === q.replace(/[\s+().-]/g, '').length;
   // 0555 12… — местная запись кыргызского номера, а в карточке он полный (996 555 12…)
-  const local = digits[0] === '0' && digits.length >= 4 ? '996' + digits.slice(1) : '';
+  const local = digits[0] === '0' && digits.length >= 4 ? '996' + digits.slice(1) : digits[0] === '8' && digits.length >= 4 ? '7' + digits.slice(1) : ''; // 8 916… — российский +7 916…
   const out = [];
   for (const group of groups) {
     for (const student of group.students || []) {

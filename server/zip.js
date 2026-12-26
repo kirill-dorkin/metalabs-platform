@@ -11,7 +11,7 @@ export const TEXT_EXT = /\.(html?|css|js|mjs|ts|tsx|jsx|json|md|txt|svg)$/i;
 
 // Путь из архива → безопасный относительный путь или null (отбросить)
 export function safePath(name) {
-  const p = String(name || '').replace(/\\/g, '/');
+  const p = String(name || '').replace(/\\/g, '/').replace(/^(\.\/)+/, ''); // «./index.html»: так пишет команда tar
   if (!p || p.startsWith('/') || /^[a-z]:/i.test(p) || p.endsWith('/')) return null;
   const parts = p.split('/');
   if (parts.some((x) => x === '..' || x === '' || x === '.')) return null;

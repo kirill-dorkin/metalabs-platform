@@ -149,8 +149,11 @@ export async function list(user, now = Date.now()) {
   const slots = new Map();
   for (const x of d.signups) { if (!slots.has(x.at)) slots.set(x.at, []); slots.get(x.at).push(x); }
   const used = new Set(), out = [];
+  // один показ — одно время, ближайшее к его началу: иначе пришедших считали дважды, а непроведённый пробный выглядел проведённым (27.12)
+  const codeOf = (xs) => xs.find((x) => x.came)?.show || xs.find((x) => x.show)?.show || null, owner = new Map();
+  for (const [at, xs] of slots) { const s = d.shows.find((x) => x.code === codeOf(xs)); if (s && !(Math.abs(owner.get(s.code) - s.at) <= Math.abs(at - s.at))) owner.set(s.code, at); }
   for (const [at, xs] of slots) {
-    const code = xs.find((x) => x.came)?.show || xs.find((x) => x.show)?.show || null, show = code ? d.shows.find((s) => s.code === code) : null;
+    const code = owner.get(codeOf(xs)) === at ? codeOf(xs) : null, show = code ? d.shows.find((s) => s.code === code) : null;
     if (show) used.add(code);
     const tid = chosen[at] || null;
     out.push({ at, teacherId: tid, teacher: tid ? names[tid] || '' : show?.teacher || null, crmTeacher: xs.find((x) => x.teacher)?.teacher || null,
@@ -170,15 +173,17 @@ export async function assign(user, at, teacherId, now = Date.now()) {
   at = Number(at);
   const db = await getDb(), n = (await db.get('SELECT COUNT(*) AS n FROM trial_signups WHERE at = ?', [at]))?.n;
   if (!Number(n)) throw new HttpError(404, 'Такого пробного нет: его время приходит из CRM');
-  if (!teacherId) { await db.run('DELETE FROM trial_teachers WHERE at = ?', [at]); return { at, teacherId: null }; }
+  const was = await db.get('SELECT teacher_id FROM trial_teachers WHERE at = ?', [at]);
+  const when = new Date(at).toLocaleString('ru-RU', { timeZone: 'Asia/Bishkek', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const release = async () => was && at > now && notify({ id: `trialoff:${at}:${was.teacher_id}:${now}`, kind: 'trial', title: 'Пробный урок ведёте не вы', text: `${when}. Преподавателя сменили.`, href: '/teacher/trials', at: now, to: was.teacher_id });
+  if (!teacherId) { await release(); await db.run('DELETE FROM trial_teachers WHERE at = ?', [at]); return { at, teacherId: null }; }
   const t = (await staff.list()).find((s) => s.id === String(teacherId) && s.active && CAN_LEAD.includes(s.role));
   if (!t) throw new HttpError(400, 'Выберите преподавателя', { field: 'teacherId' });
-  const was = await db.get('SELECT teacher_id FROM trial_teachers WHERE at = ?', [at]);
   if (was) await db.run('UPDATE trial_teachers SET teacher_id = ?, set_by = ?, updated_at = ? WHERE at = ?', [t.id, String(user.id), now, at]);
   else await db.run('INSERT INTO trial_teachers (at, teacher_id, set_by, updated_at) VALUES (?, ?, ?, ?)', [at, t.id, String(user.id), now]);
   if (was?.teacher_id !== t.id) {
-    const when = new Date(at).toLocaleString('ru-RU', { timeZone: 'Asia/Bishkek', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-    await notify({ id: `trial:${at}:${t.id}`, kind: 'trial', title: 'Вы проводите пробный урок', text: `${when}. Записались: ${n}. Презентация: «Пробный» → «Провести пробный урок».`, href: '/teacher/trials', at: now, to: t.id }, db);
+    await release();
+    await notify({ id: `trial:${at}:${t.id}:${now}`, kind: 'trial', title: 'Вы проводите пробный урок', text: `${when}. Записались: ${n}. Презентация: «Пробный» → «Провести пробный урок».`, href: '/teacher/trials', at: now, to: t.id }, db);
   }
   return { at, teacherId: t.id };
 }

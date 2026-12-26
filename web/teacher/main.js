@@ -95,7 +95,7 @@ async function routeInner() {
     // Только саппорт, своих уроков нет — главная сразу работа саппорта: кто требует внимания
     else if (!section) await (!window.MLU?.teachGroups?.length && window.MLU?.supportGroups?.length ? work.renderSupport(app) : home.renderToday(app));
     else if (section === 'support') await work.renderSupport(app);
-    else if (section === 'work') await work.renderQueue(app);
+    else if (section === 'work') await work.renderQueue(app, rest[0]);
     else if (section === 'trials') await trial.render();
     else if (section === 'program') await (rest[0] === 'tree' ? tree.render(app, query) : rest[0] === 'l' ? course.renderLesson(app, rest.slice(1)) : rest[0] === 'review' ? course.renderReview(app, rest.slice(1)) : course.renderProgram(app));
     else if (section === 'l') await lessonPage.route(rest, query);

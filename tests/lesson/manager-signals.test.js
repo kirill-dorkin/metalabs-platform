@@ -54,7 +54,7 @@ test('колокольчик менеджера: «не ходит» по зан
     assert.equal(payItems.filter((x) => /просрочка/.test(x.title)).length, 1, 'просрочка одного взноса — один сигнал');
     assert.match(payItems.find((x) => /просрочка/.test(x.title)).text, /Пропускова Айсулуу, Группа С: Месяц 2, 10\s000 сом, срок 15\.12\.2026/);
     assert.match(payItems.find((x) => /доступ закрыт/.test(x.title) && x.href).text, /просрочена оплата/);
-    assert.match(payItems.find((x) => !x.href).text, /Незнакомец \(код Zz8Yy7, на платформе ещё не зарегистрирован\): платежи отменены/);
+    assert.match(payItems.find((x) => !x.href).text, /Незнакомец \(код Zz8Yy7, ещё не в группе\): платежи отменены/);
     await call('POST', '/api/teacher/logout');
 
     // учитель группы этих сигналов не видит: люди и деньги у менеджера (SPEC.md §7.30)

@@ -5206,6 +5206,48 @@ ui('практика в браузере: на общем компьютере �
   assert.deepEqual(errors(), []);
 });
 
+// 27.12: проверка в браузере — ещё не сдача. «Сдать работу» стоит под результатом, уходит тот же код; учитель открывает
+// оценённую работу из карточки ученика и исправляет оценку. Итоговый тест: продлили в последнюю минуту — страница продолжает
+ui('работа из браузера сдаётся одной кнопкой, оценку можно исправить; продлённый тест не закрывается сам', async () => {
+  const { getDb } = await import('../../server/db.js'), db = await getDb();
+  const g = await call('POST', '/api/teacher/groups', { title: 'Сдача из браузера', position: 'js/16', students: 'Сдаева Салтанат' }), st = g.students[0];
+  const { token } = await call('POST', `/api/teacher/students/${st.id}/report-link`, {});
+  await open('/practice/?l=js/16&p=joint&me=1', { teacher: false });
+  await evaluate(`localStorage.clear(); localStorage.setItem("mlp_me", ${JSON.stringify(token)})`);
+  await open('/practice/?l=js/16&p=joint&me=1', { teacher: false });
+  assert.ok(await waitFor('document.querySelectorAll(".pr-step").length >= 5 && !document.querySelector("#check").disabled'));
+  await tap('#check');
+  assert.ok(await waitFor('document.querySelector("#send") && /ещё не сдача/.test(document.querySelector("#res").innerText)', 10000), 'под результатом — «Сдать работу»');
+  await tap('#send');
+  assert.ok(await waitFor('/Принято, оценка \\d/.test(document.querySelector("#sendRes").innerText)', 10000), 'сдано и оценено автопроверкой');
+  const w = await db.get('SELECT id, grade FROM work_submissions WHERE student_id = ?', [st.id]);
+  assert.ok(w, 'работа на сервере');
+  await evaluate('localStorage.clear()');
+  await open('/teacher/students/' + st.id);
+  assert.ok(await waitFor(`document.querySelector('a[href="/teacher/work/${w.id}"]')`), 'оценка в карточке ведёт к работе');
+  await open('/teacher/work/' + w.id);
+  assert.ok(await waitFor('/Сейчас оценка \\d от автопроверки/.test(document.querySelector(".wk-form")?.innerText || "")'), 'видно, что исправляем');
+  await evaluate('document.querySelector(".wk-form input[value=\'4\']").checked = true; document.querySelector(".wk-form").requestSubmit()');
+  assert.ok(await waitFor('/Сейчас оценка 4, поставил/.test(document.querySelector(".wk-form")?.innerText || "")'), 'оценка исправлена, страница та же');
+  // итоговый тест
+  const exam = await import('../../server/services/exam.js');
+  const g2 = await call('POST', '/api/teacher/groups', { title: 'Продлённый тест', position: 'ts/01', students: 'Продлёва Айдана' });
+  const s = await call('POST', '/api/teacher/sessions', { block: 'js', groupId: g2.id });
+  await (await import('../../server/services/groups.js')).bindDevice(g2.students[0].id, g2.id, 'ui-ext');
+  const a = await exam.join({ code: s.code, device: 'ui-ext' }); await exam.startAttempt(a.token);
+  const at = await db.get('SELECT id FROM exam_attempts WHERE token = ?', [a.token]);
+  await db.run('UPDATE exam_attempts SET deadline_at = ? WHERE id = ?', [Date.now() + 6000, at.id]);
+  await open('/exam/', { teacher: false });
+  await evaluate(`localStorage.setItem("mlp_token", ${JSON.stringify(a.token)})`);
+  await open('/exam/test', { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#timer")'));
+  await exam.teacherAction(at.id, 'extend', { minutes: 10 }); // страница о продлении ещё не знает
+  assert.ok(await waitFor('/(^|:)(0?9|10):[0-9]{2}$/.test(document.querySelector("#timer")?.textContent.trim() || "")', 12000), 'время вышло на экране, но тест идёт дальше');
+  assert.equal((await db.get('SELECT status FROM exam_attempts WHERE id = ?', [at.id])).status, 'in_progress');
+  await evaluate('localStorage.clear()');
+  assert.deepEqual(errors(), []);
+});
+
 // 01.12 (Кирилл: «водяной знак… разработано microstudio… конечно не навязчиво», согласовано с компанией): тихая подпись
 // на экране входа ученика и внизу бокового меню кабинета; ведёт в Instagram студии; на узком экране ничего не вылезает
 ui('подпись разработчика: вход ученика на узком экране и боковое меню кабинета учителя', async () => {

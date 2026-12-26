@@ -61,7 +61,7 @@ export async function manager(now = Date.now()) {
     if (st === 'declined') add('sub', `${s.sub.askedToName || 'Учитель'} не может подменить`, about, 'Попросить другого', MGR + 'subs', s.group);
     else if (!s.teacher && !st) add('sub', 'Занятие без учителя', about, 'Нужна подмена', MGR + 'subs', s.group);
   }
-  const pays = (await crmEvents.reminders({ now })).filter((x) => x.overdue);
+  const pays = (await crmEvents.reminders({ now })).filter((x) => x.overdue && !x.gone); // ушедший — уже не дело дня (27.12)
   if (pays.length) add('pay', `Просрочена оплата: ${pays.length}`, names(pays.map((x) => x.name)), 'Открыть', MGR + 'students?to=pay'); // сразу к напоминаниям, а не на верх общего списка
   // без группы: есть в CRM (оплатили), а записи в группе нет; доступ закрыт — не в счёте (там вопрос оплаты, а не группы)
   const none = (await accounts.codes()).crm.filter((x) => !x.studentId && !x.blocked);

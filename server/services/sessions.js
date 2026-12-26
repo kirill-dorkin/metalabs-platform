@@ -107,6 +107,29 @@ async function dropSubs(g, slot, what, now) {
   return rows.length;
 }
 
+// Расписание сменили, добавили каникулы: занятия, на которое просили подмену, больше нет — просьба снимается, учитель узнаёт (27.12)
+export async function syncSubs(now = Date.now()) {
+  const db = await getDb(), { find } = await import('./groups.js'), { notify } = await import('./notices.js');
+  const rows = await db.all("SELECT id, group_id, slot_at, at, asked_to, teacher_id FROM substitutions WHERE status IN ('asked', 'accepted') AND at > ? AND at < ?", [now, now + (DAYS - 1) * DAY]);
+  const told = new Set();
+  for (const r of rows) {
+    const g = await everyone(() => find(r.group_id));
+    if (!g || (await plan(g, null, now)).some((x) => x.slot === Number(r.slot_at) && x.at === Number(r.at))) continue;
+    await db.run("UPDATE substitutions SET status = 'cancelled', cancelled_at = ? WHERE id = ?", [now, r.id]);
+    const uid = r.teacher_id || r.asked_to, key = uid + '|' + r.at; // пара групп — одно сообщение
+    if (uid && !told.has(key)) await notify({ id: `subgone:${r.id}:${now}`, kind: 'sub-info', title: 'Подмена не нужна', text: `${g.title}: занятия ${at(Number(r.at))} больше нет в расписании`, href: '/teacher', at: now, to: uid });
+    told.add(key);
+  }
+}
+// Чем учитель занят во время занятия t: своя группа, подмена, доп. занятие (подмену он взять не может). null — свободен (27.12)
+export async function busyWith(uid, t, except = []) {
+  const { list } = await import('./groups.js'), { LEN } = await import('./extra.js'), db = await getDb(), hol = await settings.holidays();
+  for (const o of await everyone(() => list({ noTest: true }))) if (!o.archived && o.teacherId === uid && !except.includes(o.id) && (await around(o, t, hol)).some((x) => Math.abs(x - t) < PAIR)) return `ведёт «${o.title}»`;
+  if (await db.get("SELECT id FROM substitutions WHERE teacher_id = ? AND status = 'accepted' AND at > ? AND at < ?", [uid, t - PAIR, t + PAIR])) return 'уже подменяет другого учителя';
+  if (await db.get("SELECT id FROM extra_lessons WHERE teacher_id = ? AND status = 'planned' AND at > ? AND at < ?", [uid, t - LEN, t + PAIR])) return 'ведёт доп. занятие';
+  return null;
+}
+
 export async function cancel(groupId, slotAt, now = Date.now(), by = null) {
   const { get } = await import('./groups.js');
   const g = await get(groupId), ch = await changesOf(g), s = assertSlot(g, slotAt, ch);
