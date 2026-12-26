@@ -427,8 +427,8 @@ export function createApi() {
   M.post('/crm/sync', wrap(async (req, res) => res.json(await crmEvents.sync())));
   // 29.11: удержание и оплата учителя, перевод между группами, отчисление с причиной (как «Убрать из группы» у учителя)
   M.get('/retention', wrap(async (req, res) => {
-    const [d, risk, left] = await Promise.all([retention.overview(), clients.risk(), retention.leavers()]); // 26.12: кто может уйти, почему уходят, сколько остаётся
-    res.json({ ...retention.withoutPay(d), risk, left });
+    const [d, risk, left, moves] = await Promise.all([retention.overview(), clients.risk(), retention.leavers(), retention.movers()]); // 26.12: кто может уйти, почему уходят и переводят, сколько остаётся
+    res.json({ ...retention.withoutPay(d), risk, left, moves });
   }));
   M.put('/groups/:id/start', wrap(async (req, res) => res.json(await retention.setStart(req.params.id, req.body?.date))));
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
@@ -492,10 +492,11 @@ export function createApi() {
   }));
   // «связался» (22.12): менеджер отмечает, что связался с учеником или родителем — саппорт и учитель это видят
   M.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
-  M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId, Date.now(), req.user))));
+  // 26.12: перевод, возврат и повторное обучение — с причиной (reason, note; возврат — backReason, backNote), без неё 400
+  M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId, Date.now(), req.user, { reason: req.body?.reason, note: req.body?.note }))));
   M.patch('/students/:id', wrap(async (req, res) => {
-    const { archived, leftReason, leftNote, mode } = req.body || {};
-    const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote, mode }, Date.now(), { by: req.user });
+    const { archived, leftReason, leftNote, mode, backReason, backNote } = req.body || {};
+    const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote, mode }, Date.now(), { by: req.user, needWhy: true, backReason, backNote });
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));
@@ -505,7 +506,7 @@ export function createApi() {
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);
   }));
-  M.post('/students/:id/restudy', wrap(async (req, res) => res.json(await merges.restudy(req.params.id, req.body?.groupId, req.user))));
+  M.post('/students/:id/restudy', wrap(async (req, res) => res.json(await merges.restudy(req.params.id, req.body?.groupId, req.user, Date.now(), { reason: req.body?.reason, note: req.body?.note }))));
   // 21.12: коды учеников выдаёт менеджер (учитель их больше не видит): новый код, если старый узнал кто-то другой
   M.post('/students/:id/code', wrap(async (req, res) => { const st = await groups.updateStudent(req.params.id, { newCode: true }); res.json({ code: st.pin }); }));
   M.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id))));

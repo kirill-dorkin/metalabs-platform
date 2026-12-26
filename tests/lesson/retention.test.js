@@ -74,10 +74,10 @@ test('сценарий менеджера: перевод между групп�
 
     // перевод: Ринат из ранней 14 → в 15 (у 15 он не новый); Лев из 15 → в 14 (у 15 слился)
     const rinat = g14.students[0], lev = g15.students.find((s) => s.lastName === 'Леонов');
-    const mv = await mgr('POST', `/api/manager/students/${rinat.id}/move`, { groupId: g15.id });
+    const mv = await mgr('POST', `/api/manager/students/${rinat.id}/move`, { groupId: g15.id, reason: 'time' });
     assert.equal(mv.status, 200, JSON.stringify(mv.data)); assert.equal(mv.data.title, 'Группа 15');
-    assert.equal((await mgr('POST', `/api/manager/students/${rinat.id}/move`, { groupId: g15.id })).status, 400, 'уже там');
-    await mgr('POST', `/api/manager/students/${lev.id}/move`, { groupId: g14.id });
+    assert.equal((await mgr('POST', `/api/manager/students/${rinat.id}/move`, { groupId: g15.id, reason: 'time' })).status, 400, 'уже там');
+    await mgr('POST', `/api/manager/students/${lev.id}/move`, { groupId: g14.id, reason: 'time' });
     assert.equal((await owner('GET', `/api/teacher/groups/${g15.id}/students`)).data.students.length, 4);
 
     // отчисление: без причины нельзя; Беков ушёл (нет времени), Кимов заморозил

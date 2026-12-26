@@ -7,7 +7,7 @@
 // Общее для списков: телефон — ссылкой; WhatsApp — кнопкой в строке.
 import { $, api, esc, toast, confirmDialog } from '/app/core.js';
 import { findStudents, filterStudents } from '/app/find-student.js';
-import { formatPhone, LEAVE, FREEZE, checkFreeze } from '/app/validate.js';
+import { formatPhone, LEAVE, FREEZE, checkFreeze, MOVE, BACK, RESTUDY, SYSTEM, checkWhy } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { lessonOptions } from './program.js';
@@ -378,7 +378,7 @@ export async function renderCard(id) {
   $('#mgOut')?.addEventListener('click', () => leaveStudent(s, again, B, { omit: ['freeze', 'silent', 'done'] }));
   $('#whyEdit')?.addEventListener('click', () => leaveStudent(s, again, B));
   $('#whyAsk')?.addEventListener('click', () => askWhy(s, window.open('', '_blank'), B));
-  once($('#mgBack'), async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } });
+  $('#mgBack')?.addEventListener('click', () => backDialog(s, frozen, again)); // 26.12: возврат с причиной
   once($('#mgMove'), () => moveDialog(s, c.group, again));
   // 24.12, Кирилл: «Пусть это указывает ученик, а менеджер имеет возможность менять формат»
   $('#mgMode')?.addEventListener('change', async (e) => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { mode: e.target.value } }); toast(`${s.fullName}: формат ${MODE[e.target.value]}`); again(); } catch (x) { toast(x.message); again(); } });
@@ -387,7 +387,7 @@ export async function renderCard(id) {
   // пропал: не выходит на связь — из группы с причиной «Не выходит на связь», отменить можно сразу из уведомления
   once($('#mgLost'), async () => {
     try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: 'silent' } }); } catch (e) { return toast(e.message); }
-    toast(s.fullName + ': отмечен(а) как пропавший(ая)', 9000, { label: 'Отменить', run: async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } } });
+    toast(s.fullName + ': отмечен(а) как пропавший(ая)', 9000, { label: 'Отменить', run: async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false, backReason: 'mistake' } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } } });
     again();
   });
   $('#mgContact')?.addEventListener('click', async () => { if (await askContact(s.id, s.fullName, B)) again(); }); // 22.12: отметку видят учитель и саппорт
@@ -463,15 +463,21 @@ function extraDialog(s, teachers, old, after) {
 // ───────── История обучения (24.12, Кирилл: «История обучения ученика должна быть»): server/services/history.js, свежие сверху
 const day = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' });
 const KIND = { move: 'Перевод', restudy: 'Повторное обучение', freeze: 'Заморозка', unfreeze: 'Разморозка', expel: 'Отчислен(а)', lost: 'Пропал(а): не выходит на связь', return: 'Возвращён(а) в группу' };
+// 26.12: у перевода, возврата и повторного обучения причина; объединение и связь с CRM — своим названием вместо «Перевод»
+const WHY = { move: MOVE, restudy: RESTUDY, return: BACK, unfreeze: BACK };
+const hm = (t) => new Date(t).toLocaleTimeString('ru-RU', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
 function historyCard(list, id) {
   if (!list?.length) return '';
+  const busy = new Set(list.filter((e, i) => list.findIndex((x) => day(x.at) === day(e.at)) !== i).map((e) => day(e.at))); // два события в день — со временем, иначе порядок не понять
   const line = (e) => {
     const route = e.fromTitle && e.toTitle ? `«${e.fromTitle}» → «${e.toTitle}»` : '';
     const why = e.kind === 'freeze' ? [e.until ? 'до ' + day(e.until) : '', FREEZE[e.reason] || '', e.note].filter(Boolean).join(', ')
-      : ['expel', 'lost'].includes(e.kind) ? [e.kind === 'expel' ? LEAVE[e.reason] : '', e.note].filter(Boolean).join(': ') : '';
+      : ['expel', 'lost'].includes(e.kind) ? [e.kind === 'expel' ? LEAVE[e.reason] : '', e.note].filter(Boolean).join(': ')
+      : WHY[e.kind] ? [SYSTEM[e.reason] && e.reason !== 'crm' ? '' : WHY[e.kind][e.reason] || '', e.note].filter(Boolean).join(': ') : '';
+    const title = SYSTEM[e.reason] && e.reason !== 'crm' ? SYSTEM[e.reason] : KIND[e.kind] || e.kind;
     const link = e.kind === 'restudy' ? (id === e.other ? ` <a href="#/students/${esc(e.studentId)}">новая запись</a>` : id === e.studentId && e.other ? ` <a href="#/students/${esc(e.other)}">прежняя запись</a>` : '') : '';
     const sub = [route, why, e.by ? (e.role === 'crm' ? 'из CRM' : e.by) : ''].filter(Boolean).join(' · ');
-    return `<div><time>${esc(day(e.at))}</time><span><b>${esc(KIND[e.kind] || e.kind)}</b>${link}${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>`;
+    return `<div><time>${esc(day(e.at))}${busy.has(day(e.at)) ? `<small>${esc(hm(e.at))}</small>` : ''}</time><span><b>${esc(title)}</b>${link}${sub ? `<small>${esc(sub)}</small>` : ''}</span></div>`;
   };
   return `<section class="card mg-lessons mg-history"><h2>История обучения</h2><div class="mg-last">${list.map(line).join('')}</div></section>`;
 }
@@ -505,6 +511,34 @@ function freezeDialog(s, after) {
   };
 }
 
+// причина действия (26.12): список и «Подробнее»; «Другое» без слов не уйдёт (checkWhy, сервер так же)
+const whyFields = (list, pre) => `<div class="lv-list">${Object.entries(list).map(([k, t]) => `<label class="check-row"><input type="radio" name="reason" value="${k}"${k === pre ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+  <label class="field" style="margin-top:12px"><span>Подробнее</span><textarea class="input" name="note" rows="2" maxlength="500"></textarea></label>`;
+
+// ───────── Вернуть в группу или разморозить (26.12): только с причиной; у замороженного сразу выбрано «Заморозка закончилась»
+function backDialog(s, frozen, after) {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="bkT" style="max-height:calc(100dvh - 32px);overflow:auto">
+    <h2 id="bkT">${frozen ? 'Разморозить' : 'Вернуть в группу'}</h2><p><b>${esc(s.fullName)}</b>. Почему возвращается?</p>
+    ${whyFields(BACK, frozen ? 'freeze' : '')}
+    <p class="field-error" id="bkErr" aria-live="polite"></p>
+    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${frozen ? 'Разморозить' : 'Вернуть'}</button></div></form>`;
+  document.body.append(wrap);
+  const f = wrap.querySelector('form'), close = () => wrap.remove(), er = wrap.querySelector('#bkErr');
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  (f.querySelector('[name=reason]:checked') || f.reason[0]).focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const W = checkWhy(BACK, { reason: f.reason.value, note: f.note.value });
+    if (W.error) { er.textContent = W.error; er.classList.add('show'); return; }
+    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    try { await api('/api/manager/students/' + s.id, { method: 'PATCH', body: { archived: false, backReason: W.reason, backNote: W.note } }); close(); toast(s.fullName + ': снова в группе'); after(); }
+    catch (x) { btn.disabled = false; er.textContent = x.message; er.classList.add('show'); }
+  };
+}
+
 // ───────── Перевести в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»): история остаётся при ученике;
 // для удержания учителя в старой группе он слился, в новой — переведённый (server/services/retention.js)
 async function moveDialog(s, from, after, { restudy = false } = {}) {
@@ -515,10 +549,11 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
   if (!list.length) return toast('Других групп нет');
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
-  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="mvT">
+  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="mvT" style="max-height:calc(100dvh - 32px);overflow:auto">
     ${restudy ? `<h2 id="mvT">Повторное обучение</h2><p><b>${esc(s.fullName)}</b> закончил(а) курс в группе «${esc(from.title)}» и проходит его заново. В новой группе курс с нуля и новый код ученика; прежние тесты, посещаемость и прогресс остаются в истории.</p>`
     : `<h2 id="mvT">Перевести в группу</h2><p><b>${esc(s.fullName)}</b> из группы «${esc(from.title)}». Тесты, посещаемость и код ученика сохранятся.</p>`}
     <label class="field"><span>В группу</span><select class="input" name="to">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('')}</select></label>
+    <h3 style="margin-top:14px">Причина</h3>${whyFields(restudy ? RESTUDY : MOVE)}
     <p class="field-error" id="mvErr" aria-live="polite"></p>
     <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${restudy ? 'Записать заново' : 'Перевести'}</button></div></form>`;
   document.body.append(wrap);
@@ -528,9 +563,11 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
   f.to.focus();
   f.onsubmit = async (e) => {
     e.preventDefault();
+    const er = wrap.querySelector('#mvErr'), W = checkWhy(restudy ? RESTUDY : MOVE, { reason: f.reason.value, note: f.note.value });
+    if (W.error) { er.textContent = W.error; er.classList.add('show'); return; }
     const btn = f.querySelector('button:not([type])'); btn.disabled = true;
     try {
-      const r = await api('/api/manager/students/' + s.id + (restudy ? '/restudy' : '/move'), { method: 'POST', body: { groupId: f.to.value } });
+      const r = await api('/api/manager/students/' + s.id + (restudy ? '/restudy' : '/move'), { method: 'POST', body: { groupId: f.to.value, reason: W.reason, note: W.note } });
       close();
       if (restudy) { toast(`${s.fullName}: записан(а) заново в группу «${r.title}». Код ученика: ${r.pin}`, 12000); location.hash = '#/students/' + r.id; return; }
       toast(`${s.fullName}: теперь в группе «${r.title}»${r.newPin ? '. Новый код ученика: ' + r.newPin : ''}`, r.newPin ? 12000 : 5000);
@@ -569,18 +606,22 @@ function riskHtml({ list, clients }) {
     ${done.length ? `<details class="rt-d" data-k="done"><summary class="rt-sum"><span>Уже связались, ждём на занятии</span><b>${done.length}</b></summary>${done.map(row).join('')}</details>` : ''}</section>`;
 }
 
-function leftHtml({ since, list }) {
+// «Почему уходят» и (26.12) «Почему переводят»: одна раскладка — по месяцам числом, причины полосой, раскрыть причину — кто именно
+function reasonsHtml({ since, list }, { id, title, verb, skip, none, text, where }) {
   const by = new Map();
   for (const x of list) by.set(x.reason, [...(by.get(x.reason) || []), x]);
-  const rows = [...by].sort((a, b) => b[1].length - a[1].length || reasonText(a[0]).localeCompare(reasonText(b[0]), 'ru')), max = rows[0]?.[1].length;
+  const rows = [...by].sort((a, b) => b[1].length - a[1].length || text(a[0]).localeCompare(text(b[0]), 'ru')), max = rows[0]?.[1].length;
   const months = new Map();
   for (const x of [...list].reverse()) months.set(month(x.at), (months.get(month(x.at)) || 0) + 1);
-  return `<section class="pairs-card" id="rtLeft"><div class="mg-h"><h2>Почему уходят</h2><b>${list.length}</b></div>
-    <p class="rt-sub">Ушли с ${esc(short(since))}${list.length ? ': ' + esc([...months].map(([m, n]) => `${m} ${n}`).join(', ')) : ''}. Заморозка и перевод в другую группу не считаются.</p>
-    ${rows.map(([k, l]) => `<details class="rt-d" data-k="why-${esc(k)}"><summary class="rt-sum rt-why"><span>${esc(reasonText(k))}</span><i class="rt-bar" aria-hidden="true"><i style="width:${(l.length / max) * 100}%"></i></i><b>${l.length}</b></summary>
-      ${l.map((x) => `<div class="mg-row rt-l"><a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a><span>${esc(x.group)}</span><span>${esc(x.note)}</span><span>${esc(short(x.at))}</span></div>`).join('')}</details>`).join('')
-      || '<p class="mg-none">Ушедших нет.</p>'}</section>`;
+  return `<section class="pairs-card" id="${id}"><div class="mg-h"><h2>${title}</h2><b>${list.length}</b></div>
+    <p class="rt-sub">${verb} с ${esc(short(since))}${list.length ? ': ' + esc([...months].map(([m, n]) => `${m} ${n}`).join(', ')) : ''}. ${skip}</p>
+    ${rows.map(([k, l]) => `<details class="rt-d" data-k="${id}-${esc(k)}"><summary class="rt-sum rt-why"><span>${esc(text(k))}</span><i class="rt-bar" aria-hidden="true"><i style="width:${(l.length / max) * 100}%"></i></i><b>${l.length}</b></summary>
+      ${l.map((x) => `<div class="mg-row rt-l"><a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a><span>${esc(where(x))}</span><span>${esc(x.note)}</span><span>${esc(short(x.at))}</span></div>`).join('')}</details>`).join('')
+      || `<p class="mg-none">${none}</p>`}</section>`;
 }
+const leftHtml = (d) => reasonsHtml(d, { id: 'rtLeft', title: 'Почему уходят', verb: 'Ушли', skip: 'Заморозка и перевод в другую группу не считаются.', none: 'Ушедших нет.', text: reasonText, where: (x) => x.group });
+const movesHtml = (d) => reasonsHtml(d, { id: 'rtMoves', title: 'Почему переводят', verb: 'Переведены', skip: 'Объединение групп не считается.', none: 'Переводов нет.',
+  text: (k) => MOVE[k] || SYSTEM[k] || 'Причина не указана', where: (x) => `${x.from} → ${x.to}` });
 
 function groupHtml(g) {
   const goal = g.early ? ['начала до платформы', ''] : g.held !== null ? (g.held ? ['держится', 'green'] : ['не держится', 'red']) : g.cohort ? ['с 4-го месяца', ''] : ['новых нет', ''];
@@ -619,6 +660,7 @@ export async function renderRetention() {
   app.innerHTML = `<main class="tq-page mg-page" id="mgRetention">
     ${riskHtml(d.risk)}
     ${leftHtml(d.left)}
+    ${movesHtml(d.moves)}
     <section class="pairs-card" id="rtGroups"><div class="mg-h"><h2>Сколько остаётся у учителей</h2></div>
       <p class="rt-sub">Новые пришли в первый месяц группы. Остался: учится, на заморозке или закончил курс. Порог держится, если с 4-го месяца каждый месяц остаётся больше половины новых.</p>
       ${d.groups.length ? `<div class="mg-cols rt-g" aria-hidden="true"><span>Группа</span><span>Учатся</span><span>Ушли</span><span>Осталось новых</span><span>Порог</span></div>${teachers.map(block).join('')}` : '<p class="mg-none">Групп пока нет.</p>'}</section>

@@ -131,6 +131,17 @@ export async function leavers(now = Date.now()) {
   return { since, list: rows.filter((r) => !NOT_GONE.includes(r.left_reason)).map((r) => ({ id: r.id, name: r.full_name, group: r.title, reason: r.left_reason || '', note: r.left_note || '', at: Number(r.left_at) })) };
 }
 
+// «Переводы» (26.12, Кирилл: «аналитику простую и понятную намутить для менеджеров»): переводы учеников за те же три месяца, с причиной
+// (study_events, history.js). Объединение групп и связь с CRM — не решение об ученике, их нет; перевод в CRM есть (причина «Изменено в CRM»)
+const NOT_MOVE = ['merge', 'unmerge', 'link', 'swap'];
+export async function movers(now = Date.now()) {
+  const d = new Date(now + TZ), since = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 2, 1) - TZ;
+  const rows = await (await getDb()).all(`SELECT e.student_id, e.reason, e.note, e.at, e.from_title, e.to_title, s.full_name FROM study_events e
+    JOIN students s ON s.id = e.student_id LEFT JOIN study_groups f ON f.id = e.from_group LEFT JOIN study_groups t ON t.id = e.to_group
+    WHERE e.kind = 'move' AND e.at >= ? AND e.at <= ? AND COALESCE(f.is_test, 0) = 0 AND COALESCE(t.is_test, 0) = 0 ORDER BY e.at DESC`, [since, now]);
+  return { since, list: rows.filter((r) => !NOT_MOVE.includes(r.reason)).map((r) => ({ id: r.student_id, name: r.full_name, from: r.from_title || '', to: r.to_title || '', reason: r.reason || '', note: r.note || '', at: Number(r.at) })) };
+}
+
 // 25.12, Кирилл: «Не надо у менеджера писать, сколько должен получиться учитель денег. Только аналитику и статистику»:
 // деньги с сайта не уходят никому. В тот же день сначала менеджеру, потом («Делай») руководителю и владельцу; сам расчёт выше оставлен
 export const withoutPay = ({ pay, ...d }) => {

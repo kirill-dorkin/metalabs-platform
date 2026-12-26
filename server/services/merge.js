@@ -10,7 +10,7 @@ import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as program from './program.js';
 import * as history from './history.js';
-import { checkFreeze } from '../../web/app/validate.js';
+import { checkFreeze, checkWhy, MOVE, RESTUDY, SYSTEM } from '../../web/app/validate.js';
 import { canon } from '../../engine/lessons.js';
 
 const MAX_STUDENTS = 80;
@@ -82,6 +82,7 @@ async function mergeRows(db, into, from, { title, position, schedule }, now) {
     await db.run('INSERT INTO student_moves (student_id, from_group, to_group, from_since, at) VALUES (?, ?, ?, ?, ?)', [s.id, from.id, into.id, s.joinedAt || s.createdAt || 0, now]);
     await db.run('UPDATE students SET group_id = ?, joined_at = ?, pin = ? WHERE id = ?', [into.id, now, pin, s.id]);
     await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [into.id, s.id]);
+    await history.add(db, { studentId: s.id, kind: 'move', from: from.id, to: into.id, reason: 'merge' }, now); // 26.12: в истории причина, а не «перевод» без слов
   }
   // ссылки уроков старой группы (могли уже уйти в CRM) — в объединённую группу
   const rooms = (await db.all('SELECT code FROM live_rooms WHERE group_id = ?', [from.id])).map((r) => r.code);
@@ -122,6 +123,7 @@ async function undoRows(db, m, now) {
     await db.run('INSERT INTO student_moves (student_id, from_group, to_group, from_since, at) VALUES (?, ?, ?, ?, ?)', [s.id, m.into_group, m.from_group, Number(s.joined_at) || Number(m.at), now]);
     await db.run('UPDATE students SET group_id = ?, joined_at = ? WHERE id = ?', [m.from_group, now, s.id]);
     await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [m.from_group, s.id]);
+    await history.add(db, { studentId: s.id, kind: 'move', from: m.into_group, to: m.from_group, reason: 'unmerge' }, now);
   }
   const rooms = JSON.parse(m.rooms || '[]');
   const aliases = JSON.parse(m.aliases || '[]');
@@ -150,17 +152,25 @@ export async function mergesOf(groupId) {
 
 // ───────── Перевести одного ученика в другую группу (29.11, Кирилл: «менеджер мог переводить ученика между группами»).
 // Как при объединении: история (тесты, навыки, практика, прошлые занятия в старой группе) остаётся при ученике, устройства — тоже;
-// код сохраняется, если в новой группе такого нет. Для удержания (retention.js): в старой группе — слился, в новой — переведённый
-export async function moveStudent(studentId, toGroupId, now = Date.now(), by = null) {
+// код сохраняется, если в новой группе такого нет. Для удержания (retention.js): в старой группе — слился, в новой — переведённый.
+// why (26.12): причина из MOVE от менеджера, обязательна; { system } — меняет не человек (SYSTEM: связь групп с CRM); перевод из CRM — 'crm'
+export async function moveStudent(studentId, toGroupId, now = Date.now(), by = null, why = {}) {
   const db = await getDb();
   const s = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId || '')]);
   if (!s) throw new HttpError(404, 'Ученик не найден');
+  const W = by?.role === 'crm' ? { reason: 'crm', note: '' } : SYSTEM[why.system] ? { reason: why.system, note: '' } : checkWhy(MOVE, why);
+  if (W.error) throw new HttpError(400, W.error, { field: 'reason' });
   if (Number(s.archived)) throw new HttpError(409, 'Ученик убран из группы: сначала верните его');
   if (s.group_id === toGroupId) throw new HttpError(400, 'Ученик уже в этой группе', { field: 'groupId' });
   const into = await groups.get(String(toGroupId || ''), { withArchived: true });
   if (into.archived) throw new HttpError(409, 'Группа в архиве: выберите другую', { field: 'groupId' });
   if (into.students.some((x) => x.key === s.name_key)) throw new HttpError(409, `В группе «${into.title}» уже есть ${s.full_name}`, { field: 'groupId' });
   if (into.count >= MAX_STUDENTS) throw new HttpError(409, `В группе «${into.title}» уже ${MAX_STUDENTS} учеников`, { field: 'groupId' });
+  // 26.12: группа в CRM решает всё (crm-groups.js seat): перевод мимо CRM следующий обмен вернул бы обратно — «туда-обратно» в истории
+  if (W.reason !== 'crm' && !SYSTEM[W.reason]) {
+    const c = await crmGroupOf(db, s.id);
+    if (c && c.id !== into.id) throw new HttpError(409, `В CRM ученик в группе «${c.title}». Переведите его в CRM: LMS переставит сама`, { field: 'groupId' });
+  }
   const taken = new Set([...into.students, ...(into.archivedStudents || [])].map((x) => x.pin));
   let pin = s.pin;
   while (taken.has(pin)) pin = newPin();
@@ -168,10 +178,16 @@ export async function moveStudent(studentId, toGroupId, now = Date.now(), by = n
     await db.run('INSERT INTO student_moves (student_id, from_group, to_group, from_since, at) VALUES (?, ?, ?, ?, ?)', [s.id, s.group_id, into.id, Number(s.joined_at) || Number(s.created_at) || 0, now]);
     await db.run('UPDATE students SET group_id = ?, joined_at = ?, pin = ? WHERE id = ?', [into.id, now, pin, s.id]);
     await db.run('UPDATE student_devices SET group_id = ? WHERE student_id = ?', [into.id, s.id]);
-    await history.add(db, { studentId: s.id, kind: 'move', from: s.group_id, to: into.id, by }, now);
+    await history.add(db, { studentId: s.id, kind: 'move', from: s.group_id, to: into.id, reason: W.reason, note: W.note, by }, now);
   }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
   await relinkExams(into.id); await relinkExams(s.group_id);
   return { ok: true, from: s.group_id, into: into.id, title: into.title, newPin: pin !== s.pin ? pin : null };
+}
+
+// группа CRM, в которой ученик по составу CRM (crm_members), если она есть в LMS и не в архиве: туда его поставит seat
+async function crmGroupOf(db, studentId) {
+  return db.get(`SELECT g.id, g.title FROM crm_members m JOIN study_groups g ON g.crm_id = m.group_crm AND g.archived = 0 JOIN crm_codes c ON c.code = m.code
+    LEFT JOIN student_accounts a ON a.crm_code = m.code WHERE COALESCE(a.student_id, c.student_id) = ? LIMIT 1`, [studentId]);
 }
 
 // ───────── Заморозка (24.12, Кирилл: «заморозка ( с причинами и со сроком )»): уход из группы с причиной freeze (для удержания —
@@ -193,10 +209,12 @@ export async function freeze(studentId, body, by = null, now = Date.now()) {
 // Новая запись ученика в новой группе: курс с нуля, новый код. Прежняя запись (тесты, посещаемость, прогресс) остаётся как была,
 // уходит в архив с причиной «Закончил(а) курс» (для удержания учителя — в его пользу, retention.js). Аккаунт и код CRM переходят
 // на новую запись. Лента истории общая для обеих (history.js list)
-export async function restudy(studentId, toGroupId, by = null, now = Date.now()) {
+export async function restudy(studentId, toGroupId, by = null, now = Date.now(), why = {}) {
   const db = await getDb();
   const s = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId || '')]);
   if (!s) throw new HttpError(404, 'Ученик не найден');
+  const W = checkWhy(RESTUDY, why); // 26.12: причина обязательна
+  if (W.error) throw new HttpError(400, W.error, { field: 'reason' });
   if (s.group_id === toGroupId) throw new HttpError(400, 'Выберите новую группу: в прежней остаётся пройденный курс', { field: 'groupId' });
   const into = await groups.get(String(toGroupId || ''), { withArchived: true });
   if (into.archived) throw new HttpError(409, 'Группа в архиве: выберите другую', { field: 'groupId' });
@@ -213,7 +231,7 @@ export async function restudy(studentId, toGroupId, by = null, now = Date.now())
     if (!Number(s.archived)) await db.run("UPDATE students SET archived = 1, left_reason = 'done', left_note = NULL, left_at = ? WHERE id = ?", [now, s.id]);
     await db.run('UPDATE student_accounts SET student_id = ? WHERE student_id = ?', [id, s.id]);
     await db.run('UPDATE crm_codes SET student_id = ? WHERE student_id = ?', [id, s.id]);
-    await history.add(db, { studentId: id, kind: 'restudy', from: s.group_id, to: into.id, other: s.id, by }, now);
+    await history.add(db, { studentId: id, kind: 'restudy', from: s.group_id, to: into.id, other: s.id, reason: W.reason, note: W.note, by }, now);
   }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
   await groups.forgetDevices(s.id);
   await relinkExams(into.id); await relinkExams(s.group_id);
