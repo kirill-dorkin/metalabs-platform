@@ -3861,7 +3861,7 @@ function liveSnapshot() {
 function liveAnswers() {
   const s = slides[current], st = store[current] || {}, open = st.open || {}, a = {};
   if (s.type === 'quiz' && Number.isInteger(st.answer)) { a.correct = s.correct; a.explain = s.explain; }
-  if (s.type === 'try' && st.open) a.answer = s.answer;
+  if (s.type === 'try' && st.open) Object.assign(a, { answer: s.answer, answerNotes: s.answerNotes, lines: s.lines });
   if (s.type === 'guess') { const g = L.guess && L.guess[s.demo || 'main']; if (g) { const it = g.items.map((x, k) => (open[k] ? [x[1], x[2], x[4]] : null)); if (it.some(Boolean)) a.guess = { demo: s.demo || 'main', items: it }; } }
   if (s.type === 'bugs' && Array.isArray(L.bugs)) { const b = L.bugs.map((x, k) => (open[k] ? { good: x.good, why: x.why } : null)); if (b.some(Boolean)) a.bugs = b; }
   return Object.keys(a).length ? a : undefined;
@@ -3872,7 +3872,7 @@ function liveTakeAnswers(i, a) {
   const s = slides[i];
   if (!s) return;
   if ('correct' in a) { s.correct = a.correct; s.explain = a.explain; }
-  if ('answer' in a) s.answer = a.answer;
+  ['answer', 'answerNotes', 'lines'].forEach((k) => { if (a[k]) s[k] = a[k]; });
   if (a.guess && L.guess && L.guess[a.guess.demo]) a.guess.items.forEach((v, k) => { const x = L.guess[a.guess.demo].items[k]; if (v && x) { x[1] = v[0]; x[2] = v[1]; x[4] = v[2]; } });
   if (a.bugs && Array.isArray(L.bugs)) a.bugs.forEach((v, k) => { if (v && L.bugs[k]) { L.bugs[k].good = v.good; L.bugs[k].why = v.why; } });
 }
@@ -3885,7 +3885,7 @@ function loadFull() {
     new Function('window', text)(w);
     const F = w.LESSON;
     if (!F || (w.LESSON_ACCESS && w.LESSON_ACCESS.denied) || (w.LESSON_ACCESS && w.LESSON_ACCESS.mode === 'live')) { fullLoading = null; return; }
-    F.slides.forEach((f, i) => { const s = slides[i]; if (s) ['self', 'notes', 'correct', 'explain', 'answer'].forEach((k) => { if (k in f) s[k] = f[k]; }); });
+    F.slides.forEach((f, i) => { const s = slides[i]; if (s) ['self', 'notes', 'correct', 'explain', 'answer', 'answerNotes', 'lines'].forEach((k) => { if (k in f) s[k] = f[k]; }); });
     if (F.guess) L.guess = F.guess;
     if (F.bugs) L.bugs = F.bugs;
     STRIPPED = false;
@@ -4424,6 +4424,7 @@ const hud = document.getElementById('hud');
 let hudTimer;
 window.addEventListener('mousemove', () => { hud.classList.add('visible'); clearTimeout(hudTimer); hudTimer = setTimeout(() => { if (!hud.matches(':hover')) hud.classList.remove('visible'); }, 2500); });
 // ученик вернулся к уроку — продолжаем с того слайда, где остановился (если в ссылке не указан другой)
+const OPENED_AT = location.hash; // слайд в адресе при открытии: перезагрузка вкладки или ссылка на слайд; пусто — урок открыли из кабинета (liveCatchUp)
 if (!FOLLOW && (!location.hash || location.hash === '#1')) { try { const pos = Number(localStorage.getItem(POS_KEY)); if (pos > 0 && pos < slides.length) history.replaceState(null, '', '#' + (pos + 1)); } catch (e) { /* */ } }
 if (!location.hash) history.replaceState(null, '', '#1');
 current = fromHash();
@@ -4436,7 +4437,20 @@ else checkTeacher();
 // Продолжили урок с другого ноутбука, а его часы отстают: номера состояний были бы меньше прежних, и ученики не шли за слайдом,
 // пока часы не догонят (25.12). Начинаем с номера, который уже на сервере
 async function liveCatchUp() {
-  try { const r = await liveFetch('/api/live/' + liveRoom, 'GET'); if (r.ok) liveSeq = Math.max(liveSeq, Number(((await r.json()).state || {}).seq) || 0); } catch (e) { /* нет сети — по своим часам */ }
+  try {
+    const r = await liveFetch('/api/live/' + liveRoom, 'GET');
+    const x = r.ok ? (await r.json()).state || {} : {}, i = Number(x.slide);
+    if (!Number(x.seq)) return;
+    liveSeq = Math.max(liveSeq, Number(x.seq));
+    // 27.12: урок уже идёт, его открыли заново (другой ноутбук, закрытая вкладка) — продолжаем с того, что сейчас видят ученики:
+    // слайд, шаг, открытые ответы, порядок вариантов, перерыв, батл. Раньше всех отбрасывало на обложку
+    if (!slides[i] || (OPENED_AT && i !== current)) return;
+    Object.entries(x.orders || {}).forEach(([k, o]) => { if (slides[k] && Array.isArray(o)) QUIZ_ORDER.set(slides[k], o); });
+    if (x.st && typeof x.st === 'object') store[i] = x.st;
+    if (i !== current) go(i); else render(false);
+    if (x.brk) breakFrom(x);
+    if (x.cb) { CB.on = true; CB.v = x.cb; cbSet(await cbFetch('GET', '')); if (CB.on) cbLoop(true); }
+  } catch (e) { /* нет сети — по своим часам */ }
 }
 // Преподаватель? (cookie кабинета) — открываем полную презентацию и продолжаем его трансляцию после перезагрузки
 async function checkTeacher() {

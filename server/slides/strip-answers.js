@@ -1,6 +1,6 @@
 // Версия урока для ученика во время объяснения: те же слайды, но без ответов и пояснений.
 // Меняются только значения в исходном тексте lesson.js (функции и всё остальное — как было):
-//   слайды: self, notes → ""; quiz: correct → -1, explain → ""; try: answer → ""
+//   слайды: self, notes → ""; quiz: correct → -1, explain → ""; try: answer, answerNotes → "", lines → null
 //   guess.*.items: ответ (2-й элемент), его тип-подсказка (3-й) и «почему» (5-й) → ""
 //   bugs[]: good, why → ""
 // Ответ на конкретный вопрос ученик получает вместе с нажатием преподавателя (снимок трансляции, поле ans).
@@ -44,7 +44,7 @@ export function stripAnswers(src) {
       blankProp(el, 'self'); blankProp(el, 'notes');
       const type = strVal(propOf(el, 'type'));
       if (type === 'quiz') { blankProp(el, 'correct', '-1'); blankProp(el, 'explain'); }
-      if (type === 'try') blankProp(el, 'answer');
+      if (type === 'try') { blankProp(el, 'answer'); blankProp(el, 'answerNotes'); blankProp(el, 'lines', 'null'); } // 27.12: решение с пометками и разбор по строкам
     }
   }
   const guess = propOf(root, 'guess');

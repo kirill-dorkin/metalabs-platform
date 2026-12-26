@@ -231,6 +231,12 @@ test('слайды: сервер берёт уроки из course/ — они �
   assert.equal(full, fs.readFileSync(path.join(ROOT, 'course/js/20/lesson.js'), 'utf8'));
   assert.match(live, /correct: -1/);
   assert.ok(!/correct: [0-9]/.test(live), 'ни одного правильного ответа');
+  // 27.12: решение «Попробуйте» с пометками и разбор по строкам — тоже ответ; ученик получает их с нажатием преподавателя
+  for (const f of fs.globSync('course/*/*/lesson.js', { cwd: ROOT })) {
+    const w = {};
+    new Function('window', lessonSource(f.split('/').slice(1, 3).join('/'), 'live'))(w);
+    for (const s of w.LESSON.slides) if (s.type === 'try') assert.ok(!s.answer && !s.answerNotes && !s.lines, f + ': в уроке ученика есть решение «' + s.title + '»');
+  }
   assert.equal(lessonSource('js/99', 'full'), null);
   assert.equal((await call('GET', '/api/health')).data.slides, 'ok', '/api/health видит уроки');
   assert.equal(lessonSource('../../server/auth', 'full'), null, 'путь за пределы курса не читается');

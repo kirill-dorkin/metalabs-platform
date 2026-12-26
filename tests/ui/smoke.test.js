@@ -364,6 +364,33 @@ ui('преподаватель открыл слайд-вопрос на тра�
   assert.deepEqual(errors(), []);
 });
 
+// 27.12: ноутбук учителя выключился или вкладку закрыли — урок открывают заново с другого компьютера (кабинет → «Вернуться к уроку»,
+// ссылка без номера слайда). До 27.12 открывалась обложка, и всех учеников отбрасывало на неё посреди урока
+ui('учитель открыл идущий урок с другого ноутбука — тот же слайд, шаг и перерыв; учеников не отбрасывает на обложку', async () => {
+  const room = await call('POST', '/api/live/create', { lesson: 'js/22' });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0, seq: 1 } });
+  await open(`/js/22/?live=${room.code}`);
+  assert.ok(await waitFor('window.__deckReady && liveRoom'));
+  const at = await evaluate(`(() => { closeOverlays(); const i = slides.findIndex((s, k) => k > 3 && maxStep(s) > 1); go(i); stepBy(1); breakOpen(); return i; })()`);
+  const state = async () => (await call('GET', `/api/live/${room.code}`)).state;
+  for (let i = 0; i < 40 && !((await state()).slide === at && (await state()).brk); i++) await sleep(150);
+  const was = await state();
+  assert.deepEqual([was.slide, was.st.step], [at, 1], 'ученики на этом слайде');
+  await cdp('Page.navigate', { url: 'about:blank' });
+  await cdp('Storage.clearDataForOrigin', { origin: base, storageTypes: 'local_storage,session_storage' }); // другой компьютер
+  await open(`/js/22/?live=${room.code}`);
+  assert.ok(await waitFor('window.__deckReady && liveRoom'));
+  await sleep(1500);
+  const now = await state();
+  assert.deepEqual([now.slide, now.st.step], [at, 1], 'ученики остались на своём слайде');
+  assert.ok(now.brk?.run && now.brk.left > 540, 'перерыв идёт дальше: ' + JSON.stringify(now.brk));
+  assert.equal(await evaluate('current'), at, 'у учителя тот же слайд');
+  await evaluate('breakClose(), go(current + 1)');
+  await sleep(600);
+  assert.equal((await state()).slide, at + 1, 'дальше ведёт этот ноутбук');
+  assert.deepEqual(errors(), []);
+});
+
 // 17.11 (Кирилл: «где-то мало 1 минуты — сделай от 1 до 5, чтобы я мог выбрать»): выбор времени перед «Начать»,
 // запоминается для слайда; на другом слайде — последнее выбранное
 ui('голосование: время 1–5 минут на выбор, запоминается для слайда', async () => {
@@ -1392,6 +1419,71 @@ test('репетиция: во всех уроках «Следующий шаг
     steps += r.n; bad.push(...r.bad.map((x) => id + ' ' + x), ...errors().map((x) => id + ' ошибка: ' + x));
   }
   if (!process.env.REHEARSE) assert.ok(ids.length > 80 && steps > 1500, `уроков ${ids.length}, шагов ${steps}`);
+  assert.deepEqual(bad, []);
+});
+
+// 27.12: тот же прогон глазами ученика: учитель проходит урок, телефон в трансляции получает каждое его нажатие.
+// Урок у ученика приходит без ответов (lesson-access.js), поэтому сломаться может только у него, а учитель этого не увидит.
+// REHEARSE=js/14 — один урок
+test('репетиция: во всех уроках телефон ученика показывает каждый шаг учителя', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 480_000 }, async () => {
+  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
+  const bad = []; let shown = 0;
+  try {
+    for (const id of ids) {
+      const room = await call('POST', '/api/live/create', { lesson: id });
+      await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0, seq: 1 } });
+      await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+      await cdp('Network.clearBrowserCookies');
+      const [n, v] = cookie.split('=');
+      await cdp('Network.setCookie', { name: n, value: v, url: base });
+      const ready = (who) => waitFor(`location.pathname === '/${id}/' && window.__deckReady && document.body.classList.contains('is-teacher') === ${who}`);
+      await cdp('Page.navigate', { url: `${base}/${id}/?live=${room.code}` });
+      if (!await ready(true)) { bad.push(id + ': учителю не открылся'); continue; }
+      const snaps = await evaluate(`(() => {
+        closeOverlays(); clearTimeout(livePushTimer);
+        const out = [], snap = () => out.push(JSON.parse(JSON.stringify({ ...liveSnapshot(), mode: 'live' })));
+        const press = (q) => { const b = stage.querySelector(q); if (b && !b.disabled) { b.click(); snap(); } };
+        for (let i = 0; i < slides.length; i++) {
+          go(i); snap();
+          for (let k = maxStep(slides[i]); k > 0; k--) { stepBy(1); snap(); }
+          press('[data-action="answer"]'); press('[data-action="try-open"]'); press('[data-action="guess-all"]'); // открыть ответы, как на уроке
+          for (let k = 0, n = stage.querySelectorAll('[data-action="bug-pick"]').length; k < n; k++) { stage.querySelectorAll('[data-action="bug-pick"]')[k]?.click(); press('[data-action="bug"]'); }
+        }
+        return out;
+      })()`);
+      if (!snaps) { bad.push(id + ': у учителя не собрались шаги'); continue; }
+      await cdp('Network.clearBrowserCookies');
+      await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      events.length = 0;
+      await cdp('Page.navigate', { url: `${base}/${id}/?live=${room.code}` });
+      if (!await ready(false) || !await waitFor('liveModeSeen === "live"')) { bad.push(id + ': ученику не открылся'); continue; }
+      const r = await evaluate(`(async (snaps) => {
+        const bad = [], letters = (v) => v.replace(/[^\\p{L}\\p{N}]/gu, '').toLowerCase(), far = Date.now() + 1e9; let was = '', wasSlide = -1;
+        for (let k = 0; k < snaps.length; k++) {
+          const x = snaps[k], where = 'слайд ' + (x.slide + 1) + ' (' + slides[x.slide].type + '), нажатие ' + (k + 1);
+          try { liveHandle({ ...x, seq: far + k }); } catch (e) { bad.push(where + ': ' + e.message); continue; }
+          await new Promise((r) => setTimeout(r, 0));
+          const t = stage.innerText.trim();
+          if (current !== x.slide) bad.push(where + ': открыт другой слайд');
+          if (new Blob([JSON.stringify(x)]).size > 48_000) bad.push(where + ': состояние ' + Math.round(new Blob([JSON.stringify(x)]).size / 1024) + ' КБ, сервер принимает до 64');
+          if (t.length < 3 && !stage.querySelector('img,svg,video,canvas')) bad.push(where + ': пусто');
+          if (/undefined|\\[object |\\bNaN\\b/.test(t) && !/undefined|\\[object |\\bNaN\\b/.test(JSON.stringify(L))) bad.push(where + ': в тексте ' + t.match(/.{0,30}(undefined|\\[object |NaN).{0,30}/)?.[0]);
+          // учитель открыл ответ — он есть у ученика (хотя бы один из открытых: в «Угадай» и «Багах» на экране один за раз)
+          const a = x.ans, open = !a ? [] : [a.explain, a.answer, a.answerNotes, ...(a.guess?.items || []).filter(Boolean).flat(), ...(a.bugs || []).filter(Boolean).flatMap((b) => [b.good, b.why])].filter((v) => typeof v === 'string' && v.trim());
+          const page = letters(stage.textContent), parts = open.flatMap((v) => [...v.split('\\n'), ...v.split(/<[^>]*>|[\`*\\n]/)]).map(letters).filter((v) => v.length > 3 || open.length === 1 && v);
+          if (parts.length && !parts.some((v) => page.includes(v))) bad.push(where + ': ответ учителя не показан');
+          const over = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+          if (over > 1) bad.push(where + ': шире телефона на ' + over);
+          if (wasSlide === x.slide && was === stage.innerHTML) bad.push(where + ': у учителя шаг, у ученика ничего не изменилось');
+          was = stage.innerHTML; wasSlide = x.slide;
+        }
+        return bad;
+      })(${JSON.stringify(snaps)})`);
+      if (!r) { bad.push(id + ': прогон у ученика прервался'); continue; }
+      shown += snaps.length; bad.push(...r.map((x) => id + ' ' + x), ...errors().map((x) => id + ' ошибка: ' + x));
+    }
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  if (!process.env.REHEARSE) assert.ok(ids.length > 80 && shown > 3000, `уроков ${ids.length}, шагов ${shown}`);
   assert.deepEqual(bad, []);
 });
 
@@ -2571,6 +2663,15 @@ ui('батл группы: у ученика окно с вопросом, от�
   await call('POST', `/api/live/${seed.code}/battle`, { action: 'stop' });
   await push(null);
   assert.ok(await waitFor("document.getElementById('cbOverlay').hidden"), 'батл закрыт — окна нет');
+  // 27.12: учитель переоткрыл урок посреди батла (другой ноутбук) — батл продолжается у него и у учеников
+  const v2 = await call('POST', `/api/live/${seed.code}/battle`, { action: 'start' });
+  await push({ id: v2.id, phase: 'ask', n: 1 });
+  await open(`/js/14/?live=${seed.code}`);
+  assert.ok(await waitFor("!document.getElementById('cbOverlay').hidden && document.querySelector('[data-cb=next]')"), 'окно батла у учителя с его кнопками');
+  await sleep(500);
+  assert.equal((await call('GET', `/api/live/${seed.code}`)).state.cb?.id, v2.id, 'у учеников батл не закрылся');
+  await evaluate("document.querySelector('[data-cb=stop]').click()");
+  assert.ok(await waitFor("document.getElementById('cbOverlay').hidden"), '«Закрыть» работает');
   assert.deepEqual(errors(), []);
 });
 
