@@ -55,8 +55,9 @@ export async function board(now = Date.now()) {
   for (const r of subs) last.set(r.group_id + '|' + r.slot_at, r);
   const title = Object.fromEntries(list.map((g) => [g.id, g.title])), mateOf = Object.fromEntries(list.map((g) => [g.id, g.jointWith]));
   const out = [];
-  for (const g of list) {
-    const plan = await sessions.plan(g, await program(g.id, now), now, BOARD_DAYS);
+  const plans = await Promise.all(list.map(async (g) => sessions.plan(g, await program(g.id, now), now, BOARD_DAYS)));
+  for (const [gi, g] of list.entries()) {
+    const plan = plans[gi];
     for (const s of plan) {
       const r = last.get(g.id + '|' + s.slot);
       out.push({ groupId: g.id, group: g.title, room: g.room || null, teacher: who(n, g.teacherId), at: s.at, slot: s.slot, lesson: s.lessonId ? lessonTitle(s.lessonId) : null, sub: r ? view(r, n, g.title) : null });

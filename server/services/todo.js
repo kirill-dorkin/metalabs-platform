@@ -81,8 +81,9 @@ export async function manager(now = Date.now()) {
   }
   // группа без урока или расписания: у её учеников «занятие не запланировано». Несколько групп с одной бедой — одна строка, а не одна фраза N раз
   const noLesson = [], noTime = [], noRoom = [];
-  for (const g of all) {
-    if (!(await programOf(g.id, now)).set) noLesson.push(g); else if (!(g.schedule || []).length) noTime.push(g); else if (!g.room) noRoom.push(g); // 26.12: аудитория указана явно
+  const progs = await Promise.all(all.map((g) => programOf(g.id, now)));
+  for (const [gi, g] of all.entries()) {
+    if (!progs[gi].set) noLesson.push(g); else if (!(g.schedule || []).length) noTime.push(g); else if (!g.room) noRoom.push(g); // 26.12: аудитория указана явно
   }
   for (const [list, what, why, label] of [[noLesson, 'не указан урок', 'без него у учеников «0 уроков пройдено»', 'Указать'], [noTime, 'нет расписания', 'без него у учеников «занятие не запланировано»', 'Задать'], [noRoom, 'не указана аудитория', 'выберите её рядом с расписанием', 'Указать']]) {
     if (list.length === 1) add('setup', `${list[0].title}: ${what}`, why, label, MGR + 'groups/' + list[0].id, list[0].title);

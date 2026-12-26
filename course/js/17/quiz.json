@@ -22,7 +22,7 @@
     { "id": "checkbox", "skill": "read", "slide": "choice", "type": "single",
       "text": "Как узнать, отмечена ли галочка `agreeBox`?",
       "options": ["agreeBox.checked", "agreeBox.value", "agreeBox.selected", "agreeBox.textContent"],
-      "correct": 0, "explain": "У checkbox value всегда \"on\". Отмечена ли галочка, показывает checked: true или false." },
+      "correct": 0, "explain": "value у checkbox равно \"on\" и с галочкой, и без неё. Отмечена ли галочка, показывает checked: true или false." },
     { "id": "radio", "skill": "read", "slide": "choice", "type": "single",
       "text": "Оплату выбирают кружками `<input type=\"radio\" name=\"pay\">`. Как получить value отмеченного кружка?",
       "options": ["document.querySelector(\"[name=pay]:checked\").value", "document.querySelector(\"[name=pay]\").value", "document.querySelector(\"#pay\").value", "document.querySelector(\"[name=pay]\").checked"],

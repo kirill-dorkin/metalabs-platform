@@ -41,8 +41,7 @@ export function progressOf(r) {
 
 // Все ученики всех групп (и архивных, и ушедших) — для поиска (записи на пробный с 28.11 нет: записывает CRM)
 export async function people(now = Date.now()) {
-  const all = await groups.list({ archived: true, noTest: true }); // тестовая группа преподавателя менеджеру не нужна
-  const full = await Promise.all(all.map((g) => groups.find(g.id, { withArchived: true })));
+  const full = await groups.list({ archived: true, noTest: true, withArchived: true }); // тестовая группа преподавателя менеджеру не нужна
   return {
     groups: full.filter(Boolean).map((g) => ({ id: g.id, title: g.title, archived: g.archived,
       students: [...g.students, ...(g.archivedStudents || [])].map((s) => ({ id: s.id, fullName: s.fullName, phone: s.phone, parentPhone: s.parentPhone, archived: !!s.archived || g.archived,

@@ -63,7 +63,7 @@ export async function runJs(task, code) {
   if (task.reload) {
     const J = JSON.stringify;
     src = SHIM + 'var __perr = null; const __run = (s) => { try { (0, eval)(s); } catch (e) { if (!__perr) __perr = e; } };\n'
-      + task.reload.chunks.map((chunk, i) => (i ? `__setPage(${J(task.page || '')}); __docShim();\n` : '') + `__run(${J(String(code || ''))});\n__run(${J(task.reload.helpers + '\n' + chunk)});\n`).join('')
+      + task.reload.chunks.map((chunk, i) => (i ? `__setPage(${J(task.page || '')}); __docShim();\n` : '') + `__run(${J(String(code || ''))});\n__ready();\n__run(${J(task.reload.helpers + '\n' + chunk)});\n`).join('')
       + 'if (__perr) throw __perr;\n';
   } else if (modules) {
     // действия — после того как главный модуль (с его await) закончил; ошибка внутри — отдельной строкой «\u0000ERR»
@@ -80,22 +80,25 @@ export async function runJs(task, code) {
     }
     src = SHIM + 'const __err = (e) => globalThis.__logs.push("\\u0000ERR " + (e && e.name ? e.name + ": " : "") + String(e && e.message || e));\n'
       + code + '\n;globalThis.__main.catch(__err);\n' + timeline;
-  } else src = SHIM + String(code || '') + '\n;\n{\n' + (task.actions || '') + '\n}\n';
+  } else src = SHIM + String(code || '') + '\n;\n__ready();\n{\n' + (task.actions || '') + '\n}\n';
   const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page: task.page || null, fetch: task.fetch || null, checks: [], maxLogs: 500 });
   const logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR '));
   const aerr = (out.logs || []).find((l) => String(l).startsWith('\u0000ERR '));
-  return { logs, ...(out.crashed ? { crashed: true } : {}), error: out.error || (aerr ? aerr.slice(5) : null) };
+  return { logs, ...(out.late ? { late: true } : {}), ...(out.reloaded ? { reloaded: true } : {}), ...(out.crashed ? { crashed: true } : {}), error: out.error || (aerr ? aerr.slice(5) : null) };
 }
 
 // Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.
 // → [{ n, ok, missing: [строки «Проверки», которых нет], got: [что вывелось на их месте] }]
+// пробел в конце строки и двойной после двоеточия ("Город: ", city) на экране не видны: не ошибка (27.12)
+const seen = (s) => String(s).replace(/: {2,}/g, ': ').trimEnd();
+const same = (a, b) => a === b || seen(a) === seen(b);
 export function alignSteps(want, got) {
   const n = want.length, m = got.length;
   const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = want[i].text === got[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = same(want[i].text, got[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   const matched = new Array(n).fill(-1);
   for (let i = 0, j = 0; i < n && j < m;) {
-    if (want[i].text === got[j]) { matched[i] = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    if (same(want[i].text, got[j])) { matched[i] = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
   }
   const byStep = new Map();
   want.forEach((w, i) => {

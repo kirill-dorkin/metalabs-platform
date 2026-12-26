@@ -2657,7 +2657,7 @@ body.light .guess-card.open{background:#fff;box-shadow:0 14px 36px #14161c24}
 .pc-hint{padding:12px 14px;border-radius:14px;background:var(--surface-2);margin-bottom:10px}
 .pc-hint p{margin:6px 0 0;color:inherit;font-size:15px}
 .pc-hint.pc-good b{color:var(--good)}
-.pc-mine{font:14px/1.5 var(--mono,'JetBrains Mono',monospace)}
+.pc-mine{font:14px/1.5 var(--mono,'JetBrains Mono',monospace);white-space:pre-wrap}
 .pc-more{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 .pc-notes{font-size:14px;margin-bottom:8px}
 .pc-notes ul{margin:4px 0 0;padding-left:18px}

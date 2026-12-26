@@ -13,7 +13,7 @@
       "options": ["Прямо в редакторе, до запуска", "Только когда код выполнится", "Только у пользователя в браузере", "Никогда: это не ошибка"],
       "correct": 0, "explain": "TypeScript подчёркивает ошибку красным ещё до запуска. JavaScript узнал бы о ней только во время работы, а опечатка prise дала бы undefined." },
     { "id": "case", "skill": "annot", "slide": "annot", "type": "single",
-      "text": "Какая запись правильная?",
+      "text": "Как принято записывать число с типом?",
       "options": ["let price: number = 250;", "let price: Number = 250;", "let number price = 250;", "let price = number: 250;"],
       "correct": 0, "explain": "Тип пишут после имени через двоеточие. Типы пишут с маленькой буквы: number, string, boolean." },
     { "id": "array", "skill": "annot", "slide": "annot", "type": "single",

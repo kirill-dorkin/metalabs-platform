@@ -47,12 +47,14 @@ export async function cancel(code, body, ip, now = Date.now()) {
 export async function list(code, now = Date.now()) {
   const { db, m } = await openMeetingOf(code, now);
   if (!m) return { live: false, items: [] };
-  const rows = await rowsOf(db, m.id);
-  const done = await db.get("SELECT COUNT(*) AS n FROM lesson_questions WHERE meeting_id = ? AND status = 'done'", [m.id]);
   // кто сейчас отошёл (кнопка «Отошёл» у ученика, attendance.away): показывается в том же окне у преподавателя
-  const away = await db.all('SELECT full_name, away_at FROM attendance WHERE meeting_id = ? AND away_at IS NOT NULL ORDER BY away_at', [m.id]);
   // гости не в сети класса просят впустить (24.12): «Впустить» у преподавателя рядом с вопросами
-  const asks = await knocks(db, m.id);
+  const [rows, done, away, asks] = await Promise.all([
+    rowsOf(db, m.id),
+    db.get("SELECT COUNT(*) AS n FROM lesson_questions WHERE meeting_id = ? AND status = 'done'", [m.id]),
+    db.all('SELECT full_name, away_at FROM attendance WHERE meeting_id = ? AND away_at IS NOT NULL ORDER BY away_at', [m.id]),
+    knocks(db, m.id),
+  ]);
   return { live: true, answered: Number(done.n), items: rows.map((r) => ({ id: r.id, name: r.full_name, text: r.text || null, status: r.status, at: Number(r.created_at) })),
     away: away.map((r) => ({ name: r.full_name, since: Number(r.away_at) })), knocks: asks.map((r) => ({ guestId: r.guest_id, name: r.name, at: Number(r.asked_at) })) };
 }

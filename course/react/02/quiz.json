@@ -8,9 +8,9 @@
   },
   "questions": [
     { "id": "number", "skill": "props", "slide": "props", "type": "single",
-      "text": "Какой тип получит `price`?",
+      "text": "Что окажется в `price` внутри компонента?",
       "code": "<ProductCard title=\"Латте\" price=\"250\" />",
-      "options": ["Строка \"250\"", "Число 250", "undefined", "Ошибка"],
+      "options": ["Строка \"250\"", "Число 250", "undefined", "Объект { price: 250 }"],
       "correct": 0, "explain": "В кавычках пишут строку. Число передают в фигурных скобках: price={250}." },
     { "id": "readonly", "skill": "props", "slide": "props", "type": "single",
       "text": "Можно ли внутри компонента написать `props.price = 300`?",

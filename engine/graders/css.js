@@ -12,6 +12,7 @@ export function normValue(v) {
     .replace(/\s*,\s*/g, ', ')
     .replace(/\(\s+/g, '(')
     .replace(/\s+\)/g, ')')
+    .replace(/(^|[\s(,])0(?:px|em|rem)(?=$|[\s),])/g, '$10')
     .trim();
 }
 
@@ -48,12 +49,31 @@ function splitTop(str, sep) {
   return out;
 }
 
+// Вложенные блоки «селектор { … }» вынимаются из тела правила в out, остаются обычные объявления
+function takeNested(body, out) {
+  let rest = '', i = 0;
+  while (true) {
+    const open = body.indexOf('{', i);
+    if (open === -1) return rest + body.slice(i);
+    const from = Math.max(i, body.lastIndexOf(';', open) + 1);
+    let depth = 1, j = open + 1;
+    while (j < body.length && depth) { if (body[j] === '{') depth++; else if (body[j] === '}') depth--; j++; }
+    if (depth) return rest + body.slice(i); // скобка не закрыта: об этом уже сказано
+    out.push(body.slice(from, j).trim());
+    rest += body.slice(i, from);
+    i = j;
+  }
+}
+
 function parseMedia(prelude) {
   const q = prelude.replace(/^@media/i, '').trim().toLowerCase();
   const conds = [];
   const re = /\(\s*(min|max)-width\s*:\s*(\d*\.?\d+)px\s*\)/g;
   let m;
   while ((m = re.exec(q))) conds.push({ kind: m[1], value: Number(m[2]) });
+  // новая запись: (width >= 600px), (600px <= width <= 900px)
+  for (const [, op, v] of q.matchAll(/width\s*([<>]=?)\s*(\d*\.?\d+)px/g)) conds.push({ kind: op[0] === '>' ? 'min' : 'max', value: Number(v) + (op.length > 1 ? 0 : op === '>' ? 0.02 : -0.02) });
+  for (const [, v, op] of q.matchAll(/(\d*\.?\d+)px\s*([<>]=?)\s*width/g)) conds.push({ kind: op[0] === '<' ? 'min' : 'max', value: Number(v) + (op.length > 1 ? 0 : op === '<' ? 0.02 : -0.02) });
   if (!conds.length) return { conds: [], unknown: !/^(screen|all)?$/.test(q.trim()) };
   return { conds, unknown: false };
 }
@@ -72,7 +92,7 @@ export function parseCss(source) {
   let order = 0;
   const errors = [];
 
-  function parseBlock(text, media) {
+  function parseBlock(text, media, parents = null) {
     let i = 0;
     while (i < text.length) {
       const open = text.indexOf('{', i);
@@ -106,9 +126,12 @@ export function parseCss(source) {
       } else if (prelude.startsWith('@')) {
         // @keyframes, @font-face и т.п. — пропускаем
       } else if (prelude) {
-        const selectors = splitTop(prelude, ',').map((s) => s.trim()).filter(Boolean);
+        const own = splitTop(prelude, ',').map((s) => s.trim()).filter(Boolean);
+        // вложенные правила: .card { &:hover { … } } — «&» это селектор снаружи, без него — потомок
+        const selectors = !parents ? own : own.flatMap((s) => parents.map((p) => (s.includes('&') ? s.replaceAll('&', p) : p + ' ' + s)));
         const decls = [];
-        for (const raw of splitTop(body, ';')) {
+        const nested = [];
+        for (const raw of splitTop(takeNested(body, nested), ';')) {
           const idx = raw.indexOf(':');
           if (idx === -1) {
             if (raw.trim()) errors.push(`Непонятное объявление: «${raw.trim().slice(0, 40)}»`);
@@ -125,6 +148,11 @@ export function parseCss(source) {
           for (const [p, v] of expand(prop, value)) decls.push({ prop: p, value: normValue(v), important });
         }
         rules.push({ selectors, decls, media, order: order++ });
+        for (const b of nested) {
+          const at = b.indexOf('{'), head = b.slice(0, at).trim();
+          if (/^@media/i.test(head)) parseBlock(selectors.join(', ') + ' {' + b.slice(at + 1, -1) + '}', parseMedia(head));
+          else parseBlock(b, media, selectors);
+        }
       }
       i = depth === 0 ? j : text.length;
     }
@@ -226,6 +254,26 @@ function safeMatches(el, selector) {
   }
 }
 
+const SIDES = { padding: ['top', 'right', 'bottom', 'left'], margin: ['top', 'right', 'bottom', 'left'], gap: ['row-gap', 'column-gap'] };
+
+// Одинаковое для браузера — одинаковой записью: #fff и white, .2s и 200ms, bold и 700, 0px и 0, 1fr 1fr и repeat(2, 1fr).
+// Для сравнения строк проверки (markup-check.js compareSteps): сами значения остаются такими, как написал ученик.
+const NAMES = { white: '#ffffff', black: '#000000', red: '#ff0000', green: '#008000', blue: '#0000ff', gray: '#808080', grey: '#808080', yellow: '#ffff00', orange: '#ffa500', silver: '#c0c0c0', navy: '#000080', purple: '#800080' };
+export function sameValue(line) {
+  let s = String(line ?? '').replace(/\s+/g, ' '); // и неразрывный пробел, и перенос строки внутри текста
+  s = s.replace(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*1(?:\.0+)?\s*)?\)/gi, (m, ...c) => '#' + c.slice(0, 3).map((x) => Number(x).toString(16).padStart(2, '0')).join(''))
+    .replace(/#([0-9a-f])([0-9a-f])([0-9a-f])(?![0-9a-z])/gi, '#$1$1$2$2$3$3')
+    .replace(/#[0-9a-f]{6}\b/gi, (h) => h.toLowerCase())
+    .replace(/(^|[\s:·,(])(\d*\.?\d+)ms\b/g, (m, a, v) => a + Number(v) / 1000 + 's')
+    .replace(/(^|[\s:·,(-])\.(\d)/g, '$10.$2')
+    .replace(/(\d\.\d*?)0+(?=(px|em|rem|s|%|fr)\b)/g, '$1').replace(/(\d)\.(?=(px|em|rem|s|%|fr)\b)/g, '$1')
+    .replace(/(^|[\s:·,(])0(px|em|rem)\b/g, '$10')
+    .replace(/repeat\((\d+),\s*((?:[^()]|\([^()]*\))+)\)/g, (m, n, x) => (n <= 24 ? Array(Number(n)).fill(x.trim()).join(' ') : m));
+  // слова-значения — только там, где стоит значение целиком: «шрифт: bold»
+  return s.replace(/(^|:\s|·\s|\s)(bold|normal)(?=$|\s·|,|;)/g, (m, a, w) => a + (w === 'bold' ? 700 : w))
+    .replace(/(^|:\s|·\s|\s)([a-z]+)(?=$|\s·|,|;|\s)/g, (m, a, w) => (NAMES[w] ? a + NAMES[w] : m));
+}
+
 // Таблица стилей, привязанная к документу.
 export class StyleSheet {
   constructor(cssText) {
@@ -279,6 +327,16 @@ export class StyleSheet {
 
   get(el, prop, width = 1200, opts) {
     if (!el) return undefined;
+    // отступы и gap собираются из сторон: padding-top + padding-left… и «padding: 8px 16px» — одно и то же (27.12)
+    const sides = SIDES[prop];
+    if (sides) {
+      const v = sides.map((s) => this.get(el, prop === 'gap' ? s : prop + '-' + s, width, opts));
+      if (v.every((x) => x !== undefined)) {
+        if (prop === 'gap') return v[0] === v[1] ? v[0] : v.join(' ');
+        const [t, r, b, l] = v;
+        return (r !== l ? [t, r, b, l] : t !== b ? [t, r, b] : t !== r ? [t, r] : [t]).join(' ');
+      }
+    }
     const c = this.candidates(el, prop, width, opts);
     return c.length ? c[c.length - 1].value : undefined;
   }

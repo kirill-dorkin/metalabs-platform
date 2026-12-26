@@ -6,7 +6,7 @@
 import vm from 'node:vm';
 import path from 'node:path';
 import { parseHTML } from 'linkedom';
-import { StyleSheet } from './graders/css.js';
+import { StyleSheet, sameValue } from './graders/css.js';
 import { nestingErrors } from './graders/html.js';
 
 const P = path.posix;
@@ -53,7 +53,7 @@ export function runMarkup(files, checkSrc, { timeout = 1500 } = {}) {
     $, $$: (sel) => [...doc.querySelectorAll(sel)],
     text: (sel) => { const el = $(sel); return el ? clean(el.textContent) : '—'; },
     count: (sel) => doc.querySelectorAll(sel).length,
-    attr: (sel, name) => { const el = $(sel); return el && el.hasAttribute(name) ? el.getAttribute(name) : '—'; },
+    attr: (sel, name) => { const el = $(sel); return el && el.hasAttribute(name) ? (/^(href|src|action)$/.test(name) ? el.getAttribute(name).replace(/^(\.\/)+(?=.)/, '') : el.getAttribute(name)) : '—'; }, // ./img/a.svg и img/a.svg — один файл
     // кадры анимации: frames('rise') → «from (opacity, transform) · to (opacity, transform)» (HTML&CSS #22)
     frames: (name) => sheet.frames(name),
     css: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet.get(el, prop, width)) || '—'; },
@@ -99,7 +99,7 @@ export function compareSteps(want, got) {
   return Object.keys(W).map(Number).sort((a, b) => a - b).map((n) => {
     const w = W[n], g = G[n] || [];
     const bad = [];
-    for (let i = 0; i < Math.max(w.length, g.length); i++) if (w[i] !== g[i]) bad.push({ i, got: g[i] ?? null, label: labelOf(w[i] ?? g[i]) });
+    for (let i = 0; i < Math.max(w.length, g.length); i++) if (w[i] !== g[i] && (g[i] === undefined || w[i] === undefined || sameValue(w[i]) !== sameValue(g[i]))) bad.push({ i, got: g[i] ?? null, label: labelOf(w[i] ?? g[i]) });
     return { n, ok: bad.length === 0, bad };
   });
 }

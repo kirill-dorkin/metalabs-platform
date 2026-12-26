@@ -143,8 +143,10 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
   }
   if (changed) students = await db.all(`SELECT * FROM students WHERE group_id IN (${q})`, ids);
   // анкета ученика: сколько ссылок группы ещё не заполнено (переходный режим — см. namesAllowed)
+  const sharedP = sharedKeys(db), movesP = db.all(`SELECT * FROM student_moves WHERE from_group IN (${q})`, ids), invP = db.all(`SELECT group_id, COUNT(*) AS n FROM enroll_invites WHERE group_id IN (${q}) AND revoked = 0 AND student_id IS NULL GROUP BY group_id`, ids);
+  for (const p of [sharedP, movesP, invP]) p.catch(() => {});
   let pending = {};
-  try { pending = Object.fromEntries((await db.all(`SELECT group_id, COUNT(*) AS n FROM enroll_invites WHERE group_id IN (${q}) AND revoked = 0 AND student_id IS NULL GROUP BY group_id`, ids)).map((x) => [x.group_id, Number(x.n)])); } catch { pending = {}; } // таблицы ещё нет
+  try { pending = Object.fromEntries((await invP).map((x) => [x.group_id, Number(x.n)])); } catch { pending = {}; } // таблицы ещё нет
   const devices = withDevices
     ? Object.fromEntries((await db.all(`SELECT student_id, COUNT(*) AS n FROM student_devices WHERE group_id IN (${q}) GROUP BY student_id`, ids)).map((x) => [x.student_id, Number(x.n)]))
     : {};
@@ -153,7 +155,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
   const withAway = (v) => Object.defineProperty(v, 'away', { value: awayMap.get(v.id) || [], enumerable: false });
   const here = students.filter((s) => !Number(s.archived)).map((s) => s.id);
   try {
-    const mv = await db.all(`SELECT * FROM student_moves WHERE from_group IN (${q})`, ids);
+    const mv = await movesP;
     if (mv.length) {
       const st = await db.all(`SELECT * FROM students WHERE id IN (${mv.map(() => '?').join(', ')})`, mv.map((x) => x.student_id));
       const byId = Object.fromEntries(st.map((x) => [x.id, x]));
@@ -164,7 +166,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
   awayMap = await history.awayOf(db, [...new Set([...here, ...movedOut.map((s) => s.id)])]);
   movedOut.forEach(withAway);
   // фамилия и имя, которые есть у действующих учеников в нескольких группах: старые записи по ним не относим ни к одной
-  const shared = await sharedKeys(db);
+  const shared = await sharedP;
   return rows.map((r) => {
     const all = students.filter((s) => s.group_id === r.id).map((s) => withAway(studentView(s, devices[s.id] || 0))).sort(byName);
     const active = all.filter((s) => !s.archived);
@@ -185,10 +187,10 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
 }
 
 // noTest: без тестовой группы преподавателя (testStudent) — менеджеру, CRM и «Удержанию» она не нужна (24.12)
-export async function list({ archived = false, noTest = false } = {}) {
+export async function list({ archived = false, noTest = false, withArchived = false } = {}) {
   const db = await getDb();
   const rows = (await db.all('SELECT * FROM study_groups')).filter((r) => (archived || !Number(r.archived)) && !(noTest && Number(r.is_test)) && scope.allowed(r.id)); // учитель — только свои (server/scope.js)
-  return (await load(db, rows)).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }));
+  return (await load(db, rows, { withArchived })).sort((a, b) => a.title.localeCompare(b.title, 'ru', { numeric: true }));
 }
 
 // Для учеников (сигналы раз в 30 секунд и т. п.) — та же группа из памяти этой копии сервера, не старше 30 секунд

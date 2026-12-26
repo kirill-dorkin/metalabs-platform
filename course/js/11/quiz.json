@@ -49,6 +49,6 @@
     { "id": "in", "skill": "keys", "slide": "keys", "type": "multi",
       "text": "`const coffee = { name: \"Латте\", price: 0 };` Что верно? Выберите все верные.",
       "options": ["Object.keys(coffee) → [\"name\", \"price\"]", "\"price\" in coffee → true", "\"size\" in coffee → true", "for (const x of coffee) даёт ошибку «not iterable»"],
-      "correct": [0, 1, 3], "explain": "in проверяет, есть ли ключ, даже если значение 0. Ключа size нет: false. По объекту ходят через for…in или Object.keys, а for…of ходит только по массивам." }
+      "correct": [0, 1, 3], "explain": "in проверяет, есть ли ключ, даже если значение 0. Ключа size нет: false. По объекту ходят через for…in или Object.keys, а for…of ходит по массивам и строкам, но не по обычным объектам." }
   ]
 }

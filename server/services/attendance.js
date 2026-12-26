@@ -452,10 +452,9 @@ export async function beat(code, body, ip, now = Date.now(), geo = {}) {
     // в обязательной части (до практики) — отдельно: онлайн-присутствие считается по ней
     const pAt = Number(m.practice_at || 0);
     const main = !pAt ? add : Math.max(0, Math.min(add, pAt - Number(row.last_seen)));
-    await db.run('UPDATE attendance SET last_hidden = ?, last_net = ?, last_vpn = ? WHERE meeting_id = ? AND name_key = ?', [vis ? 0 : 1, net, vpn, m.id, row.name_key]);
     await db.run(`UPDATE attendance SET last_seen = ?, online_ms = online_ms + ?, main_ms = main_ms + ?, visible_ms = visible_ms + ?, gaps = gaps + ?,
-      class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?`,
-    [Math.max(now, Number(row.last_seen)), add, main, vis && !away ? add : 0, d > GAP_MS && !away ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, m.id, row.name_key]);
+      class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?), last_hidden = ?, last_net = ?, last_vpn = ? WHERE meeting_id = ? AND name_key = ?`,
+    [Math.max(now, Number(row.last_seen)), add, main, vis && !away ? add : 0, d > GAP_MS && !away ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, vis ? 0 : 1, net, vpn, m.id, row.name_key]);
   }
   // ученику: отметился ли «в классе» и не идёт ли вторая отметка (тогда страница попросит код с экрана ещё раз)
   const checkedIn = !!row?.checkin_at, check2 = Number(m.check2_at || 0) > 0;
@@ -577,7 +576,7 @@ export async function meetingsEndedSince(since, now = Date.now()) {
   const db = await getDb();
   const ms = await db.all('SELECT * FROM class_meetings WHERE COALESCE(ended_at, last_teacher_at) > ? ORDER BY started_at', [since]);
   const byGroup = new Map();
-  for (const gid of new Set(ms.flatMap((m) => [m.group_id, m.joint_group]).filter(Boolean))) byGroup.set(gid, await groups.find(gid, { withArchived: true }));
+  await Promise.all([...new Set(ms.flatMap((m) => [m.group_id, m.joint_group]).filter(Boolean))].map(async (gid) => byGroup.set(gid, await groups.find(gid, { withArchived: true }))));
   return (await meetingsView(db, ms, (gid) => byGroup.get(gid) || null, now)).filter((m) => !m.live && m.endedAt > since);
 }
 
@@ -599,8 +598,10 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
   // тест урока, начатый на занятии (до конца + 15 минут), — ученик был до конца
   const withTest = new Set(quizLessons().map((l) => l.id));
   const lessonIds = [...new Set(meetings.map((x) => x.lesson_id))];
-  const tries = await db.all(`SELECT student_id, lesson_id, created_at FROM quiz_attempts WHERE student_id IS NOT NULL AND lesson_id IN (${lessonIds.map(() => '?').join(', ')}) AND created_at >= ?`,
-    [...lessonIds, Math.min(...meetings.map((x) => Number(x.started_at)))]);
+  const sids = [...new Set([...gids.flatMap((id) => { const g = groupOf(id); return g ? [...g.students, ...(g.movedOut || [])].map((s) => s.id) : []; }), ...rows.map((r) => r.student_id).filter(Boolean)])];
+  const tries = await db.all(`SELECT student_id, lesson_id, created_at FROM quiz_attempts WHERE student_id IS NOT NULL AND lesson_id IN (${lessonIds.map(() => '?').join(', ')}) AND created_at >= ? AND student_id IN (${sids.map(() => '?').join(', ') || "''"})`,
+    [...lessonIds, Math.min(...meetings.map((x) => Number(x.started_at))), ...sids]);
+  const triesBy = Map.groupBy(tries, (t) => t.student_id + '|' + t.lesson_id), rowsBy = Map.groupBy(rows, (r) => r.meeting_id), marksBy = Map.groupBy(marks, (x) => x.meeting_id);
   // отмены и переносы групп: опоздание считаем от перенесённого времени (27.12)
   const moved = new Map(await Promise.all([...new Set(meetings.map((x) => only || x.group_id))].map(async (gid) => { const g = groupOf(gid); return [gid, g ? await changesOf(g) : []]; })));
   return meetings.map((raw) => {
@@ -611,7 +612,7 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
     // ученик, которого вписали в группу после занятия, на нём не «не был» — его тогда ещё не было в списке
     const end0 = m.live ? now : Number(m.end || m.ended_at || m.last_teacher_at || m.started_at);
     const start0 = Number(m.started_at);
-    const all = rows.filter((r) => r.meeting_id === m.id);
+    const all = rowsBy.get(m.id) || [];
     const mine = all.filter((r) => !r.guest_id);
     // строка без ученика (вписал фамилию и имя) → ученик из списка: те же два слова, другой порядок, опечатка в букву (16.11)
     const pool = group ? [...group.students, ...(group.movedOut || [])] : [];
@@ -639,8 +640,8 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
     const cap = Math.max(ref ?? 0, start0) + Number(m.paused_ms || 0) + 90 * 60_000;
     const mj = m.end > cap + 30 * 60_000 ? { ...m, end: cap, active: Math.max(60_000, cap - start0 - Number(m.paused_ms || 0)) } : m;
     const ctx0 = { nets: [...new Set([...nets(m), ...trusted])], ref: ref ?? undefined, check2: Number(m.check2_at || 0), hasTest: withTest.has(m.lesson_id) };
-    const testAt = (sid) => { const t = tries.find((x) => x.student_id === sid && x.lesson_id === m.lesson_id && Number(x.created_at) >= Number(m.started_at) && Number(x.created_at) <= m.end + 15 * 60_000); return t ? Number(t.created_at) : 0; };
-    const markOf = (sid) => (sid ? marks.filter((x) => x.meeting_id === m.id && x.student_id === sid).pop() || null : null);
+    const testAt = (sid) => { const t = (triesBy.get(sid + '|' + m.lesson_id) || []).find((x) => Number(x.created_at) >= Number(m.started_at) && Number(x.created_at) <= m.end + 15 * 60_000); return t ? Number(t.created_at) : 0; };
+    const markOf = (sid) => (sid ? (marksBy.get(m.id) || []).filter((x) => x.student_id === sid).pop() || null : null);
     // тест на занятии проводили, если его начала хотя бы треть учеников, бывших в классе; иначе по тесту «ушёл раньше» не судим
     const inClassIds = people.filter((p) => p.row && (p.row.checkin_at || Number(p.row.class_beats) >= Number(p.row.online_beats))).map((p) => p.studentId).filter(Boolean);
     const testRun = inClassIds.length > 0 && inClassIds.filter((sid) => testAt(sid)).length / inClassIds.length >= 0.3;

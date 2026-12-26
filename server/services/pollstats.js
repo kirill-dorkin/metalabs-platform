@@ -121,8 +121,7 @@ export async function studentPolls(studentId) {
   const db = await getDb();
   const mids = (await db.all('SELECT DISTINCT meeting_id FROM poll_answers WHERE student_id = ?', [String(studentId)])).map((r) => r.meeting_id);
   const out = [];
-  for (const id of mids) {
-    const r = await meetingReport(id);
+  for (const r of await Promise.all(mids.map((id) => meetingReport(id)))) {
     const me = r && r.students.find((s) => s.id === studentId);
     if (!me) continue;
     const items = r.questions.filter((q) => q.cells[studentId]).map((q) => ({ title: q.title, question: q.question, round: q.round, correct: q.correct, letterCorrect: LETTER(q.correct), ...q.cells[studentId], pathText: q.cells[studentId].path.map(LETTER).join(' → ') }));

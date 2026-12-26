@@ -11,18 +11,41 @@ import * as nodeModule from 'node:module';
 const P = path.posix;
 const ID = '[A-Za-z_$][\\w$]*';
 
-function transform(src, file) {
+// «export const a = 1, b = 2;» — имена после запятых верхнего уровня
+function moreNames(rest) {
+  const out = [];
+  let depth = 0, q = null;
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if (q) { if (c === '\\') i++; else if (c === q) q = null; continue; }
+    if (c === '"' || c === "'" || c === '`') q = c;
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c)) depth--;
+    else if (!depth && c === ';') break;
+    else if (!depth && c === '\n' && !/,\s*$/.test(rest.slice(0, i)) && !/^\s*[,.?:=+*&|]/.test(rest.slice(i))) break;
+    else if (!depth && c === ',') { const m = rest.slice(i + 1).match(new RegExp('^\\s*(' + ID + ')\\s*(=|,|;|$)', 'm')); if (m) out.push(m[1]); }
+  }
+  return out;
+}
+
+function transform(src, file, types = []) {
   const imports = [], names = [], aliases = [];
-  let def = null, body = String(src);
-  const spec = (s) => JSON.stringify(P.normalize(P.join(P.dirname(file), s)).replace(/^\.\//, ''));
+  let def = null;
+  const js = /\.m?js$/i.test(file); // в браузере путь пишут полностью: "./utils.js"; у TypeScript расширение добавляет сборщик
+  // закомментированный блок с import / export — не код
+  let body = String(src).replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '');
+  const spec = (s) => {
+    if (js && !/^(\.{0,2}\/|https?:)/.test(s)) throw new SyntaxError('Путь в import начинается с ./ — «./' + s + '»');
+    return JSON.stringify(P.normalize(P.join(P.dirname(file), s)).replace(/^\.\//, ''));
+  };
   // import … from "…" (в т. ч. в несколько строк)
   let n = 0;
-  body = body.replace(/^[ \t]*import\s+([\s\S]+?)\s+from\s+(["'])(.+?)\2\s*;?/gm, (m, clause, q, from) => {
+  body = body.replace(/^[ \t]*import(?=[\s{*])\s*([^"'`;()]+?)\s*\bfrom\s*(["'])(.+?)\2\s*;?/gm, (m, clause, q, from) => {
     // как в браузере: импорт того, что файл не отдаёт (забыли export, опечатка), — ошибка с понятным текстом, а не undefined дальше по коду
     const v = '__i' + (n++);
     const parts = [`const ${v} = await __req(${spec(from)}, ${JSON.stringify(file)});`];
     const need = [];
-    let rest = clause.trim();
+    let rest = clause.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').trim();
     const d = rest.match(new RegExp('^(' + ID + ')\\s*(,|$)'));
     if (d) { need.push('default'); parts.push(`const ${d[1]} = ${v}.default;`); rest = rest.slice(d[0].length).trim(); }
     const ns = rest.match(new RegExp('^\\*\\s*as\\s+(' + ID + ')'));
@@ -38,24 +61,30 @@ function transform(src, file) {
     return '';
   });
   // import "./style.css" — стили сборщика (Vite): в проверке не нужны
-  body = body.replace(/^[ \t]*import\s+(["'])(.+?)\1\s*;?/gm, (m, q, from) => { if (!/\.(css|scss|svg|png|jpe?g)$/i.test(from)) imports.push(`await __req(${spec(from)}, ${JSON.stringify(file)});`); return ''; });
+  body = body.replace(/^[ \t]*import\s*(["'])(.+?)\1\s*;?/gm, (m, q, from) => { if (!/\.(css|scss|svg|png|jpe?g)$/i.test(from)) imports.push(`await __req(${spec(from)}, ${JSON.stringify(file)});`); return ''; });
   // export default function name / class Name / выражение
   body = body.replace(new RegExp('^([ \\t]*)export\\s+default\\s+(async\\s+)?(function\\*?|class)\\s+(' + ID + ')', 'gm'), (m, sp, as, kw, name) => { def = name; return sp + (as || '') + kw + ' ' + name; });
   body = body.replace(/^([ \t]*)export\s+default\s+/gm, (m, sp) => { def = '__default'; return sp + 'const __default = '; });
   // export function / const / let / var / class
-  body = body.replace(new RegExp('^([ \\t]*)export\\s+((?:async\\s+)?function\\*?|const|let|var|class)\\s+(' + ID + ')', 'gm'), (m, sp, kw, name) => { names.push(name); return sp + kw + ' ' + name; });
+  body = body.replace(new RegExp('^([ \\t]*)export\\s+((?:async\\s+)?function\\*?|const|let|var|class)\\s+(' + ID + ')', 'gm'), (m, sp, kw, name, at, all) => { names.push(name, ...(/^(const|let|var)$/.test(kw) ? moreNames(all.slice(at + m.length)) : [])); return sp + kw + ' ' + name; });
+  // export * from "…"
+  body = body.replace(/^[ \t]*export\s*\*\s*from\s*(["'])(.+?)\1\s*;?/gm, (m, q, from) => {
+    const v = '__all' + (n++);
+    imports.push(`const ${v} = await __req(${spec(from)}, ${JSON.stringify(file)}); for (const k of Object.keys(${v})) if (k !== 'default' && !(k in __exports)) Object.defineProperty(__exports, k, { get: () => ${v}[k], enumerable: true });`);
+    return '';
+  });
   // export { a, b as c } [from "…"]
   body = body.replace(/^[ \t]*export\s*\{([^}]*)\}\s*(?:from\s+(["'])(.+?)\2)?\s*;?/gm, (m, list, q, from) => {
-    for (const x of list.split(',').map((y) => y.trim()).filter(Boolean)) {
+    for (const x of list.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').split(',').map((y) => y.trim()).filter(Boolean)) {
       const [local, as] = x.split(/\s+as\s+/).map((y) => y.trim());
       if (from) { const v = '__re' + aliases.length; imports.push(`const ${v} = await __req(${spec(from)}, ${JSON.stringify(file)});`); aliases.push([as || local, `${v}[${JSON.stringify(local)}]`]); }
       else aliases.push([as || local, local]);
     }
     return '';
   });
-  const exp = [...names.map((n) => [n, n]), ...aliases, ...(def ? [['default', def]] : [])].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const exp = [...names.map((n) => [n, n]), ...aliases, ...(def ? [['default', def]] : [])].filter(([, v]) => !types.includes(v)).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const getters = exp.map(([k, v]) => `Object.defineProperty(__exports, ${JSON.stringify(k)}, { get: () => ${v}, enumerable: true });`).join('\n');
-  return getters + '\n' + imports.join('\n') + '\n' + body;
+  return (types.length ? `Object.defineProperty(__exports, '__types', { value: ${JSON.stringify(types)} });\n` : '') + getters + '\n' + imports.join('\n') + '\n' + body;
 }
 
 // TypeScript → JavaScript: типы убирает Node (режим strip; transform — только для enum); типы не проверяются.
@@ -70,23 +99,27 @@ function fromTs(src, name) {
   }
 }
 
+// Имена interface и type: import { Product } без слова type — верный TypeScript, а в работающем коде такого имени нет (27.12)
+const typesOf = (src) => [...String(src).matchAll(new RegExp('^[ \\t]*(?:export\\s+)?(?:declare\\s+)?(?:interface|type)\\s+(' + ID + ')', 'gm'))].map((m) => m[1]);
+
 // files: { 'main.js': '…', 'utils.js': '…' } → скрипт для песочницы; entry — главный файл (из <script type="module" src>)
 // Импорт без расширения («./cart») ищет cart.ts, cart.js, cart/index.ts — как сборщики TypeScript.
 export function bundle(files, entry = 'main.js') {
   const mods = {};
   for (const [name, src] of Object.entries(files)) {
-    if (/\.m?js$/i.test(name)) mods[name] = transform(src, name);
-    else if (/\.ts$/i.test(name) && !/\.d\.ts$/i.test(name)) mods[name] = transform(fromTs(src, name), name);
+    if (/\.m?js$/i.test(name)) { try { mods[name] = transform(src, name); } catch (e) { mods[name] = `throw new SyntaxError(${JSON.stringify(e.message)});`; } }
+    else if (/\.ts$/i.test(name) && !/\.d\.ts$/i.test(name)) mods[name] = transform(fromTs(src, name), name, typesOf(src));
   }
   return `(function () {
   const __src = ${JSON.stringify(mods)};
   const __cache = {};
   const __has = (n) => Object.prototype.hasOwnProperty.call(__src, n);
-  globalThis.__need = (m, names, file) => { for (const k of names) if (!(k in m)) throw new SyntaxError(k === 'default' ? 'В файле ' + file + ' нет export default — добавьте export default перед функцией' : 'В файле ' + file + ' нет export «' + k + '» — добавьте export перед объявлением или проверьте имя в import'); };
+  globalThis.__need = (m, names, file) => { for (const k of names) if (!(k in m) && !m.__types?.includes(k)) throw new SyntaxError(k === 'default' ? 'В файле ' + file + ' нет export default — добавьте export default перед функцией' : 'В файле ' + file + ' нет export «' + k + '» — добавьте export перед объявлением или проверьте имя в import'); };
   // модули — async (в них бывает await верхнего уровня: загрузка JSON); главный модуль — globalThis.__main
   const __req = async (asked, from) => {
-    const name = [asked, asked + '.ts', asked + '.js', asked.replace(/\.js$/, '.ts'), asked + '/index.ts', asked + '/index.js'].find(__has);
-    if (!name) throw new Error('Не найден файл ' + asked + (from ? ' (import в ' + from + ')' : ''));
+    // из .js — как браузер: только точное имя файла
+    const name = (/\.m?js$/i.test(from || '') ? [asked] : [asked, asked + '.ts', asked + '.js', asked.replace(/\.js$/, '.ts'), asked + '/index.ts', asked + '/index.js']).find(__has);
+    if (!name) throw new Error('Не найден файл ' + asked + (from ? ' (import в ' + from + ')' : '') + (/\.m?js$/i.test(from || '') && __has(asked + '.js') ? '. В браузере нужно полное имя: ' + asked + '.js' : ''));
     if (__cache[name]) return __cache[name];
     const __exports = {};
     __cache[name] = __exports;

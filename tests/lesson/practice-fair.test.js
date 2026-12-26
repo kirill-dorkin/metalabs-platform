@@ -1,0 +1,68 @@
+// Автопроверка справедлива (27.12): верная работа, написанная по-своему, получает полный балл, а код, который
+// в браузере падает, не получает. Берём решение учителя и меняем запись так, как пишут ученики.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { grade } from '../../server/services/practice.js';
+
+const dir = (d, o = {}, p = '') => { if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { const q = path.join(d, f); if (fs.statSync(q).isDirectory()) dir(q, o, p + f + '/'); else o[p + f] = /\.(html|css|js|ts|json|svg)$/.test(f) ? fs.readFileSync(q, 'utf8') : ''; } return o; };
+function solution(id, part) {
+  const T = `course/${id}/teacher/`, o = dir(`course/${id}/materials/${part}`);
+  if (fs.existsSync(T + part + '-solution')) return { ...o, ...dir(T + part + '-solution') };
+  return { ...o, 'script.js': fs.readFileSync(T + part + '-solution.js', 'utf8') };
+}
+const swap = (files, name, a, b) => { const text = files[name].replace(a, b); assert.notEqual(text, files[name], 'замена не сработала: ' + a); return { ...files, [name]: text }; };
+const full = async (id, part, files, why) => { const r = await grade(id, part, files); assert.equal(r.done, r.total, `${id} ${part}, ${why}: ${r.done} из ${r.total}. ${r.notes.join(' ')}`); return r; };
+
+test('JavaScript: DOMContentLoaded, onload, свои приёмы и невидимый пробел', async () => {
+  for (const [id, part] of [['js/16', 'joint'], ['js/17', 'homework'], ['js/24', 'homework']]) {
+    const s = solution(id, part);
+    await full(id, part, { ...s, 'script.js': `document.addEventListener("DOMContentLoaded", () => {\n${s['script.js']}\n});` }, 'код в DOMContentLoaded');
+    await full(id, part, { ...s, 'script.js': `window.onload = function () {\n${s['script.js']}\n};` }, 'код в window.onload');
+  }
+  const s = solution('js/13', 'homework');
+  await full('js/13', 'homework', { ...s, 'script.js': 'console.clear(); alert("Привет"); console.table([1]);\n' + s['script.js'] }, 'console.clear, alert');
+});
+
+test('JavaScript: ошибка в одном таймере или Promise не обнуляет работу и названа верно', async () => {
+  const s = solution('js/22', 'homework');
+  const r = await grade('js/22', 'homework', swap(s, 'script.js', 'percent += 25', 'percnt += 25'));
+  assert.ok(r.done >= r.total - 1 && r.done < r.total, `${r.done} из ${r.total}`);
+  assert.match(r.notes[0], /percnt/);
+  assert.doesNotMatch(r.notes[0], /бесконечный/);
+});
+
+test('JavaScript: что падает в браузере, не засчитано', async () => {
+  const s = solution('js/21', 'joint');
+  const r = await grade('js/21', 'joint', swap(s, 'main.js', /from (["'])\.\//, 'from $1'));
+  assert.equal(r.done, 0);
+  assert.match(r.notes[0], /начинается с \.\//);
+  const list = await grade('js/14', 'homework', { ...solution('js/14', 'homework'), 'script.js': 'const p = document.querySelectorAll("li").map((x) => x);' });
+  assert.match(list.notes[0], /map/);
+});
+
+test('TypeScript: import интерфейса без слова type', async () => {
+  const s = solution('ts/06', 'joint');
+  const main = Object.keys(s).find((f) => /import type/.test(s[f]));
+  await full('ts/06', 'joint', swap(s, main, /import type/g, 'import'), 'import без type');
+});
+
+test('Вёрстка: другая запись того же значения, путь с ./, вложенный :hover, весь урок одним архивом', async () => {
+  const css = (id, part, a, b, why) => full(id, part, swap(solution(id, part), 'style.css', a, b), why);
+  await css('html/10', 'solo', /repeat\(3,\s*1fr\)/, '1fr 1fr 1fr', 'колонки словами');
+  await css('html/06', 'joint', /font-weight:\s*bold/, 'font-weight: 700', 'жирная числом');
+  await css('html/11', 'joint', /top:\s*0;/, 'top: 0px;', '0px');
+  await css('html/05', 'joint', /#([0-9a-f])\1([0-9a-f])\2([0-9a-f])\3/i, '#$1$2$3', 'короткий цвет');
+  const s = solution('html/04', 'joint');
+  await full('html/04', 'joint', swap(s, 'index.html', /src="img\//g, 'src="./img/'), 'путь с ./');
+  const lesson = Object.fromEntries(['homework', 'joint', 'solo'].flatMap((p) => Object.entries(p === 'joint' ? solution('html/13', p) : dir(`course/html/13/materials/${p}`)).map(([k, v]) => [`13/${p}/${k}`, v])));
+  await full('html/13', 'joint', lesson, 'архив всего урока');
+});
+
+test('Вёрстка: другое значение по-прежнему не засчитано', async () => {
+  for (const [id, part, a, b] of [['html/10', 'solo', /repeat\(3,\s*1fr\)/, '1fr 1fr'], ['html/06', 'joint', /font-weight:\s*bold/, 'font-weight: 400'], ['html/11', 'joint', /top:\s*0;/, 'top: 10px;']]) {
+    const r = await grade(id, part, swap(solution(id, part), 'style.css', a, b));
+    assert.ok(r.done < r.total, `${id} ${part}: ${b}`);
+  }
+});

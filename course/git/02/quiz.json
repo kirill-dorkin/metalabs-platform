@@ -29,7 +29,7 @@
     { "id": "rejected", "skill": "sync", "slide": "pull", "type": "single",
       "text": "git push отвечает «rejected (non-fast-forward)». Почему?",
       "options": ["На GitHub есть коммиты, которых нет у вас", "Нет интернета или он медленный", "Ветку на GitHub кто-то удалил", "В коммите слишком большой файл"],
-      "correct": 0, "explain": "Сначала git pull забирает чужие коммиты, потом git push отправляет ваши." },
+      "correct": 0, "explain": "Сначала git pull --no-rebase забирает чужие коммиты и соединяет с вашими, потом git push отправляет ваши." },
     { "id": "clone", "skill": "sync", "slide": "clone", "type": "multi",
       "text": "Что верно про git clone URL? Выберите все.",
       "options": ["Скачивает репозиторий со всей историей", "Создаёт новую папку", "origin уже настроен", "Отправляет ваши файлы на GitHub"],
