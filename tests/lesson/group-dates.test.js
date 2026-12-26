@@ -61,6 +61,7 @@ test('каникулы задаёт менеджер: список у всех �
   const base = `http://localhost:${server.address().port}`;
   try {
     await owner('POST', '/api/teacher/login', { password: 'secret' });
+    await settings.setHolidays(settings.HOLIDAYS); // startServer их убирает
     const mgr = await manager(owner, base);
     const t = (await owner('POST', '/api/teacher/staff', { name: 'Учитель Дат', login: 'dates-t-' + Math.random().toString(36).slice(2, 6), role: 'teacher' })).data;
     const teacher = client(base);

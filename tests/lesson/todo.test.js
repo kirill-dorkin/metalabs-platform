@@ -70,9 +70,9 @@ test('«Сегодня» менеджера: занятие без учител�
     await call('POST', '/api/teacher/logout');
     await call('POST', '/api/teacher/login', { login: 'meerim-mt', password: m.password });
     const todo = async () => (await call('GET', '/api/manager/todo')).data;
-    const subs = (await todo()).filter((x) => x.kind === 'sub');
+    const subs = (await todo()).filter((x) => x.kind === 'sub' && x.groupTitle === 'Без учителя'); // группы соседних тестов файла в пн и вт тоже без учителя
     assert.ok(subs.length >= 1 && subs.length <= 2, 'занятия без учителя — только сегодня и завтра, а не на неделю: ' + subs.length);
-    assert.ok(subs.every((x) => x.groupTitle === 'Без учителя' && x.href === '/manager/subs' && x.title === 'Занятие без учителя' && /^(Сегодня|Завтра), 12:00 · Без учителя/.test(x.text)), 'ведёт в «Подмены»: когда и какая группа');
+    assert.ok(subs.every((x) => x.href === '/manager/subs' && x.title === 'Занятие без учителя' && /^(Сегодня|Завтра), 12:00 · Без учителя/.test(x.text)), 'ведёт в «Подмены»: когда и какая группа');
     // две группы без расписания — одна строка с названиями, а не одна фраза дважды; ведёт в «Группы»
     const many = (await todo()).filter((x) => x.kind === 'setup' && /Без расписания/.test(x.text));
     assert.equal(many.length, 1); assert.match(many[0].title, /^Нет расписания: \d+ групп/); assert.match(many[0].text, /Тоже без расписания/); assert.equal(many[0].href, '/manager/groups');
@@ -85,6 +85,7 @@ test('«Сегодня» менеджера: занятие без учител�
     assert.deepEqual([ng.title, ng.text, ng.href], ['Без группы: 4', 'Алина Асанова, Мира Орлова, Нур Касымов и ещё 1', '/manager/students?group=none']);
     await db.run("DELETE FROM crm_codes WHERE code LIKE 'NG%'"); // только данные этого теста
     await call('PUT', `/api/manager/groups/${g.id}/teacher`, { teacherId: t.id });
+    await call('PUT', `/api/manager/groups/${raw.id}/teacher`, { teacherId: t.id }); // 27.12: иначе в вс, вт и чт завтра у неё пара без учителя и тест падал
     const put = await call('PUT', `/api/manager/groups/${raw.id}/schedule`, { schedule: [{ d: 1, t: '17:00' }, { d: 3, t: '17:00' }, { d: 5, t: '17:00' }], room: '1' }); assert.equal(put.status, 200, JSON.stringify(put.data));
     await call('PUT', `/api/manager/groups/${raw2.id}/schedule`, { schedule: [{ d: 2, t: '17:00' }, { d: 4, t: '17:00' }, { d: 6, t: '17:00' }], room: '1' }); // 26.12: аудитория вместе с расписанием
     assert.deepEqual((await todo()).filter((x) => ['Без учителя', 'Без расписания'].includes(x.groupTitle) || (x.kind === 'setup' && /расписани/.test(x.title + x.text))), [], 'сделали — дел нет'); // у «Тоже без расписания» теперь дело подмены: учителя нет

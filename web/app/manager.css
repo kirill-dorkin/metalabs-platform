@@ -326,6 +326,7 @@ label.mg-set { cursor: pointer; }
 .rv-item.is-new { box-shadow: inset 3px 0 0 var(--lime); } /* новый — полоса слева, как выбранный пункт меню: строка не меняет высоту */
 .rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; }
 .rv-head time { margin-left: auto; font: 400 13px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .rv-head time { width: 100%; margin-left: 0; } } /* дата своей строкой: рядом с именем не помещается */
 .rv-stars { font-size: 16px; letter-spacing: 1px; color: var(--orange); } .rv-stars i { font-style: normal; color: var(--line-2); }
 .rv-sub { font: 400 13px var(--font); color: var(--muted); }
 .rv-text, .rv-reply p { margin: 0; font: 400 14px/1.5 var(--font); white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; }

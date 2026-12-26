@@ -36,6 +36,8 @@ export async function managerGroup(call, { students, ...body }) {
 }
 
 export async function startServer() {
+  // 27.12: каникулы по умолчанию (31.12–03.01) убирают пары — тесты не зависят от даты прогона; кто проверяет каникулы, ставит их сам
+  await (await import('../../server/services/settings.js')).setHolidays([]);
   const server = createPlatform().listen(0);
   await new Promise((ok) => server.once('listening', ok));
   const base = 'http://localhost:' + server.address().port;

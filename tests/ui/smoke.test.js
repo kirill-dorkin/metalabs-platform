@@ -93,6 +93,7 @@ before(async () => {
   execFileSync('node', [path.join(ROOT, 'scripts', 'build-site.mjs')], { stdio: 'ignore' });
   const { createPlatform } = await import('../../server/app.js');
   (await import('../../server/services/work.js')).setWorkSince(0); // работы в LMS (22.12): все уроки теста «свои», не зависит от сегодняшней даты
+  await (await import('../../server/services/settings.js')).setHolidays([]); // 27.12: каникулы по умолчанию (31.12–03.01) убирают пары — тесты не зависят от даты прогона; сами каникулы: tests/lesson/group-dates.test.js
   server = createPlatform({ staticDir: path.join(ROOT, 'dist') }).listen(0);
   await new Promise((ok) => server.once('listening', ok));
   base = 'http://localhost:' + server.address().port;
