@@ -28,7 +28,9 @@
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const device = () => { let d = ls.get('mlp_device'); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); ls.set('mlp_device', d); } return d; };
   const NO_NET = 'Нет связи: попробуйте ещё раз.';
-  const post = (path, body) => fetch('/api/live/' + code + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', keepalive: true })
+  // запрос без ответа (телефон сменил сеть) — обрыв, а не вечное ожидание (27.12, как liveFetch в engine.js)
+  const limit = (ms = 10_000) => AbortSignal.timeout?.(ms);
+  const post = (path, body) => fetch('/api/live/' + code + path, { signal: limit(), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', keepalive: true })
     .catch(() => Promise.reject(Object.assign(new Error(NO_NET), { net: true }))) // 25.12: иначе ученик видел «Failed to fetch»
     .then((r) => r.json().catch(() => ({})).then((d) => (r.ok ? d : Promise.reject(Object.assign(new Error(d.error || 'Не получилось: попробуйте ещё раз.'), d)))));
 
@@ -92,7 +94,7 @@
       const mail = ov.querySelector('#attMail'), pass = ov.querySelector('#attPass'), err = ov.querySelector('#attErr'), btn = ov.querySelector('#attIn');
       mail.focus();
       const acc = async (path, body) => {
-        const r = await fetch('/api/account/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+        const r = await fetch('/api/account/' + path, { signal: limit(25_000), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' }).catch(() => { throw new Error(NO_NET); });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || 'Не получилось войти');
         return d;
@@ -494,7 +496,7 @@
     let info;
     // 25.12: сервер не ответил на первый же запрос — пробуем снова. Раньше страница молча оставалась без отметки: слайды идут, а ученика «нет на уроке»
     try {
-      const r = await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' });
+      const r = await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { signal: limit(), cache: 'no-store' });
       if (r.status >= 500 || r.status === 429) throw new Error('сервер ' + r.status);
       info = await r.json();
     } catch (e) { startTimer = setTimeout(start, 4000); return; }
@@ -512,7 +514,7 @@
     if (!me) { chip?.remove(); chip = null; return; }
     clearInterval(myTimer); if (!group.trial) { loadMy(); myTimer = setInterval(loadMy, 40_000); } // на пробном голосований нет
     if (!me.guest) {
-      try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()) + (me.free ? '&name=' + encodeURIComponent(me.name) : ''), { cache: 'no-store' })).json(); } catch (e) { prep = null; }
+      try { prep = await (await fetch('/api/live/' + code + '/prep?device=' + encodeURIComponent(device()) + (me.free ? '&name=' + encodeURIComponent(me.name) : ''), { signal: limit(), cache: 'no-store' })).json(); } catch (e) { prep = null; }
       if (!prep || !Array.isArray(prep.items)) prep = null; // сервер ответил ошибкой — без подготовки, а не без плашки «Вы на уроке»
       // до начала урока — один раз показать, что подготовить
       if (mode === 'ready' && prep && prep.items && prep.items.length && !prep.ready && !ls.get('ml_prep_seen:' + code)) setTimeout(askPrep, 600);

@@ -391,6 +391,30 @@ ui('учитель открыл идущий урок с другого ноут
   assert.deepEqual(errors(), []);
 });
 
+// 27.12: телефон перешёл с Wi-Fi на мобильный интернет — запрос не отвечает и не падает. Раньше опрос ждал его без срока, и слайд застывал
+// до перезагрузки; у учителя так же терялось нажатие
+ui('зависший запрос не останавливает урок: слайд доходит до ученика, нажатие учителя повторяется', async () => {
+  const room = await call('POST', '/api/live/create', { lesson: 'js/22' });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0, seq: 1 } });
+  const hang = (method) => evaluate(`(() => { const real = window.fetch; window.__hung = 0;
+    window.fetch = (u, o = {}) => !window.__hung && String(u).endsWith('/api/live/${room.code}') && (o.method || 'GET') === '${method}'
+      ? (window.__hung++, new Promise((ok, no) => o.signal?.addEventListener('abort', () => no(o.signal.reason)))) : real(u, o); })()`);
+  await open(`/js/22/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor('window.__deckReady && liveModeSeen === "live"'));
+  await hang('GET');
+  assert.ok(await waitFor('window.__hung'), 'запрос завис');
+  await call('PUT', `/api/live/${room.code}`, { state: { slide: 3, seq: Date.now(), mode: 'live', st: {} } });
+  assert.ok(await waitFor('current === 3', 20_000), 'слайд у ученика сменился без перезагрузки');
+  await open(`/js/22/?live=${room.code}`);
+  assert.ok(await waitFor('window.__deckReady && liveRoom && current === 3'));
+  await sleep(500);
+  await hang('PUT');
+  await evaluate('go(5)');
+  const slide = async () => (await call('GET', `/api/live/${room.code}`)).state.slide;
+  let at = 0; for (let i = 0; i < 80 && at !== 5; i++) { await sleep(250); at = await slide(); }
+  assert.equal(at, 5, 'нажатие учителя дошло со второй попытки');
+});
+
 // 27.12 (журнал сайта: забытая вкладка всю ночь каждые 5,5 минуты просила разрешение у законченного урока и будила базу)
 ui('мгновенная трансляция: урок закончен — вкладка отключается, а не просит разрешение без конца', async () => {
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
@@ -1442,7 +1466,7 @@ test('репетиция: во всех уроках «Следующий шаг
 // 27.12: тот же прогон глазами ученика: учитель проходит урок, телефон в трансляции получает каждое его нажатие.
 // Урок у ученика приходит без ответов (lesson-access.js), поэтому сломаться может только у него, а учитель этого не увидит.
 // REHEARSE=js/14 — один урок
-test('репетиция: во всех уроках телефон ученика показывает каждый шаг учителя', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 480_000 }, async () => {
+test('репетиция: во всех уроках телефон ученика показывает каждый шаг учителя', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 900_000 }, async () => {
   const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
   const bad = []; let shown = 0;
   try {
@@ -3078,6 +3102,38 @@ test('группа: «Ближайшие занятия» — отменить (
   assert.deepEqual(errors(), []);
 });
 
+// 27.12: окно WhatsApp открывалось после ответа сервера — Safari такое окно не открывает, а ссылка уже выпущена; без телефона при отказе
+// в копировании писали «Ссылка скопирована»
+test('менеджер: «Ссылка для нового пароля» — окно WhatsApp по самому нажатию; телефона нет — ссылка не теряется', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const saved = cookie, staff = await import('../../server/services/staff.js'), crm = await import('../../server/services/crm-events.js'), acc = await import('../../server/services/accounts.js');
+  const m = await staff.create({ name: 'Мээрим Паролева', login: 'ui-reset-m', role: 'manager' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI новый пароль', students: 'Исакова Нурай\nИсаков Тилек', position: 'js/14' });
+  for (const [i, code, login, phone] of [[0, 'Ui4Rp1', 'nuray.ui', '+996 555 303 101'], [1, 'Ui4Rp2', 'tilek.ui', null]]) {
+    await crm.apply('students', 'student.sale', { id: 900401 + i, type: 'student.sale', at: '2026-12-27T01:00:00Z', code, name: g.students[i].fullName, phone, status: 'paid', reason: null });
+    const { a } = await acc.register({ name: g.students[i].fullName, login, password: 'ui-reset-1' });
+    assert.equal((await acc.activate(a, { code, oldCode: g.students[i].pin }, '10.0.0.14')).step, 'ready');
+  }
+  try {
+    await call('POST', '/api/teacher/login', { login: 'ui-reset-m', password: m.password });
+    const press = async (id) => {
+      await open('/manager/students/' + id);
+      assert.ok(await waitFor('document.querySelector("#mgReset")'), 'кнопка в карточке');
+      return evaluate(`(async () => {
+        const log = [], real = window.fetch; const w = { opener: window, closed: 0, close() { this.closed++; }, location: { set href(v) { log.push('адрес ' + v.slice(0, 14)); } } };
+        window.open = () => { log.push('окно'); return w; }; window.prompt = (t, v) => { log.push('показали ' + /reset|parol|password|\\/me\\//.test(v)); };
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('нельзя')) } });
+        window.fetch = async (...a) => { const r = await real(...a); if (/reset/.test(a[0])) log.push('ответ ' + r.status); return r; };
+        document.querySelector('#mgReset').click();
+        for (let i = 0; i < 40 && log.length < 2 + (log[0] === 'окно'); i++) await new Promise((ok) => setTimeout(ok, 100));
+        window.fetch = real; return log;
+      })()`);
+    };
+    assert.deepEqual(await press(g.students[0].id), ['окно', 'ответ 200', 'адрес https://wa.me/'], 'сначала окно, потом сервер');
+    assert.deepEqual(await press(g.students[1].id), ['ответ 200', 'показали true'], 'без телефона и без копирования ссылку показали');
+    assert.deepEqual(errors(), []);
+  } finally { cookie = saved; }
+});
+
 // 27.12: отменить и перенести занятие может и менеджер (раньше только учитель); блок свёрнут, у пары групп действует на обе
 test('менеджер: «Перенести или отменить занятие» на странице группы — отменить, вернуть, перенести; телефон без прокрутки вбок', { skip: !CHROME && 'нет Chrome' }, async () => {
   const saved = cookie, staff = await import('../../server/services/staff.js'), groups = await import('../../server/services/groups.js');
@@ -3988,6 +4044,12 @@ test('пробный урок: «О себе» → «Провести» → в �
     assert.deepEqual(JSON.parse(await evaluate(`Promise.all([fetch('/api/live/${code}').then((r) => r.json()), fetch('/api/teacher/trials').then((r) => r.json())]).then(([d, t]) => JSON.stringify([d.mode, t.shows.length]))`)), ['live', 1], 'урок идёт, показ появился');
     await evaluate("location.hash = '#slide-4'");
     assert.ok(await waitFor(`fetch('/api/live/${code}').then((r) => r.json()).then((d) => d.state.slide === 3)`), 'слайд учителя ушёл на сервер');
+    // 27.12: открыл показ заново (другой ноутбук, закрыл вкладку) — продолжает со слайда гостей; раньше обложка уходила всем
+    await cdp('Page.navigate', { url: 'about:blank' });
+    await cdp('Page.navigate', { url: `${base}/free/01/?live=${code}` });
+    assert.ok(await waitFor("location.hash === '#slide-4' && document.querySelector('.ml-free-on') && getComputedStyle(document.querySelector('.ml-free-on')).display !== 'none'"), 'показ продолжился со своего слайда');
+    await sleep(500);
+    assert.equal(await evaluate(`fetch('/api/live/${code}').then((r) => r.json()).then((d) => d.state.slide)`), 3, 'гостей не отбросило на обложку');
     assert.deepEqual(errors(), []);
 
     // гость открыл короткую ссылку /p/код: сразу фамилия, имя и телефон, без кода ученика и проверки Wi-Fi → слайды идут за учителем

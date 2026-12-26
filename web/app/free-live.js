@@ -10,6 +10,7 @@
   const code = new URLSearchParams(location.search).get('live') || '';
   const slideNo = () => Number((/^#slide-(\d+)$/.exec(location.hash) || [])[1] || 1) - 1;
   const opts = { credentials: 'same-origin', cache: 'no-store' };
+  const limit = () => AbortSignal.timeout?.(10_000); // запрос без ответа (сменилась сеть) — обрыв (27.12, как liveFetch в engine.js)
   const css = document.createElement('link');
   css.rel = 'stylesheet'; css.href = '/app/colors.css'; // цвета окон входа гостя и экрана ссылки — те же, что на уроках
   document.head.append(css);
@@ -45,8 +46,8 @@
       const i = slideNo();
       if (i === sent && !force) return;
       sent = i;
-      fetch('/api/live/' + encodeURIComponent(code), { ...opts, method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { slide: i } }) })
-        .then((r) => { if (!r.ok) sent = -1; }).catch(() => { sent = -1; });
+      fetch('/api/live/' + encodeURIComponent(code), { ...opts, signal: limit(), method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ state: { slide: i } }) })
+        .then((r) => { if (!r.ok) sent = -1; }).catch(() => { sent = -1; setTimeout(push, 3000); }); // нет связи — повторяем: гости не ждут следующего нажатия
     };
     // презентация листает через history.pushState / replaceState — следим за адресом
     for (const k of ['pushState', 'replaceState']) { const f = history[k]; history[k] = function () { const r = f.apply(this, arguments); setTimeout(push, 0); return r; }; }
@@ -72,7 +73,10 @@
       } catch (e) { go.textContent = 'Нет связи'; } // 25.12: раньше кнопка молчала, и учитель думал, что урок идёт
       go.disabled = false;
     });
-    fetch('/api/live/' + encodeURIComponent(code), opts).then((r) => (r.ok ? r.json() : null)).then((d) => { on = !!d && (d.mode === 'live' || d.mode === 'free'); paint(); push(true); }).catch(paint);
+    fetch('/api/live/' + encodeURIComponent(code), opts).then((r) => (r.ok ? r.json() : null)).then((d) => { on = !!d && (d.mode === 'live' || d.mode === 'free'); paint();
+      const at = Number(d?.state?.slide) || 0; // открыли заново посреди показа (другой ноутбук): продолжаем со слайда гостей, а не с обложки (27.12)
+      if (on && at && !slideNo()) location.hash = '#slide-' + (at + 1);
+      push(true); }).catch(paint);
     // 24.12 (Кирилл: «Пробные занятия надо упростить. Убрать qr, убрать отметку по wifi что бы просто по ссылке пройти», «у пробного
     // урока простая ссылка должна быть, которую легко открыть»): «Ссылка для гостей» — короткий адрес /p/код крупно, для проектора
     // и чтобы продиктовать, и «Скопировать» (отправить в WhatsApp). Кнопка — в панели листания ml-free рядом с «весь экран»; на ней — сколько пришло
@@ -131,7 +135,7 @@
     const poll = async () => {
       if (document.hidden) { setTimeout(poll, 8000); return; } // скрытая вкладка гостя не опрашивает сервер (23.12, лимит базы)
       try {
-        const r = await fetch('/api/live/' + encodeURIComponent(code), { cache: 'no-store' });
+        const r = await fetch('/api/live/' + encodeURIComponent(code), { signal: limit(), cache: 'no-store' });
         const d = r.ok ? await r.json() : null;
         const i = Number(d?.state?.slide);
         if (d && d.lesson === 'free/01' && Number.isInteger(i) && i >= 0 && i !== teacher) { teacher = i; if (i !== slideNo()) location.hash = '#slide-' + (i + 1); }

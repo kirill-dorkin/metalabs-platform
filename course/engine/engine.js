@@ -3894,7 +3894,8 @@ function loadFull() {
   }).catch(() => { fullLoading = null; });
   return fullLoading;
 }
-const liveFetch = (url, method, body) => fetch(url, { method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+// 10 секунд без ответа — обрыв (27.12): запрос, зависший при смене сети, останавливал опрос, и слайд у ученика застывал
+const liveFetch = (url, method, body) => fetch(url, { signal: AbortSignal.timeout?.(10_000), method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
 // again — повтор после обрыва: слайд, который листнули без связи, раньше доходил до учеников только со следующим нажатием (25.12)
 function livePush(again) {
   clearTimeout(livePushTimer);
