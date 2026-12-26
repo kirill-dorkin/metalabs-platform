@@ -34,7 +34,7 @@ test('менеджер: перевод, заморозка со сроком, с
     const card = async (id) => (await mgr('GET', `/api/manager/students/${id}`)).data;
 
     // перевод: кто и откуда-куда
-    assert.equal((await mgr('POST', `/api/manager/students/${alina}/move`, { groupId: b.id })).status, 200);
+    assert.equal((await mgr('POST', `/api/manager/students/${alina}/move`, { groupId: b.id, reason: 'time' })).status, 200);
     let h = (await card(alina)).history;
     assert.deepEqual([h[0].kind, h[0].fromTitle, h[0].toTitle, h[0].by], ['move', 'Группа 40', 'Группа 41', 'Айгерим']);
 
@@ -58,16 +58,16 @@ test('менеджер: перевод, заморозка со сроком, с
     // новый срок прямо из заморозки — новой строкой; потом разморозка
     assert.equal((await mgr('POST', `/api/manager/students/${alina}/freeze`, { why: 'family', until: Date.now() + 3 * DAY })).status, 200);
     assert.equal((await mgr('GET', '/api/manager/people')).data.frozenOver.length, 0, 'продлили — сигнала нет');
-    assert.equal((await mgr('PATCH', `/api/manager/students/${alina}`, { archived: false })).status, 200);
+    assert.equal((await mgr('PATCH', `/api/manager/students/${alina}`, { archived: false, backReason: 'freeze' })).status, 200);
     h = (await card(alina)).history;
     assert.deepEqual(h.map((e) => e.kind), ['unfreeze', 'freeze', 'freeze', 'move']);
 
     // пропал и отчислен; вернули
     assert.equal((await mgr('PATCH', `/api/manager/students/${timur}`, { archived: true, leftReason: 'silent' })).status, 200);
     assert.equal((await mgr('PATCH', `/api/manager/students/${oleg}`, { archived: true, leftReason: 'money', leftNote: 'дорого' })).status, 200);
-    assert.equal((await mgr('PATCH', `/api/manager/students/${oleg}`, { archived: false })).status, 200);
+    assert.equal((await mgr('PATCH', `/api/manager/students/${oleg}`, { archived: false, backReason: 'paid' })).status, 200);
     assert.deepEqual((await card(timur)).history.map((e) => e.kind), ['lost']);
-    assert.deepEqual((await card(oleg)).history.map((e) => [e.kind, e.reason]), [['return', ''], ['expel', 'money']]);
+    assert.deepEqual((await card(oleg)).history.map((e) => [e.kind, e.reason]), [['return', 'paid'], ['expel', 'money']]);
 
     // перевод из CRM: в ленте «CRM»
     await merges.moveStudent(oleg, b.id, Date.now(), CRM);
@@ -76,8 +76,8 @@ test('менеджер: перевод, заморозка со сроком, с
     // повторное обучение: новая запись в новой группе, прежняя — в архиве «закончил курс»; аккаунт переходит; лента общая
     const db = await getDb();
     await db.run("INSERT INTO student_accounts (id, email, name, pass_hash, token, student_id, created_at) VALUES ('acc1', 'alina', 'Асанова Алина', 'x', 'tok1', ?, ?)", [alina, Date.now()]);
-    assert.equal((await mgr('POST', `/api/manager/students/${alina}/restudy`, { groupId: b.id })).status, 400, 'та же группа — нет');
-    const re = await mgr('POST', `/api/manager/students/${alina}/restudy`, { groupId: c.id });
+    assert.equal((await mgr('POST', `/api/manager/students/${alina}/restudy`, { groupId: b.id, reason: 'repeat' })).status, 400, 'та же группа — нет');
+    const re = await mgr('POST', `/api/manager/students/${alina}/restudy`, { groupId: c.id, reason: 'repeat' });
     assert.equal(re.status, 200, JSON.stringify(re.data));
     assert.notEqual(re.data.id, alina);
     const old = await card(alina), now = await card(re.data.id);

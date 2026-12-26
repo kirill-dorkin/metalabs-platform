@@ -88,19 +88,34 @@ export function pointsError(v, max) {
 
 // Номер WhatsApp → только цифры с кодом страны (как в wa.me) или ошибка.
 // Местные записи: 0555 12 34 56 и 555 123 456 — Кыргызстан; 8 9xx … — Россия.
-export function normalizePhone(raw) {
-  const s = String(raw ?? '').trim();
-  if (!s) return { error: 'Введите номер WhatsApp.' };
-  if (/[^\d\s()+\-.]/.test(s)) return { error: 'В номере только цифры, пробелы и «+».' };
+// Запись номера → цифры с кодом страны, без проверок: с «+» или 00 — как есть, местные — Кыргызстан или Россия
+function toDigits(s) {
   let d = s.replace(/\D/g, '');
-  const plus = s.startsWith('+') || s.startsWith('00');
   if (s.startsWith('00')) d = d.slice(2);
-  if (!plus) {
+  else if (!s.startsWith('+')) {
     if (d.length === 10 && d[0] === '0') d = '996' + d.slice(1); // 0555 123 456
     else if (d.length === 9) d = '996' + d; // 555 123 456
     else if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); // 8 9xx … (Россия, Казахстан)
   }
-  if (d.startsWith('9960')) d = '996' + d.slice(4); // +996 0555 …
+  return d.startsWith('9960') ? '996' + d.slice(4) : d; // +996 0555 …
+}
+// Номер для входа и сравнения (логин ученика и родителя, номер из CRM): полный номер цифрами или null, если это не номер.
+// 26.12, Кирилл: «Есть ученики, которые учиться из-за рубежа или просто номер использовали иностранный»
+export function phoneDigits(raw) {
+  const s = String(raw ?? '').trim();
+  if (!/^[\d\s()+\-.]+$/.test(s)) return null;
+  const d = toDigits(s);
+  return d.length >= 9 && d.length <= 15 ? d : null;
+}
+// Один ли номер: совпали полностью или у одной записи нет кода страны (9161234567 и 79161234567).
+// Последние 9 цифр при разных кодах стран (996555123450 и 79555123450) — разные номера
+export const samePhone = (a, b) => !!a && !!b && (a === b || (a.length !== b.length && (a.endsWith(b) || b.endsWith(a))));
+
+export function normalizePhone(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return { error: 'Введите номер WhatsApp.' };
+  if (/[^\d\s()+\-.]/.test(s)) return { error: 'В номере только цифры, пробелы и «+».' };
+  const d = toDigits(s);
   if (d.startsWith('996')) {
     if (d.length !== 12) return { error: 'Кыргызский номер: +996 и ещё 9 цифр, например +996 555 123 456.' };
     if (!/^996[2-9]/.test(d)) return { error: 'Такого кыргызского номера нет — проверьте цифры после +996.' };
@@ -222,6 +237,22 @@ export const LEAVE_SELF = ['time', 'money', 'hard', 'expect', 'quality', 'life',
 // причина ухода: код из LEAVE (или только из LEAVE_SELF — от самого ученика) и пояснение; «Другое» без пояснения — ошибка
 export function checkLeave(input = {}, { self = false } = {}) {
   const reason = (self ? LEAVE_SELF.includes(input.reason) : LEAVE[input.reason]) ? input.reason : '';
+  const note = String(input.note ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
+  const error = !reason ? 'Выберите причину.' : reason === 'other' && !note ? 'Напишите причину в поле ниже.' : '';
+  return { reason, note, error };
+}
+
+// Причина перевода, возврата и повторного обучения (26.12, Кирилл: «попросили добавить обязательным указание причин переводов и так далее»).
+// Менеджер выбирает из списка, «Другое» только с пояснением (как checkLeave). SYSTEM — когда меняет не человек: в списке выбора их нет
+export const MOVE = {
+  time: 'Неудобное время', hard: 'Сложно: в группу помедленнее', easy: 'Легко: в группу быстрее', format: 'Переход в онлайн или очно',
+  teacher: 'Не подошёл преподаватель', after: 'После заморозки или перерыва', regroup: 'Группа закрыта или объединена', mistake: 'Записан(а) не в ту группу', other: 'Другое',
+};
+export const BACK = { freeze: 'Заморозка закончилась', paid: 'Оплатил(а), продолжает', changed: 'Передумал(а) уходить', mistake: 'Убран(а) по ошибке', other: 'Другое' };
+export const RESTUDY = { repeat: 'Повторить и закрепить', gaps: 'Остались пробелы', update: 'Курс обновился', other: 'Другое' };
+export const SYSTEM = { crm: 'Изменено в CRM', link: 'Группа из CRM связана с прежней группой', swap: 'Исправлена связь групп с CRM', merge: 'Группы объединены', unmerge: 'Объединение групп отменено' };
+export function checkWhy(list, input = {}) {
+  const reason = Object.hasOwn(list, input.reason ?? '') ? input.reason : '';
   const note = String(input.note ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
   const error = !reason ? 'Выберите причину.' : reason === 'other' && !note ? 'Напишите причину в поле ниже.' : '';
   return { reason, note, error };

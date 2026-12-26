@@ -85,8 +85,8 @@ test('«Сегодня» менеджера: занятие без учител�
     assert.deepEqual([ng.title, ng.text, ng.href], ['Без группы: 4', 'Алина Асанова, Мира Орлова, Нур Касымов и ещё 1', '/manager/students?group=none']);
     await db.run("DELETE FROM crm_codes WHERE code LIKE 'NG%'"); // только данные этого теста
     await call('PUT', `/api/manager/groups/${g.id}/teacher`, { teacherId: t.id });
-    const put = await call('PUT', `/api/manager/groups/${raw.id}/schedule`, { schedule: [{ d: 1, t: '17:00' }, { d: 3, t: '17:00' }, { d: 5, t: '17:00' }] }); assert.equal(put.status, 200, JSON.stringify(put.data));
-    await call('PUT', `/api/manager/groups/${raw2.id}/schedule`, { schedule: [{ d: 2, t: '17:00' }, { d: 4, t: '17:00' }, { d: 6, t: '17:00' }] });
+    const put = await call('PUT', `/api/manager/groups/${raw.id}/schedule`, { schedule: [{ d: 1, t: '17:00' }, { d: 3, t: '17:00' }, { d: 5, t: '17:00' }], room: '1' }); assert.equal(put.status, 200, JSON.stringify(put.data));
+    await call('PUT', `/api/manager/groups/${raw2.id}/schedule`, { schedule: [{ d: 2, t: '17:00' }, { d: 4, t: '17:00' }, { d: 6, t: '17:00' }], room: '1' }); // 26.12: аудитория вместе с расписанием
     assert.deepEqual((await todo()).filter((x) => ['Без учителя', 'Без расписания'].includes(x.groupTitle) || (x.kind === 'setup' && /расписани/.test(x.title + x.text))), [], 'сделали — дел нет'); // у «Тоже без расписания» теперь дело подмены: учителя нет
     await call('POST', '/api/teacher/logout');
     await call('POST', '/api/teacher/login', { login: 'aibek-mt', password: t.password });

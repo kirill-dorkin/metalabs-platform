@@ -389,8 +389,6 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 /* коды учеников: скрыты точками, пока не нажали «Показать коды» (кабинет может быть на проекторе) */
 .gp-pin { font: 700 15px var(--mono); letter-spacing: .15em; color: transparent; text-shadow: 0 0 0 transparent; position: relative; }
 .gp-pin::after { content: '••••••'; position: absolute; left: 0; color: var(--muted); letter-spacing: .15em; }
-.gp-students.show-pins .gp-pin { color: var(--lime); }
-.gp-students.show-pins .gp-pin::after { content: none; }
 .gp-menu { position: relative; display: inline-block; }
 .gp-menu > summary { list-style: none; cursor: pointer; }
 .gp-menu > summary::-webkit-details-marker { display: none; }
@@ -593,11 +591,6 @@ td.pr-full { color: var(--good); font-weight: 600; }
 .att-st .pill { white-space: normal; text-align: left; line-height: 1.35; max-width: 100%; }
 
 /* код ученика: точки — кнопка; нажал — код этого ученика виден (и «сообщение» с кодом) */
-button.gp-pin { background: none; border: 1px dashed var(--line-2); border-radius: 8px; padding: 4px 8px; cursor: pointer; min-width: 92px; text-align: left; }
-button.gp-pin::after { left: 8px; top: 4px; }
-button.gp-pin:hover { border-color: var(--lime); }
-.gp-students .pin-open .gp-pin { color: var(--lime); border-style: solid; }
-.gp-students .pin-open .gp-pin::after { content: none; }
 
 /* 15.11: голосования на уроке — ученики × вопросы */
 .pv-table th.pv-q { text-align: center; cursor: help; }

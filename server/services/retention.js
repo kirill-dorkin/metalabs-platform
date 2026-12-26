@@ -72,7 +72,7 @@ export function groupRetention(start, people, now) {
 // Все группы, которые сейчас учатся: удержание, оплата учителя за текущий месяц и по месяцам
 export async function overview(now = Date.now()) {
   const db = await getDb();
-  const rows = (await db.all('SELECT id, title, created_at, started_at, teacher_id, archived, is_test FROM study_groups')).filter((g) => !Number(g.archived) && !Number(g.is_test)); // без тестовой группы преподавателя
+  const rows = (await db.all('SELECT id, title, created_at, started_at, teacher_id, archived, is_test, joint_with FROM study_groups')).filter((g) => !Number(g.archived) && !Number(g.is_test)); // без тестовой группы преподавателя
   const starts = new Map();
   for (const g of rows) starts.set(g.id, await startOf(db, g));
   // старт групп, из которых переводили (они могут быть и в архиве)
@@ -108,7 +108,7 @@ export async function overview(now = Date.now()) {
     // платформа не знает. Числа новых у такой группы случайные: страница их не показывает, в итог учителя они не входят
     const early = Number(g.created_at) > r.firstMonthEnd;
     const all = [...r.people, ...r.late, ...r.transferred], count = (s) => all.filter((p) => p.status === s).length;
-    out.push({ id: g.id, title: g.title, teacherId: g.teacher_id || null, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...r, left: r.cohort - r.kept,
+    out.push({ id: g.id, title: g.title, jointWith: g.joint_with || null, teacherId: g.teacher_id || null, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...r, left: r.cohort - r.kept,
       early, since: Number(g.created_at), studying: count('in'), gone: count('left') });
   }
   // 22.12: зарплата учителя — сумма по его группам за текущий месяц; выбор учителя группы — только активные учителя
@@ -129,6 +129,17 @@ export async function leavers(now = Date.now()) {
   const rows = await (await getDb()).all(`SELECT s.id, s.full_name, s.left_reason, s.left_note, s.left_at, g.title FROM students s JOIN study_groups g ON g.id = s.group_id
     WHERE s.archived = 1 AND COALESCE(g.is_test, 0) = 0 AND s.left_at >= ? AND s.left_at <= ? ORDER BY s.left_at DESC`, [since, now]);
   return { since, list: rows.filter((r) => !NOT_GONE.includes(r.left_reason)).map((r) => ({ id: r.id, name: r.full_name, group: r.title, reason: r.left_reason || '', note: r.left_note || '', at: Number(r.left_at) })) };
+}
+
+// «Переводы» (26.12, Кирилл: «аналитику простую и понятную намутить для менеджеров»): переводы учеников за те же три месяца, с причиной
+// (study_events, history.js). Объединение групп и связь с CRM — не решение об ученике, их нет; перевод в CRM есть (причина «Изменено в CRM»)
+const NOT_MOVE = ['merge', 'unmerge', 'link', 'swap'];
+export async function movers(now = Date.now()) {
+  const d = new Date(now + TZ), since = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 2, 1) - TZ;
+  const rows = await (await getDb()).all(`SELECT e.student_id, e.reason, e.note, e.at, e.from_title, e.to_title, s.full_name FROM study_events e
+    JOIN students s ON s.id = e.student_id LEFT JOIN study_groups f ON f.id = e.from_group LEFT JOIN study_groups t ON t.id = e.to_group
+    WHERE e.kind = 'move' AND e.at >= ? AND e.at <= ? AND COALESCE(f.is_test, 0) = 0 AND COALESCE(t.is_test, 0) = 0 ORDER BY e.at DESC`, [since, now]);
+  return { since, list: rows.filter((r) => !NOT_MOVE.includes(r.reason)).map((r) => ({ id: r.student_id, name: r.full_name, from: r.from_title || '', to: r.to_title || '', reason: r.reason || '', note: r.note || '', at: Number(r.at) })) };
 }
 
 // 25.12, Кирилл: «Не надо у менеджера писать, сколько должен получиться учитель денег. Только аналитику и статистику»:

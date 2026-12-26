@@ -14,7 +14,7 @@ import * as scope from '../scope.js';
 import { HttpError } from '../http.js';
 import { limit, clear, exhausted } from '../limits.js';
 import { capitalize, nameKey } from './lesson.js';
-import { checkLeave } from '../../web/app/validate.js';
+import { checkLeave, checkWhy, BACK, phoneDigits } from '../../web/app/validate.js';
 import * as history from './history.js';
 
 const MAX_STUDENTS = 80;
@@ -82,7 +82,8 @@ const studentView = (r, devices = 0) => ({
   fullName: r.full_name, key: r.name_key, mode: modeOf(r.study_mode), modeSet: !!Number(r.mode_set), archived: !!Number(r.archived),
   pin: r.pin, devices, createdAt: Number(r.created_at) || 0, joinedAt: Number(r.joined_at) || 0,
   // из анкеты ученика (только для преподавателя): WhatsApp, дата рождения, родитель
-  phone: r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
+  // номера — цифрами с кодом страны (для wa.me и поиска), хотя из CRM они пришли как записаны (0555 …, +7 …); не номер — как есть
+  phone: phoneDigits(r.phone) || r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: phoneDigits(r.parent_phone) || r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
   aim: r.aim || '', chose: r.chose ? r.chose.split(',') : [], choseNote: r.chose_note || '',
   // почему ушёл: со слов преподавателя (left*) и самого ученика (exit*)
   leftReason: r.left_reason || '', leftNote: r.left_note || '', leftAt: Number(r.left_at) || 0, exitReason: r.exit_reason || '', exitNote: r.exit_note || '', exitAt: Number(r.exit_at) || 0,
@@ -158,7 +159,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     const active = all.filter((s) => !s.archived);
     const g = {
       // 25.12: старт группы (из CRM startsOn) ещё впереди — группа запланирована: учителю не показывать, менеджеру с пометкой
-      planned: Number(r.started_at) > Date.now(), startsAt: Number(r.started_at) || null, jointWith: r.joint_with || null,
+      planned: Number(r.started_at) > Date.now(), startsAt: Number(r.started_at) || null, jointWith: r.joint_with || null, room: r.room || null,
       id: r.id, title: r.title, createdAt: Number(r.created_at), archived: !!Number(r.archived), schedule: scheduleOf(r.schedule), teacherId: r.teacher_id || null, supportId: r.support_id || null,
       // группа из CRM (24.12): UUID и кто там учитель и саппорт по CRM — видно, если в LMS такой сотрудник ещё не связан
       crmId: r.crm_id || null, crmMentor: r.crm_mentor ? JSON.parse(r.crm_mentor).name : null, crmSupport: r.crm_support ? JSON.parse(r.crm_support).name : null,
@@ -281,17 +282,24 @@ export const ROOMS = 2;
 export const SLOTS = ['135', '246'].flatMap((days) => ['17:00', '19:00'].map((t) => ({ id: days + '-' + t, days: [...days].map(Number), t })));
 const slotOf = (sch) => SLOTS.find((s) => sch.length === 3 && s.days.every((d, i) => sch[i]?.d === d && sch[i].t === s.t)) || null;
 // смены и сколько аудиторий занято; группа exceptId (та, что меняет время) себя не считает; группы в архиве аудиторию не занимают
+// 26.12: аудитория у группы указана явно (room, номер из ROOM_NAMES). rooms — какие аудитории смены заняты и кем; группа без
+// номера (до 26.12) аудиторию занимает, но какую — неизвестно: она только в счёте taken
+// shortcut: аудитории названы номерами «1» и «2»; появятся свои названия или третья — список здесь и ROOMS
+export const ROOM_NAMES = ['1', '2'];
 export async function slots(exceptId = '') {
   const db = await getDb();
-  const rows = (await db.all('SELECT id, schedule, archived, joint_with FROM study_groups')).filter((r) => !Number(r.archived));
+  const rows = (await db.all('SELECT id, title, schedule, archived, joint_with, room FROM study_groups')).filter((r) => !Number(r.archived));
   const partner = rows.find((r) => r.id === exceptId)?.joint_with;
   // совместные группы (25.12) в одну смену — одна аудитория: вторую из пары не считаем; партнёр проверяемой группы ей аудиторию не занимает
   const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
   const busy = rows.filter((r) => r.id !== exceptId && r.id !== partner).filter((r) => {
     const p = r.joint_with && byId[r.joint_with];
     return !(p && p.id !== exceptId && p.id !== partner && p.id < r.id && slotOf(scheduleOf(p.schedule))?.id === slotOf(scheduleOf(r.schedule))?.id);
-  }).map((r) => slotOf(scheduleOf(r.schedule))?.id);
-  return SLOTS.map((s) => { const taken = busy.filter((id) => id === s.id).length; return { ...s, taken, free: taken < ROOMS }; });
+  }).map((r) => ({ slot: slotOf(scheduleOf(r.schedule))?.id, room: r.room, title: r.title }));
+  return SLOTS.map((s) => {
+    const here = busy.filter((x) => x.slot === s.id), taken = here.length, free = taken < ROOMS;
+    return { ...s, taken, free, rooms: ROOM_NAMES.map((n) => { const by = here.find((x) => x.room === n); return { id: n, by: by?.title || null, free: free && !by }; }) };
+  });
 }
 // проверка менеджера до записи: пусто (расписание не задано) или свободная смена
 export async function checkSlot(schedule, exceptId = '') {
@@ -328,12 +336,25 @@ export async function setStart(id, at) {
   await db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, String(id)]);
   forgetGroup(String(id));
 }
-export async function setSchedule(id, schedule) {
+// room: undefined — аудиторию не трогать; null — снять; номер — только в смене и только свободный. Связанная группа в той же смене
+// сидит в той же аудитории (это не конфликт): номер ставится и ей
+export async function setSchedule(id, schedule, room) {
   const g = await get(id);
   const clean = cleanSchedule(schedule);
   if (!g.archived) await roomFree(clean, g.id);
   const db = await getDb();
-  await db.run('UPDATE study_groups SET schedule = ? WHERE id = ?', [JSON.stringify(clean), g.id]);
+  let r = room === undefined ? g.room : room ? String(room) : null;
+  if (!clean.length || (room === undefined && slotOf(g.schedule)?.id !== slotOf(clean)?.id)) r = null; // нет пар или другая смена без выбора — аудитория не указана
+  if (r && room !== undefined) {
+    if (!ROOM_NAMES.includes(r)) throw new HttpError(400, 'Нет такой аудитории', { field: 'room' });
+    const s = slotOf(clean);
+    if (!s) throw new HttpError(400, 'Аудиторию выбирают вместе со сменой: пн, ср, пт или вт, чт, сб в 17:00 или 19:00', { field: 'room' });
+    const x = (await slots(g.id)).find((y) => y.id === s.id).rooms.find((y) => y.id === r);
+    if (!x.free && !g.archived) throw new HttpError(409, x.by ? `Аудитория ${r} в это время занята: «${x.by}»` : 'В это время обе аудитории заняты: выберите другое', { field: 'room' });
+  }
+  await db.run('UPDATE study_groups SET schedule = ?, room = ? WHERE id = ?', [JSON.stringify(clean), r, g.id]);
+  const p = g.jointWith && await find(g.jointWith);
+  if (p && r && room !== undefined && slotOf(p.schedule)?.id === slotOf(clean)?.id) { await db.run('UPDATE study_groups SET room = ? WHERE id = ?', [r, p.id]); forget(p.id); }
   forget(g.id);
   return get(g.id);
 }
@@ -392,7 +413,8 @@ export async function setCare(studentId, { note, until } = {}) {
   return studentView(await db.get('SELECT * FROM students WHERE id = ?', [r.id]));
 }
 
-// ev — для истории обучения (history.js): by — кто (сотрудник или CRM), why и until — причина и срок заморозки
+// ev — для истории обучения (history.js): by — кто (сотрудник или CRM), why и until — причина и срок заморозки.
+// Возврат в группу (26.12): needWhy — менеджер, причина из BACK обязательна (backReason, backNote); иначе backReason ставит сам сервер (SYSTEM: 'crm', 'link')
 export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices, leftReason, leftNote }, now = Date.now(), ev = {}) {
   const db = await getDb();
   const r = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId)]);
@@ -417,6 +439,8 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     if (L.error) throw new HttpError(400, L.error, { field: 'leftReason' });
     left = { reason: L.reason, note: L.note || null, at: Number(r.archived) ? r.left_at || now : now };
   }
+  const back = !a && Number(r.archived) ? (ev.needWhy ? checkWhy(BACK, { reason: ev.backReason, note: ev.backNote }) : { reason: ev.backReason || null, note: null }) : null;
+  if (back?.error) throw new HttpError(400, back.error, { field: 'backReason' });
   let pin = r.pin;
   if (newCode) {
     const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [r.group_id])).map((x) => x.pin));
@@ -426,7 +450,7 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, mode === undefined ? Number(r.mode_set) || 0 : 1, a, pin, left.reason, left.note, left.at, r.id]);
   if (a !== Number(r.archived)) {
     const kind = a ? history.leaveKind(left.reason) : r.left_reason === 'freeze' ? 'unfreeze' : 'return';
-    await history.add(db, { studentId: r.id, kind, from: r.group_id, reason: !a ? null : kind === 'freeze' ? ev.why : left.reason, note: a ? left.note : null,
+    await history.add(db, { studentId: r.id, kind, from: r.group_id, reason: !a ? back.reason : kind === 'freeze' ? ev.why : left.reason, note: a ? left.note : back.note,
       since: kind === 'freeze' && ev.until ? now : null, until: kind === 'freeze' ? ev.until : null, by: ev.by }, now);
   }
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается

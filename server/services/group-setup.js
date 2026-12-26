@@ -13,7 +13,7 @@ export async function fill(now = Date.now()) {
     const p = g.jointWith && list.find((x) => x.id === g.jointWith);
     if (!p) continue;
     if (await program.unplaced(g.id) && await program.catchUp(g.id, p.id, now) === 'done') out.push(`${g.title}: урок`);
-    if (!g.schedule?.length && p.schedule?.length) { await groups.setSchedule(g.id, p.schedule); out.push(`${g.title}: расписание`); }
+    if (!g.schedule?.length && p.schedule?.length) { await groups.setSchedule(g.id, p.schedule, p.room || undefined); out.push(`${g.title}: расписание`); }
   }
   return [...out, ...await once(list, now), ...await eighteen(list, now)];
 }

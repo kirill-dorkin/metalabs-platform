@@ -9,13 +9,15 @@ export function findStudents(groups, query, { limit = 8, left = false } = {}) {
   const words = q.split(/\s+/);
   const digits = q.replace(/\D/g, '');
   const byPhone = digits.length >= 3 && digits.length === q.replace(/[\s+()-]/g, '').length;
+  // 0555 12… — местная запись кыргызского номера, а в карточке он полный (996 555 12…)
+  const local = digits[0] === '0' && digits.length >= 4 ? '996' + digits.slice(1) : '';
   const out = [];
   for (const group of groups) {
     for (const student of group.students || []) {
       if (student.archived && !left) continue;
       const name = norm(student.fullName);
       const hit = byPhone
-        ? [student.phone, student.parentPhone].some((p) => String(p || '').includes(digits))
+        ? [student.phone, student.parentPhone].some((p) => { const d = String(p || '').replace(/\D/g, ''); return d.includes(digits) || (local && d.includes(local)); })
         : words.every((w) => name.split(/\s+/).some((part) => part.startsWith(w)));
       if (hit) out.push({ student, group, first: name.startsWith(words[0]) ? 0 : 1 });
     }

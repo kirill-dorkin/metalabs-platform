@@ -3,7 +3,7 @@
 Один файл на 790 строк. В нём **нет логики**: только «какой адрес → какая защита → какая функция сервиса».
 Логика живёт в `server/services/*` (главы 5–8). Это главное правило устройства сервера: маршрут тонкий, сервис толстый.
 
-Всего 307 маршрутов. Они собраны в девять роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 64 маршрута висят прямо на главном.
+Всего 309 маршрутов. Они собраны в девять роутеров (роутер это группа маршрутов с общим началом адреса) и ещё 64 маршрута висят прямо на главном.
 
 | Роутер в коде | Начало адреса | Маршрутов | Кто пользуется |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | `LV` | `/api/live` | 54 | урок: трансляция, посещаемость, голосования |
 | `C` | `/api/crm/v1` | 7 | CRM компании |
 | `A` | `/api/app/v1` | 3 | приложение: вход |
-| `M` | `/api/manager` | 42 | кабинет менеджера: «Сегодня», ученики и их коды, аккаунты и CRM, удержание, подмены, отзывы |
+| `M` | `/api/manager` | 44 | кабинет менеджера: «Сегодня», ученики и их коды, аккаунты и CRM, удержание, подмены, отзывы |
 | `K` | `/api/clients` | 4 | менеджер по работе с клиентами: «С кем связаться» (24.12) |
 | `T` | `/api/teacher` | 117 | кабинет учителя |
 | `api` | `/api` | 65 | кабинет и аккаунт ученика, кабинет родителя, анкета, слайды, практика, служебное |
@@ -200,24 +200,26 @@
 | PUT `/trials/:at/teacher` | `trials.assign(user, at, teacherId)` | кто проводит пробный (26.12); преподавателю уведомление |
 | GET `/people` | `manager.people()` | все ученики для поиска |
 | GET `/students/:id` | `manager.card(id)` | карточка ученика |
-| GET `/retention` | `retention.overview()`, `clients.risk()`, `retention.leavers()` | «Удержание» (26.12): группы и учителя; `risk` кто может уйти; `left` кто и почему ушёл за этот и два прошлых месяца. Всем без сумм оплаты учителя (`withoutPay`, 25.12) |
+| GET `/retention` | `retention.overview()`, `clients.risk()`, `retention.leavers()`, `retention.movers()` | «Удержание» (26.12): группы и учителя; `risk` кто может уйти; `left` кто и почему ушёл за этот и два прошлых месяца; `moves` кого и почему перевели за то же время. Всем без сумм оплаты учителя (`withoutPay`, 25.12) |
 | PUT `/groups/:id/start` | `retention.setStart(id, date)` | дата старта группы |
-| GET `/groups` | `groups.list` | группы для «Групп» менеджера (22.12): название, учитель, расписание, число учеников, с 26.12 следующий урок `lesson` (`lessonOf`: `{ id, name, title }`; `null`, если курс пройден; место не задано: `unplaced`); `?archived=1` вместе с архивными; плюс `teachers` для выбора и `slots` (4 смены, сколько аудиторий занято, `groups.slots`) |
+| GET `/groups` | `groups.list` | группы для «Групп» менеджера (22.12): название, учитель, расписание, число учеников, с 26.12 следующий урок `lesson` (`lessonOf`: `{ id, name, title }`; `null`, если курс пройден; место не задано: `unplaced`), аудитория `room` и даты `dates` (`{ start, next, end }`, `sessions.dates`); `?archived=1` вместе с архивными; плюс `teachers` для выбора и `slots` (4 смены, сколько аудиторий занято, `groups.slots`) |
 | GET `/groups/:id` | `groups.get` | группа: то же и ученики (ФИО, формат); `slots` без этой группы |
 | POST `/groups` | `groups.create`, `program.setPosition`, `groups.setTeacher`, `groups.setSchedule` | создать группу: название, урок начала (`position`, обязателен), учитель, расписание (до создания проверяется, что это свободная смена: `groups.checkSlot`, 400 или 409). С 24.12 без учеников: непустое `students` — отказ 400 (Кирилл: «Только ученики из crm могут состоять в группах»), учеников ставят по коду CRM |
 | PATCH `/groups/:id` | `groups.update`, `program.setPosition`, `program.setStretch`, `groups.setJoint` | название, архив (`archived`), с 25.12 второй месяц HTML&CSS (`stretch`) и «учится вместе с» (`jointWith`, группа или `null`), с 25.12 дата старта (`startsOn`, `groups.setStart`: позже сегодняшней — группа запланирована) и с 24.12 урок группы (`position`: у новой группы из CRM места в программе нет; `GET /groups` и `/groups/:id` отдают `unplaced` от `program.unplaced`) |
 | GET `/groups/:id/lms-match` | `crmGroups.candidates` | 25.12: прежние группы LMS без связи с CRM, по числу совпавших имён (подсказка «Связать») |
 | POST `/groups/:id/swap` | `crmGroups.swapLms(id, groupId)` | 25.12: две группы CRM поменять местами (связь, название, учителя, ученики); уроки и расписание остаются при записи |
 | POST `/groups/:id/link` | `crmGroups.linkLms(id, groupId)` | 25.12: связать группу CRM с прежней группой LMS: связь, название и учитель переходят к прежней, ученики туда же (совпавшие по имени склеиваются: вход, код CRM, устройства), новая в архив |
-| PUT `/groups/:id/schedule` | `groups.checkSlot`, `groups.setSchedule` | расписание пар: только свободная смена или пусто |
+| PUT `/groups/:id/schedule` | `groups.checkSlot`, `groups.setSchedule` | расписание пар: только свободная смена или пусто; с 26.12 и аудитория (`room`: занятая другой группой 409, связанная группа не мешает) |
+| GET `/holidays` | `settings.holidays` | каникулы школы (26.12): `{ list: [{ from, to, title }] }` |
+| PUT `/holidays` | `settings.setHolidays` | сохранить весь список каникул (`list`); даты с ошибкой 400. Менеджер, руководитель, владелец |
 | POST `/groups/:id/students` | | с 24.12 всегда отказ 400 «В группе только ученики из CRM…»: имена списком менеджер не добавляет (прежний адрес оставлен, чтобы старая страница получила понятный ответ) |
 | PUT `/groups/:id/teacher` | `groups.setTeacher(id, teacherId, { onlyTeachers: true })` | основной преподаватель группы (22.12); только преподаватель (`teacher`, старый `support` тоже), не саппорт этой же группы (400), `null` снимает |
 | PUT `/groups/:id/support` | `groups.setSupport(id, supportId)` | саппорт группы (22.12, SPEC.md §7.35); с 23.12 (§7.36) любой преподаватель, кроме основного этой группы (400), `null` снимает. В `GET /groups` и `GET /groups/:id` для выбора приходят `teachers` и `supports`: один и тот же список преподавателей |
 | POST `/students/:id/contact` | `contacts.mark(id, user, note)`, база 120 | «Связался» с учеником или родителем (22.12): отметку видят учитель, саппорт, менеджер; в карточке (`GET /students/:id`) поля `contacts`, `grades`, `support` |
-| POST `/students/:id/move` | `merges.moveStudent(id, groupId, now, user)` | перевести в другую группу (в истории обучения: кто перевёл) |
-| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (поля `archived`, `leftReason`, `leftNote`) и формат обучения (`mode`: `class`, `online`, `hybrid`; с 24.12). Неизвестный формат: 400 |
+| POST `/students/:id/move` | `merges.moveStudent(id, groupId, now, user, { reason, note })` | перевести в другую группу (в истории обучения: кто перевёл). С 26.12 причина из `MOVE` обязательна (400); ученик в CRM в другой группе: 409 |
+| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (поля `archived`, `leftReason`, `leftNote`); вернуть (`archived: false`) с 26.12 только с `backReason` из `BACK` и `backNote` (400) и формат обучения (`mode`: `class`, `online`, `hybrid`; с 24.12). Неизвестный формат: 400 |
 | POST `/students/:id/freeze` | `merges.freeze(id, { why, note, until }, user)`, `exam.syncGroupRoster` | заморозить (24.12): причина из `FREEZE`, срок `until` обязателен (400); уже замороженному: новый срок |
-| POST `/students/:id/restudy` | `merges.restudy(id, groupId, user)` | повторное обучение (24.12): новая запись в другой группе, ответ `{ id, title, pin }` |
+| POST `/students/:id/restudy` | `merges.restudy(id, groupId, user, now, { reason, note })` | повторное обучение (24.12; с 26.12 причина из `RESTUDY` обязательна, 400): новая запись в другой группе, ответ `{ id, title, pin }` |
 | POST `/students/:id/report-link` | `summary.reportLink(id)` | личная ссылка ученика |
 | POST `/students/:id/code` | `groups.updateStudent(id, { newCode: true })` | новый код ученика (21.12: коды выдаёт менеджер, учитель их не видит); ответ `{ code }` |
 | GET `/accounts/waiting` | `accounts.waiting()` | аккаунты, активированные кодом из CRM, но без группы |
