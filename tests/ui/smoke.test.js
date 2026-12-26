@@ -3523,6 +3523,9 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // 29.11: перевести в другую группу (окно со списком групп) и отчислить — только с причиной
     await tap('#mgMove');
     assert.ok(await waitFor("document.querySelector('.overlay #mvT') && document.querySelector('.overlay select[name=to] option')"), 'окно перевода со списком групп');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#mvErr")?.textContent || "")'), '26.12: без причины не перевести');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'окно перевода с причинами — без прокрутки вбок');
     await tap('.overlay [data-r="0"]');
     await tap('#mgOut');
     assert.ok(await waitFor("document.querySelector('.overlay #lvT')"), 'отчислить — окно «Почему уходит?»');
@@ -3534,7 +3537,12 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("/Почему ушёл:[\\s\\S]*Дорого/.test(document.querySelector('.why-card')?.innerText || '') && document.querySelector('#mgBack')"), 'причина в карточке, «Вернуть в группу»');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка отчисленного');
     await tap('#mgBack');
-    assert.ok(await waitFor("document.querySelector('#mgOut')"), 'вернули');
+    assert.ok(await waitFor("document.querySelector('.overlay #bkT')"), '26.12: «Вернуть в группу» — окно с причиной');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#bkErr")?.textContent || "")'), 'без причины не вернуть');
+    await tap('.overlay [name=reason][value=changed]');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor("document.querySelector('#mgOut') && /Передумал/.test(document.querySelector('.mg-history')?.innerText || '')"), 'вернули, причина в истории');
     // 24.12: заморозка — причина и срок обязательны; в «Истории обучения» строки отчисления, возврата и заморозки; «Разморозить»
     await tap('#mgFreeze');
     assert.ok(await waitFor("document.querySelector('.overlay #fzT')"), 'окно «Заморозить обучение»');
@@ -3549,6 +3557,8 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'история обучения с телефона — без прокрутки вбок');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: история обучения');
     await tap('#mgBack');
+    assert.ok(await waitFor("document.querySelector('.overlay [name=reason][value=freeze]:checked')"), 'разморозить: «Заморозка закончилась» уже выбрана');
+    await tap('.overlay button.action:not(.secondary)');
     assert.ok(await waitFor("document.querySelector('#mgOut')"), 'разморозили');
     // шрифты кабинета — и на страницах менеджера (docs/UX.md §5з, §5ш): размеры из шкалы, 700 — только заголовки; одна яркая кнопка на экране
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка ученика у менеджера');
@@ -3559,7 +3569,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
       assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты менеджера на ' + page);
       if (id === 'mgRetention') { // 25.12: у менеджера статистика без денег учителя
         // 26.12: три вопроса сверху вниз; раскрыл группу — внутри старт и ученики
-        assert.deepEqual(await evaluate("[...document.querySelectorAll('#mgRetention h2')].map((x) => x.innerText)"), ['Могут уйти', 'Почему уходят', 'Сколько остаётся у учителей']);
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('#mgRetention h2')].map((x) => x.innerText)"), ['Могут уйти', 'Почему уходят', 'Почему переводят', 'Сколько остаётся у учителей']);
         assert.doesNotMatch(await evaluate("document.querySelector('#mgRetention').textContent"), /\d\s*сом|зарплат|undefined|NaN/i, 'в «Удержании» менеджера денег нет');
         await evaluate("document.querySelector('#rtGroups .rt-sum').click()");
         assert.ok(await waitFor("document.querySelector('#rtGroups .rt-d[open] .rt-in [data-start]')?.checkVisibility()"), 'группа раскрылась');

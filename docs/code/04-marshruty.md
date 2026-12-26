@@ -200,7 +200,7 @@
 | PUT `/trials/:at/teacher` | `trials.assign(user, at, teacherId)` | кто проводит пробный (26.12); преподавателю уведомление |
 | GET `/people` | `manager.people()` | все ученики для поиска |
 | GET `/students/:id` | `manager.card(id)` | карточка ученика |
-| GET `/retention` | `retention.overview()`, `clients.risk()`, `retention.leavers()` | «Удержание» (26.12): группы и учителя; `risk` кто может уйти; `left` кто и почему ушёл за этот и два прошлых месяца. Всем без сумм оплаты учителя (`withoutPay`, 25.12) |
+| GET `/retention` | `retention.overview()`, `clients.risk()`, `retention.leavers()`, `retention.movers()` | «Удержание» (26.12): группы и учителя; `risk` кто может уйти; `left` кто и почему ушёл за этот и два прошлых месяца; `moves` кого и почему перевели за то же время. Всем без сумм оплаты учителя (`withoutPay`, 25.12) |
 | PUT `/groups/:id/start` | `retention.setStart(id, date)` | дата старта группы |
 | GET `/groups` | `groups.list` | группы для «Групп» менеджера (22.12): название, учитель, расписание, число учеников, с 26.12 следующий урок `lesson` (`lessonOf`: `{ id, name, title }`; `null`, если курс пройден; место не задано: `unplaced`), аудитория `room` и даты `dates` (`{ start, next, end }`, `sessions.dates`); `?archived=1` вместе с архивными; плюс `teachers` для выбора и `slots` (4 смены, сколько аудиторий занято, `groups.slots`) |
 | GET `/groups/:id` | `groups.get` | группа: то же и ученики (ФИО, формат); `slots` без этой группы |
@@ -216,10 +216,10 @@
 | PUT `/groups/:id/teacher` | `groups.setTeacher(id, teacherId, { onlyTeachers: true })` | основной преподаватель группы (22.12); только преподаватель (`teacher`, старый `support` тоже), не саппорт этой же группы (400), `null` снимает |
 | PUT `/groups/:id/support` | `groups.setSupport(id, supportId)` | саппорт группы (22.12, SPEC.md §7.35); с 23.12 (§7.36) любой преподаватель, кроме основного этой группы (400), `null` снимает. В `GET /groups` и `GET /groups/:id` для выбора приходят `teachers` и `supports`: один и тот же список преподавателей |
 | POST `/students/:id/contact` | `contacts.mark(id, user, note)`, база 120 | «Связался» с учеником или родителем (22.12): отметку видят учитель, саппорт, менеджер; в карточке (`GET /students/:id`) поля `contacts`, `grades`, `support` |
-| POST `/students/:id/move` | `merges.moveStudent(id, groupId, now, user)` | перевести в другую группу (в истории обучения: кто перевёл) |
-| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (поля `archived`, `leftReason`, `leftNote`) и формат обучения (`mode`: `class`, `online`, `hybrid`; с 24.12). Неизвестный формат: 400 |
+| POST `/students/:id/move` | `merges.moveStudent(id, groupId, now, user, { reason, note })` | перевести в другую группу (в истории обучения: кто перевёл). С 26.12 причина из `MOVE` обязательна (400); ученик в CRM в другой группе: 409 |
+| PATCH `/students/:id` | `groups.updateStudent`, `exam.syncGroupRoster` | отчислить с причиной (поля `archived`, `leftReason`, `leftNote`); вернуть (`archived: false`) с 26.12 только с `backReason` из `BACK` и `backNote` (400) и формат обучения (`mode`: `class`, `online`, `hybrid`; с 24.12). Неизвестный формат: 400 |
 | POST `/students/:id/freeze` | `merges.freeze(id, { why, note, until }, user)`, `exam.syncGroupRoster` | заморозить (24.12): причина из `FREEZE`, срок `until` обязателен (400); уже замороженному: новый срок |
-| POST `/students/:id/restudy` | `merges.restudy(id, groupId, user)` | повторное обучение (24.12): новая запись в другой группе, ответ `{ id, title, pin }` |
+| POST `/students/:id/restudy` | `merges.restudy(id, groupId, user, now, { reason, note })` | повторное обучение (24.12; с 26.12 причина из `RESTUDY` обязательна, 400): новая запись в другой группе, ответ `{ id, title, pin }` |
 | POST `/students/:id/report-link` | `summary.reportLink(id)` | личная ссылка ученика |
 | POST `/students/:id/code` | `groups.updateStudent(id, { newCode: true })` | новый код ученика (21.12: коды выдаёт менеджер, учитель их не видит); ответ `{ code }` |
 | GET `/accounts/waiting` | `accounts.waiting()` | аккаунты, активированные кодом из CRM, но без группы |

@@ -14,7 +14,7 @@ import * as scope from '../scope.js';
 import { HttpError } from '../http.js';
 import { limit, clear, exhausted } from '../limits.js';
 import { capitalize, nameKey } from './lesson.js';
-import { checkLeave } from '../../web/app/validate.js';
+import { checkLeave, checkWhy, BACK } from '../../web/app/validate.js';
 import * as history from './history.js';
 
 const MAX_STUDENTS = 80;
@@ -412,7 +412,8 @@ export async function setCare(studentId, { note, until } = {}) {
   return studentView(await db.get('SELECT * FROM students WHERE id = ?', [r.id]));
 }
 
-// ev — для истории обучения (history.js): by — кто (сотрудник или CRM), why и until — причина и срок заморозки
+// ev — для истории обучения (history.js): by — кто (сотрудник или CRM), why и until — причина и срок заморозки.
+// Возврат в группу (26.12): needWhy — менеджер, причина из BACK обязательна (backReason, backNote); иначе backReason ставит сам сервер (SYSTEM: 'crm', 'link')
 export async function updateStudent(studentId, { lastName, firstName, middleName, mode, archived, newCode, resetDevices, leftReason, leftNote }, now = Date.now(), ev = {}) {
   const db = await getDb();
   const r = await db.get('SELECT * FROM students WHERE id = ?', [String(studentId)]);
@@ -437,6 +438,8 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     if (L.error) throw new HttpError(400, L.error, { field: 'leftReason' });
     left = { reason: L.reason, note: L.note || null, at: Number(r.archived) ? r.left_at || now : now };
   }
+  const back = !a && Number(r.archived) ? (ev.needWhy ? checkWhy(BACK, { reason: ev.backReason, note: ev.backNote }) : { reason: ev.backReason || null, note: null }) : null;
+  if (back?.error) throw new HttpError(400, back.error, { field: 'backReason' });
   let pin = r.pin;
   if (newCode) {
     const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [r.group_id])).map((x) => x.pin));
@@ -446,7 +449,7 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     [p.lastName, p.firstName, p.middleName || null, full, nameKey(full), m, mode === undefined ? Number(r.mode_set) || 0 : 1, a, pin, left.reason, left.note, left.at, r.id]);
   if (a !== Number(r.archived)) {
     const kind = a ? history.leaveKind(left.reason) : r.left_reason === 'freeze' ? 'unfreeze' : 'return';
-    await history.add(db, { studentId: r.id, kind, from: r.group_id, reason: !a ? null : kind === 'freeze' ? ev.why : left.reason, note: a ? left.note : null,
+    await history.add(db, { studentId: r.id, kind, from: r.group_id, reason: !a ? back.reason : kind === 'freeze' ? ev.why : left.reason, note: a ? left.note : back.note,
       since: kind === 'freeze' && ev.until ? now : null, until: kind === 'freeze' ? ev.until : null, by: ev.by }, now);
   }
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается

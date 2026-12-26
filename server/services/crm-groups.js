@@ -207,11 +207,11 @@ export async function seat({ moveStudent, placeCode, addStudent }) {
       const full = groups.parseName(r.name || '');
       if (st && !st.last_name && full && !Number(st.archived)) { await setName(st.id, full); continue; } // CRM дописала фамилию; место проверит следующий сеанс
       if (st && st.group_id === r.group_id) {
-        if (Number(st.archived)) { await groups.updateStudent(st.id, { archived: false }, Date.now(), { by: CRM }); out.placed++; }
+        if (Number(st.archived)) { await groups.updateStudent(st.id, { archived: false }, Date.now(), { by: CRM, backReason: 'crm' }); out.placed++; }
         continue;
       }
       if (st) {
-        if (Number(st.archived)) await groups.updateStudent(st.id, { archived: false }, Date.now(), { by: CRM });
+        if (Number(st.archived)) await groups.updateStudent(st.id, { archived: false }, Date.now(), { by: CRM, backReason: 'crm' });
         await moveStudent(st.id, r.group_id, Date.now(), CRM); out.moved++;
         await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [st.id, r.code]);
         continue;
@@ -348,9 +348,9 @@ export async function linkLms(crmGroupId, lmsGroupId, now = Date.now()) {
   const out = { moved: 0, joined: 0 };
   for (const x of n.students) {
     const twin = byKey.get(await anyOrder(x.fullName));
-    if (!twin) { await moveStudent(x.id, old.id, now); out.moved++; continue; }
+    if (!twin) { await moveStudent(x.id, old.id, now, null, { system: 'link' }); out.moved++; continue; } // 26.12: в истории причина, а не «Fullstack-15 → Fullstack-15»
     // тот же человек: вход, код CRM и устройства — на прежнюю запись с прогрессом; новая запись в архив
-    if (twin.archived) await groups.updateStudent(twin.id, { archived: false });
+    if (twin.archived) await groups.updateStudent(twin.id, { archived: false }, now, { backReason: 'link' });
     await joinInto(db, { id: x.id }, { id: twin.id, group_id: old.id, name_key: twin.key }, 'та же запись, что в группе «' + old.title + '»', now); // с 25.12 и сделанное под новой записью
     out.joined++;
   }
@@ -373,8 +373,8 @@ export async function swapLms(aId, bId) {
   const { moveStudent } = await import('./merge.js');
   const inA = (await groups.get(a.id)).students.map((s) => s.id), inB = (await groups.get(b.id)).students.map((s) => s.id);
   const now = Date.now();
-  for (const id of inA) await moveStudent(id, b.id, now);
-  for (const id of inB) await moveStudent(id, a.id, now);
+  for (const id of inA) await moveStudent(id, b.id, now, null, { system: 'swap' });
+  for (const id of inB) await moveStudent(id, a.id, now, null, { system: 'swap' });
   // дата старта — тоже группы CRM (startsOn), а не записи
   const set = 'UPDATE study_groups SET crm_id = ?, crm_revision = ?, crm_mentor = ?, crm_support = ?, title = ?, teacher_id = ?, support_id = ?, started_at = ? WHERE id = ?';
   await db.run(set, [b.crm_id, b.crm_revision, b.crm_mentor, b.crm_support, b.title, b.teacher_id, b.support_id, b.started_at, a.id]);
