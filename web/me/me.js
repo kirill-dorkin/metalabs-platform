@@ -19,7 +19,7 @@ const fromUrl = new URLSearchParams(location.search).get('k');
 // просмотр преподавателем (24.11, Кирилл: «сделай, чтобы я мог показать кабинет»): ?look=1 из карточки ученика — этот телефон
 // не запоминает ученика, стройка дома каждый раз с начала, нажатия ничего не сохраняют (цель, «Не смогу быть», ДЗ — дело ученика)
 const LOOK = new URLSearchParams(location.search).get('look') === '1';
-if (fromUrl && !LOOK) ls.set('mlp_me', fromUrl);
+if (fromUrl && !LOOK) { if (ls.get('mlp_me') !== fromUrl) ls.set('mlp_who', ''); ls.set('mlp_me', fromUrl); }
 // ?staff=1 — вход сотрудника на общем экране (enter.js): кабинет ученика, запомненный на этом устройстве (компьютер класса), не рисуется
 // поверх формы (27.11)
 const key = new URLSearchParams(location.search).get('staff') === '1' ? '' : fromUrl || ls.get('mlp_me') || '';
@@ -44,7 +44,7 @@ const top = (who) => `<header class="me-top"><span class="me-brand" translate="n
 async function get(path) {
   const r = await fetch(path, { cache: 'no-store', signal: AbortSignal.timeout?.(35_000) }).catch(() => { throw new Error('Нет связи: проверьте интернет и обновите страницу'); }); // иначе ученик видел английское «Failed to fetch»
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(d.error || 'Ссылка не найдена'), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(d.error || (r.status >= 500 ? 'Сервер не ответил: попробуйте ещё раз' : 'Ссылка не найдена')), { status: r.status });
   return d;
 }
 
@@ -500,7 +500,7 @@ function bindSend(box, id, part) {
   });
 }
 function loadJobs(id, hwBox, partsBox) {
-  Promise.all([fetch('/api/practice/' + id).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} })), get(api + '/work/' + id).catch(() => null)]).then(async ([{ parts = {} }, mine, w]) => {
+  Promise.all([fetch('/api/practice/' + id, { signal: AbortSignal.timeout?.(35_000) }).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} })), get(api + '/work/' + id).catch(() => null)]).then(async ([{ parts = {} }, mine, w]) => {
     if (!hwBox.isConnected) return; // ученик уже ушёл со страницы
     const got = mine.parts || {}, hw = parts.homework, test = hwBox.dataset.test;
     // самостоятельное (с урока, в классе) и дополнительное (по желанию): первыми, в порядке урока
@@ -646,11 +646,12 @@ async function load(quiet = false) {
   try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) {
     if (n !== asked) return;
     if (S && (!e.status || e.status >= 500)) return false; // пропала связь: открытый кабинет не заменяем ошибкой
-    parkOut(); app.classList.remove('me-in'); app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>`; return;
+    parkOut(); app.classList.remove('me-in'); app.innerHTML = top() + `<div class="callout red" role="alert">${esc(e.message)}</div>${!e.status || e.status >= 500 ? '<button type="button" class="action secondary" onclick="location.reload()">Обновить</button>' : ''}`; return;
   }
   if (n !== asked) return;
   const raw = JSON.stringify(c);
   document.title = c.student.name + ' · MetaLabs';
+  if (!LOOK) ls.set('mlp_who', c.student.who || ''); // имя черновиков практики (web/practice/practice.js)
   if (!LOOK) toApp({ type: 'me', k: key }); // приложение заводит по этому ключу свой вход: уведомления и напоминания
   if (c.left && !c.left.answered && !later) { parkOut(); return exitPage(c); }
   kind = c.student.goalKind || 'house';

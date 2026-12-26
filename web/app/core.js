@@ -501,7 +501,7 @@ export function wireAccountBox(onReady) {
   if (!go) return;
   const say = (t) => { err.textContent = t; err.classList.toggle('hidden', !t); };
   const post = async (path, body) => {
-    const r = await fetch('/api/account/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+    const r = await fetch('/api/account/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', signal: AbortSignal.timeout?.(35_000) }).catch(() => { throw new Error('Нет связи: попробуйте ещё раз.'); });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'Не получилось войти');
     return d;
@@ -515,7 +515,7 @@ export function wireAccountBox(onReady) {
       const { a } = await post('login', { login: mail, password: pass });
       store.set('mlp_acc', a);
       const st = await post('state', { a, device: deviceId() });
-      if (st.step === 'ready') { store.set('mlp_me', st.k); go.disabled = false; return onReady(st); }
+      if (st.step === 'ready') { store.set('mlp_me', st.k); store.set('mlp_who', st.who || ''); go.disabled = false; return onReady(st); }
       say(st.step === 'code' ? 'Аккаунт ещё не активирован: откройте кабинет и введите код от менеджера.'
         : st.step === 'name' ? 'Откройте кабинет и допишите фамилию и имя: один раз.'
         : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу.'

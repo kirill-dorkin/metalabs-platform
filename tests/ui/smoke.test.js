@@ -544,6 +544,11 @@ ui('голосование: телефон не вошёл на урок — о�
     assert.ok(await waitFor("document.querySelector('#attSkip')"), 'новый телефон: окно входа');
     await evaluate("document.querySelector('#attSkip').click()");
     assert.ok(await waitFor("!document.querySelector('.att-ov')"), '«Я не из этой группы» — окно закрыто');
+    assert.ok(await waitFor("/Вы не отмечены на уроке/.test(document.querySelector('.att-chip')?.textContent || '')"), 'видно, что отметки нет (27.12)');
+    await evaluate("document.querySelector('.att-chip button').click()");
+    assert.ok(await waitFor("document.querySelector('#attSkip')"), 'плашка возвращает к входу');
+    await evaluate("document.querySelector('#attSkip').click()");
+    assert.ok(await waitFor("!document.querySelector('.att-ov')"));
     const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: qs, correct: 0, seconds: 60 });
     await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 20, mode: 'live', slide: qs, st: { poll: { round: 1, open: true, endsAt: p.endsAt, startedAt: p.startedAt } } } });
     assert.ok(await waitFor("document.querySelector('.poll-card.on .poll-time') && document.querySelector('[data-action=answer]')", 10000), 'у ученика — голосование');
@@ -5255,6 +5260,42 @@ ui('работа из браузера сдаётся одной кнопкой,
   await exam.teacherAction(at.id, 'extend', { minutes: 10 }); // страница о продлении ещё не знает
   assert.ok(await waitFor('/(^|:)(0?9|10):[0-9]{2}$/.test(document.querySelector("#timer")?.textContent.trim() || "")', 12000), 'время вышло на экране, но тест идёт дальше');
   assert.equal((await db.get('SELECT status FROM exam_attempts WHERE id = ?', [at.id])).status, 'in_progress');
+  await evaluate('localStorage.clear()');
+  assert.deepEqual(errors(), []);
+});
+
+// 27.12 (проход учеником с телефона на слабом интернете): ответы, данные без связи, не стираются; практика с циклом без конца
+// открывается снова; неподходящее имя файла объяснено; черновик практики остаётся после смены пароля
+ui('ученик без связи: ответы итогового остаются на телефоне, практика открывается после зависания', async () => {
+  const { getDb } = await import('../../server/db.js'), db = await getDb();
+  const exam = await import('../../server/services/exam.js'), groups = await import('../../server/services/groups.js');
+  const g = await call('POST', '/api/teacher/groups', { title: 'Без связи', position: 'ts/01', students: 'Обрывов Тимур' });
+  const s = await call('POST', '/api/teacher/sessions', { block: 'js', groupId: g.id });
+  await groups.bindDevice(g.students[0].id, g.id, 'ui-off');
+  const a = await exam.join({ code: s.code, device: 'ui-off' }), st = await exam.startAttempt(a.token);
+  const at = await db.get('SELECT id FROM exam_attempts WHERE token = ?', [a.token]);
+  await db.run('UPDATE exam_attempts SET deadline_at = ? WHERE id = ?', [Date.now() - 60_000, at.id]); // связь вернулась через минуту после срока
+  await open('/exam/', { teacher: false });
+  const answers = Object.fromEntries(st.items.slice(0, 5).map((q) => [q.id, 'x']));
+  await evaluate(`localStorage.setItem("mlp_token", ${JSON.stringify(a.token)}); localStorage.setItem(${JSON.stringify('mlp_ans_' + a.token)}, ${JSON.stringify(JSON.stringify({ answers, rev: Date.now() }))})`);
+  await open('/exam/test', { teacher: false });
+  assert.ok(await waitFor('/не отправлено ответов: 5/.test(document.body.innerText)'), 'экран говорит правду');
+  assert.ok(await evaluate(`!!localStorage.getItem(${JSON.stringify('mlp_ans_' + a.token)})`), 'копия ответов на месте');
+
+  await evaluate('localStorage.clear()');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#editor").value.length > 0 && !localStorage.getItem("ml-practice:anon:js/16:joint:run")'), 'страница запустилась, пометка снята');
+  await evaluate('localStorage.setItem("ml-practice:anon:js/16:joint", JSON.stringify({ files: { "script.js": "while (true) {}" }, at: 1 })); localStorage.setItem("ml-practice:anon:js/16:joint:run", "1")');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('/цикл без конца/.test(document.querySelector("#console").innerText)'), 'задание открылось, код не запущен');
+  assert.equal(await evaluate('document.querySelector("#editor").value'), 'while (true) {}', 'код на месте');
+  await evaluate('window.prompt = () => "обо мне.html"; document.querySelector("[data-add]").click()');
+  assert.match(await evaluate('document.querySelector("#res").innerText'), /латинские буквы/, 'сказано, чем плохо имя');
+
+  // свой пароль вместо 0000: ключ кабинета новый, черновик тот же
+  await evaluate('localStorage.clear(); localStorage.setItem("mlp_me", "KEYONEKEYONEKEYONE"); localStorage.setItem("mlp_who", "0123456789abcdef"); localStorage.setItem("ml-practice:0123456789abcdef:js/16:joint", JSON.stringify({ files: { "script.js": "// моё" }, at: 1 })); localStorage.setItem("mlp_me", "KEYTWOKEYTWOKEYTWO")');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#editor").value === "// моё"'), 'черновик найден');
   await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });

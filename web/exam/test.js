@@ -607,7 +607,6 @@ async function sendFinish() {
       const st = await api('/api/exam/finish', { method: 'POST', token, timeout: 12_000, body: { answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) } });
       S.state = st;
       S.dirty = false;
-      ls.del(backupKey);
       renderDone();
       return;
     } catch (e) {
@@ -647,12 +646,20 @@ async function finishFlow() {
 async function renderDoneAfterFinish() {
   S.dirty = false;
   try { S.state = await api('/api/exam/state', { token }); } catch { /* */ }
-  ls.del(backupKey);
   renderDone();
 }
 
+// ответы без связи, которые до сервера не дошли (27.12): раньше копия с телефона стиралась, а экран писал «Ответы сохранены».
+// Копия остаётся: продлит преподаватель время, и страница отправит её сама (initTest)
+// shortcut: считает только недостающие ответы; прежний ответ, исправленный без связи, не заметит. Нужно точнее: сервер должен вернуть ответы
+function unsent(st) {
+  let mine = {};
+  try { mine = JSON.parse(ls.get(backupKey) || 'null')?.answers || {}; } catch { /* копии нет */ }
+  return st.answered === undefined ? 0 : Math.max(0, Object.values(mine).filter(isAnswered).length - st.answered);
+}
 function renderDone() {
-  const st = S.state;
+  const st = S.state, lost = unsent(st);
+  if (!lost) ls.del(backupKey);
   if (st.review) { renderReview(st); return; }
   const reason = { student: 'Вы завершили тест.', timeout: 'Время вышло — тест завершён автоматически.', teacher: 'Тест завершил преподаватель.', not_started: 'Тест закрыт преподавателем до начала.' }[st.finishReason] || 'Тест завершён.';
   document.querySelector('.qnav-backdrop')?.remove();
@@ -660,7 +667,7 @@ function renderDone() {
     <main class="stage"><div class="stage-inner q-enter" style="max-width:900px">
       <div class="big-check">✓</div>
       <div><span class="eyebrow">Итоговый тест / готово</span><h1 class="display">Тест<br><span class="accent">завершён.</span></h1></div>
-      <p class="lead">${esc(reason)} Ответы сохранены — результаты сообщит преподаватель.</p>
+      <p class="lead">${esc(reason)} ${lost ? `Без связи не отправлено ответов: ${lost}. Они остались на этом устройстве: не нажимайте «Выйти» и позовите преподавателя, он может продлить время.` : 'Ответы сохранены — результаты сообщит преподаватель.'}</p>
       <div class="row"><span class="pill lime">${esc(st.fullName)}</span>${st.answered !== undefined ? `<span class="pill">ответов: ${st.answered} из ${st.total}</span>` : ''}</div>
       <div><button class="action secondary" id="exit">Выйти</button></div>
     </div></main><footer class="site-footer">${credit()}</footer></div>`;

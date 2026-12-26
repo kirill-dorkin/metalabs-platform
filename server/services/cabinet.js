@@ -130,7 +130,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   return {
     // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет
     left: Number(st.archived) ? { answered: exitDone(st) } : null,
-    student: { name: rep.name, firstName: groups.callName(rep.name) || st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
+    student: { who: groups.draftKey(st.id), name: rep.name, firstName: groups.callName(rep.name) || st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total, lessonsMine }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
     // lessons — вся программа блока по порядку (страница «Путь»): done — группа урок прошла (в том числе до платформы), before — до прихода ученика;

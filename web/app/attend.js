@@ -121,8 +121,8 @@
           ls.set('mlp_acc', a);
           const st = await acc('state', { a, device: device() });
           if (st.step === 'ready') {
-            ls.set('mlp_me', st.k); // и кабинет на этом телефоне откроется без входа
-            const info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { cache: 'no-store' })).json();
+            ls.set('mlp_me', st.k); ls.set('mlp_who', st.who || ''); // и кабинет на этом телефоне откроется без входа
+            const info = await (await fetch('/api/live/' + code + '/who?device=' + encodeURIComponent(device()), { signal: limit(), cache: 'no-store' })).json();
             if (info.me) { ov.remove(); resolve({ name: info.me.name, guest: false }); return; }
             err.textContent = 'Вы учитесь в другой группе: этот урок не ваш. Если это ошибка — напишите менеджеру.';
           } else {
@@ -131,7 +131,7 @@
               : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу. Пока смотрите урок гостем.'
               : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.';
           }
-        } catch (x) { err.textContent = x instanceof TypeError ? NO_NET : x.message; }
+        } catch (x) { err.textContent = x instanceof TypeError || x.name === 'TimeoutError' ? NO_NET : x.message; }
         await pause(); btn.disabled = false;
       };
       // 26.12, урок 25.12 в 19:11 (журнал сайта): зажатый Enter за 2 секунды исчерпал попытки пароля, потом кода — вход закрыт на 15 минут.
@@ -139,7 +139,7 @@
       ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) send(); });
       ov.addEventListener('click', (e) => {
         if (e.target.id === 'attIn') send();
-        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
+        if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); setTimeout(skipped); }
         if (e.target.id === 'attGuest') { ov.remove(); askGuest().then(resolve); }
       });
     });
@@ -501,6 +501,14 @@
     }
   }
 
+  // «Я не из этой группы» стоит рядом с «Я гость»: промахнулся, и отметки больше не было, а ученик об этом не знал (27.12)
+  function skipped() {
+    chip?.remove();
+    chip = document.createElement('div'); chip.className = 'att-chip';
+    chip.innerHTML = '<i></i><span>Вы не отмечены на уроке</span><button type="button">Войти</button>';
+    chip.querySelector('button').onclick = () => { ls.set(KEY_SKIP, ''); chip.remove(); chip = null; start(); };
+    (document.getElementById('tbMe') || document.body).append(chip);
+  }
   let startTimer = 0;
   async function start() {
     clearInterval(timer); clearTimeout(startTimer);
@@ -513,7 +521,7 @@
     } catch (e) { startTimer = setTimeout(start, 4000); return; }
     group = info.group;
     if (!group) return; // ссылка без группы — посещаемость не ведётся
-    if (group.needCode && !info.me && ls.get(KEY_SKIP) && !GUEST_QR) return; // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
+    if (group.needCode && !info.me && ls.get(KEY_SKIP) && !GUEST_QR) return skipped(); // «я не из этой группы» — только в группе с кодами; без списка имя обязательно
     if (info.me) me = { name: info.me.name, guest: !!info.me.guest };
     else if (GUEST_QR || group.trial) me = await askGuest(true); // QR «Для гостей» и показ пробного — сразу имя и телефон, без вопроса про код ученика
     else if (group.needCode) me = await askAccount();

@@ -22,6 +22,8 @@ const MAX_STUDENTS = 80;
 export const MODES = { class: 'очно', online: 'онлайн', hybrid: 'гибрид' };
 export const modeOf = (m) => (Object.hasOwn(MODES, m) ? m : 'class');
 export const uid = () => crypto.randomBytes(6).toString('base64url');
+// имя черновиков практики в браузере ученика (web/practice/practice.js): одно и то же при любом пароле, сам номер ученика не виден
+export const draftKey = (id) => crypto.createHash('sha256').update('ml-practice:' + id).digest('hex').slice(0, 16);
 export const newPin = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
 
 // «иванова айпери бакытовна» → { lastName: 'Иванова', firstName: 'Айпери', middleName: 'Бакытовна' }

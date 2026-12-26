@@ -143,7 +143,8 @@ test('пара групп: тёзки, вопросы, «не вы?», доп. �
     await rec.setPart(x.id, 'html/01', 1, 'https://youtu.be/dQw4w9WgXcQ');
     assert.equal((await rec.shown(y.id, 'html/01')).parts.length, 1);
     // пара занимает одну аудиторию: вторая свободна для доп. занятия
-    const at = now + 3 * DAY, d = new Date(at + 6 * 36e5), t = d.toISOString().slice(11, 16), w = d.getUTCDay() || 7;
+    // 3 часа ночи: группы соседних тестов на это время не попадают (тест падал в понедельник вечером)
+    const at = Math.floor((now + 6 * 36e5) / DAY + 3) * DAY - 3 * 36e5, d = new Date(at + 6 * 36e5), t = d.toISOString().slice(11, 16), w = d.getUTCDay() || 7;
     await (await getDb()).run('UPDATE study_groups SET schedule = ? WHERE id IN (?, ?)', [JSON.stringify([{ d: w, t }]), x.id, y.id]);
     groups.forgetGroup(x.id); groups.forgetGroup(y.id);
     await (await import('../../server/services/extra.js')).check(at, 'другой', 'room');

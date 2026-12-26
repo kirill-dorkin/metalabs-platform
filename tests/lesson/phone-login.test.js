@@ -34,7 +34,9 @@ test('оплаченный ученик: телефон и 0000 → свой п�
     const set = await call('POST', '/api/account/password', { a, password: 'bermet-2026' });
     assert.equal(set.status, 200);
     assert.equal((await call('POST', '/api/account/state', { a })).status, 401, 'вход с 0000 закрыт новым ключом');
-    assert.equal((await call('POST', '/api/account/state', { a: set.data.a })).data.newPassword, false, 'свой пароль задан');
+    const s2 = (await call('POST', '/api/account/state', { a: set.data.a })).data;
+    assert.equal(s2.newPassword, false, 'свой пароль задан');
+    assert.ok(s1.who && s2.who === s1.who && s2.k !== s1.k, 'ключ кабинета новый, имя черновиков практики прежнее (27.12)');
     assert.equal((await call('POST', '/api/account/password', { a: set.data.a, password: 'chuzhoy-2026' })).status, 403, 'второй раз без старого пароля не меняется');
     // 0000 больше не подходит, свой пароль — да; номер в другом виде тоже
     assert.equal((await call('POST', '/api/account/login', { login: '+996555000222', password: '0000' })).status, 401);

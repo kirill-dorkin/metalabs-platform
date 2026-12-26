@@ -17,7 +17,7 @@ import * as crmEvents from './crm-events.js';
 import { CRM } from './history.js';
 import * as enter from './enter.js';
 import { reportLink } from './summary.js';
-import { bindDevice, parseName, fullOf, forgetGroup, MODES, updateStudent } from './groups.js';
+import { bindDevice, parseName, fullOf, forgetGroup, MODES, updateStudent, draftKey } from './groups.js';
 import { nameKey } from './lesson.js';
 import * as mail from './mail.js';
 import * as parents from './parents.js';
@@ -220,7 +220,7 @@ export async function state(a, { device } = {}) {
     if (await (await getDb()).get('SELECT 1 AS x FROM lesson_guests WHERE device = ? AND group_id = ? AND student_id IS NULL', [cut(device), st.group_id])) await (await import('./attendance.js')).guestsToStudent(st.group_id, st.id, cut(device));
   }
   // chooseMode (24.12): формат обучения ещё никто не указал — кабинет один раз спрашивает; урок от этого не ждёт
-  return { ...base, step: 'ready', k: (await reportLink(st.id)).token, chooseMode: !Number(st.mode_set),
+  return { ...base, step: 'ready', k: (await reportLink(st.id)).token, who: draftKey(st.id), chooseMode: !Number(st.mode_set),
     needName: !st.last_name }; // 25.12: в CRM одно имя, ученик уже в группе — кабинет один раз спросит фамилию; урок от этого не ждёт
 }
 

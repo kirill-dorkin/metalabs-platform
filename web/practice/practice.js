@@ -24,10 +24,16 @@ const ls = { get(k) { try { return localStorage.getItem(k); } catch { return nul
 // (SHA-256) ключа личной ссылки кабинета mlp_me: сам ключ и его части в именах хранилища не остаются после «Выйти»; без входа — «anon»
 let KEY = `ml-practice:anon:${LESSON}:${PART}`;
 async function owner() {
-  const me = ls.get('mlp_me');
+  const me = ls.get('mlp_me'), who = ls.get('mlp_who');
   if (!me || !crypto.subtle) return 'anon';
   const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ml-practice:' + me)));
-  return Array.from(d.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+  const old = Array.from(d.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+  if (!who) return old;
+  // 27.12: имя черновика — постоянный отпечаток ученика (groups.js draftKey). Ключ кабинета меняется с каждым новым паролем, и
+  // после «свой пароль вместо 0000» начатая практика не находилась. Начатое под прежним именем переходит один раз
+  const from = `ml-practice:${old}:${LESSON}:${PART}`, to = `ml-practice:${who}:${LESSON}:${PART}`;
+  if (ls.get(from)) { if (!ls.get(to)) ls.set(to, ls.get(from)); ls.del(from); }
+  return who;
 }
 // shortcut: черновик в прежнем ключе (до 26.12, без ученика) один раз переходит к тому, кто первым откроет задание; убрать в феврале 2027
 const OLD = `ml-practice:${LESSON}:${PART}`;
@@ -37,7 +43,8 @@ let files = {}, start = {}, current = '', page = 'index.html', steps = [], mode 
 // ───────── загрузка: открытые сведения урока, шаги проверки, файлы заготовки (или сохранённая работа)
 async function load() {
   if (!/^[a-z]+\/\d{2}$/.test(LESSON)) return fail('Не указан урок. Пример: /practice/?l=js/12&p=joint');
-  const meta = await new Promise((ok) => { const s = document.createElement('script'); s.src = `/${LESSON}/meta.js`; s.onload = () => ok(window.LESSON); s.onerror = () => ok(null); document.head.append(s); });
+  const meta = await new Promise((ok) => { const s = document.createElement('script'); s.src = `/${LESSON}/meta.js`; s.onload = () => ok(window.LESSON); s.onerror = () => ok(null); setTimeout(() => ok('late'), 35_000); document.head.append(s); });
+  if (meta === 'late') return fail(LOST);
   const set = meta?.materials?.[PART];
   if (!set) return fail('Задание не найдено');
   track = meta.track;
@@ -47,7 +54,7 @@ async function load() {
   $('title').textContent = name.charAt(0).toUpperCase() + name.slice(1);
   document.title = `${$('title').textContent} · ${full}`;
   $('zip').href = ZIP;
-  const checks = await fetch(`/api/practice/${LESSON}`, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const checks = await fetch(`/api/practice/${LESSON}`, { cache: 'no-store', signal: limit() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   // нет связи — не «у задания нет автопроверки» и не пустые файлы вместо заготовки
   if (!checks) return fail(LOST);
   const t = checks.parts?.[PART];
@@ -56,12 +63,12 @@ async function load() {
   if (mode === 'git') return fail('Практику Git делают в терминале на своём компьютере: скачайте архив.', true);
   const names = (set.files || []).filter((f) => TEXT.test(f));
   if (PART === 'homework' && names.length) {
-    const r = await fetch(FILES + names[0]).catch(() => null);
+    const r = await fetch(FILES + names[0], { signal: limit() }).catch(() => null);
     if (r?.status === 403) return fail('Домашнее задание откроется после теста урока: ответьте верно на все вопросы.');
     if (r?.status === 401) return fail('Домашнее задание открывается из кабинета ученика.');
   }
   let lost = false;
-  start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f).then((r) => { if (r.status >= 500) lost = true; return r.ok ? r.text() : ''; }).catch(() => { lost = true; return ''; })])));
+  start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f, { signal: limit() }).then((r) => { if (r.status >= 500) lost = true; return r.ok ? r.text() : ''; }).catch(() => { lost = true; return ''; })])));
   if (lost) return fail(LOST);
   KEY = `ml-practice:${await owner()}:${LESSON}:${PART}`;
   let saved = null;
@@ -74,8 +81,10 @@ async function load() {
   drawFiles();
   $('check').disabled = !steps.length;
   if (!steps.length) $('res').innerHTML = '<p class="pr-note">У этого задания нет автопроверки: сверяйте шаги по строке «Проверьте» в ТЗ.</p>';
-  run();
+  // 27.12: цикл без конца вешал страницу на телефоне, и при каждом открытии задание зависало снова: до «Начать заново» не добраться
+  if (ls.get(KEY + ':run') && track !== 'ts') { ls.del(KEY + ':run'); log('В прошлый раз страница зависла: похоже, в коде цикл без конца. Исправьте код, и страница запустится сама.', 'error'); } else run();
 }
+const limit = () => AbortSignal.timeout?.(35_000); // запрос завис: ученик видит «нет связи», а не вечное «Проверяю…»
 const LOST = 'Не получилось загрузить задание: проверьте интернет и обновите страницу.';
 function fail(text, archive = false) {
   $('editor').disabled = true; $('reset').hidden = true; // файлов нет: набранное здесь сохранилось бы вместо задания
@@ -114,13 +123,13 @@ $('files').addEventListener('click', (e) => {
   if (!b) return;
   if (b.dataset.file !== undefined) { current = b.dataset.file; drawFiles(); return; }
   if (b.hasAttribute('data-add')) {
-    const name = clean(prompt('Имя нового файла, например about.html или css/style.css'));
+    const name = asked(prompt('Имя нового файла, например about.html или css/style.css'));
     if (!name) return;
     if (files[name] === undefined) files[name] = '';
     current = name; save(); drawFiles(); return;
   }
   if (b.hasAttribute('data-rename')) {
-    const name = clean(prompt('Новое имя файла', current));
+    const name = asked(prompt('Новое имя файла', current));
     if (!name || name === current || files[name] !== undefined) return;
     files = Object.fromEntries(Object.entries(files).map(([k, v]) => [k === current ? name : k, v]));
     current = name; save(); drawFiles(); run();
@@ -128,6 +137,8 @@ $('files').addEventListener('click', (e) => {
 });
 // путь файла внутри папки практики: без «..», абсолютных путей и странных знаков
 const clean = (p) => { const s = String(p || '').trim().replace(/\\/g, '/').replace(/^\.?\/+/, ''); return /^[\w.-]+(\/[\w.-]+)*$/.test(s) && !s.split('/').includes('..') && TEXT.test(s) ? s : ''; };
+// имя не подошло: сказать об этом, а не молчать (27.12)
+const asked = (p) => { const s = clean(p); $('res').innerHTML = String(p || '').trim() && !s ? '<p class="pr-err">Имя файла не подошло: латинские буквы без пробелов и окончание .html, .css или .js, например about.html</p>' : ''; return s; };
 let timer = 0;
 $('editor').addEventListener('input', () => { files[current] = $('editor').value; save(); clearTimeout(timer); timer = setTimeout(run, 700); });
 // Tab в редакторе — два пробела, как в заготовках; Shift+Tab — уйти из поля (клавиатура не ловится навсегда)
@@ -191,6 +202,8 @@ function run() {
     return;
   }
   $('pageName').textContent = page ? `Страница · ${page}` : 'Страница';
+  ls.set(KEY + ':run', '1');
+  $('view').onload = () => ls.del(KEY + ':run');
   $('view').srcdoc = pageDoc(page);
 }
 addEventListener('message', (e) => {
@@ -223,7 +236,7 @@ $('check').addEventListener('click', async () => {
   $('check').disabled = true;
   $('check').textContent = 'Проверяю…';
   try {
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files }) });
+    const r = await fetch(url, { signal: limit(), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { $('res').innerHTML = `<p class="pr-err">${esc(d.error || 'Не получилось проверить: попробуйте ещё раз')}</p>`; cooldown(d.wait || (r.status === 429 ? WAIT : 0)); return; }
     show(d);

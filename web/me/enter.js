@@ -24,6 +24,7 @@ async function post(path, body) {
 }
 // кабинет открывает me.js по запомненному ключу; браузер без памяти (приватный режим) — ключ в адресе, как у личной ссылки
 function open(k) {
+  if (ls.get('mlp_me') !== k) ls.del('mlp_who'); // другой ключ: чьи черновики практики, скажет кабинет
   ls.set('mlp_me', k);
   location.replace((ls.get('mlp_me') === k ? location.pathname : location.pathname + '?k=' + encodeURIComponent(k)) + location.hash); // раздел, с которым пришли (#/train/start/01), сохраняется
 }
@@ -147,7 +148,15 @@ async function account(box, given) {
       <button class="action">Сохранить</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
     </form>`;
-    wire(box, async (f) => { const { a } = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); ls.set('mlp_acc', a); await account(box); });
+    wire(box, async (f) => {
+      let r;
+      // ответ потерялся, а пароль уже сменён: прежний ключ не подходит, и форма отвечала «Войдите заново» без поля входа (27.12)
+      try { r = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); } catch (x) {
+        if (x.status !== 401) throw x;
+        ls.del('mlp_acc'); signIn(box); box.querySelector('#enMsg').textContent = 'Похоже, пароль уже сохранён: войдите с новым паролем.'; return;
+      }
+      ls.set('mlp_acc', r.a); await account(box);
+    });
     return;
   }
   if (s.step === 'name' || (s.step === 'ready' && s.needName)) { // needName (25.12): уже в группе под одним именем из CRM; в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
