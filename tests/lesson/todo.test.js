@@ -54,3 +54,30 @@ test('дела: «Добавьте запись урока» после урок
     assert.ok(!(await mine()).some((x) => x.kind === 'record'), '«записи нет» — дело ушло');
   } finally { server.close(); }
 });
+
+// 26.12 (Кирилл: «Надо Сегодня, что бы у всех ролей было. Это всё, что нужно сделать сегодня»): у менеджера — дела из его разделов
+test('«Сегодня» менеджера: занятие без учителя и группа без расписания — дела; назначили учителя и расписание — ушли; учителю нельзя', async () => {
+  const { call, server } = await startServer();
+  const staff = await import('../../server/services/staff.js');
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const t = await staff.create({ name: 'Айбек Учитель', login: 'aibek-mt', role: 'teacher' });
+    const m = await staff.create({ name: 'Мээрим Менеджер', login: 'meerim-mt', role: 'manager' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Без учителя', position: 'js/14', students: 'Асанова Алина' })).data;
+    await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '12:00' })) });
+    const raw = (await call('POST', '/api/teacher/groups', { title: 'Без расписания', position: 'js/14', students: '' })).data;
+    await call('POST', '/api/teacher/logout');
+    await call('POST', '/api/teacher/login', { login: 'meerim-mt', password: m.password });
+    const todo = async () => (await call('GET', '/api/manager/todo')).data;
+    const subs = (await todo()).filter((x) => x.kind === 'sub');
+    assert.ok(subs.length >= 1 && subs.length <= 2, 'занятия без учителя — только сегодня и завтра, а не на неделю: ' + subs.length);
+    assert.ok(subs.every((x) => x.groupTitle === 'Без учителя' && x.href === '/manager/subs'), 'ведёт в «Подмены»');
+    assert.deepEqual((await todo()).filter((x) => x.groupTitle === 'Без расписания').map((x) => [x.kind, x.href]), [['setup', '/manager/groups/' + raw.id]]);
+    await call('PUT', `/api/manager/groups/${g.id}/teacher`, { teacherId: t.id });
+    const put = await call('PUT', `/api/manager/groups/${raw.id}/schedule`, { schedule: [{ d: 1, t: '17:00' }, { d: 3, t: '17:00' }, { d: 5, t: '17:00' }] }); assert.equal(put.status, 200, JSON.stringify(put.data));
+    assert.deepEqual((await todo()).filter((x) => ['Без учителя', 'Без расписания'].includes(x.groupTitle)), [], 'сделали — дел нет');
+    await call('POST', '/api/teacher/logout');
+    await call('POST', '/api/teacher/login', { login: 'aibek-mt', password: t.password });
+    assert.equal((await call('GET', '/api/manager/todo')).status, 403, 'учителю — нет');
+  } finally { server.close(); }
+});

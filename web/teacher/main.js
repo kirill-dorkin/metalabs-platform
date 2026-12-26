@@ -71,18 +71,19 @@ async function routeInner() {
   if (section === 'bank' && rest[0] !== 'exam') return rest[1] && rest[2] ? location.replace('#/l/' + rest[1] + '/' + rest[2]) : toHome();
   const mgr0 = window.MLU?.role === 'manager', cl0 = location.pathname.startsWith('/clients/'); // кабинет менеджера по работе с клиентами (24.12)
   // карточка ученика у учителя, руководителя, владельца — из группы: выделены «Группы» (своего пункта «Ученики» с 08.12 нет; у менеджера есть)
-  const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : cl0 ? 'calls' : !section && mgr0 ? 'trials' : NAV[section || '']; // урок группы — раздел «Группы»; у менеджера главная — «Пробный урок»
+  const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : cl0 ? 'calls' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
   document.title = (({ calls: 'С кем связаться', work: 'Работы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
-    // менеджер (23.11; 28.11 записи на пробный нет — записывает CRM): «Пробный урок» (кто пришёл, главная) и «Ученики» (поиск и карточка без журнала)
+    // менеджер (23.11; 28.11 записи на пробный нет — записывает CRM): «Сегодня» (главная, с 26.12), «Пробный урок» (кто пришёл), «Ученики» (поиск и карточка без журнала)
     // менеджер по работе с клиентами (24.12): один экран «С кем связаться»; руководитель и владелец тоже могут его открыть
     if (cl0) {
       if (section) return toHome();
       await clientsPage.render();
     } else if (window.MLU?.role === 'manager') {
-      if (!section || section === 'trials') await trial.render();
+      if (!section) await home.renderManagerToday(app); // 26.12: главная менеджера — «Сегодня», его дела из разделов
+      else if (section === 'trials') await trial.render();
       else if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
       else if (section === 'pay') await mgr.renderRetention();
       else if (section === 'subs') await mgr.renderSubs();

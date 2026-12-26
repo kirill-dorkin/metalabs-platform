@@ -63,17 +63,31 @@ export async function renderToday(app) {
   const got = await todoP, todo = got || [];
   if (got) dispatchEvent(new CustomEvent('todo-count', { detail: todo.length })); // число у «Сегодня» в меню — из этого же ответа
   const rest = todo.filter((x) => !inNow(n, x)); // что уже в «Сейчас», в «Дела» не повторяем
-  const rows = rest.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(x.groupTitle) + '</span><span class="todo-t">' + esc(x.text) + '</span>'
-    + '<a class="btn sm" href="' + esc(x.href) + '">' + esc(x.label) + '</a></div>');
-  const todoBox = '<section id="todo"><div class="sec-h"><h2>Дела' + (rows.length ? ' · ' + rows.length : '') + '</h2></div><div class="todo">'
-    + (rows.length ? rows.slice(0, 5).join('') + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '')
-      : '<p class="todo-none">' + (got ? 'Других дел нет' : 'Дела не загрузились: обновите страницу') + '</p>') + '</div></section>';
+  const todoBox = todoHtml(rest, got, 'Других дел нет');
   const supLine = sg.length ? `<p class="note" id="supLine" style="margin:12px 0"><a href="#/support">Вы саппорт в ${sg.length === 1 ? 'группе' : sg.length + ' группах'}: кто требует внимания, работы и посещаемость →</a></p>` : '';
   const extra = await extraP;
   const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long' });
   const extraBox = !extra ? '<p class="note" id="extra">Доп. занятия не загрузились: обновите страницу</p>' : extra.length ? '<section id="extra"><div class="sec-h"><h2>Доп. занятия · ' + extra.length + '</h2></div><div class="todo">'
     + extra.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(day(x.at) + ', ' + hm(x.at)) + '</span><span class="todo-t">' + esc(x.student + ', ' + (x.place === 'online' ? 'онлайн' : 'в аудитории') + '. ' + x.topic + (x.note ? '. ' + x.note : '')) + '</span></div>').join('') + '</div></section>' : '';
   app.innerHTML = `<main id="course" class="t-main"><div class="hero" id="hero">${now}${pairsBox}</div>${supLine}${extraBox}${todoBox}</main>`;
+}
+
+// «Дела»: строка — группа, что сделать, одна кнопка; первые 5 видны, остальное — «Ещё N»
+function todoHtml(list, got, none) {
+  const rows = list.map((x) => '<div class="todo-row"><span class="todo-g">' + esc(x.groupTitle) + '</span><span class="todo-t">' + esc(x.text) + '</span>'
+    + '<a class="btn sm" href="' + esc(x.href) + '">' + esc(x.label) + '</a></div>');
+  return '<section id="todo"><div class="sec-h"><h2>Дела' + (rows.length ? ' · ' + rows.length : '') + '</h2></div><div class="todo">'
+    + (rows.length ? rows.slice(0, 5).join('') + (rows.length > 5 ? '<details class="todo-more"><summary>Ещё ' + (rows.length - 5) + '</summary>' + rows.slice(5).join('') + '</details>' : '')
+      : '<p class="todo-none">' + (got ? none : 'Дела не загрузились: обновите страницу') + '</p>') + '</div></section>';
+}
+
+// ───────── «Сегодня» менеджера (26.12, Кирилл: «Надо Сегодня, что бы у всех ролей было. Это всё, что нужно сделать сегодня»):
+// только дела из его разделов (подмены, оплата, ждут группу, заморозка, настройка групп; server/services/todo.js manager), без сводок
+export async function renderManagerToday(app) {
+  const got = await api('/api/manager/todo').catch(() => null);
+  document.title = 'Сегодня · MetaLabs';
+  if (got) dispatchEvent(new CustomEvent('todo-count', { detail: got.length }));
+  app.innerHTML = '<main id="course" class="t-main">' + todoHtml(got || [], got, 'На сегодня дел нет: занятия с учителями, все ученики в группах') + '</main>';
 }
 
 // ───────── «Программа курса»: все уроки по направлениям, поиск, итоговые тесты и марафон

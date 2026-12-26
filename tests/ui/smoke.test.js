@@ -3381,13 +3381,18 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await cdp('Page.navigate', { url: base + '/teacher/' });
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
-    assert.ok(await waitFor('document.querySelector("#trialShows") && !document.querySelector("#trialGo")'), 'главная менеджера — «Пробный урок»: кто пришёл; провести урок — не его');
+    // 26.12 (Кирилл: «Надо Сегодня, что бы у всех ролей было»): главная менеджера — «Сегодня», его дела
+    assert.ok(await waitFor('document.querySelector("#todo .sec-h h2")'), 'главная менеджера — «Сегодня» с делами');
     // 24.11, Кирилл: «какого у меня менеджер сидит по адресу /teacher/?» — у менеджера свой адрес; старая ссылка ведёт туда
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');
     assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Пробный', 'Подмены', 'Удержание', 'Группы', 'Ученики']); // 22.12: группы заводит менеджер
-    assert.ok(await evaluate('!!document.querySelector("[data-nav=trials][aria-current=page]")'), 'на главной выбран «Пробный урок»');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробный', 'Подмены', 'Группы', 'Ученики', 'Удержание']); // 22.12: группы заводит менеджер
+    // разделы с подписями, как у владельца (26.12, Кирилл: «структуру надо, как у Владелец»); на телефоне подписи скрыты — читаем текст
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.textContent.trim())'), ['Работа', 'Люди']);
+    assert.ok(await evaluate('!!document.querySelector("[data-nav=home][aria-current=page]")'), 'на главной выбрано «Сегодня»');
+    await tap('[data-nav=trials]');
+    assert.ok(await waitFor('document.querySelector("#trialShows") && !document.querySelector("#trialGo")'), '«Пробный урок» менеджера: кто пришёл; провести урок — не его');
     // 08.12: у менеджера свой колокольчик (ответы учителей о подмене, /api/manager/notices), а не уведомления преподавателя
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), true, 'колокольчик менеджера');
     // найти ученика → карточка
@@ -3510,7 +3515,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('#mgOut')"), 'разморозили');
     // шрифты кабинета — и на страницах менеджера (docs/UX.md §5з, §5ш): размеры из шкалы, 700 — только заголовки; одна яркая кнопка на экране
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: карточка ученика у менеджера');
-    for (const [page, id] of [['#/', 'trialPage'], ['#/trials', 'trialPage'], ['#/pay', 'mgRetention'], ['#/groups', 'mgGroups'], ['#/students', 'mgPeople']]) {
+    for (const [page, id] of [['#/', 'todo'], ['#/trials', 'trialPage'], ['#/pay', 'mgRetention'], ['#/groups', 'mgGroups'], ['#/students', 'mgPeople']]) {
       await evaluate(`location.hash = '${page}'`);
       assert.ok(await waitFor(`document.getElementById('${id}') && !document.body.classList.contains('routing')`, 12000), page);
       await evaluate('document.querySelector("main")?.classList.remove("page-in")');
@@ -3583,7 +3588,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на его главную
     await evaluate("location.hash = '#/exams'");
-    assert.ok(await waitFor("location.pathname === '/manager/' && document.querySelector('#trialShows')"), 'чужой раздел — на главную менеджера');
+    assert.ok(await waitFor("location.pathname === '/manager/' && document.querySelector('#todo')"), 'чужой раздел — на главную менеджера');
     assert.deepEqual(errors(), []);
   } finally {
     cookie = saved;
@@ -4607,7 +4612,8 @@ test('менеджер по работе с клиентами: «С кем св
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await open('/teacher/');
     assert.ok(await waitFor("location.pathname === '/clients/' && document.querySelector('#clCalls')"), 'менеджер по клиентам — на /clients/');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['С кем связаться']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня']); // 26.12: «Сегодня» у всех ролей; страница — «С кем связаться»
+    assert.ok(await waitFor('document.querySelector("[data-nav=calls] .shell-count:not([hidden])")?.textContent === String(document.querySelectorAll("#clCalls [data-st]").length)'), 'у «Сегодня» число дел, как в списке');
     assert.equal(await evaluate('!!document.querySelector(".shell-find")'), false, 'поиска нет');
     const row = '#clCalls [data-st="' + st.id + '"]';
     assert.ok(await waitFor(`/Пропусков Азамат[\\s\\S]*UI связаться[\\s\\S]*2 занятия подряд/.test(document.querySelector('${row}')?.innerText || '')`), 'строка: кто, группа, сколько подряд');
