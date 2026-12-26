@@ -31,4 +31,4 @@
 - Как называются аудитории (сейчас «1» и «2»).
 
 ## Где в коде
-`server/services/settings.js` (каникулы), `server/services/sessions.js` (`plan`, `dates`), `server/services/groups.js` (`room`, `slots`, `setSchedule`), `server/api.js` (`lessonOf`, `/holidays`), `server/services/substitutions.js`, `server/services/todo.js`, `web/teacher/manager.js`, `web/app/manager.css`. Разбор: `docs/code/02-baza.md`, `04-marshruty.md`, `05b-urok-ostalnoe.md` §5б.2, `06-lyudi.md` §6.6, `10-stranicy.md`; интерфейс: `docs/UX.md` «§5з-новый (даты и каникулы)».
+`server/services/settings.js` (каникулы), `server/services/sessions.js` (`plan`, `dates`), `server/services/groups.js` (`room`, `slots`, `setSchedule`), `server/api.js` (`lessonOf`, `/holidays`), `server/services/substitutions.js`, `server/services/todo.js`, `web/teacher/manager.js`, `web/app/manager.css`. Разбор: `docs/code/02-baza.md`, `04-marshruty.md`, `05b-urok-ostalnoe.md` §5б.2, `06-lyudi.md` §6.6, `10-stranicy.md`; интерфейс: `docs/UX.md` §5з71.
