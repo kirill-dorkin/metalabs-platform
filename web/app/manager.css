@@ -37,7 +37,10 @@ summary.mg-lesson-h { flex-wrap: wrap; } summary.mg-lesson-h span { white-space:
 #mgFound .mg-cols { padding: 8px 16px; font: 500 13px var(--font); color: var(--muted); }
 /* почему закрыт доступ: значок «i» — часть плашки, нажимается вся плашка; причина всплывает поверх строк и ничего не двигает */
 .mg-why { position: relative; z-index: 2; }
-.mg-why > summary { position: relative; gap: 5px; margin: 0; cursor: pointer; list-style: none; }
+/* строчные буквы Manrope сидят на 1px ниже середины строки, а значок стоит по середине: выглядело как разные уровни. Буквы подняты, значок опущен —
+   оба на середине плашки (26.12, Кирилл: «Иконка и текст должны быть на одном уровне по центру») */
+.mg-why svg { flex: none; transform: translateY(1.25px); }
+.mg-why > summary { padding-block: 3px 5px; position: relative; gap: 5px; margin: 0; cursor: pointer; list-style: none; }
 .mg-why[open] > summary { margin: 0; } /* общий отступ открытых details (app.css) поднимал плашку */
 .mg-why > summary::-webkit-details-marker { display: none; }
 .mg-why > summary::before { content: ""; position: absolute; inset: -10px 0; } /* область нажатия 44, плашка обычная */
