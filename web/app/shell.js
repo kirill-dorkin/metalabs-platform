@@ -33,6 +33,10 @@ const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 // подписи групп разделов в меню (как в образце Кирилла 20.11): у каждого раздела своя группа, подпись — над первым разделом группы.
 // 26.12 (Кирилл: «структуру надо, как у Владелец что бы была логичная и разделённая»): одна таблица для всех ролей, и у менеджера тоже.
 // «Работа» — что делаю сам сегодня; «Люди» — ученики и группы (и «Удержание»: сколько учеников осталось); «Курс» — программа и тесты
+// У менеджера (26.12, Кирилл: «Учителя (корректное название надо придумать…) - Пробный, Подмены, Удержание»): его «Работа» — только
+// «Сегодня»; пробные уроки, подмены и удержание — как идёт обучение (кто ведёт, кто пришёл, кто остался), это «Обучение», а не «Учителя»:
+// «Пробный» — про гостей, «Удержание» — про учеников. Для учителя «Пробный» и «Подмены» остаются работой: он их проводит сам
+const ROLE_GROUP = { manager: { trials: 'Обучение', subs: 'Обучение', pay: 'Обучение' } };
 const GROUP = { calls: 'Работа', home: 'Работа', trials: 'Работа', work: 'Работа', subs: 'Работа', groups: 'Люди', students: 'Люди', pay: 'Люди', program: 'Курс', exams: 'Курс' };
 
 const USER = I('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5"/>');
@@ -176,7 +180,7 @@ function examLive(el) {
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
 // 22.12 саппорт — второй учитель группы (SPEC.md §7.35): «Сегодня» — кто требует внимания, «Работы» — проверка; денег и людей нет
-const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['home', 'trials', 'subs', 'groups', 'students', 'pay'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
+const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['home', 'groups', 'students', 'trials', 'subs', 'pay'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
 // без служебного меню (сотрудники, удержание, подмены, тестовый ученик, база): учитель, саппорт, менеджер
 const STAFF_ONLY = new Set(['teacher', 'support', 'manager', 'client']);
 const OWN_BASE = { manager: '/manager/', client: '/clients/' }; // 24.11 у менеджера свой адрес, 24.12 у менеджера по работе с клиентами
@@ -184,11 +188,12 @@ const OWN_BASE = { manager: '/manager/', client: '/clients/' }; // 24.11 у ме
 const ROLE_NAME = { owner: 'Владелец', head: 'Руководитель обучения', manager: 'Менеджер', client: 'Менеджер по работе с клиентами', teacher: 'Преподаватель' };
 export function mountShell(el, active, { extra = '', role = 'owner', name = '' } = {}) {
   const base = OWN_BASE[role] || '/teacher/';
+  const groupOf = (id) => id && (ROLE_GROUP[role]?.[id] || GROUP[id]);
   const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students', 'work', 'calls'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
-    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon], i) => (GROUP[id] !== GROUP[sections[i - 1]?.[0]] ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
+    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon], i) => (groupOf(id) !== groupOf(sections[i - 1]?.[0]) ? '<small class="shell-group">' + groupOf(id) + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra
     + '<span class="shell-sp"></span><small class="shell-by">' + creditLine() + '</small>'; // подпись разработчика: внизу бокового меню, на телефоне скрыта
   const top = topBar();
@@ -211,6 +216,11 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
       } catch (err) { tab?.close(); toast(err.message, 6000); }
     });
   }
+  // 26.12 (Кирилл: «Такого, что бы не было исправь»): нажал пункт мышью или пальцем — фокус с него снимаем: иначе Chrome при первой же
+  // нажатой клавише рисовал рамку фокуса вокруг выбранного пункта. Нажатие с клавиатуры (у click нет detail) фокус оставляет: там рамка нужна
+  const dropFocus = (e) => { if (e.detail) e.target.closest('nav a, .shell-brand, .shell-ico, .shell-menu-i, .shell-theme, .shell-note')?.blur(); };
+  el.addEventListener('click', dropFocus);
+  top.addEventListener('click', dropFocus);
   notices(top, role);
   todoCount(el, role);
   examLive(el);

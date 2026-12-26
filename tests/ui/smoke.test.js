@@ -2717,6 +2717,19 @@ test('меню: «Тесты» с отметкой «идёт»; марафон 
   assert.ok(await waitFor('document.querySelector("[data-nav=exams][aria-current=page]")'), '«Тесты» выбраны на странице тестов');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробный', 'Группы', 'Программа', 'Тесты']);
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.innerText.trim())'), ['Работа', 'Люди', 'Курс']);
+  // 26.12 (Кирилл: «Такого, что бы не было исправь», снимок: толстая рамка вокруг выбранного пункта): нажал мышью, потом любую клавишу —
+  // Chrome рисовал рамку фокуса у пункта. После нажатия мышью фокуса на пункте нет; с клавиатуры (Tab) — своя рамка набора, 2 px
+  const shift = async () => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 }); };
+  for (const sel of ['[data-nav=program]', '.shell-me']) {
+    await tap(sel);
+    await shift();
+    assert.equal(await evaluate(`(() => { const a = document.activeElement; return a.matches('${sel}') && a.matches(':focus-visible') ? getComputedStyle(a).outlineStyle : 'none'; })()`), 'none', 'после нажатия мышью и клавиши рамки нет: ' + sel);
+  }
+  await evaluate('document.querySelector(".shell-me").click()'); // закрыть профиль
+  await evaluate('document.querySelector("[data-nav=groups]").focus()');
+  await shift();
+  assert.equal(await evaluate('(() => { const s = getComputedStyle(document.activeElement); return document.activeElement.matches(":focus-visible") && s.outlineStyle + " " + s.outlineWidth; })()'), 'solid 2px', 'с клавиатуры — своя рамка 2 px');
+  await tap('[data-nav=exams]');
   const badge = 'document.querySelector("[data-nav=exams] .shell-count")';
   assert.ok(await waitFor(`${badge} && !${badge}.hidden && ${badge}.innerText.trim() === "идёт"`), 'тест идёт — «идёт» у пункта');
   // закрыли все — отметки нет (потом открываем обратно: остальные тесты на них рассчитывают)
@@ -3387,9 +3400,9 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');
     assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробный', 'Подмены', 'Группы', 'Ученики', 'Удержание']); // 22.12: группы заводит менеджер
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробный', 'Подмены', 'Удержание']); // 22.12: группы заводит менеджер
     // разделы с подписями, как у владельца (26.12, Кирилл: «структуру надо, как у Владелец»); на телефоне подписи скрыты — читаем текст
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.textContent.trim())'), ['Работа', 'Люди']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.textContent.trim())'), ['Работа', 'Люди', 'Обучение']); // 26.12: «Обучение» — пробные, подмены, удержание
     assert.ok(await evaluate('!!document.querySelector("[data-nav=home][aria-current=page]")'), 'на главной выбрано «Сегодня»');
     await tap('[data-nav=trials]');
     assert.ok(await waitFor('document.querySelector("#trialShows") && !document.querySelector("#trialGo")'), '«Пробный урок» менеджера: кто пришёл; провести урок — не его');
