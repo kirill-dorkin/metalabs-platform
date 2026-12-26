@@ -3,7 +3,7 @@
 // клики и ввод на странице), вывод консоли сравнивается со строками «Проверка:» шагов ТЗ.
 // Формат вывода — как в course/scripts/verify.mjs (массивы ["a", "b"], элементы <tag>), чтобы совпадать с ТЗ.
 import { runSandboxAsync } from './sandbox/index.js';
-import { bundle } from './js-modules.js';
+import { bundle, sourcesOf, LINES } from './js-modules.js';
 
 // Консоль как в проверке курса + события, которых нет в учебном DOM песочницы
 const SHIM = "(function(){const G=globalThis,L=G.__logs;"
@@ -58,12 +58,13 @@ export function jsSpec(spec) {
 // task.reload — действия с «── RELOAD ──» (как F5: новая страница, localStorage остаётся): { helpers, chunks }.
 // Тогда код ученика и каждая часть действий выполняются через eval по очереди, между частями — новая страница.
 export async function runJs(task, code) {
-  let src, modules = false;
-  if (code && typeof code === 'object') { code = bundle(code, task.entry || 'main.js'); modules = true; } // модули: несколько файлов
+  const code0 = code;
+  let src, modules = false, sources = [{ name: 'script.js', src: SHIM + String(code || '') }];
+  if (code && typeof code === 'object') { sources = sourcesOf(code); code = bundle(code, task.entry || 'main.js'); modules = true; } // модули: несколько файлов
   if (task.reload) {
     const J = JSON.stringify;
     src = SHIM + 'var __perr = null; const __run = (s) => { try { (0, eval)(s); } catch (e) { if (!__perr) __perr = e; } };\n'
-      + task.reload.chunks.map((chunk, i) => (i ? `__setPage(${J(task.page || '')}); __docShim();\n` : '') + `__run(${J(String(code || ''))});\n__ready();\n__run(${J(task.reload.helpers + '\n' + chunk)});\n`).join('')
+      + task.reload.chunks.map((chunk, i) => (i ? `__setPage(${J(task.page || '')}); __docShim();\n` : '') + `__run(${J(String(code || '') + '\n//# sourceURL=script.js')});\n__ready();\n__run(${J(task.reload.helpers + '\n' + chunk)});\n`).join('')
       + 'if (__perr) throw __perr;\n';
   } else if (modules) {
     // действия — после того как главный модуль (с его await) закончил; ошибка внутри — отдельной строкой «\u0000ERR»
@@ -78,13 +79,18 @@ export async function runJs(task, code) {
       if (parts[p].trim()) timeline += `setTimeout(() => { try { (0, eval)(${J(helpers + '\n' + parts[p])}); } catch (e) { __err(e); } }, ${t});\n`;
       t += Number(parts[p + 1]) || 150;
     }
-    src = SHIM + 'const __err = (e) => globalThis.__logs.push("\\u0000ERR " + (e && e.name ? e.name + ": " : "") + String(e && e.message || e));\n'
+    src = SHIM + 'const __err = (e) => globalThis.__logs.push("\\u0000ERR " + __errText(e));\n'
       + code + '\n;globalThis.__main.catch(__err);\n' + timeline;
   } else src = SHIM + String(code || '') + '\n;\n__ready();\n{\n' + (task.actions || '') + '\n}\n';
-  const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page: task.page || null, fetch: task.fetch || null, checks: [], maxLogs: 500 });
+  const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page: task.page || null, fetch: task.fetch || null, checks: [], maxLogs: 500, sources });
   const logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR '));
   const aerr = (out.logs || []).find((l) => String(l).startsWith('\u0000ERR '));
-  return { logs, ...(out.late ? { late: true } : {}), ...(out.reloaded ? { reloaded: true } : {}), ...(out.crashed ? { crashed: true } : {}), error: out.error || (aerr ? aerr.slice(5) : null) };
+  // «\n@файл:строка» в конце ошибки — место в файле ученика
+  const [error, at] = String(out.error || (aerr ? aerr.slice(5) : '')).split('\n@');
+  const [file, line] = (out.syntaxAt || at || '').split(':');
+  // сверху добавлено: у модуля LINES строк, у обычного файла одна (SHIM); место вне файла ученика (действия проверки) не называем
+  const row = line - (modules ? LINES : task.reload && !out.syntaxAt ? 0 : 1), own = modules ? code0[file] : code;
+  return { logs, ...(row >= 1 && own && row <= String(own).split('\n').length ? { at: { file, line: row } } : {}), ...(out.late ? { late: true } : {}), ...(out.reloaded ? { reloaded: true } : {}), ...(out.crashed ? { crashed: true } : {}), error: error || null };
 }
 
 // Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.

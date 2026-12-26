@@ -28,12 +28,17 @@ function moreNames(rest) {
   return out;
 }
 
+// вырезанное заменяют пустые строки: номер строки в ошибке — как в файле ученика
+const keep = (m) => m.replace(/[^\n]/g, '');
+const HEAD = '(async function (__exports, __req) {\n"use strict";\n';
+const wrap = (name, code) => HEAD + code + '\n})\n//# sourceURL=' + name;
+
 function transform(src, file, types = []) {
   const imports = [], names = [], aliases = [];
   let def = null;
   const js = /\.m?js$/i.test(file); // в браузере путь пишут полностью: "./utils.js"; у TypeScript расширение добавляет сборщик
   // закомментированный блок с import / export — не код
-  let body = String(src).replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, '');
+  let body = String(src).replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, keep);
   const spec = (s) => {
     if (js && !/^(\.{0,2}\/|https?:)/.test(s)) throw new SyntaxError('Путь в import начинается с ./ — «./' + s + '»');
     return JSON.stringify(P.normalize(P.join(P.dirname(file), s)).replace(/^\.\//, ''));
@@ -58,10 +63,10 @@ function transform(src, file, types = []) {
     }
     if (need.length) parts.splice(1, 0, `globalThis.__need(${v}, ${JSON.stringify(need)}, ${spec(from)});`);
     imports.push(parts.join(' '));
-    return '';
+    return keep(m);
   });
   // import "./style.css" — стили сборщика (Vite): в проверке не нужны
-  body = body.replace(/^[ \t]*import\s*(["'])(.+?)\1\s*;?/gm, (m, q, from) => { if (!/\.(css|scss|svg|png|jpe?g)$/i.test(from)) imports.push(`await __req(${spec(from)}, ${JSON.stringify(file)});`); return ''; });
+  body = body.replace(/^[ \t]*import\s*(["'])(.+?)\1\s*;?/gm, (m, q, from) => { if (!/\.(css|scss|svg|png|jpe?g)$/i.test(from)) imports.push(`await __req(${spec(from)}, ${JSON.stringify(file)});`); return keep(m); });
   // export default function name / class Name / выражение
   body = body.replace(new RegExp('^([ \\t]*)export\\s+default\\s+(async\\s+)?(function\\*?|class)\\s+(' + ID + ')', 'gm'), (m, sp, as, kw, name) => { def = name; return sp + (as || '') + kw + ' ' + name; });
   body = body.replace(/^([ \t]*)export\s+default\s+/gm, (m, sp) => { def = '__default'; return sp + 'const __default = '; });
@@ -71,7 +76,7 @@ function transform(src, file, types = []) {
   body = body.replace(/^[ \t]*export\s*\*\s*from\s*(["'])(.+?)\1\s*;?/gm, (m, q, from) => {
     const v = '__all' + (n++);
     imports.push(`const ${v} = await __req(${spec(from)}, ${JSON.stringify(file)}); for (const k of Object.keys(${v})) if (k !== 'default' && !(k in __exports)) Object.defineProperty(__exports, k, { get: () => ${v}[k], enumerable: true });`);
-    return '';
+    return keep(m);
   });
   // export { a, b as c } [from "…"]
   body = body.replace(/^[ \t]*export\s*\{([^}]*)\}\s*(?:from\s+(["'])(.+?)\2)?\s*;?/gm, (m, list, q, from) => {
@@ -80,11 +85,11 @@ function transform(src, file, types = []) {
       if (from) { const v = '__re' + aliases.length; imports.push(`const ${v} = await __req(${spec(from)}, ${JSON.stringify(file)});`); aliases.push([as || local, `${v}[${JSON.stringify(local)}]`]); }
       else aliases.push([as || local, local]);
     }
-    return '';
+    return keep(m);
   });
   const exp = [...names.map((n) => [n, n]), ...aliases, ...(def ? [['default', def]] : [])].filter(([, v]) => !types.includes(v)).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-  const getters = exp.map(([k, v]) => `Object.defineProperty(__exports, ${JSON.stringify(k)}, { get: () => ${v}, enumerable: true });`).join('\n');
-  return (types.length ? `Object.defineProperty(__exports, '__types', { value: ${JSON.stringify(types)} });\n` : '') + getters + '\n' + imports.join('\n') + '\n' + body;
+  const getters = exp.map(([k, v]) => `Object.defineProperty(__exports, ${JSON.stringify(k)}, { get: () => ${v}, enumerable: true });`).join(' ');
+  return (types.length ? `Object.defineProperty(__exports, '__types', { value: ${JSON.stringify(types)} }); ` : '') + getters + ' ' + imports.join(' ') + '\n' + body;
 }
 
 // TypeScript → JavaScript: типы убирает Node (режим strip; transform — только для enum); типы не проверяются.
@@ -95,23 +100,34 @@ function fromTs(src, name) {
   try { return nodeModule.stripTypeScriptTypes(String(src)); }
   catch (e) {
     try { return nodeModule.stripTypeScriptTypes(String(src), { mode: 'transform' }); }
-    catch { return `throw new SyntaxError(${JSON.stringify(String(e.message || e).split('\n')[0])});`; }
+    catch { // номер строки — в начале стека («:12»); ошибка бросается с той же строки файла
+      const line = Number(String(e.stack).match(/^:(\d+)/)?.[1]) || 1;
+      return '\n'.repeat(line - 1) + `throw new SyntaxError(${JSON.stringify(String(e.message || e).split('\n')[0])});`;
+    }
   }
 }
 
 // Имена interface и type: import { Product } без слова type — верный TypeScript, а в работающем коде такого имени нет (27.12)
 const typesOf = (src) => [...String(src).matchAll(new RegExp('^[ \\t]*(?:export\\s+)?(?:declare\\s+)?(?:interface|type)\\s+(' + ID + ')', 'gm'))].map((m) => m[1]);
 
-// files: { 'main.js': '…', 'utils.js': '…' } → скрипт для песочницы; entry — главный файл (из <script type="module" src>)
-// Импорт без расширения («./cart») ищет cart.ts, cart.js, cart/index.ts — как сборщики TypeScript.
-export function bundle(files, entry = 'main.js') {
+function modulesOf(files) {
   const mods = {};
   for (const [name, src] of Object.entries(files)) {
     if (/\.m?js$/i.test(name)) { try { mods[name] = transform(src, name); } catch (e) { mods[name] = `throw new SyntaxError(${JSON.stringify(e.message)});`; } }
     else if (/\.ts$/i.test(name) && !/\.d\.ts$/i.test(name)) mods[name] = transform(fromTs(src, name), name, typesOf(src));
   }
+  return mods;
+}
+// Для номера строки в синтаксической ошибке: те же тексты, что выполняются; LINES — сколько строк добавлено сверху
+export const sourcesOf = (files) => Object.entries(modulesOf(files)).map(([name, code]) => ({ name, src: wrap(name, code) }));
+export const LINES = 3;
+
+// files: { 'main.js': '…', 'utils.js': '…' } → скрипт для песочницы; entry — главный файл (из <script type="module" src>)
+// Импорт без расширения («./cart») ищет cart.ts, cart.js, cart/index.ts — как сборщики TypeScript.
+export function bundle(files, entry = 'main.js') {
+  const mods = modulesOf(files);
   return `(function () {
-  const __src = ${JSON.stringify(mods)};
+  const __src = ${JSON.stringify(Object.fromEntries(Object.entries(mods).map(([n, c]) => [n, wrap(n, c)])))};
   const __cache = {};
   const __has = (n) => Object.prototype.hasOwnProperty.call(__src, n);
   globalThis.__need = (m, names, file) => { for (const k of names) if (!(k in m) && !m.__types?.includes(k)) throw new SyntaxError(k === 'default' ? 'В файле ' + file + ' нет export default — добавьте export default перед функцией' : 'В файле ' + file + ' нет export «' + k + '» — добавьте export перед объявлением или проверьте имя в import'); };
@@ -124,7 +140,7 @@ export function bundle(files, entry = 'main.js') {
     const __exports = {};
     __cache[name] = __exports;
     let fn;
-    try { fn = (0, eval)('(async function (__exports, __req) {\\n"use strict";\\n' + __src[name] + '\\n})'); }
+    try { fn = (0, eval)(__src[name]); }
     catch (e) { throw new Error(name + ': ' + (e && e.name ? e.name + ': ' : '') + (e && e.message || e)); }
     await fn(__exports, __req);
     return __exports;

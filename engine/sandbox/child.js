@@ -11,10 +11,10 @@ process.stdin.on('end', () => { main(JSON.parse(input)).then((out) => process.st
 
 async function main(job) {
   const ctx = vm.createContext(vm.constants.DONT_CONTEXTIFY);
-  const run = (src, ms = 300) => vm.runInContext(src, ctx, { timeout: ms });
+  const run = (src, ms = 300, filename = 'evalmachine') => vm.runInContext(src, ctx, { timeout: ms, filename });
   const errorText = (e) => {
     ctx.__lastErr = e;
-    try { return String(run('(e => (e && e.name ? e.name + ": " : "") + String(e && e.message || e))(globalThis.__lastErr)', 100)).slice(0, 300); } catch { return 'ошибка'; }
+    try { return String(run('__errText(globalThis.__lastErr)', 100)).slice(0, 400); } catch { return 'ошибка'; }
   };
   const timedOut = (e) => e && e.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT';
   const fail = (e) => { late.set({}, errorText(e)); };
@@ -33,11 +33,12 @@ async function main(job) {
   process.on('unhandledRejection', (e, p) => { late.set(p, errorText(e)); });
   process.on('rejectionHandled', (p) => { late.delete(p); });
   run(job.prelude, 2000);
+  if (job.sources) run('globalThis.__lines = true');
   if (job.page != null) run(`__setPage(${JSON.stringify(job.page)})`, 1000);
   if (job.fetch) run(`__setFetch(${JSON.stringify(JSON.stringify(job.fetch))})`, 300);
 
   let error = null;
-  try { run(job.code, job.timeout || 1000); } catch (e) { error = errorText(e); }
+  try { run(job.code, job.timeout || 1000, 'script.js'); } catch (e) { error = errorText(e); }
   // страница загрузилась: обработчики DOMContentLoaded и load (проверка практики вызывает их сама, до действий на странице)
   try { run('globalThis.__ready && __ready()', job.timeout || 1000); } catch (e) { fail(e); }
   await settle();
@@ -57,6 +58,15 @@ async function main(job) {
   // снимок страницы после запуска — для кнопки «Запустить» у ученика
   if (job.snapshot) { try { res.html = String(run('globalThis.document ? document.body.innerHTML : null', 500) ?? ''); } catch { res.html = null; } }
   if (!error) { try { const e = JSON.parse(run('JSON.stringify(__errs[0] || null)', 100)); if (e) late.set({}, e); } catch { /* нет */ } }
+  // синтаксическая ошибка: eval не говорит где, поэтому файлы ученика ещё раз разбираются (не выполняются) по одному
+  if (job.sources && /SyntaxError/.test([error, ...res.logs.filter((l) => l.startsWith('\u0000ERR'))].join())) {
+    for (const f of job.sources) {
+      try { new vm.Script(f.src, { filename: 'file' }); } catch (e) {
+        const at = String(e.stack).match(/^file:(\d+)/);
+        if (at) { res.syntaxAt = f.name + ':' + at[1]; break; }
+      }
+    }
+  }
   const after = error ? null : late.values().next().value || null; // ошибка позже: остальной код выполнился
   return { ...res, error: error || after, ...(after ? { late: true } : {}) };
 }

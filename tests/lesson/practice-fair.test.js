@@ -72,3 +72,37 @@ test('Вёрстка: другое значение по-прежнему не �
     assert.ok(r.done < r.total, `${id} ${part}: ${b}`);
   }
 });
+
+test('Селекторы как в браузере: :not, :nth-child, + и ~; непонятный селектор — ошибка', async () => {
+  const { runSandbox } = await import('../../engine/sandbox/index.js');
+  const page = '<ul id="list"><li class="done">a</li><li>b</li><li data-id="3" class="x done">c</li><li>d</li></ul><p>e</p><p class="y">f</p>';
+  const texts = (sel) => `[...document.querySelectorAll(${JSON.stringify(sel)})].map((e) => e.textContent).join('')`;
+  const want = { 'li:not(.done)': 'bd', 'li:nth-child(2)': 'b', 'li:nth-child(odd)': 'ac', 'li:nth-child(2n)': 'bd', 'li:first-child, li:last-child': 'ad', 'ul + p': 'e', 'ul ~ p': 'ef', '#list > li.done': 'ac', 'li[data-id="3"]': 'c', 'body ul li.x.done': 'c', 'p:not(.y):not(.z)': 'e', 'ul li:last-of-type': 'd' };
+  const checks = Object.entries(want).map(([s, t]) => ({ id: s, expr: `${texts(s)} === ${JSON.stringify(t)}` }));
+  checks.push({ id: 'внутри списка', expr: `document.querySelector('#list').querySelectorAll('ul li').length === 4` });
+  for (const bad of ['li:nope', '#1a', 'li >', '']) checks.push({ id: 'плохой ' + bad, expr: `(() => { try { document.querySelector(${JSON.stringify(bad)}); return false; } catch (e) { return e.name === 'SyntaxError'; } })()` });
+  checks.push({ id: 'нет такого', expr: `document.querySelector('#нет') === null` });
+  const { r } = runSandbox({ key: 'selectors', lang: 'js', page, code: '', checks });
+  assert.deepEqual(Object.keys(r).filter((k) => !r[k]), []);
+});
+
+test('Ошибка названа со строкой файла ученика: обычный файл, модули, TypeScript, задание с перезагрузкой', async () => {
+  for (const [id, part, file] of [['js/16', 'joint', 'script.js'], ['js/21', 'joint', 'main.js'], ['js/21', 'joint', 'data.js'], ['js/20', 'homework', 'script.js'], ['ts/06', 'joint', 'src/main.ts']]) {
+    const s = solution(id, part), row = s[file].split('\n').length + 1;
+    for (const line of ['const zz = ;', 'abcd();']) {
+      const r = await grade(id, part, { ...s, [file]: s[file] + '\n' + line });
+      assert.ok(r.notes[0]?.includes(`${file}, строка ${row}:`), `${id} ${file} «${line}», ждём строку ${row}: ${r.notes[0]}`);
+    }
+  }
+});
+
+test('Форма без preventDefault: балл прежний, но ученик предупреждён; у решений учителя замечаний нет', async () => {
+  const s = solution('js/17', 'homework');
+  const r = await grade('js/17', 'homework', { ...s, 'script.js': s['script.js'].replace(/.*preventDefault.*\n/g, '') });
+  assert.match(r.notes.join(), /preventDefault/);
+  for (const n of fs.readdirSync('course/js')) for (const part of ['joint', 'solo', 'homework']) {
+    if (!fs.existsSync(`course/js/${n}/teacher/${part}-solution.js`) && !fs.existsSync(`course/js/${n}/teacher/${part}-solution`)) continue;
+    const g = await grade('js/' + n, part, solution('js/' + n, part)).catch(() => null);
+    if (g) assert.deepEqual([g.notes, g.done], [[], g.total], `js/${n} ${part}`);
+  }
+});

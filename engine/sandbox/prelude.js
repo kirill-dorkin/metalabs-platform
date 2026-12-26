@@ -20,7 +20,12 @@
   for (const n of ['clear', 'groupEnd', 'time', 'timeEnd', 'timeLog', 'count', 'assert', 'trace']) G.console[n] = () => {};
   // ошибка внутри обработчика или таймера не останавливает остальное, как в браузере: первая уходит в ответ проверки
   G.__errs = [];
-  const fail = (e) => { G.__errs.push(((e && e.name ? e.name + ': ' : '') + String((e && e.message) || e)).slice(0, 300)); };
+  // место ошибки в файле ученика: «\n@script.js:12» в конце (проверка практики просит его: __lines)
+  G.__errText = (e) => {
+    const at = G.__lines && String(e && e.stack).match(/([\w./-]+\.(?:m?js|ts)):(\d+):\d+/);
+    return ((e && e.name ? e.name + ': ' : '') + String((e && e.message) || e)).slice(0, 300) + (at ? '\n@' + at[1] + ':' + at[2] : '');
+  };
+  const fail = (e) => { G.__errs.push(G.__errText(e)); };
   G.alert = (m) => G.console.log('[alert] ' + m);
   G.confirm = () => true;
   G.prompt = () => null;
@@ -256,6 +261,8 @@
         // после <html> событие доходит до document и window
         node = node === G.document ? G.__win : node.parentNode || (node === G.document?.documentElement ? G.document : null);
       }
+      // форму слушают, а preventDefault нет: в браузере страница бы перезагрузилась
+      if (ev.type === 'submit' && !ev.defaultPrevented && this.localName === 'form' && (this._ls.submit?.length || typeof this.onsubmit === 'function')) G.__reloaded = true;
       return !ev.defaultPrevented;
     }
     click() {
@@ -265,10 +272,7 @@
       const form = this.closest('form');
       if (ok && form && (this.localName === 'button' && this.type === 'submit' || this.localName === 'input' && this.type === 'submit')) form.requestSubmit();
     }
-    requestSubmit() {
-      const heard = this._ls.submit?.length || typeof this.onsubmit === 'function';
-      if (this.dispatchEvent(new Event('submit')) && heard) G.__reloaded = true; // нет preventDefault: в браузере страница бы перезагрузилась
-    }
+    requestSubmit() { this.dispatchEvent(new Event('submit')); }
     reset() { for (const f of this._qsa('input, textarea, select')) { f._value = null; f.checked = f.hasAttribute('checked'); } }
     focus() {}
     blur() {}
@@ -287,65 +291,91 @@
     G['HTML' + name + 'Element'] = class { static [Symbol.hasInstance](e) { return e instanceof Element && e.localName === tags; } };
   }
 
-  // Селекторы: группы через запятую, потомок (пробел) и ребёнок (>), составные tag.class#id[attr="v"]:checked / :disabled / :enabled
+  // Селекторы по правилам браузера: составные, потомок, > + ~, атрибуты, :not() и :nth-child().
+  // Непонятное — ошибка, как в браузере: раньше «li:not(.done)» читалось как «.done», а :nth-child(2) пропускалось (27.12)
+  const NAME = '-{0,2}(?:[A-Za-z_\\u0080-\\uffff]|\\\\.)(?:[\\w\\u0080-\\uffff-]|\\\\.)*';
+  const COMB = /\s*([>+~])\s*|\s+/y;
+  const SIMPLE = new RegExp(`(\\*|${NAME})|#(${NAME})|\\.(${NAME})|\\[\\s*(${NAME})\\s*(?:([~^$*|]?=)\\s*(?:"([^"]*)"|'([^']*)'|([^\\]\\s]+))\\s*)?\\]|:([a-z-]+)(?:\\(((?:[^()]|\\([^()]*\\))*)\\))?`, 'y');
+  const parsed = new Map();
   function splitGroups(sel) {
-    return String(sel).split(',').map((g) => g.trim()).filter(Boolean).map((g) => {
-      const parts = [];
-      for (const tok of g.replace(/\s*>\s*/g, ' > ').split(/\s+/)) {
-        if (tok === '>') parts.push('>'); else parts.push(compound(tok));
+    sel = String(sel).trim();
+    if (parsed.has(sel)) return parsed.get(sel);
+    const bad = () => { const e = new Error(`'${sel}' is not a valid selector`); e.name = 'SyntaxError'; return e; };
+    const plain = (x) => x?.replace(/\\(.)/g, '$1');
+    const groups = [];
+    let i = 0, list = [], comb = null;
+    while (true) {
+      const c = { comb, tests: [] };
+      let m;
+      while (SIMPLE.lastIndex = i, (m = SIMPLE.exec(sel))) {
+        if (m[1] && c.tests.length) throw bad();
+        i = SIMPLE.lastIndex;
+        c.tests.push(simple(m.map(plain), m[10], bad));
       }
-      return parts;
-    });
-  }
-  function compound(tok) {
-    const c = { tag: null, id: null, classes: [], attrs: [], checked: false };
-    const re = /([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:([~^$*]?=)["']?([^"'\]]*)["']?)?\]|:(checked|first-child|last-child|disabled|enabled)/g;
-    let m;
-    while ((m = re.exec(tok))) {
-      if (m[1]) c.tag = m[1].toLowerCase();
-      else if (m[2]) c.id = m[2];
-      else if (m[3]) c.classes.push(m[3]);
-      else if (m[4]) c.attrs.push([m[4].toLowerCase(), m[5], m[6]]);
-      else if (m[7] === 'checked') c.checked = true;
-      else if (m[7]) c.pseudo = m[7];
+      if (!c.tests.length) throw bad();
+      list.push(c);
+      if (i >= sel.length) break;
+      const comma = /\s*,\s*/y;
+      comma.lastIndex = COMB.lastIndex = i;
+      if (comma.test(sel)) { groups.push(list); list = []; comb = null; i = comma.lastIndex; } else if ((m = COMB.exec(sel))) { comb = m[1] || ' '; i = COMB.lastIndex; } else throw bad();
     }
-    return c;
+    groups.push(list);
+    parsed.set(sel, groups);
+    return groups;
   }
-  function matchOne(e, c) {
-    if (c.tag && c.tag !== '*' && e.localName !== c.tag) return false;
-    if (c.id && e.id !== c.id) return false;
-    if (c.classes.some((k) => !e.classList.contains(k))) return false;
-    for (const [n, op, v] of c.attrs) {
-      const a = e.getAttribute(n);
-      if (a === null) return false;
-      if (op === '=' && a !== v) return false;
-      if (op === '^=' && !a.startsWith(v)) return false;
-      if (op === '$=' && !a.endsWith(v)) return false;
-      if (op === '*=' && !a.includes(v)) return false;
-      if (op === '~=' && !a.split(/\s+/).includes(v)) return false;
+  // одна часть селектора → проверка элемента
+  function simple([, tag, id, cls, attr, op, q1, q2, bare, pseudo], arg, bad) {
+    if (tag) return (e) => tag === '*' || e.localName === tag.toLowerCase();
+    if (id) return (e) => e.id === id;
+    if (cls) return (e) => e.classList.contains(cls);
+    if (attr) {
+      const v = q1 ?? q2 ?? bare, name = attr.toLowerCase();
+      return (e) => {
+        const a = e.getAttribute(name);
+        if (a === null) return false;
+        return !op || (op === '=' ? a === v : op === '^=' ? !!v && a.startsWith(v) : op === '$=' ? !!v && a.endsWith(v) : op === '*=' ? !!v && a.includes(v) : op === '~=' ? a.split(/\s+/).includes(v) : a === v || a.startsWith(v + '-'));
+      };
     }
-    if (c.checked && !e.checked) return false;
-    if (c.pseudo === 'first-child' && e.parentNode?.children[0] !== e) return false;
-    if (c.pseudo === 'last-child' && e.parentNode?.children.at(-1) !== e) return false;
-    if (c.pseudo === 'disabled' && !(e.disabled || e.hasAttribute('disabled'))) return false;
-    if (c.pseudo === 'enabled' && (e.disabled || e.hasAttribute('disabled'))) return false;
-    return true;
+    const kids = (e) => e.parentNode?.children || [e];
+    const same = (e) => [...kids(e)].filter((x) => x.localName === e.localName);
+    const nth = (pick) => {
+      const t = String(arg ?? '').replace(/\s+/g, '').toLowerCase(), m = t === 'odd' ? [0, 2, 1] : t === 'even' ? [0, 2, 0] : t.match(/^(?:([+-]?\d*)n)?([+-]?\d+)?$/);
+      if (!m || !t) throw bad();
+      const a = m[1] === undefined ? 0 : m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : Number(m[1]), b = Number(m[2] || 0);
+      return (e) => { const d = pick(e) + 1 - b; return a ? d % a === 0 && d / a >= 0 : d === 0; };
+    };
+    const box = (e) => /^(input|button|select|textarea|option|fieldset)$/.test(e.localName);
+    switch (pseudo) {
+      case 'not': case 'is': case 'where': { const gs = splitGroups(arg ?? ''), any = (e, root) => gs.some((g) => matchChain(e, g, root)); return pseudo === 'not' ? (e, r) => !any(e, r) : any; }
+      case 'checked': return (e) => !!e.checked;
+      case 'disabled': return (e) => box(e) && e.hasAttribute('disabled');
+      case 'enabled': return (e) => box(e) && !e.hasAttribute('disabled');
+      case 'required': return (e) => e.hasAttribute('required');
+      case 'first-child': return (e) => kids(e)[0] === e;
+      case 'last-child': return (e) => [...kids(e)].at(-1) === e;
+      case 'only-child': return (e) => kids(e).length === 1;
+      case 'first-of-type': return (e) => same(e)[0] === e;
+      case 'last-of-type': return (e) => same(e).at(-1) === e;
+      case 'nth-child': return nth((e) => [...kids(e)].indexOf(e));
+      case 'nth-last-child': return nth((e) => [...kids(e)].reverse().indexOf(e));
+      case 'nth-of-type': return nth((e) => same(e).indexOf(e));
+      case 'empty': return (e) => !e.childNodes.length;
+      case 'root': return (e) => e === G.document?.documentElement;
+      case 'scope': return (e, root) => e === (root || G.document?.documentElement);
+      case 'hover': case 'focus': case 'active': case 'focus-visible': case 'focus-within': return () => false;
+      default: throw bad();
+    }
   }
-  function matchChain(e, parts, root) {
-    let i = parts.length - 1;
-    if (!matchOne(e, parts[i])) return false;
-    let node = e;
-    i--;
-    while (i >= 0) {
-      const child = parts[i] === '>';
-      if (child) i--;
-      const want = parts[i];
-      let p = node.parentNode;
-      if (child) { if (!p || p === root || p.nodeType !== 1 || !matchOne(p, want)) return false; node = p; }
-      else { while (p && p !== root && p.nodeType === 1 && !matchOne(p, want)) p = p.parentNode; if (!p || p === root || p.nodeType !== 1) return false; node = p; }
-      i--;
+  function matchChain(e, list, root, i = list.length - 1) {
+    if (!e || e.nodeType !== 1 || !list[i].tests.every((t) => t(e, root))) return false;
+    if (i === 0) return true;
+    const up = (x) => matchChain(x, list, root, i - 1);
+    switch (list[i].comb) {
+      case '>': return up(e.parentNode);
+      case '+': return up(e.previousElementSibling);
+      case '~': { for (let p = e.previousElementSibling; p; p = p.previousElementSibling) if (up(p)) return true; return false; }
+      default: { for (let p = e.parentNode; p; p = p.parentNode) if (up(p)) return true; return false; }
     }
-    return true;
   }
 
   // Разбор HTML (учебный): теги с атрибутами, текст, void-теги
