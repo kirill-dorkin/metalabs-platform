@@ -3,7 +3,7 @@
 import * as groups from './groups.js';
 import * as program from './program.js';
 import * as settings from './settings.js';
-import { groupAttendance, scheduledSlots, LESSON_MIN } from './attendance.js';
+import { groupAttendance, LESSON_MIN } from './attendance.js';
 import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
 import { available as practiceOf_ } from './practice.js';
@@ -44,7 +44,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   const block = p.blocks.find((b) => !b.complete) || null;
   const left = block ? block.total - block.done : 0;
   let date = null;
-  if (block && basis === 'schedule') { const hol = await settings.holidays(); date = scheduledSlots(group.schedule, now, now + 366 * DAY).filter((t) => !settings.isOff(hol, t))[left - 1] || null; } // без каникул (26.12)
+  if (block && basis === 'schedule') date = (await sessions.plan(group, p, now, 366))[left - 1]?.at || null; // с каникулами (26.12), отменами и переносами (27.12)
   else if (block && perWeek > 0) date = now + Math.ceil((left / perWeek) * 7) * DAY;
   const forecast = block ? { block: block.n, title: block.title, left, weeks: date ? Math.ceil((date - now) / (7 * DAY)) : null, date } : null;
 
@@ -167,7 +167,7 @@ export async function overview(now = Date.now(), programs = {}) {
     const a = await groupAnalytics(g, now, { p: programs[g.id] });
     const m = a.attendance.last;
     // занятия на 2 недели и поправки расписания (docs/TZ.md 3.2): «Сегодня» убирает отменённые пары, переносит перенесённые
-    const [sess, changes] = await Promise.all([sessions.plan(g, a.program, now), sessions.changes(g)]);
+    const [sess, changes] = await Promise.all([sessions.plan(g, a.program, now), sessions.changesWithHolidays(g, now)]);
     return {
       id: g.id, title: g.title, count: a.group.count, online: a.group.online, sessions: sess, changes,
       set: a.program.set, current: a.program.current, done: a.program.done, total: a.program.total,

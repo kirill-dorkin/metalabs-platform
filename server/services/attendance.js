@@ -25,6 +25,7 @@ import * as scope from '../scope.js';
 import * as trials from './trials.js';
 import { followAlias } from './live.js';
 import * as settings from './settings.js';
+import { changes as changesOf } from './sessions.js';
 import { nameKey, capitalize, nameProblem, lessons as quizLessons } from './lesson.js';
 import { toRussian } from './latin.js';
 import { normalizePhone } from '../../web/app/validate.js';
@@ -131,13 +132,16 @@ export function localAt(dayMs, t) {
   return guess - (Date.UTC(q.y, q.mo - 1, q.d, q.h, q.mi) - guess);
 }
 // Расписание группы: [{ d: 1…7 (пн…вс), t: 'ЧЧ:ММ' }] — начало пары ближе всего к началу трансляции (± 90 мин)
-export function scheduledStart(schedule, at) {
+// changes — отмены и переносы группы (sessions.changes): пара стоит там, куда её перенесли (27.12: иначе «опоздание» на час)
+export function scheduledStart(schedule, at, changes = []) {
   if (!Array.isArray(schedule) || !schedule.length) return null;
   const wd = tzParts(at).wd;
   let best = null;
+  for (const c of changes) if (c.kind === 'move' && Math.abs(c.to - at) <= 90 * 60_000 && (best === null || Math.abs(c.to - at) < Math.abs(best - at))) best = c.to;
   for (const x of schedule) {
     if (Number(x.d) !== wd) continue;
     const t = localAt(at, x.t);
+    if (changes.some((c) => c.slot === t)) continue;
     if (Math.abs(t - at) <= 90 * 60_000 && (best === null || Math.abs(t - at) < Math.abs(best - at))) best = t;
   }
   return best;
@@ -576,6 +580,8 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
   const lessonIds = [...new Set(meetings.map((x) => x.lesson_id))];
   const tries = await db.all(`SELECT student_id, lesson_id, created_at FROM quiz_attempts WHERE student_id IS NOT NULL AND lesson_id IN (${lessonIds.map(() => '?').join(', ')}) AND created_at >= ?`,
     [...lessonIds, Math.min(...meetings.map((x) => Number(x.started_at)))]);
+  // отмены и переносы групп: опоздание считаем от перенесённого времени (27.12)
+  const moved = new Map(await Promise.all([...new Set(meetings.map((x) => only || x.group_id))].map(async (gid) => { const g = groupOf(gid); return [gid, g ? await changesOf(g) : []]; })));
   return meetings.map((raw) => {
     const m = effective(raw, now);
     const own = groupOf(only || m.group_id);
@@ -606,7 +612,7 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
         // не из списка группы (список пуст или ученик написал имя сам): очно он учится или онлайн — неизвестно, «онлайн вместо очного» не пишем
         .map((r) => ({ name: r.full_name, key: r.name_key, studentId: null, mode: null, inRoster: false, row: r, ex: null })),
     ];
-    const ref = scheduledStart(group ? group.schedule : null, Number(m.started_at));
+    const ref = scheduledStart(group ? group.schedule : null, Number(m.started_at), moved.get(only || m.group_id));
     const ctx0 = { nets: [...new Set([...nets(m), ...trusted])], ref: ref ?? undefined, check2: Number(m.check2_at || 0), hasTest: withTest.has(m.lesson_id) };
     const testAt = (sid) => { const t = tries.find((x) => x.student_id === sid && x.lesson_id === m.lesson_id && Number(x.created_at) >= Number(m.started_at) && Number(x.created_at) <= m.end + 15 * 60_000); return t ? Number(t.created_at) : 0; };
     const markOf = (sid) => (sid ? marks.filter((x) => x.meeting_id === m.id && x.student_id === sid).pop() || null : null);
@@ -741,8 +747,10 @@ export async function groupAttendance(group, now = Date.now()) {
   // пары по расписанию без трансляции за 4 недели (не раньше, чем группа появилась): «нет данных», а не «не был»
   const from = Math.max(now - 28 * 24 * 3600_000, Number(group.createdAt || 0));
   const hol = await settings.holidays(); // каникулы (26.12): пары не было — и «нет данных» не пишем
-  const nodata = scheduledSlots(group.schedule, from, now - 90 * 60_000)
-    .filter((t) => !settings.isOff(hol, t) && !meetings.some((m) => Math.abs(m.startedAt - t) <= 90 * 60_000 || (m.scheduledAt && m.scheduledAt === t)))
+  const ch = await changesOf(group), to = now - 90 * 60_000; // отменённого не было, перенесённое ждали в новое время (27.12)
+  const nodata = scheduledSlots(group.schedule, from, to).filter((t) => !settings.isOff(hol, t) && !ch.some((c) => c.slot === t))
+    .concat(ch.filter((c) => c.kind === 'move' && c.to >= from && c.to < to).map((c) => c.to)).sort((a, b) => a - b)
+    .filter((t) => !meetings.some((m) => Math.abs(m.startedAt - t) <= 90 * 60_000 || (m.scheduledAt && m.scheduledAt === t)))
     .map((t) => ({ id: 'nodata:' + t, nodata: true, startedAt: t }));
   return {
     nodata,
@@ -815,7 +823,7 @@ async function markIn(db, m, who, dev, way, net, now) {
 async function checkedInReply(room, m, who, second, now) {
   const cfg = await settings.attendance();
   const g = await groups.find(room.group_id, { cached: true });
-  const start = scheduledStart(g?.schedule, Number(m.started_at)) ?? Number(m.started_at);
+  const start = scheduledStart(g?.schedule, Number(m.started_at), g ? await changesOf(g) : []) ?? Number(m.started_at);
   const late = !second && now - start > cfg.lateMin * 60_000;
   return { ok: true, name: who.name, second, lessonId: m.lesson_id, lessonUrl: `/${m.lesson_id}/?live=${room.code}`, late, lateMin: late ? Math.round((now - start) / 60_000) : 0 };
 }

@@ -92,7 +92,7 @@ export function pointsError(v, max) {
 function toDigits(s) {
   let d = s.replace(/\D/g, '');
   if (s.startsWith('00')) d = d.slice(2);
-  else if (!s.startsWith('+')) {
+  else if (!s.startsWith('+') || d[0] === '0' || /^8[79]\d{9}$/.test(d)) { // «+0555…» и «+8 700…»: плюс поставили к местной записи, таких кодов стран нет
     if (d.length === 10 && d[0] === '0') d = '996' + d.slice(1); // 0555 123 456
     else if (d.length === 9) d = '996' + d; // 555 123 456
     else if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); // 8 9xx … (Россия, Казахстан)

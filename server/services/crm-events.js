@@ -76,7 +76,7 @@ export async function apply(channel, name, ev, now = Date.now()) {
   return db.tx(async () => {
     if (await db.get('SELECT 1 AS x FROM crm_events WHERE id = ?', [ev.id])) return false;
     if (channel === 'students') {
-      const cur = await db.get('SELECT stage, blocked, reason FROM crm_codes WHERE code = ?', [ev.code]);
+      const cur = await db.get('SELECT stage, blocked, reason, phone FROM crm_codes WHERE code = ?', [ev.code]);
       let stage = cur?.stage, blocked = cur?.blocked ? 1 : 0, reason = cur?.reason ?? null;
       if (ev.type === 'student.prepayment') stage = stage || 'prepayment';
       else if (ev.type === 'student.sale') stage = 'paid'; // блокировка CRM остаётся до student.unblocked
@@ -84,7 +84,8 @@ export async function apply(channel, name, ev, now = Date.now()) {
       else { blocked = 1; reason = ev.reason; stage = ev.type === 'student.sale.blocked' ? 'paid' : (stage || 'prepayment'); }
       await db.run(`INSERT INTO crm_codes (code, name, phone, stage, blocked, reason, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(code) DO UPDATE SET name = excluded.name, phone = excluded.phone, stage = excluded.stage, blocked = excluded.blocked, reason = excluded.reason, updated_at = excluded.updated_at`,
-      [ev.code, ev.name ?? null, ev.phone ?? null, stage, blocked, reason, now]);
+      [ev.code, ev.name ?? null, ev.phone === undefined ? cur?.phone ?? null : ev.phone, stage, blocked, reason, now]); // поля нет в событии — номер прежний
+      if (cur?.phone && ev.phone) await (await import('./accounts.js')).renumber(db, ev.code, cur.phone, ev.phone);
     }
     await db.run('INSERT INTO crm_events (id, channel, type, code, at, body, got_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [ev.id, channel, ev.type, ev.code, ev.at, JSON.stringify(ev), now]);
     await paySignal(db, ev, now);

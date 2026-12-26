@@ -1154,8 +1154,12 @@ async function openPostgres(url) {
   const pool = new pg.Pool({
     connectionString: url,
     max: Number(process.env.PG_POOL_MAX || 3),
+    connectionTimeoutMillis: 20_000, // база не отвечает — ошибка, пока Vercel не оборвал запрос сам (30 секунд, vercel.json)
     ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false },
   });
+  // База закрыла подключение (Neon засыпает, обновляется): без этой строки падал весь сервер вместе с чужими запросами (27.12). Пул откроет новое сам
+  const lost = (e) => console.warn('база закрыла подключение:', e.message);
+  pool.on('error', lost);
   await pool.query('CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
   const ver = (await pool.query("SELECT value FROM schema_meta WHERE key = 'version'")).rows[0]?.value;
   if (ver !== VERSION) {
@@ -1175,12 +1179,15 @@ async function openPostgres(url) {
     async tx(fn) {
       if (txStore.getStore()) return fn();
       const client = await pool.connect();
+      let broken; // подключение оборвалось посреди транзакции: в пул не возвращаем
+      const drop = (e) => { broken = e; lost(e); };
+      client.on('error', drop);
       try {
         await client.query('BEGIN');
         const r = await txStore.run(client, fn);
         await client.query('COMMIT');
         return r;
-      } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.release(); }
+      } catch (e) { await client.query('ROLLBACK').catch(() => {}); throw e; } finally { client.off('error', drop); client.release(broken); }
     },
   });
 }

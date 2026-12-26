@@ -79,6 +79,9 @@ export async function overview(now = Date.now()) {
   const allGroups = await db.all('SELECT id, created_at, started_at FROM study_groups');
   for (const g of allGroups) if (!starts.has(g.id)) starts.set(g.id, await startOf(db, g));
   const moves = await db.all('SELECT student_id, from_group, to_group, from_since, at FROM student_moves ORDER BY at');
+  // исправление связи групп с CRM — не перевод: ученик всегда учился в этой группе (27.12: «Поменять местами» обнуляло удержание обеих)
+  const fixed = new Set((await db.all("SELECT student_id, at FROM study_events WHERE kind = 'move' AND reason IN ('swap', 'link')")).map((e) => e.student_id + '|' + Number(e.at)));
+  const isFix = (m) => fixed.has(m.student_id + '|' + Number(m.at));
   const team = await staff.list();
   const names = Object.fromEntries(team.map((s) => [s.id, s.name]));
   const out = [];
@@ -89,12 +92,18 @@ export async function overview(now = Date.now()) {
     // список внесли позже настоящего старта); точнее — когда CRM начнёт присылать дату записи ученика
     const listed = (t) => (t <= Number(g.created_at) + 864e5 ? Math.min(t, st.at) : t);
     const people = studs.map((s) => {
-      const into = moves.filter((m) => m.student_id === s.id && m.to_group === g.id).at(-1);
+      const mine = moves.filter((m) => m.student_id === s.id);
+      // ушёл и вернулся в эту же группу (перевели по ошибке, объединение отменили) — учится с первого прихода
+      const out1 = mine.find((m) => m.from_group === g.id), last = mine.filter((m) => m.to_group === g.id).at(-1);
+      if (last && (isFix(last) || out1)) { const first = out1 || last, was = mine.find((m) => m.to_group === g.id && m.at < first.at && !isFix(m));
+        return { id: s.id, fullName: s.full_name, joinedAt: was ? Number(was.at) : listed(Number(first.from_since) || Number(s.created_at)), from: was ? { group: was.from_group, start: starts.get(was.from_group)?.at ?? 0 } : null,
+          leftAt: Number(s.archived) ? Number(s.left_at) || 0 : null, leftReason: s.left_reason || '', movedOutAt: null }; }
+      const into = last;
       return { id: s.id, fullName: s.full_name, joinedAt: into ? Number(into.at) : listed(Number(s.created_at)), from: into ? { group: into.from_group, start: starts.get(into.from_group)?.at ?? 0 } : null,
         leftAt: Number(s.archived) ? Number(s.left_at) || 0 : null, leftReason: s.left_reason || '', movedOutAt: null };
     });
     // переведены из этой группы в другую: для этой группы — слились
-    const outs = moves.filter((m) => m.from_group === g.id && !studs.some((s) => s.id === m.student_id));
+    const outs = moves.filter((m) => m.from_group === g.id && !isFix(m) && !studs.some((s) => s.id === m.student_id));
     if (outs.length) {
       const info = await db.all(`SELECT id, full_name FROM students WHERE id IN (${outs.map(() => '?').join(', ')})`, outs.map((m) => m.student_id));
       for (const m of outs) {

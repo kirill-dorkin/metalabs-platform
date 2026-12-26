@@ -84,11 +84,13 @@ const line = (x) => `${x.group}, ${date(x.startedAt)}: начало в ${hhmm(x.
 async function sync(db, now, user) {
   if (user && user.role !== 'teacher' && user.role !== 'support') await absentSignals(db, now).catch((e) => console.error('absent signals', e.message));
   // уроки за 2 недели: старше — уже не новость
-  const rows = await db.all(`SELECT m.id, m.group_id, m.lesson_id, m.started_at, m.ended_at, m.last_teacher_at, g.title, g.schedule
+  const rows = await db.all(`SELECT m.id, m.group_id, m.lesson_id, m.started_at, m.ended_at, m.last_teacher_at, g.title, g.schedule, g.joint_with
     FROM class_meetings m JOIN study_groups g ON g.id = m.group_id WHERE m.started_at >= ?`, [now - 14 * DAY]);
+  const ch = await db.all('SELECT group_id, slot_at, kind, to_at FROM session_changes WHERE slot_at >= ? OR to_at >= ?', [now - 15 * DAY, now - 15 * DAY]); // перенесённый урок начинают в новое время: это не опоздание (27.12)
+  const chOf = (r) => ch.filter((c) => c.group_id === r.group_id || c.group_id === r.joint_with).map((c) => ({ slot: Number(c.slot_at), kind: c.kind, to: Number(c.to_at) }));
   const lessons = rows
     .filter((r) => (Number(r.ended_at || r.last_teacher_at) - Number(r.started_at)) >= LESSON_MIN * 60_000) // проверочная трансляция — не урок
-    .map((r) => ({ id: r.id, group: r.title, groupId: r.group_id, lesson: r.lesson_id, startedAt: Number(r.started_at), slot: scheduledStart(sched(r.schedule), Number(r.started_at)) }));
+    .map((r) => ({ id: r.id, group: r.title, groupId: r.group_id, lesson: r.lesson_id, startedAt: Number(r.started_at), slot: scheduledStart(sched(r.schedule), Number(r.started_at), chOf(r)) }));
   for (const { cur, prev } of lateTwice(lessons)) {
     await notify({ id: 'late:' + cur.id, kind: 'late', title: 'Опоздание на урок 2 раза подряд', text: line(cur) + '. До этого — ' + line(prev) + '.', href: `/teacher/l/${cur.lesson}?g=${cur.groupId}`, at: cur.startedAt, group: cur.groupId }, db);
   }

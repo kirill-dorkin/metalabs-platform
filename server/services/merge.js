@@ -10,6 +10,7 @@ import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as program from './program.js';
 import * as history from './history.js';
+import { mergedInto } from './crm-groups.js';
 import { checkFreeze, checkWhy, MOVE, RESTUDY, SYSTEM } from '../../web/app/validate.js';
 import { canon } from '../../engine/lessons.js';
 
@@ -186,8 +187,9 @@ export async function moveStudent(studentId, toGroupId, now = Date.now(), by = n
 
 // группа CRM, в которой ученик по составу CRM (crm_members), если она есть в LMS и не в архиве: туда его поставит seat
 async function crmGroupOf(db, studentId) {
-  return db.get(`SELECT g.id, g.title FROM crm_members m JOIN study_groups g ON g.crm_id = m.group_crm AND g.archived = 0 JOIN crm_codes c ON c.code = m.code
+  const r = await db.get(`SELECT g.id FROM crm_members m JOIN study_groups g ON g.crm_id = m.group_crm JOIN crm_codes c ON c.code = m.code
     LEFT JOIN student_accounts a ON a.crm_code = m.code WHERE COALESCE(a.student_id, c.student_id) = ? LIMIT 1`, [studentId]);
+  return r && db.get('SELECT id, title FROM study_groups WHERE id = ? AND archived = 0', [(await mergedInto(db))(r.id)]); // влитая группа — это объединённая (27.12)
 }
 
 // ───────── Заморозка (24.12, Кирилл: «заморозка ( с причинами и со сроком )»): уход из группы с причиной freeze (для удержания —
@@ -231,6 +233,7 @@ export async function restudy(studentId, toGroupId, by = null, now = Date.now(),
     if (!Number(s.archived)) await db.run("UPDATE students SET archived = 1, left_reason = 'done', left_note = NULL, left_at = ? WHERE id = ?", [now, s.id]);
     await db.run('UPDATE student_accounts SET student_id = ? WHERE student_id = ?', [id, s.id]);
     await db.run('UPDATE crm_codes SET student_id = ? WHERE student_id = ?', [id, s.id]);
+    await db.run('UPDATE student_reviews SET student_id = ? WHERE student_id = ?', [id, s.id]); // отзыв и ответ на него — в кабинете, где ученик теперь (27.12)
     await history.add(db, { studentId: id, kind: 'restudy', from: s.group_id, to: into.id, other: s.id, reason: W.reason, note: W.note, by }, now);
   }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
   await groups.forgetDevices(s.id);

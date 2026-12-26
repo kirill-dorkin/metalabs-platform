@@ -28,6 +28,14 @@ async function changesOf(group) {
 }
 export { changesOf as changes };
 
+// до старта группы занятий нет (27.12: у группы со стартом 5 января ученики видели урок «сегодня»)
+const started = (g, t) => !g.startsAt || t >= g.startsAt;
+// поправки для «Сегодня» учителя (web/app/today.js): к отменам и переносам добавлены пары на каникулах — урока в этот день нет (27.12)
+export async function changesWithHolidays(group, now = Date.now()) {
+  const [ch, hol] = await Promise.all([changesOf(group), settings.holidays()]);
+  return [...ch, ...scheduledSlots(group.schedule || [], now - 2 * DAY, now + 9 * DAY).filter((t) => settings.isOff(hol, t) && !ch.some((c) => c.slot === t)).map((t) => ({ slot: t, kind: 'cancel', to: null }))];
+}
+
 // → [{ at, slot, lessonId, moved }] — будущие занятия (начало позже now), по времени
 export async function plan(group, p, now = Date.now(), days = DAYS) {
   if (!(group.schedule || []).length) return [];
@@ -35,7 +43,7 @@ export async function plan(group, p, now = Date.now(), days = DAYS) {
   const [ch, hol] = await Promise.all([changesOf(group), settings.holidays()]);
   const off = new Set(ch.map((c) => c.slot));
   // каникулы (26.12): пары в эти дни нет, уроки уходят на следующие пары. Перенос на день каникул — решение человека, он остаётся
-  const list = scheduledSlots(group.schedule, now, to).filter((t) => t > now && !off.has(t) && !settings.isOff(hol, t)).map((t) => ({ at: t, slot: t, moved: false }));
+  const list = scheduledSlots(group.schedule, now, to).filter((t) => t > now && !off.has(t) && !settings.isOff(hol, t) && started(group, t)).map((t) => ({ at: t, slot: t, moved: false }));
   for (const c of ch) if (c.kind === 'move' && c.to > now && c.to < to) list.push({ at: c.to, slot: c.slot, moved: true });
   list.sort((a, b) => a.at - b.at);
   const queue = p?.set ? left(p) : [];
@@ -65,10 +73,10 @@ export async function dates(group, p, now = Date.now(), known = p.set || group.p
   return { start, next: list[0] ? { at: list[0].at, lessonId: list[0].lessonId } : null, end, left: n };
 }
 
-// пара по расписанию группы (не выдуманное время): ищем её среди пар за сутки вокруг
-function assertSlot(group, slotAt) {
+// пара по расписанию группы (не выдуманное время): ищем её среди пар за сутки вокруг; с поправкой — и пара прежнего расписания
+function assertSlot(group, slotAt, ch) {
   const s = Number(slotAt);
-  if (!Number.isFinite(s) || !scheduledSlots(group.schedule || [], s - DAY, s + DAY).includes(s)) throw new HttpError(404, 'Такой пары нет в расписании группы');
+  if (!Number.isFinite(s) || (!scheduledSlots(group.schedule || [], s - DAY, s + DAY).includes(s) && !ch.some((c) => c.slot === s))) throw new HttpError(404, 'Такой пары нет в расписании группы');
   return s;
 }
 
@@ -86,50 +94,92 @@ async function tell(g, by, title, text, now) {
   const { find } = await import('./groups.js'), { notify } = await import('./notices.js');
   const mate = g.jointWith ? await everyone(() => find(g.jointWith)) : null, name = [g.title, mate?.title].filter(Boolean).join(' и ');
   const own = [...new Set([g.teacherId, mate?.teacherId].filter(Boolean))];
-  const to = [...own.filter((id) => id !== by.id), ...(own.includes(by.id) ? ['managers'] : [])];
+  const to = [...own.filter((id) => id !== by.id), ...(own.includes(by.id) || ['teacher', 'support'].includes(by.role) ? ['managers'] : [])]; // саппорт или подменяющий — тоже (27.12)
   for (const uid of to) await notify({ id: `session:${g.id}:${now}:${uid}`, kind: 'session', title, text: `${name}: ${text}. ${by.name || 'Сотрудник'}`, href: (uid === 'managers' ? '/manager/groups/' : '/teacher/groups/') + g.id, at: now, to: uid });
+}
+
+// Подмена просилась на прежнее время: занятие отменили или перенесли — подмены нет, учителю, который согласился, сообщаем (27.12)
+async function dropSubs(g, slot, what, now) {
+  const db = await getDb(), { notify } = await import('./notices.js'), ids = pairIds(g);
+  const rows = await db.all("SELECT id, asked_to, teacher_id, at FROM substitutions WHERE group_id IN (?, ?) AND slot_at = ? AND status IN ('asked', 'accepted')", [...ids, slot]);
+  for (const r of rows) await db.run("UPDATE substitutions SET status = 'cancelled', cancelled_at = ? WHERE id = ?", [now, r.id]);
+  for (const uid of new Set(rows.map((r) => r.teacher_id || r.asked_to).filter(Boolean))) await notify({ id: `subgone:${g.id}:${now}:${uid}`, kind: 'sub-info', title: 'Подмена не нужна', text: `${g.title}: занятие ${what}`, href: '/teacher', at: now, to: uid });
+  return rows.length;
 }
 
 export async function cancel(groupId, slotAt, now = Date.now(), by = null) {
   const { get } = await import('./groups.js');
-  const g = await get(groupId), s = assertSlot(g, slotAt);
-  if (s + PAIR < now) throw new HttpError(400, 'Это занятие уже прошло');
+  const g = await get(groupId), ch = await changesOf(g), s = assertSlot(g, slotAt, ch);
+  const real = ch.find((c) => c.slot === s && c.kind === 'move')?.to ?? s; // перенесённое отменяют по новому времени
+  if (real + PAIR < now) throw new HttpError(400, 'Это занятие уже прошло');
   await put(g, s, 'cancel', null, now);
-  await tell(g, by, 'Занятие отменено', at(s), now);
+  const subs = await dropSubs(g, s, `${at(real)} отменено`, now);
+  await tell(g, by, 'Занятие отменено', at(real) + (subs ? ', подмена тоже' : ''), now);
   return { ok: true };
 }
 // занятия группы вокруг времени t: по расписанию без отменённых, перенесённых и каникул, плюс перенесённые сюда
-async function around(g, t, hol, exceptSlot = null) {
+async function around(g, t, hol, exceptSlot = null, onlyMoved = false) {
   const ch = (await changesOf(g)).filter((c) => c.slot !== exceptSlot), off = new Set(ch.map((c) => c.slot));
-  return scheduledSlots(g.schedule || [], t - DAY, t + DAY).filter((x) => x !== exceptSlot && !off.has(x) && !settings.isOff(hol, x))
+  return (onlyMoved ? [] : scheduledSlots(g.schedule || [], t - DAY, t + DAY).filter((x) => x !== exceptSlot && !off.has(x) && !settings.isOff(hol, x) && started(g, x)))
     .concat(ch.filter((c) => c.kind === 'move').map((c) => c.to));
 }
-export async function move(groupId, slotAt, toAt, now = Date.now(), by = null) {
-  const { get, list, ROOM_NAMES } = await import('./groups.js');
-  const g = await get(groupId), s = assertSlot(g, slotAt), t = Number(toAt);
-  if (!Number.isFinite(t) || t <= now) throw new HttpError(400, 'Перенести можно только на время в будущем, не в прошлое', { field: 'to' });
-  const hol = await settings.holidays(), near = (xs) => xs.some((x) => Math.abs(x - t) < PAIR);
-  // не ближе пары к другому занятию группы (после всех поправок, кроме этой)
-  if (near(await around(g, t, hol, s))) throw new HttpError(400, 'В это время у группы уже есть занятие', { field: 'to' });
+// Свободно ли время t для занятия s группы g: сама группа и пара, учитель (другие группы, подмена, доп. занятие), аудитория.
+// onlyMoved — возврат на своё место в расписании: мешает только то, что поставили сюда потом, а не соседи по расписанию
+async function assertFree(g, t, s, onlyMoved = false) {
+  const { list, find, ROOM_NAMES } = await import('./groups.js'), { LEN } = await import('./extra.js');
+  const db = await getDb(), hol = await settings.holidays(), near = (xs) => xs.some((x) => Math.abs(x - t) < PAIR);
+  const no = (code, text) => { throw new HttpError(code, text, { field: 'to' }); };
+  const mate = g.jointWith ? await everyone(() => find(g.jointWith)) : null;
+  // не ближе пары к другому занятию группы и её пары (после всех поправок, кроме этой)
+  for (const x of [g, mate]) if (x && near(await around(x, t, hol, s, onlyMoved))) no(400, x === g ? 'В это время у группы уже есть занятие' : `В это время у группы «${x.title}» своё занятие`);
   // 27.12: учитель и аудитория заняты другой группой — иначе в один вечер у учителя два урока, а в аудитории две группы
   const busy = [];
-  for (const o of await everyone(() => list({ noTest: true }))) if (!o.archived && !pairIds(g).includes(o.id) && near(await around(o, t, hol))) busy.push(o);
+  for (const o of await everyone(() => list({ noTest: true }))) if (!o.archived && !pairIds(g).includes(o.id) && near(await around(o, t, hol, null, onlyMoved))) busy.push(o);
   const same = g.teacherId && busy.find((o) => o.teacherId === g.teacherId);
-  if (same) throw new HttpError(409, `В это время преподаватель ведёт «${same.title}»`, { field: 'to' });
+  if (same) no(409, `В это время преподаватель ведёт «${same.title}»`);
+  if (g.teacherId && await db.get("SELECT id FROM substitutions WHERE teacher_id = ? AND status = 'accepted' AND at > ? AND at < ?", [g.teacherId, t - PAIR, t + PAIR])) no(409, 'В это время преподаватель подменяет другого учителя');
+  const extras = await db.all("SELECT teacher_id, place FROM extra_lessons WHERE status = 'planned' AND at > ? AND at < ?", [t - LEN, t + PAIR]);
+  if (g.teacherId && extras.some((x) => x.teacher_id === g.teacherId)) no(409, 'В это время у преподавателя доп. занятие');
   const inRoom = g.room && busy.find((o) => o.room === g.room);
-  if (inRoom) throw new HttpError(409, `Аудитория ${g.room} в это время занята: «${inRoom.title}»`, { field: 'to' });
-  if (busy.filter((o) => !busy.some((x) => x.id === o.jointWith && x.id < o.id)).length >= ROOM_NAMES.length) throw new HttpError(409, 'В это время обе аудитории заняты: ' + busy.map((o) => `«${o.title}»`).join(', '), { field: 'to' });
+  if (inRoom) no(409, `Аудитория ${g.room} в это время занята: «${inRoom.title}»`);
+  const rooms = busy.filter((o) => !busy.some((x) => x.id === o.jointWith && x.id < o.id)).map((o) => `«${o.title}»`).concat(extras.filter((x) => x.place === 'room').map(() => 'доп. занятие'));
+  if (rooms.length >= ROOM_NAMES.length) no(409, 'В это время обе аудитории заняты: ' + rooms.join(', '));
+}
+export async function move(groupId, slotAt, toAt, now = Date.now(), by = null) {
+  const { get } = await import('./groups.js');
+  const g = await get(groupId), ch = await changesOf(g), s = assertSlot(g, slotAt, ch), t = Number(toAt);
+  if (!Number.isFinite(t) || t <= now) throw new HttpError(400, 'Перенести можно только на время в будущем, не в прошлое', { field: 'to' });
+  await assertFree(g, t, s);
   await put(g, s, 'move', t, now);
-  await tell(g, by, 'Занятие перенесено', `${at(s)} → ${at(t)}`, now);
+  const subs = await dropSubs(g, s, `перенесено: ${at(s)} → ${at(t)}`, now);
+  await tell(g, by, 'Занятие перенесено', `${at(s)} → ${at(t)}` + (subs ? ', подмена отменена: на новое время попросите заново' : ''), now);
   return { ok: true };
 }
 export async function restore(groupId, slotAt, now = Date.now(), by = null) {
   const { get } = await import('./groups.js');
-  const g = await get(groupId), s = Number(slotAt);
+  const g = await get(groupId), s = Number(slotAt), c = (await changesOf(g)).find((x) => x.slot === s);
+  if (!c) return { ok: true }; // уже вернули
+  // прежнее время прошло: «вернуть» молча убрало бы занятие совсем (27.12)
+  if (c.kind === 'move' && s <= now && c.to > now) throw new HttpError(400, 'Прежнее время уже прошло: перенесите занятие на другой день или отмените');
+  if (s > now) await assertFree(g, s, s, true);
   await (await getDb()).run('DELETE FROM session_changes WHERE group_id IN (?, ?) AND slot_at = ?', [...pairIds(g), s]);
   if (s > now) await tell(g, by, 'Занятие снова по расписанию', at(s), now);
   return { ok: true };
 }
+// Расписание сменили (groups.setSchedule): будущие поправки переходят на пару того же дня; пары в этот день больше нет — поправка
+// не нужна. Иначе занятие, перенесённое со старой пятницы, оставалось лишним рядом с новым расписанием (27.12)
+export async function rescheduled(g, now = Date.now()) {
+  const db = await getDb(), { find } = await import('./groups.js');
+  const mate = g.jointWith ? await everyone(() => find(g.jointWith)) : null;
+  for (const r of await db.all('SELECT slot_at FROM session_changes WHERE group_id = ? AND slot_at > ?', [g.id, now])) {
+    const s = Number(r.slot_at), day = scheduledSlots(g.schedule || [], s - DAY, s + DAY).filter((t) => dayOf(t) === dayOf(s));
+    if (day.includes(s)) continue;
+    if (mate && scheduledSlots(mate.schedule || [], s, s + 1).length) await db.run('UPDATE session_changes SET group_id = ? WHERE group_id = ? AND slot_at = ?', [mate.id, g.id, s]); // у пары расписание прежнее
+    else if (day[0] > now) await db.run('UPDATE session_changes SET slot_at = ? WHERE group_id = ? AND slot_at = ?', [day[0], g.id, s]);
+    else await db.run('DELETE FROM session_changes WHERE group_id = ? AND slot_at = ?', [g.id, s]);
+  }
+}
+const dayOf = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: TZ() });
 
 // Ссылки уроков создаются сами (docs/TZ.md 3.2 п. 3): следующий урок и один после — по каждому открытому направлению,
 // только если программа разрешает (те же правила, что у кнопки «Подготовить урок»). Повторный вызов ссылку не дублирует.

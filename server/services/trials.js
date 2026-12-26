@@ -197,12 +197,21 @@ export async function saveSignups(list, now = Date.now()) {
     if (!Number.isFinite(at) || at <= 0) throw new HttpError(400, `signups[${i}].at: время пробного в миллисекундах`);
     clean.push([id, name.slice(0, 80), ph.digits, at, String(x?.teacher ?? '').trim().slice(0, 80) || null]);
   });
+  const moved = new Map(); // прежнее время → новые: пробный перенесли
   await db.tx(async () => {
     for (const [id, name, phone, at, teacher] of clean) {
-      if (await db.get('SELECT id FROM trial_signups WHERE id = ?', [id])) await db.run('UPDATE trial_signups SET name = ?, phone = ?, at = ?, teacher = ?, updated_at = ? WHERE id = ?', [name, phone, at, teacher, now, id]);
+      const was = await db.get('SELECT at FROM trial_signups WHERE id = ?', [id]);
+      if (was && Number(was.at) !== at) moved.set(Number(was.at), (moved.get(Number(was.at)) || new Set()).add(at));
+      if (was) await db.run('UPDATE trial_signups SET name = ?, phone = ?, at = ?, teacher = ?, updated_at = ? WHERE id = ?', [name, phone, at, teacher, now, id]);
       else await db.run('INSERT INTO trial_signups (id, name, phone, at, teacher, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, name, phone, at, teacher, now, now]);
     }
   });
+  // перенесли всех на одно новое время — преподаватель переходит вместе с пробным и узнаёт новое время (27.12: раньше выбор терялся)
+  for (const [from, to] of moved) {
+    const t = await db.get('SELECT teacher_id, set_by FROM trial_teachers WHERE at = ?', [from]), [at] = to;
+    if (!t || to.size > 1 || await db.get('SELECT 1 AS x FROM trial_signups WHERE at = ?', [from]) || await db.get('SELECT 1 AS x FROM trial_teachers WHERE at = ?', [at])) continue;
+    await assign({ id: t.set_by || 'crm' }, at, t.teacher_id, now).then(() => db.run('DELETE FROM trial_teachers WHERE at = ?', [from])).catch((e) => console.error('trial teacher', e.message));
+  }
   return { saved: clean.length };
 }
 // Записанные с итогом: came — true (пришёл), false (день прошёл, не пришёл), null (пробный ещё впереди); show — код показа
@@ -217,8 +226,9 @@ export async function signupsWithResult(from, to, now = Date.now()) {
   return list.map((x) => {
     const at = Number(x.at), same = rooms.filter((r) => dayOf(atOf(r)) === dayOf(at));
     const hit = same.find((r) => guests.some((g) => g.room_code === r.code && g.phone === x.phone));
-    const show = hit || same.sort((a, b) => Math.abs(atOf(a) - at) - Math.abs(atOf(b) - at))[0] || null;
-    return { id: x.id, name: x.name, phone: x.phone, at, teacher: x.teacher || null, show: show ? show.code : null, came: hit ? true : dayOf(at) < dayOf(now) || (show && now - atOf(show) > 2 * H) ? false : null }; // показ идёт меньше 2 часов — ещё может прийти
+    // в один день бывает два пробных: чужой показ не итог вечерней записи (27.12)
+    const show = hit || same.filter((r) => Math.abs(atOf(r) - at) <= 3 * H).sort((a, b) => Math.abs(atOf(a) - at) - Math.abs(atOf(b) - at))[0] || null;
+    return { id: x.id, name: x.name, phone: x.phone, at, teacher: x.teacher || null, show: show ? show.code : null, came: hit ? true : dayOf(at) < dayOf(now) || (show && now - Math.max(atOf(show), at) > 2 * H) ? false : null }; // показ идёт меньше 2 часов — ещё может прийти
   });
 }
 // Для CRM: записанные с итогом и пришедшие без записи (по показам), за период

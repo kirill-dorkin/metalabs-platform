@@ -8,7 +8,7 @@ import * as crm from '../../server/services/crm-events.js';
 import { getDb } from '../../server/db.js';
 
 const G1 = 'aaaaaaaa-4444-4555-8666-000000000001', G2 = 'aaaaaaaa-4444-4555-8666-000000000002';
-const ev = (id, type, g) => ({ id, type, at: '2026-12-26T10:00:00Z', group: { revision: 1, course: 'JS', startsOn: '2026-12-01', endsOn: null, note: '', archived: false, mentorId: null, mentor: null, supportId: null, support: null, studentCodes: [], ...g } });
+const ev = (id, type, g) => ({ id, type, at: new Date().toISOString(), group: { revision: 1, course: 'JS', startsOn: '2026-12-01', endsOn: null, note: '', archived: false, mentorId: null, mentor: null, supportId: null, support: null, studentCodes: [], ...g } });
 const sale = (id, code, name) => ({ id, type: 'student.sale', at: '2026-12-26T09:00:00Z', code, name, phone: null, status: 'paid', reason: null });
 
 test('заморозка, отчисление и повторное обучение не откатываются обменом с CRM; заново добавили в CRM — вернулся', async () => {

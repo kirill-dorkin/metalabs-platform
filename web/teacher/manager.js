@@ -903,13 +903,15 @@ const holidaysHtml = (list) => `<section class="pairs-card" id="mgHol"><div clas
     <label class="field"><span>Название</span><input class="input" name="title" maxlength="40" placeholder="Например, Новый год" autocomplete="off"></label><button class="action secondary">Добавить</button></form>
   <p class="mg-none">В эти дни занятий нет: уроки, даты и окончание групп сдвигаются сами.</p></section>`;
 function holidayClicks(list, again) {
-  const save = async (next, ok) => { try { await api('/api/manager/holidays', { method: 'PUT', body: { list: next } }); toast(ok); again(); } catch (x) { lost(x); toast(x.message); } };
-  $('#mgHol').addEventListener('click', (e) => { const b = e.target.closest('[data-hol]'); if (b) { b.disabled = true; save(list.filter((_, i) => i !== Number(b.dataset.hol)), 'Каникулы убраны'); } });
+  // список берём заново: другой менеджер мог поменять каникулы, пока страница открыта (27.12)
+  const same = (a) => (b) => a.from === b.from && a.to === b.to;
+  const save = async (change, ok) => { try { await api('/api/manager/holidays', { method: 'PUT', body: { list: change((await api('/api/manager/holidays')).list) } }); toast(ok); again(); } catch (x) { lost(x); toast(x.message); } };
+  $('#mgHol').addEventListener('click', (e) => { const b = e.target.closest('[data-hol]'); if (b) { b.disabled = true; save((now) => now.filter((x) => !same(list[Number(b.dataset.hol)])(x)), 'Каникулы убраны'); } });
   const f = $('#mgHolF');
   f.onsubmit = (e) => {
     e.preventDefault();
     if (!f.from.value) return toast('Укажите, с какого дня каникулы');
-    save([...list, { from: f.from.value, to: f.to.value || f.from.value, title: f.title.value }], 'Каникулы добавлены: даты групп пересчитаны');
+    save((now) => [...now, { from: f.from.value, to: f.to.value || f.from.value, title: f.title.value }], 'Каникулы добавлены: даты групп пересчитаны');
   };
 }
 

@@ -357,7 +357,9 @@ export async function setSchedule(id, schedule, room) {
   const p = g.jointWith && await find(g.jointWith);
   if (p && r && room !== undefined && slotOf(p.schedule)?.id === slotOf(clean)?.id) { await db.run('UPDATE study_groups SET room = ? WHERE id = ?', [r, p.id]); forget(p.id); }
   forget(g.id);
-  return get(g.id);
+  const saved = await get(g.id);
+  await (await import('./sessions.js')).rescheduled(saved); // отмены и переносы прежнего расписания
+  return saved;
 }
 
 export async function update(id, { title, roster, archived }) {
@@ -428,7 +430,9 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
   // фамилии ещё нет (в CRM одно имя, addSingle): архив, код и формат менять можно, стереть имеющуюся фамилию нельзя
   if ((!p.lastName && (lastName !== undefined || r.last_name)) || !p.firstName) throw new HttpError(400, 'Нужны фамилия и имя', { field: !p.lastName ? 'lastName' : 'firstName' });
   const full = fullOf(p);
-  const clash = await db.get('SELECT id FROM students WHERE group_id = ? AND name_key = ? AND id <> ?', [r.group_id, nameKey(full), r.id]);
+  // тёзка мешает, только когда меняют имя или возвращают в группу: прежняя запись после повторного обучения не давала заморозить ученика (27.12)
+  const renamed = nameKey(full) !== r.name_key, returned = archived === false && Number(r.archived);
+  const clash = (renamed || returned) && await db.get(`SELECT id FROM students WHERE group_id = ? AND name_key = ? AND id <> ?${renamed ? '' : ' AND archived = 0'}`, [r.group_id, nameKey(full), r.id]);
   if (clash) throw new HttpError(409, 'В группе уже есть ученик с такими фамилией и именем', { field: 'lastName' });
   if (mode !== undefined && !Object.hasOwn(MODES, mode)) throw new HttpError(400, 'Неизвестный формат обучения', { field: 'mode' });
   const m = mode === undefined ? r.study_mode : mode;
