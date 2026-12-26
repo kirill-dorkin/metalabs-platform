@@ -72,7 +72,7 @@ export function groupRetention(start, people, now) {
 // Все группы, которые сейчас учатся: удержание, оплата учителя за текущий месяц и по месяцам
 export async function overview(now = Date.now()) {
   const db = await getDb();
-  const rows = (await db.all('SELECT id, title, created_at, started_at, teacher_id, archived, is_test FROM study_groups')).filter((g) => !Number(g.archived) && !Number(g.is_test)); // без тестовой группы преподавателя
+  const rows = (await db.all('SELECT id, title, created_at, started_at, teacher_id, archived, is_test, joint_with FROM study_groups')).filter((g) => !Number(g.archived) && !Number(g.is_test)); // без тестовой группы преподавателя
   const starts = new Map();
   for (const g of rows) starts.set(g.id, await startOf(db, g));
   // старт групп, из которых переводили (они могут быть и в архиве)
@@ -108,7 +108,7 @@ export async function overview(now = Date.now()) {
     // платформа не знает. Числа новых у такой группы случайные: страница их не показывает, в итог учителя они не входят
     const early = Number(g.created_at) > r.firstMonthEnd;
     const all = [...r.people, ...r.late, ...r.transferred], count = (s) => all.filter((p) => p.status === s).length;
-    out.push({ id: g.id, title: g.title, teacherId: g.teacher_id || null, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...r, left: r.cohort - r.kept,
+    out.push({ id: g.id, title: g.title, jointWith: g.joint_with || null, teacherId: g.teacher_id || null, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...r, left: r.cohort - r.kept,
       early, since: Number(g.created_at), studying: count('in'), gone: count('left') });
   }
   // 22.12: зарплата учителя — сумма по его группам за текущий месяц; выбор учителя группы — только активные учителя

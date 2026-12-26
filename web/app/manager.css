@@ -211,7 +211,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .rt-n { font-variant-numeric: tabular-nums; } .rt-n small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* подпись есть в строке над таблицей; здесь для чтения вслух и для телефона */
 .rt-th { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-2); }
 .rt-th h3 { margin: 0; font: 600 14px var(--font); overflow-wrap: anywhere; min-width: 0; } .rt-th span { font: 400 13px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
-.rt-in { padding: 4px 16px 16px; } .rt-in p { margin: 0 0 4px; font: 400 14px/1.5 var(--font); } .rt-in h3 { margin: 16px 0 0; font: 600 14px var(--font); }
+.rt-in { padding: 4px 16px 16px; }
+.rt-in.rt-split { padding: 0; } .rt-split .rt-sum .mg-who { padding-left: 16px; } /* две группы, которые учатся вместе (§5з67): внутри общей строки — сдвиг имени, колонки те же */ .rt-in p { margin: 0 0 4px; font: 400 14px/1.5 var(--font); } .rt-in h3 { margin: 16px 0 0; font: 600 14px var(--font); }
 @media (max-width: 760px) {
   .rt-why { grid-template-columns: minmax(0, 1fr) auto; } .rt-why > .rt-bar { grid-column: 1 / -1; grid-row: 2; }
   #mgRetention .mg-cols { display: none; }

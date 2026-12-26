@@ -582,9 +582,22 @@ function leftHtml({ since, list }) {
       || '<p class="mg-none">Ушедших нет.</p>'}</section>`;
 }
 
+const goalOf = (g) => (g.early ? ['начала до платформы', ''] : g.held !== null ? (g.held ? ['держится', 'green'] : ['не держится', 'red']) : g.cohort ? ['с 4-го месяца', ''] : ['новых нет', '']);
+const rtNum = (label, v) => `<span class="rt-n"><small>${label}</small>${v}</span>`;
+// 26.12 (Кирилл: «объединенные группы в Удержание… по умолчанию смотреть вместе слитыми, но при нажатии… что бы разделялись»):
+// группы, которые учатся вместе (jointWith), одной строкой с суммами; раскрыл — внутри обе группы, как отдельные строки
+function pairHtml(a, b) {
+  const early = a.early || b.early || !a.cohort || !b.cohort, kept = a.kept + b.kept, cohort = a.cohort + b.cohort;
+  const ga = goalOf(a), gb = goalOf(b), goal = ga[0] === gb[0] ? ga : a.held === false || b.held === false ? ['не держится', 'red'] : ga;
+  return `<details class="rt-d rt-pair" data-k="pair-${esc(a.id)}"><summary class="rt-sum rt-g">
+      <span class="mg-who"><b>${esc(a.title)} + ${esc(b.title)}</b><small>учатся вместе · ${a.month ? a.month + '-й месяц' : 'старт ' + esc(short(a.start))}</small></span>
+      ${rtNum('Учатся', a.studying + b.studying)}${rtNum('Ушли', a.gone + b.gone)}${rtNum('Осталось новых', early ? '—' : `${kept} из ${cohort} · ${pct(kept / cohort)}`)}
+      <span class="rt-goal">${pill(goal[0], goal[1])}</span></summary>
+    <div class="rt-in rt-split">${groupHtml(a)}${groupHtml(b)}</div></details>`;
+}
+
 function groupHtml(g) {
-  const goal = g.early ? ['начала до платформы', ''] : g.held !== null ? (g.held ? ['держится', 'green'] : ['не держится', 'red']) : g.cohort ? ['с 4-го месяца', ''] : ['новых нет', ''];
-  const num = (label, v) => `<span class="rt-n"><small>${label}</small>${v}</span>`;
+  const goal = goalOf(g), num = rtNum;
   const person = (p) => `<a class="rt-row" href="#/students/${esc(p.id)}"><span>${esc(p.fullName)}</span>${pill(p.status === 'left' && p.leftReason ? 'ушёл: ' + reasonText(p.leftReason).toLowerCase() : ST[p.status][0], ST[p.status][1])}</a>`;
   const part = (title, list) => (list.length ? `<h3>${title}: ${list.length}</h3><div class="rt-list">${list.map(person).join('')}</div>` : '');
   return `<details class="rt-d" data-g="${esc(g.id)}" data-k="g-${esc(g.id)}"><summary class="rt-sum rt-g">
@@ -614,7 +627,15 @@ export async function renderRetention() {
   const teachers = [...d.byTeacher, ...(d.groups.some((g) => !d.byTeacher.some((t) => t.id === g.teacherId)) ? [null] : [])];
   const block = (t) => {
     const mine = d.groups.filter((g) => (t ? g.teacherId === t.id : !d.byTeacher.some((x) => x.id === g.teacherId)));
-    return `<div class="rt-t"><div class="rt-th"><h3>${t ? esc(t.name) : 'Учитель не назначен'}</h3><span>${!t ? 'назначить можно на странице группы' : t.cohort ? `новых осталось ${t.kept} из ${t.cohort} · ${pct(t.kept / t.cohort)}` : ''}</span></div>${mine.map(groupHtml).join('')}</div>`;
+    const seen = new Set(), rows = [];
+    for (const g of mine) {
+      if (seen.has(g.id)) continue;
+      const p = g.jointWith && mine.find((x) => x.id === g.jointWith && x.jointWith === g.id);
+      seen.add(g.id); if (p) seen.add(p.id);
+      const [a, b] = p ? [g, p].sort((x, y) => x.title.localeCompare(y.title, 'ru', { numeric: true })) : [g];
+      rows.push(p ? pairHtml(a, b) : groupHtml(g));
+    }
+    return `<div class="rt-t"><div class="rt-th"><h3>${t ? esc(t.name) : 'Учитель не назначен'}</h3><span>${!t ? 'назначить можно на странице группы' : t.cohort ? `новых осталось ${t.kept} из ${t.cohort} · ${pct(t.kept / t.cohort)}` : ''}</span></div>${rows.join('')}</div>`;
   };
   app.innerHTML = `<main class="tq-page mg-page" id="mgRetention">
     ${riskHtml(d.risk)}

@@ -3670,6 +3670,19 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'строки CRM без прокрутки вбок на телефоне');
     // 25.12: поставили одного — обновились списки, а не вся страница: поиск на месте
     assert.equal(await evaluate("document.querySelector('.shell-find-in').value"), 'поиско', 'поиск остался');
+    // 26.12 (Кирилл: «объединенные группы в Удержание… по умолчанию… вместе слитыми, но при нажатии… что бы разделялись»)
+    const two = (await db.all('SELECT id, title, teacher_id, joint_with, archived, is_test FROM study_groups ORDER BY title')).filter((g) => !Number(g.archived) && !Number(g.is_test)).slice(0, 2);
+    assert.equal(two.length, 2, 'две группы для пары');
+    await db.run('UPDATE study_groups SET joint_with = ?, teacher_id = ? WHERE id = ?', [two[1].id, two[0].teacher_id, two[0].id]);
+    await db.run('UPDATE study_groups SET joint_with = ?, teacher_id = ? WHERE id = ?', [two[0].id, two[0].teacher_id, two[1].id]);
+    await evaluate("location.hash = '#/pay'");
+    assert.ok(await waitFor("document.querySelector('#rtGroups .rt-pair')"), 'пара групп одной строкой');
+    assert.equal(await evaluate("document.querySelector('.rt-pair > summary .mg-who b').textContent.includes(' + ')"), true, 'в строке обе группы');
+    assert.equal(await evaluate(`[...document.querySelectorAll('#rtGroups .rt-t > .rt-d:not(.rt-pair) > .rt-sum')].filter((x) => ${JSON.stringify(two.map((g) => g.title))}.includes(x.querySelector('.mg-who b').textContent)).length`), 0, 'отдельных строк не видно');
+    await tap('.rt-pair > summary');
+    assert.equal(await evaluate("document.querySelector('.rt-pair[open]') && document.querySelectorAll('.rt-pair[open] > .rt-split > .rt-d').length"), 2, 'раскрыл — две группы отдельно');
+    await db.run('UPDATE study_groups SET joint_with = ?, teacher_id = ? WHERE id = ?', [two[0].joint_with, two[0].teacher_id, two[0].id]);
+    await db.run('UPDATE study_groups SET joint_with = ?, teacher_id = ? WHERE id = ?', [two[1].joint_with, two[1].teacher_id, two[1].id]);
     // 320: длинное имя и список учителей не распирают «Удержание» и окно подмены шире экрана
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
     await evaluate("location.hash = '#/pay'");
