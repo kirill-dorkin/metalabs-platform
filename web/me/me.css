@@ -709,3 +709,16 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .me-recs { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 15px; line-height: 22px; }
 .me-recs a { color: var(--text); text-decoration-color: color-mix(in srgb, var(--brand-text) 50%, transparent); text-underline-offset: 3px; }
 .me-recs a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+/* «Отзыв о курсе» в «Профиле» (26.12, docs/UX.md «§5з-новый (отзывы)»): пять звёзд — радиокнопки, выбранная и те, что левее, закрашены */
+.me-stars { border: 0; padding: 0; margin: 0; display: flex; gap: 2px; align-items: center; }
+.me-stars legend { float: left; margin-right: 10px; padding: 0; }
+.me-stars label { display: grid; place-items: center; width: 44px; height: 44px; font-size: 28px; font-weight: 700; line-height: 1; color: var(--line-2); cursor: pointer; border-radius: 10px; }
+.me-stars input:focus-visible + label { outline: 2px solid var(--brand); outline-offset: -2px; }
+.me-stars label:has(~ input:checked), .me-stars input:checked + label { color: var(--orange); }
+@media (hover: hover) { .me-stars:hover label { color: var(--orange); } .me-stars label:hover ~ label { color: var(--line-2); } }
+.me-stars-v { color: var(--orange); letter-spacing: 1px; } .me-stars-v i { font-style: normal; color: var(--line-2); }
+.me-rv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.me-rv-list > li { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }
+.me-rv-list p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.me-rv-reply { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-ctl, 10px); background: var(--brand-soft); }
+.me-rv-reply.is-new { box-shadow: inset 3px 0 0 var(--brand); }

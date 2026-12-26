@@ -18,6 +18,7 @@ import * as program from './services/program.js';
 import * as analytics from './services/analytics.js';
 import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
+import * as reviews from './services/reviews.js';
 import * as subs from './services/substitutions.js';
 import * as extra from './services/extra.js';
 import * as sessions from './services/sessions.js';
@@ -518,6 +519,10 @@ export function createApi() {
   M.post('/students/:id/extra', wrap(async (req, res) => res.json(await extra.create(req.user, req.params.id, req.body || {}))));
   M.post('/extra/:id', wrap(async (req, res) => res.json(await extra.mark(req.user, req.params.id, req.body || {}))));
   // колокольчик менеджера (08.12): ответы учителей на его просьбы
+  // «Отзывы» (26.12): все отзывы учеников, новые сверху; открыл вкладку — прочитаны; ответ приходит ученику в кабинет
+  M.get('/reviews', wrap(async (req, res) => res.json(await reviews.list())));
+  M.post('/reviews/read', wrap(async (req, res) => res.json(await reviews.readAll(req.body?.until))));
+  M.post('/reviews/:id/reply', wrap(async (req, res) => res.json(await reviews.reply(req.user, req.params.id, req.body || {}))));
   M.get('/notices', wrap(async (req, res) => res.json(await notices.list(req.user))));
   M.post('/notices/read', wrap(async (req, res) => res.json(await notices.readAll(req.user))));
   api.use('/manager', M);
@@ -580,6 +585,9 @@ export function createApi() {
   api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal, req.body?.kind))));
   api.post('/me/:token/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByToken(req.params.token, req.body || {}))));
   api.post('/me/:token/exit', dbLimit('exit', 10), wrap(async (req, res) => res.json(await cabinet.exitReason(req.params.token, req.body || {}))));
+  // отзыв ученика и ответ менеджера (26.12, server/services/reviews.js): оставить отзыв; «ответ прочитан» — открыл «Профиль»
+  api.post('/me/:token/reviews', dbLimit('review', 30), wrap(async (req, res) => res.json(await reviews.add(req.params.token, req.body || {}))));
+  api.post('/me/:token/reviews/seen', dbLimit('review-seen', 120), wrap(async (req, res) => res.json(await reviews.seen(req.params.token))));
   api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
   api.get('/me/:token/practice/:track/:n', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.practiceOf(req.params.token, lessonId(req)))));
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),

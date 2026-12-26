@@ -691,6 +691,58 @@ export async function renderSubs() {
   };
 }
 
+// «Отзывы» (26.12, Кирилл: «менеджерам в категорию обучения вкладку для чтения отзывов добавить… могли отвечать на отзывы клиентов»;
+// docs/UX.md «§5з-новый (отзывы)»). Новые сверху; новые отмечены, пока страница открыта (как в почте), открыл — прочитаны у всех менеджеров.
+// Ответ — на месте, под отзывом; ученик видит его в своём кабинете. Как устроено на сервере: server/services/reviews.js
+const stars = (n) => `<span class="rv-stars" role="img" aria-label="оценка ${n} из 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+export async function renderReviews() {
+  let d;
+  const here = visit();
+  try { d = await api('/api/manager/reviews'); } catch (e) { return here() && fail(e); }
+  if (!here()) return;
+  const again = onPage(renderReviews);
+  const card = (id) => (location.pathname.startsWith('/manager/') ? '/manager/students/' : '/teacher/students/') + encodeURIComponent(id);
+  // фильтр — только по тем группам и учителям, о ком есть отзывы; один выбор — кнопки не нужны
+  const uniq = (key) => [...new Map(d.items.filter((x) => x[key]).map((x) => [x[key].id, x[key].title || x[key].name])).entries()];
+  const groupsF = uniq('group'), teachersF = uniq('teacher');
+  const opt = (list, all) => `<option value="">${all}</option>${list.map(([id, t]) => `<option value="${esc(id)}">${esc(t)}</option>`).join('')}`;
+  const item = (x) => `<article class="rv-item${x.read ? '' : ' is-new'}" data-g="${esc(x.group.id || '')}" data-t="${esc(x.teacher?.id || '')}">
+      <div class="rv-head">${stars(x.rating)}<a class="mg-name" href="${card(x.student.id)}">${esc(x.student.name)}</a>${x.read ? '' : pill('новый', 'lime')}<time>${esc(short(x.at))}, ${time(x.at)}</time></div>
+      <small class="rv-sub">${esc([x.group.title, x.teacher ? 'ведёт ' + x.teacher.name : ''].filter(Boolean).join(' · '))}</small>
+      <p class="rv-text">${esc(x.text)}</p>
+      ${x.reply ? `<div class="rv-reply"><small>Ответ${x.reply.by ? ': ' + esc(x.reply.by) : ''}, ${esc(short(x.reply.at))}${x.reply.seen ? ' · ученик прочитал' : ''}</small><p>${esc(x.reply.text)}</p></div>` : ''}
+      <button type="button" class="${x.reply ? 'text-btn' : 'btn'}" data-reply="${esc(x.id)}" aria-expanded="false">${x.reply ? 'Изменить ответ' : 'Ответить'}</button>
+      <form class="rv-form" data-for="${esc(x.id)}" hidden><label class="field"><span>Ответ ученику</span><textarea class="input" name="text" rows="3" maxlength="1000" required>${esc(x.reply?.text || '')}</textarea></label>
+        <p class="field-error" aria-live="polite"></p><div class="mg-act"><button type="button" class="text-btn" data-cancel>Отмена</button><button class="btn">Отправить</button></div></form>
+    </article>`;
+  app.innerHTML = `<main class="tq-page mg-page" id="mgReviews">
+    <p class="muted">Отзывы учеников о курсе, новые сверху. Ответ ученик увидит в своём кабинете, под отзывом.</p>
+    ${d.items.length > 1 && (groupsF.length > 1 || teachersF.length > 1) ? `<div class="rv-bar">${groupsF.length > 1 ? `<select class="input" id="rvG" aria-label="Группа">${opt(groupsF, 'Все группы')}</select>` : ''}${teachersF.length > 1 ? `<select class="input" id="rvT" aria-label="Учитель">${opt(teachersF, 'Все учителя')}</select>` : ''}</div>` : ''}
+    <section class="pairs-card" id="rvList">${d.items.map(item).join('') || '<p class="mg-none">Отзывов пока нет. Ученик оставляет отзыв в своём кабинете, в «Профиле».</p>'}</section>
+  </main>`;
+  // открыли — прочитаны: число у пункта меню уходит сразу, отметки «новый» видны, пока страница открыта
+  if (d.unread) api('/api/manager/reviews/read', { method: 'POST', body: { until: d.items[0].at } }).then(() => dispatchEvent(new CustomEvent('reviews-count', { detail: 0 })), lost);
+  const filter = () => {
+    const g = $('#rvG')?.value || '', t = $('#rvT')?.value || '';
+    app.querySelectorAll('.rv-item').forEach((el) => { el.hidden = (g && el.dataset.g !== g) || (t && el.dataset.t !== t); });
+  };
+  app.querySelector('.rv-bar')?.addEventListener('change', filter);
+  app.onclick = (e) => {
+    const b = e.target.closest('[data-reply]');
+    if (b) { const f = app.querySelector(`.rv-form[data-for="${b.dataset.reply}"]`); f.hidden = false; b.hidden = true; f.text.focus(); return; }
+    const c = e.target.closest('[data-cancel]');
+    if (c) { const f = c.closest('form'); f.hidden = true; const r = app.querySelector(`[data-reply="${f.dataset.for}"]`); r.hidden = false; r.focus(); }
+  };
+  app.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target, send = f.querySelector('button:not([type])'), err = f.querySelector('.field-error');
+    if (send.disabled) return;
+    if (!f.text.value.trim()) { err.textContent = 'Напишите ответ'; f.text.focus(); return; }
+    send.disabled = true;
+    try { await api(`/api/manager/reviews/${encodeURIComponent(f.dataset.for)}/reply`, { method: 'POST', body: { text: f.text.value } }); toast('Ответ отправлен: ученик увидит его в кабинете'); again(); } catch (x) { lost(x); err.textContent = x.message; send.disabled = false; }
+  };
+}
+
 function askDialog(x, teachers, after) {
   const wrap = document.createElement('div');
   wrap.className = 'overlay';

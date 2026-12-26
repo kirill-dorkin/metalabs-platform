@@ -3403,7 +3403,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');
     assert.equal(await evaluate('new URL(document.querySelector(".shell-brand").href).pathname'), '/manager/');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробный', 'Подмены', 'Удержание']); // 22.12: группы заводит менеджер
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Группы', 'Ученики', 'Пробный', 'Подмены', 'Удержание', 'Отзывы']); // 22.12: группы заводит менеджер; 26.12 «Отзывы» в «Обучении»
     // разделы с подписями, как у владельца (26.12, Кирилл: «структуру надо, как у Владелец»); на телефоне подписи скрыты — читаем текст
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.textContent.trim())'), ['Работа', 'Люди', 'Обучение']); // 26.12: «Обучение» — пробные, подмены, удержание
     assert.ok(await evaluate('!!document.querySelector("[data-nav=home][aria-current=page]")'), 'на главной выбрано «Сегодня»');
@@ -4732,6 +4732,65 @@ test('менеджер по работе с клиентами: «С кем св
     cookie = saved;
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
     await staff.setActive(c.id, false); // остальные тесты: «надо связаться» снова у менеджеров
+  }
+});
+
+// 26.12 отзывы (Кирилл: «Надо сделать отзывы, что бы ученики оставлять могли и менеджерам в категорию обучения вкладку для чтения отзывов
+// добавить… менеджера могли отвечать на отзывы клиентов и им в платформе приходил ответ»; docs/SCENARIOS.md «Отзыв ученика и ответ менеджера»)
+test('отзыв: ученик в «Профиле» ставит звёзды и пишет, менеджер видит новый с числом у «Отзывы», отвечает, ответ у ученика в колокольчике и под отзывом', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const staff = await import('../../server/services/staff.js');
+  const m = await staff.create({ name: 'Отзывная Менеджер', login: 'ui-rv-manager', role: 'manager' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI отзывы', students: 'Отзывов Арсен', position: 'js/14' });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const saved = cookie;
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await open('/me/', { teacher: false });
+    await evaluate('localStorage.clear()');
+    await open(link.path.replace(/#.*$/, '') + '#/profile', { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#rvForm')"), 'в «Профиле» — «Отзыв о курсе»');
+    await tap('#rvForm button.action');
+    assert.ok(await waitFor("/оценку/.test(document.querySelector('#rvForm [aria-live]').textContent)"), 'без оценки не отправить');
+    await tap('label[for=rv4]');
+    assert.equal(await evaluate("document.querySelector('#rv4').checked && getComputedStyle(document.querySelector('label[for=rv3]')).color === getComputedStyle(document.querySelector('label[for=rv4]')).color && getComputedStyle(document.querySelector('label[for=rv5]')).color !== getComputedStyle(document.querySelector('label[for=rv4]')).color"), true, 'четыре звезды закрашены, пятая нет');
+    await evaluate("document.querySelector('#rvText').value = 'Понятно объясняют, но домашки много'");
+    await tap('#rvForm button.action');
+    assert.ok(await waitFor("/Спасибо/.test(document.querySelector('#rvForm [aria-live]')?.textContent || '') && /домашки много[\\s\\S]*Ответа пока нет/.test(document.querySelector('.me-rv-list').innerText)"), 'отзыв в списке, ответа пока нет');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Профиль» с телефона без прокрутки вбок');
+
+    // менеджер: число новых у «Отзывы», отзыв с отметкой «новый», ответ
+    await call('POST', '/api/teacher/login', { login: 'ui-rv-manager', password: m.password });
+    await open('/manager/');
+    // на телефоне семь пунктов в нижней панели не помещаются: «Отзывы» — в меню профиля, с тем же числом
+    assert.equal(await evaluate('getComputedStyle(document.querySelector(".shell nav a[data-nav=reviews]")).display'), 'none', 'на телефоне в нижней панели шесть пунктов');
+    assert.ok(await waitFor('document.querySelector(".shell-phone .shell-count:not([hidden])")?.textContent === "1"'), 'у «Отзывы» число новых');
+    await tap('.shell-me');
+    await tap('.shell-phone');
+    const it = "[...document.querySelectorAll('#rvList .rv-item')].find((x) => /Отзывов Арсен/.test(x.innerText))";
+    assert.ok(await waitFor(`${it}?.classList.contains('is-new')`), 'новый отзыв отмечен');
+    assert.match(await evaluate(`${it}.innerText`), /Отзывов Арсен[\s\S]*UI отзывы[\s\S]*домашки много/);
+    assert.ok(await waitFor('document.querySelector(".shell-phone .shell-count").hidden'), 'открыл — число ушло');
+    await evaluate(`${it}.querySelector('[data-reply]').click()`);
+    await evaluate(`(() => { const f = ${it}.querySelector('.rv-form'); f.text.value = 'Спасибо! Передали учителю.'; f.requestSubmit(); })()`);
+    assert.ok(await waitFor(`/Спасибо! Передали учителю/.test(${it}?.querySelector('.rv-reply')?.innerText || '')`), 'ответ под отзывом');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Отзывы» с телефона без прокрутки вбок');
+    await evaluate('document.querySelector("main")?.classList.remove("page-in")');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты на «Отзывах»');
+    assert.deepEqual(errors(), []);
+
+    // ученик: ответ в колокольчике, «Читать» ведёт в «Профиль», там ответ под отзывом
+    await open(link.path.replace(/#.*$/, ''), { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#bellBtn .me-dot') && /ответил на ваш отзыв/.test(document.querySelector('#notes').textContent)"), 'в колокольчике — ответ');
+    await evaluate("[...document.querySelectorAll('#notes a')].find((a) => a.textContent === 'Читать').click()"); // «#/profile» в разметке становится чистым адресом (cleanUrls)
+    assert.ok(await waitFor("/Ответ школы[\\s\\S]*Передали учителю/.test(document.querySelector('.me-rv-list')?.innerText || '')"), 'ответ под отзывом в «Профиле»: ' + await evaluate("location.href + ' | ' + (document.querySelector('.me-rv-list')?.innerText || document.querySelector('.me-page')?.innerText.slice(0, 300))"));
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты «Профиля» с отзывом и ответом');
+    await sleep(800); // отметка «прочитано» ушла на сервер
+    await open(link.path.replace(/#.*$/, ''), { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#notes')") && !await evaluate("/ответил на ваш отзыв/.test(document.querySelector('#notes').textContent)"), 'прочитанный ответ из колокольчика ушёл');
+    assert.deepEqual(errors(), []);
+  } finally {
+    cookie = saved;
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   }
 });
 

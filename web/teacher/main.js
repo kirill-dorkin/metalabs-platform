@@ -39,7 +39,7 @@ function renderLogin() {
 }
 
 // какой раздел шапки подсвечивать
-const NAV = { '': 'home', support: 'home', work: 'work', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff', pay: 'pay', subs: 'subs' };
+const NAV = { '': 'home', support: 'home', work: 'work', trials: 'trials', program: 'program', l: 'program', lessons: 'program', groups: 'groups', students: 'students', exams: 'exams', bank: 'program', admin: 'admin', staff: 'staff', pay: 'pay', subs: 'subs', reviews: 'reviews' };
 const toHome = () => location.replace('#/');
 
 // смена раздела (21.11): меню и верхняя панель остаются; старое содержимое — пока новое не готово (без «Загрузка…»),
@@ -74,7 +74,7 @@ async function routeInner() {
   const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : cl0 ? 'calls' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ calls: 'С кем связаться', work: 'Работы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ calls: 'С кем связаться', work: 'Работы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', reviews: 'Отзывы', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     // менеджер (23.11; 28.11 записи на пробный нет — записывает CRM): «Сегодня» (главная, с 26.12), «Пробный урок» (кто пришёл), «Ученики» (поиск и карточка без журнала)
     // менеджер по работе с клиентами (24.12): один экран «С кем связаться»; руководитель и владелец тоже могут его открыть
@@ -87,6 +87,7 @@ async function routeInner() {
       else if (section === 'students') await (rest[0] ? mgr.renderCard(rest[0]) : mgr.renderPeople(query));
       else if (section === 'pay') await mgr.renderRetention();
       else if (section === 'subs') await mgr.renderSubs();
+      else if (section === 'reviews') await mgr.renderReviews();
       else if (section === 'groups') await mgr.renderGroups(rest[0]);
       else return toHome();
     }
@@ -107,6 +108,7 @@ async function routeInner() {
     else if (section === 'staff') await staffPage.render();
     else if (section === 'pay' && !['teacher', 'support'].includes(window.MLU?.role)) await mgr.renderRetention(); // руководитель и владелец (сервер: учителю 403)
     else if (section === 'subs' && !['teacher', 'support'].includes(window.MLU?.role)) await mgr.renderSubs(); // подмены: руководитель и владелец тоже (сервер: учителю 403)
+    else if (section === 'reviews' && !['teacher', 'support'].includes(window.MLU?.role)) await mgr.renderReviews(); // отзывы учеников (26.12): учителю 403
     else return toHome();
     if (warn) app.querySelector('main')?.insertAdjacentHTML('afterbegin', warn);
     pageTour(section, rest); // «что здесь и зачем»: только по кнопке «?» (с 02.12 сами не всплывают)

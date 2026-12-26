@@ -18,6 +18,8 @@ export const SECTIONS = [
   ['pay', '/teacher/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
   // 08.12 подмена учителя (web/teacher/manager.js renderSubs): у менеджера в меню, у руководителя и владельца — в профиле
   ['subs', '/teacher/subs', 'Подмены', I('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M14 5h5v5M10 19H5v-5M19 5l-4 4M5 19l4-4"/>')],
+  // 26.12 отзывы учеников (web/teacher/manager.js renderReviews): у менеджера в меню («Обучение»), у руководителя и владельца — в профиле
+  ['reviews', '/teacher/reviews', 'Отзывы', I('<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M12 7.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>')],
   ['staff', '/teacher/staff', 'Сотрудники', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11h5M18.5 8.5v5"/>')],
   // 26.11 (Кирилл): раздел «Курс»: «Программа» (слово «курса» уже в названии раздела) и «Тесты» (итоговые тесты блоков относятся к программе курса)
   ['program', '/teacher/program', 'Программа', I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>')],
@@ -36,7 +38,7 @@ const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 // У менеджера (26.12, Кирилл: «Учителя (корректное название надо придумать…) - Пробный, Подмены, Удержание»): его «Работа» — только
 // «Сегодня»; пробные уроки, подмены и удержание — как идёт обучение (кто ведёт, кто пришёл, кто остался), это «Обучение», а не «Учителя»:
 // «Пробный» — про гостей, «Удержание» — про учеников. Для учителя «Пробный» и «Подмены» остаются работой: он их проводит сам
-const ROLE_GROUP = { manager: { trials: 'Обучение', subs: 'Обучение', pay: 'Обучение' } };
+const ROLE_GROUP = { manager: { trials: 'Обучение', subs: 'Обучение', pay: 'Обучение', reviews: 'Обучение' } }; // 26.12 «Отзывы» — тоже как идёт обучение (Кирилл: «в категорию обучения»)
 const GROUP = { calls: 'Работа', home: 'Работа', trials: 'Работа', work: 'Работа', subs: 'Работа', groups: 'Люди', students: 'Люди', pay: 'Люди', program: 'Курс', exams: 'Курс' };
 
 const USER = I('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5"/>');
@@ -174,13 +176,23 @@ function examLive(el) {
   refresh(load, (both) => /\/exams/.test(both)); // на страницах тестов тест открывают и закрывают — сразу
 }
 
+// число новых отзывов у пункта «Отзывы» (26.12, как число дел у «Сегодня»): отзыв новый, пока вкладку не открыл никто из менеджеров
+function reviewsCount(el, top) {
+  const links = [...el.querySelectorAll('[data-nav=reviews]'), ...top.querySelectorAll('[data-nav=reviews]')]; // пункт меню и пункт в профиле
+  if (!links.length) return;
+  links.forEach((a) => a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden></i>'));
+  const show = (n) => links.forEach((a) => { const b = a.querySelector('.shell-count'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; a.setAttribute('aria-label', n ? 'Отзывы, новых: ' + n : 'Отзывы'); });
+  refresh(async () => { const r = await fetch('/api/manager/reviews', { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null); if (r) show(r.unread); });
+  addEventListener('reviews-count', (e) => show(e.detail)); // вкладку открыли — прочитаны (web/teacher/manager.js renderReviews)
+}
+
 // что видно в меню по роли (26.11, Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»):
 // «Сотрудники» у руководителя и владельца — в меню профиля, рядом с «Базой» (26.11, Кирилл: «сотрудники не нужны
 // учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
 // 22.12 саппорт — второй учитель группы (SPEC.md §7.35): «Сегодня» — кто требует внимания, «Работы» — проверка; денег и людей нет
-const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['home', 'groups', 'students', 'trials', 'subs', 'pay'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
+const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['home', 'groups', 'students', 'trials', 'subs', 'pay', 'reviews'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
 // без служебного меню (сотрудники, удержание, подмены, тестовый ученик, база): учитель, саппорт, менеджер
 const STAFF_ONLY = new Set(['teacher', 'support', 'manager', 'client']);
 const OWN_BASE = { manager: '/manager/', client: '/clients/' }; // 24.11 у менеджера свой адрес, 24.12 у менеджера по работе с клиентами
@@ -189,7 +201,7 @@ const ROLE_NAME = { owner: 'Владелец', head: 'Руководитель �
 export function mountShell(el, active, { extra = '', role = 'owner', name = '' } = {}) {
   const base = OWN_BASE[role] || '/teacher/';
   const groupOf = (id) => id && (ROLE_GROUP[role]?.[id] || GROUP[id]);
-  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students', 'work', 'calls'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
+  const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'reviews', 'students', 'work', 'calls'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
@@ -199,7 +211,7 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
   const top = topBar();
   top.querySelector('.shell-menu-h').textContent = [name, ROLE_NAME[role] || ROLE_NAME.teacher].filter(Boolean).join(' · ');
   el.after(top);
-  if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a>');
+  if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a><a class="shell-menu-i" href="/teacher/reviews" data-nav="reviews" title="Отзывы учеников о курсе и ответы на них">Отзывы</a>');
   // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
   // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)
@@ -224,6 +236,9 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
   notices(top, role);
   todoCount(el, role);
   examLive(el);
+  // 26.12: на телефоне семь пунктов нижней панели словами шкалы (12) не помещаются: «Отзывы» менеджера там — в меню профиля (CSS .shell-phone)
+  if (role === 'manager') top.querySelector('[data-logout]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i shell-phone" href="/manager/reviews" data-nav="reviews">Отзывы</a>');
+  reviewsCount(el, top);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {
     if (!themeTurn()) return; // пауза между сменами темы (web/app/core.js)

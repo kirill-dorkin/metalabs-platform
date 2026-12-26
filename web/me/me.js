@@ -135,6 +135,8 @@ ICON.bell = '<path d="M5.2 13.5V9a4.8 4.8 0 0 1 9.6 0v4.5l1.4 1.7H3.8z"/><path d
 ICON.sun = '<circle cx="10" cy="10" r="3.3"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M4.8 15.2l1.3-1.3M13.9 6.1l1.3-1.3"/>';
 ICON.moon = '<path d="M16.2 12.3A6.8 6.8 0 0 1 7.7 3.8a6.8 6.8 0 1 0 8.5 8.5z"/>';
 const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+// отзывы (26.12, server/services/reviews.js): ответ менеджера, который ученик ещё не видел
+const newReplies = (c) => (c.reviews || []).filter((x) => x.reply && !x.reply.seen);
 // уведомления — из того, что кабинет уже знает: идёт ли урок, когда следующий, что не сдано. Своей ленты уведомлений на сервере нет
 function notesOf(S) {
   const c = S.c, out = [];
@@ -143,6 +145,7 @@ function notesOf(S) {
   else if (c.soonAt) out.push({ text: 'Следующий урок: ' + when(c.soonAt) });
   (c.extra || []).forEach((x) => out.push({ text: extraText(x) }));
   S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
+  newReplies(c).forEach((x) => out.push({ text: 'Менеджер ответил на ваш отзыв', sub: x.reply.text.length > 90 ? x.reply.text.slice(0, 90) + '…' : x.reply.text, href: '#/profile', go: 'Читать' })); // 26.12: ответ на отзыв, пока не открыл «Профиль»
   learn.pending(S.duels).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
   return out;
 }
@@ -156,7 +159,7 @@ function segHtml(r) {
 }
 // полоса меню (docs/UX.md §5д2): слева знак, по центру разделы (у «Заданий» — сколько их), справа в одном стиле — дни подряд, уведомления, смена темы, профиль
 function barHtml(S) {
-  const c = S.c, r = route(), sec = section(r), notes = notesOf(S), fresh = S.live || S.tasks.length > 0, duels = learn.pending(S.duels).length;
+  const c = S.c, r = route(), sec = section(r), notes = notesOf(S), fresh = S.live || S.tasks.length > 0 || newReplies(c).length > 0, duels = learn.pending(S.duels).length;
   const badge = (n, label, cls = '') => (n ? `<span class="me-badge${cls}" aria-label="${label}: ${n}">${n}</span>` : '');
   const days = c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}<b>${c.streak}</b><span class="me-streak-w">${plural(c.streak, 'день', 'дня', 'дней')} подряд</span></span>` : '';
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
@@ -578,6 +581,18 @@ function payHtml(c) {
     <p class="me-hint">Уже оплатили: это напоминание можно не учитывать, оно пришло раньше. Нужна отсрочка или что-то не так: напишите менеджеру.</p></section>`;
 }
 
+// Отзыв о курсе (26.12, Кирилл: «что бы ученики оставлять могли… и им в платформе приходил ответ»; docs/UX.md «§5з-новый (отзывы)»):
+// оценка звёздами и текст; ниже свои отзывы, под каждым ответ менеджера. Отзыв видит менеджер школы, учитель его не правит
+const starLine = (n) => `<span class="me-stars-v" role="img" aria-label="оценка ${n} из 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+function reviewsHtml(c) {
+  const mine = c.reviews || [];
+  return `<section class="me-card me-rv"><h2>Отзыв о курсе</h2>
+    <form id="rvForm" class="me-ex" novalidate><fieldset class="me-stars"><legend class="me-label">Оценка</legend>${[1, 2, 3, 4, 5].map((n) => `<input type="radio" name="rating" value="${n}" id="rv${n}" class="sr"><label for="rv${n}" title="${n} из 5"><span aria-hidden="true">★</span><span class="sr">${n} из 5</span></label>`).join('')}</fieldset>
+      <label class="me-label" for="rvText">Что нравится, что мешает учиться</label><textarea class="input" id="rvText" name="text" rows="3" maxlength="1000"></textarea>
+      <p class="me-hint" aria-live="polite">Отзыв прочитает менеджер школы. Ответ придёт сюда и в уведомления.</p><button class="action secondary">Отправить отзыв</button></form>
+    ${mine.length ? `<ul class="me-rv-list">${mine.map((x) => `<li><div class="me-line">${starLine(x.rating)}<span class="me-hint">${esc(day(x.at))}</span></div><p>${esc(x.text)}</p>${x.reply ? `<div class="me-rv-reply${x.reply.seen ? '' : ' is-new'}"><span class="me-label">Ответ школы${x.reply.by ? ', ' + esc(x.reply.by) : ''}</span><p>${esc(x.reply.text)}</p></div>` : '<p class="me-hint">Ответа пока нет.</p>'}</li>`).join('')}</ul>` : ''}</section>`;
+}
+
 // ───────── «Профиль»: кто, где учится и как идут дела (только свои, без сравнения с другими)
 function profileHtml(S) {
   const c = S.c, p = c.progress;
@@ -596,6 +611,7 @@ function profileHtml(S) {
     </section>
     ${gradesHtml(c)}
     ${payHtml(c)}
+    ${reviewsHtml(c)}
     <section class="me-card"><h2>Если что-то мешает учиться</h2><p class="me-hint">Вопрос по оплате, расписанию или учёбе: пишите менеджеру, он ответит и, если нужно, передаст преподавателю.</p><p><a class="me-link" href="https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(`Здравствуйте! Я ${c.student.name}, группа ${c.student.group}. `)}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>
     <section class="me-card">${ls.get('mlp_acc') /* с аккаунтом вход по логину и паролю: про пересылку ссылки ученику говорить нечего (22.12) */ ? '' : '<p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p>'}<div id="meOutSlot"></div></section>
     <p class="me-by">${creditLine()}</p>
@@ -617,6 +633,7 @@ const parkOut = () => { if (outBox() && app.contains(outBox())) app.after(outBox
 // Перерисовка сотрёт то, что ученик делает: открыто окно цели или уведомления, пишет причину, идёт отправка файлов, тренажёр или печать
 function busy(live) {
   const why = document.querySelector('#exForm [name="reason"]');
+  if (document.querySelector('#rvText')?.value.trim()) return true; // пишет отзыв
   return !!document.querySelector('dialog[open], #notes:popover-open, .me-file input:disabled') || route() === 'train'
     || !!why && (why === document.activeElement || !live && !!why.value.trim()); // урок начался: кнопка «Подключиться» важнее брошенной причины
 }
@@ -699,6 +716,8 @@ function render() {
   else if (r === 'train' || r === 'skills') learn.bind(app, r); // тренажёр и навыки: данные движка-конструктора (web/me/learn.js)
   if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
   if (r === 'path') app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); // «Путь» открывается на «вы здесь»
+  // открыл «Профиль» — ответы на отзывы прочитаны: в колокольчике их больше нет (отметка «новый» у ответа видна, пока он на странице)
+  if (r === 'profile' && !LOOK && newReplies(c).length) post('/reviews/seen', {}).then((x) => { if (x.ok) c.reviews.forEach((v) => { if (v.reply) v.reply.seen = true; }); }, () => {});
   app.classList.toggle('me-still', still());
   // настало время урока — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
   clearTimeout(tick); clearInterval(tick);
@@ -715,6 +734,7 @@ function render() {
     e.preventDefault();
     const f = e.target, send = f.querySelector('button:not([type="button"])'), msg = f.querySelector('[aria-live]');
     if (send.disabled) return;
+    if (f.id === 'rvForm') return sendReview(f, send, msg);
     send.disabled = true; // второй раз не нажмётся, пока идёт запрос
     try {
       // цель: слова ученика или, если поле пустое, слова выбранной картинки; у «Другой цели» своих слов нет — их надо написать
@@ -745,6 +765,20 @@ function render() {
     const b = e.target.closest('[data-hw]');
     if (b) openHw(b.dataset.hw);
   };
+}
+
+// отзыв: оценка обязательна, текст тоже; сервер проверяет то же самое. Отправлен — список своих отзывов обновился, форма пустая
+async function sendReview(f, send, msg) {
+  const rating = Number(f.rating.value), text = f.text.value.trim();
+  if (!rating) { msg.textContent = 'Поставьте оценку от 1 до 5'; f.querySelector('input[name=rating]').focus(); return; }
+  if (!text) { msg.textContent = 'Напишите пару слов: что нравится или что мешает'; f.text.focus(); return; }
+  send.disabled = true;
+  try {
+    const res = await post('/reviews', { rating, text }), x = await res.json().catch(() => ({}));
+    if (!res.ok) { msg.textContent = x.error || 'Не получилось: попробуйте ещё раз'; send.disabled = false; return; }
+    S.c.reviews = x.reviews; render();
+    const m = document.querySelector('#rvForm [aria-live]'); if (m) m.textContent = 'Спасибо! Отзыв отправлен менеджеру школы.';
+  } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; send.disabled = false; }
 }
 
 // ?k= (ключ у браузера без памяти) и ?look=1 остаются в адресе при переходах

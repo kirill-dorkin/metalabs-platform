@@ -885,6 +885,25 @@ const SCHEMA = (big) => [
     at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS study_events_student ON study_events(student_id, at)`,
+  // отзывы учеников (26.12, server/services/reviews.js): оценка 1–5 и текст; группа и учитель — на момент отзыва. read_at — открыл
+  // кто-то из менеджеров; reply* — ответ менеджера, reply_seen_at — ученик его увидел. Строки не удаляются
+  `CREATE TABLE IF NOT EXISTS student_reviews (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    group_id TEXT,
+    teacher_id TEXT,
+    rating INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    at ${big} NOT NULL,
+    read_at ${big},
+    reply TEXT,
+    reply_by TEXT,
+    reply_by_name TEXT,
+    reply_at ${big},
+    reply_seen_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS student_reviews_student ON student_reviews(student_id, at)`,
+  `CREATE INDEX IF NOT EXISTS student_reviews_at ON student_reviews(at)`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают
