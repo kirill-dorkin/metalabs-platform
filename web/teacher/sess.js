@@ -20,7 +20,8 @@ export async function loadSess(base, moving = null) {
   try { d = await api(base + '/sessions'); } catch { return; }
   const now = Date.now();
   const list = [...d.sessions, ...d.changes.filter((c) => c.kind === 'cancel' && c.slot > now).map((c) => ({ at: c.slot, slot: c.slot, off: true }))].sort((a, b) => a.at - b.at);
-  if (!list.length) { box.hidden = true; return; }
+  // у учителя пустого блока нет; у менеджера это раскрытая строка: говорим, почему в ней пусто
+  if (!list.length) { box.innerHTML = '<p class="muted">В ближайшие две недели занятий нет.</p>'; box.hidden = !box.closest('details'); return; }
   const when = (t) => new Date(t).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const form = (slot) => `<div class="ss-move"><input class="input" type="date" id="ssDate"><input class="input" type="time" id="ssTime" step="300"><button type="button" class="btn" id="ssSave" data-slot="${slot}">Перенести</button><button type="button" class="text-btn" id="ssCancelMove">Не переносить</button><p class="error" id="ssErr" hidden></p></div>`;
   box.innerHTML = '<h3 class="ss-h">Ближайшие занятия: перенести или отменить</h3><div class="ss-list">' + list.map((x) => `<div class="ss-row${x.off ? ' off' : ''}"><time>${esc(when(x.at))}</time>

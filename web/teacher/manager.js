@@ -977,7 +977,7 @@ async function renderGroup(id, left = [], focus = '') {
       ${g.students.length ? `<div class="mg-names">${g.students.map((s) => `<a href="#/students/${esc(s.id)}"><b class="mg-name">${esc(s.fullName)}</b>${s.modeSet && s.mode !== 'class' ? `<small>${esc(MODE[s.mode] || '')}</small>` : ''}</a>`).join('')}</div>` : '<p class="mg-none">Учеников пока нет.</p>'}
       <p class="mg-none">${g.crm ? 'Состав приходит из CRM: новых учеников добавляют там.' : 'Добавить ученика: <a class="me-link" href="#/students?group=none">«Без группы»</a>, кнопка «В группу».'}</p>
     </section>
-    ${g.schedule.length && !g.archived ? `<details class="pairs-card mg-fold" id="mgSess"${sessOpen ? ' open' : ''}><summary><b>Перенести или отменить занятие</b><small>${esc(g.jointTitle ? 'сразу у обеих групп, преподавателю придёт уведомление' : 'преподавателю придёт уведомление')}</small></summary><div id="gSess" hidden></div></details>` : ''}
+    ${!g.archived ? `<details class="pairs-card mg-fold" id="mgSess"${sessOpen ? ' open' : ''}><summary><b>Перенести или отменить занятие</b><small>${esc(g.jointTitle ? 'сразу у обеих групп, преподавателю придёт уведомление' : 'преподавателю придёт уведомление')}</small></summary><div id="gSess"${g.schedule.length ? ' hidden' : ''}>${g.schedule.length ? '' : '<p class="muted">Сначала выберите расписание: занятия появятся здесь.</p>'}</div></details>` : ''}
     <details class="pairs-card mg-fold" id="mgRare"${rareOpen ? ' open' : ''}><summary><b>Редкие настройки</b><small>название, старт, совместные занятия, второй месяц HTML&amp;CSS${g.crm && !g.archived ? ', связь с прежней группой' : ''}${g.archived ? '' : ', архив'}</small></summary>
       ${rare('Название', g.crm ? 'Изменится и в CRM.' : 'Видят преподаватель и ученики.', form('mgTitle', `<input class="input" name="title" maxlength="60" aria-label="Название" value="${esc(g.title)}">`, 'Сохранить'))}
       ${rare('Старт группы', 'Если дата ещё впереди, преподаватель до неё группу не видит.', form('mgStart', `<input class="input" type="date" name="startsOn" aria-label="Старт группы" required value="${g.startsAt ? iso(g.startsAt) : ''}">`, 'Сохранить'))}
@@ -1001,7 +1001,7 @@ async function renderGroup(id, left = [], focus = '') {
   touched($('#mgGroup'));
   // занятия на две недели (27.12): грузятся, когда открыли; после отмены или переноса даты группы сверху пересчитываются
   const sess = $('#mgSess'), sessBase = '/api/manager/groups/' + g.id;
-  if (sess) { sess.ontoggle = () => { if (sess.open) loadSess(sessBase); }; sess.onclick = async (e) => { if (e.target.closest('#gSess') && await sessAct(sessBase, e) === 'saved') again(); }; }
+  if (sess) { sess.ontoggle = () => { if (sess.open && g.schedule.length) loadSess(sessBase); }; sess.onclick = async (e) => { if (e.target.closest('#gSess') && await sessAct(sessBase, e) === 'saved') again(); }; }
   putBack(left);
   if (focus) setTimeout(() => { const s = $(`#mgGroup [data-f="${focus}"] select`); (s?._mlBtn || s)?.focus({ preventScroll: true }); }); // свой список (select.js) появляется следом за страницей
   // выбор сохраняется сразу; сервер отказал — на месте прежнее значение
