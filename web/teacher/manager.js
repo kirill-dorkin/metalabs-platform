@@ -883,7 +883,7 @@ function groupRow(g, d) {
   return `<a class="mg-row" href="#/groups/${esc(g.id)}">
     ${cell('mg-g-title', `<b class="mg-name">${esc(g.title)}</b>`, [g.planned && !g.archived ? startText(g.startsAt) : '', mate ? 'вместе с ' + mate : ''].filter(Boolean).join(' · '))}
     ${cell('', g.teacherId ? `<span>${esc(name(g.teacherId))}</span>` : miss('назначьте преподавателя'), g.supportId ? 'саппорт ' + name(g.supportId) : '')}
-    ${cell('', days && g.schedule.length ? `<span>${esc(days)}</span>` : miss('укажите расписание'), g.schedule.length ? [hours, roomText(g)].filter(Boolean).join(' · ') : '')}
+    ${cell('', days && g.schedule.length ? `<span class="mg-g-when">${esc([days, hours].filter(Boolean).join(' · '))}</span>` : miss('укажите расписание'), g.schedule.length ? roomText(g) : '')}
     ${day('старт', dt.start)}${day('окончание', dt.end)}
     ${cell('', g.unplaced ? miss('укажите урок') : `<span>${esc(g.lesson?.name || 'курс пройден')}</span>`, [dt.next && g.lesson ? wdText(dt.next) : '', g.lesson?.title].filter(Boolean).join(' · '))}
     <span class="mg-g-n">${g.count}<i> ${people(g.count).split(' ')[1]}</i></span></a>`;

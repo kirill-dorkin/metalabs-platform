@@ -3698,7 +3698,11 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     const rowOf = (t) => `[...document.querySelectorAll('#mgGroups .mg-row')].find((r) => r.querySelector('.mg-name')?.textContent === '${t}')`; // у строк «Каникул» названия группы нет
     assert.ok(await waitFor(rowOf('UI без настроек')), 'группа в списке');
     assert.match(await evaluate(rowOf('UI без настроек') + '.innerText'), /назначьте преподавателя[\s\S]*укажите расписание[\s\S]*укажите урок[\s\S]*1 ученик/, 'чего не хватает, сказано в строке');
-    assert.match(await evaluate(rowOf('UI группа менеджера') + '.innerText'), /вт, чт, сб[\s\S]*17:00–18:30 · аудитория \d[\s\S]*JavaScript #14/, 'расписание, аудитория и урок в строке');
+    assert.match(await evaluate(rowOf('UI группа менеджера') + '.innerText'), /вт, чт, сб · 17:00–18:30[\s\S]*аудитория \d[\s\S]*JavaScript #14/, 'расписание, аудитория и урок в строке');
+    for (const w of [1280, 390]) { // 27.12: в колонке обрезало номер аудитории («аудитори…»)
+      await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 844, deviceScaleFactor: 1, mobile: w < 700 });
+      assert.equal(await evaluate(`[...document.querySelectorAll('#mgGroups .mg-g-when')].some((x) => { const s = x.parentElement.querySelector('small'); return s.scrollWidth > s.clientWidth || x.scrollWidth > x.parentElement.clientWidth + 1; })`), false, 'время и аудитория видны целиком: ' + w);
+    }
     // 26.12: «Старт» и «Окончание» прямо в таблице; каникулы — блоком на этой же странице
     assert.deepEqual(await evaluate("[...document.querySelector('#mgGroups .mg-cols').children].map((x) => x.textContent)"), ['Группа', 'Преподаватель', 'Расписание', 'Старт', 'Окончание', 'Следующий урок', 'Ученики']);
     assert.equal(await evaluate(rowOf('UI группа менеджера') + ".querySelectorAll('.mg-g-d').length"), 2, 'старт и окончание в строке');

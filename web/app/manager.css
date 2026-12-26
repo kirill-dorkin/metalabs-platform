@@ -232,11 +232,12 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 /* «Группы» и страница группы (22.12; 26.12 заново, docs/UX.md §5з67) */
 .mg-page .mg-h h2 > span { margin-left: 6px; font: 500 14px var(--font); letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* таблица групп: у строк и подписей одна сетка; расписание и число учеников постоянной ширины, остальное делят название, преподаватель и урок */
-.mg-g :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 160px 96px 96px minmax(0, 1.4fr) 64px; gap: 4px 16px; } /* 26.12: старт и окончание — две узкие колонки после расписания */
+.mg-g :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) 176px 96px 96px minmax(0, 1.4fr) 64px; gap: 4px 16px; } /* 26.12: старт и окончание — две узкие колонки после расписания */
 .mg-g .mg-cols { padding: 8px 16px; font: 500 13px var(--font); color: var(--muted); }
 .mg-g .mg-row { min-height: 64px; border-radius: 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; } /* одна строка в ячейке или две — высота одна */
 .mg-g .mg-who > span:not(.pill) { font: 400 14px var(--font); overflow-wrap: anywhere; }
 .mg-page .mg-g .mg-name { min-height: 0; } /* нажимается вся строка; первая линия у всех ячеек одна */
+.mg-g .mg-g-when { white-space: nowrap; } /* 27.12: дни и время первой строкой, аудитория второй: в одной строке её обрезало */
 .mg-g .mg-who small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-g-n { justify-self: end; font: 500 14px var(--font); font-variant-numeric: tabular-nums; }
 .mg-cols .mg-g-n { font-size: 13px; }
@@ -320,7 +321,7 @@ label.mg-set { cursor: pointer; }
 .overlay .dialog :is(h2, p) { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 16; }
 /* «Отзывы» (26.12, docs/UX.md §5з73): отзыв — оценка, кто, когда; ниже группа и учитель, текст, ответ. Линии между отзывами, как в «Учениках» */
 .rv-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; } .rv-bar .input { width: auto; min-width: 200px; }
-.rv-item { display: grid; gap: 6px; padding: 14px 16px; border-top: 1px solid var(--line); justify-items: start; }
+.rv-item { display: grid; gap: 6px; padding: 14px 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; justify-items: start; }
 .rv-item:first-child { border-top: 0; } .rv-item[hidden] { display: none; } /* фильтр: display: grid перебивал hidden */
 .rv-item.is-new { box-shadow: inset 3px 0 0 var(--lime); } /* новый — полоса слева, как выбранный пункт меню: строка не меняет высоту */
 .rv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: 100%; }
