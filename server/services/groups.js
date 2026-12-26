@@ -324,6 +324,7 @@ export async function setJoint(id, partnerId) {
   if (p && p.id === g.id) throw new HttpError(400, 'Выберите другую группу', { field: 'jointWith' });
   const ids = [g.id, g.jointWith, p?.id, p?.jointWith].filter(Boolean);
   await db.run(`UPDATE study_groups SET joint_with = NULL WHERE id IN (${ids.map(() => '?').join(', ')}) OR joint_with IN (${ids.map(() => '?').join(', ')})`, [...ids, ...ids]);
+  await import('./live.js').then((m) => m.unpairRooms(ids)); // общие ссылки прежних пар; новой паре их склеит group-setup.fill
   if (p) {
     await db.run('UPDATE study_groups SET joint_with = ? WHERE id = ?', [p.id, g.id]);
     await db.run('UPDATE study_groups SET joint_with = ? WHERE id = ?', [g.id, p.id]);

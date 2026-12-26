@@ -14,6 +14,7 @@ import * as groups from './groups.js';
 import * as staff from './staff.js';
 import { openDeletionRequests } from './push.js';
 import * as work from './work.js';
+import * as ready from './ready.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
@@ -29,13 +30,15 @@ export async function list(now = Date.now()) {
     for (const id of await recordings.missing(g.id, now)) add('record', `Добавьте запись урока: ${lessonName(id)}`, 'Добавить', '/teacher/l/' + id + '?g=' + g.id + '&tab=after');
     if (g.attention) add('care', `Нужно внимание: ${g.attention} ${plural(g.attention, 'ученик', 'ученика', 'учеников')}`, 'Написать', page('care', 'careCard'));
   }
+  // 26.12: урок в ближайшие сутки, который не начнётся (ready.js) — первым
+  for (const x of (await ready.check(now)).problems) out.push({ kind: 'ready', group: x.group, groupTitle: x.title, text: ready.text(x), label: 'Открыть группу', href: '/teacher/groups/' + x.group });
   // ученик в приложении попросил удалить свои данные: решает школа (сервер сам не удаляет)
   for (const r of await openDeletionRequests()) out.push({ kind: 'data', group: null, groupTitle: '', text: `${r.full_name} просит удалить свои данные`, label: 'Открыть', href: '/teacher/students/' + r.student_id });
   // работы учеников ждут оценки (22.12, SPEC.md §7.35): одним делом на все группы, ведёт в «Работы»
   const wait = (await work.queue()).length;
   if (wait) out.push({ kind: 'work', group: null, groupTitle: '', text: `Работы на проверке: ${wait}`, label: 'Проверить', href: '/teacher/work' });
   // сначала то, что срочнее: просьбы учеников → оценки работ → после урока → ученики → настройка
-  const ORDER = ['data', 'work', 'record', 'care', 'schedule', 'program'];
+  const ORDER = ['ready', 'data', 'work', 'record', 'care', 'schedule', 'program'];
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
@@ -48,6 +51,7 @@ const MGR = '/manager/';
 const names = (list) => { const n = list.map((x) => String(x || '').trim()).filter(Boolean); return n.length > 3 ? n.slice(0, 3).join(', ') + ' и ещё ' + (n.length - 3) : n.join(', '); };
 export async function manager(now = Date.now()) {
   const out = [], add = (kind, title, text, label, href, groupTitle = '') => out.push({ kind, title, text, label, href, groupTitle });
+  for (const x of (await ready.check(now)).problems) add('ready', `${x.title}: урок может не начаться`, x.why, 'Открыть группу', MGR + 'groups/' + x.group, x.title);
   // подмена: занятие сегодня или завтра, а учителя нет (не назначен или отказался); «ждём ответа» и «ведёт» — не дело: своё он сделал
   const until = subsM.dayEnd(now) + 86_400_000, today = subsM.dayEnd(now);
   const hm = (t) => (t < today ? 'Сегодня' : 'Завтра') + ', ' + new Date(t).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Bishkek', hour: '2-digit', minute: '2-digit' });

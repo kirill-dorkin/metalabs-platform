@@ -93,7 +93,7 @@
 | PUT `/:code` | учитель | `live.push`, `attendance.teacherSeen`, `pace.log` | учитель переключил слайд или шаг |
 | POST `/:code/mode` | учитель | `live.setMode`, `attendance.practiceStart` | сменить режим. `free` значит «Отпустить на практику»: конец обязательной части |
 | POST `/:code/stop` | учитель | `live.stop`, `attendance.teacherStop` | «Завершить» |
-| POST `/:code/alive` | учитель | `attendance.teacherSeen` | пульт раз в минуту: «я здесь». Ответ говорит, идёт ли занятие |
+| POST `/:code/alive` | учитель | `attendance.teacherSeen` | пульт раз в минуту: «я здесь». Ответ говорит, идёт ли занятие, и какие группы за 5 минут его не открыли (`nobody`, 26.12) |
 | POST `/:code/token-teacher` | учитель | `live.ablyTokenRequest(code, 'teacher')` | пропуск в канал Ably для пульта |
 | POST, GET `/:code/cursor` | только без Ably; POST учитель | в памяти | курсор учителя для локального просмотра. На сайте курсор идёт через Ably, эти адреса отвечают 404 |
 
@@ -380,6 +380,7 @@
 `crm` (21.12): есть ли ключ `STUDENT_EVENTS_TOKEN` (`on`) и до какого события дочитан каждый канал CRM; с `?crm=1` сервер сначала забирает новое
 (`crmEvents.sync`, не чаще раза в минуту) и пишет, сколько событий принял и была ли ошибка. Кодов и имён учеников в ответе нет.
 `groups` (25.12): сколько групп всего, без урока (`noLesson`), без расписания (`noSchedule`) (`plannedNoSchedule`: ещё не начавшихся без расписания) и совместных пар на разных уроках (`pairsApart`); только числа.
+`ready` (26.12): занятий в ближайшие сутки (`next24h`) и сколько из них не готовы начаться (`problems`), `server/services/ready.js`.
 `roster` (25.12, только с `?crm=1`): сверка состава групп CRM со списками LMS числами (`group-setup.js`, `studentsCheck`): на месте `ok`, не поставлены `notPlaced`, в другой группе `otherGroup`, убраны в LMS `removedInLms`, нет карточки CRM `noCard`, без телефона `noPhone`, есть только в LMS `lmsOnly`.
 Этот адрес открывают после каждой выкладки.
 

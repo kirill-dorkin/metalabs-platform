@@ -2964,7 +2964,8 @@ function render(isNavigation) {
   let content;
   if (s.type === 'cover') content = cover();
   else if (s.type === 'end') content = finish();
-  else if (L.views && L.views[s.type]) content = head(s) + L.views[s.type](s, st, { esc, rich, hlJS, inlineCode, codeWindow, term, badge, stepButtons, dark: !document.body.classList.contains('light') });
+  else if (L.views && L.views[s.type]) content = head(s) + L.views[s.type](s, st, { esc, rich, hlJS, inlineCode, codeWindow, term, badge, stepButtons: (i, total, hint) => { s.steps = total; return stepButtons(i, total, hint); }, // сколько шагов, говорит сам вид: забытый steps не оставит кнопку без следующего шага (26.12)
+    dark: !document.body.classList.contains('light') });
   else content = (s.type === 'quiz' ? quizHead(s) : s.type === 'type' ? typeHead(s, st) : head(s)) + V[s.type]();
   const bare = s.type === 'cover' || s.type === 'end';
   stage.innerHTML = '<section class="slide active ' + (isNavigation ? '' : 'instant') + (bare ? ' cover' : '') + ' type-' + s.type + '" aria-label="Слайд ' + (current + 1) + ' из ' + slides.length + '">' + (bare ? content : '<div class="slide-content">' + content + '</div>') + '</section>';
@@ -4280,9 +4281,11 @@ async function ablyConnect(code, teacher) {
   const getToken = () => liveFetch(url, method).then((r) => (r.ok ? r.json() : Promise.reject(new Error('token ' + r.status))));
   try {
     let first = await getToken();
+    // канал — из разрешения сервера: ссылка второй группы пары ведёт в общую трансляцию, её код другой (26.12)
+    const room = Object.keys(JSON.parse(first.capability || '{}'))[0] || 'live:' + code;
     if (!window.AblyPubSub) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ABLY_SRC; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
     const client = window.AblyPubSub.createClient({ authCallback: (params, cb) => { const t = first; first = null; (t ? Promise.resolve(t) : getToken()).then((x) => cb(null, x), (e) => cb(String(e), null)); } });
-    const ch = client.channels.get('live:' + code);
+    const ch = client.channels.get(room);
     ch.__ably = client;
     if (!teacher) { await ch.subscribe('state', (m) => liveHandle(m.data)); ch.subscribe('cursor', (m) => cursorShow(m.data)).catch(() => { /* без курсора */ }); }
     ablyCh = ch;
@@ -4376,7 +4379,18 @@ async function liveCheck() {
     if (d.group === false) { if (!LIVE_NOGROUP) { LIVE_NOGROUP = true; render(false); } return; }
     if (d.meeting === null) { liveMode = 'ready'; liveSave(); liveLabel(); render(false); liveShow(); return; }
     classPlace(false);
+    nobodyShow(d.nobody || []);
   } catch (e) { /* нет сети — следующий раз */ }
+}
+// 26.12: 5 минут урока, а из группы никто его не открыл — ученики, может быть, ждут не там. Пришёл хоть один — плашка уходит сама
+const nobodyOff = new Set();
+function nobodyShow(titles) {
+  const list = PASSIVE ? [] : titles.filter((t) => !nobodyOff.has(t));
+  let el = document.getElementById('nobodyHint');
+  if (!list.length) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'nobodyHint'; el.className = 'proj-hint'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.innerHTML = '<span>' + esc(list.join(' и ')) + ': урок никто не открыл. Спросите, что у учеников на экране</span><button type="button" class="proj-x" aria-label="Закрыть">×</button>';
+  el.querySelector('button').onclick = () => { list.forEach((t) => nobodyOff.add(t)); el.remove(); };
 }
 setInterval(liveCheck, 60_000);
 // Экран «Отметьтесь в классе» с QR: рисуется только на этом компьютере, в трансляцию не уходит (web/app/checkin-qr.js)

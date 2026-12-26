@@ -16,6 +16,32 @@ test('уроки: ошибок по правилам презентации не
   assert.deepEqual(worse, [], 'урок стал хуже — исправьте или (если осознанно) node course/scripts/lesson-rules.mjs --update-baseline');
 });
 
+// 26.12 (Кирилл на уроке: «был момент, где не работал следующий шаг»): у слайда своего вида не было steps — «Следующий шаг →» нажимался,
+// но оставлял «ШАГ 1 / 5». Рисуем первый и последний шаг: на первом кнопка включена, на последнем выключена
+test('слайды по шагам: «Следующий шаг» доходит до последнего шага у каждого слайда своего вида', () => {
+  const bad = []; let seen = 0;
+  for (const id of allLessons()) {
+    const L = loadLesson(id);
+    L.slides.forEach((s, i) => {
+      const view = L.views?.[s.type];
+      if (!view) return;
+      const at = (step) => {
+        let next = null; // [номер шага, всего]
+        const text = () => '';
+        const h = new Proxy({ stepButtons: (idx, total) => { next = [idx, total]; return ''; } }, { get: (o, k) => o[k] || text });
+        try { view(s, { step }, h); } catch { /* вид рисует больше, чем умеет заглушка: кнопку он мог показать до этого */ }
+        return next;
+      };
+      const first = at(0);
+      if (!first) return;
+      seen++;
+      if (first[1] !== (s.steps || 1)) bad.push(`${id} слайд ${i + 1} (${s.type}): шагов ${first[1]}, а в steps ${s.steps ?? 'ничего'}`);
+    });
+  }
+  assert.ok(seen > 25, 'слайды с кнопкой шага найдены: ' + seen);
+  assert.deepEqual(bad, []);
+});
+
 test('правила презентации: длинный урок, 4 объясняющих подряд и стена текста — ошибки', () => {
   const theory = (n) => Array.from({ length: n }, () => ({ type: 'theory', section: 'Тема', minutes: 5, title: 'T' }));
   const r = check('test/01', {

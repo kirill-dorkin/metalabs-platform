@@ -4,6 +4,7 @@
 import { getDb } from '../db.js';
 import * as groups from './groups.js';
 import * as program from './program.js';
+import { pairRooms } from './live.js';
 
 const real = async () => (await groups.list({ noTest: true })).filter((g) => !g.archived);
 
@@ -12,6 +13,7 @@ export async function fill(now = Date.now()) {
   for (const g of list) {
     const p = g.jointWith && list.find((x) => x.id === g.jointWith);
     if (!p) continue;
+    if (await pairRooms(g, null, now)) out.push(`${g.title}: ссылки`); // 26.12: одна ссылка урока на пару
     if (await program.unplaced(g.id) && await program.catchUp(g.id, p.id, now) === 'done') out.push(`${g.title}: урок`);
     if (!g.schedule?.length && p.schedule?.length) { await groups.setSchedule(g.id, p.schedule, p.room || undefined); out.push(`${g.title}: расписание`); }
   }

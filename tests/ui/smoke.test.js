@@ -1356,6 +1356,44 @@ ui('презентация: пропуски с живой формой — до
 
 // 16.11 (Кирилл: «при открытии меню очень лагает»): под меню размывалась вся презентация (backdrop-filter на весь экран
 // и на панели) — замер: первый кадр открытия 183 мс вместо 17. Под меню и у боковых панелей — без размытия
+// 26.12 (Кирилл на уроке: «был момент, где не работал следующий шаг»): репетиция — все презентации, каждый слайд с шагами до последнего.
+// Кнопка видна и не перекрыта, каждый шаг меняет слайд, на последнем кнопка выключена, ошибок JavaScript нет
+test('репетиция: во всех уроках «Следующий шаг» доходит до конца', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 480_000 }, async () => {
+  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id)); // REHEARSE=react/03 — только эти уроки
+  const bad = []; let steps = 0;
+  const [n, v] = cookie.split('=');
+  await cdp('Network.setCookie', { name: n, value: v, url: base });
+  for (const id of ids) {
+    events.length = 0;
+    await cdp('Page.navigate', { url: base + '/' + id + '/' });
+    if (!await waitFor(`location.pathname === '/${id}/' && document.body.classList.contains('is-teacher') && window.__deckReady`)) { bad.push(id + ': не открылся'); continue; }
+    const r = await evaluate(`(async () => {
+      const bad = [], next = () => document.querySelector('#stage [data-action="next-step"]') || document.querySelector('[data-action="next-step"]'); let n = 0;
+      closeOverlays();
+      for (let i = 0; i < slides.length; i++) {
+        go(i); await new Promise((r) => setTimeout(r, 10));
+        const m = maxStep(slides[i]), where = 'слайд ' + (i + 1) + ' (' + slides[i].type + ')';
+        for (let k = 0; k < m; k++) {
+          const b = next(), was = stage.innerHTML; n++;
+          if (b) {
+            if (b.disabled) { bad.push(where + ': выключена на шаге ' + (k + 1) + ' из ' + (m + 1)); break; }
+            const x = b.getBoundingClientRect(), e = document.elementFromPoint(x.x + x.width / 2, x.y + x.height / 2);
+            if (!b.contains(e)) bad.push(where + ', шаг ' + (k + 1) + ': кнопка перекрыта или за экраном');
+            b.click();
+          } else stepBy(1);
+          if (stage.innerHTML === was) bad.push(where + ', шаг ' + (k + 2) + ': слайд не изменился');
+        }
+        if (next() && !next().disabled) bad.push(where + ': после последнего шага кнопка ещё включена');
+      }
+      return { bad, n };
+    })()`);
+    if (!r) { bad.push(id + ': репетиция прервалась'); continue; }
+    steps += r.n; bad.push(...r.bad.map((x) => id + ' ' + x), ...errors().map((x) => id + ' ошибка: ' + x));
+  }
+  if (!process.env.REHEARSE) assert.ok(ids.length > 80 && steps > 1500, `уроков ${ids.length}, шагов ${steps}`);
+  assert.deepEqual(bad, []);
+});
+
 ui('презентация: меню открывается без размытия всего экрана (иначе рывок)', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI меню быстро', students: '', position: 'js/21' });
   const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
@@ -2851,6 +2889,13 @@ test('запись урока у ученика: по ссылке урока и
   await tap('#liveReadyGo');
   assert.ok(await waitFor('document.querySelector("#recAsk") && !document.querySelector("#recAsk").hidden && /Запись включена\\?/.test(document.querySelector("#recAsk").textContent)'), 'вопрос появился');
   assert.ok(await evaluate('document.getElementById("liveOverlay").hidden'), 'панель не закрывает слайд');
+  // 26.12: пока на вопрос не ответили, кнопки шагов на ноутбуке 1366×768 не закрыты (раньше плашка лежала на «Следующий шаг →»)
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }); await sleep(300);
+  assert.deepEqual(await evaluate(`(() => { nobodyShow(['Fullstack-14']); const bad = []; let n = 0;
+    for (let i = 0; i < slides.length; i++) { go(i); const b = document.querySelector('[data-action="next-step"]'); if (!b) continue; n++; const x = b.getBoundingClientRect();
+      for (const id of ['recAsk', 'nobodyHint']) { const y = document.getElementById(id).getBoundingClientRect(); if (y.width && y.left < x.right && x.left < y.right && y.top < x.bottom && x.top < y.bottom) bad.push(id + ' на слайде ' + (i + 1)); } }
+    nobodyShow([]); go(0); return [n > 0, bad]; })()`), [true, []], 'плашки не лежат на «Следующий шаг»');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   await tap('#recAskYes');
   assert.ok(await waitFor('!document.querySelector("#recAsk") || document.querySelector("#recAsk").hidden'), '«Да» — вопрос ушёл');
   await call('POST', `/api/live/${room.code}/stop`, {});

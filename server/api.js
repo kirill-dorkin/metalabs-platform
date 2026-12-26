@@ -192,7 +192,9 @@ export function createApi() {
     try {
       if (req.user.role === 'teacher') {
         const g = req.params.code ? await live.roomInfo(req.params.code).then((r) => r.group, () => null) : req.body?.group || null;
-        if (g && !(await ownIds(req.user)).includes(String(g))) throw new HttpError(404, 'Не найдено');
+        // 26.12: ссылка пары записана на одну группу, а вести урок может учитель любой из двух
+        const own = g ? await ownIds(req.user) : [];
+        if (g && !own.includes(String(g)) && !own.includes((await groups.find(g, { cached: true }))?.jointWith)) throw new HttpError(404, 'Не найдено');
       }
       next();
     } catch (e) { next(e); }
@@ -240,7 +242,7 @@ export function createApi() {
   LV.post('/:code/alive', ownRoom, wrap(async (req, res) => {
     if (!(await live.roomInfo(req.params.code)).group) return res.json({ ok: true, group: false }); // трансляция без группы: уроков, голосований и посещаемости нет
     const meeting = await attendance.teacherSeen(req.params.code, clientIp(req));
-    res.json({ ok: true, group: true, meeting: meeting || null });
+    res.json({ ok: true, group: true, meeting: meeting || null, nobody: await attendance.nobody(meeting) });
   }));
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему
   LV.get('/:code/checkin-qr', ownRoom, wrap(async (req, res) => res.json(await attendance.checkinQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
@@ -1086,8 +1088,10 @@ export function createApi() {
     const crmInfo = { on: !!crmEvents.token(), students: await crmEvents.cursor('students').catch(() => 'повреждена'), payments: await crmEvents.cursor('payments').catch(() => 'повреждена'),
       ...(crmSync ? { sync: crmSync.channels ? crmSync.channels.map((c) => ({ channel: c.channel, events: c.events, error: c.error })) : crmSync, studentFields: await crmEvents.studentFields().catch(() => null) } : {}) }; // studentFields — какие поля CRM присылает об ученике, без значений (26.12)
     const groupGaps = await import('./services/group-setup.js').then((m) => m.gaps()).catch(() => null); // 25.12: числа без названий
+    // 26.12: занятия ближайших суток, готовы ли они начаться; почему — без названий групп, их видно в «Делах»
+    const ready = await import('./services/ready.js').then((m) => m.check()).then((x) => ({ next24h: x.lessons, problems: x.problems.length })).catch(() => null);
     const roster = req.query.crm === '1' ? await import('./services/group-setup.js').then((m) => m.studentsCheck()).catch((e) => ({ error: e.message })) : undefined;
-    res.json({ ok: true, groups: groupGaps, roster, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
+    res.json({ ok: true, groups: groupGaps, ready, roster, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)
   }));
 
   api.use((req, res) => res.status(404).json({ error: 'Не найдено' }));

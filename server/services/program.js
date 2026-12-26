@@ -208,15 +208,20 @@ export async function passedLinks(groupId, now = Date.now()) {
   });
 }
 
+// совместное занятие (26.12): ссылка одна на двоих и записана на одну из групп; урок можно вести, если он следующий хотя бы у одной
+async function mateCan(groupId, lessonId, can) {
+  const mate = (await groups.get(groupId)).jointWith;
+  return mate ? !!(await statusFor(mate, lessonId)).s[can] : false;
+}
 // ссылка урока для группы — следующий урок и один после него; пройденные — для теста
 export async function assertLink(groupId, lessonId) {
   const { s } = await statusFor(groupId, lessonId);
-  if (!s.canLink) throw new HttpError(409, s.message, { reason: 'program', state: s.state });
+  if (!s.canLink && !await mateCan(groupId, lessonId, 'canLink')) throw new HttpError(409, s.message, { reason: 'program', state: s.state });
 }
 // трансляция урока для группы (занятие, посещаемость) — только следующий урок или продолжение
 export async function assertTeach(groupId, lessonId) {
   const { s } = await statusFor(groupId, lessonId);
-  if (!s.canTeach) throw new HttpError(409, s.message, { reason: 'program', state: s.state });
+  if (!s.canTeach && !await mateCan(groupId, lessonId, 'canTeach')) throw new HttpError(409, s.message, { reason: 'program', state: s.state });
 }
 // итоговый тест для группы: пройдены все уроки его разделов (bank.tracks: HTML&CSS, Git, JS+TS…), открытого тестирования этого теста у группы нет
 export async function assertExam(groupId, examId) {
