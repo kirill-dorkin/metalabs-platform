@@ -86,7 +86,7 @@ async function save(q) {
   saving = true;
   $('#answer').disabled = true;
   try {
-    await api('/api/lesson/answer', { method: 'PUT', token, body: { id: q.id, choice } });
+    await api('/api/lesson/answer', { method: 'PUT', token, timeout: 12_000, body: { id: q.id, choice } });
     saving = false;
     q.choice = choice;
     if (state.questions[index] !== q || String(draft) !== String(choice)) { repaintDots(); return; } // уже на другом вопросе или передумал: остаёмся здесь

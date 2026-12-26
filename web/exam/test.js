@@ -265,7 +265,7 @@ async function save() {
   S.dirty = false;
   const rev = Math.max(Date.now(), S.rev + 1);
   try {
-    const r = await api('/api/exam/answers', { method: 'PUT', token, body: { answers: S.answers, rev } });
+    const r = await api('/api/exam/answers', { method: 'PUT', token, timeout: 12_000, body: { answers: S.answers, rev } });
     S.rev = Math.max(S.rev, r.rev || rev);
     if (r.serverNow) S.offset = r.serverNow - Date.now();
     if (r.deadlineAt) S.state.deadlineAt = r.deadlineAt;
@@ -598,7 +598,7 @@ async function timeUp() {
 async function sendFinish() {
   for (let i = 0; i < 5; i++) {
     try {
-      const st = await api('/api/exam/finish', { method: 'POST', token, body: { answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) } });
+      const st = await api('/api/exam/finish', { method: 'POST', token, timeout: 12_000, body: { answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) } });
       S.state = st;
       S.dirty = false;
       ls.del(backupKey);

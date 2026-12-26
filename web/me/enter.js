@@ -17,7 +17,7 @@ const device = () => { let d = ls.get('mlp_device'); if (!d) { d = crypto.random
 const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 async function post(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(path, { signal: AbortSignal.timeout?.(35_000), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(d.error || 'Не получилось войти'), { field: d.field, status: r.status });
   return d;

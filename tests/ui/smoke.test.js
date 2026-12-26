@@ -677,6 +677,12 @@ ui('итоговый тест: связь пропала на «Завершит
     await open(`/exam/?code=${code}`, { teacher: false });
     for (const b of ['#goR', '#start', '#finishBtn']) { assert.ok(await waitFor(`document.querySelector('${b}')`), b); if (b !== '#finishBtn') await evaluate(`document.querySelector('${b}').click()`); }
     assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'панель на 320 — без прокрутки вбок');
+    // 27.12: запрос завис (телефон сменил сеть) — раньше ответы больше не сохранялись до конца теста, «Завершить» висело
+    await evaluate(`(() => { const real = window.fetch; window.__hung = 0; window.fetch = (u, o = {}) => /exam\\/answers/.test(u) && !window.__hung
+      ? (window.__hung++, new Promise((ok, no) => o.signal?.addEventListener('abort', () => no(o.signal.reason)))) : real(u, o);
+      const o = document.querySelector('.options input, .options button, .options label'); if (o) o.click(); else { const t = document.querySelector('textarea, .q-body input'); t.value = 'x'; t.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
+    assert.ok(await waitFor('window.__hung'), 'сохранение зависло');
+    assert.ok(await waitFor("/^сохранено/.test(document.querySelector('#saveState').innerText.trim())", 25000), 'ответ сохранился со второй попытки');
     await evaluate("bad.push({ re: 'exam/' }); document.querySelector('#finishBtn').click()");
     await waitFor("document.querySelector('.overlay [data-r=\"1\"]')");
     await evaluate("document.querySelector('.overlay [data-r=\"1\"]').click()");

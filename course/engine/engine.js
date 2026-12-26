@@ -3368,7 +3368,7 @@ async function pollVote(st, choice) {
   // отмечался на следующем вопросе («Ответ принят»), и ученик его пропускал; поздний ответ на прежний выбор не затирает новый
   const at = current, round = st.poll.round, turn = POLL.turn = (POLL.turn || 0) + 1;
   try {
-    const r = await fetch('/api/live/' + LIVE + '/poll/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: at, choice }) });
+    const r = await fetch('/api/live/' + LIVE + '/poll/answer', { signal: AbortSignal.timeout?.(10_000), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: at, choice }) });
     const d = await r.json().catch(() => ({}));
     // 26.12 (урок 25.12: 48 отказов одному телефону за 40 минут): не вошёл на урок — окно входа (attend.js), а не тот же отказ снова
     if (r.status === 403 && d.reason === 'guest') { notify('Чтобы ответить, войдите на урок'); document.dispatchEvent(new CustomEvent('ml-need-login')); return; }
@@ -3493,7 +3493,7 @@ async function pcheckSend(part, list, out, drop) {
   drop.classList.add('busy');
   const q = '?device=' + encodeURIComponent(pcDevice()) + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '');
   try {
-    const r = await fetch('/api/practice/' + LID + '/' + part + '/check' + q, { method: 'POST', headers: { 'Content-Type': type }, body });
+    const r = await fetch('/api/practice/' + LID + '/' + part + '/check' + q, { signal: AbortSignal.timeout?.(60_000), method: 'POST', headers: { 'Content-Type': type }, body });
     const d = await r.json().catch(() => ({}));
     // не получилось (например, «через 20 с») — сообщение сверху, прошлый результат остаётся
     out.innerHTML = r.ok ? pcheckView(d) : '<p class="pc-err pc-top">' + esc(d.error || 'Не получилось проверить — попробуйте ещё раз') + '</p>' + prev;
@@ -3880,7 +3880,7 @@ function liveTakeAnswers(i, a) {
 let fullLoading = null;
 function loadFull() {
   if (!STRIPPED) return Promise.resolve();
-  if (!fullLoading) fullLoading = fetch('/api/slides/' + LID + '.js?k=' + encodeURIComponent(LIVE), { cache: 'no-store' }).then((r) => r.text()).then((text) => {
+  if (!fullLoading) fullLoading = fetch('/api/slides/' + LID + '.js?k=' + encodeURIComponent(LIVE), { cache: 'no-store', signal: AbortSignal.timeout?.(30_000) }).then((r) => r.text()).then((text) => {
     const w = {};
     new Function('window', text)(w);
     const F = w.LESSON;

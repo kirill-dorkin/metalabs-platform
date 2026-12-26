@@ -63,21 +63,21 @@ export const newPage = () => { pageNo++; };
 // const live = onPage(); …после ответа: if (live()) — человек ещё на той же странице
 export const onPage = () => { const my = pageNo; return () => my === pageNo; };
 
-export async function api(path, { method = 'GET', body, token, keepalive } = {}) {
+// timeout: запрос без ответа (сменилась сеть) — «Нет связи», а не вечное ожидание (27.12). 35 секунд: сервер отвечает не дольше 30 (vercel.json, maxDuration)
+export async function api(path, { method = 'GET', body, token, keepalive, timeout = 35_000 } = {}) {
   const headers = {}, live = method === 'GET' && path !== '/api/teacher/me' ? onPage() : () => true;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers['X-Attempt-Token'] = token;
-  let res;
+  let res, data = null;
   try {
-    res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, keepalive, credentials: 'same-origin' });
+    res = await fetch(path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, keepalive, credentials: 'same-origin', signal: AbortSignal.timeout?.(timeout) });
+    data = await res.json().catch((e) => { if (e.name === 'SyntaxError') return null; throw e; }); // не JSON — пусто; оборвалось посреди ответа — нет связи
   } catch {
     if (!live()) return new Promise(() => {});
     const err = new Error('Нет связи с сервером');
     err.network = true;
     throw err;
   }
-  let data = null;
-  try { data = await res.json(); } catch { data = null; }
   if (!res.ok) {
     // вход в кабинет истёк: экран входа (web/teacher/main.js), а не ошибка той страницы, что сама ловит ошибки (22.11)
     if (res.status === 401 && /^\/api\/(teacher|manager|clients)\//.test(path) && !path.startsWith('/api/teacher/login')) dispatchEvent(new Event('teacher-auth-lost'));
