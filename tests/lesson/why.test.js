@@ -67,6 +67,11 @@ test('сценарий: анкета с целью → ушёл → причин
     assert.deepEqual((await pub('GET', `/api/me/${k}/cabinet`)).data.left, { answered: true });
     card = (await call('GET', `/api/teacher/students/${st.id}/report`)).data.student;
     assert.deepEqual([card.exitReason, card.exitNote], ['money', 'Подорожало']);
+    // вернулся и ушёл снова (27.12): спрашиваем об этом уходе, а не считаем, что уже ответил
+    const db = await (await import('../../server/db.js')).getDb();
+    await db.run('UPDATE students SET left_at = ? WHERE id = ?', [Date.now() + 1000, st.id]);
+    assert.deepEqual((await pub('GET', `/api/me/${k}/cabinet`)).data.left, { answered: false });
+    await db.run('UPDATE students SET left_at = ? WHERE id = ?', [Date.now() - 1000, st.id]);
     const other = (await call('POST', '/api/teacher/groups', { title: 'Учатся', students: 'Беков Тимур', position: 'js/14' })).data.students[0];
     const k2 = (await call('POST', `/api/teacher/students/${other.id}/report-link`, { renew: false })).data.token;
     assert.equal((await pub('GET', `/api/me/${k2}/cabinet`)).data.left, null);

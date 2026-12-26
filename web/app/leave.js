@@ -46,10 +46,12 @@ export async function askWhy(s, w, base = '/api/teacher') {
     if (w) w.location.href = url; else location.href = url;
   } catch (e) { w?.close(); toast(e.message); }
 }
+// ученик уже сказал сам, почему ушёл, — об этом уходе, а не о прошлом (27.12)
+const told = (s) => !!s.archived && s.exitAt > 0 && s.exitAt >= s.leftAt;
 // убрать из группы (или у убранного поправить причину); результат — ученик или null (отменили)
 // omit — причины, у которых своя кнопка (у менеджера с 24.12: «Заморозить» со сроком, «Пропал», «Повторное обучение»)
 export async function leaveStudent(s, after, base = '/api/teacher', { omit = [] } = {}) {
-  const r = await leaveDialog(s, { ask: !s.exitAt, omit });
+  const r = await leaveDialog(s, { ask: !told(s), omit });
   if (!r) return null;
   try { await api(base + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: r.leftReason, leftNote: r.leftNote } }); } catch (e) { r.win?.close(); toast(e.message); return leaveStudent({ ...s, leftReason: r.leftReason, leftNote: r.leftNote }, after, base, { omit }); } // не сохранилось: окно снова, с той же причиной и текстом
   if (r.win) askWhy(s, r.win, base);
@@ -67,7 +69,7 @@ export function whyHtml(s) {
   if (s.archived) {
     const to = s.phone || s.parentPhone;
     rows.push(`<p><b>Почему ушёл:</b> ${s.leftReason ? esc(LEAVE[s.leftReason] + (s.leftNote ? ': ' + s.leftNote : '')) : 'не указано'} <button type="button" class="text-btn" id="whyEdit">Изменить</button></p>`);
-    if (!NOT_LEFT.includes(s.leftReason)) rows.push(s.exitAt ? `<p><b>Сам ученик:</b> ${esc(LEAVE[s.exitReason] + (s.exitNote ? ': ' + s.exitNote : ''))}</p>`
+    if (!NOT_LEFT.includes(s.leftReason)) rows.push(told(s) ? `<p><b>Сам ученик:</b> ${esc(LEAVE[s.exitReason] + (s.exitNote ? ': ' + s.exitNote : ''))}</p>`
       : `<p><b>Сам ученик:</b> ещё не ответил${to ? ' <button type="button" class="text-btn" id="whyAsk">Спросить в WhatsApp</button>' : ''}</p>`);
   }
   return rows.length ? `<section class="card why-card">${rows.join('')}</section>` : '';

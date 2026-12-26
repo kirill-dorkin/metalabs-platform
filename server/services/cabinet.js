@@ -20,7 +20,7 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 export async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
-  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak, archived, exit_at FROM students WHERE report_token = ?', [String(token)]);
+  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak, archived, exit_at, left_at FROM students WHERE report_token = ?', [String(token)]);
   if (!r) throw new HttpError(404, 'Ссылка не найдена — попросите у преподавателя новую');
   return r;
 }
@@ -122,7 +122,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   }));
   return {
     // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет
-    left: Number(st.archived) ? { answered: !!Number(st.exit_at) } : null,
+    left: Number(st.archived) ? { answered: exitDone(st) } : null,
     student: { name: rep.name, firstName: groups.callName(rep.name) || st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total, lessonsMine }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
@@ -154,11 +154,14 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   };
 }
 
+// ответил ли про этот уход: ушёл, вернулся и ушёл снова — спрашиваем заново (27.12)
+const exitDone = (st) => Number(st.exit_at) > 0 && Number(st.exit_at) >= Number(st.left_at || 0);
+
 // Ушедший ученик: почему ушёл, своими словами (29.11, Кирилл: «отзывы LMS надо, чтобы собирала»). Ответить можно один раз
 export async function exitReason(token, body = {}, now = Date.now()) {
   const st = await studentOf(token);
   if (!Number(st.archived)) throw new HttpError(409, 'Вы учитесь в группе: этот вопрос для тех, кто ушёл');
-  if (Number(st.exit_at)) return { ok: true };
+  if (exitDone(st)) return { ok: true };
   const L = checkLeave(body, { self: true });
   if (L.error) throw new HttpError(400, L.error, { field: 'reason' });
   await (await getDb()).run('UPDATE students SET exit_reason = ?, exit_note = ?, exit_at = ? WHERE id = ?', [L.reason, L.note || null, now, st.id]);
