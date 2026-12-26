@@ -475,6 +475,7 @@ export function createApi() {
     const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true });
     await crmGroups.learnStaff(g.id, 'teacher'); // в CRM учитель ещё не связан с сотрудником LMS — выбор менеджера и есть связь
     const crm = await toCrm(g.id, 'teacher');
+    if (g.jointWith) { await crmGroups.learnStaff(g.jointWith, 'teacher'); await toCrm(g.jointWith, 'teacher'); } // связанная группа сменилась вместе (groups.setBoth)
     res.json({ id: g.id, teacherId: g.teacherId ?? null, ...(crm ? { crmReply: crm } : {}) });
   }));
   // 22.12, Кирилл: «Есть второй учитель, его называют саппортом»: менеджер ставит саппорта группе так же, как учителя
@@ -486,6 +487,7 @@ export function createApi() {
     const g = await groups.setSupport(req.params.id, req.body?.supportId || null);
     await crmGroups.learnStaff(g.id, 'support');
     const crm = await toCrm(g.id, 'support');
+    if (g.jointWith) { await crmGroups.learnStaff(g.jointWith, 'support'); await toCrm(g.jointWith, 'support'); } // связанная группа сменилась вместе (groups.setBoth)
     res.json({ id: g.id, supportId: g.supportId ?? null, ...(crm ? { crmReply: crm } : {}) });
   }));
   // «связался» (22.12): менеджер отмечает, что связался с учеником или родителем — саппорт и учитель это видят

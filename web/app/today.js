@@ -101,6 +101,16 @@ export function todayPairs(groups, now = Date.now()) {
     if (m && !used) out.push(pairOf(g, m.startedAt, m));
   }
   out.sort((a, b) => a.at - b.at);
+  // 26.12, Кирилл: «У меня, как у учителя тоже они объединенными должны отобразиться»: группы, которые учатся вместе (jointWith),
+  // в одно время — одна пара «Fullstack-14 + Fullstack-15»; ссылка трансляции у них общая, строка ведёт по первой
+  const joint = Object.fromEntries(groups.filter((g) => g.jointWith).map((g) => [g.id, g.jointWith]));
+  for (let i = 0; i < out.length; i++) {
+    const j = out.findIndex((q, k) => k > i && q.at === out[i].at && joint[out[i].gid] === q.gid);
+    if (j < 0) continue;
+    const a = out[i], b = out.splice(j, 1)[0];
+    a.group += ' + ' + b.group;
+    if (a.expected != null && b.expected != null) { a.here += b.here; a.expected += b.expected; }
+  }
   const nx = out.find((p) => p.state === 'later');
   if (nx) nx.state = 'next';
   return out;

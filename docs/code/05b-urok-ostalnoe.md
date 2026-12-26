@@ -390,6 +390,7 @@ L = ctx.window.LESSON;
 | `pay` | «Просрочена оплата: N»; до трёх имён и «ещё K» | `crmEvents.reminders`, только `overdue` | `/manager/students` |
 | `group` | «Без группы: N»; имена | `accounts.codes().crm`: есть в CRM, записи в группе нет (`studentId` пуст), доступ не закрыт | `/manager/students?group=none` |
 | `frozen` | «Срок заморозки вышел: N»; имена | `history.overdue` | `/manager/students` |
+| `setup` | «Fullstack-14 и Fullstack-15: разные саппорты» (или «разные учителя»); кто где и «Занятие одно: выберите одного» (26.12, Кирилл: «если вдруг разные саппорты что бы менеджер решал») | пары групп `jointWith` с разным `teacherId` / `supportId`, одно дело на пару | `/manager/groups/<id>` |
 | `setup` | «Fullstack-16: нет расписания» / «…: не указан урок»; чем это плохо ученикам | группы (кроме тестовой), `program(...).set` и `schedule` | `/manager/groups/<id>` |
 
 Порядок по срочности задан порядком проверок. Имена (`names`) полностью: в CRM имя то первым, то вторым.

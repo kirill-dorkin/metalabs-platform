@@ -597,8 +597,7 @@ export async function setTeacher(id, teacherId, { onlyTeachers = false } = {}) {
     if (onlyTeachers && t.role !== 'teacher' && t.role !== 'support') throw new HttpError(400, 'Вести группу может только преподаватель', { field: 'teacherId' });
     if (g.supportId === String(teacherId)) throw new HttpError(400, 'Этот преподаватель уже саппорт этой группы: один человек не может быть в группе и основным преподавателем, и саппортом', { field: 'teacherId' });
   }
-  await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [teacherId ? String(teacherId) : null, g.id]);
-  forgetGroup(g.id);
+  await setBoth(db, g, 'teacher_id', teacherId);
   return get(g.id);
 }
 // саппорт группы (22.12, SPEC.md §7.35): второй преподаватель; null — саппорта нет. С 23.12 (SPEC.md §7.36) это любой преподаватель
@@ -611,9 +610,20 @@ export async function setSupport(id, supportId) {
     if (!t || !Number(t.active) || (t.role !== 'teacher' && t.role !== 'support')) throw new HttpError(400, 'Саппортом группы может быть только преподаватель', { field: 'supportId' });
     if (g.teacherId === String(supportId)) throw new HttpError(400, 'Этот преподаватель уже основной в этой группе: один человек не может быть в группе и основным преподавателем, и саппортом', { field: 'supportId' });
   }
-  await db.run('UPDATE study_groups SET support_id = ? WHERE id = ?', [supportId ? String(supportId) : null, g.id]);
-  forgetGroup(g.id);
+  await setBoth(db, g, 'support_id', supportId);
   return get(g.id);
+}
+// 26.12, Кирилл: «Я поменял саппорта, саппорт и у связанной группы должен был поменяться автоматически»: группы, которые учатся
+// вместе (joint_with), это одно занятие — учитель и саппорт у них общие, смена у одной меняет и вторую
+// Если у связанной группы этот человек на другом месте (учитель там стал бы и саппортом), её не трогаем: разницу решает менеджер,
+// она в его «Сегодня» (todo.manager, «разные саппорты») — ошибки при сохранении нет
+async function setBoth(db, g, col, staffId) {
+  const other = col === 'teacher_id' ? 'support_id' : 'teacher_id', v = staffId ? String(staffId) : null;
+  for (const id of [g.id, g.jointWith].filter(Boolean)) {
+    if (id !== g.id && v && (await db.get(`SELECT ${other} AS x FROM study_groups WHERE id = ?`, [id]))?.x === v) continue;
+    await db.run(`UPDATE study_groups SET ${col} = ? WHERE id = ?`, [v, id]);
+    forgetGroup(id);
+  }
 }
 // группы саппорта: где он стоит саппортом (архивные тоже: их работы ещё можно проверить)
 export async function idsOfSupport(staffId) {

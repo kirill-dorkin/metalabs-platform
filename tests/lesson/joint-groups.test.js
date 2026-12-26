@@ -81,3 +81,42 @@ test('две группы вместе: одна аудитория, одна т
     assert.equal((await call('GET', `/api/manager/groups/${g15.id}`)).data.jointWith, null);
   } finally { server.close(); }
 });
+
+// 26.12, Кирилл (скриншот «Групп»: у Fullstack-14 саппорт Бакыт, у связанной Fullstack-15 Айдай): «Я поменял саппорта, саппорт и у
+// связанной группы должен был поменяться автоматически». Одно занятие на две группы: учитель и саппорт общие
+test('две группы вместе: смена саппорта и учителя у одной меняет их и у связанной', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const mk = async (title) => (await call('POST', '/api/teacher/groups', { title, students: 'Асанова Алина', position: 'react/03' })).data;
+    const g14 = await mk('Fullstack-14j'), g15 = await mk('Fullstack-15j'), g20 = await mk('Fullstack-20j');
+    assert.equal((await call('PATCH', `/api/manager/groups/${g15.id}`, { jointWith: g14.id })).status, 200);
+    const staff = async (name, login) => (await call('POST', '/api/teacher/staff', { name, login, role: 'teacher' })).data;
+    const kirill = await staff('Кирилл Учитель', 'kir-j'), bakyt = await staff('Бакыт Саппорт', 'bak-j'), aidai = await staff('Айдай Саппорт', 'aid-j');
+    assert.ok(kirill?.id && bakyt?.id && aidai?.id, 'сотрудники созданы');
+    assert.equal((await call('PUT', `/api/manager/groups/${g14.id}/teacher`, { teacherId: kirill.id })).status, 200);
+    assert.equal((await call('PUT', `/api/manager/groups/${g15.id}/support`, { supportId: aidai.id })).status, 200);
+    assert.equal((await call('PUT', `/api/manager/groups/${g14.id}/support`, { supportId: bakyt.id })).status, 200);
+    const get = async (g) => (await call('GET', `/api/manager/groups/${g.id}`)).data;
+    assert.equal((await get(g15)).supportId, bakyt.id, 'саппорт связанной группы сменился вместе');
+    assert.equal((await get(g15)).teacherId, kirill.id, 'учитель тоже общий');
+    assert.equal((await get(g20)).supportId ?? null, null, 'несвязанную группу не трогает');
+
+    // разные саппорты (как было до общей смены): дело менеджеру в «Сегодня», после выбора одного — дела нет
+    const db = await getDb();
+    await db.run('UPDATE study_groups SET support_id = ? WHERE id = ?', [aidai.id, g15.id]);
+    const { forgetGroup } = await import('../../server/services/groups.js'); forgetGroup?.(g15.id);
+    const diff = async () => (await call('GET', '/api/manager/todo')).data.filter((x) => /разные саппорты/.test(x.title));
+    const d = await diff();
+    assert.equal(d.length, 1, 'одно дело на пару');
+    assert.match(d[0].text, /Бакыт Саппорт/); assert.match(d[0].text, /Айдай Саппорт/);
+    assert.equal((await call('PUT', `/api/manager/groups/${g15.id}/support`, { supportId: aidai.id })).status, 200);
+    assert.equal((await diff()).length, 0, 'выбрали одного — дело ушло');
+    // тот же человек у связанной группы стоит учителем: ошибки нет, связанную группу не меняем, дело показывает разницу
+    assert.equal((await call('PUT', `/api/manager/groups/${g20.id}/teacher`, { teacherId: kirill.id })).status, 200);
+    await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [bakyt.id, g15.id]); forgetGroup?.(g15.id);
+    assert.equal((await call('PUT', `/api/manager/groups/${g14.id}/support`, { supportId: bakyt.id })).status, 200, 'без ошибки');
+    assert.equal((await get(g15)).supportId, aidai.id, 'у связанной Бакыт учитель — саппортом его туда не ставим');
+    assert.ok((await call('GET', '/api/manager/todo')).data.some((x) => /разные/.test(x.title)), 'разница в делах');
+  } finally { server.close(); }
+});

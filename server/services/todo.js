@@ -11,6 +11,7 @@ import * as accounts from './accounts.js';
 import * as crmEvents from './crm-events.js';
 import * as history from './history.js';
 import * as groups from './groups.js';
+import * as staff from './staff.js';
 import { openDeletionRequests } from './push.js';
 import * as work from './work.js';
 
@@ -63,8 +64,19 @@ export async function manager(now = Date.now()) {
   if (none.length) add('group', `Без группы: ${none.length}`, names(none.map((x) => x.name)), 'Поставить в группу', MGR + 'students?group=none');
   const frozen = await history.overdue(now);
   if (frozen.length) add('frozen', `Срок заморозки вышел: ${frozen.length}`, names(frozen.map((x) => x.fullName)), 'Связаться', MGR + 'students');
+  // 26.12, Кирилл: «если вдруг разные саппорты что бы менеджер решал какой должен быть саппорт»: группы учатся вместе (одно занятие),
+  // а учитель или саппорт у них разный (было до общей смены, groups.setBoth, или тот же человек там на другом месте) — решает менеджер
+  const all = await groups.list({ noTest: true }), byId = Object.fromEntries(all.map((g) => [g.id, g]));
+  const who = Object.fromEntries((await staff.list()).map((x) => [x.id, x.name])), nm = (id) => (id ? who[id] || 'сотрудник' : 'нет');
+  for (const g of all) {
+    const p = g.jointWith && byId[g.jointWith];
+    if (!p || g.title.localeCompare(p.title, 'ru') > 0) continue; // пара — одно дело
+    for (const [k, word] of [['teacherId', 'учителя'], ['supportId', 'саппорты']]) {
+      if ((g[k] || null) !== (p[k] || null)) add('setup', `${g.title} и ${p.title}: разные ${word}`, `${g.title}: ${nm(g[k])}, ${p.title}: ${nm(p[k])}. Занятие одно: выберите одного`, 'Выбрать', MGR + 'groups/' + g.id, g.title);
+    }
+  }
   // группа без урока или расписания: у её учеников «занятие не запланировано»
-  for (const g of await groups.list({ noTest: true })) {
+  for (const g of all) {
     if (!(await programOf(g.id, now)).set) add('setup', `${g.title}: не указан урок`, 'без него у учеников «0 уроков пройдено»', 'Указать', MGR + 'groups/' + g.id, g.title);
     else if (!(g.schedule || []).length) add('setup', `${g.title}: нет расписания`, 'без него у учеников «занятие не запланировано»', 'Задать', MGR + 'groups/' + g.id, g.title);
   }

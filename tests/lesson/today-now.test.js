@@ -115,3 +115,12 @@ test('отменённая пара — нет в «Парах сегодня» 
   assert.deepEqual(todayPairs([moved], at(18, 40)).map((p) => p.at), [at(20, 30)]);
   assert.match(pickNow([moved], {}, at(20)).sub, /20:30/);
 });
+
+// 26.12, Кирилл (скриншот «Пары сегодня»: Fullstack-14 и Fullstack-15 в 19:00 двумя строками): «У меня, как у учителя тоже они
+// объединенными должны отобразиться»
+test('пары сегодня: группы, которые учатся вместе, — одна строка «A + B»; несвязанная группа в то же время — своей строкой', async () => {
+  const { todayPairs } = await import('../../web/app/today.js');
+  const a = g({ id: 'g14', title: 'Fullstack-14', jointWith: 'g15' }), b = g({ id: 'g15', title: 'Fullstack-15', jointWith: 'g14' }), c = g({ id: 'g18', title: 'Fullstack-18' });
+  const p = todayPairs([a, b, c], at(18, 40));
+  assert.deepEqual(p.map((x) => x.group).sort(), ['Fullstack-14 + Fullstack-15', 'Fullstack-18']);
+});
