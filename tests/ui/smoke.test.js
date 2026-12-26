@@ -64,6 +64,18 @@ async function open(url, { teacher = true } = {}) {
   await sleep(600);
 }
 const errors = () => events.filter((e) => e.method === 'Runtime.exceptionThrown').map((e) => e.params.exceptionDetails.exception?.description || e.params.exceptionDetails.text);
+// 26.12 (Кирилл: «старый код… вообще не нужен. Теперь чисто по логину паролю»): поля кода из 6 цифр на страницах ученика нет.
+// Тестам, где важно не как вошёл, а что дальше, устройство привязывается тем же запросом /beat с кодом, что слало поле кода
+// (сервер его принимает: им пользуется приложение), и страница открывается заново — урок узнаёт телефон сам
+async function bindByPin(room, pin) {
+  assert.ok(await waitFor("document.querySelector('#attMail')"), 'окно входа телефоном и паролем');
+  assert.equal(await evaluate("!!document.querySelector('#attPin')"), false, 'поля старого кода нет');
+  const st = await evaluate(`fetch('/api/live/${room}/beat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: ${JSON.stringify(String(pin))}, device: localStorage.getItem('mlp_device'), visible: true }) }).then((r) => r.status)`);
+  assert.equal(st, 200, 'устройство привязано');
+  events.length = 0;
+  await cdp('Page.reload');
+  await sleep(600);
+}
 
 let seed = {};
 // 23.12: в JS #14 после доработки один вопрос после разминки, на нём голосуют несколько тестов; выбор времени и разбор
@@ -164,12 +176,12 @@ ui('кабинет: главная, группы, группа, урок, ито
   assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.gp-pin')).color"), 'rgba(0, 0, 0, 0)');
 });
 
-ui('ученик: урок по ссылке группы — код ученика один раз, дальше «Вы на уроке»; списка ФИО нет', async () => {
+ui('ученик: урок по ссылке группы — вход один раз, дальше «Вы на уроке»; списка ФИО нет', async () => {
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  assert.ok(await waitFor("document.querySelector('#attPin')"), 'окно кода ученика');
+  assert.ok(await waitFor("document.querySelector('#attMail')"), 'окно кода ученика');
   assert.equal(await evaluate("getComputedStyle(document.getElementById('qrBtn')).display"), 'none', 'кнопка QR ученику не видна');
   assert.equal(await evaluate("document.body.innerText.includes('Беков')"), false, 'ФИО одноклассников не видны');
-  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  await bindByPin(seed.code, seed.pin);
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'плашка «Вы на уроке»');
   assert.match(await evaluate("document.querySelector('.att-chip').innerText"), /Асанова Алина Бакытовна/);
   // ученик следует за преподавателем — ячейки полоски не листают
@@ -180,7 +192,7 @@ ui('ученик: урок по ссылке группы — код учени�
   // перезагрузка — код больше не спрашивают
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'узнал без кода');
-  assert.equal(await evaluate("!!document.querySelector('#attPin')"), false);
+  assert.equal(await evaluate("!!document.querySelector('#attMail')"), false);
 });
 
 ui('ученик: тест урока по ссылке группы и отметка по QR — знакомое устройство, без ошибок', async () => {
@@ -207,7 +219,7 @@ ui('ученик с аккаунтом на новом телефоне: на у
   await evaluate("localStorage.removeItem('mlp_device')");
   await open(`/js/14/?live=${room.code}`, { teacher: false });
   assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPass')"), 'окно входа логином');
-  assert.equal(await evaluate("document.querySelector('#attPin').closest('details').open"), false, 'код из 6 цифр свёрнут');
+  assert.equal(await evaluate("!!document.querySelector('#attPin')"), false, 'поля старого кода из 6 цифр нет');
   assert.match(await evaluate("document.querySelector('.att-ov a[href*=\"wa.me\"]')?.href || ''"), /wa\.me\/996990311113/, '«напишите менеджеру» — ссылкой в WhatsApp');
   // 26.12 (журнал сайта, урок 25.12 в 19:11): зажатый Enter после неверного пароля отправляет его один раз, вход не закрывается на 15 минут
   await evaluate(`(() => { document.querySelector('#attMail').value = 'Bermet.UI'; document.querySelector('#attPass').value = 'неверный-пароль'; document.querySelector('#attPass').focus(); performance.clearResourceTimings(); })()`);
@@ -225,13 +237,48 @@ ui('ученик с аккаунтом на новом телефоне: на у
   assert.equal(await evaluate("!!document.querySelector('#attMail')"), false);
 });
 
-ui('ученик в Wi-Fi класса: код ученика один раз — дальше «в классе» сам, без вопросов; гость — «Я гость»', async () => {
+// 26.12 (Кирилл: «Ученики, которые не входили в lms и сразу перешли по ссылке в вацап. Как у них это отработает?»; «старый код… вообще не нужен»):
+// ученик из CRM ни разу не входил — ссылка урока, номер телефона и 0000 → «Вы на уроке»; тест урока и QR узнают телефон; старого кода нигде нет
+ui('новый ученик из CRM сразу по ссылке урока: номер и 0000 — «Вы на уроке», тест и QR без вопросов, кода из 6 цифр нигде нет', async () => {
+  const crm = await import('../../server/services/crm-events.js');
+  const acc = await import('../../server/services/accounts.js');
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI урок новичок', students: 'Осмонов Айбек', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  await crm.apply('students', 'student.sale', { id: 900261, type: 'student.sale', at: '2026-12-26T09:00:00Z', code: 'Ui9Nw4', name: 'Айбек Осмонов', phone: '+996 555 702 003', status: 'paid', reason: null });
+  await acc.placeCode('Ui9Nw4', g.id, () => { throw new Error('ученик уже в списке группы'); }); // менеджер поставил в группу; аккаунта ещё нет
+  // QR с экрана на незнакомом телефоне: телефон и пароль, без кода
+  const qr = await call('GET', `/api/live/${room.code}/checkin-qr`);
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  await evaluate("localStorage.clear()");
+  await open(`/js/14/?live=${room.code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPass')"), 'окно «Вход на урок»: телефон и пароль');
+  assert.equal(await evaluate("!!document.querySelector('#attPin') || /6 цифр|код ученика/i.test(document.querySelector('.att-ov').innerText)"), false, 'про старый код ни слова');
+  await evaluate(`(() => { document.querySelector('#attMail').value = '0555 702 003'; document.querySelector('#attPass').value = '0000'; document.querySelector('#attIn').click(); })()`);
+  assert.ok(await waitFor("/Осмонов Айбек/.test(document.querySelector('.att-chip.on')?.innerText || '')", 10000), '«Вы на уроке» с первого входа: ' + await evaluate("document.querySelector('#attErr')?.textContent || ''"));
+  // тест урока по ссылке группы — «Это вы», без входа
+  await open(`/quiz/?lesson=js/14&g=${room.code}`, { teacher: false });
+  assert.ok(await waitFor("/Осмонов/.test(document.querySelector('#roster .session-chip')?.innerText || '')"), 'тест урока: «Это вы»');
+  // «Не вы?» на тесте — снова телефон и пароль, без поля кода
+  await evaluate("document.querySelector('#notMe').click()");
+  assert.ok(await waitFor("document.querySelector('#accMail') && document.querySelector('#accPass')"), 'тест урока: вход телефоном и паролем');
+  assert.equal(await evaluate("!!document.querySelector('#pin') || /код ученика|6 цифр/i.test(document.querySelector('#rosterBox').innerText)"), false, 'тест урока: про старый код ни слова');
+  {
+    await evaluate("localStorage.clear()");
+    await open(new URL(qr.url).pathname + new URL(qr.url).search, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#accMail')"), 'QR: вход телефоном и паролем');
+    assert.equal(await evaluate("!!document.querySelector('#pin')"), false, 'QR: поля кода нет');
+  }
+  assert.deepEqual(errors(), []);
+});
+
+ui('ученик в Wi-Fi класса: вход один раз — дальше «в классе» сам, без вопросов; гость — «Я гость»', async () => {
   // новое устройство (ноутбук) в той же сети, что пульт: только код ученика, «в классе» — само
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await evaluate("localStorage.removeItem('mlp_device')");
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  assert.ok(await waitFor("document.querySelector('#attPin')"), 'код ученика на новом устройстве');
-  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.g.students[1].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('#attMail')"), 'код ученика на новом устройстве');
+  await bindByPin(seed.code, seed.g.students[1].pin);
   assert.ok(await waitFor("/в классе/.test(document.querySelector('.att-chip')?.innerText || '')"), '«в классе» по сети класса');
   assert.equal(await evaluate("!!document.querySelector('#attCc')"), false, 'кода с экрана не спрашивают');
   assert.match(await evaluate("document.querySelector('.att-chip').innerText"), /Беков Тимур/);
@@ -256,8 +303,8 @@ ui('ученик в Wi-Fi класса: код ученика один раз �
   assert.ok(!(await evaluate("[...document.querySelectorAll('.att-ov')].map((o) => o.innerText).join(' ')")).includes(seed.g.students[1].pin), 'код ученика не показан');
   // «Да» → вход телефоном и паролем (26.12: кода из 6 цифр у новых учеников нет), прежний код свёрнут в том же окне → урок его
   await evaluate("document.querySelector('#gYes').click()");
-  assert.ok(await waitFor("document.querySelector('#attMail') && document.querySelector('#attPin')"), '«Да, это я» — вход телефоном и паролем, код свёрнут');
-  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.g.students[1].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('#attMail')"), '«Да, это я» — вход телефоном и паролем');
+  await bindByPin(seed.code, seed.g.students[1].pin);
   assert.ok(await waitFor("/Беков Тимур/.test(document.querySelector('.att-chip')?.innerText || '') && !/гость/.test(document.querySelector('.att-chip').innerText)"), 'урок засчитан ученику');
   // другой телефон: «Нет, я гость» — гостем
   await evaluate("localStorage.removeItem('mlp_device')");
@@ -349,8 +396,8 @@ ui('голосование с устройства: таймер у ученик
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await evaluate("localStorage.removeItem('mlp_device')");
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  assert.ok(await waitFor("document.querySelector('#attPin')"));
-  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  assert.ok(await waitFor("document.querySelector('#attMail')"));
+  await bindByPin(seed.code, seed.pin);
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
   // преподаватель: слайд 2 (вопрос разминки), «Голосование с устройств»
   // 26.12 (проход урока React #3 с телефона): полоска с таймером появлялась над вариантами и сдвигала их — нажатие попадало в соседний
@@ -448,8 +495,8 @@ async function badRoom(title) {
   was = await evaluate("localStorage.getItem('mlp_device')");
   await evaluate("localStorage.removeItem('mlp_device')");
   await open(`/js/14/?live=${code}`, { teacher: false });
-  await waitFor("document.querySelector('#attPin')");
-  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${g.students[0].pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  await waitFor("document.querySelector('#attMail')");
+  await bindByPin(code, g.students[0].pin);
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
   return { g, code, push: (state) => call('PUT', `/api/live/${code}`, { state: { seq: Date.now(), mode: 'live', ...state } }) };
 }
@@ -1245,10 +1292,10 @@ ui('ученик: подсказки при первом открытии уро
   await open(`/js/14/?live=${seed.code}&tours=on`, { teacher: false });
   await evaluate("localStorage.removeItem('mlp_device'); localStorage.removeItem('ml_tour_seen')");
   await open(`/js/14/?live=${seed.code}&tours=on`, { teacher: false });
-  assert.ok(await waitFor("document.querySelector('#attPin')"), 'сначала вход');
+  assert.ok(await waitFor("document.querySelector('#attMail')"), 'сначала вход');
   await new Promise((r) => setTimeout(r, 1800));
   assert.equal(await evaluate('!!document.querySelector(".tour")'), false, 'поверх окна входа подсказок нет');
-  await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  await bindByPin(seed.code, seed.pin);
   assert.ok(await waitFor('/Это урок вашей группы/.test(document.querySelector(".tour-tip b")?.textContent || "")', 8000), 'подсказки после входа');
   const titles = [];
   for (let i = 0; i < 10 && await evaluate('!!document.querySelector(".tour")'); i++) {
@@ -1345,11 +1392,7 @@ ui('ученик на трансляции: слайд на весь экран,
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await evaluate(`localStorage.setItem('mlp_device', 'ui-panel'); localStorage.removeItem('ml_skip')`);
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  if (await waitFor('document.querySelector("#attPin")', 4000)) {
-    await evaluate(`document.querySelector('#attPin').closest('details').open = true`); // 22.12: код свёрнут под входом почтой — человек сначала раскрывает
-    await evaluate(`document.querySelector('#attPin').value = ${JSON.stringify(seed.g.students[1].pin)}`);
-    await tap('#attOk');
-  }
+  if (await waitFor('document.querySelector("#attMail")', 4000)) await bindByPin(seed.code, seed.g.students[1].pin);
   // «чистый слайд» (выбор преподавателя 15.11): слайд на весь экран, плашка ученика — в углу, «таблетка» управления — снизу
   assert.ok(await waitFor('document.querySelector("#tbMe .att-chip") && document.querySelector("#topbar #liveBadge")', 10000), 'плашка ученика в углу, состояние урока — в «таблетке»');
   assert.equal(await evaluate('document.querySelector(".viewport").getBoundingClientRect().top'), 0, 'слайд на весь экран — полос нет');
@@ -2137,7 +2180,7 @@ ui('презентация: «Печатаем код» у преподават�
 ui('«Печатаем код» на трансляции: время от преподавателя, ход ученика на доске, «Закончить» — итог у ученика', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  if (await waitFor("document.querySelector('#attPin')", 2500)) await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  if (await waitFor("document.querySelector('#attMail')", 2500)) await bindByPin(seed.code, seed.pin);
   assert.ok(await waitFor("document.querySelector('.att-chip.on') && document.body.classList.contains('live-follow')"), 'ученик на уроке');
   const slide = await evaluate("slides.findIndex((s) => s.type === 'type')");
   const push = (st) => call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide, st } });
@@ -2461,7 +2504,7 @@ ui('батл группы: у ученика окно с вопросом, от�
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
   const push = (cb) => call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide: 0, st: {}, cb } });
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  if (await waitFor("document.querySelector('#attPin')", 2500)) await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  if (await waitFor("document.querySelector('#attMail')", 2500)) await bindByPin(seed.code, seed.pin);
   assert.ok(await waitFor("document.querySelector('.att-chip.on') && document.body.classList.contains('live-follow')"), 'ученик на уроке');
   const v = await call('POST', `/api/live/${seed.code}/battle`, { action: 'start' });
   assert.equal(v.phase, 'ask', JSON.stringify(v));
@@ -2485,7 +2528,7 @@ ui('батл группы: у ученика окно с вопросом, от�
 ui('ученик на трансляции: курсор преподавателя включается и выключается; «Отойти» — экран с таймером и «Я здесь»', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } }); // занятие идёт (долгий прогон: пульт мог «замолчать»)
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
-  if (await waitFor("document.querySelector('#attPin')", 2500)) await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+  if (await waitFor("document.querySelector('#attMail')", 2500)) await bindByPin(seed.code, seed.pin);
   assert.ok(await waitFor("document.querySelector('.att-chip.on') && document.body.classList.contains('live-follow')"), 'ученик следует за преподавателем');
   assert.ok(await evaluate("document.getElementById('cursorToggle').checkVisibility() && document.getElementById('cursorToggle').getAttribute('aria-pressed') === 'true'"), 'кнопка рядом с темой, курсор включён');
   await evaluate('cursorShow({ x: 0.5, y: 0.5, s: current })');
@@ -3325,7 +3368,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
   await open(`/js/14/?live=${seed.code}&guest=1`, { teacher: false });
   assert.equal(await evaluate("getComputedStyle(document.getElementById('guestQrBtn')).display"), 'none', 'ученику кнопки нет');
   assert.ok(await waitFor("document.querySelector('#gName') && document.querySelector('#gContact[type=tel]')"), 'сразу имя и телефон');
-  assert.equal(await evaluate("!!document.querySelector('#attPin')"), false, 'без вопроса про код ученика');
+  assert.equal(await evaluate("!!document.querySelector('#attMail')"), false, 'без вопроса про вход ученика');
   await evaluate("document.querySelector('#gName').value = 'Орлова Мира'; document.querySelector('#gOk').click()");
   assert.ok(await waitFor("/номер/i.test(document.querySelector('#attErr')?.innerText || '')"), 'без телефона — просьба ввести номер');
   await evaluate("document.querySelector('#gContact').value = '0555 987 654'; document.querySelector('#gOk').click()");
@@ -4060,8 +4103,8 @@ ui('перерыв кнопкой в «таблетке»; ученик на т�
   try {
     await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 2, st: {} } });
     await open(`/js/14/?live=${seed.code}`, { teacher: false });
-    if (await waitFor("document.querySelector('#attPin')", 2500)) {
-      await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
+    if (await waitFor("document.querySelector('#attMail')", 2500)) {
+      await bindByPin(seed.code, seed.pin);
     }
     assert.ok(await waitFor('document.body.classList.contains("live-follow")'), 'ученик следует за преподавателем');
     assert.equal(await evaluate('getComputedStyle(document.getElementById("breakBtn")).display'), 'none', 'у ученика кнопки «Перерыв» нет');

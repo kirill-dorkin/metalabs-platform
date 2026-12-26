@@ -1,5 +1,5 @@
 // Посещаемость на странице урока у ученика (ссылка группы). Подключает движок презентаций: <script src="/app/attend.js" data-code data-mode>.
-// 1) Один раз на устройстве: логин и пароль кабинета (с 22.12; логин вместо почты с 23.12) или прежний код ученика (6 цифр) — сервер привязывает устройство к ученику.
+// 1) Один раз на устройстве: номер телефона и пароль кабинета (с 22.12; старый код ученика из 6 цифр убран 26.12) — сервер привязывает устройство к ученику.
 // 2) Пока урок открыт — раз в 30 секунд «я здесь» (+ видна ли вкладка). Сервер сам считает: в классе / онлайн, минуты, опоздание.
 // 2а) В классе или онлайн — само: устройство в Wi-Fi класса — «в классе», иначе — «онлайн» (решение преподавателя 13.11:
 //     экран показывается в Google Meet, поэтому код с экрана увидели бы и дома). Ничего вводить не нужно.
@@ -74,11 +74,10 @@
     return ov;
   }
 
-  // Первый раз на этом устройстве (16.11): ученик группы — код ученика (6 цифр), один раз; нет кода — «Я гость» с фамилией и именем.
-  // Вписать имя вместо кода нельзя. Список ФИО группы не показываем.
-  // hint — своё пояснение вместо обычного (гость сказал «Да, это я» — 19.11)
-  // 22.12: с аккаунтами (вход по логину, web/me/enter.js) у новых учеников кода из 6 цифр нет — главный путь здесь логин и пароль кабинета:
-  // вход привязывает этот телефон к ученику (accounts.state → bindDevice), и урок узнаёт его сам. Код из 6 цифр остаётся запасным
+  // Первый раз на этом устройстве: ученик группы входит номером телефона и паролем кабинета (первый раз 0000), один раз;
+  // вход привязывает этот телефон к ученику (accounts.state → bindDevice), и урок узнаёт его сам. Не ученик — «Я гость» с фамилией и именем.
+  // Вписать имя вместо входа нельзя. Список ФИО группы не показываем.
+  // 26.12 (Кирилл: «старый код… вообще не нужен. Теперь чисто по логину паролю»): поле кода из 6 цифр убрано
   const pause = () => new Promise((r) => setTimeout(r, 1500));
   function askAccount() {
     return new Promise((resolve) => {
@@ -88,9 +87,6 @@
         + '<div class="att-err" id="attErr" aria-live="polite"></div><button class="att-go" type="button" id="attIn">Войти</button>'
         // 26.12 (урок 25.12: ученик 40 минут не мог войти, а «напишите менеджеру» было без ссылки). Номер тот же, что в web/me/enter.js
         + '<p style="margin:16px 0 0">Не входит по номеру — <a href="https://wa.me/996990311113?text=' + encodeURIComponent('Здравствуйте! Не могу войти на урок, группа ' + group.title + '.') + '" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">напишите менеджеру в WhatsApp</a>, а пока смотрите урок гостем.</p>'
-        + '<details style="margin:12px 0 0"><summary style="cursor:pointer">У меня прежний код ученика из 6 цифр</summary>'
-        + '<input id="attPin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="margin-top:8px;font:700 26px/1 \'JetBrains Mono\',monospace;letter-spacing:.4em;text-align:center">'
-        + '<div class="att-err" id="attPinErr" aria-live="polite"></div><button class="att-go att-alt" type="button" id="attOk">Войти по коду</button></details>'
         + '<button class="att-go att-alt" type="button" id="attGuest">Я гость</button>'
         + '<button type="button" class="att-skip" id="attSkip" style="margin-top:10px">Я не из этой группы</button>');
       const mail = ov.querySelector('#attMail'), pass = ov.querySelector('#attPass'), err = ov.querySelector('#attErr'), btn = ov.querySelector('#attIn');
@@ -125,21 +121,11 @@
         } catch (x) { err.textContent = x instanceof TypeError ? NO_NET : x.message; }
         await pause(); btn.disabled = false;
       };
-      const pin = ov.querySelector('#attPin');
-      pin.addEventListener('input', () => { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
-      const sendPin = async () => {
-        const perr = ov.querySelector('#attPinErr'), ok = ov.querySelector('#attOk');
-        if (ok.disabled) return;
-        if (pin.value.length !== 6) { perr.textContent = 'В коде 6 цифр.'; return; }
-        ok.disabled = true;
-        try { const r = await post('/beat', { pin: pin.value, device: device(), visible: true }); ov.remove(); resolve({ name: r.name, tracking: r.tracking }); } catch (x) { perr.textContent = x.message; await pause(); ok.disabled = false; }
-      };
       // 26.12, урок 25.12 в 19:11 (журнал сайта): зажатый Enter за 2 секунды исчерпал попытки пароля, потом кода — вход закрыт на 15 минут.
       // Повтор клавиши не отправляет; после отказа кнопка оживает через 1,5 с
-      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) (e.target === pin ? sendPin : send)(); });
+      ov.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) send(); });
       ov.addEventListener('click', (e) => {
         if (e.target.id === 'attIn') send();
-        if (e.target.id === 'attOk') sendPin();
         if (e.target.id === 'attSkip') { ls.set(KEY_SKIP, '1'); ov.remove(); resolve(null); }
         if (e.target.id === 'attGuest') { ov.remove(); askGuest().then(resolve); }
       });
@@ -159,9 +145,9 @@
         + '<input id="gName" placeholder="Фамилия Имя" autocomplete="name" autocapitalize="words" maxlength="60" style="margin-bottom:8px">'
         + (qr ? '<input id="gContact" type="tel" inputmode="tel" placeholder="Телефон, например 0700 123 456" autocomplete="tel" maxlength="20">' : '<input id="gContact" placeholder="Телефон или Telegram — по желанию" autocomplete="tel" maxlength="80">')
         + '<div class="att-err" id="attErr"></div><button class="att-go" type="button" id="gOk">Смотреть урок</button>'
-        + (group.trial ? '' : '<button type="button" class="att-skip" id="gBack">У меня есть код ученика</button>'));
+        + (group.trial ? '' : '<button type="button" class="att-skip" id="gBack">Я ученик группы: войти по телефону</button>'));
       ov.querySelector('#gName').focus();
-      const err = (t, code) => { ov.querySelector('#attErr').innerHTML = esc(t) + (code ? ' <button type="button" class="att-skip" id="gCode" style="display:inline;margin:0">Ввести код</button>' : ''); };
+      const err = (t, code) => { ov.querySelector('#attErr').innerHTML = esc(t) + (code ? ' <button type="button" class="att-skip" id="gCode" style="display:inline;margin:0">Войти по телефону</button>' : ''); };
       const send = async (notMe) => {
         const r = await post('/guest', { device: device(), name: ov.querySelector('#gName').value, contact: ov.querySelector('#gContact').value, notMe, qr: !!qr });
         ov.remove();
@@ -181,8 +167,7 @@
           q.addEventListener('click', async (ev) => {
             if (ev.target.id === 'gYes') {
               q.remove(); ov.remove();
-              // 26.12: с 22.12 у учеников вход по телефону и паролю, кода из 6 цифр у новых нет (урок 25.12: ученик застрял здесь на весь урок).
-              // Окно входа — то же, что у нового телефона; прежний код в нём свёрнут
+              // 26.12: вход по телефону и паролю (урок 25.12: ученик застрял здесь на весь урок с просьбой ввести код)
               askAccount().then(resolve);
             }
             if (ev.target.id === 'gNo') {

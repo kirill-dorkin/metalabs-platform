@@ -22,7 +22,7 @@ function showStep(n) {
   });
 }
 let code = '';
-let needCode = false, known = ''; // тестирование группы: нужен код ученика / устройство уже знакомо (ФИО)
+let needCode = false, known = ''; // тестирование группы: нужен вход ученика / устройство уже знакомо (ФИО)
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -102,36 +102,35 @@ async function checkCode() {
 function showCode(on) {
   $('#rosterBox').classList.toggle('hidden', !on);
   $('#manualBox').classList.toggle('hidden', on);
-  $('#step2Label').textContent = on ? '02 · Код ученика' : '02 · ФИО';
-  $('#step2 .tiny span:last-child').textContent = on ? 'КОД УЧЕНИКА' : 'КАК В ПАСПОРТЕ';
+  $('#step2Label').textContent = on ? '02 · Вход' : '02 · ФИО';
+  $('#step2 .tiny span:last-child').textContent = on ? 'ТЕЛЕФОН И ПАРОЛЬ' : 'КАК В ПАСПОРТЕ';
   if (!on) return;
   if (known) {
     $('#rosterBox .jn-who').textContent = 'Это вы';
     $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${escH(known)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
     $('#notMe').onclick = () => { known = ''; showCode(true); };
   } else {
-    $('#rosterBox .jn-who').textContent = 'Ваш код ученика — 6 цифр';
-    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр">' + accountBox();
-    wireAccountBox((st) => { known = st.name; showCode(true); }); // вошёл логином: устройство привязано — «Это вы», вход на тест без кода
-    $('#pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); showError('#errR', ''); });
-    $('#pin').focus();
+    // 26.12: старый код из 6 цифр убран — только номер телефона и пароль кабинета
+    $('#rosterBox .jn-who').textContent = 'Номер телефона и пароль от кабинета MetaLabs';
+    $('#roster').innerHTML = accountBox();
+    wireAccountBox((st) => { known = st.name; showCode(true); }); // вошёл: устройство привязано — «Это вы», вход на тест
+    $('#accMail').focus();
   }
 }
 $('#manual').onclick = () => { needCode = false; showCode(false); $('#lastName').focus(); };
 
 async function joinPicked() {
-  const pin = $('#pin')?.value || '';
-  if (!known && pin.length !== 6) { showError('#errR', 'Введите код ученика — 6 цифр.'); return; }
+  if (!known) { showError('#errR', 'Сначала войдите номером телефона и паролем.'); return; }
   const btn = $('#goR');
   btn.disabled = true; btn.textContent = 'Входим…';
   try {
-    const r = await api('/api/exam/join', { method: 'POST', body: { code, device: deviceId(), ...(known ? {} : { pin }) } });
+    const r = await api('/api/exam/join', { method: 'POST', body: { code, device: deviceId() } });
     store.set('mlp_token', r.token);
     showStep(3);
     location.href = '/exam/test';
   } catch (e) {
     if (e.field === 'pin' && known) { known = ''; showCode(true); }
-    showError('#errR', e.status === 401 ? 'Введите код ученика — 6 цифр.' : e.message);
+    showError('#errR', e.status === 401 ? 'Войдите номером телефона и паролем.' : e.message);
     btn.disabled = false; btn.textContent = 'Войти в тест ↗';
   }
 }

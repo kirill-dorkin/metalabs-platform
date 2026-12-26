@@ -1,6 +1,6 @@
 // Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
 // ?g=<код ссылки урока группы> (кнопка «Тест урока» в конце презентации) — ученик группы: устройство уже знакомо («Вы — ФИО»)
-// или один раз вводит код ученика (6 цифр) либо входит логином и паролем кабинета (с 22.12, core.js accountBox). Список ФИО группы не показывается.
+// или один раз входит номером телефона и паролем кабинета (core.js accountBox; старый код из 6 цифр убран 26.12). Список ФИО группы не показывается.
 import { $, $$, api, esc, credit, store, deviceId, accountBox, wireAccountBox } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
@@ -10,7 +10,7 @@ let lessons = [];
 let track = store.get('mlq_track') || 'js';
 let chosen = null;
 const G = new URLSearchParams(location.search).get('g') || '';
-let needCode = false, known = ''; // ссылка группы: нужен код ученика / устройство уже привязано (ФИО ученика)
+let needCode = false, known = ''; // ссылка группы: нужен вход ученика / устройство уже привязано (ФИО ученика)
 // &me=1 — тест открыт из кабинета ученика (22.12): ученик уже известен по ключу кабинета на этом устройстве, кода и фамилии не нужно
 const ME = new URLSearchParams(location.search).get('me') === '1' ? store.get('mlp_me') || '' : '';
 let meName = '';
@@ -76,15 +76,14 @@ function renderMe(group, me) {
     if (lead) lead.textContent = 'Нажмите «Начать тест» — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
   } else {
     known = '';
-    $('.jn-who').firstChild.textContent = 'Ваш код ученика ';
-    $('#roster').innerHTML = '<input class="input jn-pin" id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Код ученика из 6 цифр"><small class="field-hint" style="display:block;margin-top:6px">6 цифр. Спросим один раз на этом устройстве.</small>' + accountBox();
-    $('#pin').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); e.target.classList.remove('invalid'); });
-    wireAccountBox((st) => renderMe(group, { name: st.name })); // вошёл логином: устройство привязано — «Это вы», дальше без кода
-    if (lead) lead.textContent = 'Введите код ученика или войдите логином — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
+    $('.jn-who').firstChild.textContent = 'Войдите ';
+    $('#roster').innerHTML = accountBox() + '<small class="field-hint" style="display:block;margin-top:6px">Номер и пароль от кабинета MetaLabs. Спросим один раз на этом устройстве.</small>';
+    wireAccountBox((st) => renderMe(group, { name: st.name })); // вошёл: устройство привязано — «Это вы», дальше без вопросов
+    if (lead) lead.textContent = 'Войдите номером телефона и паролем — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
   }
 }
 
-// из кабинета: «Это вы — ФИО»; «Не вы?» — обычный вход (код ученика или логин)
+// из кабинета: «Это вы — ФИО»; «Не вы?» — обычный вход (телефон и пароль)
 async function fromCabinet(lesson) {
   let w;
   try { w = await api('/api/me/' + encodeURIComponent(ME) + '/work/' + lesson.id); } catch { return; } // ключ устарел — обычный вход
@@ -121,17 +120,17 @@ $('#join').addEventListener('submit', async (e) => {
   e.preventDefault();
   showError('');
   if (!chosen) return showError('Выберите урок.');
-  if (!meName && needCode && !known && ($('#pin')?.value || '').length !== 6) { $('#pin')?.classList.add('invalid'); return showError('Введите код ученика — 6 цифр.'); }
+  if (!meName && needCode && !known) { $('#accMail')?.focus(); return showError('Сначала войдите номером телефона и паролем.'); }
   $('#go').disabled = true;
   try {
     const body = meName ? { lessonId: chosen.id, me: ME, device: deviceId() }
-      : { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}), ...(needCode && !known ? { pin: $('#pin').value } : {}) };
+      : { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}) };
     const r = await api('/api/lesson/start', { method: 'POST', body });
     if (!needCode && !meName) store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
     location.href = '/quiz/test';
   } catch (err) {
-    if (err.field === 'pin') { $('#pin')?.classList.add('invalid'); if (!$('#pin')) renderMe({ needCode: true, title: $('#groupName').textContent.replace('· ', '') }, null); }
+    if (err.field === 'pin') { known = ''; renderMe({ needCode: true, title: $('#groupName').textContent.replace('· ', '') }, null); showError('Войдите номером телефона и паролем.'); }
     else if (err.field) $('#fullName').classList.add('invalid');
     showError(err.message);
   } finally {

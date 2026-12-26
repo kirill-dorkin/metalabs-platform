@@ -488,14 +488,14 @@ export function deviceId() {
   return d;
 }
 
-// Вход логином и паролем кабинета (с 23.12 логин вместо почты) там, где раньше был только код ученика из 6 цифр (22.12): у новых учеников аккаунт, а кода нет,
-// и учитель кодов не знает. Вход привязывает этот браузер к ученику (POST /api/account/state с номером устройства → groups.bindDevice),
+// Вход номером телефона и паролем кабинета (первый раз 0000) на тесте урока, экзамене и отметке по QR. С 26.12 единственный путь:
+// старый код ученика из 6 цифр убран (Кирилл: «старый код… вообще не нужен. Теперь чисто по логину паролю»). Вход привязывает этот браузер к ученику (POST /api/account/state с номером устройства → groups.bindDevice),
 // дальше страница узнаёт его по устройству, как после кода. Тот же путь на уроке: web/app/attend.js askAccount
-export const accountBox = (label = 'Нет кода? Войти логином и паролем кабинета') => `<details class="acc-box" style="margin-top:14px"><summary style="cursor:pointer;color:inherit;text-decoration:underline;font-weight:600">${label}</summary>
-  <input class="input" id="accMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Логин" maxlength="200" style="margin-top:10px" aria-label="Логин">
-  <input class="input" id="accPass" type="password" autocomplete="current-password" placeholder="Пароль" maxlength="200" style="margin-top:8px" aria-label="Пароль">
+export const accountBox = () => `<div class="acc-box" style="margin-top:10px">
+  <input class="input" id="accMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="tel" placeholder="Номер телефона" maxlength="200" aria-label="Номер телефона">
+  <input class="input" id="accPass" type="password" autocomplete="current-password" placeholder="Пароль (первый раз 0000)" maxlength="200" style="margin-top:8px" aria-label="Пароль">
   <div class="error hidden" id="accErr" role="alert" style="margin-top:8px"></div>
-  <button class="action" type="button" id="accGo" style="margin-top:10px">Войти</button></details>`;
+  <button class="action" type="button" id="accGo" style="margin-top:10px">Войти</button></div>`;
 export function wireAccountBox(onReady) {
   const go = document.getElementById('accGo'), err = document.getElementById('accErr');
   if (!go) return;
@@ -508,7 +508,8 @@ export function wireAccountBox(onReady) {
   };
   const run = async () => {
     const mail = document.getElementById('accMail').value, pass = document.getElementById('accPass').value;
-    if (!mail.trim() || !pass) return say('Введите логин и пароль.');
+    if (go.disabled) return; // Enter второй раз, пока входим
+    if (!mail.trim() || !pass) return say('Введите номер телефона и пароль.');
     go.disabled = true; say('');
     try {
       const { a } = await post('login', { login: mail, password: pass });
@@ -520,10 +521,11 @@ export function wireAccountBox(onReady) {
         : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу.'
         : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.');
     } catch (x) { say(x instanceof TypeError ? 'Нет связи: попробуйте ещё раз.' : x.message); }
+    await new Promise((r) => setTimeout(r, 1500)); // как на уроке (26.12): после отказа не подбирать подряд
     go.disabled = false;
   };
   go.addEventListener('click', run);
-  document.getElementById('accPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+  for (const id of ['accMail', 'accPass']) document.getElementById(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); run(); } });
 }
 
 // Пауза между сменами темы (02.12, Кирилл: «чтобы нельзя было безостановочно менять тему. Пусть лимит будет раз в 2 секунды

@@ -386,7 +386,6 @@ textarea.input { resize: vertical; font: 14px/1.6 var(--mono); }
 }
 .link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .att-journal th a, .tq-journal th a { text-decoration: none; } .att-journal th a:hover, .tq-journal th a:hover { color: var(--lime); }
-.jn-pin { font: 700 26px/1 var(--mono); letter-spacing: .45em; text-align: center; padding: 14px 12px; }
 /* коды учеников: скрыты точками, пока не нажали «Показать коды» (кабинет может быть на проекторе) */
 .gp-pin { font: 700 15px var(--mono); letter-spacing: .15em; color: transparent; text-shadow: 0 0 0 transparent; position: relative; }
 .gp-pin::after { content: '••••••'; position: absolute; left: 0; color: var(--muted); letter-spacing: .15em; }
