@@ -5,6 +5,8 @@
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
+//  Добавили useState или useEffect и сохранили — состояние начнётся
+//  сначала. Это нормально: повторите действия.
 //
 //  Готово: store.ts (логгер), hooks.ts, main.tsx, заготовка usersSlice.ts.
 //  «Сервер»: public/users.json, public/users/1.json и 2.json (3.json НЕТ).

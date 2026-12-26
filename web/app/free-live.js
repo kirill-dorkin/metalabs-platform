@@ -52,7 +52,11 @@
     // презентация листает через history.pushState / replaceState — следим за адресом
     for (const k of ['pushState', 'replaceState']) { const f = history[k]; history[k] = function () { const r = f.apply(this, arguments); setTimeout(push, 0); return r; }; }
     addEventListener('hashchange', () => push());
-    setInterval(() => { if (!document.hidden) push(true); }, 60_000); // раз в минуту — «показ идёт», даже если слайд не меняли
+    setInterval(async () => {
+      if (document.hidden || !on) return;
+      const d = await fetch('/api/live/' + encodeURIComponent(code), { ...opts, signal: limit() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      if (sent === -1 || Number(d?.state?.slide) === sent) push(true); // слайд сменили с другого устройства: своим старым не затираем
+    }, 60_000); // раз в минуту — «показ идёт», даже если слайд не меняли
     // 02.12 (Кирилл: «не по нажатию на провести пробный начало пробного фиксировалось, а когда начата трансляция. Трансляцию
     // учитель сам начинает»): в панели листания яркая «▶ Начать урок»; нажал — сервер записал начало показа (live.go, started_at),
     // вместо кнопки «● Урок идёт». Перезагрузил страницу посреди урока — состояние берётся с сервера, второй раз начинать не нужно
@@ -145,5 +149,8 @@
     poll();
   }
 
-  fetch('/api/teacher/me', opts).then((r) => (r.ok ? r.json() : {})).then((me) => (me.teacher && !['manager', 'client'].includes(me.user?.role) ? lead() : follow())).catch(follow);
+  const begin = () => fetch('/api/live/' + encodeURIComponent(code) + '/trial-guests', { ...opts, signal: limit() })
+    .then((r) => { if (r.ok) lead(); else if ([401, 403, 404].includes(r.status)) follow(); else throw new Error('сервер ' + r.status); })
+    .catch(() => setTimeout(begin, 3000));
+  begin();
 })();

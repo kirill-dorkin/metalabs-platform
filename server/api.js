@@ -192,7 +192,9 @@ export function createApi() {
   const ownRoom = (req, res, next) => requireTeacher(req, res, async () => {
     try {
       if (req.user.role === 'teacher') {
-        const g = req.params.code ? await live.roomInfo(req.params.code).then((r) => r.group, () => null) : req.body?.group || null;
+        const room = req.params.code ? await live.roomInfo(req.params.code).catch(() => null) : null;
+        if (room && !room.group && room.teacher && room.teacher !== req.user.id) throw new HttpError(404, 'Не найдено'); // чужой показ пробного
+        const g = req.params.code ? room?.group || null : req.body?.group || null;
         // 26.12: ссылка пары записана на одну группу, а вести урок может учитель любой из двух
         const own = g ? await ownIds(req.user) : [];
         if (g && !own.includes(String(g)) && !own.includes((await groups.find(g, { cached: true }))?.jointWith)) throw new HttpError(404, 'Не найдено');

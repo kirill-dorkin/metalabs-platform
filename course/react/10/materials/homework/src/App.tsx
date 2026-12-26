@@ -5,6 +5,8 @@
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
+//  Добавили useState или useEffect и сохранили — состояние начнётся
+//  сначала. Это нормально: повторите действия.
 //  Шпаргалка — SUMMARY.md.
 //
 //  Готово: src/data.ts — 5000 товаров.
@@ -77,10 +79,19 @@
 
 
 // ── ШАГ 8 · ГОРЯЧАЯ КЛАВИША «/» ────────────────────────────────
-// Что: useEffect: обработчик keydown на window — если e.key === "/" и фокус
-//      не в поле, e.preventDefault() и inputRef.current?.focus().
-//      Очистка: removeEventListener (React #5).
-// Действие: кликните мимо поля, нажмите «/».
+// Что: useEffect(() => {
+//        function onKey(e: KeyboardEvent) {
+//          // activeElement — элемент, где сейчас курсор
+//          if (e.key === "/" && document.activeElement !== inputRef.current) {
+//            e.preventDefault();
+//            inputRef.current?.focus();
+//          }
+//        }
+//        window.addEventListener("keydown", onKey);
+//        return () => window.removeEventListener("keydown", onKey);
+//      }, []);
+//      Последняя строка — очистка, как clearInterval в React #5.
+// Действие: включите английскую раскладку, кликните мимо поля, нажмите «/».
 // Страница: курсор в поле
 
 

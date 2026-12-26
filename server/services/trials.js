@@ -26,11 +26,13 @@ const dev = (d) => String(d || '').trim().slice(0, 80);
 // сам начинает»): кнопка только готовит ссылку показа и открывает презентацию; урок начинает учитель в ней («▶ Начать урок»,
 // web/app/free-live.js → live.go). До этого гости могут прийти по ссылке и листают презентацию сами
 export async function start(user, now = Date.now()) {
-  const had = await (await getDb()).get("SELECT code FROM live_rooms WHERE lesson_id = ? AND teacher_id = ? AND group_id IS NULL AND updated_at > ? AND (status <> 'closed' OR updated_at > ?) ORDER BY created_at DESC LIMIT 1", [LESSON, user.id, now - SAME_SHOW, now - 15 * 60_000]);
+  const had = await (await getDb()).get("SELECT code FROM live_rooms WHERE lesson_id = ? AND teacher_id = ? AND group_id IS NULL AND ((status = 'ready' AND created_at >= ?) OR (status <> 'ready' AND updated_at > ? AND COALESCE(started_at, created_at) > ? AND (status <> 'closed' OR updated_at > ?))) ORDER BY created_at DESC LIMIT 1", [LESSON, user.id, dayOf(now) * DAY - 6 * H, now - SAME_SHOW, now - 100 * 60_000, now - 15 * 60_000]);
   return { code: had ? had.code : (await live.create(LESSON, {}, 'ready', null, user.id)).code };
 }
 // Показ состоялся, если учитель начал урок или на него кто-то пришёл (гость отметился заранее, а «Начать» не нажали).
 // Открытая и не начатая презентация показом не считается. Время показа — начало урока; у показов до 02.12 его нет — время открытия
+const CAME = ` AND EXISTS (SELECT 1 FROM live_rooms r WHERE r.code = trial_guests.room_code AND (r.started_at IS NULL
+  OR (trial_guests.last_seen >= r.started_at - ${H} AND trial_guests.created_at <= r.started_at + ${3 * H})))`;
 const held = (r, guests) => r.started_at !== null && r.started_at !== undefined || guests.some((g) => g.room_code === r.code);
 const atOf = (r) => Number(r.started_at ?? r.created_at);
 
@@ -66,7 +68,7 @@ export async function forget(room, device) {
 }
 // пришли — люди, а не устройства: один человек с телефона и с ноутбука — один
 export async function count(code) {
-  return Number((await (await getDb()).get('SELECT COUNT(DISTINCT phone) AS n FROM trial_guests WHERE room_code = ?', [code])).n);
+  return Number((await (await getDb()).get('SELECT COUNT(DISTINCT phone) AS n FROM trial_guests WHERE room_code = ?' + CAME, [code])).n);
 }
 
 // ───────── «О себе» на слайде знакомства (ml-free: слайд «Знакомство · кто ведёт занятие»). Хранится в настройках: about:<id сотрудника>
@@ -119,7 +121,7 @@ export async function shows(user, now = Date.now()) {
   const opened = await db.all(`SELECT code, teacher_id, created_at, started_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at > ?${all ? '' : ' AND teacher_id = ?'} ORDER BY created_at DESC`,
     [LESSON, now - LIST_BACK, ...(all ? [] : [user.id])]);
   const codes = opened.map((r) => r.code);
-  const guests = codes.length ? await db.all(`SELECT room_code, name, phone, created_at, last_seen FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')}) ORDER BY created_at`, codes) : [];
+  const guests = codes.length ? await db.all(`SELECT room_code, name, phone, created_at, last_seen FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')})${CAME} ORDER BY created_at`, codes) : [];
   const rows = opened.filter((r) => held(r, guests)).sort((a, b) => atOf(b) - atOf(a));
   const [people, abouts] = await Promise.all([staff.list(), db.all("SELECT key, value FROM settings WHERE key LIKE 'about:%'")]);
   const names = Object.fromEntries(people.map((s) => [s.id, s.name]));
@@ -150,10 +152,10 @@ export async function list(user, now = Date.now()) {
   for (const x of d.signups) { if (!slots.has(x.at)) slots.set(x.at, []); slots.get(x.at).push(x); }
   const used = new Set(), out = [];
   // один показ — одно время, ближайшее к его началу: иначе пришедших считали дважды, а непроведённый пробный выглядел проведённым (27.12)
-  const codeOf = (xs) => xs.find((x) => x.came)?.show || xs.find((x) => x.show)?.show || null, owner = new Map();
-  for (const [at, xs] of slots) { const s = d.shows.find((x) => x.code === codeOf(xs)); if (s && !(Math.abs(owner.get(s.code) - s.at) <= Math.abs(at - s.at))) owner.set(s.code, at); }
+  const codeOf = (xs, at) => d.shows.filter((s) => xs.some((x) => x.show === s.code)).sort((a, b) => Math.abs(a.at - at) - Math.abs(b.at - at))[0]?.code || null, owner = new Map();
+  for (const [at, xs] of slots) { const s = d.shows.find((x) => x.code === codeOf(xs, at)); if (s && !(Math.abs(owner.get(s.code) - s.at) <= Math.abs(at - s.at))) owner.set(s.code, at); }
   for (const [at, xs] of slots) {
-    const code = owner.get(codeOf(xs)) === at ? codeOf(xs) : null, show = code ? d.shows.find((s) => s.code === code) : null;
+    const code = owner.get(codeOf(xs, at)) === at ? codeOf(xs, at) : null, show = code ? d.shows.find((s) => s.code === code) : null;
     if (show) used.add(code);
     const tid = chosen[at] || null;
     out.push({ at, teacherId: tid, teacher: tid ? names[tid] || '' : show?.teacher || null, crmTeacher: xs.find((x) => x.teacher)?.teacher || null,
@@ -215,7 +217,11 @@ export async function saveSignups(list, now = Date.now()) {
   // перенесли всех на одно новое время — преподаватель переходит вместе с пробным и узнаёт новое время (27.12: раньше выбор терялся)
   for (const [from, to] of moved) {
     const t = await db.get('SELECT teacher_id, set_by FROM trial_teachers WHERE at = ?', [from]), [at] = to;
-    if (!t || to.size > 1 || await db.get('SELECT 1 AS x FROM trial_signups WHERE at = ?', [from]) || await db.get('SELECT 1 AS x FROM trial_teachers WHERE at = ?', [at])) continue;
+    if (!t || from < now || to.size > 1 || await db.get('SELECT 1 AS x FROM trial_signups WHERE at = ?', [from])) continue;
+    if (await db.get('SELECT 1 AS x FROM trial_teachers WHERE at = ?', [at])) {
+      await notify({ id: `trialoff:${from}:${t.teacher_id}:${now}`, kind: 'trial', title: 'Пробный урок перенесли', text: 'На новое время уже назначен преподаватель.', href: '/teacher/trials', at: now, to: t.teacher_id });
+      await db.run('DELETE FROM trial_teachers WHERE at = ?', [from]); continue;
+    }
     await assign({ id: t.set_by || 'crm' }, at, t.teacher_id, now).then(() => db.run('DELETE FROM trial_teachers WHERE at = ?', [from])).catch((e) => console.error('trial teacher', e.message));
   }
   return { saved: clean.length };
@@ -227,7 +233,7 @@ export async function signupsWithResult(from, to, now = Date.now()) {
   if (!list.length) return [];
   const opened = await db.all('SELECT code, teacher_id, created_at, started_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? AND created_at < ?', [LESSON, from - DAY, to + DAY]);
   const codes = opened.map((r) => r.code);
-  const guests = codes.length ? await db.all(`SELECT room_code, phone FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')})`, codes) : [];
+  const guests = codes.length ? await db.all(`SELECT room_code, phone FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')})${CAME}`, codes) : [];
   const rooms = opened.filter((r) => held(r, guests)); // открытая и не начатая презентация показом не считается
   return list.map((x) => {
     const at = Number(x.at), same = rooms.filter((r) => dayOf(atOf(r)) === dayOf(at));
@@ -245,7 +251,7 @@ export async function results(since, now = Date.now()) {
   const opened = await db.all('SELECT code, teacher_id, created_at, started_at FROM live_rooms WHERE lesson_id = ? AND group_id IS NULL AND teacher_id IS NOT NULL AND created_at >= ? ORDER BY created_at', [LESSON, from]);
   const names = Object.fromEntries((await staff.list()).map((s) => [s.id, s.name]));
   const codes = opened.map((r) => r.code);
-  const guests = codes.length ? await db.all(`SELECT room_code, name, phone, created_at FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')}) ORDER BY created_at`, codes) : [];
+  const guests = codes.length ? await db.all(`SELECT room_code, name, phone, created_at FROM trial_guests WHERE room_code IN (${codes.map(() => '?').join(', ')})${CAME} ORDER BY created_at`, codes) : [];
   const rooms = opened.filter((r) => held(r, guests)).sort((a, b) => atOf(a) - atOf(b));
   const known = new Set(signups.filter((x) => x.came).map((x) => x.show + ':' + x.phone));
   return {

@@ -5,6 +5,8 @@
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
+//  Добавили useState или useEffect и сохранили — состояние начнётся
+//  сначала. Это нормально: повторите действия.
 //  Шпаргалка — SUMMARY.md.
 //
 //  «Сервер»: public/categories.json, public/products/audio.json и home.json

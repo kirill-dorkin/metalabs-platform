@@ -73,7 +73,8 @@ export async function board(user, now = Date.now()) {
   const last = await contacts.latest(ids, now);
   const todo = studs.map((s) => {
     const w = why.get(s.id), c = last[s.id] || null;
-    if (handled(c, w.missed ? w.missed.at(-1) : 0, now)) return null;
+    // «договор не подписан» закрывает только разговор с итогом: отметка учителя «Связался» про домашку его не касается (27.12)
+    if ((!w.contract || c?.outcome) && handled(c, w.missed ? w.missed.at(-1) : 0, now)) return null;
     return { ...person(s), missed: w.missed || [], contract: !!w.contract, ...(c?.outcome === 'no_answer' ? { noAnswerAt: c.at } : {}) };
   }).filter(Boolean).sort((a, b) => b.missed.length - a.missed.length || a.name.localeCompare(b.name, 'ru'));
   // «Сделано сегодня»: отметки с итогом этого сотрудника за сегодняшний день (время Бишкека)

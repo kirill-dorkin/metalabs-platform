@@ -5,6 +5,8 @@
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
+//  Добавили useState или useEffect и сохранили — состояние начнётся
+//  сначала. Это нормально: повторите действия.
 //
 //  «Сервер» — файлы в папке public: coffee.json и tea.json.
 //  Файла dessert.json НЕТ — на нём проверим ошибку.
@@ -20,7 +22,8 @@
 // Что: <main>, <h1>Меню</h1>.
 //      const [status, setStatus] = useState<Status>("loading");
 //      const [items, setItems] = useState<Item[]>([]);
-//      Если status === "loading" — <p className="status">Загрузка…</p>.
+//      Внутри <main>:
+//      {status === "loading" && <p className="status">Загрузка…</p>}
 // Страница: Загрузка… (пока данных нет — это нормально)
 
 
@@ -51,9 +54,11 @@
 
 // ── ШАГ 4 · ОШИБКА ─────────────────────────────────────────────
 // Что: в load() после fetch: если !res.ok — throw new Error("HTTP " + res.status).
-//      Код после fetch оберните в try { … } catch (e) { setStatus("error");
+//      Весь код load(), вместе с fetch, оберните в try { … } catch (e) { setStatus("error");
 //      console.log("Ошибка: " + (e as Error).message); } (тема 4 урока).
-//      Если status === "error" — <p className="error">Не удалось загрузить меню</p>.
+//      Внутри <main>:
+//      {status === "error" && <p className="error">Не удалось загрузить меню</p>}
+//      Не отдельным return: иначе на шаге 5 пропадут кнопки.
 // Подсказка: проверьте сами — поменяйте url на "/nope.json", потом верните.
 
 
