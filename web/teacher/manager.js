@@ -360,7 +360,7 @@ export async function renderCard(id) {
         <dl class="mg-dl">
           <dt>Телефон</dt><dd>${s.phone ? tel(s.phone) : '<span class="muted">нет: анкета не заполнена</span>'}</dd>
           ${s.birthDate ? `<dt>Дата рождения</dt><dd>${esc(new Date(s.birthDate).toLocaleDateString('ru-RU', { timeZone: 'UTC' }))} · ${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}</dd>` : ''}
-          <dt>Родитель</dt><dd>${s.parentName || s.parentPhone ? `${esc(s.parentName || '')} ${s.parentPhone ? tel(s.parentPhone) : ''}` : '<span class="muted">нет</span>'}</dd>
+          <dt>Родитель</dt><dd>${s.parentName || s.parentPhone ? `${esc(s.parentName || '')} ${s.parentPhone ? tel(s.parentPhone) : ''}${c.parentAccount ? ' <button type="button" class="btn" id="mgParReset">Ссылка для нового пароля</button>' : ''}` : '<span class="muted">нет</span>'}</dd>
           <dt>Формат</dt><dd><select class="input mg-mode" id="mgMode" aria-label="Формат обучения">${Object.entries(MODE).map(([k, t]) => `<option value="${k}"${k === s.mode ? ' selected' : ''}>${t}</option>`).join('')}</select>${s.modeSet ? '' : ' <span class="muted">ученик ещё не выбирал: кабинет спросит при входе</span>'}</dd>
           ${s.since ? `<dt>В группе с</dt><dd>${esc(short(s.since))}</dd>` : ''}
           ${accountRows(c.account, s)}
@@ -393,16 +393,18 @@ export async function renderCard(id) {
   });
   $('#mgContact')?.addEventListener('click', async () => { if (await askContact(s.id, s.fullName, B)) again(); }); // 22.12: отметку видят учитель и саппорт
   // 21.12: забытый пароль — ссылка от менеджера (писем платформа не шлёт)
-  once($('#mgReset'), async () => { // двойное нажатие выпускало две ссылки, первая уже не работала
-    const w = s.phone ? window.open('', '_blank') : null; // сразу по нажатию: после ответа сервера Safari окно не откроет, а ссылка уже выпущена (27.12)
+  const resetTo = (path, phone, whose) => async () => { // двойное нажатие выпускало две ссылки, первая уже не работала
+    const w = phone ? window.open('', '_blank') : null; // сразу по нажатию: после ответа сервера Safari окно не откроет, а ссылка уже выпущена (27.12)
     try {
-      const r = await api(B + '/accounts/' + c.account.id + '/reset', { method: 'POST' });
-      const url = location.origin + r.path, text = `Здравствуйте! Ссылка для нового пароля от кабинета MetaLabs (действует 3 дня): ${url}`;
-      const wa = `https://wa.me/${s.phone}?text=${encodeURIComponent(text)}`;
-      if (w) { w.opener = null; w.location.href = wa; } else if (s.phone) location.href = wa;
+      const r = await api(B + path, { method: 'POST' });
+      const url = location.origin + r.path, text = `Здравствуйте! Ссылка для нового пароля от кабинета ${whose} (действует 3 дня): ${url}`;
+      const wa = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+      if (w) { w.opener = null; w.location.href = wa; } else if (phone) location.href = wa;
       else await navigator.clipboard.writeText(url).then(() => toast('Ссылка скопирована: телефона ученика нет, отправьте её сами', 8000), () => prompt('Телефона ученика нет. Скопируйте ссылку и отправьте сами:', url));
     } catch (e) { w?.close(); toast(e.message); }
-  });
+  };
+  once($('#mgReset'), resetTo(`/accounts/${c.account?.id}/reset`, s.phone, 'MetaLabs'));
+  once($('#mgParReset'), resetTo(`/students/${s.id}/parent-reset`, s.parentPhone, 'родителя MetaLabs')); // 27.12: родителю новый пароль дать было нечем
   extraClicks(s, c.extra, again);
   $('#mgCopy').onclick = async () => { try { await navigator.clipboard.writeText(summary); toast('Сводка скопирована: вставьте в WhatsApp'); } catch { toast('Не удалось скопировать'); } };
 }

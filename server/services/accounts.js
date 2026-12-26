@@ -451,6 +451,8 @@ export async function resetPassword({ reset, password } = {}, now = Date.now()) 
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
   const db = await getDb();
   const r = typeof reset === 'string' && reset.length >= 20 ? await db.get('SELECT id, reset_until FROM student_accounts WHERE reset_token = ?', [reset]) : null;
+  const parent = !r && typeof reset === 'string' && reset.length >= 20 ? await parents.reset(reset, p, now) : null;
+  if (parent) return parent;
   if (!r || Number(r.reset_until) < now) throw new HttpError(410, mail.on() ? 'Ссылка устарела. Нажмите «Забыли пароль?» на странице входа: придёт новая.' : 'Ссылка устарела. Попросите менеджера прислать новую.');
   // новый пароль закрывает входы на всех устройствах: ключ устройства меняется
   const token = newToken();

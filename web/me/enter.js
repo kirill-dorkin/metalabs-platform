@@ -204,7 +204,8 @@ function resetForm(box, reset) {
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"', 'Не короче 8 знаков.')}
       <button class="action">Сохранить и войти</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>`;
   wire(box, async (f) => {
-    const { a } = await post('/api/account/reset', { reset, password: f.password.value });
+    const { a, p } = await post('/api/account/reset', { reset, password: f.password.value });
+    if (p) { ls.set('mlp_par', p); return location.replace('/parent/'); } // ссылка родителя (27.12)
     ls.set('mlp_acc', a); history.replaceState(null, '', '/me/'); await account(box);
   });
 }

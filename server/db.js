@@ -1051,6 +1051,8 @@ const MIGRATIONS = [
   ['crm_codes', 'student_id', 'TEXT'],
   // 24.12: аккаунт создан первым входом по телефону с паролем 0000 — пока 1, ученик сначала придумывает свой пароль
   ['student_accounts', 'pass_default', 'INTEGER NOT NULL DEFAULT 0'],
+  ['parent_accounts', 'reset_token', 'TEXT'], // 27.12: ссылка нового пароля для родителя, как у ученика
+  ['parent_accounts', 'reset_until', 'BIGINT'],
   // 24.12, группы из CRM (server/services/crm-groups.js): UUID группы CRM, её версия, учитель и саппорт CRM ({id, name}); сотрудник CRM
   ['study_groups', 'crm_id', 'TEXT'],
   ['study_groups', 'crm_revision', 'INTEGER'],

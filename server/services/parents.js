@@ -10,7 +10,7 @@ import { hash, verify } from './staff.js';
 import * as crmEvents from './crm-events.js';
 import { cabinet } from './cabinet.js';
 import { reportLink } from './summary.js';
-import { pick, FIRST_PASSWORD, MIN_PASSWORD } from './accounts.js';
+import { pick, FIRST_PASSWORD, MIN_PASSWORD, RESET_MS } from './accounts.js';
 import { phoneDigits, samePhone } from '../../web/app/validate.js';
 
 const newToken = () => crypto.randomBytes(24).toString('base64url');
@@ -102,4 +102,23 @@ export async function child(p, id, now = Date.now()) {
     lessons: cab.lessons.map((l) => ({ lessonId: l.lessonId, name: l.name, title: l.title, date: l.date, live: !!l.live, att: l.att, work: l.work,
       homework: l.homework ? { done: l.homework.done, total: l.homework.total } : null })),
   };
+}
+
+// Забыл пароль (27.12): сайт отвечал «новый даёт менеджер», а дать его менеджеру было нечем. Ссылка на 3 дня, та же страница /me/?reset=…
+export const hasAccount = async (parentPhone) => { const d = phoneDigits(parentPhone); return !!d && !!(await account(await getDb(), d)); };
+export async function resetLink(studentId, now = Date.now()) {
+  const db = await getDb(), st = await db.get('SELECT parent_phone FROM students WHERE id = ?', [String(studentId)]), d = phoneDigits(st?.parent_phone);
+  const r = d && await account(db, d);
+  if (!r) throw new HttpError(404, 'Родитель ещё не входил: первый вход по номеру телефона и паролю 0000');
+  const t = newToken();
+  await db.run('UPDATE parent_accounts SET reset_token = ?, reset_until = ? WHERE id = ?', [t, now + RESET_MS, r.id]);
+  return { path: `/me/?reset=${t}` };
+}
+// { p } — новый ключ; прежние входы закрываются. null — такой ссылки у родителей нет или она устарела
+export async function reset(token, password, now = Date.now()) {
+  const db = await getDb(), r = await db.get('SELECT id, reset_until FROM parent_accounts WHERE reset_token = ?', [token]);
+  if (!r || Number(r.reset_until) < now) return null;
+  const p = newToken();
+  await db.run('UPDATE parent_accounts SET pass_hash = ?, token = ?, pass_default = 0, reset_token = NULL, reset_until = NULL, last_login_at = ? WHERE id = ?', [await hash(password), p, now, r.id]);
+  return { p };
 }

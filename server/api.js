@@ -431,6 +431,7 @@ export function createApi() {
   // 24.12, Кирилл: «учеников из crm распределить по группам в lms»: в группу по коду CRM, ещё до регистрации ученика
   M.post('/accounts/codes/:code/place', wrap(async (req, res) => res.json(await accounts.placeCode(req.params.code, String(req.body?.groupId || ''), addOne(req), req.body?.name))));
   M.post('/accounts/:id/reset', wrap(async (req, res) => res.json(await accounts.resetLink(req.params.id))));
+  M.post('/students/:id/parent-reset', wrap(async (req, res) => res.json(await parents.resetLink(req.params.id)))); // родитель забыл пароль (27.12)
   M.get('/crm/reminders', wrap(async (req, res) => res.json({ list: await crmEvents.reminders() })));
   M.post('/crm/sync', wrap(async (req, res) => res.json(await crmEvents.sync())));
   // 29.11: удержание и оплата учителя, перевод между группами, отчисление с причиной (как «Убрать из группы» у учителя)

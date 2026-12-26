@@ -7,6 +7,7 @@ import * as sessions from './sessions.js';
 import { program, lessonTitle } from './program.js';
 import { studentReport } from './analytics.js';
 import { ofStudent } from './accounts.js';
+import * as parents from './parents.js';
 import * as contacts from './contacts.js';
 import * as grades from './grades.js';
 import * as extra from './extra.js';
@@ -66,7 +67,7 @@ export async function card(studentId, now = Date.now()) {
       aim: st.aim, chose: st.chose, choseNote: st.choseNote, leftReason: st.leftReason, leftNote: st.leftNote, leftAt: st.leftAt, exitReason: st.exitReason, exitNote: st.exitNote, exitAt: st.exitAt },
     group: { id: g.id, title: g.title, teacher, schedule: g.schedule || [] },
     // аккаунт ученика (21.12): почта, код из CRM, этап оплаты и блокировка из CRM; null — ученик ещё не зарегистрировался
-    account: await ofStudent(st.id),
+    account: await ofStudent(st.id), parentAccount: await parents.hasAccount(st.parentPhone), // родитель уже входил: можно дать ссылку нового пароля (27.12)
     attendance: { percent: sum.percent ?? null, present: sum.present, partial: sum.partial, excused: sum.excused, absent: sum.absent, streak: sum.streak || 0, last },
     tests: { passed: r.passed, total: r.lessonsTotal, avg: r.avg },
     progress: progressOf(r),

@@ -44,11 +44,21 @@ test('родитель с двумя детьми: вход номером и 00
     const set = await call('POST', '/api/parent/password', { p: first.data.p, password: 'mama-2026!' });
     assert.equal(set.status, 200);
     assert.equal((await call('POST', '/api/parent/state', { p: first.data.p })).status, 401);
-    const p = set.data.p;
+    let p = set.data.p;
     assert.equal((await call('POST', '/api/parent/state', { p })).data.newPassword, false);
     assert.deepEqual((await call('POST', '/api/parent/state', { p })).data.children.map((c) => c.name).sort(), ['Асанов Бакыт', 'Асанова Айпери']);
     assert.equal((await call('POST', '/api/account/login', { login: '+996700555111', password: '0000' })).status, 401, '0000 больше не подходит');
     assert.equal((await call('POST', '/api/account/login', { login: '700555111', password: 'mama-2026!' })).data.p, p);
+
+    // забыл пароль (27.12): менеджер даёт ссылку, новый пароль закрывает прежние входы, ссылка одноразовая; родителю, который не входил, ссылки нет
+    assert.equal((await call('GET', `/api/manager/students/${ids.Pa1Rn1}`)).data.parentAccount, true);
+    const link = (await call('POST', `/api/manager/students/${ids.Pa1Rn1}/parent-reset`)).data.path, reset = new URL(link, 'http://x').searchParams.get('reset');
+    const again = await call('POST', '/api/account/reset', { reset, password: 'mama-novyy-1' });
+    assert.ok(again.data.p && !again.data.a);
+    assert.equal((await call('POST', '/api/parent/state', { p })).status, 401);
+    assert.equal((await call('POST', '/api/account/reset', { reset, password: 'mama-novyy-2' })).status, 410);
+    p = again.data.p;
+    assert.equal((await call('POST', `/api/manager/students/${ids.Pa3Rn3}/parent-reset`)).status, 404);
 
     // оплачено: доступ открыт, учёба видна; не оплачено: «доступ приостановлен» с причиной
     const a = (await call('POST', '/api/parent/child', { p, id: ids.Pa1Rn1 })).data;
