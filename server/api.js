@@ -425,7 +425,10 @@ export function createApi() {
   M.get('/crm/reminders', wrap(async (req, res) => res.json({ list: await crmEvents.reminders() })));
   M.post('/crm/sync', wrap(async (req, res) => res.json(await crmEvents.sync())));
   // 29.11: удержание и оплата учителя, перевод между группами, отчисление с причиной (как «Убрать из группы» у учителя)
-  M.get('/retention', wrap(async (req, res) => res.json(retention.withoutPay(await retention.overview()))));
+  M.get('/retention', wrap(async (req, res) => {
+    const [d, risk, left] = await Promise.all([retention.overview(), clients.risk(), retention.leavers()]); // 26.12: кто может уйти, почему уходят, сколько остаётся
+    res.json({ ...retention.withoutPay(d), risk, left });
+  }));
   M.put('/groups/:id/start', wrap(async (req, res) => res.json(await retention.setStart(req.params.id, req.body?.date))));
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.

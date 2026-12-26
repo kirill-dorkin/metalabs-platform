@@ -163,3 +163,61 @@ test('менеджер привязывает учителя к группе; в
     assert.equal((await mgr('GET', '/api/manager/retention')).data.byTeacher.find((t) => t.id === acc.nur.id).groups, 1);
   } finally { server.close(); }
 });
+
+// 26.12, Кирилл: «непонятно менеджеру она зачем… продумай всё профессионально» (docs/UX.md §5з65): кто может уйти, почему уходят,
+// порог без денег, группа, начавшая до платформы
+test('порог: держится, не держится, рано судить', () => {
+  const ten = (gone, at) => Array.from({ length: 10 }, (_, i) => kid('p' + i, i < gone ? { leftAt: at, leftReason: 'time' } : {}));
+  const held = (people, m) => groupRetention(START, people, addMonths(START, m) + DAY).held;
+  assert.equal(held(ten(9, START + DAY), 2), null, '3-й месяц: рано');
+  assert.equal(held(ten(4, START + DAY), 3), true, '6 из 10 на 4-м месяце');
+  assert.equal(held(ten(5, START + DAY), 3), false, 'ровно половина не держит');
+  assert.equal(held([], 5), null, 'новых нет: судить не о чем');
+});
+
+test('«Удержание»: кто может уйти (пропуски, оплата, «Связался»), почему уходят, группа старше платформы', async () => {
+  const { call: owner, server } = await startServer();
+  const base = `http://localhost:${server.address().port}`, mgr = client(base);
+  try {
+    await owner('POST', '/api/teacher/login', { password: 'secret' });
+    const m = (await owner('POST', '/api/teacher/staff', { name: 'Айгерим', login: 'aigerim-t3', role: 'manager' })).data;
+    await mgr('POST', '/api/teacher/login', { login: 'aigerim-t3', password: m.password });
+    const g = (await owner('POST', '/api/teacher/groups', { title: 'Риск 1', students: 'Рисков Адил\nХодова Алия\nУшла Нина\nПауза Олег\nДавно Ушёл', position: 'js/14' })).data;
+    const id = (n) => g.students.find((s) => s.lastName === n).id;
+    const db = await getDb(), now = Date.now();
+    await db.run('UPDATE students SET created_at = ? WHERE group_id = ?', [now - 30 * DAY, g.id]);
+    const meeting = async (mid, daysAgo, present) => {
+      const at = now - daysAgo * DAY;
+      await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [mid, 'r-' + mid, g.id, 'js/14', at, at + 80 * 60_000, at + 80 * 60_000]);
+      for (const n of present) await db.run('INSERT INTO attendance_marks (meeting_id, student_id, status, reason, at) VALUES (?, ?, ?, ?, ?)', [mid, id(n), 'present', null, at + 60_000]);
+    };
+    const rest = ['Ходова', 'Ушла', 'Пауза', 'Давно'];
+    await meeting('rk1', 4, rest); await meeting('rk2', 2, rest);
+    await db.run("INSERT INTO crm_codes (code, name, stage, blocked, reason, updated_at, student_id) VALUES ('Rk1234', 'Адил', 'paid', 1, 'payment_overdue', ?, ?)", [now, id('Рисков')]);
+    await mgr('PATCH', `/api/manager/students/${id('Ушла')}`, { archived: true, leftReason: 'hard', leftNote: 'не успевала' });
+    await mgr('PATCH', `/api/manager/students/${id('Пауза')}`, { archived: true, leftReason: 'freeze' });
+    await mgr('PATCH', `/api/manager/students/${id('Давно')}`, { archived: true, leftReason: 'time' });
+    await db.run('UPDATE students SET left_at = ? WHERE id = ?', [now - 120 * DAY, id('Давно')]);
+
+    const get = async () => (await mgr('GET', '/api/manager/retention')).data;
+    let d = await get();
+    const mine = () => d.risk.list.filter((x) => x.group === 'Риск 1');
+    assert.deepEqual(mine().map((x) => [x.name, x.missed.length, x.payment, x.contacted]), [['Рисков Адил', 2, 'доступ закрыт: просрочена оплата', false]], 'только тот, кто не ходит; кто ходит, ушёл или заморожен, не здесь');
+    assert.deepEqual(d.left.list.filter((x) => x.group === 'Риск 1').map((x) => [x.name, x.reason, x.note]), [['Ушла Нина', 'hard', 'не успевала']], 'без заморозки и без ушедших раньше трёх месяцев');
+
+    await mgr('POST', `/api/manager/students/${id('Рисков')}/contact`, { note: 'придёт' });
+    d = await get();
+    assert.deepEqual(mine().map((x) => [x.contacted, x.contact.note]), [[true, 'придёт']], 'связались: виден, но уже не ждёт звонка');
+    await meeting('rk3', 0.2, rest);
+    await db.run('UPDATE student_contacts SET at = ? WHERE student_id = ?', [now - DAY, id('Рисков')]);
+    d = await get();
+    assert.deepEqual(mine().map((x) => [x.missed.length, x.contacted]), [[3, false]], 'снова не пришёл: связаться ещё раз');
+
+    // группа начала за три месяца до того, как её завели: первый месяц платформа не видела
+    assert.equal(d.groups.find((x) => x.id === g.id).early, false);
+    const iso = new Date(now - 90 * DAY).toISOString().slice(0, 10);
+    await mgr('PUT', `/api/manager/groups/${g.id}/start`, { date: iso });
+    const e = (await get()).groups.find((x) => x.id === g.id);
+    assert.deepEqual([e.early, e.studying, e.gone], [true, 2, 2]);
+  } finally { server.close(); }
+});

@@ -175,13 +175,35 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-form > p.muted { margin: 0; font: 400 14px/1.5 var(--font); }
 /* 29.11: отчислить (карточка ученика) и «Удержание» (web/teacher/manager.js renderRetention) */
 .mg-page .mg-out { color: var(--red); }
-.rt-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.rt-card p { margin: 0; line-height: 1.55; }
-.rt-big { font-size: 18px; font-weight: 700; }
-.rt-teacher { max-width: 320px; }
-.rt-pay { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
-.rt-big.ok { color: var(--good); }
-.rt-big.bad { color: var(--bad); }
+/* 26.12 (docs/UX.md §5з65): три блока одного вида; раскрывающиеся строки одной высоты, стрелка у каждой справа: видно, что нажимается */
+#mgRetention .mg-h > b { font: 700 18px var(--font); font-variant-numeric: tabular-nums; }
+.rt-sub { margin: 0; padding: 0 16px 12px; max-width: 78ch; font: 400 14px/1.5 var(--font); color: var(--muted); text-wrap: pretty; }
+#mgRetention .mg-row { border-radius: 0; border-top: 1px solid var(--line); }
+.mg-who .rt-bad { color: var(--bad); }
+#mgRetention .rt-d, #mgRetention .rt-sum { margin: 0; } #mgRetention .rt-d[open] > .rt-sum { color: var(--text); }
+#rtRisk .mg-act > .wa-btn { min-width: 112px; justify-content: center; } /* «Написать» и «Родителю» одной ширины: кнопки стоят ровно */
+.rt-sum { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; box-sizing: border-box; padding: 8px 44px 8px 16px; border-top: 1px solid var(--line); font: 500 14px var(--font); color: var(--text); cursor: pointer; list-style: none; }
+.rt-sum::-webkit-details-marker { display: none; }
+.rt-sum::after { content: ""; position: absolute; top: 50%; right: 20px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.8px 1.8px 0; transform: translateY(-70%) rotate(45deg); }
+.rt-d[open] > .rt-sum::after { transform: translateY(-30%) rotate(225deg); }
+.rt-sum:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.rt-sum > b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rt-why { grid-template-columns: minmax(0, 260px) minmax(0, 1fr) 2.5em; } .rt-why > b { text-align: right; }
+.rt-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; } .rt-bar i { display: block; height: 100%; border-radius: 4px; background: var(--brand); }
+.rt-g { display: grid; grid-template-columns: minmax(0, 1.4fr) 80px 80px minmax(0, 1fr) 180px; gap: 4px 16px; }
+#mgRetention .mg-cols { padding: 4px 44px 8px 16px; font: 500 13px var(--font); color: var(--muted); }
+.rt-n { font-variant-numeric: tabular-nums; } .rt-n small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* подпись есть в строке над таблицей; здесь для чтения вслух и для телефона */
+.rt-th { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.rt-th h3 { margin: 0; font: 600 14px var(--font); overflow-wrap: anywhere; min-width: 0; } .rt-th span { font: 400 13px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rt-in { padding: 4px 16px 16px; } .rt-in p { margin: 0 0 4px; font: 400 14px/1.5 var(--font); } .rt-in h3 { margin: 16px 0 0; font: 600 14px var(--font); }
+@media (max-width: 760px) {
+  .rt-why { grid-template-columns: minmax(0, 1fr) auto; } .rt-why > .rt-bar { grid-column: 1 / -1; grid-row: 2; }
+  #mgRetention .mg-cols { display: none; }
+  .rt-g { grid-template-columns: 56px 48px minmax(0, 1fr); gap: 8px 12px; padding-block: 12px; }
+  .rt-g > :is(.mg-who, .rt-goal) { grid-column: 1 / -1; } /* плашка строкой ниже: рядом с длинным названием группы не помещается */
+  .rt-n small { position: static; display: block; width: auto; height: auto; clip-path: none; font: 400 13px var(--font); color: var(--muted); }
+  #rtRisk .mg-row { grid-template-columns: minmax(0, 1fr); } #rtRisk .mg-act { justify-content: flex-start; }
+}
 .rt-list { display: grid; gap: 2px; margin-top: 8px; }
 .rt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); }
 .rt-row span:first-child { min-width: 0; overflow-wrap: anywhere; }

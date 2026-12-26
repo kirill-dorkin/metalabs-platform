@@ -59,8 +59,10 @@ export function groupRetention(start, people, now) {
     months.push({ n: k, from: addMonths(start, k - 1), to: addMonths(start, k), current: addMonths(start, k) > now, cohort: n, kept: have, share, pay: raised ? PAY.raised : PAY.base });
   }
   const cur = months.at(-1) || null;
+  // порог без денег (26.12): с 4-го месяца больше половины новых, и так каждый месяц; null — месяцев ещё мало или новых нет
+  const held = cur && cur.n >= PAY.fromMonth && cur.share !== null ? cur.pay === PAY.raised : null;
   return {
-    start, firstMonthEnd: firstMonth, month: cur ? cur.n : 0, cohort: out.cohort.length, kept: kept(now), share: cur?.share ?? null, pay: cur ? cur.pay : PAY.base, months,
+    start, firstMonthEnd: firstMonth, month: cur ? cur.n : 0, cohort: out.cohort.length, kept: kept(now), share: cur?.share ?? null, pay: cur ? cur.pay : PAY.base, held, months,
     people: out.cohort.map((p) => ({ id: p.id, fullName: p.fullName, joinedAt: p.joinedAt, status: status(p, now), leftReason: p.leftReason || '' })),
     late: out.late.map((p) => ({ id: p.id, fullName: p.fullName, joinedAt: p.joinedAt, status: status(p, now) })),
     transferred: out.transferred.map((p) => ({ id: p.id, fullName: p.fullName, joinedAt: p.joinedAt, status: status(p, now) })),
@@ -102,16 +104,31 @@ export async function overview(now = Date.now()) {
       }
     }
     const r = groupRetention(st.at, people, now);
-    out.push({ id: g.id, title: g.title, teacherId: g.teacher_id || null, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...r, left: r.cohort - r.kept });
+    // 26.12: первый месяц группы прошёл до того, как её завели на платформе (база новая с 24.12): кто пришёл сначала и кто успел уйти,
+    // платформа не знает. Числа новых у такой группы случайные: страница их не показывает, в итог учителя они не входят
+    const early = Number(g.created_at) > r.firstMonthEnd;
+    const all = [...r.people, ...r.late, ...r.transferred], count = (s) => all.filter((p) => p.status === s).length;
+    out.push({ id: g.id, title: g.title, teacherId: g.teacher_id || null, teacher: g.teacher_id ? names[g.teacher_id] || '' : '', startSource: st.source, ...r, left: r.cohort - r.kept,
+      early, since: Number(g.created_at), studying: count('in'), gone: count('left') });
   }
   // 22.12: зарплата учителя — сумма по его группам за текущий месяц; выбор учителя группы — только активные учителя
   const byTeacher = team.filter((t) => out.some((g) => g.teacherId === t.id)).map((t) => {
     const mine = out.filter((g) => g.teacherId === t.id);
-    const sum = (k) => mine.reduce((n, g) => n + g[k], 0);
-    return { id: t.id, name: t.name, groups: mine.length, cohort: sum('cohort'), kept: sum('kept'), left: sum('left'), pay: sum('pay') };
+    const sum = (k, list = mine.filter((g) => !g.early)) => list.reduce((n, g) => n + g[k], 0);
+    return { id: t.id, name: t.name, groups: mine.length, cohort: sum('cohort'), kept: sum('kept'), left: sum('left'), pay: sum('pay', mine) };
   });
   const teachers = team.filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
   return { now, pay: PAY, groups: out.sort((a, b) => a.start - b.start), byTeacher, teachers };
+}
+
+// «Почему уходят» (26.12): кто ушёл с курса за этот и два прошлых месяца (по Бишкеку), свежие сверху, и из архивных групп тоже.
+// Не уход: перевод, ошибка записи, конец курса и заморозка (ученик собирается вернуться)
+const NOT_GONE = ['moved', 'mistake', 'done', 'freeze'];
+export async function leavers(now = Date.now()) {
+  const d = new Date(now + TZ), since = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 2, 1) - TZ;
+  const rows = await (await getDb()).all(`SELECT s.id, s.full_name, s.left_reason, s.left_note, s.left_at, g.title FROM students s JOIN study_groups g ON g.id = s.group_id
+    WHERE s.archived = 1 AND COALESCE(g.is_test, 0) = 0 AND s.left_at >= ? AND s.left_at <= ? ORDER BY s.left_at DESC`, [since, now]);
+  return { since, list: rows.filter((r) => !NOT_GONE.includes(r.left_reason)).map((r) => ({ id: r.id, name: r.full_name, group: r.title, reason: r.left_reason || '', note: r.left_note || '', at: Number(r.left_at) })) };
 }
 
 // 25.12, Кирилл: «Не надо у менеджера писать, сколько должен получиться учитель денег. Только аналитику и статистику»:

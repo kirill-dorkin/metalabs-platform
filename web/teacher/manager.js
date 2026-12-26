@@ -12,6 +12,7 @@ import { leaveStudent, askWhy, whyHtml } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 import { lessonOptions } from './program.js';
 import { contactText, askContact } from '/app/contact.js';
+import { dates as missedDates, waText } from './clients.js';
 import { gradesCard } from '/app/grades-view.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
 
@@ -533,78 +534,106 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
   };
 }
 
-// ───────── Удержание (29.11, Кирилл: «менеджер видел фактическое количество учеников пришедших, от этого зарплата зависит у учителя»).
-// По группе: сколько новых пришло в первый месяц и сколько осталось. Только статистика, без оплаты учителя: её на сайте
-// не видит никто (25.12, Кирилл: «Только аналитику и статистику»). Как считаем —
-// server/services/retention.js. Старт группы — по первому занятию на платформе; если группа начала раньше, менеджер задаёт дату сам
-const ST = { in: ['учится', 'green'], frozen: ['заморозил(а)', ''], done: ['закончил(а) курс', 'green'], left: ['ушёл', 'red'], moved: ['переведён в другую группу', 'red'] };
+// ───────── Удержание (29.11; 26.12 заново, Кирилл: «непонятно менеджеру она зачем… продумай всё профессионально», docs/UX.md §5з65).
+// Три вопроса сверху вниз: кто может уйти (и связались ли с ним), почему уходят, сколько новых остаётся у каждого учителя.
+// Денег учителя нет (25.12, Кирилл: «Только аналитику и статистику»): вместо них «порог держится» или нет. Учителя группе ставят
+// на странице группы. Как считаем — server/services/retention.js, кто не ходит — server/services/clients.js risk
+const ST = { in: ['учится', 'green'], frozen: ['заморозка', ''], done: ['закончил(а) курс', 'green'], left: ['ушёл', 'red'], moved: ['в другой группе', ''] };
 const pct = (x) => (x === null ? '—' : Math.round(x * 100) + '%');
 const iso = (t) => new Date(t + 6 * 3600_000).toISOString().slice(0, 10);
+const month = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, month: 'long' });
+const reasonText = (k) => LEAVE[k] || 'Причина не указана';
+
+function riskHtml({ list, clients }) {
+  const row = (x) => `<div class="mg-row" data-risk="${esc(x.id)}"><span class="mg-who"><a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a>
+      <small>${esc([x.group, `${x.missed.length} ${plural(x.missed.length, 'пропуск', 'пропуска', 'пропусков')} подряд: ${missedDates(x.missed)}`].join(' · '))}</small>
+      ${x.payment ? `<small class="rt-bad">${esc(cap(x.payment))}</small>` : ''}${x.contact ? `<small>${esc(contactText(x.contact))}</small>` : ''}</span>
+    <span class="mg-act">${wa(x.phone || x.parentPhone, x.phone ? 'Написать' : 'Родителю', waText({ ...x, contract: false }))}<button type="button" class="btn sm" data-called>Связался</button></span></div>`;
+  const todo = list.filter((x) => !x.contacted), done = list.filter((x) => x.contacted);
+  return `<section class="pairs-card" id="rtRisk"><div class="mg-h"><h2>Могут уйти</h2><b>${todo.length}</b></div>
+    <p class="rt-sub">Не были на двух и больше занятиях подряд и не отпросились.${clients ? ' Связывается менеджер по клиентам, его отметки видны здесь.' : ' Свяжитесь, пока ученик не ушёл.'}</p>
+    ${todo.map(row).join('') || `<p class="mg-none">${done.length ? 'Со всеми уже связались.' : 'Сейчас таких нет.'}</p>`}
+    ${done.length ? `<details class="rt-d" data-k="done"><summary class="rt-sum"><span>Уже связались, ждём на занятии</span><b>${done.length}</b></summary>${done.map(row).join('')}</details>` : ''}</section>`;
+}
+
+function leftHtml({ since, list }) {
+  const by = new Map();
+  for (const x of list) by.set(x.reason, [...(by.get(x.reason) || []), x]);
+  const rows = [...by].sort((a, b) => b[1].length - a[1].length || reasonText(a[0]).localeCompare(reasonText(b[0]), 'ru')), max = rows[0]?.[1].length;
+  const months = new Map();
+  for (const x of [...list].reverse()) months.set(month(x.at), (months.get(month(x.at)) || 0) + 1);
+  return `<section class="pairs-card" id="rtLeft"><div class="mg-h"><h2>Почему уходят</h2><b>${list.length}</b></div>
+    <p class="rt-sub">Ушли с ${esc(short(since))}${list.length ? ': ' + esc([...months].map(([m, n]) => `${m} ${n}`).join(', ')) : ''}. Заморозка и перевод в другую группу не считаются.</p>
+    ${rows.map(([k, l]) => `<details class="rt-d" data-k="why-${esc(k)}"><summary class="rt-sum rt-why"><span>${esc(reasonText(k))}</span><i class="rt-bar" aria-hidden="true"><i style="width:${(l.length / max) * 100}%"></i></i><b>${l.length}</b></summary>
+      ${l.map((x) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a><small>${esc([x.group, short(x.at), x.note].filter(Boolean).join(' · '))}</small></span></div>`).join('')}</details>`).join('')
+      || '<p class="mg-none">Ушедших нет.</p>'}</section>`;
+}
+
+function groupHtml(g) {
+  const goal = g.early ? ['начала до платформы', ''] : g.held !== null ? (g.held ? ['держится', 'green'] : ['не держится', 'red']) : g.cohort ? ['с 4-го месяца', ''] : ['новых нет', ''];
+  const num = (label, v) => `<span class="rt-n"><small>${label}</small>${v}</span>`;
+  const person = (p) => `<a class="rt-row" href="#/students/${esc(p.id)}"><span>${esc(p.fullName)}</span>${pill(p.status === 'left' && p.leftReason ? 'ушёл: ' + reasonText(p.leftReason).toLowerCase() : ST[p.status][0], ST[p.status][1])}</a>`;
+  const part = (title, list) => (list.length ? `<h3>${title}: ${list.length}</h3><div class="rt-list">${list.map(person).join('')}</div>` : '');
+  return `<details class="rt-d" data-g="${esc(g.id)}" data-k="g-${esc(g.id)}"><summary class="rt-sum rt-g">
+      <span class="mg-who"><b>${esc(g.title)}</b><small>${g.month ? g.month + '-й месяц' : 'старт ' + esc(short(g.start))}</small></span>
+      ${num('Учатся', g.studying)}${num('Ушли', g.gone)}${num('Осталось новых', g.early || !g.cohort ? '—' : `${g.kept} из ${g.cohort} · ${pct(g.cohort ? g.kept / g.cohort : null)}`)}
+      <span class="rt-goal">${pill(goal[0], goal[1])}</span></summary>
+    <div class="rt-in">
+      ${g.early ? `<p>На платформе группа с ${esc(short(g.since))}, а начала раньше. Кто пришёл в первый месяц и кто успел уйти, платформа не знает, поэтому долю новых не считаем.</p>` : ''}
+      <p class="muted">Старт ${esc(short(g.start))}${g.startSource === 'set' ? '' : g.startSource === 'meeting' ? ' (первое занятие на платформе)' : ' (когда завели группу)'}
+        <button type="button" class="text-btn" data-start="${esc(g.id)}" data-date="${esc(iso(g.start))}">Изменить старт</button></p>
+      ${g.early ? part('Ученики', [...g.people, ...g.late, ...g.transferred]) : `
+      ${g.months.length > 1 ? `<h3>Осталось новых по месяцам</h3><div class="table-wrap"><table class="t"><thead><tr><th>Месяц</th><th>Осталось</th></tr></thead><tbody>
+        ${g.months.map((m) => `<tr><td>${m.n}-й, с ${esc(short(m.from))}${m.current ? ' <span class="muted small">идёт</span>' : ''}</td><td>${m.cohort ? `${m.kept} из ${m.cohort} · ${pct(m.share)}` : '—'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${part(`Новые, пришли до ${esc(short(g.firstMonthEnd))}`, g.people)}${part('Не в счёте, пришли позже', g.late)}${part('Не в счёте, переведены из групп, начавших раньше', g.transferred)}`}
+    </div></details>`;
+}
+
 export async function renderRetention() {
   let d;
   const here = visit();
   try { d = await api('/api/manager/retention'); } catch (e) { return here() && fail(e); }
   if (!here()) return;
-  // сменили преподавателя одной группы — раскрытые списки и вписанная дата старта у других остаются
-  const card0 = (g) => app.querySelector(`#mgRetention [data-g="${CSS.escape(g.id)}"]`);
-  const was = d.groups.map((g) => ({ id: g.id, open: [...(card0(g)?.querySelectorAll('details') || [])].map((x) => x.open), date: card0(g)?.querySelector('.rt-start [name=date]')?.value }));
-  // 22.12, Кирилл: «привязывать учителей к определённым группам… от этого же зп учителя зависит»: учитель группы — здесь же
-  const teacherOptions = (g) => {
-    const list = d.teachers.some((t) => t.id === g.teacherId) || !g.teacherId ? d.teachers : [...d.teachers, { id: g.teacherId, name: g.teacher || 'сотрудник' }];
-    return `<option value="">Не назначен</option>` + list.map((t) => `<option value="${esc(t.id)}"${t.id === g.teacherId ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
-  };
-  const pays = d.byTeacher.length ? `<section class="card"><div class="mg-lesson-h"><b>По преподавателям</b></div>${d.byTeacher.map((t) => `<div class="mg-row rt-pay">
-      <span class="mg-who"><b class="mg-name">${esc(t.name)}</b><small>${t.groups} ${t.groups === 1 ? 'группа' : t.groups < 5 ? 'группы' : 'групп'} · осталось ${t.kept} из ${t.cohort}, ушли ${t.left}</small></span>
-      <b>${pct(t.cohort ? t.kept / t.cohort : null)}</b></div>`).join('')}</section>` : '';
-  const card = (g) => {
-    return `<section class="card rt-card" data-g="${esc(g.id)}">
-      <div class="mg-h"><h2>${esc(g.title)}</h2><span class="muted">${g.month ? g.month + '-й месяц' : ''}</span></div>
-      <label class="field rt-teacher"><span>Основной преподаватель</span><select class="input" data-teacher="${esc(g.id)}">${teacherOptions(g)}</select></label>
-      <p class="rt-big ${g.share === null ? '' : g.share > 0.5 ? 'ok' : 'bad'}">${g.cohort ? `Осталось ${g.kept} из ${g.cohort} · ушли ${g.left} · ${pct(g.share)}` : 'Новых учеников нет'}</p>
-      <p class="muted small">Старт ${esc(short(g.start))}${g.startSource === 'set' ? '' : g.startSource === 'meeting' ? ' (первое занятие на платформе)' : ' (когда завели группу)'} · новые — пришли до ${esc(short(g.firstMonthEnd))}
-        <button type="button" class="text-btn" data-start="${esc(g.id)}" data-date="${esc(iso(g.start))}">Изменить старт</button></p>
-      <details class="lp-more"><summary>Кто в счёте: ${g.cohort}</summary><div class="rt-list">
-        ${g.people.map((p) => `<a class="rt-row" href="#/students/${esc(p.id)}"><span>${esc(p.fullName)}</span>${pill(p.status === 'left' && p.leftReason ? 'ушёл: ' + (LEAVE[p.leftReason] || p.leftReason).toLowerCase() : ST[p.status][0], ST[p.status][1])}</a>`).join('') || '<p class="muted">Никого.</p>'}
-        ${g.transferred.length ? `<p class="muted small">Не в счёте, переведены из групп, начавших раньше: ${esc(g.transferred.map((p) => p.fullName).join(', '))}</p>` : ''}
-        ${g.late.length ? `<p class="muted small">Не в счёте, пришли после первого месяца: ${esc(g.late.map((p) => p.fullName).join(', '))}</p>` : ''}
-      </div></details>
-      ${g.months.length ? `<details class="lp-more"><summary>По месяцам</summary><div class="table-wrap"><table class="t"><thead><tr><th>Месяц</th><th>Осталось</th></tr></thead><tbody>
-        ${g.months.map((m) => `<tr><td>${m.n}-й · с ${esc(short(m.from))}${m.current ? ' <span class="muted small">идёт</span>' : ''}</td><td>${m.cohort ? `${m.kept} из ${m.cohort} · ${pct(m.share)}` : '—'}</td></tr>`).join('')}
-      </tbody></table></div></details>` : ''}
-    </section>`;
+  // после отметки или новой даты раскрытое остаётся раскрытым, вписанная дата старта у других групп на месте
+  const old = $('#mgRetention');
+  const open = [...(old?.querySelectorAll('.rt-d[open]') || [])].map((x) => x.dataset.k);
+  const dates = [...(old?.querySelectorAll('.rt-start [name=date]') || [])].map((x) => [x.closest('[data-g]').dataset.g, x.value]);
+  const teachers = [...d.byTeacher, ...(d.groups.some((g) => !d.byTeacher.some((t) => t.id === g.teacherId)) ? [null] : [])];
+  const block = (t) => {
+    const mine = d.groups.filter((g) => (t ? g.teacherId === t.id : !d.byTeacher.some((x) => x.id === g.teacherId)));
+    return `<div class="rt-t"><div class="rt-th"><h3>${t ? esc(t.name) : 'Учитель не назначен'}</h3><span>${!t ? 'назначить можно на странице группы' : t.cohort ? `новых осталось ${t.kept} из ${t.cohort} · ${pct(t.kept / t.cohort)}` : ''}</span></div>${mine.map(groupHtml).join('')}</div>`;
   };
   app.innerHTML = `<main class="tq-page mg-page" id="mgRetention">
-    <p class="muted">Новые ученики — пришли в группу в первый месяц после старта; переведённые из групп, начавших раньше, не считаются. Остался — учится, заморозил или закончил курс. Ушёл или переведён в другую группу — не остался.</p>
-    ${pays}
-    ${d.groups.map(card).join('') || '<p class="mg-none">Групп пока нет.</p>'}
+    ${riskHtml(d.risk)}
+    ${leftHtml(d.left)}
+    <section class="pairs-card" id="rtGroups"><div class="mg-h"><h2>Сколько остаётся у учителей</h2></div>
+      <p class="rt-sub">Новые пришли в первый месяц группы. Остался: учится, на заморозке или закончил курс. Порог держится, если с 4-го месяца каждый месяц остаётся больше половины новых.</p>
+      ${d.groups.length ? `<div class="mg-cols rt-g" aria-hidden="true"><span>Группа</span><span>Учатся</span><span>Ушли</span><span>Осталось новых</span><span>Порог</span></div>${teachers.map(block).join('')}` : '<p class="mg-none">Групп пока нет.</p>'}</section>
   </main>`;
-  const again = onPage(renderRetention);
-  app.onchange = async (e) => {
-    const s = e.target.closest('[data-teacher]');
-    if (!s) return;
-    s.disabled = true;
-    try { await api('/api/manager/groups/' + s.dataset.teacher + '/teacher', { method: 'PUT', body: { teacherId: s.value || null } }); toast(s.value ? 'Основной преподаватель сохранён: группа у него в кабинете' : 'Основной преподаватель снят с группы'); again(); } catch (err) { s.disabled = false; s.value = d.groups.find((g) => g.id === s.dataset.teacher)?.teacherId || ''; toast(err.message); }
-  };
+  const page = $('#mgRetention'), again = onPage(renderRetention);
   // «Изменить старт» — поле даты на месте; пусто и «Сохранить» — снова по первому занятию
-  app.onclick = (e) => {
-    const b = e.target.closest('[data-start]');
-    if (!b) return;
+  const edit = (b, value = b.dataset.date) => {
     const box = document.createElement('form');
     box.className = 'rt-start';
-    box.innerHTML = `<input class="input" type="date" name="date" value="${esc(b.dataset.date)}" aria-label="Дата старта группы"><button class="btn">Сохранить</button><button type="button" class="text-btn" data-r="0">Отмена</button>`;
+    box.innerHTML = `<input class="input" type="date" name="date" value="${esc(value)}" aria-label="Дата старта группы"><button class="btn">Сохранить</button><button type="button" class="text-btn" data-r="0">Отмена</button>`;
     b.replaceWith(box);
-    box.date.focus();
-    box.querySelector('[data-r="0"]').onclick = () => { box.remove(); again(); };
+    box.querySelector('[data-r="0"]').onclick = () => box.replaceWith(b);
     box.onsubmit = async (x) => {
       x.preventDefault();
       try { await api('/api/manager/groups/' + b.dataset.start + '/start', { method: 'PUT', body: { date: box.date.value } }); toast('Старт группы сохранён'); box.remove(); again(); } catch (err) { toast(err.message); }
     };
+    return box;
   };
-  for (const w of was) {
-    const el = card0(w);
-    el.querySelectorAll('details').forEach((x, i) => { x.open = !!w.open[i]; });
-    if (w.date !== undefined) { el.querySelector('[data-start]').click(); el.querySelector('.rt-start [name=date]').value = w.date; }
-  }
+  app.onclick = async (e) => {
+    const s = e.target.closest('[data-start]');
+    if (s) return edit(s).date.focus();
+    const c = e.target.closest('[data-called]');
+    if (!c) return;
+    const x = d.risk.list.find((r) => r.id === c.closest('[data-risk]').dataset.risk);
+    if (await askContact(x.id, x.name, '/api/manager')) again();
+  };
+  for (const x of page.querySelectorAll('.rt-d')) x.open = open.includes(x.dataset.k);
+  for (const [id, value] of dates) { const b = page.querySelector(`[data-start="${CSS.escape(id)}"]`); if (b) edit(b, value); }
 }
 
 // ───────── Подмены (08.12, Кирилл: «подмену назначает менеджер с согласия учителя. Либо можно высветить учителям другим в уведомлениях,

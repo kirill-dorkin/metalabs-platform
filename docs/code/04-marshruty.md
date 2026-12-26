@@ -199,7 +199,7 @@
 | GET `/trials` | `trials.shows(user)` | показы пробного урока и кто пришёл |
 | GET `/people` | `manager.people()` | все ученики для поиска |
 | GET `/students/:id` | `manager.card(id)` | карточка ученика |
-| GET `/retention` | `retention.overview()` | удержание; всем без сумм оплаты учителя (`withoutPay`, 25.12) |
+| GET `/retention` | `retention.overview()`, `clients.risk()`, `retention.leavers()` | «Удержание» (26.12): группы и учителя; `risk` кто может уйти; `left` кто и почему ушёл за этот и два прошлых месяца. Всем без сумм оплаты учителя (`withoutPay`, 25.12) |
 | PUT `/groups/:id/start` | `retention.setStart(id, date)` | дата старта группы |
 | GET `/groups` | `groups.list` | группы для «Групп» менеджера (22.12): название, учитель, расписание, число учеников; `?archived=1` вместе с архивными; плюс `teachers` для выбора и `slots` (4 смены, сколько аудиторий занято, `groups.slots`) |
 | GET `/groups/:id` | `groups.get` | группа: то же и ученики (ФИО, формат); `slots` без этой группы |

@@ -3551,8 +3551,12 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
       await evaluate('document.querySelector("main")?.classList.remove("page-in")');
       assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты менеджера на ' + page);
       if (id === 'mgRetention') { // 25.12: у менеджера статистика без денег учителя
-        assert.match(await evaluate("document.querySelector('#mgRetention').innerText"), /Осталось|Новых учеников нет/);
-        assert.doesNotMatch(await evaluate("document.querySelector('#mgRetention').textContent"), /\sсом|зарплат|оплат|undefined|NaN/i, 'в «Удержании» менеджера денег нет');
+        // 26.12: три вопроса сверху вниз; раскрыл группу — внутри старт и ученики
+        assert.deepEqual(await evaluate("[...document.querySelectorAll('#mgRetention h2')].map((x) => x.innerText)"), ['Могут уйти', 'Почему уходят', 'Сколько остаётся у учителей']);
+        assert.doesNotMatch(await evaluate("document.querySelector('#mgRetention').textContent"), /\d\s*сом|зарплат|undefined|NaN/i, 'в «Удержании» менеджера денег нет');
+        await evaluate("document.querySelector('#rtGroups .rt-sum').click()");
+        assert.ok(await waitFor("document.querySelector('#rtGroups .rt-d[open] .rt-in [data-start]')?.checkVisibility()"), 'группа раскрылась');
+        assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: группа в «Удержании» раскрыта');
       }
       assert.ok(await evaluate("[...document.querySelectorAll('#app .btn.main')].filter((b) => b.checkVisibility()).length <= 1"), 'одна яркая кнопка на ' + page);
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'без прокрутки вбок на ' + page);
@@ -3613,8 +3617,8 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // 320: длинное имя и список учителей не распирают «Удержание» и окно подмены шире экрана
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
     await evaluate("location.hash = '#/pay'");
-    assert.ok(await waitFor("document.querySelector('#mgRetention .rt-card')"), '«Удержание»');
-    assert.equal(await evaluate("(async () => { const s = document.querySelector('[data-teacher]'); s.options[0].text = 'Константинопольская Александра Абдыкадыровна'; s.selectedIndex = 0; await new Promise((k) => setTimeout(k, 100)); return document.documentElement.scrollWidth <= 320 && [...document.querySelectorAll('.rt-card *')].every((x) => x.getBoundingClientRect().right <= 321 || x.closest('.table-wrap')); })()"), true, '«Удержание» на 320 не шире экрана');
+    assert.ok(await waitFor("document.querySelector('#rtGroups .rt-g[class*=rt-sum]')"), '«Удержание»');
+    assert.equal(await evaluate("(async () => { document.querySelector('.rt-th h3').textContent = document.querySelector('.rt-sum .mg-who b').textContent = 'Константинопольская Александра Абдыкадыровна'; document.querySelectorAll('.rt-d').forEach((x) => { x.open = true; }); await new Promise((k) => setTimeout(k, 100)); return document.documentElement.scrollWidth <= 320 && [...document.querySelectorAll('#mgRetention *')].every((x) => x.getBoundingClientRect().right <= 321 || x.closest('.table-wrap')); })()"), true, '«Удержание» на 320 не шире экрана');
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     // кабинет преподавателя менеджеру закрыт: чужой раздел ведёт на его главную
     await evaluate("location.hash = '#/exams'");

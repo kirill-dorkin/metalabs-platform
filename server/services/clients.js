@@ -9,7 +9,8 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as contacts from './contacts.js';
 import { callName } from './groups.js';
-import { absentRuns } from './notices.js';
+import { absentRuns, contactTo } from './notices.js';
+import { reminders, REASON_TEXT } from './crm-events.js';
 import { TZ } from './attendance.js';
 
 const DAY = 86_400_000;
@@ -25,13 +26,40 @@ export function missedRun(list) {
 // причина закрыта отметкой: связались после последнего пропуска; «не отвечает» — только на сутки
 export const handled = (c, since, now) => !!c && c.at >= since && !(c.outcome === 'no_answer' && now - c.at >= DAY);
 
-export async function board(user, now = Date.now()) {
-  const db = await getDb();
-  const why = new Map(); // id ученика → { missed: [даты], contract: true }
+// кто сейчас не ходит: id ученика → { missed: [даты] }, 2+ занятия подряд. Одно правило для «С кем связаться» и «Могут уйти»
+async function missing(now) {
+  const why = new Map();
   for (const r of await absentRuns(now)) {
     const run = missedRun(r.list);
     if (run.length >= 2) why.set(r.s.studentId, { missed: run.map((x) => x.startedAt) });
   }
+  return why;
+}
+const studentsOf = async (db, ids) => (ids.length ? db.all(`SELECT s.id, s.full_name, s.first_name, s.phone, s.parent_name, s.parent_phone, g.title
+    FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.archived = 0 AND g.archived = 0 AND s.id IN (${ids.map(() => '?').join(', ')})`, ids) : []);
+const person = (s) => ({ id: s.id, name: s.full_name, firstName: callName(s.full_name), group: s.title, phone: s.phone || null, parentName: s.parent_name || null, parentPhone: s.parent_phone || null });
+
+// «Могут уйти» в «Удержании» менеджера (26.12): те же, кто не ходит 2+ занятия подряд, и что с оплатой по CRM. Одна неоплата без
+// пропусков — не сюда: она в «Учениках». Отмеченные «Связался» остаются (contacted), чтобы было видно, с кем уже говорили.
+// clients: true — звонит менеджер по работе с клиентами (роль заведена), менеджер следит
+export async function risk(now = Date.now()) {
+  const db = await getDb();
+  const why = await missing(now), ids = [...why.keys()];
+  const last = await contacts.latest(ids, now);
+  const overdue = new Set((await reminders({ limit: Infinity, now })).filter((x) => x.overdue).map((x) => x.code));
+  const pay = new Map();
+  if (ids.length) for (const c of await db.all(`SELECT COALESCE(c.student_id, a.student_id) AS sid, c.code, c.blocked, c.reason FROM crm_codes c
+      LEFT JOIN student_accounts a ON a.crm_code = c.code`)) if (c.sid) pay.set(c.sid, Number(c.blocked) ? 'доступ закрыт: ' + (REASON_TEXT[c.reason] || 'причину CRM не сообщила') : overdue.has(c.code) ? 'оплата просрочена' : '');
+  const list = (await studentsOf(db, ids)).map((s) => {
+    const { missed } = why.get(s.id), c = last[s.id] || null;
+    return { ...person(s), missed, payment: pay.get(s.id) || '', contact: c, contacted: handled(c, missed.at(-1), now) };
+  }).sort((a, b) => b.missed.length - a.missed.length || a.name.localeCompare(b.name, 'ru'));
+  return { list, clients: (await contactTo()) === 'clients' };
+}
+
+export async function board(user, now = Date.now()) {
+  const db = await getDb();
+  const why = await missing(now); // и contract: true
   // договор: только явное «не подписан» от CRM (0); пусто — CRM ещё не сообщала. Ученик CRM без места в группе — не в списке:
   // shortcut: отметка «связался» привязана к ученику группы; понадобится звонить и тем, кто без группы — отметку по коду CRM
   for (const { sid } of await db.all(`SELECT COALESCE(c.student_id, a.student_id) AS sid FROM crm_codes c
@@ -39,14 +67,12 @@ export async function board(user, now = Date.now()) {
     if (sid) why.set(sid, { ...why.get(sid), contract: true });
   }
   const ids = [...why.keys()];
-  const studs = ids.length ? await db.all(`SELECT s.id, s.full_name, s.first_name, s.phone, s.parent_name, s.parent_phone, g.title
-    FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.archived = 0 AND g.archived = 0 AND s.id IN (${ids.map(() => '?').join(', ')})`, ids) : [];
+  const studs = await studentsOf(db, ids);
   const last = await contacts.latest(ids, now);
   const todo = studs.map((s) => {
     const w = why.get(s.id), c = last[s.id] || null;
     if (handled(c, w.missed ? w.missed.at(-1) : 0, now)) return null;
-    return { id: s.id, name: s.full_name, firstName: callName(s.full_name), group: s.title, phone: s.phone || null, parentName: s.parent_name || null, parentPhone: s.parent_phone || null,
-      missed: w.missed || [], contract: !!w.contract, ...(c?.outcome === 'no_answer' ? { noAnswerAt: c.at } : {}) };
+    return { ...person(s), missed: w.missed || [], contract: !!w.contract, ...(c?.outcome === 'no_answer' ? { noAnswerAt: c.at } : {}) };
   }).filter(Boolean).sort((a, b) => b.missed.length - a.missed.length || a.name.localeCompare(b.name, 'ru'));
   // «Сделано сегодня»: отметки с итогом этого сотрудника за сегодняшний день (время Бишкека)
   const mine = await db.all(`SELECT c.student_id, c.outcome, c.note, c.at, s.full_name, g.title FROM student_contacts c
