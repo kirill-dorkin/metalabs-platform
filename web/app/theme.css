@@ -107,6 +107,7 @@ body.has-shell::before { content: ""; position: fixed; z-index: -1; top: 12px; r
 .shell-btn[aria-current="page"], .shell-help, .shell-help:not([hidden]) { color: var(--brand-text); }
 .shell-find-list { background: var(--glass); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 12px 32px rgb(23 23 28 / .12); }
 .shell-find-row:hover { background: var(--hover); }
+.shell-find-more { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--brand-text); font: 500 14px var(--font); text-decoration: none; } .shell-find-more:hover { background: var(--hover); }
 .shell-find-wa { border: 1px solid var(--line-2); color: var(--text); border-radius: var(--r-sm); background: var(--surface); }
 .shell-find-wa:hover { border-color: var(--brand); color: var(--brand-text); }
 @media (max-width: 760px) {
@@ -446,7 +447,7 @@ main.page-in { animation: page-in .18s ease-out; }
 @media (max-width: 900px) { .hero { grid-template-columns: 1fr; } }
 /* поиск слева, «?» и профиль — у правого края (после удаления даты и колокольчика; ловит тест сетки) */
 .shell-top .shell-find { margin-right: auto; }
-.shell-top .shell-tools { margin-left: auto; } /* у менеджера поиска сверху нет — дата и профиль всё равно в правом углу, где их ищут */
+.shell-top .shell-tools { margin-left: auto; } /* у менеджера по клиентам поиска сверху нет — дата и профиль всё равно в правом углу, где их ищут */
 /* число дел у «Сегодня»: на компьютере — справа в строке меню; на телефоне — кружок у значка (не раздвигает нижнюю панель) */
 .shell-count { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 11px; background: var(--brand); color: var(--ml-on-brand); font: 700 12px/22px var(--font); font-style: normal; text-align: center; }
 .shell-count[hidden] { display: none; }
@@ -488,7 +489,7 @@ a.shell-note:hover { background: var(--hover); }
 .shell-note-acts { display: flex; gap: 8px; align-items: center; margin-top: 4px; } /* просьба о подмене: ответ прямо в карточке */
 .shell-note-st { font: 500 13px var(--font); color: var(--text); font-style: normal; margin-top: 4px; } /* ответили — итог на месте кнопок */
 @media (max-width: 760px) { .shell-date { display: none; } .shell-note-list { width: auto; } .shell-tools { margin-left: auto; } } /* на телефоне места нет — дата есть в телефоне */
-/* 24.11 у менеджера поиска сверху нет: на телефоне «?» и профиль — в строке с «MetaLabs», а не отдельной пустой полосой над содержимым */
+/* где поиска сверху нет (менеджер по клиентам): на телефоне «?» и профиль — в строке с «MetaLabs», а не отдельной пустой полосой над содержимым */
 @media (max-width: 760px) { .shell-top:not(:has(.shell-find)) { position: absolute; top: 8px; right: 16px; padding: 0; } }
 @media (max-width: 760px) { .shell-brand { font-size: 18px; } } /* на телефоне «MetaLabs» был 17 — вне шкалы шрифтов (§5з); тест шрифтов теперь идёт и с телефона */
 

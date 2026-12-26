@@ -37,7 +37,6 @@ summary.mg-lesson-h { flex-wrap: wrap; } summary.mg-lesson-h span { white-space:
 #mgFound .mg-name:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
 #mgFound :is(a.mg-tel, .wa-btn, .btn, .input) { position: relative; z-index: 1; } /* 24.12: и «Скопировать код», группа, «В группу» в строке CRM */
 #mgFound .mg-act { justify-content: flex-start; } /* кнопки WhatsApp — в одну колонку, с одного края */
-#mgFound .mg-lesson { content-visibility: auto; contain-intrinsic-size: auto 320px; } /* учеников сотни: группы за краем экрана браузер не рисует, пока до них не долистали */
 .mg-who { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .mg-who b, .mg-name { font: 600 14px var(--font); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .mg-name, a.mg-tel { display: inline-flex; align-items: center; min-height: 24px; } /* цель нажатия — не меньше 24, на телефоне 44 (ниже) */
@@ -65,11 +64,17 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-err { display: block; font: 500 13px var(--font); color: var(--bad); }
 .mg-err[hidden] { display: none; }
 
-/* «Ученики»: поиск — как строка поиска у преподавателя; карточка ученика */
-.mg-search { display: grid; gap: 8px; }
-.mg-page .mg-search .input { border-radius: var(--r-card); }
-:root:not(.dark) .mg-page .mg-search .input:not(:focus) { border-color: transparent; box-shadow: var(--shadow-card); }
-.mg-search small { padding: 0 4px; font: 400 13px var(--font); color: var(--muted); }
+/* «Ученики» (26.12, docs/UX.md §5з63): метки групп слева, «Расширенные настройки» справа. Настройки открываются окном поверх списка:
+   список под ними не сдвигается; точка на кнопке — фильтр или порядок не обычные, место под неё занято всегда */
+.mg-filter { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
+.mg-more { position: relative; flex: none; }
+.mg-page .mg-more > summary { margin: 0; color: var(--text); list-style: none; user-select: none; -webkit-user-select: none; }
+.mg-more > summary::-webkit-details-marker { display: none; }
+.mg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); visibility: hidden; }
+.mg-more.on .mg-dot { visibility: visible; }
+.mg-page .mg-more > .card { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: 300px; box-sizing: border-box; display: grid; gap: 16px; padding: 16px; box-shadow: 0 12px 32px rgb(0 0 0 / .2); }
+.mg-more .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
+.mg-more .field > span { margin: 0; font: 500 13px var(--font); color: var(--muted); }
 .mg-back { justify-self: start; min-height: 24px; font: 500 13px var(--font); color: var(--muted); text-decoration: none; }
 .mg-head p { margin: 8px 0 0; font: 400 16px var(--font); color: var(--muted); }
 .mg-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
@@ -114,6 +119,7 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
   #mgExtra :is(.mg-who, .sb-st, .mg-act) { grid-column: 1 / -1; } #mgExtra .mg-act { justify-content: flex-start; } #mgExtra .mg-lesson-h { flex-wrap: wrap; }
   #trialShows .mg-lesson-h { flex-wrap: wrap; } /* имя учителя у показа — строкой ниже, а не одной буквой */
   .mg-page { gap: 16px; }
+  .mg-filter { flex-direction: column; align-items: stretch; } .mg-page .mg-more > .card { left: 0; width: auto; } .mg-more > summary { width: 100%; box-sizing: border-box; }
   .mg-fields { grid-template-columns: minmax(0, 1fr); }
   .mg-page .mg-form { padding: 16px; }
   .mg-page .mg-form .btn.main { width: 100%; }

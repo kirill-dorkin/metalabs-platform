@@ -3392,25 +3392,74 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), true, 'колокольчик менеджера');
     // найти ученика → карточка
     await evaluate("location.hash = '#/students'");
-    assert.ok(await waitFor('document.querySelector("#mgQ")'));
-    // textContent, а не innerText: группы за краем экрана браузер не рисует (content-visibility в manager.css), и их текста нет в innerText;
-    // 28.11 группа «UI группа без лишнего» по алфавиту встала раньше «UI пробной» и унесла её за край
-    assert.ok(await waitFor("/UI пробная[\\s\\S]*2 ученика[\\s\\S]*Сапарова Айым/.test(document.querySelector('#mgFound').textContent)"), 'без запроса — все ученики по группам');
+    assert.ok(await waitFor('document.querySelector("#mgPeople")'));
+    // 26.12, Кирилл: «у менеджера… как у учителя был поисковик по ученикам а не отдельные» — одно поле, в верхней панели; список один
+    assert.equal(await evaluate('document.querySelectorAll("input[type=search]").length'), 1, 'поле поиска одно');
+    assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*UI пробная/.test(document.querySelector('#mgFound').textContent) && document.querySelectorAll('#mgFound .mg-lesson-h').length === 1"), 'без запроса — один общий список, у ученика его группа');
+    // метки групп и расширенные настройки: «ученики 15 группы и только те, что ходят оффлайн»; порядок по возрасту
+    const db = await (await import('../../server/db.js')).getDb();
+    await db.run("UPDATE students SET study_mode = 'online', mode_set = 1, birth_date = '2010-03-01' WHERE id = ?", [g.students.find((x) => x.fullName === 'Сапарова Айым').id]);
+    await db.run("UPDATE students SET birth_date = '2005-03-01' WHERE id = ?", [g.students.find((x) => x.fullName === 'Токторов Нурс').id]);
+    await evaluate('location.reload()');
+    const names = "[...document.querySelectorAll('#mgFound .mg-name')].map((a) => a.textContent).join()";
+    const chip = `#mgGroupsBar [data-group="${g.id}"]`;
+    assert.ok(await waitFor(`document.querySelector('${chip}')?.textContent.includes('UI пробная 2')`), 'метка группы с числом учеников');
+    assert.equal(await evaluate("document.querySelector('#mgGroupsBar [aria-pressed=true]').textContent.startsWith('Все ученики')"), true, 'сначала выбраны все');
+    assert.equal(await evaluate("document.querySelector('#mgMore').open"), false, 'расширенные настройки свёрнуты');
+    const place = "(() => { const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left, b.top, b.width].map(Math.round); }; return JSON.stringify([r('#mgFound'), r('#mgMore'), [...document.querySelectorAll('.fchip')].map((x) => Math.round(x.getBoundingClientRect().width))]); })()";
+    await evaluate('document.querySelector("main")?.classList.remove("page-in")'); // замер места: без проявления страницы
+    const before = await evaluate(place);
+    await evaluate(`document.querySelector('${chip}').click()`);
+    assert.equal(await evaluate(names), 'Сапарова Айым,Токторов Нурс', 'только эта группа, по алфавиту');
+    await evaluate("document.querySelector('#mgMore summary').click()");
+    assert.equal(await evaluate(place), before, 'метка и настройки ничего не сдвигают');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'настройки с телефона — без прокрутки вбок');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: метки и настройки');
+    const set = (name, v) => evaluate(`(() => { const s = document.querySelector('#mgMore [name=${name}]'); s.value = '${v}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await set('sort', 'old');
+    assert.equal(await evaluate(names), 'Токторов Нурс,Сапарова Айым', 'сначала старшие');
+    await set('mode', 'class');
+    assert.equal(await evaluate(names), 'Токторов Нурс', 'группа и только очно');
+    assert.equal(await evaluate(place), before, 'выбор настроек ничего не сдвигает');
+    await evaluate('document.body.click()');
+    assert.equal(await evaluate("document.querySelector('#mgMore').open"), false, 'нажали мимо — настройки закрылись');
+    assert.equal(await evaluate('location.pathname + (new URLSearchParams(location.search).get("mode")) + location.hash'), '/manager/studentsclass', 'фильтры в адресе, без «#»');
+    // в карточку и обратно: фильтры на месте
+    await evaluate("document.querySelector('#mgFound a.mg-name').click()");
+    assert.ok(await waitFor("document.querySelector('.mg-back')"), 'карточка');
+    await evaluate("document.querySelector('.mg-back').click()");
+    assert.ok(await waitFor(`document.querySelector('#mgPeople') && ${names} === 'Токторов Нурс'`), '«← Ученики» — к тем же фильтрам');
+    // ищут внутри выбранного; никого нет — «Искать среди всех»
+    await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
+    assert.ok(await waitFor("document.querySelector('#mgFound [data-all]')"), 'среди очных её нет');
+    await evaluate("document.querySelector('#mgFound [data-all]').click()");
+    assert.equal(await evaluate(names), 'Сапарова Айым', 'среди всех нашлась');
+    assert.equal(await evaluate("document.querySelector('.shell-find-list').hidden"), true, 'на «Учениках» второго списка под полем нет');
+    // на другой странице то же поле — как у учителя: список под полем, Enter — карточка
+    await evaluate("location.hash = '#/groups'");
+    assert.ok(await waitFor("document.querySelector('#mgGroups') && document.querySelector('.shell-find-in').value === ''"), 'на новой странице поле пустое');
+    await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
+    assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*UI пробная[\\s\\S]*из CRM/.test(document.querySelector('.shell-find-list:not([hidden])')?.innerText || '')"), 'найденное под полем');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'список под полем — без прокрутки вбок');
+    await evaluate("document.querySelector('.shell-find-in').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))");
+    assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'Enter — карточка');
+    await evaluate("location.hash = '#/students'");
+    assert.ok(await waitFor('document.querySelector("#mgPeople")'));
     // 24.12, Кирилл (снимок с пустыми полосами): «Что это за полосы сделай что бы красиво было» — скрытый блок не виден
     assert.equal(await evaluate('[...document.querySelectorAll("#mgPeople .pairs-card[hidden]")].filter((s) => s.offsetHeight > 0).length'), 0, 'пустые блоки «Гости», «Ждут группу» скрыты, а не полосы');
     // 24.12, Кирилл: «Надо что бы поиск был и по студентам которые есть в crm» — ученик CRM без аккаунта находится по имени
     await (await import('../../server/services/crm-events.js')).apply('students', 'student.sale', { id: 900301, type: 'student.sale', at: '2026-12-24T01:00:00Z', code: 'Ui3Sr7', name: 'Жылдыз Поискова', phone: null, status: 'paid', reason: null });
     await evaluate("location.reload()");
-    assert.ok(await waitFor('document.querySelector("#mgQ")'));
-    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'поиско'; i.dispatchEvent(new Event('input')); })()");
+    assert.ok(await waitFor('document.querySelector("#mgPeople")'));
+    await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'поиско'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Из CRM[\\s\\S]*Жылдыз Поискова[\\s\\S]*Ui3Sr7[\\s\\S]*оплачено/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM с кодом');
     // 24.12, Кирилл: «что бы не было никакой активации» — кода для пересылки нет: вход по телефону и 0000
     assert.equal(await evaluate('document.querySelectorAll("#mgFound [data-code=\\"Ui3Sr7\\"] [data-copy]").length'), 0, 'кнопки «Скопировать код» больше нет');
-    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
+    await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*Токторов Нурс/.test(document.querySelector('#mgFound').innerText)"), 'по названию группы — вся группа');
-    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
+    await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым/.test(document.querySelector('#mgFound').innerText)"), 'нашёл по началу фамилии');
-    await evaluate("(() => { const i = document.querySelector('#mgQ'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
+    await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");
     await waitFor("document.querySelector('#mgFound a[href^=\"/manager/students/\"]')");
     await tap('#mgFound a[href^="/manager/students/"]');
     assert.ok(await waitFor("document.querySelector('.mg-head h1')?.innerText === 'Сапарова Айым'"), 'карточка ученика');
@@ -3519,7 +3568,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*UI группа менеджера/.test(document.querySelector('#mgFound')?.innerText || '') && !document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'в строке CRM — группа, кнопки больше нет');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'строки CRM без прокрутки вбок на телефоне');
     // 25.12: поставили одного — обновились списки, а не вся страница: поиск на месте
-    assert.equal(await evaluate("document.querySelector('#mgQ').value"), 'поиско', 'поиск остался');
+    assert.equal(await evaluate("document.querySelector('.shell-find-in').value"), 'поиско', 'поиск остался');
     // 320: длинное имя и список учителей не распирают «Удержание» и окно подмены шире экрана
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
     await evaluate("location.hash = '#/pay'");

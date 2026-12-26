@@ -1,8 +1,9 @@
 // Поиск ученика по всем группам: часть ФИО (в любом порядке, «е» = «ё») или цифры номера — ученика или родителя.
-// findStudents(группы из /api/teacher/groups, строка) → [{ student, group }], сначала те, у кого фамилия начинается с запроса.
+// findStudents(группы, строка, { limit, left }) → [{ student, group }], сначала те, у кого фамилия начинается с запроса;
+// left — вместе с ушедшими (менеджер). Поле и список под ним — student-find.js; фильтры общего списка — filterStudents ниже.
 const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
 
-export function findStudents(groups, query, limit = 8) {
+export function findStudents(groups, query, { limit = 8, left = false } = {}) {
   const q = norm(query);
   if (!q) return [];
   const words = q.split(/\s+/);
@@ -11,7 +12,7 @@ export function findStudents(groups, query, limit = 8) {
   const out = [];
   for (const group of groups) {
     for (const student of group.students || []) {
-      if (student.archived) continue;
+      if (student.archived && !left) continue;
       const name = norm(student.fullName);
       const hit = byPhone
         ? [student.phone, student.parentPhone].some((p) => String(p || '').includes(digits))
@@ -21,4 +22,13 @@ export function findStudents(groups, query, limit = 8) {
   }
   return out.sort((a, b) => a.first - b.first || a.student.fullName.localeCompare(b.student.fullName, 'ru'))
     .slice(0, limit).map(({ student, group }) => ({ student, group }));
+}
+
+// Общий список учеников: группа, формат обучения (очно, онлайн, гибрид) и порядок. rows — [{ student, group }] уже по алфавиту
+// или по совпадению с поиском; sort: 'young' — сначала младшие, 'old' — сначала старшие. Без даты рождения — в конце.
+export function filterStudents(rows, { group = '', mode = '', sort = '' } = {}) {
+  const out = rows.filter((x) => (!group || x.group.id === group) && (!mode || x.student.mode === mode));
+  if (!sort) return out;
+  const born = (x) => x.student.birthDate || '';
+  return out.sort((a, b) => !born(a) - !born(b) || (sort === 'old' ? 1 : -1) * born(a).localeCompare(born(b)));
 }

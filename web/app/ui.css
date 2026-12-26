@@ -60,6 +60,19 @@ textarea.input { padding: 10px 12px; line-height: 1.5; }
 .pill.blue { background: var(--surface-2); color: var(--muted); }
 .pill.green { border-color: var(--t-ok-line); background: var(--ok-bg); color: var(--ok); }
 
+/* ── Метка-фильтр (26.12, docs/UX.md §5з63): кнопка, оставляет в списке одну группу; выбранная — aria-pressed. Толщина и ширина
+   у выбранной те же: ряд не сдвигается. На телефоне ряд листается вбок, следующая метка видна краем */
+.fchips { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.fchip { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ui-h); padding: 0 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--text); font: 500 14px var(--font); white-space: nowrap; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+.fchip span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.fchip[aria-pressed="true"] { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-text); }
+.fchip[aria-pressed="true"] span { color: inherit; }
+.fchip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .fchip:not([aria-pressed="true"]):hover { background: var(--hover); } }
+@media (pointer: coarse), (max-width: 640px) { .fchip { min-height: 44px; } }
+@media (max-width: 760px) { .fchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 3px; margin: -3px; } .fchips::-webkit-scrollbar { display: none; } .fchip { flex: none; } }
+@media (prefers-reduced-motion: reduce) { .fchip { transition: none; } }
+
 /* ── Карточка */
 .card, .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
 

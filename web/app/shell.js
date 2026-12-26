@@ -26,51 +26,9 @@ export const SECTIONS = [
 
 import { showTour } from '/app/tour.js';
 import { creditLine, themeTurn, toast } from '/app/core.js';
-import { findStudents } from '/app/find-student.js';
+import { studentFind } from '/app/student-find.js';
 
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const wa = (phone, label) => phone ? '<a class="shell-find-wa" href="https://wa.me/' + escHtml(phone) + '" target="_blank" rel="noopener">' + label + '</a>' : '';
-
-// Поиск ученика по всем группам: карточка ученика и WhatsApp ему или родителю — в один клик. «/» — к полю поиска.
-function mountFind(box) {
-  const input = box.querySelector('input'), list = box.querySelector('.shell-find-list');
-  // 25.12: сбой сети не запоминаем (раньше после него до перезагрузки было «Никого не нашли»); список старше минуты берём заново:
-  // только что добавленный ученик находится
-  let groups = null, at = 0;
-  const load = () => {
-    if (groups && Date.now() - at < STALE) return groups;
-    at = Date.now();
-    const p = groups = fetch('/api/teacher/groups', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      .then((r) => { if (!r && groups === p) groups = null; return r; });
-    return p;
-  };
-  const card = (id) => '/teacher/students/' + encodeURIComponent(id);
-  const show = async () => {
-    const q = input.value;
-    if (!q.trim()) { list.hidden = true; return; }
-    const all = await load();
-    if (q !== input.value) return; // пока грузили — набрали дальше
-    if (!all) { list.innerHTML = '<div class="shell-find-none">Список учеников не загрузился. Проверьте интернет и наберите ещё раз.</div>'; list.hidden = false; return; }
-    const found = findStudents(all, q);
-    list.innerHTML = found.length
-      ? found.map(({ student: s, group: g }) => '<div class="shell-find-row" role="option"><a class="shell-find-who" href="' + card(s.id) + '"><b>' + escHtml(s.fullName) + '</b><span>' + escHtml(g.title) + '</span></a>'
-        + wa(s.phone, 'Написать ученику') + wa(s.parentPhone, 'Написать родителю') + '</div>').join('')
-      : '<div class="shell-find-none">Никого не нашли. Ищите по фамилии, имени или цифрам номера.</div>';
-    list.hidden = false;
-  };
-  input.addEventListener('focus', load);
-  input.addEventListener('input', show);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { input.value = ''; list.hidden = true; input.blur(); }
-    if (e.key === 'Enter') { const a = list.querySelector('.shell-find-who'); if (a) { list.hidden = true; location.href = a.href; } }
-  });
-  list.addEventListener('click', (e) => { if (e.target.closest('.shell-find-who')) list.hidden = true; });
-  document.addEventListener('click', (e) => { if (!box.contains(e.target)) list.hidden = true; });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && !e.target.closest?.('input, textarea, select, [contenteditable]')) { e.preventDefault(); input.focus(); }
-  });
-}
-
 // подписи групп разделов в меню (как в образце Кирилла 20.11)
 const GROUP = { home: 'Работа', groups: 'Люди', program: 'Курс' };
 
@@ -86,7 +44,7 @@ const when = (ms) => new Date(ms).toLocaleString('ru-RU', { day: 'numeric', mont
 function topBar() {
   const top = document.createElement('div');
   top.className = 'shell-top';
-  top.innerHTML = '<div class="shell-find"><input type="search" class="shell-find-in" placeholder="Найти ученика — фамилия, имя или номер" aria-label="Найти ученика по имени или номеру WhatsApp" autocomplete="off"><kbd class="shell-kbd">/</kbd><div class="shell-find-list" role="listbox" hidden></div></div>'
+  top.innerHTML = '<div class="shell-find"></div>'
     + '<div class="shell-tools">' + '<span class="shell-date"></span>'
     + '<button type="button" class="shell-ico shell-help" data-help hidden title="Что здесь и зачем — подсказки по этой странице" aria-label="Подсказки по этой странице">?</button>'
     + '<div class="shell-pop shell-notes"><button type="button" class="shell-ico shell-bell" data-pop aria-haspopup="true" aria-expanded="false" aria-label="Уведомления">' + BELL + '<i class="shell-count" hidden></i></button><div class="shell-menu shell-note-list" hidden></div></div>'
@@ -259,9 +217,12 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
     try { localStorage.setItem('ml_theme', next); } catch (err) { /* без хранилища — до перезагрузки */ }
     e.currentTarget.setAttribute('aria-checked', next === 'dark');
   });
-  // менеджер: поиск — раздел «Ученики» (одно поле на странице, без повтора сверху)
-  if (OWN_BASE[role]) top.querySelector('.shell-find').remove(); // у менеджера по клиентам поиска нет: его работа — список «С кем связаться»
-  else mountFind(top.querySelector('.shell-find'));
+  // один поиск во всех кабинетах (26.12, web/app/student-find.js); у менеджера он ищет и ушедших, а на «Учениках» фильтрует общий список.
+  // У менеджера по клиентам поиска нет: его работа — список «С кем связаться»
+  const find = top.querySelector('.shell-find');
+  if (role === 'client') find.remove();
+  else if (role === 'manager') studentFind(find, { url: '/api/manager/people', card: (id) => '/manager/students/' + encodeURIComponent(id), left: true, more: (q) => '/manager/students?q=' + encodeURIComponent(q) });
+  else studentFind(find, { url: '/api/teacher/groups', card: (id) => '/teacher/students/' + encodeURIComponent(id) });
   if (STAFF_ONLY.has(role)) top.querySelector('a[href="/teacher/admin"]').remove(); // копии базы — только руководителю и владельцу (сервер: 403)
   top.querySelector('[data-logout]').addEventListener('click', async () => {
     try { await fetch('/api/teacher/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* без сети — просто перезагрузим */ }
