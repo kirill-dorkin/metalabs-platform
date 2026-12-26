@@ -197,7 +197,7 @@ export async function renderPeople(query) {
   const row = (s, sub) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     ${tel(s.phone, 'нет телефона')}<span class="mg-act">${wa(s.phone, 'Написать')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
   // почему закрыт доступ — по нажатию на плашку, значок «i» внутри неё без фона (26.12, Кирилл: «Пусть только этот значёк без фона будет и будет частью плажки»)
-  const why = (label, text) => `<details class="mg-why"><summary class="pill red" title="Почему закрыт доступ">${esc(label)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></summary><span>${esc(cap(text))}</span></details>`;
+  const why = (label, text) => `<details class="mg-why"><summary class="pill red" title="Почему закрыт доступ"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>${esc(label)}</summary><span>${esc(cap(text))}</span></details>`;
   const cell = (cls, main, sub) => `<span class="mg-who ${cls}">${main}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
   const line = ({ student: s, group: g }) => {
     const x = s.crm, none = g.id === 'none', years = s.birthDate ? `${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}` : '';
