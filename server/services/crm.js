@@ -16,11 +16,13 @@ import { lessonFile } from '../slides/index.js';
 const COURSE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'course');
 const MIN_LESSON_MIN = 15; // короткая трансляция (проверка, не тот урок) — не занятие; так же в кабинете (todo.js)
 
+// номер для CRM по договору (docs/CRM-API.md §2): с «+» и кодом страны; внутри платформы с 26.12 он только цифрами (groups.js studentView)
+const plus = (p) => (/^\d{8,15}$/.test(p || '') ? '+' + p : p);
 export async function groupsList() {
   return {
     groups: (await groups.list({ noTest: true })).map((g) => ({ // тестовая группа преподавателя — не учёт CRM
       id: g.id, title: g.title, schedule: g.schedule || [],
-      students: g.students.map((s) => ({ id: s.id, fullName: s.fullName, mode: s.mode, phone: s.phone, parentName: s.parentName, parentPhone: s.parentPhone })),
+      students: g.students.map((s) => ({ id: s.id, fullName: s.fullName, mode: s.mode, phone: plus(s.phone), parentName: s.parentName, parentPhone: plus(s.parentPhone) })),
     })),
   };
 }

@@ -12,6 +12,8 @@ import { callName } from './groups.js';
 import { absentRuns, contactTo } from './notices.js';
 import { reminders, REASON_TEXT } from './crm-events.js';
 import { TZ } from './attendance.js';
+import { phoneDigits } from '../../web/app/validate.js';
+const digits = (p) => phoneDigits(p) || p || null; // wa.me ждёт номер цифрами с кодом страны
 
 const DAY = 86_400_000;
 const today = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: TZ() });
@@ -37,7 +39,7 @@ async function missing(now) {
 }
 const studentsOf = async (db, ids) => (ids.length ? db.all(`SELECT s.id, s.full_name, s.first_name, s.phone, s.parent_name, s.parent_phone, g.title
     FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.archived = 0 AND g.archived = 0 AND s.id IN (${ids.map(() => '?').join(', ')})`, ids) : []);
-const person = (s) => ({ id: s.id, name: s.full_name, firstName: callName(s.full_name), group: s.title, phone: s.phone || null, parentName: s.parent_name || null, parentPhone: s.parent_phone || null });
+const person = (s) => ({ id: s.id, name: s.full_name, firstName: callName(s.full_name), group: s.title, phone: digits(s.phone), parentName: s.parent_name || null, parentPhone: digits(s.parent_phone) });
 
 // «Могут уйти» в «Удержании» менеджера (26.12): те же, кто не ходит 2+ занятия подряд, и что с оплатой по CRM. Одна неоплата без
 // пропусков — не сюда: она в «Учениках». Отмеченные «Связался» остаются (contacted), чтобы было видно, с кем уже говорили.
