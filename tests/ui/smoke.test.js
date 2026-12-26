@@ -3477,6 +3477,8 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await (await import('../../server/services/crm-events.js')).apply('students', 'student.sale.blocked', { id: 900302, type: 'student.sale.blocked', at: '2026-12-24T02:00:00Z', code: 'Ui3Sr7', name: 'Жылдыз Поискова', phone: null, status: 'paid', reason: 'payment_overdue' });
     await evaluate('location.reload()');
     assert.ok(await waitFor("document.querySelector('#mgFound .mg-why')"), 'значок у «доступ закрыт»');
+    // 26.12, Кирилл: «Пусть слева будет значок» — значок перед словами
+    assert.ok(await evaluate("(() => { const m = document.querySelector('#mgFound .mg-why > summary'), r = document.createRange(); r.selectNodeContents(m.lastChild); return m.querySelector('svg').getBoundingClientRect().right <= r.getBoundingClientRect().left; })()"), 'значок слева от слов');
     const why = "document.querySelector('#mgFound .mg-why > span')", rowH = "Math.round(document.querySelector('#mgFound [data-code]').getBoundingClientRect().height)";
     assert.equal(await evaluate(`${why}.checkVisibility()`), false, 'причина спрятана');
     const iconY = "Math.round(document.querySelector('#mgFound .mg-why svg').getBoundingClientRect().top - document.querySelector('#mgFound [data-code]').getBoundingClientRect().top)";
