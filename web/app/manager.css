@@ -32,9 +32,17 @@ summary.mg-lesson-h { flex-wrap: wrap; } summary.mg-lesson-h span { white-space:
 #mgFound .mg-lesson-h i { margin-left: 0; } /* в широком списке состояние урока — сразу за его названием, не у дальнего края */
 /* 26.12 (Кирилл: «Справа пустота для чего?»): таблица на всю ширину, у каждой колонки своё дело; строка и подписи колонок — одна сетка.
    Последняя колонка постоянной ширины: у строк разные кнопки, а остальные колонки стоят ровно */
-#mgFound :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 140px minmax(0, 1.1fr) 262px; gap: 4px 16px; }
+#mgFound :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 140px minmax(0, 1.1fr) 236px; gap: 4px 16px; }
 #mgFound .mg-row { position: relative; border-radius: 0; border-top: 1px solid var(--line); }
 #mgFound .mg-cols { padding: 8px 16px; font: 500 13px var(--font); color: var(--muted); }
+/* почему закрыт доступ: значок «i» — часть плашки, нажимается вся плашка; причина всплывает поверх строк и ничего не двигает */
+.mg-why { position: relative; z-index: 2; }
+.mg-why > summary { position: relative; gap: 5px; margin: 0; cursor: pointer; list-style: none; }
+.mg-why[open] > summary { margin: 0; } /* общий отступ открытых details (app.css) поднимал плашку */
+.mg-why > summary::-webkit-details-marker { display: none; }
+.mg-why > summary::before { content: ""; position: absolute; inset: -10px 0; } /* область нажатия 44, плашка обычная */
+.mg-why > span { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: max-content; max-width: 240px; padding: 8px 12px; border-radius: var(--r-ctl); border: 1px solid var(--line-2); background: var(--surface); box-shadow: var(--shadow-card); font: 400 14px/1.4 var(--font); color: var(--text); text-align: left; }
+.mg-why[open] { z-index: 6; }
 #mgFound .mg-who > span:not(.pill) { font: 400 14px var(--font); overflow-wrap: anywhere; }
 /* вся строка ученика ведёт в карточку: ссылка-имя растянута на строку; телефон и WhatsApp — поверх неё, работают сами */
 #mgFound a.mg-name::after { content: ""; position: absolute; inset: 0; }
@@ -115,8 +123,10 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
   /* список учеников на телефоне: имя и телефон — одной строкой; WhatsApp — в найденном, а в общем списке он в карточке (строка короче втрое) */
   #mgFound .mg-cols { display: none; }
   #mgFound .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
-  #mgFound .mg-c-pay { grid-area: 1 / 2; justify-items: end; max-width: 150px; text-align: right; } /* оплата справа от имени: строка короче */
-  #mgFound :is(.mg-row > .mg-tel, .mg-c-pay .pill) { justify-self: end; }
+  #mgFound .mg-c-pay { grid-area: 1 / 2; justify-items: end; }
+  .mg-why > span { left: auto; right: 0; }
+  /* оплата справа от имени: строка короче */
+  #mgFound :is(.mg-row > .mg-tel, .mg-c-pay > .pill, .mg-why) { justify-self: end; }
   #mgFound .mg-act { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
   #mgSubs .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
   #mgWait .mg-row { grid-template-columns: minmax(0, 1fr) auto; } #mgWait .mg-row .mg-who { grid-column: 1 / -1; } /* на телефоне: занятие и кнопка, плашка — строкой ниже */

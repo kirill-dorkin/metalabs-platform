@@ -103,8 +103,11 @@ async function insertStudent(db, groupId, p, mode, taken = new Set()) {
 // Одно имя без фамилии (25.12): так пишет CRM. Ученик встаёт в группу сразу, фамилию кабинет спросит у него самого (accounts.js state needName)
 export async function addSingle(groupId, name) {
   const g = await get(groupId, { withArchived: true });
-  const p = { lastName: '', firstName: capitalize(name).split(' ')[0] || '', middleName: '' };
-  if (!p.firstName) throw new HttpError(400, 'В CRM нет имени ученика', { field: 'name' });
+  const first = capitalize(name).split(' ')[0] || '', keys = new Set([...g.students, ...g.archivedStudents].map((s) => s.key));
+  if (!first) throw new HttpError(400, 'В CRM нет имени ученика', { field: 'name' });
+  // второй «Адилет» в группе — «Адилет-Б» (26.12): посещаемость и тесты различают учеников группы по имени
+  const p = { lastName: '', firstName: ['', '-Б', '-В', '-Г', '-Д', '-Е', '-Ж'].map((l) => first + l).find((n) => !keys.has(nameKey(n))), middleName: '' };
+  if (!p.firstName) throw new HttpError(409, `В группе слишком много учеников «${first}»`);
   if (g.count >= MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
   const id = await insertStudent(await getDb(), g.id, p, 'class', new Set([...g.students, ...g.archivedStudents].map((s) => s.pin).filter(Boolean)));
   forget(g.id);

@@ -13,7 +13,7 @@ import * as groups from './groups.js';
 import { notify } from './notices.js';
 import { CRM } from './history.js';
 import { HttpError } from '../http.js';
-import { nameWords } from './lesson.js';
+import { nameKey, nameWords } from './lesson.js';
 
 export const TYPES = ['group.snapshot', 'group.created', 'group.updated', 'group.deleted', 'group.restored', 'group.members'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -191,8 +191,9 @@ export async function setName(studentId, p, now = Date.now()) {
 
 // Расставить учеников по группам CRM (после каждого сеанса: код мог прийти в /students позже, чем состав в /groups).
 // Только тех, кто не там: перевод (moveStudent, история остаётся при ученике), возврат убранного, новая запись по коду (placeCode).
-// В CRM одно имя без фамилии: ставим под ним (25.12), если в группе нет другого ученика с этим именем; есть («Асанова Алина») —
-// пропуск, кто это, решает менеджер, вписав фамилию (codes() покажет «без группы, в CRM: …»)
+// Группа в CRM решает всё (26.12, Кирилл: «Если например ученик в CRM: Fullstack-18, то у нас он в той же должен быть!»): похожее имя
+// в группе больше не повод ждать менеджера. В CRM одно имя — ставим под ним, фамилию спросит кабинет (setName тогда и склеит с прежней
+// записью без кода); полный тёзка другого ученика встаёт с буквой: «Адилет-Б» (freeName)
 export async function seat({ moveStudent, placeCode, addStudent }) {
   const db = await getDb();
   const rows = await db.all(`SELECT m.code, g.id AS group_id, c.name, c.student_id AS crm_student, a.student_id AS acc_student
@@ -215,16 +216,28 @@ export async function seat({ moveStudent, placeCode, addStudent }) {
         await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [st.id, r.code]);
         continue;
       }
-      if (!full) {
-        const word = nameWords(r.name || '')[0];
-        const near = word && (await db.all('SELECT full_name FROM students WHERE group_id = ? AND archived = 0', [r.group_id])).find((x) => nameWords(x.full_name).includes(word));
-        if (near) throw new HttpError(409, `В CRM «${r.name}» без фамилии, в группе уже есть «${near.full_name}»`);
+      try { await placeCode(r.code, r.group_id, addStudent, undefined, { single: true }); }
+      catch (e) {
+        if (e.status !== 409 || !full) throw e;
+        await placeCode(r.code, r.group_id, addStudent, await freeName(db, r.group_id, full), { single: true }); // в группе тёзка с другим кодом
       }
-      await placeCode(r.code, r.group_id, addStudent, undefined, { single: true }); out.placed++;
+      out.placed++;
     } catch (e) { out.skipped.push({ code: r.code, why: e.message }); }
   }
   out.joined = (await joinTwins()).length;
   return out;
+}
+
+// Имя, которого в группе ещё нет: посещаемость и тесты различают учеников группы по двум первым словам. «Нурбек уулу Азамат» рядом
+// с «Нурбек уулу Эмиром» — «Азамат Нурбек уулу»; полный тёзка — с буквой, как в школе. Не цифра: nameKey цифры выбрасывает
+async function freeName(db, groupId, p) {
+  const full = groups.fullOf(p), rest = [p.firstName, p.middleName].filter(Boolean).join(' ').split(' ');
+  const rows = await db.all('SELECT full_name, name_key FROM students WHERE group_id = ?', [groupId]);
+  const turned = [rest.at(-1), p.lastName, ...rest.slice(0, -1)].join(' ');
+  const names = [...(rows.some((x) => samePerson(x.full_name, full)) ? [] : [turned]), ...[...'БВГДЕЖ'].map((l) => groups.fullOf({ ...p, firstName: `${p.firstName}-${l}` }))];
+  const free = names.find((n) => !rows.some((x) => x.name_key === nameKey(n)));
+  if (!free) throw new HttpError(409, `В группе слишком много тёзок «${full}»`);
+  return free;
 }
 
 // Запись ученика по имени в группу (как «В группу» у менеджера: api.js addOne) — для placeCode
@@ -234,7 +247,6 @@ export async function addStudent(gid, name) {
   const before = new Set((await groups.get(gid, { withArchived: true })).students.map((x) => x.id));
   const g = await groups.addStudents(gid, { students: name });
   await exam.syncGroupRoster(g);
-  const { nameKey } = await import('./lesson.js');
   return g.students.find((x) => !before.has(x.id)) || g.students.find((x) => x.key === nameKey(name));
 }
 

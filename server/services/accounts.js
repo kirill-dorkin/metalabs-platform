@@ -351,7 +351,8 @@ export async function placeCode(code, groupId, addStudent, name, { single = fals
   if (!p && !(single && String(c.name || '').trim())) throw new HttpError(400, `В CRM «${c.name || c.code}» без фамилии: впишите фамилию и имя`, { field: 'name' });
   const full = p ? fullOf(p) : String(c.name).trim();
   // тёзка в группе (порядок слов любой) уже со своим аккаунтом или кодом — не склеивать двух людей в одну запись
-  const twin = (await db.all(`SELECT s.full_name FROM students s WHERE s.group_id = ? AND (EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id)
+  // одно имя из CRM не сравниваем: оно никого не определяет, второй «Адилет» получит свою запись (groups.js addSingle)
+  const twin = p && (await db.all(`SELECT s.full_name FROM students s WHERE s.group_id = ? AND (EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = s.id)
     OR EXISTS (SELECT 1 FROM crm_codes k WHERE k.student_id = s.id AND k.code <> ?))`, [String(groupId), c.code])).some((s) => crmGroups.samePerson(s.full_name, full) || nameKey(s.full_name) === full.toLowerCase());
   if (twin) throw new HttpError(409, `В этой группе уже есть «${full}» с другим кодом. Если это тёзка, впишите фамилию и имя с отчеством`, { field: 'name' });
   // запись без аккаунта и кода под этим именем (старый список группы) — связывается, а не задваивается; порядок слов любой:

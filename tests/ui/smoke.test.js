@@ -3452,9 +3452,26 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await evaluate("location.reload()");
     assert.ok(await waitFor('document.querySelector("#mgPeople")'));
     await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'поиско'; i.dispatchEvent(new Event('input')); })()");
-    assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*Ui3Sr7[\\s\\S]*без группы[\\s\\S]*оплачено[\\s\\S]*В группу/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM с кодом');
+    assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*ещё не входил[\\s\\S]*без группы[\\s\\S]*оплачено[\\s\\S]*В группу/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM');
     // 24.12, Кирилл: «что бы не было никакой активации» — кода для пересылки нет: вход по телефону и 0000
-    assert.equal(await evaluate('document.querySelectorAll("#mgFound [data-code=\\"Ui3Sr7\\"] [data-copy]").length'), 0, 'кнопки «Скопировать код» больше нет');
+    assert.equal(await evaluate("document.querySelector('#mgFound').innerText.includes('Ui3Sr7')"), false, 'кода в строке нет (26.12)');
+    // 26.12, Кирилл: причина закрытого доступа — «при нажатии на иконку»
+    await (await import('../../server/services/crm-events.js')).apply('students', 'student.sale.blocked', { id: 900302, type: 'student.sale.blocked', at: '2026-12-24T02:00:00Z', code: 'Ui3Sr7', name: 'Жылдыз Поискова', phone: null, status: 'paid', reason: 'payment_overdue' });
+    await evaluate('location.reload()');
+    assert.ok(await waitFor("document.querySelector('#mgFound .mg-why')"), 'значок у «доступ закрыт»');
+    const why = "document.querySelector('#mgFound .mg-why > span')", rowH = "Math.round(document.querySelector('#mgFound [data-code]').getBoundingClientRect().height)";
+    assert.equal(await evaluate(`${why}.checkVisibility()`), false, 'причина спрятана');
+    const iconY = "Math.round(document.querySelector('#mgFound .mg-why svg').getBoundingClientRect().top - document.querySelector('#mgFound [data-code]').getBoundingClientRect().top)";
+    const h0 = await evaluate(rowH), y0 = await evaluate(iconY);
+    await tap('#mgFound .mg-why > summary');
+    assert.ok(await waitFor(`${why}.checkVisibility() && ${why}.textContent === 'Просрочена оплата'`), 'нажали — причина');
+    assert.deepEqual([await evaluate(rowH), await evaluate(iconY)], [h0, y0], 'строка не выросла, значок на месте');
+    assert.equal(await evaluate(`(() => { const r = ${why}.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })()`), true, 'причина видна целиком');
+    await tap('#mgFound .mg-lesson-h');
+    assert.equal(await evaluate(`${why}.checkVisibility()`), false, 'нажали мимо — закрылась');
+    await (await import('../../server/services/crm-events.js')).apply('students', 'student.unblocked', { id: 900303, type: 'student.unblocked', at: '2026-12-24T03:00:00Z', code: 'Ui3Sr7', name: 'Жылдыз Поискова', phone: null, status: 'paid', reason: null });
+    await evaluate('location.reload()');
+    assert.ok(await waitFor("document.querySelector('#mgPeople') && document.querySelector('#mgFound .mg-row')"));
     await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
     assert.ok(await waitFor("/Сапарова Айым[\\s\\S]*Токторов Нурс/.test(document.querySelector('#mgFound').innerText)"), 'по названию группы — вся группа');
     await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'сапар'; i.dispatchEvent(new Event('input')); })()");

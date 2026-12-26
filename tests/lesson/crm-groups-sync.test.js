@@ -305,14 +305,14 @@ test('двойники, которые CRM уже завела, склеиваю
     assert.deepEqual([Number(gone.archived), gone.left_reason], [1, 'mistake'], 'двойник в архиве, не удалён и не «ушёл» для удержания');
     assert.equal((await db.get('SELECT phone FROM students WHERE id = ?', [old])).phone, '+996700999601');
     assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM crm_codes WHERE student_id = ?', [emir])).n), 0, '«Нурбек уулу Азамат» не привязан к «Нурбек уулу Эмир»');
-    assert.ok(out.skipped.some((x) => x.code === 'Tw2Bb2'), 'ждёт менеджера');
-    assert.equal((await call('POST', '/api/manager/accounts/codes/Tw2Bb2/place', { groupId: g.id, name: 'Азамат Нурбек уулу' })).status, 200, 'имя первым: свой человек, своя запись');
+    assert.deepEqual(out.skipped, []);
+    assert.equal((await db.get("SELECT s.full_name FROM crm_codes c JOIN students s ON s.id = c.student_id WHERE c.code = 'Tw2Bb2'")).full_name, 'Азамат Нурбек Уулу', '26.12: в группе из CRM сразу, своя запись');
     assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM crm_codes WHERE student_id = ?', [emir])).n), 0);
     for (const n of ['Иванова Анна', 'Анна Иванова']) assert.equal(Number((await db.get('SELECT archived FROM students WHERE id = ?', [id[n]])).archived), 0, 'у обеих свой код: разные люди');
     assert.equal((await crm.seatAll()).joined, 0, 'повтор ничего не меняет');
   } finally { server.close(); }
 });
-test('в CRM одно имя: ученик сразу в группе, фамилию спросит кабинет; похожий уже есть — ждёт менеджера, и видно группу CRM', async () => {
+test('в CRM одно имя: ученик сразу в группе, фамилию спросит кабинет; похожий уже есть — всё равно в группе из CRM', async () => {
   const { call, server } = await startServer();
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
@@ -322,11 +322,12 @@ test('в CRM одно имя: ученик сразу в группе, фами�
     await crm.apply('groups', 'group.snapshot', ev(99710, 'group.snapshot', { id: '99999999-2222-4333-8444-555555555555', name: 'Одно имя', studentCodes: ['On1Aa1', 'On2Bb2', 'On3Cc3'] }));
     await crm.seatAll();
     const list = async () => (await db.all('SELECT full_name FROM students WHERE group_id = ? AND archived = 0 ORDER BY full_name', [g.id])).map((x) => x.full_name).sort();
-    assert.deepEqual(await list(), ['Асанова Алина', 'Бекзат', 'Жылдыз', 'Петров Пётр'], '«Алина» не заведена рядом с «Асановой Алиной»');
-    const wait = (await call('GET', '/api/manager/accounts/codes')).data.crm.find((x) => x.code === 'On2Bb2');
-    assert.deepEqual([wait.group, wait.want?.title], [null, 'Одно имя'], 'менеджер видит, в какой группе ученик по CRM');
-    // менеджер вписал фамилию: привязан к прежней записи
-    assert.equal((await call('POST', '/api/manager/accounts/codes/On2Bb2/place', { groupId: g.id, name: 'Асанова Алина' })).status, 200);
+    // 26.12, Кирилл: «Если например ученик в CRM: Fullstack-18, то у нас он в той же должен быть!»
+    assert.deepEqual(await list(), ['Алина', 'Асанова Алина', 'Бекзат', 'Жылдыз', 'Петров Пётр']);
+    // CRM дописала фамилию: это прежняя «Асанова Алина» — одна запись, код у неё
+    await crm.apply('students', 'student.sale', sale(99715, 'On2Bb2', 'Алина Асанова'));
+    await crm.seatAll();
+    assert.deepEqual(await list(), ['Асанова Алина', 'Бекзат', 'Жылдыз', 'Петров Пётр']);
     assert.equal((await db.get("SELECT student_id FROM crm_codes WHERE code = 'On2Bb2'")).student_id, g.students.find((s) => s.lastName === 'Асанова').id);
     // ученик входит: урок не ждёт, кабинет спрашивает фамилию один раз
     const { a } = (await call('POST', '/api/account/login', { login: '0700999701', password: '0000' })).data;
@@ -342,5 +343,30 @@ test('в CRM одно имя: ученик сразу в группе, фами�
     await crm.apply('students', 'student.sale', sale(99720, 'On3Cc3', 'Осмонова Жылдыз'));
     await crm.seatAll();
     assert.deepEqual(await list(), ['Асанова Алина', 'Осмонова Жылдыз', 'Петров Пётр', 'Усенов Бекзат'], 'второй раз имя сам ученик не меняет');
+  } finally { server.close(); }
+});
+// 26.12: снимок Кирилла — «Адилет» без группы, «в CRM: Fullstack-18», потому что в группе уже был «Адилет Талантбекович» со своим кодом
+test('тёзки из CRM: каждый в своей группе своей записью, повтор ничего не меняет', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const db = await getDb();
+    const codes = [['Nm1Aa1', 'Адилет Талантбекович'], ['Nm2Bb2', 'Адилет'], ['Nm3Cc3', 'Адилет'], ['Nm4Dd4', 'Иванов Пётр'], ['Nm5Ee5', 'Иванов Пётр'], ['Nm6Ff6', 'Пётр Иванов']];
+    for (const [i, [c, name]] of codes.entries()) await crm.apply('students', 'student.sale', { ...sale(99800 + i, c, name), phone: '+99670099980' + i });
+    await crm.apply('groups', 'group.snapshot', ev(99810, 'group.snapshot', { id: 'aaaaaaaa-2222-4333-8444-555555555555', name: 'Тёзки', studentCodes: codes.map(([c]) => c) }));
+    const out = await crm.seatAll();
+    assert.deepEqual(out.skipped, []);
+    const rows = async () => db.all("SELECT s.id, s.full_name, s.name_key, c.code FROM crm_codes c JOIN students s ON s.id = c.student_id JOIN study_groups g ON g.id = s.group_id WHERE c.code LIKE 'Nm%' AND g.title = 'Тёзки' AND s.archived = 0 ORDER BY c.code");
+    const was = await rows();
+    assert.equal(was.length, 6, JSON.stringify(was));
+    assert.equal(new Set(was.map((x) => x.id)).size, 6, 'у каждого кода своя запись');
+    assert.equal(new Set(was.map((x) => x.name_key)).size, 6, 'посещаемость их не путает: ' + JSON.stringify(was));
+    assert.deepEqual(was.map((x) => x.full_name).filter((n) => /-Б/.test(n)).length >= 2, true);
+    await crm.seatAll();
+    assert.deepEqual(await rows(), was);
+    // второй «Адилет» входит, и кабинет спрашивает у него фамилию
+    const { a } = (await call('POST', '/api/account/login', { login: '0700999802', password: '0000' })).data;
+    assert.equal((await call('POST', '/api/account/state', { a })).data.needName, true);
+    assert.equal((await call('POST', '/api/account/activate', { a, name: 'Усенов Адилет' })).data.name, 'Усенов Адилет');
   } finally { server.close(); }
 });
