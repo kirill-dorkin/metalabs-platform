@@ -71,8 +71,14 @@ test('«Сегодня» менеджера: занятие без учител�
     const todo = async () => (await call('GET', '/api/manager/todo')).data;
     const subs = (await todo()).filter((x) => x.kind === 'sub');
     assert.ok(subs.length >= 1 && subs.length <= 2, 'занятия без учителя — только сегодня и завтра, а не на неделю: ' + subs.length);
-    assert.ok(subs.every((x) => x.groupTitle === 'Без учителя' && x.href === '/manager/subs'), 'ведёт в «Подмены»');
+    assert.ok(subs.every((x) => x.groupTitle === 'Без учителя' && x.href === '/manager/subs' && x.title === 'Занятие без учителя' && /^(Сегодня|Завтра), 12:00 · Без учителя/.test(x.text)), 'ведёт в «Подмены»: когда и какая группа');
     assert.deepEqual((await todo()).filter((x) => x.groupTitle === 'Без расписания').map((x) => [x.kind, x.href]), [['setup', '/manager/groups/' + raw.id]]);
+    // без группы: оплатили в CRM, а в группе их нет — одно дело с именами, ведёт сразу к ним; доступ закрыт — не в счёте
+    const db = await getDb();
+    for (const [code, name, blocked] of [['NG1', 'Алина Асанова', 0], ['NG2', 'Тимур Беков', 0], ['NG3', 'Закрытый Доступ', 1], ['NG4', 'Мира Орлова', 0], ['NG5', 'Нур Касымов', 0]]) await db.run('INSERT INTO crm_codes (code, name, stage, blocked, updated_at) VALUES (?, ?, ?, ?, ?)', [code, name, 'paid', blocked, Date.now()]);
+    const ng = (await todo()).find((x) => x.kind === 'group');
+    assert.deepEqual([ng.title, ng.text, ng.href], ['Без группы: 4', 'Алина Асанова, Мира Орлова, Нур Касымов и ещё 1', '/manager/students?group=none']);
+    await db.run("DELETE FROM crm_codes WHERE code LIKE 'NG%'"); // только данные этого теста
     await call('PUT', `/api/manager/groups/${g.id}/teacher`, { teacherId: t.id });
     const put = await call('PUT', `/api/manager/groups/${raw.id}/schedule`, { schedule: [{ d: 1, t: '17:00' }, { d: 3, t: '17:00' }, { d: 5, t: '17:00' }] }); assert.equal(put.status, 200, JSON.stringify(put.data));
     assert.deepEqual((await todo()).filter((x) => ['Без учителя', 'Без расписания'].includes(x.groupTitle)), [], 'сделали — дел нет');

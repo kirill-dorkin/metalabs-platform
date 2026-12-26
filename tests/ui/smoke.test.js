@@ -3396,7 +3396,9 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     // 26.12 (Кирилл: «Надо Сегодня, что бы у всех ролей было»): главная менеджера — «Сегодня», его дела
-    assert.ok(await waitFor('document.querySelector("#todo .sec-h h2")'), 'главная менеджера — «Сегодня» с делами');
+    assert.ok(await waitFor('document.querySelector("#mgToday #todo .mg-lesson-h")'), 'главная менеджера — «Сегодня» с делами');
+    // 26.12, второй проход (Кирилл: «понятно и красиво и что бы не было ничего лишнего»): строка — что сделать, подробность, одна кнопка; строки одной высоты
+    assert.equal(await evaluate(`(() => { const r = [...document.querySelectorAll('#todo .td-row')]; return r.length > 0 && r.every((x) => x.querySelectorAll('a.btn').length === 1 && x.querySelector('.mg-who b').textContent.trim()) && new Set(r.map((x) => Math.round(x.getBoundingClientRect().height))).size <= 2 && document.documentElement.scrollWidth <= innerWidth; })()`), true, 'дела: заголовок и одна кнопка, без прокрутки вбок');
     // 24.11, Кирилл: «какого у меня менеджер сидит по адресу /teacher/?» — у менеджера свой адрес; старая ссылка ведёт туда
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');

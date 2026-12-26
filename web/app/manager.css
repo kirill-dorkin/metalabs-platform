@@ -63,6 +63,10 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-page .pill { justify-self: start; font-variant-numeric: tabular-nums; }
 /* «Подмены» (08.12): занятие · что с подменой · кнопка. Колонки постоянной ширины: после ответа учителя строка меняет только плашку и кнопку, ничего не съезжает */
 #mgSubs .mg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 280px) 180px; }
+/* «Сегодня» менеджера (26.12, docs/UX.md §5з66): что сделать и подробность · кнопка; кнопки одной ширины и по одному краю; на телефоне кнопка под текстом во всю ширину */
+.td-row { grid-template-columns: minmax(0, 1fr) 200px; }
+.td-row > .btn { width: 100%; justify-content: center; }
+@media (max-width: 560px) { .td-row { grid-template-columns: minmax(0, 1fr); } }
 /* пробный (26.12): когда и сколько записалось · кто проводит · сколько пришло — одной строкой; на узком экране «кто проводит» строкой ниже */
 .tr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 200px) auto; }
 .tr-row > .pill { grid-column: -2; justify-self: end; }
