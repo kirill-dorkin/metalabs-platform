@@ -257,7 +257,7 @@ export async function grade(id, user, body = {}, now = Date.now()) {
 }
 
 // каждая сдача ученика по времени: урок, часть, итог автопроверки (server/services/analytics.js)
-export const submissionsOf = async (studentId) => (await rowsOf([studentId])).map((r) => ({ lessonId: canon(r.lesson_id), part: r.part, at: Number(r.created_at), auto: r.auto ? JSON.parse(r.auto) : null }));
+export const submissionsOf = async (ids, lessonId = null) => (await rowsOf([].concat(ids), lessonId)).map((r) => ({ studentId: r.student_id, lessonId: canon(r.lesson_id), part: r.part, at: Number(r.created_at), auto: r.auto ? JSON.parse(r.auto) : null }));
 
 // все работы учеников (для оценок: server/services/grades.js) → byKey
 export async function stateOf(studentIds) { return byKey(await rowsOf(studentIds)); }

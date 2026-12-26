@@ -28,7 +28,8 @@ export async function confirm(meetingId, user, now = Date.now(), groupId = null)
   if (view.live) throw new HttpError(409, 'Урок ещё идёт: подтвердить посещаемость можно после его окончания');
   const prev = await db.get('SELECT at FROM attendance_checks WHERE meeting_id = ? AND (group_id IS NULL OR group_id = ?) ORDER BY at DESC LIMIT 1', [m.id, g.id]);
   // сколько учеников он исправил на этом уроке с прошлой проверки — по исправлениям видно, где система ошибается
-  const fixes = Number((await db.get('SELECT COUNT(DISTINCT student_id) AS n FROM attendance_marks WHERE meeting_id = ? AND by_uid = ? AND at > ?', [m.id, user.id, Number(prev?.at || 0)]))?.n || 0);
+  // только ученики этой группы: у пары групп исправления второй — её (27.12)
+  const fixes = (await db.all('SELECT DISTINCT student_id FROM attendance_marks WHERE meeting_id = ? AND by_uid = ? AND at > ?', [m.id, user.id, Number(prev?.at || 0)])).filter((r) => view.cells['s:' + r.student_id]).length;
   const row = { id: crypto.randomUUID(), meeting_id: m.id, by_uid: user.id, by_name: user.name || '', by_role: user.role, fixes, at: now, group_id: g.id };
   await db.run('INSERT INTO attendance_checks (id, meeting_id, by_uid, by_name, by_role, fixes, at, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', Object.values(row));
   return { ok: true, check: checkView(row) };
@@ -57,7 +58,7 @@ export async function overview(list, now = Date.now()) {
             disputed: !!(c.flags?.length && !c.manual), flags: c.flags || [], reason: c.reason, newcomer: i > 0 && !seen.has(k) };
         }).sort((a, b) => b.disputed - a.disputed || a.name.localeCompare(b.name, 'ru'));
         out.push({ meetingId: m.id, lessonId: m.lessonId, lesson: lessonName(m.lessonId), groupId: g.id, group: g.title, startedAt: m.startedAt, endedAt: m.endedAt,
-          live: !!m.live, disputed: m.disputed || 0, outside: keys.filter((k) => !k.startsWith('s:')).length, students }); // outside: вписали имя сами, не из списка группы
+          live: !!m.live, disputed: m.disputed || 0, outside: keys.filter((k) => !k.startsWith('s:') && !m.cells[k].known).length, students }); // outside: вписали имя сами, не из списка группы
       }
       for (const k of keys) seen.add(k);
     }
@@ -71,7 +72,7 @@ export async function overview(list, now = Date.now()) {
     x.check = c ? checkView(c) : null;
     // исправления людьми (последнее по ученику): что было → что стало, кто и почему
     const last = new Map();
-    for (const r of marks.filter((r) => r.meeting_id === x.meetingId)) last.set(r.student_id, r);
+    for (const r of marks.filter((r) => r.meeting_id === x.meetingId && x.students.some((s) => s.studentId === r.student_id))) last.set(r.student_id, r);
     x.fixes = [...last.values()].map((r) => ({ studentId: r.student_id, name: x.students.find((s) => s.studentId === r.student_id)?.name || 'Ученик',
       was: word(r.was), now: word(r.status), reason: r.reason || '', by: r.by_name || '', roleWord: ROLE_WORD[r.by_role] || '', at: Number(r.at) }));
     // исправили после «Всё верно» — проверить ещё раз

@@ -33,6 +33,7 @@ test('сводка урока: был и всё хорошо / ошибался 
     await db.run('INSERT INTO self_answers (id, room_code, student_id, lesson_id, slide, kind, item, text, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', ['sa1', code, by['Асанова'].s.id, 'js/14', 3, 'guess', '', 'мой вариант', t0 + 30_000]);
     await db.run(`INSERT INTO practice_attempts (id, who, group_id, meeting_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at) VALUES ('pa1', ?, ?, ?, ?, 'js/14', 'joint', 5, 5, '[]', NULL, 0, 'h', ?)`, ['s:' + by['Асанова'].s.id, g.id, m.id, by['Асанова'].s.id, t0 + 40_000]);
     await call('POST', `/api/live/${code}/stop`, {});
+    await db.run('UPDATE class_meetings SET started_at = started_at - 1200000 WHERE id = ?', [m.id]); await db.run('UPDATE attendance SET first_seen = first_seen - 1200000 WHERE meeting_id = ?', [m.id]); // урок шёл 20 минут: короче 15 не занятие (27.12)
     // тест после урока: Асанова и Иванова (не была — прошла сама) — на 100%
     for (const who of ['Асанова', 'Иванова']) {
       await call('POST', `/api/live/${code}/beat`, { device: by[who].dev, pin: by[who].s.pin, visible: true }); // устройство узнаёт ученика

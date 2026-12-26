@@ -255,6 +255,12 @@ async function upsertMany(db, groupId, rows, source, at) {
 const upsert = (db, groupId, lessonId, state, source, at) => upsertMany(db, groupId, [[lessonId, state]], source, at);
 const markSet = (db, groupId, at) => db.run('UPDATE study_groups SET program_at = ? WHERE id = ?', [at, groupId]);
 
+// правка места не трогает уже пройденные: иначе урок без трансляции получал сегодняшнюю дату, и с ним пропадали оценки и долги (27.12)
+async function changed(groupId, rows, now) {
+  const done = new Set((await program(groupId, now)).tracks.flatMap((t) => t.lessons).filter((l) => l.done).map((l) => l.id));
+  return rows.filter(([id, state]) => state !== 'done' || !done.has(id));
+}
+
 // «Группа сейчас на уроке X»: всё, что раньше X по курсу, — пройдено; X и дальше — нет
 // 24.12: у группы нет места в программе (ни отметок уроков, ни занятий): так приходят новые группы из CRM, у их учеников «0 уроков пройдено»
 export async function unplaced(groupId) {
@@ -269,7 +275,7 @@ export async function setPosition(groupId, lessonId, now = Date.now()) {
   const pos = INDEX[id];
   // и вторые занятия растянутой группы (htmlx): пройдены, если урок, после которого они идут, позади — растяжку можно включить до или после
   const seconds = Object.entries(SECOND).map(([sid, s]) => [sid, INDEX[canon(s.after)] < pos ? 'done' : 'undone']);
-  await upsertMany(db, group.id, [...ORDER.map((l) => [l.id, INDEX[l.id] < pos ? 'done' : 'undone']), ...seconds], 'start', now);
+  await upsertMany(db, group.id, await changed(group.id, [...ORDER.map((l) => [l.id, INDEX[l.id] < pos ? 'done' : 'undone']), ...seconds], now), 'start', now);
   await markSet(db, group.id, now);
   forgetPassed(group.id);
   return program(group.id, now);
@@ -303,7 +309,7 @@ export async function setTrack(groupId, trackId, count, now = Date.now()) {
   if (!t) throw new HttpError(400, 'Неизвестное направление', { field: 'track' });
   if (!Number.isInteger(n) || n < 0 || n > t.lessons.length) throw new HttpError(400, `Число уроков — от 0 до ${t.lessons.length}`, { field: 'count' });
   const db = await getDb();
-  await upsertMany(db, group.id, t.lessons.map((l) => [l.id, l.n <= n ? 'done' : 'undone']), 'manual', now);
+  await upsertMany(db, group.id, await changed(group.id, t.lessons.map((l) => [l.id, l.n <= n ? 'done' : 'undone']), now), 'manual', now);
   await markSet(db, group.id, now);
   forgetPassed(group.id);
   return program(group.id, now);

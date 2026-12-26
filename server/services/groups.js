@@ -149,9 +149,9 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     ? Object.fromEntries((await db.all(`SELECT student_id, COUNT(*) AS n FROM student_devices WHERE group_id IN (${q}) GROUP BY student_id`, ids)).map((x) => [x.student_id, Number(x.n)]))
     : {};
   // дни, когда ученика не было в группе (заморозка и возврат): служебное, в ответы не уходит
-  const awayMap = await history.awayOf(db, students.filter((s) => !Number(s.archived)).map((s) => s.id));
+  let movedOut = [], awayMap = new Map();
   const withAway = (v) => Object.defineProperty(v, 'away', { value: awayMap.get(v.id) || [], enumerable: false });
-  let movedOut = [];
+  const here = students.filter((s) => !Number(s.archived)).map((s) => s.id);
   try {
     const mv = await db.all(`SELECT * FROM student_moves WHERE from_group IN (${q})`, ids);
     if (mv.length) {
@@ -160,6 +160,9 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
       movedOut = mv.filter((x) => byId[x.student_id]).map((x) => ({ ...studentView(byId[x.student_id]), fromGroup: x.from_group, since: Number(x.from_since), movedAt: Number(x.at) }));
     }
   } catch { movedOut = []; } // таблицы ещё нет
+  // дни, когда ученика не было в группе (заморозка и возврат): и у тех, кого потом перевели (27.12). Служебное, в ответы не уходит
+  awayMap = await history.awayOf(db, [...new Set([...here, ...movedOut.map((s) => s.id)])]);
+  movedOut.forEach(withAway);
   // фамилия и имя, которые есть у действующих учеников в нескольких группах: старые записи по ним не относим ни к одной
   const shared = await sharedKeys(db);
   return rows.map((r) => {

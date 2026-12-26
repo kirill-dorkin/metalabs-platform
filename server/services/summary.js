@@ -8,7 +8,8 @@ import { getDb } from '../db.js';
 import * as recordings from './recordings.js';
 import { HttpError } from '../http.js';
 import * as groups from './groups.js';
-import { lessonMeetings } from './attendance.js';
+import { lessonMeetings, isLesson, bestCell } from './attendance.js';
+import { hasTest, submissionsOf } from './work.js';
 import { lessonPolls, studentPolls } from './pollstats.js';
 import { studentsTable } from './students.js';
 import { canon } from '../../engine/lessons.js';
@@ -34,7 +35,7 @@ export function signals(r) {
   const pr = r.practice && Object.values(r.practice).filter(Boolean);
   if (pr && pr.length && pr.some((x) => x.total && x.done < x.total)) out.push(['практика не доделана', 'mid']);
   if (r.test) { if (!r.test.passed) out.push([`тест ${r.test.best}% — ниже порога`, 'bad']); }
-  else if (a && a.status !== 'absent' && !r.live) out.push(['тест после урока не проходил', 'mid']);
+  else if (a && a.status !== 'absent' && !r.live && hasTest(r.lessonId)) out.push(['тест после урока не проходил', 'mid']);
   if (!out.some(([, t]) => t !== 'good')) out.unshift(['всё хорошо', 'good']);
   return out.map(([text, tone]) => ({ text, tone }));
 }
@@ -48,21 +49,22 @@ export async function lessonSummary(lessonId, groupId) {
   const g = await groups.get(groupId, { withArchived: true });
   const db = await getDb();
   const [meetings, pollList, journal] = await Promise.all([lessonMeetings(id, g.id), lessonPolls(id, g.id), studentsTable(0, g)]);
-  const m = meetings[0] || null;
+  const m = meetings.find(isLesson) || meetings[0] || null; // показ на пару минут — не занятие (27.12)
   const pr = pollList[0] || null;
   const ids = g.students.map((s) => s.id);
   const q = ids.map(() => '?').join(', ') || "''";
   const selfRows = ids.length ? await db.all(`SELECT student_id, kind, COUNT(*) AS n FROM self_answers WHERE lesson_id = ? AND student_id IN (${q}) GROUP BY student_id, kind`, [id, ...ids]).catch(() => []) : [];
   const prRows = ids.length ? await db.all(`SELECT student_id, part, done, total, at FROM practice_attempts WHERE lesson_id = ? AND student_id IN (${q}) ORDER BY at`, [id, ...ids]).catch(() => []) : [];
+  for (const x of await submissionsOf(ids, id)) if (x.auto) prRows.push({ student_id: x.studentId, part: x.part, done: x.auto.done, total: x.auto.total }); // сдано архивом
   const pass = journal.passPercent ?? 70;
   const rows = g.students.map((s) => {
     const self = selfRows.filter((x) => x.student_id === s.id);
     const practice = {};
-    for (const r of prRows.filter((x) => x.student_id === s.id)) practice[r.part] = { done: Number(r.done), total: Number(r.total), tries: (practice[r.part]?.tries || 0) + 1 };
+    for (const r of prRows.filter((x) => x.student_id === s.id)) practice[r.part] = { done: Math.max(practice[r.part]?.done || 0, Number(r.done)), total: Number(r.total), tries: (practice[r.part]?.tries || 0) + 1 }; // лучшая попытка
     const cell = journal.rows.find((x) => x.key === 's:' + s.id)?.cells?.[id];
     const row = {
-      id: s.id, name: s.fullName, mode: s.mode, live: !!(m && m.live),
-      att: m ? attOf(m.students.find((x) => x.studentId === s.id)) : null,
+      id: s.id, lessonId: id, name: s.fullName, mode: s.mode, live: !!(m && m.live),
+      att: attOf(bestCell(meetings.map((x) => ({ live: x.live, minutes: x.minutes, cell: x.students.find((y) => y.studentId === s.id) })))),
       polls: pr ? pollOf(pr.students.find((x) => x.id === s.id)) : null,
       self: self.length ? { count: self.reduce((n, x) => n + Number(x.n), 0) } : null,
       practice: Object.keys(practice).length ? practice : null,
@@ -88,15 +90,24 @@ export async function studentLessons(report) {
     if (!by.has(k)) by.set(k, { lessonId: k, name: null, date: 0, att: null, polls: null, self: null, practice: null, test: null, live: false });
     return by.get(k);
   };
+  const held = new Map(); // урок → его занятия
   for (const mt of report.attendance.meetings) {
     if (mt.nodata || !mt.lessonId) continue;
     const r = at(mt.lessonId);
-    if (mt.startedAt > r.date) { r.date = mt.startedAt; r.name = mt.name; r.att = attOf(mt.cell); r.live = !!mt.live; }
+    (held.get(r.lessonId) || held.set(r.lessonId, []).get(r.lessonId)).push(mt);
+    if ((isLesson(mt) || mt.cell && mt.cell.status !== 'absent') && mt.startedAt > r.date) { r.date = mt.startedAt; r.name = mt.name; r.live = !!mt.live; }
   }
+  for (const [k, list] of held) at(k).att = attOf(bestCell(list));
   for (const l of report.lessons) if (!l.exam && l.cell) { const r = at(l.id); r.name = r.name || l.title; r.test = { best: l.cell.best, tries: l.cell.tries, passed: !!l.cell.passed }; }
-  for (const p of report.practice || []) { const r = at(p.lesson); r.name = r.name || p.name; r.practice = Object.fromEntries(PARTS.filter((k) => p.parts[k]).map((k) => [k, { done: p.parts[k].done, total: p.parts[k].total, tries: p.parts[k].tries, best: p.parts[k].best }])); r.date = r.date || p.last; }
+  for (const p of report.practice || []) { const r = at(p.lesson); r.name = r.name || p.name; r.practice = Object.fromEntries(PARTS.filter((k) => p.parts[k]).map((k) => [k, { done: p.parts[k].best, total: p.parts[k].total, tries: p.parts[k].tries, best: p.parts[k].best }])); r.date = r.date || p.last; }
   for (const p of polls) { const r = at(p.lessonId); r.name = r.name || p.name; if (!r.polls || p.startedAt >= (r.pollsAt || 0)) { r.polls = pollOf(p.summary); r.pollsAt = p.startedAt; r.pollItems = p.items; } r.date = r.date || p.startedAt; }
   for (const x of self) { const r = at(x.lesson_id); r.self = { count: Number(x.n) }; }
+  // урок без трансляции (есть только тест): дата — когда учитель отметил его пройденным
+  const undated = [...by.values()].filter((r) => r.name && !r.date);
+  if (undated.length) {
+    const done = await db.all("SELECT lesson_id, at FROM group_lessons WHERE group_id = ? AND state = 'done' AND source <> 'start'", [report.group.id]);
+    for (const r of undated) r.date = Number(done.find((x) => canon(x.lesson_id) === r.lessonId)?.at || 0);
+  }
   const rows = [...by.values()].filter((r) => r.name).map((r) => ({ ...r, signals: signals(r) })).sort((a, b) => b.date - a.date);
   return rows;
 }

@@ -16,6 +16,12 @@ import * as learn from '../../server/services/learn.js';
 import * as battles from '../../server/services/battles.js';
 import * as work from '../../server/services/work.js';
 import { moveStudent } from '../../server/services/merge.js';
+import * as program from '../../server/services/program.js';
+import * as recordings from '../../server/services/recordings.js';
+import * as checks from '../../server/services/checks.js';
+import { studentReport, groupAnalytics } from '../../server/services/analytics.js';
+import { lessonSummary } from '../../server/services/summary.js';
+import { freeze } from '../../server/services/merge.js';
 import { progressOf } from '../../server/services/manager.js';
 import { safePath } from '../../server/zip.js';
 import { runSandboxAsync } from '../../engine/sandbox/index.js';
@@ -191,4 +197,66 @@ test('работа: файлы без папок проверяются как �
   const boom = { key: 'n27-crash', lang: 'js', code: 'const a = []; for (;;) a.push(new Array(1e6).fill(1));', checks: [] };
   const [x, y] = [await runSandboxAsync(boom), await runSandboxAsync(boom)];
   if (x.crashed) assert.notEqual(x, y, 'второй раз запускаем заново');
+});
+
+// прошедшее занятие прямо в базе: кто был, весь урок в классе
+const MIN = 60_000, WIFI = '77.88.1.10';
+async function past(g, id, lesson, at, here, { joint = null, minutes = 90 } = {}) {
+  const db = await getDb(), end = at + minutes * MIN;
+  await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at, teacher_ip, teacher_ips, paused_ms, joint_group, end_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)',
+    [id, 'r-' + id, g.id, lesson, at, end, end, WIFI, JSON.stringify([WIFI]), joint, 'stop']);
+  for (const s of here) await db.run('INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 180, 0, ?)',
+    [id, s.key, s.fullName, 'd-' + s.id, at, end, minutes * MIN, minutes * MIN, s.id]);
+}
+const marks = async (id) => (await studentReport(id)).attendance.meetings.filter((m) => m.cell && m.minutes > 15).map((m) => m.cell.status).reverse();
+
+test('посещаемость: показ на три минуты не стирает «был»; ушедший и переведённый сохраняют свои занятия', async () => {
+  const { server, call } = await startServer();
+  try {
+    await call(...LOGIN);
+    const now = Date.now(), g = await group(call, 'Показ', 'Асанова Алина\nБеков Тимур\nКим Анна', 'js/14'), [a, b, c] = ['Асанова', 'Беков', 'Ким'].map((n) => by(g, n));
+    await past(g, 's1', 'js/14', now - 8 * DAY, [a, b, c]);
+    await past(g, 's2', 'js/14', now - 7 * DAY, [], { minutes: 3 });
+    const line = async (st) => (await studentReport(st.id)).byLesson.find((x) => x.lessonId === 'js/14')?.att?.status;
+    assert.equal(await line(a), 'present');
+    assert.ok((await lessonSummary('js/14', g.id)).rows.every((r) => r.att.status === 'present'), 'и на странице урока');
+    assert.equal((await groupAnalytics(await groups.get(g.id), now)).attendance.last.id, 's1', 'последнее занятие — настоящее');
+    // заморозка и возврат, потом перевод: дни заморозки не прогулы
+    await past(g, 's3', 'js/15', now - 6 * DAY, [a, b]);
+    await freeze(c.id, { why: 'health', until: now }, null, now - 7 * DAY);
+    await groups.updateStudent(c.id, { archived: false }, now - 5 * DAY, {});
+    const h = await group(call, 'Куда', 'Котов Юрий', 'js/14');
+    await moveStudent(c.id, h.id, now - 4 * DAY, null, { reason: 'time', note: '' });
+    assert.deepEqual(await marks(c.id), ['present']);
+    // пропустил первый урок в новой группе: 50% по всем занятиям, а не 0%
+    await past(h, 's4', 'js/14', now - 2 * DAY, [by(h, 'Котов')]);
+    assert.equal((await studentReport(c.id)).attendance.summary.percent, 50);
+    // ушёл: занятия до ухода остались, после — не прогулы
+    await groups.updateStudent(b.id, { archived: true, leftReason: 'time' }, now - DAY, {});
+    await past(g, 's5', 'js/16', now - 3 * HOUR, [a]);
+    assert.deepEqual(await marks(b.id), ['present', 'present']);
+  } finally { server.close(); }
+});
+
+test('программа и пара групп: правка места не меняет даты уроков, «записи нет» не прячет видео, исправления у своей группы', async () => {
+  const { server, call } = await startServer();
+  try {
+    await call(...LOGIN);
+    const db = await getDb(), now = Date.now(), g = await group(call, 'Место', 'Асанова Алина', 'js/14'), h = await group(call, 'Пара', 'Беков Тимур', 'js/14');
+    await db.run("UPDATE group_lessons SET state = 'done', source = 'nobroadcast', at = ? WHERE group_id = ? AND lesson_id = 'js/14'", [now - 9 * DAY, g.id]);
+    await program.setTrack(g.id, 'js', 16);
+    const row = await db.get("SELECT source, at FROM group_lessons WHERE group_id = ? AND lesson_id = 'js/14'", [g.id]);
+    assert.deepEqual([row.source, Number(row.at)], ['nobroadcast', now - 9 * DAY]);
+    await groups.setJoint(g.id, h.id);
+    await recordings.markNone(g.id, 'js/14');
+    await recordings.setPart(h.id, 'js/14', 1, 'https://youtu.be/AAAAAAAAAAA');
+    assert.equal((await recordings.shown(g.id, 'js/14')).kind, 'video');
+    await past(g, 'p1', 'js/14', now - DAY, [by(g, 'Асанова')], { joint: h.id });
+    const u = { id: 'sup', name: 'Саппорт', role: 'support' };
+    await checks.confirm('p1', u, now - 2 * HOUR, g.id);
+    await db.run("INSERT INTO attendance_marks (meeting_id, student_id, status, reason, at, was, by_uid, by_name, by_role) VALUES ('p1', ?, 'present', '', ?, 'absent', 'sup', 'Саппорт', 'support')", [by(h, 'Беков').id, now - HOUR]);
+    const o = await checks.overview([g, h], now);
+    assert.deepEqual(o.done.map((x) => x.groupId), [g.id], 'первая группа остаётся проверенной');
+    assert.equal(o.pending[0].fixes.length, 1);
+  } finally { server.close(); }
 });

@@ -3,7 +3,7 @@
 import * as groups from './groups.js';
 import * as program from './program.js';
 import * as settings from './settings.js';
-import { groupAttendance, LESSON_MIN } from './attendance.js';
+import { groupAttendance, LESSON_MIN, isLesson, tally } from './attendance.js';
 import { studentsTable } from './students.js';
 import { lessons as quizLessons } from './lesson.js';
 import { available as practiceOf_ } from './practice.js';
@@ -137,7 +137,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   attention.sort((a, b) => b.level - a.level || a.name.localeCompare(b.name, 'ru'));
   snoozed.sort((a, b) => a.until - b.until);
 
-  const lm = att.meetings[att.meetings.length - 1] || null;
+  const lm = att.meetings.findLast(isLesson) || att.meetings.at(-1) || null; // открыл следующий урок на две минуты — последнее занятие всё ещё прошедшее (27.12)
   const lastMeeting = lm ? lm.startedAt : null;
   // последнее занятие (идёт или прошло) — для «Посещаемость» в один клик с главной и страницы группы
   // minutes — короткая трансляция (проверка) не урок; here / expected — «были 21 из 24» в «Парах сегодня» (21.11)
@@ -158,7 +158,7 @@ export function careTexts(s, reasons) {
   const list = reasons.join('; ');
   return {
     student: `${groups.callName(s.fullName) || s.firstName}, здравствуйте! Это MetaLabs. По платформе вижу: ${list}. Всё в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
-    parent: `Здравствуйте${s.parentName ? ', ' + s.parentName : ''}! Это MetaLabs, пишу про учёбу: ${s.lastName} ${s.firstName}. По платформе: ${list}. Подскажите, всё ли в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
+    parent: `Здравствуйте${s.parentName ? ', ' + s.parentName : ''}! Это MetaLabs, пишу про учёбу: ${[s.lastName, s.firstName].filter(Boolean).join(' ')}. По платформе: ${list}. Подскажите, всё ли в порядке? Если что-то мешает — напишите, вместе решим, как догнать.`,
   };
 }
 
@@ -204,7 +204,13 @@ export async function studentReport(studentId, now = Date.now()) {
   if (!r) throw Object.assign(new Error('Ученик не найден'), { status: 404 });
   const group = await groups.get(r.group_id, { withArchived: true, withDevices: true });
   const st = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
-  const [att, journal] = await Promise.all([groupAttendance(group, now), studentsTable(0, group)]);
+  // ушёл или заморожен: его занятия и тесты до ухода остаются в карточке (27.12: она пустела). После ухода — как заморозка, не прогул
+  let whole = group;
+  if (st.archived) {
+    const gone = Object.defineProperty({ ...st }, 'away', { value: [...((await (await import('./history.js')).awayOf(db, [st.id])).get(st.id) || []), [st.leftAt || 0, Infinity]] });
+    whole = Object.defineProperties({ ...group, students: [...group.students, gone] }, { movedOut: { value: group.movedOut }, sharedKeys: { value: group.sharedKeys } });
+  }
+  const [att, journal] = await Promise.all([groupAttendance(whole, now), studentsTable(0, whole)]);
   const a = await groupAnalytics(group, now, { att, journal });
   const key = 's:' + st.id;
   // занятия прежних групп ученика (объединение групп): тогда он был в другой группе
@@ -219,14 +225,17 @@ export async function studentReport(studentId, now = Date.now()) {
         .map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key], groupTitle: g0.title })));
     }
   } catch { before = []; }
-  const meetings = att.meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key] || null }))
+  before = before.filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i && !att.meetings.some((m) => m.id === x.id && m.cells[key])); // перевели туда и обратно
+  const meetings = att.meetings.filter((m) => !before.some((x) => x.id === m.id)).map((m) => ({ id: m.id, lessonId: m.lessonId, name: program.lessonName(m.lessonId), startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, cell: m.cells[key] || null }))
     .concat(before)
     .concat((att.nodata || []).map((x) => ({ id: x.id, nodata: true, startedAt: x.startedAt })))
     .sort((x, y) => y.startedAt - x.startedAt);
   const row = journal.rows.find((x) => x.key === key) || { cells: {}, passed: 0, lessons: 0, avg: null };
   const lessons = journal.columns.filter((c) => !row.due || row.due.includes(c.id)) // уроки до прихода в группу — не его (22.12)
     .map((c) => ({ id: c.id, title: c.exam ? c.title : program.lessonName(c.id), exam: !!c.exam, cell: row.cells[c.id] || null }));
-  const per = att.perStudent[key] || null;
+  // процент и пропуски — по всем занятиям, что ниже в карточке, вместе с прежними группами (27.12)
+  const mine = meetings.filter((m) => m.cell && !m.live && isLesson(m)).map((m) => m.cell).reverse();
+  const per = mine.length ? tally(mine) : null;
   const out = {
     student: { id: st.id, fullName: st.fullName, mode: st.mode, archived: st.archived, devices: st.devices || 0, phone: st.phone || '', parentPhone: st.parentPhone || '',
       aim: st.aim, chose: st.chose, choseNote: st.choseNote, leftReason: st.leftReason, leftNote: st.leftNote, leftAt: st.leftAt, exitReason: st.exitReason, exitNote: st.exitNote, exitAt: st.exitAt },

@@ -620,7 +620,7 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
     const was = (s) => mine.some((r) => sidOf(r) === s.id);
     const cur = (group ? group.students : []).filter((s) => (!(s.joinedAt || s.createdAt) || (s.joinedAt || s.createdAt) <= end0) && !(s.away || []).some(([a, b]) => a < end0 && b > start0) || was(s));
     // ученики, которые были в группе на этом занятии, а потом перешли (объединение групп)
-    const gone = (group && group.movedOut ? group.movedOut : []).filter((s) => s.since <= end0 && s.movedAt > start0 && !cur.some((c) => c.id === s.id));
+    const gone = (group && group.movedOut ? group.movedOut : []).filter((s) => s.since <= end0 && s.movedAt > start0 && !cur.some((c) => c.id === s.id) && (!(s.away || []).some(([a, b]) => a < end0 && b > start0) || was(s))); // и не был заморожен в тот день
     const list = [...cur, ...gone.filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i)];
     const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, contact: gInfo.get(r.guest_id)?.contact || null, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));
     const ex = excuses.filter((e) => (e.for_at ? [m.group_id, m.joint_group].includes(e.group_id) && day(e.for_at) === day(m.started_at) : e.room_code === m.room_code));
@@ -644,7 +644,7 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
     // тест на занятии проводили, если его начала хотя бы треть учеников, бывших в классе; иначе по тесту «ушёл раньше» не судим
     const inClassIds = people.filter((p) => p.row && (p.row.checkin_at || Number(p.row.class_beats) >= Number(p.row.online_beats))).map((p) => p.studentId).filter(Boolean);
     const testRun = inClassIds.length > 0 && inClassIds.filter((sid) => testAt(sid)).length / inClassIds.length >= 0.3;
-    const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...statusOf(row, mj, e, now, p.mode, cfg, { ...ctx0, hasTest: ctx0.hasTest && testRun, mark: markOf(p.studentId), tookTest: testAt(p.studentId) }) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+    const students = people.map(({ row, ex: e, ...p }) => ({ ...p, ...(!p.studentId && row?.student_id ? { known: true } : {}), ...statusOf(row, mj, e, now, p.mode, cfg, { ...ctx0, hasTest: ctx0.hasTest && testRun, mark: markOf(p.studentId), tookTest: testAt(p.studentId) }) })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
     const count = (f) => students.filter(f).length;
     // 14.11: ноутбук преподавателя вышел в интернет не через Wi-Fi класса (VPN, мобильный интернет) — и весь класс «онлайн».
     // Трое и больше «онлайн» из одной сети, которой нет у пульта, — почти наверняка Wi-Fi класса: предложить признать его
@@ -758,6 +758,23 @@ export async function meetingView(m, now = Date.now()) {
   return (await meetingsView(await getDb(), [m], (id) => gs.get(id) || null, now))[0];
 }
 
+// Итог по клеткам занятий, от старых к новым: сколько был, пропуски подряд (по последним занятиям) и процент
+export function tally(cells) {
+  const p = { present: 0, partial: 0, excused: 0, absent: 0, streak: 0 };
+  for (const c of cells) { p[c.status]++; p.streak = c.status === 'absent' ? p.streak + 1 : 0; }
+  const counted = p.present + p.partial + p.absent; // «отпросился» не портит посещаемость
+  return { ...p, percent: counted ? Math.round(((p.present + p.partial * 0.5) / counted) * 100) : null };
+}
+// Отметка ученика за урок, если занятий по нему было несколько (27.12): показ на пару минут не занятие, из остальных — лучшая
+// (был на первом, не пришёл на продолжение: на уроке был). list: [{ live, minutes, cell }]
+const RANK = ['present', 'partial', 'excused', 'absent'];
+export const isLesson = (m) => m.live || m.minutes >= LESSON_MIN;
+export const bestCell = (list) => {
+  const best = (l) => l.filter((m) => m.cell).map((m) => m.cell).sort((a, b) => RANK.indexOf(a.status) - RANK.indexOf(b.status))[0] || null;
+  const short = best(list); // был только короткий показ: кто пришёл, тот был, а «не был» по нему не ставим
+  return best(list.filter(isLesson)) || (short && short.status !== 'absent' ? short : null);
+};
+
 // Журнал группы: занятия по датам и посещаемость каждого
 // трансляция короче — не урок (как STOP_MIN в program.js: урок проведён — от 15 минут): в посещаемость не идёт
 export const LESSON_MIN = 15;
@@ -766,18 +783,15 @@ export async function groupAttendance(group, now = Date.now()) {
   const ms = await db.all('SELECT * FROM class_meetings WHERE group_id = ? OR joint_group = ? ORDER BY started_at', [group.id, group.id]);
   const meetings = await meetingsView(db, ms, () => group, now, group.id);
   // по ученику: сколько занятий был / частично / отпросился / не был
-  const per = new Map();
+  const per = new Map(); // ученик → его клетки по порядку
   const keyOf = (s) => (s.studentId ? 's:' + s.studentId : 'n:' + s.key);
   // 21.11 («Нужно внимание: 73 из 94»): трансляция короче LESSON_MIN (проверка дома, сначала открыли не тот урок) — не занятие:
   // пропуск всей группе не ставим. Идущее занятие в итоги не идёт — ещё не все пришли
   for (const m of meetings) for (const s of m.live || m.minutes < LESSON_MIN ? [] : m.students) {
-    const p = per.get(keyOf(s)) || { present: 0, partial: 0, excused: 0, absent: 0, streak: 0 };
-    p[s.status]++;
-    p.streak = s.status === 'absent' ? p.streak + 1 : 0; // пропуски подряд (по последним занятиям)
-    per.set(keyOf(s), p);
+    per.set(keyOf(s), [...(per.get(keyOf(s)) || []), s]);
   }
   // пары по расписанию без трансляции за 4 недели (не раньше, чем группа появилась): «нет данных», а не «не был»
-  const from = Math.max(now - 28 * 24 * 3600_000, Number(group.createdAt || 0));
+  const from = Math.max(now - 28 * 24 * 3600_000, Number(group.createdAt || 0), Number(group.startsAt || 0));
   const hol = await settings.holidays(); // каникулы (26.12): пары не было — и «нет данных» не пишем
   const ch = await changesOf(group), to = now - 90 * 60_000; // отменённого не было, перенесённое ждали в новое время (27.12)
   const nodata = scheduledSlots(group.schedule, from, to).filter((t) => !settings.isOff(hol, t) && !ch.some((c) => c.slot === t))
@@ -786,11 +800,8 @@ export async function groupAttendance(group, now = Date.now()) {
     .map((t) => ({ id: 'nodata:' + t, nodata: true, startedAt: t }));
   return {
     nodata,
-    meetings: meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, disputed: m.disputed, cells: Object.fromEntries(m.students.map((s) => [keyOf(s), { status: s.status, place: s.place || null, minutes: s.minutes ?? null, late: !!s.late, lateMin: s.lateMin || 0, instead: !!s.instead, reason: s.reason || null, left: !!s.left, manual: !!s.manual, flags: s.flags || [], evidence: s.evidence || [], way: s.way || null }])) })),
-    perStudent: Object.fromEntries([...per.entries()].map(([k, p]) => {
-      const counted = p.present + p.partial + p.absent; // «отпросился» не портит посещаемость
-      return [k, { ...p, percent: counted ? Math.round(((p.present + p.partial * 0.5) / counted) * 100) : null }];
-    })),
+    meetings: meetings.map((m) => ({ id: m.id, lessonId: m.lessonId, startedAt: m.startedAt, endedAt: m.endedAt, endReason: m.endReason, scheduledAt: m.scheduledAt, live: m.live, minutes: m.minutes, disputed: m.disputed, cells: Object.fromEntries(m.students.map((s) => [keyOf(s), { ...(s.known ? { known: true } : {}), status: s.status, place: s.place || null, minutes: s.minutes ?? null, late: !!s.late, lateMin: s.lateMin || 0, instead: !!s.instead, reason: s.reason || null, left: !!s.left, manual: !!s.manual, flags: s.flags || [], evidence: s.evidence || [], way: s.way || null }])) })),
+    perStudent: Object.fromEntries([...per].map(([k, cells]) => [k, tally(cells)])),
   };
 }
 

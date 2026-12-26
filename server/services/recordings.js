@@ -40,8 +40,9 @@ export async function list(groupId, lessonId) {
 // запись для показа (27.12): своей нет, а группа учится вместе с другой — запись общего урока добавлена у той
 export async function shown(groupId, lessonId) {
   const r = await list(groupId, lessonId);
-  const mate = r.kind ? null : (await groups.find(groupId, { cached: true }).catch(() => null))?.jointWith;
-  return mate ? list(mate, lessonId) : r;
+  const mate = r.kind === 'video' ? null : (await groups.find(groupId, { cached: true }).catch(() => null))?.jointWith;
+  const m = mate ? await list(mate, lessonId) : null;
+  return m?.kind ? m : r; // «записи нет» у одной не прячет видео, добавленное у другой (27.12)
 }
 
 async function put(db, groupId, lessonId, part, kind, vid, from) {

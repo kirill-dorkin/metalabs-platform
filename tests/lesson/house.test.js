@@ -126,6 +126,8 @@ test('сценарий: ученик был на уроке — дом выро�
     const m = await db.get('SELECT * FROM class_meetings WHERE room_code = ?', [code]);
     await att.beat(code, { device: 'house-a', pin: A.pin, visible: true }, SCHOOL, Number(m.started_at) + 1000);
     await call('POST', `/api/live/${code}/stop`, {});
+    // урок шёл 20 минут: короче 15 не занятие (27.12)
+    await db.run('UPDATE class_meetings SET started_at = started_at - 1200000 WHERE id = ?', [m.id]); await db.run('UPDATE attendance SET first_seen = first_seen - 1200000 WHERE meeting_id = ?', [m.id]);
     const came = await cabinet(call, tokens[0]);
     assert.equal(came.house.stage, before.house.stage + 1, 'был на уроке — плюс этап');
     const row = came.lessons.find((l) => l.lessonId === 'js/14');
