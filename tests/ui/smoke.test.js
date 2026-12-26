@@ -391,6 +391,17 @@ ui('учитель открыл идущий урок с другого ноут
   assert.deepEqual(errors(), []);
 });
 
+// 27.12: шрифты лежат у Google; пока он не ответил, страница ждала белой — урок, вход и тест
+ui('Google со шрифтами не отвечает: урок, вход, тест и кабинет учителя видны сразу', async () => {
+  await cdp('Fetch.enable', { patterns: [{ urlPattern: '*fonts.googleapis.com*' }, { urlPattern: '*fonts.gstatic.com*' }] }); // запросы висят без ответа
+  try {
+    for (const url of ['/js/22/', '/me/', '/quiz/?lesson=js/14', '/exam/', '/teacher/']) {
+      await open(url);
+      assert.ok(await waitFor("performance.getEntriesByName('first-contentful-paint').length", 4000), url + ' — видно без шрифтов Google');
+    }
+  } finally { await cdp('Fetch.disable'); }
+});
+
 // 27.12: телефон перешёл с Wi-Fi на мобильный интернет — запрос не отвечает и не падает. Раньше опрос ждал его без срока, и слайд застывал
 // до перезагрузки; у учителя так же терялось нажатие
 ui('зависший запрос не останавливает урок: слайд доходит до ученика, нажатие учителя повторяется', async () => {

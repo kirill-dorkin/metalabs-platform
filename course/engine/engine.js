@@ -3183,6 +3183,8 @@ function fitCode() {
 let fitTimer;
 window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitCode(); remeasure(); typeGridFit(); }, 80); });
 if (document.fonts) document.fonts.ready.then(fitCode);
+// шрифты теперь приходят после первого показа (27.12, scripts/build-site.mjs): замерить ещё раз, когда пришли
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { remeasure(); fitCode(); }, { once: true });
 
 // #7 — номер слайда; #media — слайд по id, метке или разделу (так ссылается тест урока: «к слайду» по теме вопроса; 16.11 вело на обложку)
 function fromHash() {

@@ -65,6 +65,23 @@ for (const dir of WEB_DIRS) {
   fs.cpSync(path.join(WEB, dir), path.join(OUT, dir), { recursive: true });
 }
 
+// Шрифты Google не держат страницу (27.12): пока fonts.googleapis.com не ответил, урок и вход были белыми. Страница видна сразу
+// обычным шрифтом, шрифт подставляется, когда пришёл. Марафоны (/projects) не трогаем, страницы заданий учеников тоже
+{
+  let n = 0;
+  const pages = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(d, e.name);
+    return e.isDirectory() ? (['projects', 'materials', 'node_modules'].includes(e.name) ? [] : pages(p)) : e.name.endsWith('.html') ? [p] : [];
+  });
+  for (const f of pages(OUT)) {
+    const src = fs.readFileSync(f, 'utf8');
+    const out = src.replace(/<link(?=[^>]*href="https:\/\/fonts\.googleapis\.com\/css2)(?=[^>]*rel="stylesheet")(?![^>]*media=)/g, () => { n++; return `<link media="print" onload="this.media='all'"`; });
+    if (out !== src) fs.writeFileSync(f, out);
+  }
+  if (!n) throw new Error('ссылок на шрифты Google в страницах нет: проверьте разбор');
+  console.log(`✓ шрифты не держат страницу: ${n}`);
+}
+
 // Версия файлов (15.11, «проект лагает»): ко всем ссылкам на скрипты и стили платформы — ?v=<версия сборки>.
 // Такие адреса браузер хранит у себя (vercel.json: immutable при ?v) и не перепроверяет при каждом открытии (было ~0,1 с на файл).
 // Новая сборка — новая версия: браузер сразу берёт новые файлы. Страницы (html) — как раньше, проверяются каждый раз.
