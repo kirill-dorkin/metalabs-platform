@@ -59,7 +59,7 @@ export async function board(now = Date.now()) {
     const plan = await sessions.plan(g, await program(g.id, now), now, BOARD_DAYS);
     for (const s of plan) {
       const r = last.get(g.id + '|' + s.slot);
-      out.push({ groupId: g.id, group: g.title, teacher: who(n, g.teacherId), at: s.at, slot: s.slot, lesson: s.lessonId ? lessonTitle(s.lessonId) : null, sub: r ? view(r, n, g.title) : null });
+      out.push({ groupId: g.id, group: g.title, room: g.room || null, teacher: who(n, g.teacherId), at: s.at, slot: s.slot, lesson: s.lessonId ? lessonTitle(s.lessonId) : null, sub: r ? view(r, n, g.title) : null });
     }
   }
   out.sort((a, b) => a.at - b.at || a.group.localeCompare(b.group, 'ru'));

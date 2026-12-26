@@ -1,6 +1,7 @@
 // Обмен с CRM компании (22.11, docs/CRM-API.md): CRM по ключу забирает группы с учениками, посещаемость прошедших занятий
 // и материалы уроков. Только чтение; без ключа на сервере — 503, неверный ключ — 401.
 import { test } from 'node:test';
+import * as settings from '../../server/services/settings.js';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
@@ -75,7 +76,8 @@ test('CRM: ключ, группы с учениками, посещаемост�
     // занятия группы на 2 недели: дата → урок и его ссылки (CRM привязывает к своим занятиям по группе и дате)
     await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '19:00' })) });
     const ses = (await crm(`/groups/${g.id}/sessions`)).data.sessions;
-    assert.ok(ses.length >= 13, 'каждый день две недели');
+    const hol = await settings.holidays(), off = [...Array(14).keys()].filter((i) => settings.isOff(hol, Date.now() + (i + 1) * 864e5)).length;
+    assert.ok(ses.length >= 13 - off, 'каждый день две недели, кроме каникул (26.12)');
     assert.ok(ses.every((x, i) => i === 0 || x.at > ses[i - 1].at), 'по времени');
     assert.ok(ses[0].lessonId && ses[0].title && ses[0].materials.endsWith('/api/crm/v1/lessons/' + ses[0].lessonId));
     assert.ok(ses[0].url && ses[0].test, 'ближайший урок — со ссылкой и тестом, даже если кабинет никто не открывал');

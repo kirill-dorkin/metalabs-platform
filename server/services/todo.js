@@ -53,7 +53,7 @@ export async function manager(now = Date.now()) {
   const hm = (t) => (t < today ? 'Сегодня' : 'Завтра') + ', ' + new Date(t).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Bishkek', hour: '2-digit', minute: '2-digit' });
   for (const s of (await subsM.board(now)).sessions) {
     if (s.at >= until) break; // board отсортирован по времени
-    const st = s.sub && s.sub.status !== 'cancelled' ? s.sub.status : null, about = [hm(s.at), s.group, String(s.lesson || '').split('.')[0]].filter(Boolean).join(' · '); // урок коротко: «HTML&CSS #3»
+    const st = s.sub && s.sub.status !== 'cancelled' ? s.sub.status : null, about = [hm(s.at), s.group, s.room ? 'ауд. ' + s.room : '', String(s.lesson || '').split('.')[0]].filter(Boolean).join(' · '); // урок коротко: «HTML&CSS #3»
     if (st === 'declined') add('sub', `${s.sub.askedToName || 'Учитель'} не может подменить`, about, 'Попросить другого', MGR + 'subs', s.group);
     else if (!s.teacher && !st) add('sub', 'Занятие без учителя', about, 'Нужна подмена', MGR + 'subs', s.group);
   }
@@ -76,11 +76,11 @@ export async function manager(now = Date.now()) {
     }
   }
   // группа без урока или расписания: у её учеников «занятие не запланировано». Несколько групп с одной бедой — одна строка, а не одна фраза N раз
-  const noLesson = [], noTime = [];
+  const noLesson = [], noTime = [], noRoom = [];
   for (const g of all) {
-    if (!(await programOf(g.id, now)).set) noLesson.push(g); else if (!(g.schedule || []).length) noTime.push(g);
+    if (!(await programOf(g.id, now)).set) noLesson.push(g); else if (!(g.schedule || []).length) noTime.push(g); else if (!g.room) noRoom.push(g); // 26.12: аудитория указана явно
   }
-  for (const [list, what, why, label] of [[noLesson, 'не указан урок', 'без него у учеников «0 уроков пройдено»', 'Указать'], [noTime, 'нет расписания', 'без него у учеников «занятие не запланировано»', 'Задать']]) {
+  for (const [list, what, why, label] of [[noLesson, 'не указан урок', 'без него у учеников «0 уроков пройдено»', 'Указать'], [noTime, 'нет расписания', 'без него у учеников «занятие не запланировано»', 'Задать'], [noRoom, 'не указана аудитория', 'выберите её рядом с расписанием', 'Указать']]) {
     if (list.length === 1) add('setup', `${list[0].title}: ${what}`, why, label, MGR + 'groups/' + list[0].id, list[0].title);
     else if (list.length) add('setup', `${what[0].toUpperCase() + what.slice(1)}: ${list.length} ${list.length < 5 ? 'группы' : 'групп'}`, names(list.map((g) => g.title)), 'Открыть группы', MGR + 'groups');
   }

@@ -724,8 +724,9 @@ export async function groupAttendance(group, now = Date.now()) {
   }
   // пары по расписанию без трансляции за 4 недели (не раньше, чем группа появилась): «нет данных», а не «не был»
   const from = Math.max(now - 28 * 24 * 3600_000, Number(group.createdAt || 0));
+  const hol = await settings.holidays(); // каникулы (26.12): пары не было — и «нет данных» не пишем
   const nodata = scheduledSlots(group.schedule, from, now - 90 * 60_000)
-    .filter((t) => !meetings.some((m) => Math.abs(m.startedAt - t) <= 90 * 60_000 || (m.scheduledAt && m.scheduledAt === t)))
+    .filter((t) => !settings.isOff(hol, t) && !meetings.some((m) => Math.abs(m.startedAt - t) <= 90 * 60_000 || (m.scheduledAt && m.scheduledAt === t)))
     .map((t) => ({ id: 'nodata:' + t, nodata: true, startedAt: t }));
   return {
     nodata,

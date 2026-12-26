@@ -232,7 +232,7 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 /* «Группы» и страница группы (22.12; 26.12 заново, docs/UX.md §5з67) */
 .mg-page .mg-h h2 > span { margin-left: 6px; font: 500 14px var(--font); letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* таблица групп: у строк и подписей одна сетка; расписание и число учеников постоянной ширины, остальное делят название, преподаватель и урок */
-.mg-g :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 148px minmax(0, 1.4fr) 64px; gap: 4px 16px; }
+.mg-g :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 160px 96px 96px minmax(0, 1.4fr) 64px; gap: 4px 16px; } /* 26.12: старт и окончание — две узкие колонки после расписания */
 .mg-g .mg-cols { padding: 8px 16px; font: 500 13px var(--font); color: var(--muted); }
 .mg-g .mg-row { min-height: 64px; border-radius: 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; } /* одна строка в ячейке или две — высота одна */
 .mg-g .mg-who > span:not(.pill) { font: 400 14px var(--font); overflow-wrap: anywhere; }
@@ -240,7 +240,12 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-g .mg-who small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mg-g-n { justify-self: end; font: 500 14px var(--font); font-variant-numeric: tabular-nums; }
 .mg-cols .mg-g-n { font-size: 13px; }
-.mg-g-n i { display: none; font-style: normal; }
+.mg-g-n i, .mg-g-d i { display: none; font-style: normal; } /* подпись «старт», «окончание» — только когда колонок нет */
+.mg-g-d > span { font-variant-numeric: tabular-nums; }
+/* каникулы (26.12): даты и название одной строкой, «Добавить» справа */
+.mg-hol-f { display: grid; grid-template-columns: 160px 160px minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; padding: 12px 16px 0; }
+.mg-hol-f .field { margin: 0; }
+#mgHol .mg-row { border-radius: 0; border-top: 1px solid var(--line); }
 .mg-g .mg-row:focus-visible, .mg-names a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
 /* свёрнутый блок внизу страницы («Архив», «Редкие настройки») */
 .mg-page .mg-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 48px; box-sizing: border-box; margin: 0; padding: 8px 16px; border-radius: calc(var(--r-panel) - 8px); list-style: none; cursor: pointer; font: 400 13px var(--font); color: var(--muted); }
@@ -280,8 +285,10 @@ label.mg-set { cursor: pointer; }
   .mg-g .mg-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; min-height: 0; padding: 14px 16px; }
   .mg-g .mg-who { grid-column: 1 / -1; }
   .mg-g .mg-g-title { grid-column: 1; }
+  .mg-g .mg-g-d { grid-column: auto; } /* старт и окончание — одной строкой */
   .mg-g .mg-g-n { grid-area: 1 / 2; font-size: 13px; line-height: 24px; color: var(--muted); }
-  .mg-g-n i { display: inline; }
+  .mg-g-n i, .mg-g-d i { display: inline; }
+  .mg-hol-f { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mg-hol-f > :is(.field:nth-child(3), button) { grid-column: 1 / -1; }
   .mg-g .mg-who:not(.mg-g-title) { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
   .mg-set { grid-template-columns: minmax(0, 1fr); }
   label.mg-set { grid-template-columns: minmax(0, 1fr) auto; }
