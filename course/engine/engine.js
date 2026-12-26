@@ -4280,9 +4280,11 @@ async function ablyConnect(code, teacher) {
   const getToken = () => liveFetch(url, method).then((r) => (r.ok ? r.json() : Promise.reject(new Error('token ' + r.status))));
   try {
     let first = await getToken();
+    // канал — из разрешения сервера: ссылка второй группы пары ведёт в общую трансляцию, её код другой (26.12)
+    const room = Object.keys(JSON.parse(first.capability || '{}'))[0] || 'live:' + code;
     if (!window.AblyPubSub) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = ABLY_SRC; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
     const client = window.AblyPubSub.createClient({ authCallback: (params, cb) => { const t = first; first = null; (t ? Promise.resolve(t) : getToken()).then((x) => cb(null, x), (e) => cb(String(e), null)); } });
-    const ch = client.channels.get('live:' + code);
+    const ch = client.channels.get(room);
     ch.__ably = client;
     if (!teacher) { await ch.subscribe('state', (m) => liveHandle(m.data)); ch.subscribe('cursor', (m) => cursorShow(m.data)).catch(() => { /* без курсора */ }); }
     ablyCh = ch;

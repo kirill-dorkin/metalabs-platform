@@ -191,7 +191,9 @@ export function createApi() {
     try {
       if (req.user.role === 'teacher') {
         const g = req.params.code ? await live.roomInfo(req.params.code).then((r) => r.group, () => null) : req.body?.group || null;
-        if (g && !(await ownIds(req.user)).includes(String(g))) throw new HttpError(404, 'Не найдено');
+        // 26.12: ссылка пары записана на одну группу, а вести урок может учитель любой из двух
+        const own = g ? await ownIds(req.user) : [];
+        if (g && !own.includes(String(g)) && !own.includes((await groups.find(g, { cached: true }))?.jointWith)) throw new HttpError(404, 'Не найдено');
       }
       next();
     } catch (e) { next(e); }

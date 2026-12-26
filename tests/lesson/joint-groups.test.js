@@ -82,6 +82,45 @@ test('две группы вместе: одна аудитория, одна т
   } finally { server.close(); }
 });
 
+// 26.12, Кирилл: «не смог провести занятие группе по ссылке». Ссылки у 14 и 15 были готовы до того, как группы связали, и на новый урок
+// кабинет готовит их обеим одновременно: учитель вёл по одной, вторая группа весь урок видела «Урок скоро начнётся»
+test('две группы вместе: ссылки были у каждой — после связи обе ведут в один урок, начать может учитель любой из двух', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const mk = async (title) => (await call('POST', '/api/teacher/groups', { title, students: 'Асанова Алина', position: 'react/03' })).data;
+    const g14 = await mk('Fullstack-14s'), g15 = await mk('Fullstack-15s');
+    const link = async (g, lesson = 'react/03') => (await call('POST', '/api/live/create', { lesson, group: g.id })).data.code;
+    const c14 = await link(g14), c15 = await link(g15);
+    assert.notEqual(c14, c15, 'пока группы отдельно, ссылки разные');
+    assert.equal((await call('PATCH', `/api/manager/groups/${g15.id}`, { jointWith: g14.id })).status, 200);
+
+    // учитель только у 15, начинает по её ссылке
+    const nur = (await call('POST', '/api/teacher/staff', { name: 'Нурлан Учитель', login: 'nur-s', role: 'teacher' })).data;
+    const db = await getDb(), gs = await import('../../server/services/groups.js');
+    await db.run('UPDATE study_groups SET teacher_id = ? WHERE id = ?', [nur.id, g15.id]); gs.forgetGroup(g14.id); gs.forgetGroup(g15.id);
+    assert.equal((await call('POST', '/api/teacher/login', { login: 'nur-s', password: nur.password })).status, 200);
+    assert.equal((await call('POST', `/api/live/${c15}/go`, { state: { slide: 0, seq: 1 } })).status, 200, 'урок начался по ссылке 15');
+    assert.equal((await call('PUT', `/api/live/${c15}`, { state: { slide: 6, st: { step: 2 }, seq: 2 } })).status, 200);
+    for (const c of [c14, c15]) { const v = (await call('GET', '/api/live/' + c)).data; assert.deepEqual([v.mode, v.state.slide, v.state.st.step], ['live', 6, 2], 'обе ссылки: тот же слайд и шаг'); }
+    assert.equal(Number((await db.get('SELECT COUNT(*) AS n FROM class_meetings WHERE group_id IN (?, ?)', [g14.id, g15.id])).n), 1, 'занятие одно');
+    assert.equal((await call('POST', `/api/live/${c14}/stop`)).status, 200);
+
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const rooms = (await call('GET', '/api/live/rooms?lesson=react/03')).data;
+    assert.equal(rooms.find((r) => r.group === g14.id)?.code, rooms.find((r) => r.group === g15.id)?.code, 'на странице урока ссылка есть у обеих групп');
+
+    // новый урок: кабинет готовит ссылки обеим сразу
+    const two = await Promise.all([link(g14, 'react/04'), link(g15, 'react/04')]);
+    const [a, b] = await Promise.all(two.map(async (c) => (await call('GET', '/api/live/' + c)).data.code));
+    assert.equal(a, b, 'созданы одновременно — всё равно одна трансляция');
+
+    // больше не вместе: у каждой своя ссылка
+    assert.equal((await call('PATCH', `/api/manager/groups/${g14.id}`, { jointWith: null })).status, 200);
+    assert.notEqual((await call('GET', '/api/live/' + c14)).data.code, (await call('GET', '/api/live/' + c15)).data.code);
+  } finally { server.close(); }
+});
+
 // 26.12, Кирилл (скриншот «Групп»: у Fullstack-14 саппорт Бакыт, у связанной Fullstack-15 Айдай): «Я поменял саппорта, саппорт и у
 // связанной группы должен был поменяться автоматически». Одно занятие на две группы: учитель и саппорт общие
 test('две группы вместе: смена саппорта и учителя у одной меняет их и у связанной', async () => {

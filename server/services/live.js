@@ -47,6 +47,30 @@ async function getRoom(code) {
   return { c: row.code, db, row };
 }
 
+// Совместные группы (26.12, урок 14 и 15: учитель вёл по одной ссылке, вторая группа весь урок видела «Урок скоро начнётся»).
+// Ссылки готовятся заранее каждой группе, поэтому у пары на один урок бывает две: были до связи или появились одновременно.
+// Одна главная (идёт эфир → было занятие → старше), вторая ведёт в неё; ссылку, по которой уже было занятие, не трогаем
+export async function pairRooms(group, lessonId = null, now = Date.now()) {
+  if (!group?.jointWith) return 0;
+  const db = await getDb(), by = new Map();
+  const rows = await db.all(`SELECT r.code, r.lesson_id, r.status, r.updated_at, r.created_at, r.group_id, (SELECT MAX(m.started_at) FROM class_meetings m WHERE m.room_code = r.code) AS met
+    FROM live_rooms r WHERE r.group_id IN (?, ?) AND r.alias_of IS NULL`, [group.id, group.jointWith]);
+  for (const r of rows) { const k = canon(r.lesson_id); if (!lessonId || k === canon(lessonId)) by.set(k, [...(by.get(k) || []), r]); }
+  const on = (r) => (MODES.has(phase(r, now)) ? 1 : 0);
+  let n = 0;
+  for (const list of by.values()) {
+    const [main, ...rest] = list.sort((a, b) => on(b) - on(a) || Number(b.met || 0) - Number(a.met || 0) || Number(a.created_at) - Number(b.created_at) || (a.code < b.code ? -1 : 1));
+    for (const r of rest) if (r.group_id !== main.group_id && !r.met && !on(r)) { await db.run('UPDATE live_rooms SET alias_of = ? WHERE code = ?', [main.code, r.code]); n++; }
+  }
+  return n;
+}
+// группы больше не вместе: у каждой снова своя ссылка (склейка влитой группы — внутри одной группы, её не трогаем)
+export async function unpairRooms(groupIds) {
+  const q = groupIds.map(() => '?').join(', ');
+  await (await getDb()).run(`UPDATE live_rooms SET alias_of = NULL WHERE group_id IN (${q}) AND alias_of IS NOT NULL
+    AND EXISTS (SELECT 1 FROM live_rooms m WHERE m.code = live_rooms.alias_of AND m.group_id <> live_rooms.group_id)`, groupIds);
+}
+
 // Ссылка для группы: создаётся заранее (до урока), коды никогда не повторяются.
 // С группой — одна ссылка на урок: повторный запрос возвращает уже созданную. teacherId — кто ведёт (показ пробного урока)
 export async function create(lessonId, state, status = 'ready', groupId = null, teacherId = null) {
@@ -57,6 +81,7 @@ export async function create(lessonId, state, status = 'ready', groupId = null, 
     const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
     // совместные занятия (25.12): у группы-партнёра ссылка на этот урок уже есть — она и общая, одна трансляция на две группы
     const own = [group.id, ...(group.jointWith ? [group.jointWith] : [])];
+    await pairRooms(group, id);
     const had = await db.get(`SELECT code, status, group_id FROM live_rooms WHERE group_id IN (${own.map(() => '?').join(', ')}) AND alias_of IS NULL AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY group_id = ? DESC, created_at DESC`, [...own, ...ids, group.id]);
     if (had) return { code: had.code, lesson: id, mode: had.status, group: had.group_id, existed: true };
   }
@@ -65,6 +90,8 @@ export async function create(lessonId, state, status = 'ready', groupId = null, 
     const code = Array.from(crypto.randomBytes(8), (b) => CODE_ABC[b % CODE_ABC.length]).join('');
     if (await db.get('SELECT code FROM live_rooms WHERE code = ?', [code])) continue;
     await db.run('INSERT INTO live_rooms (code, lesson_id, status, state, version, created_at, updated_at, group_id, teacher_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [code, id, status, text, 1, now, now, group?.id ?? null, teacherId]);
+    // ссылки обеим группам готовят одновременно (кабинет учителя): если партнёр успел создать свою, остаётся одна
+    if (group?.jointWith && await pairRooms(group, id)) { const m = await getRoom(code); return { code: m.c, lesson: id, mode: m.row.status, group: m.row.group_id }; }
     return { code, lesson: id, mode: status, group: group?.id ?? null };
   }
   throw new HttpError(503, 'Нет свободного кода, попробуйте ещё раз');
@@ -115,7 +142,12 @@ export async function rooms(lessonId) {
   const id = checkLesson(lessonId), db = await getDb();
   const ids = [id, ...Object.keys(LEGACY).filter((k) => LEGACY[k] === id)];
   const rows = await db.all(`SELECT * FROM live_rooms WHERE alias_of IS NULL AND lesson_id IN (${ids.map(() => '?').join(', ')}) ORDER BY created_at DESC LIMIT 60`, ids);
-  return rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at), group: r.group_id || null }));
+  const out = rows.map((r) => ({ code: r.code, mode: phase(r), created: Number(r.created_at), updated: Number(r.updated_at), group: r.group_id || null }));
+  // совместные группы (26.12): ссылка записана на одну из двух, показываем её и второй — иначе у неё «Подготовить урок» без конца
+  const mates = new Map((await db.all('SELECT id, joint_with FROM study_groups WHERE joint_with IS NOT NULL')).map((g) => [g.id, g.joint_with]));
+  const has = new Set(out.map((r) => r.group));
+  for (const r of [...out]) { const m = r.group && mates.get(r.group); if (m && !has.has(m)) { has.add(m); out.push({ ...r, group: m }); } }
+  return out;
 }
 
 // Какой урок группы идёт прямо сейчас (25.12), любой: не только следующий по программе. Группе из CRM место в программе могли ещё не
