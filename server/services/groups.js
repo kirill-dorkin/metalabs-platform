@@ -14,7 +14,7 @@ import * as scope from '../scope.js';
 import { HttpError } from '../http.js';
 import { limit, clear, exhausted } from '../limits.js';
 import { capitalize, nameKey } from './lesson.js';
-import { checkLeave, checkWhy, BACK } from '../../web/app/validate.js';
+import { checkLeave, checkWhy, BACK, phoneDigits } from '../../web/app/validate.js';
 import * as history from './history.js';
 
 const MAX_STUDENTS = 80;
@@ -82,7 +82,8 @@ const studentView = (r, devices = 0) => ({
   fullName: r.full_name, key: r.name_key, mode: modeOf(r.study_mode), modeSet: !!Number(r.mode_set), archived: !!Number(r.archived),
   pin: r.pin, devices, createdAt: Number(r.created_at) || 0, joinedAt: Number(r.joined_at) || 0,
   // из анкеты ученика (только для преподавателя): WhatsApp, дата рождения, родитель
-  phone: r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
+  // номера — цифрами с кодом страны (для wa.me и поиска), хотя из CRM они пришли как записаны (0555 …, +7 …); не номер — как есть
+  phone: phoneDigits(r.phone) || r.phone || '', birthDate: r.birth_date || '', parentName: r.parent_name || '', parentPhone: phoneDigits(r.parent_phone) || r.parent_phone || '', enrolledAt: Number(r.enrolled_at) || 0,
   aim: r.aim || '', chose: r.chose ? r.chose.split(',') : [], choseNote: r.chose_note || '',
   // почему ушёл: со слов преподавателя (left*) и самого ученика (exit*)
   leftReason: r.left_reason || '', leftNote: r.left_note || '', leftAt: Number(r.left_at) || 0, exitReason: r.exit_reason || '', exitNote: r.exit_note || '', exitAt: Number(r.exit_at) || 0,

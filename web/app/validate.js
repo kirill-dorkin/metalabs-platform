@@ -88,19 +88,34 @@ export function pointsError(v, max) {
 
 // Номер WhatsApp → только цифры с кодом страны (как в wa.me) или ошибка.
 // Местные записи: 0555 12 34 56 и 555 123 456 — Кыргызстан; 8 9xx … — Россия.
-export function normalizePhone(raw) {
-  const s = String(raw ?? '').trim();
-  if (!s) return { error: 'Введите номер WhatsApp.' };
-  if (/[^\d\s()+\-.]/.test(s)) return { error: 'В номере только цифры, пробелы и «+».' };
+// Запись номера → цифры с кодом страны, без проверок: с «+» или 00 — как есть, местные — Кыргызстан или Россия
+function toDigits(s) {
   let d = s.replace(/\D/g, '');
-  const plus = s.startsWith('+') || s.startsWith('00');
   if (s.startsWith('00')) d = d.slice(2);
-  if (!plus) {
+  else if (!s.startsWith('+')) {
     if (d.length === 10 && d[0] === '0') d = '996' + d.slice(1); // 0555 123 456
     else if (d.length === 9) d = '996' + d; // 555 123 456
     else if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1); // 8 9xx … (Россия, Казахстан)
   }
-  if (d.startsWith('9960')) d = '996' + d.slice(4); // +996 0555 …
+  return d.startsWith('9960') ? '996' + d.slice(4) : d; // +996 0555 …
+}
+// Номер для входа и сравнения (логин ученика и родителя, номер из CRM): полный номер цифрами или null, если это не номер.
+// 26.12, Кирилл: «Есть ученики, которые учиться из-за рубежа или просто номер использовали иностранный»
+export function phoneDigits(raw) {
+  const s = String(raw ?? '').trim();
+  if (!/^[\d\s()+\-.]+$/.test(s)) return null;
+  const d = toDigits(s);
+  return d.length >= 9 && d.length <= 15 ? d : null;
+}
+// Один ли номер: совпали полностью или у одной записи нет кода страны (9161234567 и 79161234567).
+// Последние 9 цифр при разных кодах стран (996555123450 и 79555123450) — разные номера
+export const samePhone = (a, b) => !!a && !!b && (a === b || (a.length !== b.length && (a.endsWith(b) || b.endsWith(a))));
+
+export function normalizePhone(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return { error: 'Введите номер WhatsApp.' };
+  if (/[^\d\s()+\-.]/.test(s)) return { error: 'В номере только цифры, пробелы и «+».' };
+  const d = toDigits(s);
   if (d.startsWith('996')) {
     if (d.length !== 12) return { error: 'Кыргызский номер: +996 и ещё 9 цифр, например +996 555 123 456.' };
     if (!/^996[2-9]/.test(d)) return { error: 'Такого кыргызского номера нет — проверьте цифры после +996.' };

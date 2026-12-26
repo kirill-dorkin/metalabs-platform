@@ -1,6 +1,6 @@
 // Кабинет родителя (24.12, Кирилл: «Акк для родителя. Там должно быть - посещения, оплата, успеваемость»). Только чтение.
 // Вход на той же странице, что у ученика: номер телефона и 0000, потом свой пароль. Номер ищется среди телефонов родителей
-// из анкеты (students.parent_phone, последние 9 цифр, как у ученика). Дети — все ученики с этим номером родителя: переключатель между ними.
+// из анкеты (students.parent_phone, полный номер с кодом страны, как у ученика: accounts.pick). Дети — все ученики с этим номером родителя: переключатель между ними.
 // Номер ученика важнее: accounts.login сначала ищет ученика (аккаунт или CRM) и приходит сюда, только если ученика с этим номером нет.
 // Счётчики подбора пароля — те же, что у ученика (accounts.login): эта часть только отвечает «подошло» или null.
 import crypto from 'node:crypto';
@@ -10,31 +10,52 @@ import { hash, verify } from './staff.js';
 import * as crmEvents from './crm-events.js';
 import { cabinet } from './cabinet.js';
 import { reportLink } from './summary.js';
-import { phoneKey, FIRST_PASSWORD, MIN_PASSWORD } from './accounts.js';
+import { pick, FIRST_PASSWORD, MIN_PASSWORD } from './accounts.js';
+import { phoneDigits, samePhone } from '../../web/app/validate.js';
 
 const newToken = () => crypto.randomBytes(24).toString('base64url');
 
-// дети родителя: ученики в группе (убранные из группы не показываются), номер родителя в любой записи (+996 555…, 0555…)
-async function kids(db, nine) {
-  return (await db.all("SELECT id, full_name, parent_phone FROM students WHERE archived = 0 AND parent_phone IS NOT NULL AND parent_phone <> '' ORDER BY full_name"))
-    .filter((s) => phoneKey(s.parent_phone) === nine);
+const withKids = async (db) => (await db.all("SELECT id, full_name, parent_phone FROM students WHERE archived = 0 AND parent_phone IS NOT NULL AND parent_phone <> '' ORDER BY full_name"))
+  .map((s) => ({ ...s, num: phoneDigits(s.parent_phone) }));
+// номер аккаунта родителя. До 26.12 любой номер хранился как '996' + последние 9 цифр: если такого кыргызского номера
+// в анкетах нет, настоящий — тот иностранный с этими 9 цифрами, если он один
+async function realPhone(db, phone) {
+  const all = await withKids(db);
+  if (!phone.startsWith('996') || all.some((s) => samePhone(s.num, phone))) return phone;
+  const old = [...new Set(all.map((s) => s.num).filter((d) => d && d.slice(-9) === phone.slice(3)))];
+  return old.length === 1 ? old[0] : phone;
+}
+// дети родителя: ученики в группе (убранные из группы не показываются), номер родителя в любой записи (+996 555…, 0555…, +7 …)
+async function kids(db, phone) {
+  return pick(await withKids(db), await realPhone(db, phone), (s) => s.num);
+}
+// аккаунт родителя по номеру (полному или без кода страны); несколько подходят — не угадываем
+async function account(db, phone) {
+  const rows = await db.all('SELECT id, token, pass_hash, phone FROM parent_accounts WHERE phone LIKE ?', ['%' + phone.slice(-9)]);
+  const real = new Map(await Promise.all(rows.map(async (r) => [r.id, await realPhone(db, r.phone)])));
+  const hit = pick(rows, phone, (r) => real.get(r.id));
+  return hit.length === 1 ? hit[0] : null;
 }
 // номер знаком как родительский: есть аккаунт родителя или дети с этим номером
-export const knows = async (db, nine) => !!(await db.get('SELECT 1 AS x FROM parent_accounts WHERE phone = ?', ['996' + nine])) || (await kids(db, nine)).length > 0;
+export const knows = async (db, phone) => !!(await account(db, phone)) || (await kids(db, phone)).length > 0;
 
 // { p } — ключ родителя на устройстве; null — не подошло (счёт неверных попыток ведёт accounts.login)
-export async function login(db, nine, password, now = Date.now()) {
-  const phone = '996' + nine;
-  const r = await db.get('SELECT id, token, pass_hash FROM parent_accounts WHERE phone = ?', [phone]);
+export async function login(db, phone, password, now = Date.now()) {
+  const r = await account(db, phone);
   if (r) {
     if (!(await verify(password, r.pass_hash))) return null;
     await db.run('UPDATE parent_accounts SET last_login_at = ? WHERE id = ?', [now, r.id]);
     return { p: r.token };
   }
-  if (String(password) !== FIRST_PASSWORD || !(await kids(db, nine)).length) return null;
+  const list = String(password) === FIRST_PASSWORD ? await kids(db, phone) : [];
+  // под номером дети с разными полными номерами (запись без кода страны) — не угадываем
+  if (!list.length || new Set(list.map((s) => s.num)).size > 1) return null;
+  // аккаунт с этим номером уже есть, но не нашёлся однозначно (старый '996' + 9 цифр): второй не заводим
+  const num = list[0].num;
+  if (await db.get('SELECT 1 AS x FROM parent_accounts WHERE phone IN (?, ?)', [num, '996' + num.slice(-9)])) throw new HttpError(409, 'По этому номеру уже есть аккаунт, напишите менеджеру.', { field: 'login' });
   const token = newToken();
   await db.run('INSERT INTO parent_accounts (id, phone, pass_hash, token, pass_default, created_at, last_login_at) VALUES (?, ?, ?, ?, 1, ?, ?)',
-    [crypto.randomUUID(), phone, await hash(FIRST_PASSWORD), token, now, now]);
+    [crypto.randomUUID(), num, await hash(FIRST_PASSWORD), token, now, now]);
   return { p: token };
 }
 
@@ -47,9 +68,10 @@ async function need(p) {
 export async function state(p) {
   const r = await need(p);
   // 25.12: с 0000 (общий для всех) — ни имён, ни данных детей, пока родитель не задаст свой пароль
-  if (Number(r.pass_default)) return { phone: r.phone, newPassword: true, children: [] };
-  const list = await kids(await getDb(), r.phone.slice(3));
-  return { phone: r.phone, newPassword: false, children: list.map((s) => ({ id: s.id, name: s.full_name })) };
+  const db = await getDb(), phone = await realPhone(db, r.phone);
+  if (Number(r.pass_default)) return { phone, newPassword: true, children: [] };
+  const list = await kids(db, phone);
+  return { phone, newPassword: false, children: list.map((s) => ({ id: s.id, name: s.full_name })) };
 }
 
 // свой пароль вместо 0000, как у ученика (accounts.setPassword): новый ключ закрывает входы, сделанные с 0000
@@ -66,7 +88,7 @@ export async function setPassword(p, { password } = {}) {
 export async function child(p, id, now = Date.now()) {
   const r = await need(p), db = await getDb();
   if (Number(r.pass_default)) throw new HttpError(403, 'Сначала задайте свой пароль');
-  const st = (await kids(db, r.phone.slice(3))).find((s) => s.id === String(id || ''));
+  const st = (await kids(db, r.phone)).find((s) => s.id === String(id || ''));
   if (!st) throw new HttpError(404, 'Ученик не найден');
   const { group_id: groupId } = await db.get('SELECT group_id FROM students WHERE id = ?', [st.id]);
   const payment = await crmEvents.paymentOf(st.id, now);

@@ -20,6 +20,7 @@ import { bindDevice, parseName, fullOf, forgetGroup, MODES, updateStudent } from
 import { nameKey } from './lesson.js';
 import * as mail from './mail.js';
 import * as parents from './parents.js';
+import { phoneDigits, samePhone } from '../../web/app/validate.js';
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 export const LOGIN_RE = /^[a-z0-9._-]{3,32}$/; // латиница, цифры, точка, дефис, подчёркивание; большие буквы приводятся к маленьким
@@ -84,49 +85,62 @@ export async function forgot({ email } = {}, now = Date.now()) {
 
 // 24.12, Кирилл: «не было никакой активации, пусть если оплачен автоматически активирован… У всех учеников пусть будет логином
 // номер телефона, а пароль 0000 и что бы его уже сами ученики… меняли». Телефон в CRM — ученика. Номер пишут по-разному
-// (+996 555…, 0555…, 555…): сравниваем последние 9 цифр, логин хранится как 996XXXXXXXXX
+// (+996 555…, 0555…, 555…). 26.12 (иностранные номера): логин — полный номер цифрами с кодом страны (phoneDigits, web/app/validate.js),
+// у Кыргызстана это по-прежнему 996XXXXXXXXX. До 26.12 логин любого номера был '996' + последние 9 цифр: такие аккаунты находит accountByPhone
 export const FIRST_PASSWORD = '0000';
-export const phoneKey = (s) => { const t = String(s || '').trim(); const d = t.replace(/\D/g, ''); return /^[\d\s()+-]+$/.test(t) && d.length >= 9 && d.length <= 14 ? d.slice(-9) : null; };
+// записи с этим номером (num — номер записи цифрами): совпавшие полностью; таких нет — те, где у одной записи нет кода страны (samePhone)
+export const pick = (rows, full, num) => { const ex = rows.filter((r) => num(r) === full); return ex.length ? ex : rows.filter((r) => samePhone(num(r), full)); };
+const crmByPhone = async (db, full) => pick(await db.all('SELECT code, name, phone, student_id FROM crm_codes WHERE phone IS NOT NULL'), full, (c) => phoneDigits(c.phone));
+// аккаунт по номеру; несколько подходят (номер без кода страны) — не угадываем. Логин старого аккаунта '996' + 9 цифр
+// иностранного номера: настоящий номер — из CRM (у кыргызского ученика с теми же 9 цифрами он другой, и вход не перепутается)
+async function accountByPhone(db, full) {
+  const rows = (await db.all('SELECT a.id, a.token, a.pass_hash, a.email, c.phone FROM student_accounts a LEFT JOIN crm_codes c ON c.code = a.crm_code WHERE a.email LIKE ?', ['%' + full.slice(-9)]))
+    .filter((r) => /^\d+$/.test(r.email));
+  const real = (r) => { const c = phoneDigits(r.phone); return r.email.startsWith('996') && c && c !== r.email && c.slice(-9) === r.email.slice(3) ? c : r.email; };
+  const hit = pick(rows, full, real);
+  return hit.length === 1 ? hit[0] : null;
+}
 
 // первый вход по телефону: аккаунт из CRM, как после активации кодом (activate): имя, запись в группе, если менеджер уже поставил (placeCode).
 // Не оплачен — аккаунт есть, но state даст «Доступ приостановлен» с причиной из CRM
-async function fromPhone(db, nine, now) {
-  const all = (await db.all('SELECT code, name, phone, student_id FROM crm_codes WHERE phone IS NOT NULL')).filter((c) => phoneKey(c.phone) === nine);
+async function fromPhone(db, full, now) {
+  const all = await crmByPhone(db, full);
   if (!all.length) return null;
   // несколько учеников на номер: обычно это телефон родителя у братьев и сестёр, и он записан родителем в анкете: вход родителя (parents.js)
-  if (all.length > 1 && await parents.knows(db, nine)) return null;
+  if (all.length > 1 && await parents.knows(db, full)) return null;
   if (all.length > 1) throw new HttpError(409, 'На этот номер в CRM записано несколько учеников. Напишите менеджеру.', { field: 'login' });
   const c = all[0];
   if (await db.get('SELECT 1 AS x FROM student_accounts WHERE crm_code = ?', [c.code])) throw new HttpError(409, 'Вы уже зарегистрированы: войдите своим логином и паролем.', { field: 'login' });
   const pre = c.student_id ? await db.get('SELECT id, full_name FROM students WHERE id = ? AND NOT EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = students.id)', [c.student_id]) : null;
   const a = { id: crypto.randomUUID(), token: newToken() };
   await db.run('INSERT INTO student_accounts (id, email, name, pass_hash, token, crm_code, student_id, pass_default, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)',
-    [a.id, '996' + nine, String(pre?.full_name || c.name || '').trim().slice(0, 80), await hash(FIRST_PASSWORD), a.token, c.code, pre?.id || null, now, now]);
+    [a.id, phoneDigits(c.phone), String(pre?.full_name || c.name || '').trim().slice(0, 80), await hash(FIRST_PASSWORD), a.token, c.code, pre?.id || null, now, now]);
   await copyPhone(db, a.id);
   return { a: a.token };
 }
 
 export async function login({ login, email, password } = {}, ip, now = Date.now(), io = {}) {
-  const nine = phoneKey(login ?? email);
-  const e = nine ? '996' + nine : normEmail(login ?? email); // телефон, логин или (у старых аккаунтов) почта
-  const keys = [[`acc:login:${e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.IP]];
+  const phone = phoneDigits(login ?? email); // полный номер
+  const e = phone || normEmail(login ?? email); // телефон, логин или (у старых аккаунтов) почта
+  // счётчик подбора — по последним 9 цифрам, как до 26.12: любая запись одного номера (+7…, 8…, без кода) тратит одни попытки
+  const keys = [[`acc:login:${phone ? '996' + phone.slice(-9) : e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.IP]];
   for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут.');
   const db = await getDb();
-  const r = e ? await db.get('SELECT id, token, pass_hash FROM student_accounts WHERE email = ?', [e]) : null;
-  if (!r && nine && String(password) === FIRST_PASSWORD) {
-    let made = await fromPhone(db, nine, now);
+  const r = phone ? await accountByPhone(db, phone) : e ? await db.get('SELECT id, token, pass_hash FROM student_accounts WHERE email = ?', [e]) : null;
+  if (!r && phone && String(password) === FIRST_PASSWORD) {
+    let made = await fromPhone(db, phone, now);
     // оплатили только что, а CRM забирали давно (25.12): вход сам забирает свежих учеников, иначе «Логин или пароль не подошли» до чужого входа.
     // Подбор номеров держат счётчики выше: неизвестный номер — неверная попытка
-    if (!made && !(await parents.knows(db, nine))) {
+    if (!made && !(await parents.knows(db, phone))) {
       const synced = await crmEvents.sync(io).catch((e) => console.error('CRM sync', e.message));
       if (synced?.skipped) await crmEvents.sync({ ...io, force: true }).catch((e) => console.error('CRM sync', e.message));
-      made = await fromPhone(db, nine, now);
+      made = await fromPhone(db, phone, now);
     }
     if (made) { await clear(keys[0][0]); return made; }
   }
   // ученика с этим номером нет: может быть, это родитель (24.12, parents.js). Номер ученика важнее, поэтому родитель — после
-  if (!r && nine) {
-    const par = await parents.login(db, nine, password, now);
+  if (!r && phone) {
+    const par = await parents.login(db, phone, password, now);
     if (par) { await clear(keys[0][0]); return par; }
   }
   const ok = await verify(password, r?.pass_hash || 'scrypt$AAAA$AAAA');
@@ -136,9 +150,9 @@ export async function login({ login, email, password } = {}, ip, now = Date.now(
     // 26.12 (урок 25.12: ученик 40 минут подбирал пароль, а дело было в номере) — при любом пароле. Перебору номеров это не помогает:
     // с паролем 0000 ответ тот же с 24.12. Номер родителя с неверным паролем — «не подошли».
     // Номер есть в CRM, а аккаунта ещё нет (ни разу не входил) — «не подошли» с подсказкой про 0000 (найдено проверкой 26.12)
-    const inCrm = !r && nine && (await db.all('SELECT phone FROM crm_codes WHERE phone IS NOT NULL')).some((c) => phoneKey(c.phone) === nine);
+    const inCrm = !r && phone && (await crmByPhone(db, phone)).length > 0;
     if (inCrm) throw new HttpError(401, 'Логин или пароль не подошли. Первый вход — пароль 0000.', { field: 'password' });
-    if (!r && nine && (String(password) === FIRST_PASSWORD || !(await parents.knows(db, nine)))) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
+    if (!r && phone && (String(password) === FIRST_PASSWORD || !(await parents.knows(db, phone)))) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
     throw new HttpError(401, 'Логин или пароль не подошли', { field: 'password' });
   }
   await clear(keys[0][0]);
@@ -277,7 +291,7 @@ export async function codes() {
   const inGroup = (r) => r.group_id && !Number(r.gone) && !Number(r.group_gone);
   const noCode = await db.all('SELECT id, email, created_at FROM student_accounts WHERE crm_code IS NULL ORDER BY created_at');
   return {
-    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, reason: r.blocked && r.reason ? crmEvents.REASON_TEXT[r.reason] || null : null, login: r.email || null,
+    crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: phoneDigits(r.phone) || String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, reason: r.blocked && r.reason ? crmEvents.REASON_TEXT[r.reason] || null : null, login: r.email || null,
       studentId: r.student_id || null, groupId: inGroup(r) ? r.group_id : null, group: inGroup(r) ? r.group_title : null, left: Number(r.gone) ? r.left_reason || 'other' : null,
       want: !inGroup(r) && r.want_id ? { id: r.want_id, title: r.want_title } : null })),
     noCode: noCode.map((r) => ({ id: r.id, login: r.email, at: Number(r.created_at) })),
