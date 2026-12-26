@@ -121,6 +121,23 @@ test('сценарий менеджера: перевод между групп�
     assert.ok(m.signups.every((x) => x.phone));
     const t = (await teacher('GET', '/api/teacher/trials')).data;
     assert.deepEqual(t.signups.map((x) => [x.id, x.phone]), [['c1', undefined]]);
+
+    // 26.12 (Кирилл: «Создают его в CRM и приходит он из CRM. В LMS просто надо выбрать, кто его проведёт и посмотреть, сколько пришло»):
+    // пробные списком — время из CRM, записались N, пришли K; без имён. Кто проводит — выбирает менеджер, учителю уведомление
+    const tr = (await mgr('GET', '/api/manager/trials')).data;
+    assert.equal(tr.canAssign, true);
+    assert.deepEqual(tr.trials.map((x) => [x.at - now, x.signed, x.came, x.held, x.over]), [[DAY, 1, 0, false, false], [0, 1, 2, true, true], [-2 * DAY, 1, 0, false, true]], 'впереди сверху; пришли — гости показа, вместе с пришедшими без записи');
+    assert.ok(tr.trials.every((x) => !('name' in x) && !('guests' in x)), 'имён в списке пробных нет');
+    const nur = tr.teachers.find((x) => x.name === 'Нур Учитель');
+    assert.ok(nur && !tr.teachers.some((x) => x.name === 'Айгерим'), 'выбрать можно преподавателя, не менеджера');
+    assert.equal((await mgr('PUT', `/api/manager/trials/${now + 5}/teacher`, { teacherId: nur.id })).status, 404, 'время не из CRM — нельзя');
+    assert.equal((await teacher('PUT', `/api/manager/trials/${now + DAY}/teacher`, { teacherId: nur.id })).status, 403, 'учитель сам себе не назначает');
+    assert.equal((await mgr('PUT', `/api/manager/trials/${now + DAY}/teacher`, { teacherId: nur.id })).status, 200);
+    assert.equal((await mgr('GET', '/api/manager/trials')).data.trials[0].teacher, 'Нур Учитель');
+    const tt = (await teacher('GET', '/api/teacher/trials')).data;
+    assert.equal(tt.canAssign, false);
+    assert.deepEqual(tt.trials.map((x) => x.at - now), [DAY, 0], 'учителю — назначенный ему и проведённый им');
+    assert.ok((await teacher('GET', '/api/teacher/notices')).data.items.some((x) => x.kind === 'trial' && /Записались: 1/.test(x.text)), 'учителю пришло уведомление');
   } finally { if (saved === undefined) delete process.env.CRM_API_KEY; else process.env.CRM_API_KEY = saved; server.close(); }
 });
 

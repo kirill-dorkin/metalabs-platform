@@ -404,7 +404,8 @@ export function createApi() {
   const mgrTeachers = async () => (await staff.list()).filter((t) => t.role === 'teacher' && t.active).map((t) => ({ id: t.id, name: t.name }));
   const mgrSupports = mgrTeachers; // 23.12 (SPEC.md §7.36): саппорт группы — любой преподаватель, кроме основного этой группы
   M.use(requireStaff, requireRole('manager', 'head', 'owner'));
-  M.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
+  M.get('/trials', wrap(async (req, res) => res.json({ ...await trials.shows(req.user), ...await trials.list(req.user) })));
+  M.put('/trials/:at/teacher', wrap(async (req, res) => res.json(await trials.assign(req.user, req.params.at, req.body?.teacherId || null)))); // 26.12: кто проводит пробный
   M.get('/people', wrap(async (req, res) => res.json(await manager.people())));
   M.get('/students/:id', wrap(async (req, res) => res.json(await manager.card(req.params.id))));
   // аккаунты учеников и CRM (21.12): ждут группу; поставить в группу; ссылка сброса пароля; напоминания об оплате; принять новое из CRM
@@ -898,7 +899,7 @@ export function createApi() {
   T.get('/feedback', wrap(async (req, res) => res.json(await groups.feedback()))); // «Группы» внизу: почему пришли и почему ушли
   // пробный урок (28.11, docs/UX.md §5з22): «Провести» — показ презентации ml-free с трансляцией; кто пришёл; «О себе» для слайда знакомства
   T.post('/trial', wrap(async (req, res) => res.json(await trials.start(req.user))));
-  T.get('/trials', wrap(async (req, res) => res.json(await trials.shows(req.user))));
+  T.get('/trials', wrap(async (req, res) => res.json({ ...await trials.shows(req.user), ...await trials.list(req.user) }))); // trials — пробные списком (26.12)
   T.get('/about', wrap(async (req, res) => res.json(await trials.about(req.user))));
   T.put('/about', wrap(async (req, res) => res.json(await trials.setAbout(req.user, req.body || {}))));
   T.get('/notices', wrap(async (req, res) => res.json(await notices.list(req.user)))); // колокольчик: опоздания, обновления, просьбы о подмене
