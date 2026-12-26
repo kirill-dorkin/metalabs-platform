@@ -391,6 +391,23 @@ ui('учитель открыл идущий урок с другого ноут
   assert.deepEqual(errors(), []);
 });
 
+// 27.12 (журнал сайта: забытая вкладка всю ночь каждые 5,5 минуты просила разрешение у законченного урока и будила базу)
+ui('мгновенная трансляция: урок закончен — вкладка отключается, а не просит разрешение без конца', async () => {
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor('window.__deckReady'));
+  const r = await evaluate(`(async () => {
+    const real = window.fetch; let n = 0, closed = 0, auth;
+    window.fetch = (u, o) => /\\/token/.test(u) ? Promise.resolve(n++ ? new Response('{}', { status: window.__code }) : new Response('{"capability":"{}"}')) : real(u, o);
+    window.AblyPubSub = { createClient: (o) => { auth = () => new Promise((ok) => o.authCallback({}, (e) => ok(e))); return { close: () => { closed++; }, channels: { get: () => ({ subscribe: () => Promise.resolve(), publish: () => Promise.resolve() }) } }; } };
+    await ablyConnect(LIVE, false); await auth();
+    window.__code = 500; await auth(); await 0; const afterError = closed;
+    window.__code = 404; await auth(); await 0;
+    window.fetch = real;
+    return { afterError, closed, again: !ablyCh && !ablyTried };
+  })()`);
+  assert.deepEqual(r, { afterError: 0, closed: 1, again: true }, 'сбой сервера — пробуем снова, урок закончен — отключились; продолжат — livePoll подключит');
+});
+
 // 17.11 (Кирилл: «где-то мало 1 минуты — сделай от 1 до 5, чтобы я мог выбрать»): выбор времени перед «Начать»,
 // запоминается для слайда; на другом слайде — последнее выбранное
 ui('голосование: время 1–5 минут на выбор, запоминается для слайда', async () => {
