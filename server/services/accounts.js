@@ -435,6 +435,13 @@ export async function resetLink(accountId, now = Date.now()) {
   return { path: `/me/?reset=${t}` };
 }
 
+// новый пароль закрывает и кабинет (27.12): новый ключ личной ссылки, устройства забыты. Иначе тот, кто раньше вошёл по чужому номеру и 0000,
+// открывал кабинет старым ключом и своим телефоном. Это устройство узнается снова: страница сразу спрашивает state
+async function closeCabinet(accountId) {
+  const r = await (await getDb()).get('SELECT student_id FROM student_accounts WHERE id = ?', [accountId]);
+  if (r?.student_id) await reportLink(r.student_id, { renew: true });
+}
+
 // свой пароль вместо 0000 (newPassword в state). Только пока пароль 0000: иначе чужой ключ устройства менял бы пароль без старого.
 // Новый ключ устройства закрывает входы, сделанные с 0000 до этого (кто-то мог войти по чужому номеру)
 export async function setPassword(a, { password } = {}) {
@@ -443,6 +450,7 @@ export async function setPassword(a, { password } = {}) {
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
   const token = newToken();
   await (await getDb()).run('UPDATE student_accounts SET pass_hash = ?, token = ?, pass_default = 0 WHERE id = ? AND pass_default = 1', [await hash(p), token, r.id]);
+  await closeCabinet(r.id);
   return { a: token };
 }
 
@@ -457,5 +465,6 @@ export async function resetPassword({ reset, password } = {}, now = Date.now()) 
   // новый пароль закрывает входы на всех устройствах: ключ устройства меняется
   const token = newToken();
   await db.run('UPDATE student_accounts SET pass_hash = ?, token = ?, reset_token = NULL, reset_until = NULL, verify_token = NULL, pass_default = 0, last_login_at = ? WHERE id = ?', [await hash(p), token, now, r.id]);
+  await closeCabinet(r.id);
   return { a: token };
 }

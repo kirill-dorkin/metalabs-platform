@@ -18,7 +18,7 @@ const examTitle = (b) => `Итоговый тест «${b.title}»`;
 export async function studentsTable(since, group) {
   const db = await getDb();
   const inGroup = groups.matcher(group);
-  const people = new Map(group.students.map((s) => [s.id, { key: 's:' + s.id, studentId: s.id, name: s.fullName, mode: s.mode, inRoster: true, joined: s.joinedAt || s.createdAt || 0, cells: {} }]));
+  const people = new Map(group.students.map((s) => [s.id, { key: 's:' + s.id, studentId: s.id, name: s.fullName, mode: s.mode, inRoster: true, joined: s.joinedAt || s.createdAt || 0, st: s, cells: {} }]));
   const rowFor = (studentId, nameKey, fullName) => {
     const st = groups.studentFor(group, studentId, nameKey);
     if (st) return people.get(st.id);
@@ -44,7 +44,7 @@ export async function studentsTable(since, group) {
       ORDER BY created_at`, [sinceOf(since), group.id, ...ids, ...keys]))
     .filter((r) => inGroup(r.group_id, r.name_key, r.student_id));
   const lessonCols = new Set();
-  const held = {}; // когда урок был у группы: первая попытка его теста (для итогового — открытие теста)
+  const held = {}; // когда урок был у группы: дата занятия, а если её нет — первая попытка теста (для итогового — открытие теста)
   const first = (id, at) => { if (Number(at) && !(held[id] <= Number(at))) held[id] = Number(at); };
   for (const r of quiz) { const id = canon(r.lesson_id); lessonCols.add(id); first(id, r.created_at); put(rowFor(r.student_id, r.name_key, r.full_name), id, r.percent); }
 
@@ -65,7 +65,7 @@ export async function studentsTable(since, group) {
   // столбцы — уроки, которые группа проходила (22.12): тест впрок одного ученика не столбец и не долг всем; его попытка остаётся
   // и засчитается, когда группа урок пройдёт
   const held0 = await heldLessons(group.id);
-  for (const id of [...lessonCols]) if (!held0.has(id)) lessonCols.delete(id);
+  for (const id of [...lessonCols]) if (!held0.has(id)) lessonCols.delete(id); else held[id] = held0.get(id) || held[id];
   const columns = [...lessonCols].sort((a, b) => (order[a] ?? 999) - (order[b] ?? 999)).map((id) => ({ id, title: titles[id] || id }));
   for (const b of EXAMS) if (blocks.has(b.id)) columns.push({ id: 'exam:' + b.id, title: examTitle(b), exam: true });
   // «прошёл урок» — лучший результат теста урока не ниже порога (в любое время: на занятии или потом сам)
@@ -73,12 +73,13 @@ export async function studentsTable(since, group) {
   const lessonIds = columns.filter((c) => !c.exam).map((c) => c.id);
   // 22.12, Кирилл: «статистика пусть с этого момента у них начнётся»: урок до прихода ученика в группу — не долг
   // (сдал его тест потом — в зачёт). Тот же порог «день после урока», что у analytics.owes
-  const owes = (p, id) => !!p.cells[id] || !p.joined || !held[id] || p.joined <= held[id] + 864e5;
-  const rows = [...people.values()].map((p) => {
+  const owes = (p, id) => !!p.cells[id] || !p.st || groups.wasIn(p.st, held[id]);
+  const rows = [...people.values()].map(({ st, ...x }) => {
+    const p = { ...x, st };
     for (const [k, c] of Object.entries(p.cells)) if (!k.startsWith('exam:')) c.passed = c.best >= passPercent;
     const mine = lessonIds.filter((id) => owes(p, id));
     return {
-      ...p, avg: avg(Object.entries(p.cells).filter(([k]) => !k.startsWith('exam:')).map(([, c]) => c.best)),
+      ...x, avg: avg(Object.entries(p.cells).filter(([k]) => !k.startsWith('exam:')).map(([, c]) => c.best)),
       passed: mine.filter((id) => p.cells[id]?.passed).length, lessons: mine.length,
       due: columns.filter((c) => owes(p, c.id)).map((c) => c.id),
     };

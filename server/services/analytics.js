@@ -65,7 +65,8 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   const testLessons = all.filter((l) => onPlatform(l) && withTest.has(l.id)).sort((a, b) => (a.date || 0) - (b.date || 0));
   // урок — «его», если ученик тогда уже был в группе или тест урока проходил. 15.11: ученикам, вписанным по анкете сегодня,
   // засчитывались долги за уроки до них («нужно внимание — 26», «уроки пройдены — 0%»)
-  const owes = (st, l) => !!rows.get(st.id)?.cells[l.id] || !(st.joinedAt || st.createdAt) || !l.date || (st.joinedAt || st.createdAt) <= l.date + DAY;
+  const his = (st, l) => groups.wasIn(st, l.date); // практика и ДЗ — только так: новичок, сдавший тест старого урока сам, должником не становится (27.12)
+  const owes = (st, l) => !!rows.get(st.id)?.cells[l.id] || his(st, l);
   const lessonsStat = testLessons.slice(-12).map((l) => {
     const who = roster.filter((s) => owes(s, l));
     const cells = who.map((s) => rows.get(s.id)?.cells[l.id]).filter(Boolean);
@@ -105,9 +106,9 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
       reasons.push(`не пройдены тесты ${debt.length} ${plural(debt.length, 'урока', 'уроков', 'уроков')}: ${debt.slice(-3).map(one).join(', ')}${debt.length > 3 ? '…' : ''} (нужно от ${cfg.passPercent}%)`);
       level += debt.length;
     }
-    const noPrac = pracLessons.filter((l) => owes(s, l) && !tried.has(s.id + '|' + l.id));
+    const noPrac = pracLessons.filter((l) => his(s, l) && !tried.has(s.id + '|' + l.id));
     if (noPrac.length >= 2) { reasons.push(`не сдана практика ${noPrac.length} ${plural(noPrac.length, 'урока', 'уроков', 'уроков')}: ${noPrac.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += 1; }
-    const noHw = hwLessons.filter((l) => owes(s, l) && !work[`${s.id}|${l.id}|homework`]);
+    const noHw = hwLessons.filter((l) => his(s, l) && !work[`${s.id}|${l.id}|homework`]);
     if (noHw.length >= 2) { reasons.push(`не сдано домашнее задание ${noHw.length} ${plural(noHw.length, 'урока', 'уроков', 'уроков')}: ${noHw.slice(-3).map((l) => program.lessonName(l.id)).join(', ')}`); level += noHw.length; }
     if (!reasons.length) continue;
     // 20.11 (Кирилл: «Нужно внимание: 34 из 35» — сигнал перестал что-то значить; «усталость от тревог»): в список — только

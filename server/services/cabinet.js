@@ -176,7 +176,7 @@ export async function excuse(token, reason, ip, device, now = Date.now()) {
   if (!s || !s.lessonId) throw new HttpError(409, 'Ближайшего урока по расписанию нет');
   const room = await roomOf(group.id, s.lessonId);
   // устройство — то же, что запоминает страница урока (mlp_device): заодно ученик на нём узнаётся на уроке
-  return excuseFor(room.code, { pin: st.pin, device, reason }, ip, now);
+  return excuseFor(room.code, { pin: st.pin, device, reason }, ip, now, s.at);
 }
 
 // работы урока для кабинета: только то, что нужно странице (без попыток и архивов)

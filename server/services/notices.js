@@ -50,11 +50,13 @@ export async function absentRuns(now = Date.now()) {
   const ms = (await meetingsEndedSince(now - 21 * DAY, now)).filter((m) => m.groupId && (m.minutes ?? 0) >= MIN_MEETING_MIN);
   const per = new Map();
   for (const m of ms) for (const s of m.students) if (s.studentId && s.inRoster) {
-    const k = m.groupId + ':' + s.studentId;
+    const k = s.studentId; // одна лента через все группы: перешёл и ходит — пропуски прежней группы уже не «не ходит» (27.12)
     if (!per.has(k)) per.set(k, { s, groupId: m.groupId, list: [] });
     per.get(k).list.push({ id: m.id, startedAt: m.startedAt, status: s.status });
   }
-  for (const x of per.values()) x.list.sort((a, b) => a.startedAt - b.startedAt);
+  // группа — та, где ученик сейчас (у совместного занятия в m.groupId группа, которую открыл учитель)
+  const now_ = new Map((await (await getDb()).all('SELECT id, group_id FROM students')).map((r) => [r.id, r.group_id]));
+  for (const x of per.values()) { x.groupId = now_.get(x.s.studentId) || x.groupId; x.list.sort((a, b) => a.startedAt - b.startedAt); }
   return [...per.values()];
 }
 // кому сигналы «надо связаться» (24.12, Кирилл: «Именно по этой роли надо, что бы приходили "надо связаться"»): менеджеру по работе

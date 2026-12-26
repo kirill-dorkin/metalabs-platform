@@ -163,7 +163,9 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
   const same = await db.get('SELECT * FROM students WHERE group_id = ? AND name_key = ? AND id <> ?', [groupId, key, st ? st.id : '']);
   if (same) {
     const owner = await db.get('SELECT token FROM enroll_invites WHERE student_id = ? AND revoked = 0 AND token <> ?', [same.id, r.token]);
-    if (owner || st) throw new HttpError(409, `В группе уже есть ученик «${same.full_name}». Если это вы — напишите преподавателю.`, { field: 'lastName' });
+    // 27.12: у записи уже есть аккаунт, анкета или телефон — по чужой ссылке и фамилии её не занять
+    const taken = !!same.enrolled_at || await db.get('SELECT 1 AS x FROM student_accounts WHERE student_id = ? UNION ALL SELECT 1 FROM crm_codes WHERE student_id = ? UNION ALL SELECT 1 FROM student_devices WHERE student_id = ? AND device <> ?', [same.id, same.id, same.id, String(device || '').trim().slice(0, 80)]);
+    if (owner || st || taken) throw new HttpError(409, `В группе уже есть ученик «${same.full_name}». Если это вы — напишите преподавателю.`, { field: 'lastName' });
     st = same;
   }
   const cols = [v.lastName, v.firstName, v.middleName || null, full, key, v.mode, v.phone || null, v.birth, v.parentName || null, v.parentPhone || null, v.aim, v.chose.join(','), v.choseNote || null];

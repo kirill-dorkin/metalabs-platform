@@ -24,7 +24,8 @@ export function progressOf(r) {
     return { lessons: ls.length, full: ls.filter((p) => p.best >= p.total).length, percent: pct(done, total) };
   };
   // уроки: столбцы журнала (тест кто-то проходил) и уроки из сводки ученика (был, практика, вопросы) — иначе «тестов не было», когда их просто не начинали
-  const own = new Set([...r.lessons.filter((l) => !l.exam).map((l) => l.id), ...(r.byLesson || []).map((x) => x.lessonId)]);
+  // урок до прихода в группу (ни отметки, ни работ) — не его: у новичка было «0 из 2», а в его кабинете 0 (27.12)
+  const own = new Set([...r.lessons.filter((l) => !l.exam).map((l) => l.id), ...(r.byLesson || []).filter((x) => x.att || x.test || x.practice || x.polls || x.self).map((x) => x.lessonId)]);
   const taken = r.lessons.filter((l) => !l.exam && l.cell);
   const polls = (r.polls || []).map((p) => p.summary).filter(Boolean);
   const sum = (f) => polls.reduce((n, s) => n + (s[f] || 0), 0);

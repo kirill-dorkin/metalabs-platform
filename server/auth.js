@@ -74,7 +74,7 @@ export async function checkPassword(password, ip, now = Date.now(), login = '') 
 
 // метка входа: «срок.кто.подпись» (кто — «id~версия пароля» сотрудника или root)
 const stamp = (uid, ttl, now = Date.now()) => { const exp = String(now + ttl); return `${exp}.${uid}.${sign(exp + '.' + uid)}`; };
-export function issueCookie(res, secure, uid = 'root') {
+export function issueCookie(res, secure, uid = ownerUid()) {
   res.setHeader('Set-Cookie', `${COOKIE}=${stamp(uid, TTL_MS)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${TTL_MS / 1000}${secure ? '; Secure' : ''}`);
 }
 
@@ -82,7 +82,7 @@ export function issueCookie(res, secure, uid = 'root') {
 // вместо пароля (в браузере пароль подставляет Chrome; в Терминале его набирают с русской раскладкой).
 // Ключ — вход ТОГО, кто его взял (24.11): раньше в ключе не было «кто», и ключ учителя открывал кабинет с правами владельца
 export const HELPER_TTL_MS = 6 * 3600_000;
-export const helperKey = (uid = 'root', now = Date.now()) => stamp(uid, HELPER_TTL_MS, now);
+export const helperKey = (uid = ownerUid(), now = Date.now()) => stamp(uid, HELPER_TTL_MS, now);
 
 export function clearCookie(res) {
   res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
@@ -101,7 +101,7 @@ export const ownerUid = () => 'root~' + sign('owner:' + teacherPassword()).slice
 // uid из метки входа → { id, role, name } или null; сотрудника отключили или сменили пароль — null (staff.active)
 export async function userOf(uid) {
   if (!uid) return null;
-  return uid === 'root' || uid === ownerUid() ? { id: 'root', role: 'owner', name: 'Владелец' } : staff.active(uid);
+  return uid === ownerUid() ? { id: 'root', role: 'owner', name: 'Владелец' } : staff.active(uid);
 }
 
 // кто вошёл. Вход — ключ устройства (приложение) или cookie кабинета; прислали ключ — входим только им: негодный ключ не прикрывается cookie

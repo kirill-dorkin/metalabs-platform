@@ -90,6 +90,11 @@ const studentView = (r, devices = 0) => ({
   // «Нужно внимание»: заметка преподавателя и «не беспокоить до»
   careNote: r.care_note || '', careUntil: Number(r.care_until) || 0, careAt: Number(r.care_at) || 0,
 });
+// урок «его»: ученик уже был в группе (порог «день после урока») и не был тогда в заморозке. Одно правило для журнала, оценок и «Требует внимания»
+export const wasIn = (st, at) => {
+  const joined = st.joinedAt || st.createdAt || 0;
+  return !at || !joined || (joined <= at + 864e5 && !(st.away || []).some(([a, b]) => at > a && at < b));
+};
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 
 async function insertStudent(db, groupId, p, mode, taken = new Set()) {
@@ -143,6 +148,9 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
   const devices = withDevices
     ? Object.fromEntries((await db.all(`SELECT student_id, COUNT(*) AS n FROM student_devices WHERE group_id IN (${q}) GROUP BY student_id`, ids)).map((x) => [x.student_id, Number(x.n)]))
     : {};
+  // дни, когда ученика не было в группе (заморозка и возврат): служебное, в ответы не уходит
+  const awayMap = await history.awayOf(db, students.filter((s) => !Number(s.archived)).map((s) => s.id));
+  const withAway = (v) => Object.defineProperty(v, 'away', { value: awayMap.get(v.id) || [], enumerable: false });
   let movedOut = [];
   try {
     const mv = await db.all(`SELECT * FROM student_moves WHERE from_group IN (${q})`, ids);
@@ -155,7 +163,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
   // фамилия и имя, которые есть у действующих учеников в нескольких группах: старые записи по ним не относим ни к одной
   const shared = await sharedKeys(db);
   return rows.map((r) => {
-    const all = students.filter((s) => s.group_id === r.id).map((s) => studentView(s, devices[s.id] || 0)).sort(byName);
+    const all = students.filter((s) => s.group_id === r.id).map((s) => withAway(studentView(s, devices[s.id] || 0))).sort(byName);
     const active = all.filter((s) => !s.archived);
     const g = {
       // 25.12: старт группы (из CRM startsOn) ещё впереди — группа запланирована: учителю не показывать, менеджеру с пометкой

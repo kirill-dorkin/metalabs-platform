@@ -22,6 +22,10 @@ export function safePath(name) {
   return parts.join('/');
 }
 
+// имя без пометки UTF-8: Windows пишет русские имена в кодировке cp866, некоторые программы UTF-8 без пометки (27.12: были «иероглифы»)
+const CP866 = new TextDecoder('ibm866'), UTF8 = new TextDecoder('utf-8', { fatal: true });
+const oldName = (raw) => { try { return UTF8.decode(raw); } catch { return CP866.decode(raw); } };
+
 // Buffer с архивом → { 'папка/index.html': 'текст', 'папка/img/a.png': '' }
 export function readZip(buf) {
   if (!Buffer.isBuffer(buf) || buf.length < 22) throw new HttpError(400, 'Это не ZIP-архив');
@@ -43,7 +47,7 @@ export function readZip(buf) {
     const nlen = buf.readUInt16LE(p + 28), xlen = buf.readUInt16LE(p + 30), clen = buf.readUInt16LE(p + 32);
     const local = buf.readUInt32LE(p + 42);
     const raw = buf.subarray(p + 46, p + 46 + nlen);
-    const name = safePath(flags & 0x800 ? raw.toString('utf8') : raw.toString('latin1'));
+    const name = safePath(flags & 0x800 ? raw.toString('utf8') : oldName(raw));
     p += 46 + nlen + xlen + clen;
     if (!name) continue;
     if (flags & 1) throw new HttpError(400, 'Архив с паролем — сожмите папку без пароля');
@@ -51,20 +55,21 @@ export function readZip(buf) {
     if (git ? ++gitKept > 2000 : ++kept > LIMITS.files) throw new HttpError(413, 'В архиве больше 200 файлов — отправьте только папку практики');
     if (!git && !TEXT_EXT.test(name)) { files[name] = ''; continue; }
     if (usize > LIMITS.file) throw new HttpError(413, `Файл ${name} больше 2 МБ`);
-    total += usize;
-    if (total > LIMITS.total) throw new HttpError(413, 'Распакованный архив больше 20 МБ');
+    if (total + usize > LIMITS.total) throw new HttpError(413, 'Распакованный архив больше 20 МБ');
     if (local + 30 > buf.length || buf.readUInt32LE(local) !== 0x04034b50) throw new HttpError(400, 'Архив повреждён');
     const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
     const data = buf.subarray(start, start + csize);
     let out;
     try {
       if (method === 0) out = data;
-      else if (method === 8) out = zlib.inflateRawSync(data, { maxOutputLength: LIMITS.file });
+      else if (method === 8) out = zlib.inflateRawSync(data, { maxOutputLength: Math.max(1, Math.min(LIMITS.file, LIMITS.total - total)) });
       else throw new HttpError(400, 'Неизвестное сжатие в архиве — сожмите папку стандартным ZIP');
     } catch (e) {
       if (e instanceof HttpError) throw e;
       throw new HttpError(413, `Файл ${name} не распаковывается или больше 2 МБ`);
     }
+    total += out.length; // настоящий размер, а не записанный в архиве (27.12: 5 КБ распаковывались в 120 МБ)
+    if (out.length > LIMITS.file || total > LIMITS.total) throw new HttpError(413, 'Распакованный архив больше 20 МБ');
     files[name] = git ? Buffer.from(out) : out.toString('utf8'); // .git — байты (объекты сжаты zlib)
   }
   return files;

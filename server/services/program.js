@@ -141,9 +141,10 @@ export async function heldLessons(groupId, now = Date.now()) {
   const st = await load(await getDb(), groupId, now);
   // и текущий урок группы (следующий по программе): тест по ссылке группы дают на нём, ещё до отметки «пройден»
   // группа без места в программе (не задали): где она — неизвестно, в счёт всё с её карты курса, как до 22.12
-  if (!st.set) return new Set(st.lessons.keys());
+  const at = (l) => l.date || l.lastMeeting || 0; // когда урок был: по нему считают, чей это урок (students.js)
+  if (!st.set) return new Map([...st.lessons].map(([id, l]) => [id, at(l)]));
   const cur = shape(st).current.map((l) => l.id);
-  return new Set([...[...st.lessons].filter(([, l]) => l.done || l.minutes > 0 || l.lastMeeting).map(([id]) => id), ...cur]);
+  return new Map([...cur.map((id) => [id, at(st.lessons.get(id) || {})]), ...[...st.lessons].filter(([, l]) => l.done || l.minutes > 0 || l.lastMeeting).map(([id, l]) => [id, at(l)])]);
 }
 
 export async function program(groupId, now = Date.now()) {

@@ -15,6 +15,7 @@ import { readZip } from '../zip.js';
 import { canon, idsOf, loadBank } from '../../engine/lessons.js';
 import * as groups from './groups.js';
 import * as practice from './practice.js';
+import { TZ } from './attendance.js';
 import { program, lessonName } from './program.js';
 
 const COURSE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'course');
@@ -213,7 +214,7 @@ export async function detail(id) {
 export async function download(id) {
   const r = await (await getDb()).get('SELECT w.data, w.lesson_id, w.part, w.created_at, s.full_name FROM work_submissions w LEFT JOIN students s ON s.id = w.student_id WHERE w.id = ?', [String(id || '')]);
   if (!r) throw new HttpError(404, 'Работа не найдена');
-  const day = new Date(Number(r.created_at)).toISOString().slice(0, 10);
+  const day = new Date(Number(r.created_at)).toLocaleDateString('en-CA', { timeZone: TZ() }); // по Бишкеку, не по Лондону
   return { buf: Buffer.from(r.data, 'base64'), name: `${r.full_name || 'ученик'} ${canon(r.lesson_id).replace('/', '-')} ${r.part === 'homework' ? 'ДЗ' : 'самостоятельное'} ${day}.zip` };
 }
 

@@ -162,13 +162,14 @@ export function createApi() {
   // ───────── Ученик: итоговый тест блока
   const E = express.Router();
   // код итогового: считаем только НЕВЕРНЫЕ коды с адреса (подбор), верный код весь класс вводит без ограничений
-  E.post('/check-code', wrap(async (req, res) => {
+  const badCode = (run) => wrap(async (req, res) => {
     const k = 'rl:exam-code-bad:' + clientIp(req);
     if (await dbExhausted(k, 25, 60_000)) throw new HttpError(429, 'Слишком много неверных кодов. Подождите минуту.');
-    try { res.json(await exam.checkCode(req.body?.code, req.body?.device)); }
-    catch (e) { if (e.status === 404 || e.status === 400) await dbHit(k, 25, 60_000); throw e; }
-  }));
-  E.post('/join', dbLimit('exam-join', 200), wrap(async (req, res) => res.json(await exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] }))));
+    try { res.json(await run(req)); }
+    catch (e) { if (e.field === 'code' && (e.status === 404 || e.status === 400)) await dbHit(k, 25, 60_000); throw e; }
+  });
+  E.post('/check-code', badCode((req) => exam.checkCode(req.body?.code, req.body?.device)));
+  E.post('/join', dbLimit('exam-join', 200), badCode((req) => exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] })));
   E.get('/state', wrap(async (req, res) => res.json(await exam.studentState(token(req)))));
   E.post('/start', wrap(async (req, res) => res.json(await exam.startAttempt(token(req)))));
   E.put('/answers', wrap(async (req, res) => res.json(await exam.saveAnswers(token(req), req.body || {}))));
@@ -744,7 +745,7 @@ export function createApi() {
   }
   api.post('/teacher/login', wrap(async (req, res) => {
     const r = await passwordLogin(req, res);
-    issueCookie(res, req.secure, r.uid);
+    issueCookie(res, req.secure, r.uid === 'root' ? ownerUid() : r.uid);
     res.json({ ok: true });
   }));
   api.post('/teacher/logout', (req, res) => { clearCookie(res); res.json({ ok: true }); });
@@ -803,7 +804,7 @@ export function createApi() {
     const [list, tests] = await Promise.all([analytics.overview(now, programs), lesson.overview(req.query.since)]); // программы — те же, второй раз не считаем
     const ids = [...new Set(list.flatMap((g) => (g.current || []).map((c) => c.id)))];
     const rooms = await Promise.all(ids.map((id) => live.rooms(id)));
-    res.json({ list, tests, rooms: Object.fromEntries(ids.map((id, i) => [id, rooms[i]])) });
+    res.json({ list, tests, rooms: Object.fromEntries(ids.map((id, i) => [id, rooms[i].filter((r) => !r.group || scope.allowed(r.group))])) }); // чужих ссылок учителю не отдаём (27.12)
   }));
   T.get('/lessons/:track/:n/bank', wrap(async (req, res) => res.json(await lesson.lessonBank(lessonId(req)))));
   // «Возврат» к прошлым темам: набор из 5 вопросов, где группа ошибалась

@@ -459,17 +459,25 @@ export async function beat(code, body, ip, now = Date.now(), geo = {}) {
 }
 
 // «Не смогу быть на уроке» — заранее, по ссылке группы; причина — одной строкой
-export async function excuse(code, body, ip, now = Date.now()) {
+// forAt — на какое занятие (кабинет: ближайшее по расписанию). Причина относится к дню, а не к уроку: урок могли вести два занятия, а в этот
+// день учитель мог доводить прошлый урок (27.12). Со страницы урока: идёт — на сегодня, иначе ближайшее занятие, если на нём этот урок
+export async function excuse(code, body, ip, now = Date.now(), forAt = 0) {
   const { db, room } = await roomOf(code);
   if (!room.group_id) throw new HttpError(400, 'Эта ссылка без группы');
   const who = await studentOf(room, body, ip);
   if (who.guestId) throw new HttpError(400, 'Отпроситься может только ученик группы');
   const r = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (r.length < 3) throw new HttpError(400, 'Напишите причину', { field: 'reason' });
+  if (!forAt) {
+    const [{ plan }, { program }] = await Promise.all([import('./sessions.js'), import('./program.js')]);
+    const g = await groups.get(room.group_id), live = await openMeeting(db, room.code, now), [s] = live ? [] : await plan(g, await program(g.id, now), now);
+    forAt = live ? Number(live.started_at) : s && s.lessonId === room.lesson_id ? s.at : 0;
+  }
+  const key = forAt && who.studentId ? `${who.key}@${forAt}` : who.key;
   // повторно — новая причина вместо старой (строки не удаляются)
-  const had = await db.get('SELECT name_key FROM attendance_excuses WHERE room_code = ? AND (name_key = ? OR (student_id IS NOT NULL AND student_id = ?))', [room.code, who.key, who.studentId]);
-  if (had) await db.run('UPDATE attendance_excuses SET full_name = ?, reason = ?, created_at = ?, student_id = ? WHERE room_code = ? AND name_key = ?', [who.name, r, now, who.studentId, room.code, had.name_key]);
-  else await db.run('INSERT INTO attendance_excuses (room_code, name_key, full_name, reason, created_at, student_id) VALUES (?, ?, ?, ?, ?, ?)', [room.code, who.key, who.name, r, now, who.studentId]);
+  await db.run(`INSERT INTO attendance_excuses (room_code, name_key, full_name, reason, created_at, student_id, for_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (room_code, name_key) DO UPDATE SET full_name = EXCLUDED.full_name, reason = EXCLUDED.reason, created_at = EXCLUDED.created_at, student_id = EXCLUDED.student_id, for_at = EXCLUDED.for_at`,
+  [room.code, key, who.name, r, now, who.studentId, forAt || null]);
   return { ok: true, name: who.name };
 }
 
@@ -569,7 +577,10 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
   const cfg = await settings.attendance();
   const ids = meetings.map((m) => m.id), rooms = [...new Set(meetings.map((m) => m.room_code))];
   const rows = await db.all(`SELECT * FROM attendance WHERE meeting_id IN (${ids.map(() => '?').join(', ')})`, ids);
-  const excuses = await db.all(`SELECT * FROM attendance_excuses WHERE room_code IN (${rooms.map(() => '?').join(', ')})`, rooms);
+  // «не смогу быть»: по дню занятия группы (for_at), старые записи — по ссылке урока
+  const gids = [...new Set(meetings.flatMap((m) => [m.group_id, m.joint_group]).filter(Boolean))], day = (t) => fmtOf('en-CA', {}).format(new Date(Number(t)));
+  const excuses = await db.all(`SELECT e.*, r.group_id FROM attendance_excuses e LEFT JOIN live_rooms r ON r.code = e.room_code
+    WHERE e.room_code IN (${rooms.map(() => '?').join(', ')})${gids.length ? ` OR (e.for_at IS NOT NULL AND r.group_id IN (${gids.map(() => '?').join(', ')}))` : ''}`, [...rooms, ...gids]);
   const marks = await db.all(`SELECT * FROM attendance_marks WHERE meeting_id IN (${ids.map(() => '?').join(', ')}) ORDER BY at`, ids);
   // гости: контакт (по желанию гостя) — для преподавателя
   const gIds = [...new Set(rows.filter((r) => r.guest_id).map((r) => r.guest_id))];
@@ -597,12 +608,12 @@ async function meetingsView(db, meetings, groupOf, now, only = null) {
     const sidOf = (r) => r.student_id || groups.matchName(pool, r.full_name)?.id || null;
     // …но если он на занятии был (вписал фамилию и имя до анкеты — переходный режим), занятие — его (15.11: «присутствие —»)
     const was = (s) => mine.some((r) => sidOf(r) === s.id);
-    const cur = (group ? group.students : []).filter((s) => !(s.joinedAt || s.createdAt) || (s.joinedAt || s.createdAt) <= end0 || was(s));
+    const cur = (group ? group.students : []).filter((s) => (!(s.joinedAt || s.createdAt) || (s.joinedAt || s.createdAt) <= end0) && !(s.away || []).some(([a, b]) => a < end0 && b > start0) || was(s));
     // ученики, которые были в группе на этом занятии, а потом перешли (объединение групп)
     const gone = (group && group.movedOut ? group.movedOut : []).filter((s) => s.since <= end0 && s.movedAt > start0 && !cur.some((c) => c.id === s.id));
     const list = [...cur, ...gone.filter((s, i, a) => a.findIndex((x) => x.id === s.id) === i)];
     const guests = all.filter((r) => r.guest_id).map((r) => ({ name: r.full_name, guestId: r.guest_id, contact: gInfo.get(r.guest_id)?.contact || null, minutes: Math.round(Number(r.online_ms) / 60_000), place: Number(r.class_beats) >= Number(r.online_beats) ? 'class' : 'online', firstSeen: Number(r.first_seen) }));
-    const ex = excuses.filter((e) => e.room_code === m.room_code);
+    const ex = excuses.filter((e) => (e.for_at ? [m.group_id, m.joint_group].includes(e.group_id) && day(e.for_at) === day(m.started_at) : e.room_code === m.room_code));
     const ids2 = new Set(list.map((s) => s.id));
     const pick = (arr, s) => arr.find((r) => r.student_id === s.id) || arr.find((r) => !r.student_id && sidOf(r) === s.id);
     const people = [

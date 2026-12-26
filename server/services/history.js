@@ -49,6 +49,20 @@ export async function list(studentId) {
   return ev.sort((a, b) => b.at - a.at).map((e) => ({ ...e, fromTitle: e.fromTitle || titles[e.from] || '', toTitle: e.toTitle || titles[e.to] || '' }));
 }
 
+// Когда ученика не было в группе (заморозка, отчислен, пропал) и он потом вернулся: Map ученик → [[с, по]]. Занятия и долги этих дней
+// не его (27.12: вернувшийся с заморозки сразу попадал в «не ходит»). Ушёл и не вернулся — его и так нет в списке группы
+export async function awayOf(db, ids) {
+  const out = new Map(), open = new Map();
+  if (!ids.length) return out;
+  const rows = await db.all(`SELECT student_id, kind, at FROM study_events WHERE kind IN ('freeze', 'expel', 'lost', 'unfreeze', 'return') AND student_id IN (${ids.map(() => '?').join(', ')}) ORDER BY at`, ids);
+  for (const r of rows) {
+    const id = r.student_id;
+    if (!['unfreeze', 'return'].includes(r.kind)) { if (!open.has(id)) open.set(id, Number(r.at)); continue; }
+    if (open.has(id)) { out.set(id, [...(out.get(id) || []), [open.get(id), Number(r.at)]]); open.delete(id); }
+  }
+  return out;
+}
+
 // Заморожены, и срок вышел: последняя заморозка ученика с датой «до», которая уже наступила (менеджеру: «Ученики»)
 export async function overdue(now = Date.now()) {
   const db = await getDb();

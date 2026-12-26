@@ -936,6 +936,7 @@ const MIGRATIONS = [
   ['students', 'visit_streak', 'INTEGER'],
   // «отпросился» — к записи ученика (раньше только по фамилии и имени)
   ['attendance_excuses', 'student_id', 'TEXT'],
+  ['attendance_excuses', 'for_at', 'BIGINT'], // 27.12: на какое занятие отпросился (время по расписанию); NULL — по ссылке урока, как раньше
   // занятие: сети пульта преподавателя (до 5 адресов), почему закончилось (stop / idle), сколько стояло на паузе
   ['class_meetings', 'teacher_ips', 'TEXT'],
   ['class_meetings', 'end_reason', 'TEXT'],

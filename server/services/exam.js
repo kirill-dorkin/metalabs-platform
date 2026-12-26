@@ -277,10 +277,14 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const key = nameKey(name.lastName, name.firstName, name.middleName);
   const dev = String(device || '').slice(0, 80);
 
+  // назвался учеником группы, а не вошёл (27.12): по имени одноклассника тест не начать и чужой разбор не открыть
+  const LOGIN = () => new HttpError(409, 'Такой ученик есть в группе. Вернитесь назад и войдите номером телефона и паролем. Забыли пароль: новый даст менеджер.', { field: 'lastName' });
+  if (g && manual && matchRoster(g.students.map((x) => x.fullName), key)) throw LOGIN();
   const existing = await db.all('SELECT * FROM exam_attempts WHERE session_id = ? ORDER BY created_at DESC', [s.id]);
   const same = existing.find((a) => a.name_key === key)
     || existing.find((a) => { const [l, f] = a.name_key.split(' '); const [l2, f2] = key.split(' '); return l === l2 && f === f2 && (!a.middle_name || !name.middleName); });
   if (same) {
+    if (same.student_id && !student) throw LOGIN();
     if (same.status === 'submitted') {
       if (!s.review_open) throw new HttpError(409, 'Вы уже завершили этот тест. Разбор ошибок станет доступен, когда его откроет преподаватель.');
       // Режим разбора: только просмотр, ответы и результат не меняются

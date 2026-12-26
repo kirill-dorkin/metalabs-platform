@@ -62,7 +62,6 @@ const partOf = (x) => {
 export async function forStudent(st, group, now = Date.now(), pre = {}) {
   const p = pre.p || await program(group.id, now);
   const [tests, work] = await Promise.all([testsOf(st, group), stateOf([st.id])]);
-  const joined = st.joinedAt || st.createdAt || 0;
   const lessons = [], cur = new Set(p.current.map((l) => l.id));
   for (const b of p.blocks) for (const tid of b.tracks) for (const l of p.tracks.find((t) => t.id === tid).lessons) {
     const id = canon(l.id), parts = partsOf(id), t = tests[id];
@@ -72,7 +71,7 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     const w = (k) => work[`${st.id}|${id}|${k}`];
     // урок «его»: проведён на платформе после его прихода (тот же порог «день после урока», что в журнале)
     // и после того, как работы стали сдаваться в LMS (WORK_SINCE): за уроки раньше долгов нет
-    const due = !!(onPlatform && l.date && l.date >= WORK_SINCE && (!joined || joined <= l.date + DAY));
+    const due = !!(onPlatform && l.date && l.date >= WORK_SINCE && groups.wasIn(st, l.date));
     const active = !!(t || w('joint') || w('homework'));
     // урок, который группа ещё не проходила (тест впрок с итогового слайда), — не оценка и не «сдайте» (22.12; program.heldLessons)
     const held = !p.set || !!(l.done || l.minutes > 0 || l.lastMeeting) || cur.has(id);

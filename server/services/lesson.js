@@ -137,10 +137,10 @@ export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
   const key = guest ? 'guest:' + guest.id : nameKey(name);
   const dev = String(device || '').slice(0, 80) || null;
   const db = await getDb();
-  // Незаконченная попытка — продолжаем её (закрыл вкладку, сменил телефон)
+  // Незаконченная попытка — продолжаем её (закрыл вкладку, сменил телефон). Без входа попытку ученика не отдаём: по одному имени любой мог её испортить (27.12)
   const open = student
     ? await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND status = 'active' AND (student_id = ? OR (student_id IS NULL AND name_key = ?)) ORDER BY created_at DESC", [lesson.id, student.id, key])
-    : await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND status = 'active' ORDER BY created_at DESC", [lesson.id, key]);
+    : await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND student_id IS NULL AND status = 'active' ORDER BY created_at DESC", [lesson.id, key]);
   if (open) return { token: open.token, resumed: true };
   return newAttempt(lesson, name, key, dev, guest ? null : group?.id ?? null, student?.id ?? null);
 }
@@ -188,7 +188,9 @@ async function finalize(a) {
 // Все законченные попытки этого ученика по уроку — «было 57% → стало 86%»
 async function history(a) {
   const db = await getDb();
-  const rows = await db.all("SELECT percent FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND status = 'done' ORDER BY created_at", [a.lesson_id, a.name_key]);
+  // ученик — свои и старые без входа; без входа — только такие же: чужих результатов по имени не показываем (27.12)
+  const rows = await db.all(`SELECT percent FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND (student_id IS NULL${a.student_id ? ' OR student_id = ?' : ''}) AND status = 'done' ORDER BY created_at`,
+    [a.lesson_id, a.name_key, ...(a.student_id ? [a.student_id] : [])]);
   return rows.map((r) => r.percent);
 }
 
