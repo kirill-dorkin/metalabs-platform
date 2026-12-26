@@ -353,9 +353,16 @@ ui('голосование с устройства: таймер у ученик
   await evaluate(`(() => { const i = document.querySelector('#attPin'); i.value = '${seed.pin}'; i.dispatchEvent(new Event('input')); document.querySelector('#attOk').click(); })()`);
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
   // преподаватель: слайд 2 (вопрос разминки), «Голосование с устройств»
+  // 26.12 (проход урока React #3 с телефона): полоска с таймером появлялась над вариантами и сдвигала их — нажатие попадало в соседний
+  await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() - 5, mode: 'live', slide: 1, st: {} } });
+  assert.ok(await waitFor("location.hash === '#2' && document.querySelector('.answer-option')", 10000), 'у ученика вопрос до голосования');
+  const tops = "[...document.querySelectorAll('.answer-option')].map((b) => Math.round(b.getBoundingClientRect().top)).join(',')";
+  await sleep(1200); // слайд въезжает с движением: мерить после
+  const before = await evaluate(tops);
   const p = await call('POST', `/api/live/${seed.code}/poll/start`, { slide: 1, correct: 0, seconds: 60 });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now(), mode: 'live', slide: 1, st: { poll: { round: 1, open: true, endsAt: p.endsAt } } } });
   assert.ok(await waitFor("document.querySelector('.poll-card.on .poll-time')", 10000), 'у ученика — таймер голосования');
+  assert.equal(await evaluate(tops), before, 'варианты не сдвинулись, когда открылось голосование');
   // замер места на слайде не голосует сам (раньше прощёлкивал все варианты — засчитывался последний)
   await sleep(800);
   assert.equal((await call('GET', `/api/live/${seed.code}/poll?slide=1`)).answered, 0, 'до нажатия ученика голосов нет');

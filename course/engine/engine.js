@@ -3262,14 +3262,17 @@ function pollTimer(p) {
 function pollBar(s, st) {
   const p = st.poll;
   if (following) {
-    if (!p) return '';
+    // 26.12 (проход урока с телефона): полоска с таймером появлялась над вариантами в момент открытия голосования и сдвигала их —
+    // ученик, нажимавший сразу, попадал в соседний вариант. Место под неё занято невидимой полоской той же высоты с самого начала
+    const ghost = '<div class="poll-card poll-ghost" style="visibility:hidden" aria-hidden="true"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Выберите вариант</span></div><b class="poll-time">0:00</b></div>';
+    if (!p) return liveMode === 'live' ? ghost : '';
     if (p.open) {
       const mine = pollMine(st);
       return '<div class="poll-card on"><div class="poll-main"><span class="poll-cap">Голосование' + (p.round === 2 ? ' · ещё раз' : '') + '</span><span class="poll-text">'
         + (mine === null ? 'Выберите вариант' : 'Ответ принят — можно поменять до конца') + '</span></div>' + pollTimer(p) + '</div>';
     }
     const mine = POLL.mine[current + ':' + p.round];
-    if (mine === undefined) return '';
+    if (mine === undefined) return ghost;
     const ok = Number.isInteger(s.correct) ? mine === s.correct : null;
     return '<div class="poll-card done ' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '"><div class="poll-main"><span class="poll-cap">Ваш ответ</span><span class="poll-text"><b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (ok === null ? '' : ok ? ' — верно' : ' — неверно') + '</span></div></div>';
   }
