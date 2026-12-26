@@ -183,7 +183,7 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-form > p.muted { margin: 0; font: 400 14px/1.5 var(--font); }
 /* 29.11: отчислить (карточка ученика) и «Удержание» (web/teacher/manager.js renderRetention) */
 .mg-page .mg-out { color: var(--red); }
-/* 26.12 (docs/UX.md §5з65): три блока одного вида; раскрывающиеся строки одной высоты, стрелка у каждой справа: видно, что нажимается */
+/* 26.12 (docs/UX.md §5з67): три блока одного вида; раскрывающиеся строки одной высоты, стрелка у каждой справа: видно, что нажимается */
 #mgRetention .mg-h > b { font: 700 18px var(--font); font-variant-numeric: tabular-nums; }
 .rt-sub { margin: 0; padding: 0 16px 12px; max-width: 78ch; font: 400 14px/1.5 var(--font); color: var(--muted); text-wrap: pretty; }
 #mgRetention .mg-row { border-radius: 0; border-top: 1px solid var(--line); }
