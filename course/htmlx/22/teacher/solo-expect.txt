@@ -1,5 +1,5 @@
-кадры appear: from (opacity) · to (opacity)
+кадры appear: в начале opacity · в конце opacity
 заголовок: appear · 2s
-кадры pulse: 50% (transform)
+кадры pulse: в середине transform
 колонка: pulse · 1s · 3
 кнопка: pulse · 2s · infinite

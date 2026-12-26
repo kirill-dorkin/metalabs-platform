@@ -260,7 +260,7 @@ const SIDES = { padding: ['top', 'right', 'bottom', 'left'], margin: ['top', 'ri
 // Для сравнения строк проверки (markup-check.js compareSteps): сами значения остаются такими, как написал ученик.
 const NAMES = { white: '#ffffff', black: '#000000', red: '#ff0000', green: '#008000', blue: '#0000ff', gray: '#808080', grey: '#808080', yellow: '#ffff00', orange: '#ffa500', silver: '#c0c0c0', navy: '#000080', purple: '#800080' };
 export function sameValue(line) {
-  let s = String(line ?? '').replace(/\s+/g, ' '); // и неразрывный пробел, и перенос строки внутри текста
+  let s = String(line ?? '').replace(/\s+/g, ' ').replace(/'/g, '"').replace(/"([^",]+)"(?=,)/g, '$1').replace(/ ?\/ ?/g, ' / '); // кавычки у шрифта и областей, 1/-1; и неразрывный пробел, и перенос строки внутри текста
   s = s.replace(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*1(?:\.0+)?\s*)?\)/gi, (m, ...c) => '#' + c.slice(0, 3).map((x) => Number(x).toString(16).padStart(2, '0')).join(''))
     .replace(/#([0-9a-f])([0-9a-f])([0-9a-f])(?![0-9a-z])/gi, '#$1$1$2$2$3$3')
     .replace(/#[0-9a-f]{6}\b/gi, (h) => h.toLowerCase())

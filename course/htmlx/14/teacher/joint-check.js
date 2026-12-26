@@ -4,7 +4,7 @@ log('в шапке: ' + text('header h1'));
 log('ссылок в меню: ' + count('nav a'));
 log('меню: ' + $$('nav a').map((a) => a.getAttribute('href')).join(' '));
 step(2);
-log('разделы: ' + $$('main > section').map((s) => s.id || '—').join(' '));
+log('разделы: ' + ['about', 'rooms'].map((id) => ($('main > section#' + id) ? id : '—')).join(' '));
 log('домиков: ' + count('#rooms li'));
 step(3);
 log('отзывов: ' + count('#reviews article'));

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { grade } from '../../server/services/practice.js';
 
+const checks = JSON.parse(fs.readFileSync('engine/practice-checks.json', 'utf8'));
 const dir = (d, o = {}, p = '') => { if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { const q = path.join(d, f); if (fs.statSync(q).isDirectory()) dir(q, o, p + f + '/'); else o[p + f] = /\.(html|css|js|ts|json|svg)$/.test(f) ? fs.readFileSync(q, 'utf8') : ''; } return o; };
 function solution(id, part) {
   const T = `course/${id}/teacher/`, o = dir(`course/${id}/materials/${part}`);
@@ -105,4 +106,30 @@ test('Форма без preventDefault: балл прежний, но учени
     const g = await grade('js/' + n, part, solution('js/' + n, part)).catch(() => null);
     if (g) assert.deepEqual([g.notes, g.done], [[], g.total], `js/${n} ${part}`);
   }
+});
+
+test('Бонус в практике JS по желанию: без него полный балл, с ним тоже', async () => {
+  let n = 0;
+  for (const l of fs.readdirSync('course/js')) for (const part of ['joint', 'solo', 'homework']) {
+    const f = `course/js/${l}/materials/${part}/script.js`;
+    const bonus = fs.existsSync(f) && fs.readFileSync(f, 'utf8').match(/──\s*БОНУС[\s\S]*?Проверка:\s*(.+)/);
+    if (!bonus) continue;
+    n++;
+    const r = await full('js/' + l, part, solution('js/' + l, part), 'с бонусом');
+    const t = checks['js/' + l][part];
+    assert.ok(t.want.length < r.logs.length && t.want.at(-1).text !== r.logs.at(-1), `js/${l} ${part}: бонус «${bonus[1]}» выведен, но не требуется`);
+    assert.ok(t.steps.every((s) => !s.what.includes('БОНУС')) && r.total === t.steps.filter((s) => s.checked).length);
+  }
+  assert.equal(n, 10);
+});
+
+test('Вёрстка: другой законный способ засчитан, забытое не засчитано', async () => {
+  const css = (id, part, a, b, why) => full(id, part, swap(solution(id, part), 'style.css', a, b), why);
+  await css('htmlx/18', 'joint', /order: 1\b/, 'order: 3', 'кнопка в конце через order: 3');
+  await css('html/10', 'solo', /grid-column: span 2/, 'grid-column: 1/3', 'две колонки через 1/3');
+  await css('htmlx/22', 'joint', /\bfrom \{/, '0% {', 'кадр 0% вместо from');
+  await css('html/10', 'homework', 'grid-template-columns: repeat(4, 1fr);', 'grid-template-columns: 2fr 1fr 1fr 1fr;', 'колонки подвала заменены на месте');
+  const less = async (id, part, a, b, why) => { const r = await grade(id, part, swap(solution(id, part), 'index.html', a, b)); assert.ok(r.done < r.total, `${id} ${part}: ${why} не должно засчитываться`); };
+  await less('html/13', 'solo', 'type="checkbox" id="remember"', 'id="remember"', 'галочка без type');
+  await less('htmlx/24', 'solo', /id="teacher"/, 'id="teachers"', 'ссылка меню в никуда');
 });

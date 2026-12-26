@@ -8,5 +8,4 @@ log('должность: ' + css(role, 'font-style'));
 log('фон старшего: ' + css('.member--lead', 'background-color'));
 log('имя старшего: ' + css('.member--lead .member__name', 'color'));
 log('шрифт заголовков: ' + (css('.team__title', 'font-family') === css('.member__name', 'font-family') ? css('.team__title', 'font-family') : 'разный'));
-log('цвета должности по силе: ' + all(role, 'color').join(' → '));
-log('итог: ' + css(role, 'color'));
+log('итог: ' + css(role, 'color') + (all(role, 'color').includes('#c8364a') ? '' : ' · правило .team p удалено'));

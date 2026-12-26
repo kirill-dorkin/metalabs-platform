@@ -4,7 +4,7 @@
 ```bash
 npm run check     # 0 ошибок TypeScript
 npm run build     # папка dist/
-npm run preview   # открыть собранную версию локально
+npx vite preview  # открыть собранную версию локально
 ```
 Пройдите путь пользователя в preview — так увидит его жюри.
 

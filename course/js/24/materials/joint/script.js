@@ -25,7 +25,8 @@
 
 
 // ── ШАГ 2 · ОТРИСОВКА (урок 18) ────────────────────────────────
-// Что: найти #list, #counter, #form, #title, #clear.
+// Что: найти элементы: list (#list), counter (#counter),
+//      form (#form), input (#title), clearBtn (#clear).
 //      render(): очистить список; для каждой задачи — li (класс
 //      done, если выполнена) со span.title (название) и
 //      button.del (✕); в #counter — «Осталось: N» (не выполненные).

@@ -16,8 +16,9 @@
 // Зачем: сначала находим форму и поля — потом будем их читать (урок 14).
 // Как: const form = document.querySelector("#signup");
 //      const nameInput = document.querySelector("#___");
-//      … так же #age, #course, #agree, #nameError, #ageError,
-//      #agreeError, #result
+//      … так же ageInput (#age), courseSelect (#course),
+//      agreeBox (#agree), nameError, ageError, agreeError,
+//      result (имя как id)
 //      console.log(form.___);
 // Проверка: signup
 

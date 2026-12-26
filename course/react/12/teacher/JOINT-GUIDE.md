@@ -27,6 +27,6 @@
 | Ошибка | Что увидят |
 |---|---|
 | хук не из hooks.ts | TS: s is of type unknown |
-| `dispatch(add)` без вызова | действие-функция, ошибка |
+| `dispatch(add)` без вызова | TypeScript подчеркнёт; в браузере товар не добавится, в консоли «Detected an action creator…» |
 | map в селекторе | warning: different result |
 | мутация + return | Immer error |

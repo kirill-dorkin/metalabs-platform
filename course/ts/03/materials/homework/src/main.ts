@@ -38,8 +38,10 @@
 //        { type: "clear" }.
 //      function apply(cart: Line[], e: CartEvent): Line[] — switch по
 //      e.type, НОВЫЙ массив (без мутаций).
-//      events: add Чай 180, add Кофе 250, add Сок 120, remove Кофе.
-//      Пройти reduce-ом по events от []. Названия через ", ".
+//      const events: CartEvent[] — add Чай 180, add Кофе 250,
+//      add Сок 120, remove Кофе.
+//      const empty: Line[] = []; пройти events.reduce(apply, empty).
+//      Названия через ", ".
 // Проверка: Чай, Сок
 
 

@@ -5,8 +5,12 @@
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
+//  Пока файл пустой, страница белая, в консоли ошибка про default: так и
+//  надо. Начните шаг 1 с export default function App() { return ( … ); }
 //  Добавили useState или useEffect и сохранили — состояние начнётся
 //  сначала. Это нормально: повторите действия.
+//  Сохранили файл среза (…Slice.ts) или store.ts — страница загрузится
+//  заново, стор пустой: сначала повторите действия прошлых шагов.
 //  Шпаргалка — SUMMARY.md.
 //
 //  Готово: store.ts (логгер), hooks.ts, main.tsx, заготовка catalogSlice.ts.
@@ -44,6 +48,8 @@
 // ── ШАГ 4 · КЛИК ПО КАТЕГОРИИ ──────────────────────────────────
 // Что: клик → dispatch(selected(id)) и dispatch(fetchProducts(id)).
 //      Ниже — <ul className="products">: «название — цена сом» для выбранной.
+//      Выбранную назовите cat (имя selected занято действием):
+//      const cat = useAppSelector((s) => s.catalog.selected);
 // Действие: «Звук», потом «Дом».
 // Проверка: → catalog/selected
 //           → catalog/fetchProducts/pending
@@ -58,7 +64,7 @@
 // Что: у fetchProducts — { condition: (cat, { getState }) =>
 //        (getState() as RootState).catalog.status[cat] !== "ok" }.
 //      Загруженную категорию не грузим второй раз.
-// Действие: снова «Звук».
+// Действие: «Звук», «Дом», потом снова «Звук» (смотрите последний клик).
 // Проверка: → catalog/selected
 // Страница: Наушники, Колонка — сразу, без «Загрузка…»
 
@@ -85,6 +91,7 @@
 // Что: selectCachedCount = createSelector([(s: RootState) => s.catalog.byCategory],
 //        (by) => Object.values(by).reduce((n, list) => n + list.length, 0)).
 //      <p className="cache">В кэше: N товаров</p>.
+// Действие: откройте «Звук» и «Дом».
 // Страница: В кэше: 4 товаров
 
 
@@ -99,8 +106,9 @@
 // ── ШАГ 10 · СБРОСИТЬ КЭШ ──────────────────────────────────────
 // Что: редьюсер cacheCleared — byCategory {}, status {}, errors {}.
 //      Кнопка «Сбросить кэш»: dispatch(cacheCleared()) и, если есть выбранная,
-//      dispatch(fetchProducts(selected)).
-// Действие: «Звук», потом «Сбросить кэш».
+//      dispatch(fetchProducts(cat)).
+// Действие: «Звук», снова «Звук», потом «Сбросить кэш»
+//           (смотрите с последнего «Звука»).
 // Проверка: → catalog/selected
 //           → catalog/cacheCleared
 //           → catalog/fetchProducts/pending

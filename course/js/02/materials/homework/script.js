@@ -39,7 +39,8 @@
 
 // ── ШАГ 4 · ЧИСЛА ─────────────────────────────────────────────
 // Что: превратить все пять строк в числа через Number()
-//      (новые переменные: coffeePrice, coffeeCount и т.д.).
+//      (новые переменные: coffeePrice, coffeeCount,
+//      croissantPrice, croissantCount, tipPercent).
 //      Вывести typeof coffeePrice.
 // Проверка: number
 
@@ -52,7 +53,7 @@
 
 
 // ── ШАГ 6 · ЧАЕВЫЕ И ИТОГ ─────────────────────────────────────
-// Что: tip = subtotal × tip / 100,  total = subtotal + tip.
+// Что: tip = subtotal × tipPercent / 100,  total = subtotal + tip.
 // Проверка: 48
 //           528
 

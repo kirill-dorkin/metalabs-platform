@@ -10,7 +10,10 @@ export function useKey(key: string, handler: () => void) {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === key) handlerRef.current();
+      if (e.key === key) {
+        e.preventDefault(); // иначе «/» напечатается в поле
+        handlerRef.current();
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

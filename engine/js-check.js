@@ -25,6 +25,7 @@ export function jsSpec(spec) {
   for (let i = 0; i < lines.length; i++) {
     const h = lines[i].match(/^\s*\/\/\s*──\s*ШАГ\s+(\d+)\s*·\s*(.+?)\s*─/);
     if (h) { cur = { n: Number(h[1]), title: h[2].replace(/\s*\(.*\)\s*$/, '').trim(), what: '', how: '', hint: '', see: '', act: '' }; steps.push(cur); key = null; continue; }
+    if (/^\s*\/\/\s*──\s*БОНУС/.test(lines[i])) { cur = null; key = null; continue; } // бонус по желанию: без него шаг 8 тоже полный (27.12)
     if (!cur) continue;
     const m = lines[i].match(/^\s*\/\/\s*Проверка(?: через ([\d.,]+) с)?:\s?(.*)$/);
     if (m) {

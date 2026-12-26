@@ -25,7 +25,7 @@
 ## Частые ошибки
 | Ошибка | Что увидят |
 |---|---|
-| нет проверки r.ok | Unexpected token '<' |
+| нет проверки r.ok | Unexpected end of JSON input |
 | addCase в reducers | TS-ошибка / действие не ловится |
 | useEffect без [dispatch] | бесконечные запросы в Network |
 | `action.error.message` для rejectWithValue | «Rejected» вместо своего текста |

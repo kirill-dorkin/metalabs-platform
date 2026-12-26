@@ -1,7 +1,7 @@
-кадры rise: from (opacity, transform) · to (opacity, transform)
+кадры rise: в начале opacity, transform · в конце opacity, transform
 заголовок: rise · 1s
-кадры pulse: 50% (transform)
+кадры pulse: в середине transform
 кнопка: pulse · 2s · infinite
 плашка: pulse · 0.6s · 3
-кадры float: from (transform) · to (transform)
+кадры float: в конце transform
 сердечко: float · 0.4s · 4 · alternate

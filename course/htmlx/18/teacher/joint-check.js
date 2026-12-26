@@ -4,7 +4,7 @@ log('шапка: ' + css('header', 'display'));
 step(2);
 log('по краям: ' + css('header', 'justify-content') + ' · по высоте: ' + css('header', 'align-items'));
 step(3);
-log('кнопка: order ' + css('.book', 'order'));
+log('кнопка: ' + (Number(css('.book', 'order')) > 0 ? 'последняя' : 'order ' + css('.book', 'order')));
 step(4);
 log('меню: ' + css('nav', 'align-self'));
 step(5);

@@ -62,6 +62,8 @@
 
 // ── ШАГ 7 · ГРУППИРОВАТЬ ───────────────────────────────────────
 // Что: function groupBy<T>(items: T[], key: keyof T): Record<string, T[]>.
+//      Ключ группы — строка: const k = String(item[key]);
+//      без String TS не даст написать result[k].
 //      Вывести ключи groupBy(products, "category") через ", ".
 // Проверка: игры, книги, канцтовары
 

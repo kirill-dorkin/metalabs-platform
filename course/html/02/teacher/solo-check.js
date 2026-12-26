@@ -4,7 +4,7 @@ log('doctype: ' + (doc.doctype ? doc.doctype.name : '—'));
 step(2);
 log('язык страницы: ' + attr('html', 'lang'));
 step(3);
-log('кодировка: ' + attr('head > meta[charset]', 'charset'));
+log('кодировка: ' + attr('head > meta[charset]', 'charset').toUpperCase());
 step(4);
 log('вкладка: ' + text('head > title'));
 step(5);

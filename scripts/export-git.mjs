@@ -42,8 +42,8 @@ for (const n of fs.readdirSync(C).sort()) {
     fs.rmSync(tmp, { recursive: true, force: true });
     const steps = taskSteps(fs.readFileSync(path.join(mdir, 'TASK.md'), 'utf8'));
     // «коммитов: N» — строго только если в задании нет правок на сайте GitHub (там у ученика может быть иначе)
-    // по умолчанию и без смысла для задания — не проверяем: ветка main, нет слияний, нет GitHub, число коммитов (лишний коммит «исправил опечатку» — не ошибка)
-    const DEFAULT = /^(сейчас на ветке: main|ветка: (main|master)|слияний: 0|связан с GitHub: нет|коммитов: \d+)$/;
+    // по умолчанию и без смысла для задания — не проверяем: слияние Pull Request (в нём логин ученика), ветка main, нет слияний, нет GitHub, число коммитов (лишний коммит «исправил опечатку» — не ошибка)
+    const DEFAULT = /^(сейчас на ветке: main|ветка: (main|master)|слияний: 0|связан с GitHub: нет|коммитов: \d+|коммит: Merge pull request .*)$/;
     const want = facts.filter((t) => !DEFAULT.test(t)).map((text) => ({ step: stepOf(text, steps), text }));
     (out[id] ||= {})[part] = {
       mode: 'git', absent,

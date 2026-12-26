@@ -195,7 +195,9 @@ export async function exportJs({ log = console.log } = {}) {
       for (const d of [mdir, path.join(mdir, 'public')]) if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) if (/\.json$/.test(f) && !/^(package|package-lock|tsconfig)\.json$/.test(f)) fetch[f] = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8'));
       const task = { id: id + ':' + part, mode: 'js', actions, ...(reload ? { reload } : {}), ...(entry ? { entry } : {}), page, fetch: Object.keys(fetch).length ? fetch : null };
       const sol = await runJs(task, entry ? jsFiles(solFile) : fs.readFileSync(solFile, 'utf8'));
-      const same = !sol.error && sol.logs.length === want.length && want.every((w, i) => w.text === sol.logs[i]);
+      // бонус по желанию: в проверку ученика не входит, но решение учителя его выводит — сверяем вместе с ним (27.12)
+      const all = jsSpec(spec.replace(/──\s*БОНУС[^─\n]*/, '── ШАГ 99 · БОНУС ')).want;
+      const same = !sol.error && sol.logs.length === all.length && all.every((w, i) => w.text === sol.logs[i]);
       if (!same) { log('· ' + id + ' ' + part + ' — пропуск: эталон в песочнице выводит не то' + (sol.error ? ' (' + sol.error + ')' : '')); continue; }
       const start = await runJs(task, entry ? jsFiles(mdir) : spec);
       const startSteps = alignSteps(want, start.logs);

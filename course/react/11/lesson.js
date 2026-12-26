@@ -224,7 +224,7 @@
         lead: 'Журнал действий: логгер.', minutes: 2, file: 'store.ts',
         code: 'const logger: Middleware = () => (next) => (action) => {\n  if (isAction(action)) console.log("→ " + action.type);\n  return next(action);\n};\n\nexport const store = configureStore({\n  reducer: { cart: cartReducer, user: userReducer },\n  middleware: (getDefault) => getDefault().concat(logger),\n});\n\nstore.dispatch(add(latte));    // → cart/add\nstore.dispatch(loggedOut());   // → user/loggedOut',
         items: [['Где стоит', 'Между dispatch и редьюсером.', 'middleware — посредник'], ['next(action)', 'Передать дальше, к редьюсеру.', 'next — следующий шаг'], ['concat', 'Стандартные плюс свой логгер.', 'getDefaultMiddleware — стандартные']],
-        notes: 'Показывайте, если есть время: он нужен в домашнем задании. Три стрелки не разбирайте глубоко, это образец. Главное: next(action) передаёт дальше. Спросите: «когда сработает logger?» На каждое действие, до редьюсера.' },
+        notes: 'Показывайте, если есть время: такой логгер уже стоит в `store.ts` практики React #12. Три стрелки не разбирайте глубоко, это образец. Главное: next(action) передаёт дальше. Спросите: «когда сработает logger?» На каждое действие, до редьюсера.' },
       { optional: true, self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Какое действие ушло и что вернул редьюсер.', minutes: 2,
         notes: 'Каждый раз спрашивайте: «какое действие ушло? что вернул редьюсер?»' },

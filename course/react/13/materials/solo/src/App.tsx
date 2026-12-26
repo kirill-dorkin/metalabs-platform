@@ -5,8 +5,12 @@
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
+//  Пока файл пустой, страница белая, в консоли ошибка про default: так и
+//  надо. Начните шаг 1 с export default function App() { return ( … ); }
 //  Добавили useState или useEffect и сохранили — состояние начнётся
 //  сначала. Это нормально: повторите действия.
+//  Сохранили файл среза (…Slice.ts) или store.ts — страница загрузится
+//  заново, стор пустой: сначала повторите действия прошлых шагов.
 //
 //  Готово: store.ts (логгер), hooks.ts, main.tsx, заготовка usersSlice.ts.
 //  «Сервер»: public/users.json, public/users/1.json и 2.json (3.json НЕТ).
@@ -43,8 +47,8 @@
 //          if (!r.ok) return rejectWithValue("Пользователь " + id + " не найден");
 //          return (await r.json()) as UserDetails;
 //        });
-//      extraReducers: pending → detailsStatus "loading"; fulfilled → current;
-//      rejected → detailsError = action.payload ?? "Ошибка".
+//      extraReducers: pending → detailsStatus "loading"; fulfilled → current и detailsStatus "ok";
+//      rejected → current = null, detailsStatus "error", detailsError = action.payload ?? "Ошибка".
 
 
 

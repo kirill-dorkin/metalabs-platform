@@ -3,7 +3,7 @@ log('шапка: ' + css('header', 'display'));
 step(2);
 log('по краям: ' + css('header', 'justify-content') + ' · по высоте: ' + css('header', 'align-items'));
 step(3);
-log('кнопка: order ' + css('.sign', 'order'));
+log('кнопка: ' + (Number(css('.sign', 'order')) > 0 ? 'последняя' : 'order ' + css('.sign', 'order')));
 step(4);
 log('меню: ' + css('nav', 'align-self'));
 step(5);

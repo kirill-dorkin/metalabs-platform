@@ -45,7 +45,7 @@ export function taskSteps(text) {
 }
 
 // К какому шагу относится факт: где в тексте шага названо его значение (сообщение коммита, файл, ветка) или команда
-const KEYWORD = [[/^(в последнем коммите нет|\.gitignore):/, /gitignore/i], [/^связан с GitHub/, /remote add|origin/i], [/^отправлено на GitHub/, /\bpush\b/i], [/^слияний/, /\bmerge\b/i], [/^сейчас на ветке/, /\bswitch\b|checkout/i], [/^ветка: /, /\bbranch\b|switch -c/i]];
+const KEYWORD = [[/^(в последнем коммите нет|\.gitignore):/, /gitignore/i], [/^связан с GitHub/, /remote add|origin/i], [/^отправлено на GitHub/, /\bpush\b/i], [/^слияний/, /merge pull request|удалите маркеры/i], [/^сейчас на ветке/, /\bswitch\b|checkout/i], [/^ветка: /, /\bbranch\b|switch -c/i]];
 export function stepOf(fact, steps) {
   const value = norm(fact.slice(fact.indexOf(':') + 1));
   let best = null, score = 0;

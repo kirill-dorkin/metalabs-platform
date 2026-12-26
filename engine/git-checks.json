@@ -604,7 +604,7 @@
      "hint": "",
      "see": "в истории 2 коммита, «Меню» снова на странице: Раздел меню Сайт кофейни",
      "file": "TASK.md",
-     "checked": true
+     "checked": false
     },
     {
      "n": 5,
@@ -659,7 +659,7 @@
      "text": "коммит: Сайт кофейни"
     },
     {
-     "step": 4,
+     "step": 6,
      "text": "слияний: 1"
     },
     {
@@ -785,10 +785,6 @@
    ],
    "want": [
     {
-     "step": 5,
-     "text": "коммит: Merge pull request #1 from emir/feature/contacts"
-    },
-    {
      "step": 1,
      "text": "коммит: Сайт барбершопа"
     },
@@ -863,10 +859,10 @@
     {
      "n": 3,
      "title": "КАЖДЫЙ — В СВОЕЙ ВЕТКЕ",
-     "what": "Студент А: ветка feature/home, в index.html внутри main — <h1>Наши услуги</h1>. Студент Б: ветка feature/contacts, в contacts.html внутри main — <h1>Как нас найти</h1>. Каждый: add, commit, push -u origin <своя ветка>. Когда оба отправили: git fetch, ветки на GitHub.",
+     "what": "Капитан: ветка feature/home, в index.html внутри main — <h1>Ремонт за один день</h1>. Напарник: ветка feature/services, в services.html внутри main — <h1>Наши услуги</h1>. Каждый: add, commit (капитан «Главная», напарник «Услуги»), push -u origin <своя ветка>. Когда оба отправили: git fetch, ветки на GitHub.",
      "how": "",
      "hint": "",
-     "see": "git branch -r показывает 3 ветки: origin/feature/contacts origin/feature/home origin/main",
+     "see": "git branch -r показывает 3 ветки: origin/feature/home origin/feature/services origin/main (бывает ещё origin/HEAD -> origin/main: это указатель на главную ветку, не ветка)",
      "file": "TASK.md",
      "checked": true
     },
@@ -883,10 +879,10 @@
     {
      "n": 5,
      "title": "ОБА: СВЕЖИЙ MAIN",
-     "what": "switch main, git pull. В каком файле какой раздел: grep -l \"Наши услуги\" *.html grep -l \"Как нас найти\" *.html",
+     "what": "switch main, git pull. В каком файле какой раздел: grep -l \"Ремонт за один день\" *.html grep -l \"Наши услуги\" *.html",
      "how": "",
      "hint": "",
-     "see": "первый grep печатает index.html, второй — contacts.html: оба раздела попали в main.",
+     "see": "первый grep печатает index.html, второй — services.html: обе страницы попали в main.",
      "file": "TASK.md",
      "checked": false
     },
@@ -913,24 +909,16 @@
    ],
    "want": [
     {
-     "step": 7,
-     "text": "коммит: Merge pull request from feature/contacts"
-    },
-    {
-     "step": 7,
-     "text": "коммит: Merge pull request from feature/home"
-    },
-    {
-     "step": 7,
-     "text": "коммит: Раздел контактов"
+     "step": 3,
+     "text": "коммит: Услуги"
     },
     {
      "step": 1,
      "text": "коммит: Каркас проекта"
     },
     {
-     "step": 7,
-     "text": "коммит: Раздел услуг"
+     "step": 3,
+     "text": "коммит: Главная"
     },
     {
      "step": 4,
@@ -938,11 +926,11 @@
     },
     {
      "step": 3,
-     "text": "в последнем коммите: contacts.html"
+     "text": "в последнем коммите: index.html"
     },
     {
      "step": 3,
-     "text": "в последнем коммите: index.html"
+     "text": "в последнем коммите: services.html"
     },
     {
      "step": 7,

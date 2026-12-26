@@ -14,7 +14,8 @@
 //      querySelector<T>(selector); если null — throw new Error
 //      («Нет элемента …»), иначе вернуть элемент (уже без null!).
 //      Найти: catalog = $<HTMLDivElement>("#catalog"), а также
-//      #cart (HTMLUListElement), #total (HTMLParagraphElement),
+//      cartList — #cart (HTMLUListElement; имя cart займёт
+//      массив на шаге 5), #total (HTMLParagraphElement),
 //      #search (HTMLFormElement), #query (HTMLInputElement),
 //      #clear (HTMLButtonElement). Вывести id каталога.
 // Проверка: catalog
@@ -44,7 +45,8 @@
 // Что: async function loadJSON<T>(url: string): Promise<T> — то же,
 //      но для любых данных. В init: try — loadJSON<string[]>(
 //      "/categories.json") (такого файла нет), catch —
-//      «Ошибка: текст ошибки».
+//      «Ошибка: текст ошибки». В catch (e) тип e — unknown:
+//      сначала if (e instanceof Error), потом e.message.
 // Проверка: Ошибка: HTTP 404
 
 

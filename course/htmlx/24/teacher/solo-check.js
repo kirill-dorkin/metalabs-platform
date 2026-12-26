@@ -9,3 +9,4 @@ log('неразрывных пробелов в ценах: ' + (($('#prices') |
 step(4);
 const ids = $$('[id]').map((e) => e.id);
 log('одинаковых id: ' + (ids.length - new Set(ids).size) + ' · картинок без alt: ' + $$('img').filter((i) => !i.hasAttribute('alt')).length);
+log('раздел #teacher: ' + text('#teacher h2'));

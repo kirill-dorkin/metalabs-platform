@@ -5,6 +5,8 @@
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
+//  Пока файл пустой, страница белая, в консоли ошибка про default: так и
+//  надо. Начните шаг 1 с export default function App() { return ( … ); }
 //  Добавили useState или useEffect и сохранили — состояние начнётся
 //  сначала. Это нормально: повторите действия.
 //
@@ -65,7 +67,7 @@
 //            <h2>{title}</h2>{children}<button onClick={onClose}>Закрыть</button>
 //          </div></div>, document.body);
 //      В App: const [order, setOrder] = useState<Drink | null>(null);
-//      «Заказать» → setOrder(drink); если order — <Modal title={order.title}>
+//      «Заказать» → setOrder(drink); если order — <Modal title={order.title} onClose={() => setOrder(null)}>
 //      <p>{order.price} сом</p></Modal>.
 // Действие: «Заказать» у Рафа.
 // Страница: окно «Раф» — в DOM оно в конце <body>, а не внутри <main>

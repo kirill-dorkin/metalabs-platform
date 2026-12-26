@@ -4,11 +4,12 @@ const linked = fields.filter((f) => f.id && $('label[for="' + f.id + '"]')).leng
 const radios = $$('input[type="radio"]');
 const names = [...new Set(radios.map((r) => r.getAttribute('name')))];
 const checked = radios.find((r) => r.hasAttribute('checked'));
-log('в строке полей: ' + count('.form__row input') + ' · обязательных: ' + count('.form__row [required]'));
+log('в строке полей: ' + count('.form__row input') + ' · телефон: ' + attr('#phone', 'type') + ' · обязательных: ' + count('.form__row [required]'));
 log('мастеров: ' + radios.length + ' · name один: ' + (names.length === 1 ? names[0] : 'разные'));
 log('выбран заранее: ' + (checked ? checked.getAttribute('value') : '—'));
 log('дата: ' + attr('#date', 'type') + ' · ' + ($('#date') && $('#date').hasAttribute('required') ? 'обязательное' : 'необязательное'));
 log('времён: ' + count('#time option'));
+log('согласие: ' + attr('#agree', 'type') + ' · ' + ($('#agree') && $('#agree').hasAttribute('required') ? 'обязательное' : 'необязательное'));
 log('полей с подписями: ' + linked + ' из ' + fields.length);
 log('кнопка: ' + attr('form button', 'type'));
 log('форма: ' + css('.form', 'display') + ' · gap ' + css('.form', 'gap'));

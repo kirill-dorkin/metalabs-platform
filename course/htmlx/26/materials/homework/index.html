@@ -49,6 +49,8 @@
                https://ваш-логин.github.io/glina/
     Проверьте: ссылка открывается на телефоне, картинки
                и иконка вкладки на месте.
+    Форма здесь без method="post": на GitHub Pages нет
+    сервера, который примет post, вышла бы ошибка 405.
   -->
 
   <header>
@@ -137,7 +139,7 @@
   </footer>
 
   <div class="modal" id="signup">
-    <form class="modal-card" action="thanks.html" method="post">
+    <form class="modal-card" action="thanks.html">
       <a class="close" href="#" aria-label="Закрыть">×</a>
       <h2>Запись на мастер-класс</h2>
       <fieldset>

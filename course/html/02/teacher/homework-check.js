@@ -3,7 +3,7 @@ step(1);
 log('doctype: ' + (doc.doctype ? doc.doctype.name : '—'));
 log('язык страницы: ' + attr('html', 'lang'));
 step(2);
-log('кодировка: ' + attr('head > meta[charset]', 'charset'));
+log('кодировка: ' + attr('head > meta[charset]', 'charset').toUpperCase());
 log('вкладка: ' + text('head > title'));
 log('служебных meta: ' + count('head > meta'));
 step(3);
