@@ -195,3 +195,41 @@ test('подмена: «нужна подмена» всем — берёт пе
     assert.ok(!(await call('GET', '/api/teacher/groups')).data.some((g) => g.id === s.ga.id), 'после отмены группа закрыта');
   } finally { server.close(); }
 });
+
+// 26.12 (Кирилл, скриншот «Подмен»: Fullstack-14 и Fullstack-15 в 19:00 у одного учителя отдельными строками — «В подменах группы
+// обьединённые вместе отображать»): один учитель в одно время ведёт две группы — это одно занятие. Одна строка, одна просьба,
+// одно уведомление; согласился — берёт обе группы, отменили — отменяются обе
+test('подмена: две группы одного учителя в одно время — одна строка, одна просьба на обе, согласие открывает обе', async () => {
+  const { call, server } = await startServer();
+  try {
+    const s = await school(call, '-9');
+    await s.owner();
+    const g2 = (await call('POST', '/api/teacher/groups', { title: 'Вторая группа Азамата-9', position: 'js/14', students: 'Касымова Айпери' })).data;
+    assert.equal((await call('PUT', `/api/teacher/groups/${g2.id}/teacher`, { teacherId: s.a.id })).status, 200);
+    assert.equal((await call('PUT', `/api/teacher/groups/${g2.id}/schedule`, { schedule: EVERY_DAY('12:00') })).status, 200);
+    await s.as(s.m);
+    const board = (await call('GET', '/api/manager/subs')).data;
+    const at0 = board.sessions.find((y) => y.groups.some((g) => g.id === s.ga.id)).at, first = board.sessions.filter((x) => x.at === at0);
+    const mine = first.filter((x) => x.teacher?.id === s.a.id);
+    assert.equal(mine.length, 1, 'у Азамата в это время одна строка, а не две: ' + JSON.stringify(mine.map((x) => x.group)));
+    assert.deepEqual(mine[0].groups.map((g) => g.id).sort(), [s.ga.id, g2.id].sort(), 'в строке обе группы');
+    assert.match(mine[0].group, /Группа Азамата-9/); assert.match(mine[0].group, /Вторая группа Азамата-9/);
+    assert.ok(first.some((x) => x.groupId === s.gb.id && x.groups.length === 1), 'группа другого учителя в то же время — своей строкой');
+    const sub = (await call('POST', '/api/manager/subs', { groupId: mine[0].groupId, slot: mine[0].slot, teacherId: s.c.id })).data;
+    const db = await getDb();
+    assert.equal((await db.all("SELECT group_id FROM substitutions WHERE status = 'asked' AND at = ? AND group_id IN (?, ?)", [mine[0].at, s.ga.id, g2.id])).length, 2, 'просьба на обе группы');
+    assert.equal((await call('POST', '/api/manager/subs', { groupId: g2.id, slot: mine[0].slot, teacherId: s.b.id })).status, 409, 'вторая группа уже в просьбе');
+    await s.as(s.c);
+    const cards = (await call('GET', '/api/teacher/notices')).data.items.filter((x) => x.kind === 'sub');
+    assert.equal(cards.length, 1, 'Чынаре одно уведомление на обе группы');
+    assert.match(cards[0].text, /Группа Азамата-9/); assert.match(cards[0].text, /Вторая группа Азамата-9/);
+    assert.equal((await call('POST', `/api/teacher/subs/${sub.id}`, { answer: 'yes' })).status, 200);
+    assert.deepEqual((await db.all('SELECT status, teacher_id FROM substitutions WHERE at = ? AND group_id IN (?, ?)', [mine[0].at, s.ga.id, g2.id])).map((r) => [r.status, r.teacher_id]),
+      [['accepted', s.c.id], ['accepted', s.c.id]], 'согласие — на обе группы');
+    await s.as(s.m);
+    const after = (await call('GET', '/api/manager/subs')).data.sessions.find((x) => x.groupId === mine[0].groupId && x.slot === mine[0].slot);
+    assert.equal(after.sub.status, 'accepted');
+    assert.equal((await call('POST', `/api/manager/subs/${sub.id}/cancel`, {})).status, 200);
+    assert.deepEqual((await db.all('SELECT status FROM substitutions WHERE at = ? AND group_id IN (?, ?)', [mine[0].at, s.ga.id, g2.id])).map((r) => r.status), ['cancelled', 'cancelled'], 'отмена — обеих');
+  } finally { server.close(); }
+});

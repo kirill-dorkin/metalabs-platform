@@ -62,38 +62,68 @@ export async function board(now = Date.now()) {
       out.push({ groupId: g.id, group: g.title, teacher: who(n, g.teacherId), at: s.at, slot: s.slot, lesson: s.lessonId ? lessonTitle(s.lessonId) : null, sub: r ? view(r, n, g.title) : null });
     }
   }
-  out.sort((a, b) => a.at - b.at);
+  out.sort((a, b) => a.at - b.at || a.group.localeCompare(b.group, 'ru'));
+  // 26.12 (Кирилл: «В подменах группы обьединённые вместе отображать»): один учитель в одно время ведёт несколько групп — это одно
+  // занятие, одна строка. groups — все группы строки; groupId и slot — первой (по ним просьба, ask сам берёт остальные)
+  const merged = [];
+  for (const x of out) {
+    const same = x.teacher && merged.find((y) => y.at === x.at && y.teacher?.id === x.teacher.id);
+    if (!same) { merged.push({ ...x, groups: [{ id: x.groupId, title: x.group }] }); continue; }
+    same.groups.push({ id: x.groupId, title: x.group });
+    same.group = same.groups.map((g) => g.title).join(' + ');
+    if (!same.sub && x.sub) same.sub = x.sub;
+  }
   const teachers = (await staff.list()).filter((s) => s.active && CAN_TEACH.includes(s.role)).map((s) => ({ id: s.id, name: s.name }));
   const journal = subs.filter((r) => r.status === 'accepted' && Number(r.at) <= now).reverse().map((r) => view(r, n, title[r.group_id] ?? null));
-  return { sessions: out, teachers, journal };
+  return { sessions: merged, teachers, journal };
 }
 
+// группы того же учителя с занятием в то же время (вместе с самой группой): одно занятие на несколько групп (26.12)
+async function together(g, s, now) {
+  if (!g.teacherId) return [{ g, s }];
+  const out = [{ g, s }];
+  for (const o of await groups.list()) {
+    if (o.id === g.id || o.teacherId !== g.teacherId || !(o.schedule || []).length) continue;
+    const x = (await sessions.plan(o, await program(o.id, now), now)).find((y) => y.at === s.at);
+    if (x) out.push({ g: o, s: x });
+  }
+  return out;
+}
+// просьбы, созданные одним нажатием на несколько групп: то же занятие, тот же момент и тот же менеджер
+const siblings = (db, r) => db.all('SELECT * FROM substitutions WHERE at = ? AND created_at = ? AND asked_by = ? AND id <> ?', [r.at, r.created_at, r.asked_by, r.id]);
+const titlesOf = async (db, r) => [await titleOf(db, r.group_id), ...(await Promise.all((await siblings(db, r)).map((x) => titleOf(db, x.group_id))))].join(' и ');
+
 // просьба: teacherId — одному по имени; пусто — всем учителям («нужна подмена», берёт первый)
+// Группы того же учителя в то же время входят в ту же просьбу: подменяющий берёт занятие целиком (26.12)
 export async function ask(user, { groupId, slot, teacherId } = {}, now = Date.now()) {
   const g = await groups.get(groupId);
   const s = (await sessions.plan(g, await program(g.id, now), now)).find((x) => x.slot === Number(slot));
   if (!s) throw new HttpError(404, 'Такого занятия у группы нет в ближайшие две недели');
   const db = await getDb();
+  const all = await together(g, s, now);
   let to = null;
   if (teacherId) {
     to = await staff.byId(teacherId);
     if (!to || !to.active || !CAN_TEACH.includes(to.role)) throw new HttpError(400, 'Нет такого учителя', { field: 'teacherId' });
     if (to.id === g.teacherId) throw new HttpError(400, 'Это учитель этой группы: попросите другого', { field: 'teacherId' });
   }
-  const busy = await db.get(`SELECT id FROM substitutions WHERE group_id = ? AND slot_at = ? AND status IN ('asked', 'accepted')`, [g.id, s.slot]);
-  if (busy) throw new HttpError(409, 'На это занятие уже есть просьба о подмене: сначала отмените её');
-  const r = {
-    id: crypto.randomBytes(9).toString('base64url'), group_id: g.id, slot_at: s.slot, at: s.at, lesson_id: s.lessonId || null, from_teacher: g.teacherId || null,
+  for (const x of all) {
+    const busy = await db.get(`SELECT id FROM substitutions WHERE group_id = ? AND slot_at = ? AND status IN ('asked', 'accepted')`, [x.g.id, x.s.slot]);
+    if (busy) throw new HttpError(409, 'На это занятие уже есть просьба о подмене: сначала отмените её');
+  }
+  const rows = all.map((x) => ({
+    id: crypto.randomBytes(9).toString('base64url'), group_id: x.g.id, slot_at: x.s.slot, at: x.s.at, lesson_id: x.s.lessonId || null, from_teacher: x.g.teacherId || null,
     asked_to: to ? to.id : null, teacher_id: null, status: 'asked', asked_by: user.id, asked_by_name: user.name || null,
-    until_at: dayEnd(s.at), created_at: now, answered_at: null, cancelled_at: null,
-  };
-  await db.run(`INSERT INTO substitutions (${Object.keys(r).join(', ')}) VALUES (${Object.keys(r).map(() => '?').join(', ')})`, Object.values(r));
+    until_at: dayEnd(x.s.at), created_at: now, answered_at: null, cancelled_at: null,
+  }));
+  for (const row of rows) await db.run(`INSERT INTO substitutions (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`, Object.values(row));
+  const r = rows[0], title = all.map((x) => x.g.title).join(' и ');
   const n = await names();
   const recipients = to ? [to.id] : (await staff.list()).filter((x) => x.active && x.role === 'teacher' && x.id !== g.teacherId).map((x) => x.id);
   for (const uid of recipients) {
-    await notify({ id: `sub:${r.id}:${uid}`, kind: 'sub', title: to ? 'Просьба подменить' : 'Нужна подмена', text: card(r, g.title, n), href: null, at: now, to: uid, sub: r.id });
+    await notify({ id: `sub:${r.id}:${uid}`, kind: 'sub', title: to ? 'Просьба подменить' : 'Нужна подмена', text: card(r, title, n), href: null, at: now, to: uid, sub: r.id });
   }
-  return view(r, n, g.title);
+  return view(r, n, title);
 }
 
 // ответ учителя кнопкой в колокольчике: yes — «Согласен» / «Беру», иначе «Не могу» (только на просьбу по имени)
@@ -102,19 +132,20 @@ export async function answer(user, id, yes, now = Date.now()) {
   const r = await db.get('SELECT * FROM substitutions WHERE id = ?', [String(id || '')]);
   const mine = r && (r.asked_to ? r.asked_to === user.id : user.role === 'teacher' && user.id !== r.from_teacher);
   if (!mine) throw new HttpError(404, 'Просьба не найдена');
-  const n = await names(), g = { title: await titleOf(db, r.group_id) };
+  const n = await names(), g = { title: await titlesOf(db, r) }, sib = await siblings(db, r);
   const taken = () => (r.status === 'accepted' ? (r.teacher_id === user.id ? 'Вы уже согласились' : `Подмену уже взял(а) ${n[r.teacher_id] || 'другой учитель'}`)
     : r.status === 'cancelled' ? 'Просьбу о подмене отменили' : 'Вы уже ответили');
   if (r.status !== 'asked') throw new HttpError(409, taken());
   if (!yes) {
     if (!r.asked_to) return view(r, n, g.title); // общий клич: «не могу» никого не ждёт — просто не беру
-    await db.run("UPDATE substitutions SET status = 'declined', answered_at = ? WHERE id = ? AND status = 'asked'", [now, r.id]);
+    for (const x of [r, ...sib]) await db.run("UPDATE substitutions SET status = 'declined', answered_at = ? WHERE id = ? AND status = 'asked'", [now, x.id]);
     await notify({ id: `subno:${r.id}`, kind: 'sub-answer', title: 'Отказ от подмены', text: `${n[user.id] || user.name} не может подменить: ${g.title}, ${when(Number(r.at))}. Попросите другого.`, href: '/manager/subs', at: now, to: r.asked_by });
     return view({ ...r, status: 'declined', answered_at: now }, n, g.title);
   }
   // берёт первый: строку меняет только тот, кто успел, пока она ещё «asked»
   const ch = await db.run("UPDATE substitutions SET status = 'accepted', teacher_id = ?, answered_at = ? WHERE id = ? AND status = 'asked'", [user.id, now, r.id]);
   if (!ch.changes) { Object.assign(r, await db.get('SELECT * FROM substitutions WHERE id = ?', [r.id])); throw new HttpError(409, taken()); }
+  for (const x of sib) await db.run("UPDATE substitutions SET status = 'accepted', teacher_id = ?, answered_at = ? WHERE id = ? AND status = 'asked'", [user.id, now, x.id]);
   const name = n[user.id] || user.name;
   await notify({ id: `subyes:${r.id}`, kind: 'sub-answer', title: 'Согласие на подмену', text: `${g.title}, ${when(Number(r.at))}: ведёт ${name}${r.from_teacher ? ' (учитель группы: ' + (n[r.from_teacher] || '') + ')' : ''}.`, href: '/manager/subs', at: now, to: r.asked_by });
   if (r.from_teacher && r.from_teacher !== r.asked_by) await notify({ id: `subinfo:${r.id}`, kind: 'sub-info', title: 'Вас подменят', text: `${g.title}, ${when(Number(r.at))}: ведёт ${name}.`, href: null, at: now, to: r.from_teacher });
@@ -127,8 +158,9 @@ export async function cancel(user, id, now = Date.now()) {
   const r = await db.get('SELECT * FROM substitutions WHERE id = ?', [String(id || '')]);
   if (!r) throw new HttpError(404, 'Просьба не найдена');
   if (!ACTIVE.includes(r.status)) throw new HttpError(409, r.status === 'declined' ? 'Учитель уже отказался' : 'Просьбу уже отменили');
-  await db.run("UPDATE substitutions SET status = 'cancelled', cancelled_at = ? WHERE id = ?", [now, r.id]);
-  const n = await names(), g = { title: await titleOf(db, r.group_id) };
+  const g = { title: await titlesOf(db, r) };
+  for (const x of [r, ...(await siblings(db, r))]) if (ACTIVE.includes(x.status)) await db.run("UPDATE substitutions SET status = 'cancelled', cancelled_at = ? WHERE id = ?", [now, x.id]);
+  const n = await names();
   const tell = r.teacher_id || r.asked_to;
   if (tell) await notify({ id: `subcancel:${r.id}`, kind: 'sub-info', title: 'Подмену отменили', text: `${g.title}, ${when(Number(r.at))}: ${user.name || n[user.id] || 'менеджер'} отменил(а) просьбу.`, href: null, at: now, to: tell });
   return { ok: true };
