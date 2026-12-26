@@ -53,12 +53,12 @@ export const wa = (phone, label, text, attrs = '') => (phone ? `<a class="wa-btn
 export const tel = (phone, none = '') => (phone ? `<a class="mg-tel" href="tel:+${esc(phone)}">${esc(formatPhone(phone))}</a>` : `<span class="mg-tel">${esc(none)}</span>`);
 const pill = (text, cls) => `<span class="pill${cls ? ' ' + cls : ''}">${esc(text)}</span>`;
 
-// Аккаунт ученика (21.12): логин (с 23.12 вместо почты), код из CRM, оплата по данным CRM. Нет аккаунта — прежний код из 6 цифр: он нужен один раз, чтобы перенести прогресс
+// Аккаунт ученика (21.12): логин (с 23.12 вместо почты), код из CRM, оплата по данным CRM. Нет аккаунта — «ещё не входил» (прежний код из 6 цифр убран 26.12: вход по номеру и паролю 0000)
 const STAGE = { prepayment: 'предоплата', paid: 'оплачено' };
 function accountRows(a, s) {
   if (!a) {
-    const text = `Здравствуйте! Кабинет MetaLabs теперь по логину и паролю: зарегистрируйтесь на ${location.origin}/me/, введите код из CRM и прежний код ${s.code || ''}, чтобы перенести прогресс.`;
-    return `<dt>Аккаунт</dt><dd><span class="muted">ещё не зарегистрировался</span>${s.code ? `<br>прежний код <b>${esc(s.code)}</b> ${wa(s.phone, 'Отправить ученику', text)}` : ''}</dd>`;
+    const text = `Здравствуйте! Кабинет MetaLabs: ${location.origin}/me/ — войдите своим номером телефона, первый раз пароль 0000.`;
+    return `<dt>Аккаунт</dt><dd><span class="muted">ещё не входил</span> ${wa(s.phone, 'Отправить ученику', text)}</dd>`;
   }
   const pay = a.blocked ? pill('заблокировано' + (a.reason ? ': ' + a.reason : ''), 'red') : a.stage ? pill(STAGE[a.stage] || a.stage, a.stage === 'paid' ? 'lime' : '') : '<span class="muted">CRM пока не присылала</span>';
   return `<dt>Аккаунт</dt><dd>логин <b translate="no">${esc(a.login)}</b> <button type="button" class="btn" id="mgReset">Ссылка для нового пароля</button></dd>
@@ -516,8 +516,8 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
   wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="mvT">
-    ${restudy ? `<h2 id="mvT">Повторное обучение</h2><p><b>${esc(s.fullName)}</b> закончил(а) курс в группе «${esc(from.title)}» и проходит его заново. В новой группе курс с нуля и новый код ученика; прежние тесты, посещаемость и прогресс остаются в истории.</p>`
-    : `<h2 id="mvT">Перевести в группу</h2><p><b>${esc(s.fullName)}</b> из группы «${esc(from.title)}». Тесты, посещаемость и код ученика сохранятся.</p>`}
+    ${restudy ? `<h2 id="mvT">Повторное обучение</h2><p><b>${esc(s.fullName)}</b> закончил(а) курс в группе «${esc(from.title)}» и проходит его заново. В новой группе курс с нуля; прежние тесты, посещаемость и прогресс остаются в истории.</p>`
+    : `<h2 id="mvT">Перевести в группу</h2><p><b>${esc(s.fullName)}</b> из группы «${esc(from.title)}». Тесты и посещаемость сохранятся.</p>`}
     <label class="field"><span>В группу</span><select class="input" name="to">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('')}</select></label>
     <p class="field-error" id="mvErr" aria-live="polite"></p>
     <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${restudy ? 'Записать заново' : 'Перевести'}</button></div></form>`;
@@ -532,8 +532,8 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
     try {
       const r = await api('/api/manager/students/' + s.id + (restudy ? '/restudy' : '/move'), { method: 'POST', body: { groupId: f.to.value } });
       close();
-      if (restudy) { toast(`${s.fullName}: записан(а) заново в группу «${r.title}». Код ученика: ${r.pin}`, 12000); location.hash = '#/students/' + r.id; return; }
-      toast(`${s.fullName}: теперь в группе «${r.title}»${r.newPin ? '. Новый код ученика: ' + r.newPin : ''}`, r.newPin ? 12000 : 5000);
+      if (restudy) { toast(`${s.fullName}: записан(а) заново в группу «${r.title}»`, 6000); location.hash = '#/students/' + r.id; return; }
+      toast(`${s.fullName}: теперь в группе «${r.title}»`, 5000);
       after();
     } catch (x) { btn.disabled = false; const er = wrap.querySelector('#mvErr'); er.textContent = x.message; er.classList.add('show'); }
   };

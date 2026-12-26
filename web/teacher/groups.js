@@ -384,9 +384,9 @@ async function renderGroup(id) {
   try {
     [{ group: g, journal: j, attendance: att, merges: mg }, full, an] = await Promise.all([api('/api/teacher/groups/' + id), api('/api/teacher/groups/' + id + '/students'), api('/api/teacher/groups/' + id + '/analytics')]);
   } catch (e) { return fail(e); }
-  // та же группа перерисовывается после действия (сменили формат, отложили ученика): набранное, открытые настройки, вкладка и показ кодов остаются (25.12)
+  // та же группа перерисовывается после действия (сменили формат, отложили ученика): набранное, открытые настройки, вкладка остаются (25.12)
   const same = app.querySelector('main')?.dataset.g === g.id, back = same ? keepWork(app) : null, live = onPage();
-  const segWas = same && $('#gStudents [data-seg].on')?.dataset.seg, pinsWas = same && !!$('.gp-students.show-pins');
+  const segWas = same && $('#gStudents [data-seg].on')?.dataset.seg;
   const per = att?.perStudent || {};
   const devs = Object.fromEntries((full.students || []).map((x) => [x.id, x.devices || 0]));
   const tests = Object.fromEntries(j.rows.map((r) => [r.key, r]));
@@ -406,16 +406,14 @@ async function renderGroup(id) {
     }
     const pres = p && p.percent !== null ? `<span class="pc ${pctClass(p.percent)}">${p.percent}%</span>` : `<span class="muted">${p && p.excused ? `отпрашивался ${p.excused} ${plural(p.excused, 'раз', 'раза', 'раз')}` : 'занятий не было'}</span>`;
     const done = t && t.lessons ? `<span class="pc ${pctClass(Math.round((t.passed / t.lessons) * 100))}">${t.passed} из ${t.lessons}</span><span class="muted small gp-sub">${t.avg !== null ? `тест в среднем ${t.avg}%` : 'тестов не проходил'}</span>` : '<span class="muted">уроков с тестом нет</span>';
-    return `<div class="gp-st${isTeacher() ? ' no-code' : ''}" data-name="${esc(s.fullName.toLowerCase())}">
+    return `<div class="gp-st no-code" data-name="${esc(s.fullName.toLowerCase())}">
       <div class="gp-who"><a class="gp-st-link" href="#/students/${s.id}">${esc(s.fullName)}</a>${s.mode !== 'class' ? ` <span class="pill">${MODE[s.mode].toLowerCase()}</span>` : ''}${contactLine(s)}</div>
-      ${isTeacher() ? '' : `<div class="gp-code"><span class="gp-l">Код</span><button type="button" class="gp-pin" data-pin="${esc(s.id)}" title="Нажмите — показать код ученика">${esc(s.pin || '')}</button><span class="muted small gp-sub">${devs[s.id] ? `введён на ${devs[s.id]} ${plural(devs[s.id], 'устройстве', 'устройствах', 'устройствах')}` : 'ещё не вводил'}</span></div>`}
       <div class="gp-pres"><span class="gp-l">Присутствие</span>${pres}${p && p.streak >= 2 ? `<span class="pill red gp-sub">пропустил ${p.streak} ${plural(p.streak, 'занятие', 'занятия', 'занятий')} подряд</span>` : ''}</div>
       <div class="gp-done"><span class="gp-l">Уроков пройдено</span>${done}</div>
       <div class="gp-act"><details class="gp-menu"><summary class="text-btn">Действия ▾</summary><div class="gp-menu-list">
         ${isTeacher() ? '' : `<button type="button" data-look="${s.id}">Кабинет ученика</button>`}
         ${Object.keys(MODE).filter((x) => x !== s.mode).map((x) => `<button type="button" data-mode="${x}" data-id="${s.id}">Формат: ${MODE[x].toLowerCase()}</button>`).join('')}
         <button type="button" data-edit="${s.id}">Изменить ФИО</button>
-        ${isTeacher() ? '' : `<button type="button" data-code="${s.id}">Выдать новый код</button>`}
         ${devs[s.id] ? `<button type="button" data-reset="${s.id}">Сбросить устройства</button>` : ''}
         <button type="button" data-out="${s.id}">Убрать из группы</button></div></details></div></div>`;
   };
@@ -423,10 +421,9 @@ async function renderGroup(id) {
   // добавить учеников — у руководителя и владельца: учитель записи о людях не ведёт (28.11)
   const canAdd = window.MLU?.role !== 'teacher';
   const studentsCard = `<section class="card" id="studentsCard">
-    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии" aria-label="Поиск по фамилии"><span class="gp-sp"></span>${isTeacher() ? '' : '<button type="button" class="action secondary" id="showPins" aria-pressed="false">Показать коды</button><button type="button" class="action secondary" id="printCodes">Печать карточек</button>'}</div>
-      <div class="gp-students"><div class="gp-st gp-head${isTeacher() ? ' no-code' : ''}" aria-hidden="true"><span>Ученик</span>${isTeacher() ? '' : '<span>Код</span>'}<span>Присутствие</span><span>Уроков пройдено</span><span></span></div>${g.students.map(studentRow).join('')}</div>
-      ${isTeacher() ? '' : `<details class="lp-more"><summary class="small">Что такое код ученика</summary><p class="note"><b>Код ученика</b> — у каждого свой. Ученик вводит его один раз на своём телефоне или ноутбуке — дальше платформа узнаёт его сама: на уроке, в тесте, в итоговом. Если код узнал кто-то другой — «Действия → Выдать новый код».</p>
-      <p class="note" style="margin-top:6px">Метка <b>онлайн</b> у имени — ученик учится удалённо; если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p></details>`}` : '<p class="note">Учеников пока нет.</p>'}
+    ${g.count ? `<div class="gp-toolbar"><input class="input" id="find" placeholder="Поиск по фамилии" aria-label="Поиск по фамилии"><span class="gp-sp"></span></div>
+      <div class="gp-students"><div class="gp-st gp-head no-code" aria-hidden="true"><span>Ученик</span><span>Присутствие</span><span>Уроков пройдено</span><span></span></div>${g.students.map(studentRow).join('')}</div>
+      <p class="note">Метка <b>онлайн</b> у имени — ученик учится удалённо; если очный ученик подключился онлайн, в посещаемости будет «онлайн вместо очного».</p>` : '<p class="note">Учеников пока нет.</p>'}
     ${canAdd ? `${g.count ? '<details class="lp-more"><summary>Добавить учеников вручную</summary>' : ''}<form class="gp-add" id="addForm" novalidate>
       <label class="field"><span>${g.count ? 'Добавить учеников' : 'Добавьте учеников группы'}</span><textarea class="input" name="students" rows="${g.count ? 3 : 6}" placeholder="Асанова Алина Бакытовна&#10;Иванов Пётр Сергеевич"></textarea><small>${listHint}</small></label>
       <div class="gp-add-row"><label class="field" style="margin:0"><span>Формат обучения</span><select class="input" name="mode"><option value="class">Очно</option><option value="online">Онлайн</option></select></label>
@@ -509,29 +506,11 @@ async function renderGroup(id) {
       try { await api('/api/teacher/students/' + m.dataset.id, { method: 'PATCH', body: { mode: m.dataset.mode } }); toast(`Формат обучения: ${MODE[m.dataset.mode].toLowerCase()}`); again(); } catch (err) { toast(err.message); }
       return;
     }
-    // код ученика: нажатие на точки — показать код этого ученика (15.11: «не могу посмотреть номер ученика»)
     const lkB = e.target.closest('[data-look]');
     if (lkB) { lookCabinet(lkB.dataset.look); return; }
-    const pinB = e.target.closest('[data-pin]');
-    if (pinB) { pinB.closest('.gp-st').classList.toggle('pin-open'); return; }
-    if (e.target.closest('#printCodes')) { printCodes(g); return; }
-    if (e.target.closest('#showPins')) {
-      const t = $('.gp-students'), on = !t.classList.contains('show-pins');
-      t.classList.toggle('show-pins', on);
-      e.target.closest('#showPins').textContent = on ? 'Скрыть коды' : 'Показать коды';
-      e.target.closest('#showPins').setAttribute('aria-pressed', on);
-      return;
-    }
-    const nc = e.target.closest('[data-code]');
-    if (nc) {
-      const s = g.students.find((x) => x.id === nc.dataset.code);
-      if (!(await confirmDialog({ title: `Новый код для ${s.fullName}?`, text: '<p class="note">Старый код перестанет работать, устройства ученика снова спросят код. Сообщите ученику новый код.</p>', ok: 'Выдать новый код' }))) return;
-      await once(nc, async () => { const st = await api('/api/teacher/students/' + s.id, { method: 'PATCH', body: { newCode: true } }); toast(`Новый код ${s.fullName}: ${st.pin}`, 8000); await again(); });
-      return;
-    }
     const rs = e.target.closest('[data-reset]');
     if (rs) {
-      await once(rs, async () => { await api('/api/teacher/students/' + rs.dataset.reset, { method: 'PATCH', body: { resetDevices: true } }); toast('Устройства сброшены — ученик введёт код заново'); await again(); });
+      await once(rs, async () => { await api('/api/teacher/students/' + rs.dataset.reset, { method: 'PATCH', body: { resetDevices: true } }); toast('Устройства сброшены — ученик войдёт заново'); await again(); });
       return;
     }
     const ed = e.target.closest('[data-edit]');
@@ -581,7 +560,6 @@ async function renderGroup(id) {
   if (window.MLU?.role === 'teacher') teacherView(); // в конце: обработчики настроек уже привязаны, лишнее убираем
   if (back) {
     if (segWas && $('#gStudents .seg')) seg(segWas);
-    if (pinsWas) $('#showPins')?.click();
     back();
     $('#find')?.dispatchEvent(new Event('input'));
   }
@@ -638,31 +616,11 @@ async function loadSkills(g) {
     <p class="note">«Знакомство» — ответил верно один раз; «закрепляется» — верно в двух разных днях; «освоен» — верно в трёх, последний раз не раньше чем через 3 недели (знание удержалось). Один верный ответ можно угадать — поэтому нужны ответы через время: их даёт разминка.</p></section>`;
 }
 
-// ───────── Карточки с кодами учеников: печать, разрезать, раздать лично (код — личный, в общий чат не отправлять)
-function printCodes(g) {
-  const w = window.open('', '_blank');
-  if (!w) { toast('Разрешите всплывающие окна для печати карточек'); return; }
-  // окно печати не видит стилей сайта: цвет компании берём у страницы кабинета (web/app/colors.css)
-  const tone = getComputedStyle(document.documentElement), brand = tone.getPropertyValue('--ml-brand').trim() || '#111', onBrand = tone.getPropertyValue('--ml-on-brand').trim() || '#fff';
-  const card = (s) => `<div class="c"><b>${esc(s.fullName)}</b><span class="k">${esc(s.pin || '')}</span><small>Код ученика MetaLabs · ${esc(g.title)}. Введите один раз на странице урока на своём телефоне или ноутбуке — дальше урок засчитывается вам сам. Код личный.</small></div>`;
-  w.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Коды учеников · ${esc(g.title)}</title><style>
-    body{margin:0;font:14px/1.4 Inter,-apple-system,Segoe UI,sans-serif;color:#111}
-    .top{padding:12px 16px;display:flex;gap:12px;align-items:center;border-bottom:1px solid #ddd}.top button{font:600 14px inherit;padding:8px 14px;border-radius:8px;border:1px solid ${brand};background:${brand};color:${onBrand};cursor:pointer}
-    .g{display:grid;grid-template-columns:repeat(3,1fr)}
-    .c{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:1px dashed #999;break-inside:avoid;min-height:120px}
-    .k{font:700 30px/1.1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.12em}
-    small{color:#555;font-size:11px}
-    @media print{.top{display:none}@page{margin:10mm}}
-  </style></head><body><div class="top"><button onclick="print()">Печать</button><span>${esc(g.title)} · ${students(g.students.length)} · разрежьте по пунктиру и раздайте лично</span></div>
-  <div class="g">${g.students.map(card).join('')}</div></body></html>`);
-  w.document.close();
-}
-
 // ───────── Объединение групп
 function mergeBanner(g, mg) {
   if (!mg) return '';
   const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-  if (mg.into) return `<div class="callout orange" style="margin-bottom:16px"><b>Группа объединена в «${esc(mg.into.title)}» ${esc(day(mg.into.at))}.</b> Ученики, их коды и ссылки уроков теперь там; прошлые занятия этой группы — ниже, как были.
+  if (mg.into) return `<div class="callout orange" style="margin-bottom:16px"><b>Группа объединена в «${esc(mg.into.title)}» ${esc(day(mg.into.at))}.</b> Ученики и ссылки уроков теперь там; прошлые занятия этой группы — ниже, как были.
     <div class="actions" style="margin-top:10px"><a class="action secondary" href="#/groups/${esc(mg.into.group)}">Открыть «${esc(mg.into.title)}»</a><button type="button" class="action ghost" data-undo-merge="${esc(mg.into.id)}">Отменить объединение</button></div></div>`;
   if (mg.from && mg.from.length) return `<p class="note" style="margin:-6px 0 16px">Влиты: ${mg.from.map((x) => `«${esc(x.title)}» (${esc(day(x.at))}, учеников: ${x.students}) <button type="button" class="text-btn" data-undo-merge="${esc(x.id)}">отменить</button>`).join(' · ')}</p>`;
   return '';
@@ -706,7 +664,7 @@ async function loadMerge(g) {
     try {
       const d = await api(`/api/teacher/groups/${into}/merge-preview?from=${from}`);
       if (my !== asked) return; // группу уже сменили: ответ про прошлую
-      pv.innerHTML = `«${esc(d.from.title)}» (${students(d.from.count)}) вольётся в «${esc(d.into.title)}» — вместе ${students(d.total)}. Коды учеников и их устройства сохранятся${d.newCodes.length ? `; новый код (совпал с кодом в другой группе): ${esc(d.newCodes.join(', '))}` : ''}. Прошлые занятия обеих групп останутся как были; ссылки уроков «${esc(d.from.title)}» будут вести в объединённую группу.`
+      pv.innerHTML = `«${esc(d.from.title)}» (${students(d.from.count)}) вольётся в «${esc(d.into.title)}» — вместе ${students(d.total)}. Ученики перейдут со всей историей. Прошлые занятия обеих групп останутся как были; ссылки уроков «${esc(d.from.title)}» будут вести в объединённую группу.`
         + (d.problems.length ? `<br><b class="pg-low">${d.problems.map(esc).join('<br>')}</b>` : '');
       f.querySelector('button.action').disabled = !d.ok;
     } catch (e) { if (my === asked) pv.textContent = e.message; }
@@ -723,7 +681,6 @@ async function loadMerge(g) {
     if (!ok) return;
     once(f, async () => {
       const r = await api(`/api/teacher/groups/${into}/merge`, { method: 'POST', body: { from, title: f.gname.value, position: f.position.value || null, schedule } });
-      if (r.newCodes.length) await confirmDialog({ title: 'У этих учеников новый код', text: `<p class="note">Их код совпал с кодом в другой группе. Отправьте им новый код лично (устройства, где код уже введён, по-прежнему узнаются):</p><ul>${r.newCodes.map((x) => `<li>${esc(x.name)} — <b>${esc(x.pin)}</b></li>`).join('')}</ul>`, ok: 'Понятно' });
       toast(`Объединено: перешло учеников — ${r.moved}`);
       if (!live()) return;
       if (into === g.id) await renderGroup(g.id); else location.hash = '#/groups/' + into;
@@ -768,7 +725,7 @@ const CELL = {
 
 function attendanceCard(g, att, j = { rows: [] }) {
   if (!att || !att.meetings.length) {
-    return `<section class="card"><h3>Присутствие на занятиях</h3><p class="note">Ведётся само, ничего отмечать не нужно. На странице урока выберите эту группу, откройте урок и нажмите «Начать урок» — занятие запишется. Ученик по ссылке группы один раз вводит свой код ученика; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
+    return `<section class="card"><h3>Присутствие на занятиях</h3><p class="note">Ведётся само, ничего отмечать не нужно. На странице урока выберите эту группу, откройте урок и нажмите «Начать урок» — занятие запишется. Ученик по ссылке группы один раз входит по номеру телефона и паролю; дальше платформа видит, кто в классе (подключён к той же сети, что ваш компьютер), кто онлайн и сколько минут, кто опоздал. Кто не может прийти — заранее нажимает «Не смогу быть» по той же ссылке и пишет причину.</p></section>`;
   }
   // последние 12: занятия + пары по расписанию без трансляции («нет данных»)
   const ms = [...att.meetings, ...(att.nodata || [])].sort((a, b) => a.startedAt - b.startedAt).slice(-12);
@@ -850,7 +807,7 @@ export async function renderStudent(id) {
   }, 0);
   app.innerHTML = `<main class="tq-page">
     <section class="tq-head"><div><nav class="lp-crumbs" aria-label="Где вы"><a href="#/groups">Группы</a><span>›</span><a href="#/groups/${d.group.id}?tab=students">${esc(d.group.title)}</a><span>›</span><b>${esc(s.fullName.split(' ').slice(0, 2).join(' '))}</b></nav>
-      <span class="eyebrow" style="margin:16px 0 6px">${MODE[s.mode]}${s.archived ? ' · убран из группы' : ''} · код введён на ${s.devices} ${plural(s.devices, 'устройстве', 'устройствах', 'устройствах')}</span>
+      <span class="eyebrow" style="margin:16px 0 6px">${MODE[s.mode]}${s.archived ? ' · убран из группы' : ''}</span>
       <h1 class="title" style="font-size:40px">${esc(s.fullName)}</h1></div>
       <div class="actions">${s.phone ? `<a class="action" href="https://wa.me/${esc(s.phone)}" target="_blank" rel="noopener">Написать ученику</a>` : ''}${s.parentPhone ? `<a class="action${s.phone ? ' secondary' : ''}" href="https://wa.me/${esc(s.parentPhone)}" target="_blank" rel="noopener">Написать родителю</a>` : ''}${isTeacher() ? '' : '<button type="button" class="action secondary" id="lookMe">Кабинет ученика</button>'}</div></section>
     ${d.attention.length ? `<div class="callout orange"><b>На что обратить внимание:</b> ${d.attention.map(esc).join(' · ')}</div>` : ''}

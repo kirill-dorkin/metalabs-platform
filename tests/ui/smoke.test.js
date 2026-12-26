@@ -135,7 +135,7 @@ ui('кабинет: главная, группы, группа, урок, ито
     ['/', '#pairs'], // преподаватель с «/» — сразу в кабинет, «Сегодня»
     ['/teacher/program', '#list .pr-row'],
     ['/teacher/groups', '.groups .grow .grow-link'],
-    [`/teacher/groups/${seed.g.id}`, '.gp-students .gp-pin'],
+    [`/teacher/groups/${seed.g.id}`, '.gp-students .gp-st-link'],
     [`/teacher/l/js/14?g=${seed.g.id}`, '#lpAtt .att-grid'],
     ['/teacher/exams', '#createForm .ex-block'],
     ['/teacher/admin', '#attForm input[name=presentPercent]'],
@@ -168,12 +168,10 @@ ui('кабинет: главная, группы, группа, урок, ито
   assert.equal(await evaluate("document.querySelector('#segments [aria-current]').dataset.seg"), '3');
   await evaluate("document.querySelector('#segments [data-seg=\"0\"]').click()");
   assert.ok(await waitFor("document.getElementById('slideCounter').textContent.startsWith('01')"), 'ячейка 1 — обратно на слайд 1');
-  // коды учеников скрыты, пока не нажали «Показать коды»
+  // 26.12 (Кирилл: «прежний код… уже не котируется и только захламляет интерфейс»): кодов учеников на странице группы нет
   await open(`/teacher/groups/${seed.g.id}`);
-  await waitFor("document.querySelector('#showPins')");
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.gp-pin')).color"), 'rgba(0, 0, 0, 0)');
-  await evaluate("document.querySelector('#showPins').click()");
-  assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.gp-pin')).color"), 'rgba(0, 0, 0, 0)');
+  assert.ok(await waitFor("document.querySelector('.gp-students .gp-st-link')"));
+  assert.equal(await evaluate("!!document.querySelector('.gp-pin, #showPins, #printCodes, [data-code]')"), false, 'кодов, их показа, печати и выдачи нет');
 });
 
 ui('ученик: урок по ссылке группы — вход один раз, дальше «Вы на уроке»; списка ФИО нет', async () => {
@@ -1387,8 +1385,8 @@ ui('презентация: вверху «Начать трансляцию» �
 });
 
 // 15.11 (Кирилл: «во время трансляции всё мешает»): у ученика плашки — в верхней панели, слайд под панелью (не перекрыт);
-// тема — в панели, внизу её нет; код ученика в группе — нажатием на точки
-ui('ученик на трансляции: слайд на весь экран, плашка в углу; код ученика — нажатием', async () => {
+// тема — в панели, внизу её нет
+ui('ученик на трансляции: слайд на весь экран, плашка в углу', async () => {
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await evaluate(`localStorage.setItem('mlp_device', 'ui-panel'); localStorage.removeItem('ml_skip')`);
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
@@ -1399,10 +1397,6 @@ ui('ученик на трансляции: слайд на весь экран,
   assert.equal(await evaluate('getComputedStyle(document.querySelector(".deck > .bar")).display'), 'none', 'нижней полосы нет');
   assert.ok(await evaluate('!!document.querySelector("#topbar #themeToggle")'), 'тема — в «таблетке»');
   assert.deepEqual(errors(), []);
-  await open(`/teacher/groups/${seed.g.id}?tab=students`);
-  assert.ok(await waitFor('document.querySelector("[data-pin]")'));
-  await tap('[data-pin]');
-  assert.ok(await waitFor('document.querySelector(".gp-st.pin-open .gp-pin") && getComputedStyle(document.querySelector(".gp-st.pin-open .gp-pin")).color !== "rgba(0, 0, 0, 0)"'), 'код виден');
 });
 
 // 15.11 (Кирилл: «плашка двигается как ненормальная от смены темы», «при переключении смещаются элементы»):
