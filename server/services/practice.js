@@ -153,7 +153,8 @@ function onlyPart(files, part) {
 // Проверка без сохранения → { steps, done, total, first, notes }
 export async function grade(lessonId, part, rawFiles) {
   const t = taskOf(lessonId, part);
-  rawFiles = onlyPart(rawFiles, part);
+  // «Блокнот» Windows ставит в начало файла невидимый знак \uFEFF: в браузере он не мешает, не должен и здесь
+  rawFiles = Object.fromEntries(Object.entries(onlyPart(rawFiles, part)).map(([f, x]) => [f, typeof x === 'string' && x[0] === '\uFEFF' ? x.slice(1) : x]));
   if (t.mode === 'js') return gradeJs(t, rawFiles);
   if (t.mode === 'git') return gradeGit(t, rawFiles);
   const { files } = projectRoot(rawFiles);

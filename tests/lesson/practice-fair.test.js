@@ -42,6 +42,12 @@ test('JavaScript: что падает в браузере, не засчитан
   assert.match(list.notes[0], /map/);
 });
 
+test('Файлы из «Блокнота» Windows: невидимый знак в начале не мешает', async () => {
+  for (const [id, part] of [['js/21', 'joint'], ['js/16', 'joint'], ['html/10', 'solo']]) {
+    await full(id, part, Object.fromEntries(Object.entries(solution(id, part)).map(([f, x]) => [f, /\.(js|css|html)$/.test(f) ? '\uFEFF' + x.replace(/\r?\n/g, '\r\n') : x])), 'знак BOM и переводы строк Windows');
+  }
+});
+
 test('TypeScript: import интерфейса без слова type', async () => {
   const s = solution('ts/06', 'joint');
   const main = Object.keys(s).find((f) => /import type/.test(s[f]));
