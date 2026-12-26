@@ -323,6 +323,9 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
     assert.ok(kinds.size >= 2, 'в тренировке разные виды упражнений: ' + [...kinds].join(', '));
     // навыков в двух уроках больше, чем помещается в дневную порцию: закрывающий тег может стоять и в продолжении очереди
     const more = (await call('GET', `/api/me/${token}/learn?more=1`, undefined, stu)).data;
+    // «Потренироваться ещё»: после ответа очередь идёт дальше, а не «Дневная порция готова» после каждого упражнения (27.12)
+    const next = (await call('POST', `/api/me/${token}/learn/answer`, { item: more.today.items.at(-1).id, answer: 'не знаю', more: 1 }, stu)).data;
+    assert.ok(next.today.items.length >= more.today.items.length - 2, 'осталось ' + next.today.items.length + ' из ' + more.today.items.length);
     const close = [...home.today.items, ...more.today.items].find((i) => i.skill === 'html.tag.close');
     assert.equal(close?.how, 'build', 'лестница: «узнал» уже есть, следующим даётся «собрал»');
     assert.ok(!JSON.stringify(home).includes('"accept"') && !JSON.stringify(home).includes('"fills"'), 'ответы не уходят');

@@ -673,3 +673,19 @@ test('урок повторения как урок TypeScript #1: у каждо
     assert.ok(L.end.items.every(([t, g]) => t && g), exam + ': в итоге главное по каждому навыку');
   }
 });
+
+test('Упражнения «напишите сами»: верный код, написанный по-своему, принят, неработающий нет; код из задания виден (27.12)', () => {
+  const it = (id) => { const x = Object.values(pack.items).find((i) => i.id === id || i.id.endsWith('#' + id)); assert.ok(x, id); return x; };
+  const yes = [['js-map-w', (a) => a.replace(/\((\w+)\) => (.+)\)/, '($1) => { return $2; })')], ['js-map-w', (a) => a.replace(/\((\w+)\) => (.+)\)/, 'function ($1) { return $2; })')], ['js-ternary-w', (a) => a.replace('ё', 'е')],
+    ['css-shadow-w', () => 'box-shadow: 0px 4px 12px gray'], ['css-font-family-b', () => "font-family: 'Arial', sans-serif;"], ['html-required-w', () => '<input type="tel" name="phone" required />'], ['js-compare-w', () => '18 <= age']];
+  for (const [id, f] of yes) { const x = it(id), a = f(x.accept[0]); assert.equal(grade(x, a).ok, true, id + ': ' + a); }
+  const no = [['js-compare-w', 'age > = 18'], ['js-map-w', it('js-map-w').accept[0].replace('=>', '= >')], ['css-font-family-b', 'font - family: Arial, sans-serif;'], ['html-required-w', '< input name="phone" required>'], ['js-map-w', it('js-map-w').accept[0].replace(/=> (.+)\)/, '=> { $1 })')]];
+  for (const [id, a] of no) assert.equal(grade(it(id), a).ok, false, id + ': ' + a);
+  for (const x of Object.values(pack.items)) {
+    if (x.type !== 'write') continue;
+    for (const a of x.accept) assert.equal(grade(x, a).ok, true, x.id + ': ' + a);
+    if (x.code) assert.equal(view(x).code, x.code, x.id + ': без кода задание не решить');
+  }
+  const fig = it('html-figure-a');
+  assert.equal(grade(fig, [fig.lines[0], fig.lines[2], fig.lines[1], fig.lines[3]]).ok, true, 'подпись над картинкой');
+});

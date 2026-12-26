@@ -293,7 +293,7 @@ export async function testingSoon(token, now = Date.now()) {
 }
 
 // Ответ на упражнение: проверка, объяснение, новое состояние навыка и что дальше
-export async function answer(token, { item, answer: given, lesson: mode = '', testing = false } = {}, now = Date.now()) {
+export async function answer(token, { item, answer: given, lesson: mode = '', testing = false, more = false } = {}, now = Date.now()) {
   const c = await ctx(token, now);
   const it = c.P.items[String(item || '')];
   if (!it) throw new HttpError(404, 'Упражнение не найдено', { field: 'item' });
@@ -307,7 +307,7 @@ export async function answer(token, { item, answer: given, lesson: mode = '', te
   await (await getDb()).run('INSERT INTO kit_answers (id, student_id, item_id, skill, ok, how, retry, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [crypto.randomBytes(9).toString('base64url'), c.st.id, it.id, it.skill, g.ok ? 1 : 0, it.how, retry ? 1 : 0, now]);
   const answers = [...before, { skill: it.skill, at: now, ok: g.ok, how: it.how, retry, item: it.id }];
-  const q = inLesson ? lessonView(c, inLesson, answers, now) : testing ? await testingView(c, answers, now) : queue(c, answers, now, false);
+  const q = inLesson ? lessonView(c, inLesson, answers, now) : testing ? await testingView(c, answers, now) : queue(c, answers, now, !!more); // more: ученик нажал «Потренироваться ещё», очередь не обрывается после ответа (27.12)
   // где это объясняли: экран урока (ссылка урока в режиме «сам»)
   // (у вопроса старого теста слайд указан; у нового упражнения берётся первый слайд, объясняющий его навык)
   let where = null;

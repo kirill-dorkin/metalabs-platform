@@ -4381,6 +4381,17 @@ test('тренажёр ученика с телефона: упражнение,
     await evaluate('document.querySelector("#themeBtn").click()');
     await checks('«Навыки» в другой теме');
     assert.deepEqual(errors(), []);
+    // «Потренироваться ещё»: после ответа следующее упражнение, а не снова «Дневная порция готова» (27.12)
+    for (let n = 0; n < 60; n++) { const [x] = (await call('GET', api)).today.items; if (!x) break; await call('POST', api + '/answer', { item: x.id, answer: rightOf(P.items[x.id]) }); }
+    const one = await until('choice');
+    await open('/teacher/', {}); await open(link.path + '#/train', { teacher: false });
+    assert.ok(one && await waitFor('document.querySelector("[data-more]")'), 'порция готова, есть кнопка «Потренироваться ещё»');
+    await tap('[data-more]');
+    assert.ok(await waitFor(`document.querySelector(".tr-body")?.dataset.item === ${JSON.stringify(one.id)}`));
+    await tap('[data-opt="0"]'); await tap('#trGo');
+    assert.ok(await waitFor('document.querySelector(".tr-res")'));
+    await tap('#trGo');
+    assert.ok(await waitFor(`document.querySelector(".tr-body") && document.querySelector(".tr-body").dataset.item !== ${JSON.stringify(one.id)}`), 'сразу следующее упражнение');
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 });
 

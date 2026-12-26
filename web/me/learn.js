@@ -45,6 +45,7 @@ let SK = null;      // экран «Навыки» с сервера
 let sel = null;     // что ученик выбрал в текущем упражнении
 let res = null;     // ответ сервера на проверку
 let shown = null;   // упражнение, на которое ученик уже ответил: остаётся на экране, пока он читает объяснение
+let extra = false;  // ученик занимается сверх дневной порции («Потренироваться ещё»)
 let made = 0;       // сколько ответов дано за это посещение (для полосы «сделано»)
 let row = 0;        // выбранная строка в упражнении «расставьте отступы»
 let busy = false, fail = '';
@@ -94,7 +95,7 @@ export async function load(what) {
     if (what === 'skills') { const x = await io.get('/learn/skills'); if (n !== turn) return; SK = x; }
     else if (modeOf() === 'battles') { mode = 'battles'; const x = await io.get('/battles'); if (n !== turn) return; BH = x; D = null; }
     else if (modeOf().startsWith('battle:')) { mode = modeOf(); gate = false; made = 0; await battlePlay(mode.slice(7), () => n === turn); if (n !== turn) return; }
-    else { mode = modeOf(); gate = false; const x = await io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); if (n !== turn) return; D = x; shown = null; res = null; sel = fresh(cur()); }
+    else { mode = modeOf(); gate = false; const x = await io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); if (n !== turn) return; D = x; extra = what === 'more' && !mode; shown = null; res = null; sel = fresh(cur()); }
   } catch (e) { if (n !== turn) return; fail = e.message || 'Нет связи: попробуйте ещё раз'; }
   io.render();
 }
@@ -330,7 +331,7 @@ async function act(b) {
     busy = true; b.disabled = true; fail = '';
     if (D.battle) { await battleAnswer(it); busy = false; io.render(); if (res) document.querySelector('.tr-res')?.scrollIntoView({ block: 'nearest' }); return; }
     try {
-      const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode === 'testing' ? { testing: 1 } : mode ? { lesson: mode } : {}) });
+      const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode === 'testing' ? { testing: 1 } : mode ? { lesson: mode } : extra ? { more: 1 } : {}) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) fail = d.error || 'Не получилось проверить: попробуйте ещё раз';
       else { res = d; shown = it; made++; if (!d.today.items.length && !d.lesson) toApp({ type: 'task-done' }); D.summary = d.summary; D.today = d.today; SK = null; if (d.prep) D.prep = d.prep; if (d.lesson) { gate = D.lesson?.stage === 'test' && d.lesson.stage === 'practice'; D.lesson = d.lesson; } }

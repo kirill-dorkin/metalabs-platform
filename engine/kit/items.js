@@ -19,9 +19,15 @@ export const normOut = (v) => String(v ?? '').split(/\r?\n/).map((s) => s.trim()
 // strict: пробелы внутри записи значимы (в HTML «</ p>» уже не закрывающий тег): тогда убираются только пробелы по краям.
 // Телефон сам меняет два дефиса на тире: «<!—» и «—>» считаем записью комментария (в остальном тексте тире не трогаем).
 export const normCode = (v, strict = false) => {
-  const s = String(v ?? '').replace(/[‘’‚′`'“”„″«»]/g, '"').replace(/<!—/g, '<!--').replace(/—>/g, '-->').replace(/\s+/g, ' ').trim();
-  return strict ? s : s.replace(/\s*([<>(){}[\]=:;,+*/!.|&?"-])\s*/g, '$1').replace(/;+(?=}|$)/g, '').trim();
+  const s = String(v ?? '').replace(/[‘’‚′`'“”„″«»]/g, '"').replace(/<!—/g, '<!--').replace(/—>/g, '-->').replace(/ё/g, 'е').replace(/Ё/g, 'Е')
+    .replace(/(<(?:br|hr|img|input|meta|link)\b[^<>]*?)\s*\/>/g, '$1>').replace(/\s+/g, ' ').trim(); // <br/> и <br>: одно и то же
+  return strict ? s : s.replace(/\s*([<>(){}[\]=:;,+*/!.|&?"-])\s*/g, '$1').replace(/;+(?=}|$)/g, '')
+    // запятая после последнего элемента; function (n) { return … } и (n) => { return … } вместо (n) => …
+    .replace(/,(?=[}\]])/g, '').replace(/function\((\w+)\)\{return ([^{}]*)\}/g, '($1)=>$2').replace(/=>\{return ([^{}]*)\}/g, '=>$1').trim();
 };
+// Пробел внутри того, что пишут слитно: «</ p>», «font - size», «> =», «. . .». Такой код в браузере не работает (27.12).
+// У ts нет «> =»: там это «Array<number> = …»
+const SPLIT = { html: /<\/?\s|<!\s|-\s+-|--\s+>/, css: /[a-z]\s+-\s*[a-z]|[a-z]-\s+[a-z]/i, js: /[=!<>+]\s+=|=\s+>|&\s+&|\.\s+\./, ts: /[=!<+]\s+=|=\s+>|&\s+&|\.\s+\./ };
 
 // Готовые куски для «напишите код»: текст из ответа, который уже назван в задании («Разметьте абзац: Свежий кофе каждый день.»).
 // На телефоне его вставляют нажатием, а не перепечатывают. Берётся только то, что и так видно в задании: теги сюда не попадают.
@@ -36,7 +42,7 @@ export function view(item, seed = '') {
   const rand = rng(seed + '|' + item.id);
   const v = { id: item.id, type: item.type, skill: item.skill, how: item.how, minutes: item.minutes, text: item.text };
   if (item.lang) v.lang = item.lang;
-  if (item.code && item.type !== 'write' && item.type !== 'indent') v.code = item.code;
+  if (item.code && item.type !== 'indent') v.code = item.code;
   if (item.type === 'indent') v.lines = item.code.split('\n').map((l) => l.trim()); // строки без отступов: отступы ученик расставляет сам
   if (item.type === 'choice' || item.type === 'multi') v.options = shuffle(item.options, rand);
   if (item.type === 'pairs') { v.left = item.pairs.map((p) => p[0]); v.right = shuffle(item.pairs.map((p) => p[1]), rand); }
@@ -75,7 +81,7 @@ export function grade(item, answer) {
   else if (item.type === 'multi') ok = Array.isArray(answer) && uniq(answer) && answer.length === want[0].length && want[0].every((w) => answer.includes(w));
   else if (item.type === 'bug') ok = Number(answer) === item.line;
   else if (item.type === 'output') ok = normOut(answer) !== '' && want.map(normOut).includes(normOut(answer));
-  else if (item.type === 'write') ok = normCode(answer) !== '' && want.map((w) => normCode(w, item.strict)).includes(normCode(answer, item.strict));
+  else if (item.type === 'write') ok = normCode(answer) !== '' && !SPLIT[item.lang]?.test(answer) && want.map((w) => normCode(w, item.strict)).includes(normCode(answer, item.strict));
   else ok = want.some((w) => same(answer, w));
   return { ok, right: item.type === 'indent' ? item.code : want[0], explain: item.explain }; // верные отступы показываем кодом, а не списком цифр
 }
