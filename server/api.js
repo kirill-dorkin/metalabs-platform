@@ -498,6 +498,7 @@ export function createApi() {
   M.post('/students/:id/code', wrap(async (req, res) => { const st = await groups.updateStudent(req.params.id, { newCode: true }); res.json({ code: st.pin }); }));
   M.post('/students/:id/report-link', wrap(async (req, res) => res.json(await summary.reportLink(req.params.id))));
   // подмена учителя (08.12, Кирилл: «подмену назначает менеджер с согласия учителя»): занятия на неделю, просьба одному или всем, отмена
+  M.get('/todo', wrap(async (req, res) => res.json(await todo.manager()))); // «Сегодня» менеджера (26.12): дела из его разделов одним списком
   M.get('/subs', wrap(async (req, res) => res.json(await subs.board())));
   M.post('/subs', wrap(async (req, res) => res.json(await subs.ask(req.user, req.body || {}))));
   M.post('/subs/:id/cancel', wrap(async (req, res) => res.json(await subs.cancel(req.user, req.params.id))));

@@ -5,7 +5,8 @@
 const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 export const SECTIONS = [
   // 24.12 менеджер по работе с клиентами (web/teacher/clients.js): единственный раздел, адрес /clients/
-  ['calls', '/teacher/', 'С кем связаться', I('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>')],
+  // 26.12: в меню «Сегодня», как у всех ролей (Кирилл: «Надо Сегодня, что бы у всех ролей было»): его список «С кем связаться» и есть дела на сегодня
+  ['calls', '/teacher/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
   ['home', '/teacher/', 'Сегодня', I('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>')],
   // 28.11 пробный урок (web/teacher/trial.js; в меню одним словом: на телефоне в нижней панели шесть пунктов): провести по презентации ml-free, «О себе», кто пришёл по QR «Для гостей»; записывает CRM
   ['trials', '/teacher/trials', 'Пробный', I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10.5 8l4 2-4 2z"/>')],
@@ -29,8 +30,14 @@ import { creditLine, themeTurn, toast } from '/app/core.js';
 import { studentFind } from '/app/student-find.js';
 
 const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// подписи групп разделов в меню (как в образце Кирилла 20.11)
-const GROUP = { home: 'Работа', groups: 'Люди', program: 'Курс' };
+// подписи групп разделов в меню (как в образце Кирилла 20.11): у каждого раздела своя группа, подпись — над первым разделом группы.
+// 26.12 (Кирилл: «структуру надо, как у Владелец что бы была логичная и разделённая»): одна таблица для всех ролей, и у менеджера тоже.
+// «Работа» — что делаю сам сегодня; «Люди» — ученики и группы (и «Удержание»: сколько учеников осталось); «Курс» — программа и тесты
+// У менеджера (26.12, Кирилл: «Учителя (корректное название надо придумать…) - Пробный, Подмены, Удержание»): его «Работа» — только
+// «Сегодня»; пробные уроки, подмены и удержание — как идёт обучение (кто ведёт, кто пришёл, кто остался), это «Обучение», а не «Учителя»:
+// «Пробный» — про гостей, «Удержание» — про учеников. Для учителя «Пробный» и «Подмены» остаются работой: он их проводит сам
+const ROLE_GROUP = { manager: { trials: 'Обучение', subs: 'Обучение', pay: 'Обучение' } };
+const GROUP = { calls: 'Работа', home: 'Работа', trials: 'Работа', work: 'Работа', subs: 'Работа', groups: 'Люди', students: 'Люди', pay: 'Люди', program: 'Курс', exams: 'Курс' };
 
 const USER = I('<circle cx="12" cy="8" r="3.8"/><path d="M4.5 21c0-4.1 3.4-7.5 7.5-7.5s7.5 3.4 7.5 7.5"/>');
 
@@ -133,13 +140,15 @@ function refresh(load, force = () => false) {
 }
 
 // число дел у пункта «Сегодня» (как «Входящие 8» в образце): видно с любой страницы, без отдельного значка; обновляется при переходах
-function todoCount(el) {
-  const a = el.querySelector('[data-nav=home]');
+// 26.12: у каждой роли свой список дел: менеджер — /api/manager/todo, менеджер по клиентам — «С кем связаться»
+const TODO_API = { manager: '/api/manager/todo', client: '/api/clients/list' };
+function todoCount(el, role) {
+  const a = el.querySelector('[data-nav=home], [data-nav=calls]');
   if (!a) return;
   a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden></i>');
   const badge = a.querySelector('.shell-count');
   const load = async () => {
-    const list = await fetch('/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then((r) => r.todo || r).catch(() => null);
+    const list = await fetch(TODO_API[role] || '/api/teacher/todo', { credentials: 'same-origin', cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).then((r) => r.todo || r).catch(() => null);
     if (!list) return;
     badge.hidden = !list.length; badge.textContent = list.length > 99 ? '99+' : list.length;
     a.setAttribute('aria-label', list.length ? 'Сегодня, дел: ' + list.length : 'Сегодня');
@@ -171,7 +180,7 @@ function examLive(el) {
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
 // 22.12 саппорт — второй учитель группы (SPEC.md §7.35): «Сегодня» — кто требует внимания, «Работы» — проверка; денег и людей нет
-const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['trials', 'subs', 'pay', 'groups', 'students'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
+const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['home', 'groups', 'students', 'trials', 'subs', 'pay'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
 // без служебного меню (сотрудники, удержание, подмены, тестовый ученик, база): учитель, саппорт, менеджер
 const STAFF_ONLY = new Set(['teacher', 'support', 'manager', 'client']);
 const OWN_BASE = { manager: '/manager/', client: '/clients/' }; // 24.11 у менеджера свой адрес, 24.12 у менеджера по работе с клиентами
@@ -179,11 +188,12 @@ const OWN_BASE = { manager: '/manager/', client: '/clients/' }; // 24.11 у ме
 const ROLE_NAME = { owner: 'Владелец', head: 'Руководитель обучения', manager: 'Менеджер', client: 'Менеджер по работе с клиентами', teacher: 'Преподаватель' };
 export function mountShell(el, active, { extra = '', role = 'owner', name = '' } = {}) {
   const base = OWN_BASE[role] || '/teacher/';
+  const groupOf = (id) => id && (ROLE_GROUP[role]?.[id] || GROUP[id]);
   const sections = (ROLE_NAV[role] ? ROLE_NAV[role].map((id) => SECTIONS.find((x) => x[0] === id)) : SECTIONS.filter((x) => !['staff', 'pay', 'subs', 'students', 'work', 'calls'].includes(x[0]))).map((x) => [x[0], x[1].replace('/teacher/', base), ...x.slice(2)]);
   el.classList.add('shell');
   document.body.classList.add('has-shell');
   el.innerHTML = '<a class="shell-brand" href="' + base + '"><img src="/app/logo.svg" alt="" width="24" height="26">MetaLabs</a>'
-    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon]) => (GROUP[id] && !OWN_BASE[role] ? '<small class="shell-group">' + GROUP[id] + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
+    + '<nav aria-label="Разделы">' + sections.map(([id, href, name, icon], i) => (groupOf(id) !== groupOf(sections[i - 1]?.[0]) ? '<small class="shell-group">' + groupOf(id) + '</small>' : '') + '<a href="' + href + '" data-nav="' + id + '"' + (id === active ? ' aria-current="page"' : '') + '>' + icon + '<span>' + name + '</span></a>').join('') + '</nav>'
     + extra
     + '<span class="shell-sp"></span><small class="shell-by">' + creditLine() + '</small>'; // подпись разработчика: внизу бокового меню, на телефоне скрыта
   const top = topBar();
@@ -206,8 +216,13 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
       } catch (err) { tab?.close(); toast(err.message, 6000); }
     });
   }
+  // 26.12 (Кирилл: «Такого, что бы не было исправь»): нажал пункт мышью или пальцем — фокус с него снимаем: иначе Chrome при первой же
+  // нажатой клавише рисовал рамку фокуса вокруг выбранного пункта. Нажатие с клавиатуры (у click нет detail) фокус оставляет: там рамка нужна
+  const dropFocus = (e) => { if (e.detail) e.target.closest('nav a, .shell-brand, .shell-ico, .shell-menu-i, .shell-theme, .shell-note')?.blur(); };
+  el.addEventListener('click', dropFocus);
+  top.addEventListener('click', dropFocus);
   notices(top, role);
-  todoCount(el); // у менеджера пункта «Сегодня» нет — счётчика тоже
+  todoCount(el, role);
   examLive(el);
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {
