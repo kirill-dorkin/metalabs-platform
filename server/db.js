@@ -578,6 +578,14 @@ const SCHEMA = (big) => [
     updated_at ${big} NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS trial_signups_at ON trial_signups(at)`,
+  // кто проводит пробный урок (26.12, Кирилл: «Создают его в CRM и приходит он из CRM. В LMS просто надо выбрать, кто его проведёт»):
+  // пробный — время из записей CRM (trial_signups.at); выбирает руководитель, владелец или менеджер
+  `CREATE TABLE IF NOT EXISTS trial_teachers (
+    at ${big} PRIMARY KEY,
+    teacher_id TEXT NOT NULL,
+    set_by TEXT,
+    updated_at ${big} NOT NULL
+  )`,
   // «Печатаем код» (29.11, course/engine/engine.js typeView): результат набора кода ученика — знаков верно, из скольких, ошибки, время
   `CREATE TABLE IF NOT EXISTS typing_results (
     id TEXT PRIMARY KEY,

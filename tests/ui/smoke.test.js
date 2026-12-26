@@ -3364,6 +3364,7 @@ test('кабинет ученика: меню разделов, главная �
 test('менеджер: «Пробный урок» — кто пришёл, найти ученика и карточка; гость по QR — имя и телефон; «QR для гостей» в презентации', { skip: !CHROME && 'нет Chrome' }, async () => {
   const staff = await import('../../server/services/staff.js');
   const m = await staff.create({ name: 'Айгерим Менеджер', login: 'ui-manager', role: 'manager' });
+  if (!(await staff.list()).some((x) => x.login === 'ui-trial-teacher')) await staff.create({ name: 'Даулет Пробный', login: 'ui-trial-teacher', role: 'teacher' }); // кому назначить пробный
   const g = await call('POST', '/api/teacher/groups', { title: 'UI пробная', students: 'Сапарова Айым\nТокторов Нурс', position: 'js/14' });
   await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '19:00' })) });
   // у преподавателя в презентации — «QR для гостей»: экран с QR
@@ -3395,7 +3396,9 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor('document.querySelector("#loginForm #login")'));
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-manager'; document.querySelector('#pw').value = ${JSON.stringify(m.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     // 26.12 (Кирилл: «Надо Сегодня, что бы у всех ролей было»): главная менеджера — «Сегодня», его дела
-    assert.ok(await waitFor('document.querySelector("#todo .sec-h h2")'), 'главная менеджера — «Сегодня» с делами');
+    assert.ok(await waitFor('document.querySelector("#mgToday #todo .mg-lesson-h")'), 'главная менеджера — «Сегодня» с делами');
+    // 26.12, второй проход (Кирилл: «понятно и красиво и что бы не было ничего лишнего»): строка — что сделать, подробность, одна кнопка; строки одной высоты
+    assert.equal(await evaluate(`(() => { const r = [...document.querySelectorAll('#todo .td-row')]; return r.length > 0 && r.every((x) => x.querySelectorAll('a.btn').length === 1 && x.querySelector('.mg-who b').textContent.trim()) && new Set(r.map((x) => Math.round(x.getBoundingClientRect().height))).size <= 2 && document.documentElement.scrollWidth <= innerWidth; })()`), true, 'дела: заголовок и одна кнопка, без прокрутки вбок');
     // 24.11, Кирилл: «какого у меня менеджер сидит по адресу /teacher/?» — у менеджера свой адрес; старая ссылка ведёт туда
     assert.equal(await evaluate('location.pathname'), '/manager/', 'менеджер — на /manager/, а не в кабинете преподавателя');
     assert.ok(await evaluate('[...document.querySelectorAll(".shell nav a")].every((a) => new URL(a.href).pathname.startsWith("/manager/"))'), 'меню — по адресу менеджера');
@@ -3404,8 +3407,16 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     // разделы с подписями, как у владельца (26.12, Кирилл: «структуру надо, как у Владелец»); на телефоне подписи скрыты — читаем текст
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell-group")].map((g) => g.textContent.trim())'), ['Работа', 'Люди', 'Обучение']); // 26.12: «Обучение» — пробные, подмены, удержание
     assert.ok(await evaluate('!!document.querySelector("[data-nav=home][aria-current=page]")'), 'на главной выбрано «Сегодня»');
+    // 26.12 (Кирилл: «Создают его в CRM и приходит он из CRM. В LMS просто надо выбрать, кто его проведёт»): пробный из CRM → выбрать, кто проводит
+    const trialAt = Date.now() + 86_400_000;
+    await (await import('../../server/services/trials.js')).saveSignups([{ id: 'ui-tr-1', name: 'Гость Пробный', phone: '+996700555111', at: trialAt }, { id: 'ui-tr-2', name: 'Гость Второй', phone: '+996700555222', at: trialAt }]);
     await tap('[data-nav=trials]');
-    assert.ok(await waitFor('document.querySelector("#trialShows") && !document.querySelector("#trialGo")'), '«Пробный урок» менеджера: кто пришёл; провести урок — не его');
+    assert.ok(await waitFor('document.querySelector("#trialShows") && !document.querySelector("#trialGo")'), '«Пробный урок» менеджера: пробные; провести урок — не его');
+    assert.ok(await waitFor(`/Впереди[\\s\\S]*записались 2/.test(document.querySelector('#trialShows').innerText) && document.querySelector('select[data-at="${trialAt}"]')`), 'пробный из CRM: записались 2 и выбор, кто проводит');
+    await evaluate(`(() => { const s = document.querySelector('select[data-at="${trialAt}"]'); s.value = s.options[1].value; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    assert.ok(await waitFor(`!document.querySelector('select[data-at="${trialAt}"]').disabled && /уведомление/.test(document.body.innerText)`), 'сохранено, сказано про уведомление');
+    assert.equal(await evaluate(`fetch('/api/manager/trials').then((r) => r.json()).then((d) => !!d.trials.find((x) => x.at === ${trialAt}).teacherId)`), true, 'кто проводит — сохранён');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Пробные уроки» с телефона без прокрутки вбок');
     // 08.12: у менеджера свой колокольчик (ответы учителей о подмене, /api/manager/notices), а не уведомления преподавателя
     assert.equal(await evaluate('!!document.querySelector(".shell-bell")'), true, 'колокольчик менеджера');
     // найти ученика → карточка
@@ -3710,7 +3721,7 @@ test('пробный урок: «О себе» → «Провести» → в �
     // «Кто пришёл» слева, «О себе» справа, на одной высоте; страница помещается в окно без прокрутки
     assert.deepEqual(JSON.parse(await evaluate(`(() => { const a = document.querySelector('#trialShows').getBoundingClientRect(), b = document.querySelector('#aboutForm').getBoundingClientRect();
       return JSON.stringify([Math.round(a.top) === Math.round(b.top), a.right <= b.left, Math.abs(a.width - b.width) <= 1, document.documentElement.scrollHeight <= innerHeight]); })()`)), [true, true, true, true], 'два блока рядом, страница в один экран');
-    assert.match(await evaluate("document.querySelector('#trialShows').innerText"), /Пробных пока не было/, 'пока урок не начинали, в «Кто пришёл» пусто');
+    assert.match(await evaluate("document.querySelector('#trialShows').innerText"), /Пробных пока нет/, 'пока урок не начинали, в «Пробных уроках» пусто');
     // «Провести пробный урок» → презентация ml-free по ссылке показа, слайд знакомства — о ней
     await tap('#trialGo [data-go]');
     assert.ok(await waitFor("location.pathname === '/free/01/' && /^\\?live=[a-z0-9]{8}$/.test(location.search) && document.querySelector('.ml-free-link') && !document.querySelector('.ml-free-qr')", 15000), 'презентация пробного с кнопкой «Ссылка для гостей», без QR');
@@ -3752,7 +3763,8 @@ test('пробный урок: «О себе» → «Провести» → в �
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-trial-t'; document.querySelector('#pw').value = ${JSON.stringify(t.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     await waitFor('document.querySelector("[data-nav=trials]")');
     await evaluate("location.hash = '#/trials'");
-    assert.ok(await waitFor("/пришли 1[\\s\\S]*Орлова Мира/.test(document.querySelector('#trialShows')?.innerText || '') && !document.querySelector('#trialShows .mg-tel')"), '«Кто пришёл»: число и имя, без телефона');
+    // 26.12 (Кирилл: «Кто пришёл не надо указывать… посмотреть, сколько пришло»): строка пробного — время и «пришли 1», без имён и телефонов
+    assert.ok(await waitFor("/без записи в CRM[\\s\\S]*пришли 1/.test(document.querySelector('#trialShows')?.innerText || '') && !/Орлова/.test(document.querySelector('#trialShows').innerText) && !document.querySelector('#trialShows .mg-tel')"), '«Пробные уроки»: сколько пришло, без имён');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, '«Пробный урок» в окне 370 — без прокрутки вбок');
     // записи на пробный больше нет: страницы /trial/ нет
     await open('/trial/', { teacher: false });

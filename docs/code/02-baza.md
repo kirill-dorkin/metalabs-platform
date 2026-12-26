@@ -239,6 +239,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 |---|---|---|
 | `trials` | запись на пробный 23–28.11 | с 28.11 записывает CRM, таблица только хранится. Доб.: `source`, `confirmed_at`, `reminded_at`, `followed_at` |
 | `trial_signups` | записанные на пробный, присылает CRM | `id` (номер записи в CRM), `name`, `phone`, `at`, `teacher` |
+| `trial_teachers` | кто проводит пробный (26.12): выбирают руководитель, владелец, менеджер | `at` (время пробного из `trial_signups`), `teacher_id`, `set_by`, `updated_at` |
 | `trial_guests` | кто пришёл на показ пробного | `room_code`, `device`, `name`, `phone`, `last_seen` |
 | `trial_sites` | сайт гостя с практики пробного | `html`, `file_name`, `token_hash` (ключ удаления, только отпечаток), `deleted_at`. Отдаётся 14 дней |
 

@@ -38,33 +38,35 @@ export async function list(now = Date.now()) {
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
-// ───────── «Сегодня» менеджера (26.12, Кирилл: «Надо Сегодня, что бы у всех ролей было. Это всё, что нужно сделать сегодня»).
-// Те же дела, что уже есть в его разделах, одним списком: новых данных нет. Каждое дело ведёт в раздел, где его делают.
-// Сигналы «надо связаться» остаются в колокольчике (это уведомления), а не здесь.
+// ───────── «Сегодня» менеджера (26.12, Кирилл: «Надо Сегодня, что бы у всех ролей было. Это всё, что нужно сделать сегодня»; затем: «это то,
+// что первое видит менеджер. Надо, что бы всё было понятно и красиво и что бы не было ничего лишнего»; docs/UX.md §5з66).
+// Только дела из его разделов, новых данных нет. Дело: title — что сделать, text — подробность (кто, когда), одна кнопка туда, где это делают,
+// сразу к нужным людям. Сигналы «надо связаться» — в колокольчике (это уведомления), удержание — отчёт в «Удержании», не дело дня.
 const MGR = '/manager/';
+// имена полностью: в CRM имя то первым, то вторым
+const names = (list) => { const n = list.map((x) => String(x || '').trim()).filter(Boolean); return n.length > 3 ? n.slice(0, 3).join(', ') + ' и ещё ' + (n.length - 3) : n.join(', '); };
 export async function manager(now = Date.now()) {
-  const out = [], add = (kind, groupTitle, text, label, href) => out.push({ kind, group: null, groupTitle, text, label, href });
-  // подмена: занятие сегодня или завтра, а учителя нет (не назначен или отказался); «ждём ответа» и «ведёт» — не дело
-  const until = subsM.dayEnd(now) + 86_400_000;
-  const hm = (t) => new Date(t).toLocaleString('ru-RU', { timeZone: 'Asia/Bishkek', weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  const out = [], add = (kind, title, text, label, href, groupTitle = '') => out.push({ kind, title, text, label, href, groupTitle });
+  // подмена: занятие сегодня или завтра, а учителя нет (не назначен или отказался); «ждём ответа» и «ведёт» — не дело: своё он сделал
+  const until = subsM.dayEnd(now) + 86_400_000, today = subsM.dayEnd(now);
+  const hm = (t) => (t < today ? 'Сегодня' : 'Завтра') + ', ' + new Date(t).toLocaleTimeString('ru-RU', { timeZone: 'Asia/Bishkek', hour: '2-digit', minute: '2-digit' });
   for (const s of (await subsM.board(now)).sessions) {
     if (s.at >= until) break; // board отсортирован по времени
-    const st = s.sub && s.sub.status !== 'cancelled' ? s.sub.status : null;
-    if (st === 'declined') add('sub', s.group, `${hm(s.at)}: ${s.sub.askedToName || 'учитель'} не может, нужна замена`, 'Найти замену', MGR + 'subs');
-    else if (!s.teacher && !st) add('sub', s.group, `${hm(s.at)}: у занятия нет учителя`, 'Нужна подмена', MGR + 'subs');
+    const st = s.sub && s.sub.status !== 'cancelled' ? s.sub.status : null, about = [hm(s.at), s.group, String(s.lesson || '').split('.')[0]].filter(Boolean).join(' · '); // урок коротко: «HTML&CSS #3»
+    if (st === 'declined') add('sub', `${s.sub.askedToName || 'Учитель'} не может подменить`, about, 'Попросить другого', MGR + 'subs', s.group);
+    else if (!s.teacher && !st) add('sub', 'Занятие без учителя', about, 'Нужна подмена', MGR + 'subs', s.group);
   }
   const pays = (await crmEvents.reminders({ now })).filter((x) => x.overdue);
-  if (pays.length) add('pay', '', `Просрочена оплата: ${pays.length} ${plural(pays.length, 'ученик', 'ученика', 'учеников')}`, 'Открыть', MGR + 'students');
-  // ждут группу: активировали аккаунт без группы и те, кого CRM поставила в группу, а в LMS их там ещё нет
-  const wait = new Set((await accounts.waiting()).map((x) => x.code));
-  for (const x of (await accounts.codes()).crm) if (x.want) wait.add(x.code);
-  if (wait.size) add('wait', '', `Ждут группу: ${wait.size}`, 'Поставить в группу', MGR + 'students');
-  const frozen = (await history.overdue(now)).length;
-  if (frozen) add('frozen', '', `Срок заморозки вышел: ${frozen}`, 'Связаться', MGR + 'students');
-  // группа без урока или расписания: у её учеников «занятие не запланировано» (запланированная до старта — тоже настроить заранее)
+  if (pays.length) add('pay', `Просрочена оплата: ${pays.length}`, names(pays.map((x) => x.name)), 'Открыть', MGR + 'students');
+  // без группы: есть в CRM (оплатили), а записи в группе нет; доступ закрыт — не в счёте (там вопрос оплаты, а не группы)
+  const none = (await accounts.codes()).crm.filter((x) => !x.studentId && !x.blocked);
+  if (none.length) add('group', `Без группы: ${none.length}`, names(none.map((x) => x.name)), 'Поставить в группу', MGR + 'students?group=none');
+  const frozen = await history.overdue(now);
+  if (frozen.length) add('frozen', `Срок заморозки вышел: ${frozen.length}`, names(frozen.map((x) => x.fullName)), 'Связаться', MGR + 'students');
+  // группа без урока или расписания: у её учеников «занятие не запланировано»
   for (const g of await groups.list({ noTest: true })) {
-    if (!(await programOf(g.id, now)).set) add('setup', g.title, 'Не указан урок, на котором группа', 'Указать', MGR + 'groups/' + g.id);
-    else if (!(g.schedule || []).length) add('setup', g.title, 'Нет расписания', 'Задать', MGR + 'groups/' + g.id);
+    if (!(await programOf(g.id, now)).set) add('setup', `${g.title}: не указан урок`, 'без него у учеников «0 уроков пройдено»', 'Указать', MGR + 'groups/' + g.id, g.title);
+    else if (!(g.schedule || []).length) add('setup', `${g.title}: нет расписания`, 'без него у учеников «занятие не запланировано»', 'Задать', MGR + 'groups/' + g.id, g.title);
   }
-  return out; // уже по срочности: подмены → оплата → ждут группу → заморозка → настройка групп
+  return out; // по срочности: подмены → оплата → без группы → заморозка → настройка групп
 }

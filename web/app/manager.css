@@ -62,6 +62,14 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-page .pill { justify-self: start; font-variant-numeric: tabular-nums; }
 /* «Подмены» (08.12): занятие · что с подменой · кнопка. Колонки постоянной ширины: после ответа учителя строка меняет только плашку и кнопку, ничего не съезжает */
 #mgSubs .mg-row { grid-template-columns: minmax(0, 1fr) minmax(0, 280px) 180px; }
+/* «Сегодня» менеджера (26.12, docs/UX.md §5з66): что сделать и подробность · кнопка; кнопки одной ширины и по одному краю; на телефоне кнопка под текстом во всю ширину */
+.td-row { grid-template-columns: minmax(0, 1fr) 200px; }
+.td-row > .btn { width: 100%; justify-content: center; }
+@media (max-width: 560px) { .td-row { grid-template-columns: minmax(0, 1fr); } }
+/* пробный (26.12): когда и сколько записалось · кто проводит · сколько пришло — одной строкой; на узком экране «кто проводит» строкой ниже */
+.tr-row { grid-template-columns: minmax(0, 1fr) minmax(0, 200px) auto; }
+.tr-row > .pill { grid-column: -2; justify-self: end; }
+@media (max-width: 560px) { .tr-row { grid-template-columns: minmax(0, 1fr) auto; } .tr-row > .input { grid-column: 1 / -1; order: 3; } }
 #mgWait .mg-row { grid-template-columns: minmax(0, 1fr) 200px auto; } /* 22.12: имя, группа, кнопка — в одну строку */
 #mgWait .mg-who .input { margin-top: 6px; width: 100%; max-width: 280px; } /* 24.12: в CRM только имя — фамилию менеджер вписывает прямо в строке */
 #mgSubs .sb-st { min-width: 0; }
@@ -174,7 +182,7 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-form > p.muted { margin: 0; font: 400 14px/1.5 var(--font); }
 /* 29.11: отчислить (карточка ученика) и «Удержание» (web/teacher/manager.js renderRetention) */
 .mg-page .mg-out { color: var(--red); }
-/* 26.12 (docs/UX.md §5з65): три блока одного вида; раскрывающиеся строки одной высоты, стрелка у каждой справа: видно, что нажимается */
+/* 26.12 (docs/UX.md §5з67): три блока одного вида; раскрывающиеся строки одной высоты, стрелка у каждой справа: видно, что нажимается */
 #mgRetention .mg-h > b { font: 700 18px var(--font); font-variant-numeric: tabular-nums; }
 .rt-sub { margin: 0; padding: 0 16px 12px; max-width: 78ch; font: 400 14px/1.5 var(--font); color: var(--muted); text-wrap: pretty; }
 #mgRetention .mg-row { border-radius: 0; border-top: 1px solid var(--line); }

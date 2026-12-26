@@ -9,6 +9,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import * as live from './live.js';
 import * as staff from './staff.js';
+import { notify } from './notices.js';
 import { nameProblem, capitalize } from './lesson.js';
 import { normalizePhone } from '../../web/app/validate.js';
 
@@ -125,13 +126,60 @@ export async function shows(user, now = Date.now()) {
   // записанные CRM (29.11): к каждому показу — записанные на этот день; пришёл — его телефон среди гостей
   const signups = (await signupsWithResult(now - LIST_BACK, now + 14 * DAY, now)).filter((x) => all || rows.some((r) => r.code === x.show));
   return {
-    now, all, signups: signups.map((x) => ({ id: x.id, name: x.name, ...(all ? { phone: x.phone } : {}), at: x.at, show: x.show, came: x.came })),
+    now, all, signups: signups.map((x) => ({ id: x.id, name: x.name, ...(all ? { phone: x.phone, teacher: x.teacher } : {}), at: x.at, show: x.show, came: x.came })),
     shows: rows.map((r) => {
       const seen = new Map(); // один человек — одна строка (по телефону), время — первого прихода
       for (const g of guests) if (g.room_code === r.code && !seen.has(g.phone)) seen.set(g.phone, { name: g.name, ...(all ? { phone: g.phone } : {}), at: Number(g.created_at) });
-      return { code: r.code, at: atOf(r), teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), guests: [...seen.values()] };
+      return { code: r.code, at: atOf(r), teacherId: r.teacher_id, teacher: names[r.teacher_id] || (r.teacher_id === 'root' ? 'Владелец' : ''), guests: [...seen.values()] };
     }),
   };
+}
+
+// ───────── Пробные уроки списком (26.12, Кирилл: «на пробном Кто пришёл не надо указывать думаю. Создают его в CRM и приходит он из CRM.
+// В LMS просто надо выбрать, кто его проведёт и посмотреть, сколько пришло»; docs/UX.md §5з65). Пробный — время из записей CRM:
+// у него «записаны N», кто проводит (выбирают руководитель, владелец, менеджер) и «пришли K» (гости показа). Показ без записи в CRM
+// (провели, а CRM не прислала) — тоже пробный: иначе пришедших не увидеть. Имён в списке нет: людьми занимается CRM
+const CAN_LEAD = ['teacher', 'head'];
+export async function list(user, now = Date.now()) {
+  const canAssign = !['teacher', 'support'].includes(user.role), db = await getDb();
+  const d = await shows({ id: user.id, role: 'head' }, now); // все показы и записи; учителю ниже остаются только его
+  const people = await staff.list(), names = Object.fromEntries(people.map((s) => [s.id, s.name]));
+  const chosen = Object.fromEntries((await db.all('SELECT at, teacher_id FROM trial_teachers')).map((r) => [Number(r.at), r.teacher_id]));
+  const slots = new Map();
+  for (const x of d.signups) { if (!slots.has(x.at)) slots.set(x.at, []); slots.get(x.at).push(x); }
+  const used = new Set(), out = [];
+  for (const [at, xs] of slots) {
+    const code = xs.find((x) => x.came)?.show || xs.find((x) => x.show)?.show || null, show = code ? d.shows.find((s) => s.code === code) : null;
+    if (show) used.add(code);
+    const tid = chosen[at] || null;
+    out.push({ at, teacherId: tid, teacher: tid ? names[tid] || '' : show?.teacher || null, crmTeacher: xs.find((x) => x.teacher)?.teacher || null,
+      by: show?.teacherId || null, signed: xs.length, came: show ? show.guests.length : xs.filter((x) => x.came).length, held: !!show, over: xs.every((x) => x.came !== null) });
+  }
+  for (const s of d.shows) if (!used.has(s.code)) out.push({ at: s.at, teacherId: null, teacher: s.teacher, crmTeacher: null, by: s.teacherId, signed: null, came: s.guests.length, held: true, over: true });
+  const mine = canAssign ? out : out.filter((x) => x.teacherId === user.id || x.by === user.id);
+  return {
+    trials: mine.map(({ by, ...x }) => x).sort((a, b) => (a.over - b.over) || (a.over ? b.at - a.at : a.at - b.at)), // впереди — по порядку, прошедшие — свежие сверху
+    teachers: canAssign ? people.filter((s) => s.active && CAN_LEAD.includes(s.role)).map((s) => ({ id: s.id, name: s.name })) : [],
+    canAssign, now,
+  };
+}
+
+// выбрать, кто проводит пробный: время должно быть из записей CRM; учителю — уведомление со временем и числом записанных
+export async function assign(user, at, teacherId, now = Date.now()) {
+  at = Number(at);
+  const db = await getDb(), n = (await db.get('SELECT COUNT(*) AS n FROM trial_signups WHERE at = ?', [at]))?.n;
+  if (!Number(n)) throw new HttpError(404, 'Такого пробного нет: его время приходит из CRM');
+  if (!teacherId) { await db.run('DELETE FROM trial_teachers WHERE at = ?', [at]); return { at, teacherId: null }; }
+  const t = (await staff.list()).find((s) => s.id === String(teacherId) && s.active && CAN_LEAD.includes(s.role));
+  if (!t) throw new HttpError(400, 'Выберите преподавателя', { field: 'teacherId' });
+  const was = await db.get('SELECT teacher_id FROM trial_teachers WHERE at = ?', [at]);
+  if (was) await db.run('UPDATE trial_teachers SET teacher_id = ?, set_by = ?, updated_at = ? WHERE at = ?', [t.id, String(user.id), now, at]);
+  else await db.run('INSERT INTO trial_teachers (at, teacher_id, set_by, updated_at) VALUES (?, ?, ?, ?)', [at, t.id, String(user.id), now]);
+  if (was?.teacher_id !== t.id) {
+    const when = new Date(at).toLocaleString('ru-RU', { timeZone: 'Asia/Bishkek', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    await notify({ id: `trial:${at}:${t.id}`, kind: 'trial', title: 'Вы проводите пробный урок', text: `${when}. Записались: ${n}. Презентация: «Пробный» → «Провести пробный урок».`, href: '/teacher/trials', at: now, to: t.id }, db);
+  }
+  return { at, teacherId: t.id };
 }
 
 // ───────── Записанные на пробный (29.11, Кирилл: «С CRM нужно, чтобы LMS запрашивала записанные и давала сразу фактический результат»).
