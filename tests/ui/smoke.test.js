@@ -3452,7 +3452,7 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await evaluate("location.reload()");
     assert.ok(await waitFor('document.querySelector("#mgPeople")'));
     await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'поиско'; i.dispatchEvent(new Event('input')); })()");
-    assert.ok(await waitFor("/Из CRM[\\s\\S]*Жылдыз Поискова[\\s\\S]*Ui3Sr7[\\s\\S]*оплачено/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM с кодом');
+    assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*Ui3Sr7[\\s\\S]*без группы[\\s\\S]*оплачено[\\s\\S]*В группу/.test(document.querySelector('#mgFound').innerText)"), 'поиск находит ученика из CRM с кодом');
     // 24.12, Кирилл: «что бы не было никакой активации» — кода для пересылки нет: вход по телефону и 0000
     assert.equal(await evaluate('document.querySelectorAll("#mgFound [data-code=\\"Ui3Sr7\\"] [data-copy]").length'), 0, 'кнопки «Скопировать код» больше нет');
     await evaluate("(() => { const i = document.querySelector('.shell-find-in'); i.value = 'ui проб'; i.dispatchEvent(new Event('input')); })()");
@@ -3555,17 +3555,23 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('#mgRetention')", 2000) && !await evaluate("!!document.querySelector('#mgSubs')"), 'на экране «Удержание», а не опоздавшие «Подмены»');
     await evaluate('window.__back()');
     // «учеников из crm распределить по группам»: ученик CRM без аккаунта — в группу прямо из строки CRM
-    await evaluate(`(() => { const f = window.fetch; window.__codes = 0; window.fetch = async (u, o) => { const r = await f(u, o); if (/accounts\\/codes$/.test(String(u?.url || u)) && !window.__codes) { await new Promise((k) => setTimeout(k, 1500)); setTimeout(() => window.__codes++, 0); } return r; }; })()`);
-    await evaluate("location.hash = '#/students?q=' + encodeURIComponent('поиско')");
+    // 26.12: один список на всех — ученик CRM без группы за меткой «Без группы», «В группу» открывает окно
+    await evaluate("location.hash = '#/students?group=none&q=' + encodeURIComponent('поиско')");
     assert.ok(await waitFor("document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'у ученика CRM без группы — «В группу»');
-    await evaluate("(() => { const s = document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] select'); s.value = [...s.options].find((o) => o.text === 'UI группа менеджера').value; })()");
-    // 25.12: свежий ответ сервера пришёл, когда группа уже выбрана: выбор не сбрасывается, список групп полный с первой секунды
-    assert.equal(await evaluate("window.__codes"), 0, 'группу выбрали раньше, чем пришёл ответ');
-    assert.ok(await waitFor('window.__codes === 1'), 'ответ сервера пришёл');
-    await sleep(200);
-    assert.equal(await evaluate("(() => { const x = document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] select'); return x.selectedOptions[0].text; })()"), 'UI группа менеджера', 'выбранная группа осталась');
+    assert.equal(await evaluate("document.querySelector('#mgGroupsBar [aria-pressed=true]').textContent.startsWith('Без группы')"), true, 'метка «Без группы»');
+    await evaluate("document.querySelector('#mgMore [name=pay]').value = 'blocked'; document.querySelector('#mgMore [name=pay]').dispatchEvent(new Event('change', { bubbles: true }))");
+    assert.equal(await evaluate("document.querySelectorAll('#mgFound [data-code]').length"), 0, 'оплативший не попадает в «доступ закрыт»');
+    await evaluate("document.querySelector('#mgMore [name=pay]').value = 'paid'; document.querySelector('#mgMore [name=pay]').dispatchEvent(new Event('change', { bubbles: true }))");
     await tap('#mgFound [data-code="Ui3Sr7"] [data-to-group]');
-    assert.ok(await waitFor("/Жылдыз Поискова[\\s\\S]*UI группа менеджера/.test(document.querySelector('#mgFound')?.innerText || '') && !document.querySelector('#mgFound [data-code=\"Ui3Sr7\"] [data-to-group]')"), 'в строке CRM — группа, кнопки больше нет');
+    assert.ok(await waitFor("document.querySelector('.overlay #plT')"), 'окно «В группу»');
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor("/Выберите группу/.test(document.querySelector('#plErr').textContent)"), 'без группы не поставить');
+    await evaluate("(() => { const s = document.querySelector('.overlay [name=to]'); s.value = [...s.options].find((o) => o.text === 'UI группа менеджера').value; })()");
+    await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor("!document.querySelector('.overlay') && !document.querySelector('#mgFound [data-code=\"Ui3Sr7\"]')"), 'поставлен: среди «Без группы» его больше нет');
+    await waitFor("document.querySelector('#mgFound [data-all]')");
+    await evaluate("document.querySelector('#mgFound [data-all]').click()");
+    assert.ok(await waitFor("document.querySelectorAll('#mgFound .mg-row').length === 1 && /Поискова[\\s\\S]*UI группа менеджера[\\s\\S]*оплачено[\\s\\S]*/.test(document.querySelector('#mgFound').innerText)"), 'одна строка: группа и оплата из CRM: ' + await evaluate("document.querySelector('#mgFound').innerText"));
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'строки CRM без прокрутки вбок на телефоне');
     // 25.12: поставили одного — обновились списки, а не вся страница: поиск на месте
     assert.equal(await evaluate("document.querySelector('.shell-find-in').value"), 'поиско', 'поиск остался');

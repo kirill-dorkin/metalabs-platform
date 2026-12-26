@@ -269,7 +269,7 @@ export async function codes() {
   const db = await getDb();
   // группа: ученик аккаунта или запись, которую менеджер поставил по коду до регистрации (24.12). Убран из группы — left: причина
   // (freeze — заморозил обучение; остальное — прекратил), 24.12, Кирилл: «либо в группе… Либо замораживают обучение… либо прекращают»
-  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, c.reason, a.email, s.archived AS gone, s.left_reason, g.id AS group_id, g.title AS group_title, g.archived AS group_gone,
+  const crm = await db.all(`SELECT c.code, c.name, c.phone, c.stage, c.blocked, c.reason, a.email, s.id AS student_id, s.archived AS gone, s.left_reason, g.id AS group_id, g.title AS group_title, g.archived AS group_gone,
       (SELECT q.id FROM crm_members m JOIN study_groups q ON q.crm_id = m.group_crm WHERE m.code = c.code AND q.archived = 0) AS want_id, (SELECT q.title FROM crm_members m JOIN study_groups q ON q.crm_id = m.group_crm WHERE m.code = c.code AND q.archived = 0) AS want_title
     FROM crm_codes c LEFT JOIN student_accounts a ON a.crm_code = c.code
     LEFT JOIN students s ON s.id = COALESCE(a.student_id, c.student_id)
@@ -278,7 +278,7 @@ export async function codes() {
   const noCode = await db.all('SELECT id, email, created_at FROM student_accounts WHERE crm_code IS NULL ORDER BY created_at');
   return {
     crm: crm.map((r) => ({ code: r.code, name: r.name || '', phone: String(r.phone || '').replace(/\D/g, '') || null, stage: r.stage, blocked: !!r.blocked, reason: r.blocked && r.reason ? crmEvents.REASON_TEXT[r.reason] || null : null, login: r.email || null,
-      groupId: inGroup(r) ? r.group_id : null, group: inGroup(r) ? r.group_title : null, left: Number(r.gone) ? r.left_reason || 'other' : null,
+      studentId: r.student_id || null, groupId: inGroup(r) ? r.group_id : null, group: inGroup(r) ? r.group_title : null, left: Number(r.gone) ? r.left_reason || 'other' : null,
       want: !inGroup(r) && r.want_id ? { id: r.want_id, title: r.want_title } : null })),
     noCode: noCode.map((r) => ({ id: r.id, login: r.email, at: Number(r.created_at) })),
   };

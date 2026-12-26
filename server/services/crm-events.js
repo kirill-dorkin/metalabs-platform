@@ -112,6 +112,13 @@ async function paySignal(db, ev, now) {
   }
 }
 
+// Какие поля CRM на самом деле присылает об ученике (26.12, Кирилл: «Проверь, приходит ли с CRM возраст учеников»): только названия
+// полей, без значений; видно в /api/health?crm=1. По последним 300 событиям
+export async function studentFields() {
+  const rows = await (await getDb()).all("SELECT body FROM crm_events WHERE channel = 'students' ORDER BY id DESC LIMIT 300");
+  return [...new Set(rows.flatMap((r) => Object.entries(JSON.parse(r.body)).flatMap(([k, v]) => [k, ...(v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).map((x) => k + '.' + x) : [])])))].sort();
+}
+
 // Состояние кода для активации и входа: null — CRM такого кода не присылала
 export async function codeState(code) {
   if (!validCode(code)) return null;

@@ -54,8 +54,6 @@ const pill = (text, cls) => `<span class="pill${cls ? ' ' + cls : ''}">${esc(tex
 
 // Аккаунт ученика (21.12): логин (с 23.12 вместо почты), код из CRM, оплата по данным CRM. Нет аккаунта — прежний код из 6 цифр: он нужен один раз, чтобы перенести прогресс
 const STAGE = { prepayment: 'предоплата', paid: 'оплачено' };
-// оплата по CRM (24.12, Кирилл: «список учеников именно с активацией из crm типо оплачено или нет»)
-const payPill = (x) => x.blocked ? pill('доступ закрыт' + (x.reason ? ': ' + x.reason : ''), 'red') : x.stage ? pill(STAGE[x.stage] || x.stage, x.stage === 'paid' ? 'lime' : '') : '';
 function accountRows(a, s) {
   if (!a) {
     const text = `Здравствуйте! Кабинет MetaLabs теперь по логину и паролю: зарегистрируйтесь на ${location.origin}/me/, введите код из CRM и прежний код ${s.code || ''}, чтобы перенести прогресс.`;
@@ -114,36 +112,36 @@ async function crmBlocks(groups, again, { sync = true } = {}) {
 let crmSeen = null, peopleRedraw = null;
 // 24.12, Кирилл: без активации — оплачен, значит вход открыт; логин — номер телефона, первый пароль 0000
 const crmText = (x) => `Здравствуйте${x.name ? ', ' + x.name : ''}! Ваш кабинет MetaLabs: ${location.origin}/me/ . Логин: ваш номер телефона, пароль: 0000. При первом входе придумаете свой пароль.`;
-// 24.12, Кирилл: «кнопка не только отправить код но и скопировать код просто ученика. И надо учеников из crm распределить по группам в lms»:
-// «Скопировать код» — у каждого; без группы — выбор группы и «В группу» (можно до регистрации: зарегистрируется с кодом — сразу в ней).
-// В CRM только имя — поле «Фамилия Имя», как в «Ждут группу». Уже в группе — её название; перевести — в карточке ученика
-let groupOpts = '';
-// где ученик CRM: группа, заморозил, прекратил (причина из «Отчислить»), или без группы. Вернуть — «В группу»
-const where = (x) => x.group || (x.left === 'freeze' ? 'заморозил(а) обучение' : x.left ? 'прекратил(а): ' + (LEAVE[x.left] || x.left).toLowerCase() : 'без группы') + (x.want ? `, в CRM: ${x.want.title}${String(x.name || '').trim().split(/\s+/).length < 2 ? ' (впишите фамилию)' : ''}` : ''); // 25.12: в группе CRM стоит, а сюда сам не встал
-const crmRow = (x) => `<div class="mg-row" data-code="${esc(x.code)}"><span class="mg-who"><b class="mg-name">${esc(x.name || 'Без имени')}</b><small>код <b translate="no">${esc(x.code)}</b> · ${x.login ? 'логин ' + esc(x.login) : 'не зарегистрировался'} · ${esc(where(x))}</small></span>
-      ${payPill(x)}${tel(x.phone, 'нет телефона')}<span class="mg-act">${x.login ? '' : wa(x.phone, 'Отправить вход', crmText(x))}</span>
-      ${x.group || !groupOpts ? '' : `<span class="mg-place">${String(x.name || '').trim().split(/\s+/).length < 2 ? `<input class="input" name="name" value="${esc(x.name)}" placeholder="Фамилия Имя" maxlength="80" autocomplete="off" aria-label="Фамилия и имя для ${esc(x.name || x.code)}: в CRM только имя">` : ''}<select class="input" aria-label="Группа для ${esc(x.name || x.code)}"><option value="">Группа…</option>${x.want ? groupOpts.replace(`value="${esc(x.want.id)}"`, `value="${esc(x.want.id)}" selected`) : groupOpts}</select><button type="button" class="btn" data-to-group>В группу</button></span>`}</div>`;
-// кнопки строк CRM — и в «Учениках из CRM», и в поиске
-function crmClicks(e, again) {
-  const row = e.target.closest('[data-code]'); if (!row) return;
-  const b = e.target.closest('[data-to-group]'); if (!b) return;
-  const gid = row.querySelector('select').value;
-  if (!gid) return toast('Выберите группу');
-  b.disabled = true;
-  api('/api/manager/accounts/codes/' + encodeURIComponent(row.dataset.code) + '/place', { method: 'POST', body: { groupId: gid, name: row.querySelector('[name=name]')?.value } })
-    .then(() => {
-      toast('Ученик в группе: войдёт с этим кодом — сразу в ней');
-      drafts.delete(row.dataset.code);
-      const x = crmSeen?.crm.find((y) => y.code === row.dataset.code), sel = row.querySelector('select');
-      if (x) Object.assign(x, { group: sel.selectedOptions[0].text, want: null }); // в строке сразу группа: второй раз не поставить
-      again();
-    }, (x) => { b.disabled = false; toast(x.message); });
+// Ученик CRM без группы (26.12): окно «В группу» вместо полей внутри строки. В CRM только имя: фамилию вписывают здесь же
+const oneWord = (name) => String(name || '').trim().split(/\s+/).length < 2;
+function placeDialog(x, groups, after) {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="plT"><h2 id="plT">В группу</h2>
+    <p><b>${esc(x.name || 'Без имени')}</b>${x.want ? `. В CRM стоит в группе «${esc(x.want.title)}»` : ''}${oneWord(x.name) ? '. В CRM только имя: впишите фамилию' : ''}.</p>
+    ${oneWord(x.name) ? `<label class="field"><span>Фамилия и имя</span><input class="input" name="name" value="${esc(x.name)}" maxlength="80" autocomplete="off"></label>` : ''}
+    <label class="field"><span>Группа</span><select class="input" name="to"><option value="">Выберите группу</option>${groups.map((g) => `<option value="${esc(g.id)}"${x.want?.id === g.id ? ' selected' : ''}>${esc(g.title)}</option>`).join('')}</select></label>
+    <p class="field-error" id="plErr" aria-live="polite"></p>
+    <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">Поставить в группу</button></div></form>`;
+  document.body.append(wrap);
+  const f = wrap.querySelector('form'), close = () => wrap.remove(), err = (t) => { const e = wrap.querySelector('#plErr'); e.textContent = t; e.classList.add('show'); };
+  wrap.addEventListener('click', (e) => { if (e.target === wrap || e.target.closest('[data-r="0"]')) close(); });
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  (f.name instanceof HTMLElement ? f.name : f.to).focus();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!f.to.value) return err('Выберите группу');
+    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    try {
+      await api('/api/manager/accounts/codes/' + encodeURIComponent(x.code) + '/place', { method: 'POST', body: { groupId: f.to.value, name: f.querySelector('[name=name]')?.value } });
+      close(); toast(`${f.querySelector('[name=name]')?.value || x.name}: в группе «${f.to.selectedOptions[0].text}»`); after();
+    } catch (x2) { btn.disabled = false; err(x2.message); }
+  };
 }
 const guestRow = (x) => `<div class="mg-row"><span class="mg-who"><b class="mg-name" translate="no">${esc(x.login)}</b><small>гость: зарегистрировался ${esc(new Date(x.at).toLocaleDateString('ru-RU'))}, кода CRM нет</small></span></div>`;
-// Список перерисовывается, когда с сервера пришли свежие данные: вписанная фамилия и выбранная группа остаются (25.12: пропадали,
-// и «В группу» отвечала «Выберите группу»). drafts помнит вписанное и у строк, которых сейчас нет на экране (уточнили поиск)
-const ROW = '[data-code], [data-acc]', keyOf = (el) => { const r = el.closest(ROW); return r && (r.dataset.code || r.dataset.acc); };
-const drafts = new Map(); // код или аккаунт → { INPUT: фамилия, SELECT: группа }
+// «Ждут группу» перерисовывается, когда с сервера пришли свежие данные: вписанная фамилия и выбранная группа остаются (25.12: пропадали)
+const ROW = '[data-acc]', keyOf = (el) => el.closest(ROW)?.dataset.acc;
+const drafts = new Map(); // аккаунт → { INPUT: фамилия, SELECT: группа }
 const remember = (f) => { const k = f.matches('input, select') && keyOf(f); if (k) drafts.set(k, { ...drafts.get(k), [f.tagName]: f.value }); };
 function keepPlace(box, redraw) {
   const was = new Map([...box.querySelectorAll(ROW)].map((r) => [keyOf(r), [...r.querySelectorAll('input, select')].map((f) => [f.tagName, f.value])]));
@@ -157,49 +155,66 @@ function keepPlace(box, redraw) {
 }
 function codeBlocks(c) {
   crmSeen = c;
-  const no = $('#mgNoCode'), all = $('#mgCrm');
-  if (!no || !all) return;
+  const no = $('#mgNoCode');
+  if (!no) return;
   no.hidden = !c.noCode.length;
   no.innerHTML = `<div class="mg-lesson-h"><b>Гости: не активированы</b><span>${c.noCode.length}</span></div>
     <p class="mg-none">Зарегистрировались сами, кода из CRM нет. Если это ученик, он напишет в WhatsApp свой логин: найдите его в поиске по имени и отправьте код.</p>`
     + c.noCode.map(guestRow).join('');
-  const list = [...c.crm].sort((a, b) => Number(!!a.login) - Number(!!b.login));
-  const free = list.filter((x) => !x.login).length;
-  all.hidden = !list.length;
   peopleRedraw?.();
-  const unpaid = list.filter((x) => x.blocked).length;
-  const cnt = (f) => list.filter(f).length, frozen = cnt((x) => !x.group && x.left === 'freeze'), quit = cnt((x) => !x.group && x.left && x.left !== 'freeze');
-  const shown = all.querySelector('details')?.open ?? true; // свернули список — свежий ответ его не разворачивает
-  keepPlace(all, () => { all.innerHTML = `<details${shown ? ' open' : ''}><summary class="mg-lesson-h"><b>Ученики из CRM</b><span>${list.length} · не зарегистрировались ${free} · без группы ${cnt((x) => !x.group && !x.left)}${frozen ? ' · заморозили ' + frozen : ''}${quit ? ' · прекратили ' + quit : ''}${unpaid ? ' · доступ закрыт ' + unpaid : ''}</span></summary>
-    <p class="mg-none">Оплату присылает CRM. Заблокировала (не оплатил): кабинет ученика закрыт, пока CRM не разблокирует; потом открывается сам, код заново не нужен.</p>`
-    + list.map(crmRow).join('') + '</details>'; });
 }
 
 // ───────── Ученики: один список, метки групп, расширенные настройки (26.12, docs/UX.md §5з63)
 // Поле поиска — общее, в верхней панели (web/app/student-find.js): здесь событие «student-find» фильтрует список
 const SORT = { young: 'сначала младшие', old: 'сначала старшие' };
 let peopleAt = '#/students'; // «← Ученики» в карточке возвращает к тем же фильтрам и поиску
+const PAY = { paid: 'оплачено', prepayment: 'предоплата', blocked: 'доступ закрыт' };
 export async function renderPeople(query) {
   let data;
   const here = visit();
-  try { data = await api('/api/manager/people'); } catch (e) { return here() && fail(e); }
+  // люди из CRM нужны сразу (оплата, вход, кто без группы); CRM не ответила — список групп всё равно есть
+  try { [data, crmSeen] = await Promise.all([api('/api/manager/people'), api('/api/manager/accounts/codes').catch((e) => { lost(e); return null; })]); } catch (e) { return here() && fail(e); }
   if (!here()) return;
   drafts.clear();
   const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е');
   const coll = (a, b) => a.localeCompare(b, 'ru', { numeric: true });
   const live = () => data.groups.filter((g) => !g.archived).sort((a, b) => coll(a.title, b.title));
   let groups = live();
-  const F = { group: query?.get('group') || '', mode: query?.get('mode') || '', sort: query?.get('sort') || '' };
+  // один человек — одна строка (26.12, Кирилл: «Ученики из CRM вообще отвратительно выглядят»: был второй список тех же людей):
+  // ученику группы — его данные CRM; кто в CRM есть, а в группе нет, — «Без группы»
+  const everyone = () => {
+    const crm = crmSeen?.crm || [], by = new Map(crm.filter((x) => x.studentId).map((x) => [x.studentId, x]));
+    return [...data.groups.map((g) => ({ ...g, students: g.students.map((s) => ({ ...s, crm: by.get(s.id) || null })) })),
+      { id: 'none', title: 'без группы', students: crm.filter((x) => !x.studentId).map((x) => ({ id: 'crm:' + x.code, fullName: x.name || 'Без имени', phone: x.phone, archived: false, crm: x })) }];
+  };
+  const F = { group: '', mode: '', pay: '', login: '', sort: '' };
+  for (const k of Object.keys(F)) F[k] = query?.get(k) || '';
   if (!MODE[F.mode]) F.mode = '';
+  if (!PAY[F.pay]) F.pay = '';
   if (!SORT[F.sort]) F.sort = '';
+  if (F.login !== 'no') F.login = '';
   // строка ученика: вся ведёт в карточку; WhatsApp — сразу из списка
   const row = (s, sub) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     ${tel(s.phone, 'нет телефона')}<span class="mg-act">${wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
-  const about = ({ student: s, group: g }) => [g.title, s.archived ? 'ушёл' : '', (MODE[s.mode] || MODE.class) + (s.modeSet ? '' : ' (по умолчанию)'), s.birthDate ? `${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}` : ''].filter(Boolean).join(' · ');
+  const cell = (cls, main, sub) => `<span class="mg-who ${cls}">${main}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
+  const line = ({ student: s, group: g }) => {
+    const x = s.crm, none = g.id === 'none', years = s.birthDate ? `${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}` : '';
+    const gone = s.archived ? (x?.left === 'freeze' ? 'заморозка' : 'ушёл') : '';
+    return `<div class="mg-row"${none ? ` data-code="${esc(x.code)}"` : ''}>
+      ${cell('', none ? `<b class="mg-name">${esc(s.fullName)}</b>` : `<a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>`, none ? 'код ' + x.code : years)}
+      ${cell('mg-c-group', `<span>${none ? 'без группы' : esc(g.title)}</span>`, none ? (x.want ? 'в CRM: ' + x.want.title : '') : [gone, s.modeSet ? MODE[s.mode] : ''].filter(Boolean).join(' · '))}
+      ${tel(s.phone, 'нет телефона')}
+      ${cell('mg-c-pay', !x ? `<span class="muted">${crmSeen ? 'нет в CRM' : ''}</span>` : pill(x.blocked ? PAY.blocked : PAY[x.stage] || x.stage, x.blocked ? 'red' : x.stage === 'paid' ? 'green' : 'orange'), x?.blocked ? x.reason : '')}
+      <span class="mg-act">${none ? '<button type="button" class="btn sm" data-to-group>В группу</button>' : ''}${x && !x.login ? wa(s.phone, 'Отправить вход', crmText(x)) : wa(s.phone, 'Ученику')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
+  };
+  const COLS = '<div class="mg-cols" aria-hidden="true"><span>Ученик</span><span>Группа</span><span>Телефон</span><span>Оплата</span><span></span></div>';
   const frozenHtml = () => (data.frozenOver?.length ? `<div class="mg-lesson-h"><b>Срок заморозки вышел</b><span>${data.frozenOver.length}</span></div>
       <p class="mg-none">Ученик сам в группу не возвращается: свяжитесь с ним, затем в карточке «Разморозить» или «Новый срок заморозки».</p>
       ${data.frozenOver.map((x) => row({ ...x, ...(data.groups.flatMap((g) => g.students).find((s) => s.id === x.id) || {}) }, 'заморожен(а) до ' + day(x.until))).join('')}` : '');
-  const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const field = (name, label, first, list, off = false) => `<label class="field"><span>${label}</span><select class="input" name="${name}">${[['', first], ...list].map(([v, t]) => `<option value="${v}"${v === F[name] ? ' selected' : ''}${v && off ? ' disabled' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const caps = (o, pre = '') => Object.entries(o).map(([k, v]) => [k, pre ? pre + v : cap(v)]);
+  const born = data.groups.some((g) => g.students.some((s) => s.birthDate)); // дат рождения нет ни у кого: порядок по возрасту ничего не изменит, так и сказано
+  if (!born) F.sort = '';
   app.innerHTML = `<main class="tq-page mg-page" id="mgPeople">
     <section class="pairs-card" id="mgFrozen"${data.frozenOver?.length ? '' : ' hidden'}>${frozenHtml()}</section>
     <p class="callout red" id="mgCrmErr" role="alert" hidden></p>
@@ -209,80 +224,73 @@ export async function renderPeople(query) {
       <div class="fchips" id="mgGroupsBar" role="group" aria-label="Показать учеников группы"></div>
       <details class="mg-more" id="mgMore"><summary class="btn">Расширенные настройки<i class="mg-dot" aria-hidden="true"></i></summary>
         <div class="card">
-          <label class="field"><span>Формат обучения</span><select class="input" name="mode">${opts([['', 'Любой'], ...Object.entries(MODE).map(([k, v]) => [k, cap(v)])], F.mode)}</select></label>
-          <label class="field"><span>Порядок</span><select class="input" name="sort">${opts([['', 'По алфавиту'], ...Object.entries(SORT).map(([k, v]) => [k, 'По возрасту: ' + v])], F.sort)}</select></label>
+          ${field('mode', 'Формат обучения', 'Любой', caps(MODE))}
+          ${field('pay', 'Оплата', 'Любая', caps(PAY))}
+          ${field('login', 'Вход в кабинет', 'Все', [['no', 'Ещё не входили']])}
+          ${field('sort', 'Порядок', 'По алфавиту', caps(SORT, 'По возрасту: '), !born)}
+          ${born ? '' : '<small>По возрасту нельзя: ни у кого нет даты рождения, CRM её не присылает.</small>'}
         </div></details>
     </div>
     <section class="pairs-card" id="mgFound"></section>
-    <section class="pairs-card" id="mgCrm" hidden></section>
     <section class="pairs-card" id="mgPay" hidden></section>
   </main>`;
-  groupOpts = optsOf(groups); // сразу свежие: до ответа CRM в списке не было только что созданной группы (25.12)
   const input = $('.shell-find-in'), out = $('#mgFound'), page = $('#mgPeople'), bar = $('#mgGroupsBar'), more = $('#mgMore');
   input.value = query?.get('q') || '';
   const active = (g) => g.students.filter((s) => !s.archived);
   // числа на метках — все ученики группы, от поиска и формата не зависят: метки не меняют ширину и не сдвигаются
   const chips = () => {
-    if (!groups.some((g) => g.id === F.group)) F.group = '';
+    const none = everyone().at(-1).students.length;
+    if (F.group !== 'none' && !groups.some((g) => g.id === F.group)) F.group = '';
     const at = document.activeElement?.closest?.('#mgGroupsBar') ? document.activeElement.dataset.group : null;
-    bar.innerHTML = [['', 'Все ученики', groups.reduce((n, g) => n + active(g).length, 0)], ...groups.map((g) => [g.id, g.title, active(g).length])]
+    bar.innerHTML = [['', 'Все ученики', groups.reduce((n, g) => n + active(g).length, none)], ...groups.map((g) => [g.id, g.title, active(g).length]), ...(none || F.group === 'none' ? [['none', 'Без группы', none]] : [])]
       .map(([id, title, n]) => `<button type="button" class="fchip" data-group="${esc(id)}" aria-pressed="${id === F.group}">${esc(title)} <span>${n}</span></button>`).join('');
     if (at !== null) bar.querySelector(`[data-group="${CSS.escape(at)}"]`)?.focus();
   };
-  // поставили ученика в группу: обновляются списки, а не вся страница — поиск, вписанное в других строках и прокрутка остаются (25.12)
+  // поставили ученика в группу: обновляются списки, а не вся страница — поиск, фильтры и прокрутка остаются (25.12)
   const refresh = async () => {
     try { data = await api('/api/manager/people'); } catch (e) { lost(e); return toast(e.message); }
     if (!page.isConnected) return;
     groups = live();
-    groupOpts = optsOf(groups);
     $('#mgFrozen').hidden = !data.frozenOver?.length;
     $('#mgFrozen').innerHTML = frozenHtml();
-    chips();
-    keepPlace(out, draw);
     crmBlocks(groups, refresh, { sync: false });
   };
-  page.addEventListener('click', (e) => crmClicks(e, refresh));
+  out.addEventListener('click', (e) => { const r = e.target.closest('[data-to-group]')?.closest('[data-code]'), x = r && crmSeen?.crm.find((y) => y.code === r.dataset.code); if (x) placeDialog(x, groups, refresh); });
   for (const type of ['input', 'change']) page.addEventListener(type, (e) => remember(e.target));
   const draw = () => {
-    const q = input.value.trim();
+    const q = input.value.trim(), nq = norm(q);
     const at = new URLSearchParams(Object.entries({ q, ...F }).filter(([, v]) => v)).toString();
     peopleAt = '#/students' + (at ? '?' + at : '');
     history.replaceState(history.state, '', location.pathname + (at ? '?' + at : ''));
-    out.classList.toggle('mg-browse', !q);
-    more.classList.toggle('on', !!(F.mode || F.sort));
-    // без запроса — нынешние ученики по алфавиту; с запросом — и ушедшие, и по названию группы («16» → вся 16 группа)
-    let found = groups.flatMap((g) => active(g).map((student) => ({ student, group: g }))).sort((a, b) => coll(a.student.fullName, b.student.fullName));
+    more.classList.toggle('on', !!(F.mode || F.pay || F.login || F.sort));
+    // без запроса — нынешние ученики по алфавиту; с запросом — и ушедшие, и по названию группы («16» → вся 16 группа), логину и коду CRM
+    const all = everyone();
+    let found = all.filter((g) => !g.archived).flatMap((g) => active(g).map((student) => ({ student, group: g }))).sort((a, b) => coll(a.student.fullName, b.student.fullName));
     if (q) {
-      const hit = findStudents(data.groups, q, { limit: Infinity, left: true }), seen = new Set(hit.map((x) => x.student.id));
-      found = [...hit, ...found.filter((x) => norm(x.group.title).includes(norm(q)) && !seen.has(x.student.id))];
+      const hit = findStudents(all, q, { limit: Infinity, left: true }), seen = new Set(hit.map((x) => x.student.id));
+      const byCrm = (x) => x && (norm(x.name).includes(nq) || norm(x.login).includes(nq) || norm(x.code) === nq);
+      found = [...hit, ...found.filter(({ student: s, group: g }) => !seen.has(s.id) && (norm(g.title).includes(nq) || byCrm(s.crm)))];
     }
     found = filterStudents(found, F);
-    const title = groups.find((g) => g.id === F.group)?.title || 'Все ученики';
+    const title = F.group === 'none' ? 'Без группы' : groups.find((g) => g.id === F.group)?.title || 'Все ученики';
     const noAge = F.sort ? found.filter((x) => !x.student.birthDate).length : 0;
-    const head = `<div class="mg-lesson-h" role="status"><b>${esc(title)}</b><span>${[`${found.length} ${plural(found.length, 'ученик', 'ученика', 'учеников')}`, MODE[F.mode], SORT[F.sort], noAge ? `без даты рождения ${noAge}, они в конце` : ''].filter(Boolean).join(' · ')}</span></div>`;
-    const list = found.map((x) => row(x.student, about(x))).join('');
-    if (F.group || F.mode) { // выбраны группа или формат: люди из CRM и гости без группы сюда не относятся
-      out.innerHTML = head + (list || `<p class="mg-none">${q ? 'По этому запросу здесь никого нет.' : 'Таких учеников нет.'}</p><p class="mg-none"><button type="button" class="btn" data-all>${q ? 'Искать среди всех' : 'Показать всех учеников'}</button></p>`);
-      return;
-    }
-    if (!q) { out.innerHTML = head + (list || '<p class="mg-none">Учеников пока нет. Они появятся, когда менеджер создаст группы и поставит в них учеников.</p>'); return; }
-    const nq = norm(q), dq = q.replace(/\D/g, '');
-    const has = (s) => norm(s).includes(nq);
-    const crm = (crmSeen?.crm || []).filter((x) => has(x.name) || has(x.login) || norm(x.code) === nq || (dq.length >= 3 && String(x.phone || '').includes(dq))).slice(0, 50);
-    const guests = (crmSeen?.noCode || []).filter((x) => has(x.login));
-    const part = (title, n, html) => n ? `<div class="mg-lesson"><div class="mg-lesson-h"><b>${title}</b><span>${n}</span></div>${html}</div>` : '';
-    out.innerHTML = (found.length || crm.length || guests.length)
-      ? (found.length ? head + list : '') + part('Из CRM', crm.length, crm.map(crmRow).join('')) + part('Гости: не активированы', guests.length, guests.map(guestRow).join(''))
-      : !crmSeen || crmFail ? `<p class="mg-none">Среди учеников не нашли. ${crmFail ? 'Данные CRM не загрузились: обновите страницу.' : 'Ищем в CRM…'}</p>`
-      : '<p class="mg-none">Никого не нашли ни среди учеников, ни в CRM. Проверьте букву или наберите цифры телефона.</p>';
+    const unset = F.mode === 'class' ? found.filter((x) => !x.student.modeSet).length : 0; // формат не выбирал: платформа считает очным
+    const head = `<div class="mg-lesson-h" role="status"><b>${esc(title)}</b><span>${[`${found.length} ${plural(found.length, 'ученик', 'ученика', 'учеников')}`, F.mode && MODE[F.mode] + (unset ? `, из них формат ещё не выбрали ${unset}` : ''), PAY[F.pay], F.login && 'ещё не входили', SORT[F.sort], noAge ? `без даты рождения ${noAge}, они в конце` : ''].filter(Boolean).join(' · ')}</span></div>`;
+    const guests = q && !F.group && !F.mode && !F.pay && !F.login ? (crmSeen?.noCode || []).filter((x) => norm(x.login).includes(nq)) : [];
+    const narrow = F.group || F.mode || F.pay || F.login;
+    out.innerHTML = head + (found.length ? COLS + found.map(line).join('')
+      : guests.length ? ''
+      : narrow ? `<p class="mg-none">${q ? 'По этому запросу здесь никого нет.' : 'Таких учеников нет.'}</p><p class="mg-none"><button type="button" class="btn" data-all>${q ? 'Искать среди всех' : 'Показать всех учеников'}</button></p>`
+      : `<p class="mg-none">${!q ? 'Учеников пока нет. Они появятся, когда менеджер создаст группы и поставит в них учеников.' : crmSeen && !crmFail ? 'Никого не нашли ни среди учеников, ни в CRM. Проверьте букву или наберите цифры телефона.' : 'Среди учеников не нашли. Данные CRM не загрузились: обновите страницу.'}</p>`)
+      + (guests.length ? `<div class="mg-lesson"><div class="mg-lesson-h"><b>Гости: не активированы</b><span>${guests.length}</span></div>${guests.map(guestRow).join('')}</div>` : '');
   };
-  peopleRedraw = () => { if (page.isConnected && input.value.trim()) keepPlace(out, draw); };
-  bar.addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (!b) return; F.group = b.dataset.group; for (const x of bar.children) x.setAttribute('aria-pressed', x === b); keepPlace(out, draw); });
-  more.addEventListener('change', (e) => { F[e.target.name] = e.target.value; keepPlace(out, draw); });
-  out.addEventListener('click', (e) => { if (!e.target.closest('[data-all]')) return; F.group = F.mode = ''; more.querySelector('[name=mode]').value = ''; chips(); draw(); });
+  peopleRedraw = () => { if (page.isConnected) { chips(); draw(); } };
+  bar.addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (!b) return; F.group = b.dataset.group; for (const x of bar.children) x.setAttribute('aria-pressed', x === b); draw(); });
+  more.addEventListener('change', (e) => { F[e.target.name] = e.target.value; draw(); });
+  out.addEventListener('click', (e) => { if (!e.target.closest('[data-all]')) return; for (const k of ['group', 'mode', 'pay', 'login']) { F[k] = ''; const s = more.querySelector(`[name=${k}]`); if (s) s.value = ''; } chips(); draw(); });
   // поле поиска и документ живут дольше страницы: ушли с неё — обработчик снимается сам
   const on = (el, type, run) => { const h = (e) => (page.isConnected && here() ? run(e) : el.removeEventListener(type, h)); el.addEventListener(type, h); };
-  on(document, 'student-find', (e) => { e.preventDefault(); keepPlace(out, draw); });
+  on(document, 'student-find', (e) => { e.preventDefault(); draw(); });
   on(input, 'keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) out.querySelector('a.mg-name')?.click(); }); // переход как по самой ссылке: кабинет откроет карточку без перезагрузки (web/app/core.js cleanUrls)
   on(document, 'click', (e) => { if (!e.target.closest('#mgMore, .sel-list')) more.open = false; }); // .sel-list — свой выпадающий список, он лежит вне окна настроек
   on(document, 'keydown', (e) => { if (e.key === 'Escape' && more.open && !document.querySelector('.sel-list')) { more.open = false; more.querySelector('summary').focus(); } });

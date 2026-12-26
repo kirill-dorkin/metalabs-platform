@@ -30,20 +30,24 @@ summary.mg-lesson-h { flex-wrap: wrap; } summary.mg-lesson-h span { white-space:
 .mg-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } /* 25.12: метки группы в одну строку справа */
 .mg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; box-sizing: border-box; padding: 10px 16px; border-radius: calc(var(--r-panel) - 8px); } /* одна высота: есть телефон и кнопки или нет — ритм списка ровный */
 #mgFound .mg-lesson-h i { margin-left: 0; } /* в широком списке состояние урока — сразу за его названием, не у дальнего края */
-#mgFound .mg-row { grid-template-columns: minmax(0, 420px) 150px auto; position: relative; }
+/* 26.12 (Кирилл: «Справа пустота для чего?»): таблица на всю ширину, у каждой колонки своё дело; строка и подписи колонок — одна сетка.
+   Последняя колонка постоянной ширины: у строк разные кнопки, а остальные колонки стоят ровно */
+#mgFound :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 140px minmax(0, 1.1fr) 262px; gap: 4px 16px; }
+#mgFound .mg-row { position: relative; border-radius: 0; border-top: 1px solid var(--line); }
+#mgFound .mg-cols { padding: 8px 16px; font: 500 13px var(--font); color: var(--muted); }
+#mgFound .mg-who > span:not(.pill) { font: 400 14px var(--font); overflow-wrap: anywhere; }
 /* вся строка ученика ведёт в карточку: ссылка-имя растянута на строку; телефон и WhatsApp — поверх неё, работают сами */
-#mgFound .mg-name::after { content: ""; position: absolute; inset: 0; border-radius: calc(var(--r-panel) - 8px); }
+#mgFound a.mg-name::after { content: ""; position: absolute; inset: 0; }
 #mgFound .mg-name:focus-visible { outline: none; }
 #mgFound .mg-name:focus-visible::after { outline: 2px solid var(--brand); outline-offset: -2px; }
 #mgFound :is(a.mg-tel, .wa-btn, .btn, .input) { position: relative; z-index: 1; } /* 24.12: и «Скопировать код», группа, «В группу» в строке CRM */
-#mgFound .mg-act { justify-content: flex-start; } /* кнопки WhatsApp — в одну колонку, с одного края */
+#mgFound .mg-act { justify-content: flex-end; flex-wrap: nowrap; } /* кнопки — у правого края строки */
 .mg-who { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .mg-who b, .mg-name { font: 600 14px var(--font); color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .mg-name, a.mg-tel { display: inline-flex; align-items: center; min-height: 24px; } /* цель нажатия — не меньше 24, на телефоне 44 (ниже) */
 .mg-who small { font: 400 13px var(--font); color: var(--muted); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .mg-tel { font: 500 13px var(--font); color: var(--text); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; justify-self: start; }
 span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overflow-wrap: anywhere; min-width: 0; } /* гость без телефона мог оставить длинный текст: переносится в своей колонке, а не наезжает на плашку */
-.mg-place { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; } .mg-place .input { width: auto; min-width: 0; flex: 1 1 140px; max-width: 220px; } /* 24.12: ученик CRM в группу — строкой под ним, ничего не сдвигает */
 .mg-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; }
 .mg-page .pill { justify-self: start; font-variant-numeric: tabular-nums; }
 /* «Подмены» (08.12): занятие · что с подменой · кнопка. Колонки постоянной ширины: после ответа учителя строка меняет только плашку и кнопку, ничего не съезжает */
@@ -65,15 +69,17 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-err[hidden] { display: none; }
 
 /* «Ученики» (26.12, docs/UX.md §5з63): метки групп слева, «Расширенные настройки» справа. Настройки открываются окном поверх списка:
-   список под ними не сдвигается; точка на кнопке — фильтр или порядок не обычные, место под неё занято всегда */
+   список под ними не сдвигается; точка на кнопке — фильтр или порядок не обычные, стоит на углу кнопки и ничего не двигает */
 .mg-filter { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
 .mg-more { position: relative; flex: none; }
 .mg-page .mg-more > summary { margin: 0; color: var(--text); list-style: none; user-select: none; -webkit-user-select: none; }
 .mg-more > summary::-webkit-details-marker { display: none; }
-.mg-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); visibility: hidden; }
+.mg-more > summary { position: relative; }
+.mg-dot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--brand); visibility: hidden; } /* на углу кнопки, как у колокольчика: поля вокруг слов одинаковые */
 .mg-more.on .mg-dot { visibility: visible; }
 .mg-page .mg-more > .card { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: 300px; box-sizing: border-box; display: grid; gap: 16px; padding: 16px; box-shadow: 0 12px 32px rgb(0 0 0 / .2); }
 .mg-more .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; }
+.mg-more .card > small { font: 400 13px/1.4 var(--font); color: var(--muted); }
 .mg-more .field > span { margin: 0; font: 500 13px var(--font); color: var(--muted); }
 .mg-back { justify-self: start; min-height: 24px; font: 500 13px var(--font); color: var(--muted); text-decoration: none; }
 .mg-head p { margin: 8px 0 0; font: 400 16px var(--font); color: var(--muted); }
@@ -107,14 +113,15 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 }
 @media (max-width: 760px) {
   /* список учеников на телефоне: имя и телефон — одной строкой; WhatsApp — в найденном, а в общем списке он в карточке (строка короче втрое) */
+  #mgFound .mg-cols { display: none; }
   #mgFound .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
-  #mgFound .mg-act { grid-column: 1 / -1; }
-  #mgFound.mg-browse .mg-act { display: none; }
+  #mgFound .mg-c-pay { grid-area: 1 / 2; justify-items: end; max-width: 150px; text-align: right; } /* оплата справа от имени: строка короче */
+  #mgFound :is(.mg-row > .mg-tel, .mg-c-pay .pill) { justify-self: end; }
+  #mgFound .mg-act { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
   #mgSubs .mg-row { grid-template-columns: minmax(0, 1fr) auto; }
   #mgWait .mg-row { grid-template-columns: minmax(0, 1fr) auto; } #mgWait .mg-row .mg-who { grid-column: 1 / -1; } /* на телефоне: занятие и кнопка, плашка — строкой ниже */
   #mgSubs .sb-st { grid-column: 1 / -1; grid-row: 2; }
   #mgSubs .sb-st:empty { display: none; }
-  #mgPeople [data-code] > :is(.mg-who, .pill) { grid-column: 1 / -1; } /* 25.12: «доступ закрыт: просрочена оплата» сжимала имя до двух букв в строке */
   #mgWait .mg-row > .input { grid-column: 1 / -1; } /* выбранная группа видна целиком, кнопка под ней */
   #mgExtra :is(.mg-who, .sb-st, .mg-act) { grid-column: 1 / -1; } #mgExtra .mg-act { justify-content: flex-start; } #mgExtra .mg-lesson-h { flex-wrap: wrap; }
   #trialShows .mg-lesson-h { flex-wrap: wrap; } /* имя учителя у показа — строкой ниже, а не одной буквой */
@@ -127,7 +134,6 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
   .mg-page .mg-back { display: inline-flex; align-items: center; }
 }
 
-@media (max-width: 350px) { #mgCrm .mg-act { grid-column: 1 / -1; justify-content: flex-start; } } /* самый узкий телефон: телефон и «Отправить вход» рядом не помещаются */
 
 /* мелочи, из которых складывается ощущение (навыки Э. Ковальски): кнопка отвечает на нажатие сразу; сделанное дело уходит плавно;
    цифры времени одной ширины — раз в минуту меняются, строки не прыгают; движение — только transform и opacity */
@@ -202,4 +208,5 @@ a.mg-grow:hover .mg-name { text-decoration: underline; }
 }
 /* 25.12: длинное слово в окне («Константинопольская», имя в списке) распирало его шире телефона, «Отметить» уходила за край */
 .overlay { grid-template-columns: minmax(0, 1fr); }
+.overlay .dialog .field + .field { margin-top: 16px; }
 .overlay .dialog :is(h2, p) { overflow-wrap: anywhere; hyphens: auto; hyphenate-limit-chars: 16; }

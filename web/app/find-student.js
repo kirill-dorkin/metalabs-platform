@@ -24,10 +24,12 @@ export function findStudents(groups, query, { limit = 8, left = false } = {}) {
     .slice(0, limit).map(({ student, group }) => ({ student, group }));
 }
 
-// Общий список учеников: группа, формат обучения (очно, онлайн, гибрид) и порядок. rows — [{ student, group }] уже по алфавиту
+// Общий список учеников: группа, формат обучения (очно, онлайн, гибрид), оплата по CRM (paid, prepayment, blocked), кто ещё не входил
+// (login: 'no') и порядок. rows — [{ student, group }] уже по алфавиту
 // или по совпадению с поиском; sort: 'young' — сначала младшие, 'old' — сначала старшие. Без даты рождения — в конце.
-export function filterStudents(rows, { group = '', mode = '', sort = '' } = {}) {
-  const out = rows.filter((x) => (!group || x.group.id === group) && (!mode || x.student.mode === mode));
+export function filterStudents(rows, { group = '', mode = '', pay = '', login = '', sort = '' } = {}) {
+  const out = rows.filter(({ student: s, group: g }) => (!group || g.id === group) && (!mode || s.mode === mode)
+    && (!pay || (!!s.crm && (s.crm.blocked ? 'blocked' : s.crm.stage) === pay)) && (!login || (!!s.crm && !s.crm.login)));
   if (!sort) return out;
   const born = (x) => x.student.birthDate || '';
   return out.sort((a, b) => !born(a) - !born(b) || (sort === 'old' ? 1 : -1) * born(a).localeCompare(born(b)));

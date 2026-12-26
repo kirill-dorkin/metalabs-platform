@@ -1056,7 +1056,7 @@ export function createApi() {
     // связь с CRM (21.12): есть ли ключ и до какого события дочитан каждый канал; ?crm=1 — сначала забрать новое (не чаще раза в минуту). Без кодов и имён
     const crmSync = req.query.crm === '1' ? await crmEvents.sync().catch((e) => ({ error: e.message })) : null;
     const crmInfo = { on: !!crmEvents.token(), students: await crmEvents.cursor('students').catch(() => 'повреждена'), payments: await crmEvents.cursor('payments').catch(() => 'повреждена'),
-      ...(crmSync ? { sync: crmSync.channels ? crmSync.channels.map((c) => ({ channel: c.channel, events: c.events, error: c.error })) : crmSync } : {}) };
+      ...(crmSync ? { sync: crmSync.channels ? crmSync.channels.map((c) => ({ channel: c.channel, events: c.events, error: c.error })) : crmSync, studentFields: await crmEvents.studentFields().catch(() => null) } : {}) }; // studentFields — какие поля CRM присылает об ученике, без значений (26.12)
     const groupGaps = await import('./services/group-setup.js').then((m) => m.gaps()).catch(() => null); // 25.12: числа без названий
     const roster = req.query.crm === '1' ? await import('./services/group-setup.js').then((m) => m.studentsCheck()).catch((e) => ({ error: e.message })) : undefined;
     res.json({ ok: true, groups: groupGaps, roster, db: db.kind, geo: !!req.headers['x-vercel-ip-country'], fnRegion: process.env.VERCEL_REGION || null, dbRegion: dbRegion(), dbMs, crm: crmInfo, ...info }); // geo — Vercel сообщает страну запроса (распознавание VPN)

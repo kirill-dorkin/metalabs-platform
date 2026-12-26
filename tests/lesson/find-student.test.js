@@ -48,3 +48,11 @@ test('общий список: группа, формат, порядок по �
   assert.equal(of({ sort: 'old' }), 'daecb');
   assert.equal(of(), 'abcde', 'исходный порядок не испорчен');
 });
+// 26.12: оплата и вход из CRM в том же списке
+test('общий список: оплата и «ещё не входили»', () => {
+  const g = { id: 'g' }, rows = [['a', { stage: 'paid', login: 'x' }], ['b', { stage: 'paid', blocked: true }], ['c', { stage: 'prepayment' }], ['d', null]].map(([id, crm]) => ({ student: { id, crm }, group: g }));
+  const of = (f) => filterStudents(rows, f).map((x) => x.student.id).join('');
+  assert.equal(of({ pay: 'paid' }), 'a', 'доступ закрыт — не «оплачено»');
+  assert.equal(of({ pay: 'blocked' }), 'b');
+  assert.equal(of({ login: 'no' }), 'bc', 'кого нет в CRM, про того вход неизвестен');
+});
