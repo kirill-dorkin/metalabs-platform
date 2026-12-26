@@ -263,7 +263,7 @@
         problem: 'Заголовок «Turbaza Берег»: латиница новым шрифтом, а русские буквы обычным.',
         ask: 'Есть ли у шрифта кириллица?',
         task: 'Весь заголовок одним шрифтом.',
-        got: 'Два шрифта в одном слове.',
+        got: 'Два шрифта в одном заголовке.',
         lang: 'html',
         bad: '<link rel="stylesheet"\n  href="https://fonts.googleapis.com/css2?family=Bebas+Neue">',
         good: '<link rel="stylesheet"\n  href="https://fonts.googleapis.com/css2?family=Nunito">',

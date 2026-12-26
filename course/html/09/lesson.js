@@ -291,7 +291,7 @@
         lang: 'css', file: 'style.css', code: [['index.html', '<section class="cards">\n  <article class="card">Эспрессо</article>\n  <article class="card">Капучино</article>\n  <article class="card">Раф</article>\n  <article class="card">Латте</article>\n  <article class="card">Матча</article>\n  <article class="card">Какао</article>\n</section>']],
         task: 'Карточки по 150px: лишние на новую строку, между ними 20px.', how: '.cards {\n  display: flex;\n  flex-wrap: ___;\n  ___: 20px;\n}\n.card {\n  width: 150px;\n}', answer: '.cards {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 20px;\n}\n.card {\n  width: 150px;\n}',
         page: '<section class="cards"><article class="card">Эспрессо</article><article class="card">Капучино</article><article class="card">Раф</article><article class="card">Латте</article><article class="card">Матча</article><article class="card">Какао</article></section>',
-        base: PAGE + '.cards{display:flex}.card{width:150px}', say: ['Шесть карточек по 150px не влезают в ряд. Без переноса flex сжал их в одну строку.', 'Лишние ушли на новую строку, каждая шириной 150px. `gap` ставит 20px и между строками.'],
+        base: PAGE + '.cards{display:flex}.card{box-sizing:border-box;width:150px}', say: ['Шесть карточек по 150px не влезают в ряд. Без переноса flex сжал их в одну строку.', 'Лишние ушли на новую строку, каждая шириной 150px. `gap` ставит 20px и между строками.'],
         answerNotes: '.cards {\n  display: flex;\n  flex-wrap: wrap;  /* переносить */\n  gap: 20px;        /* промежутки */\n}\n.card {\n  width: 150px;\n}',
         notes: 'Доп. вопрос: «а промежуток у краёв будет?» Нет: gap только между карточками.' },
 
@@ -403,7 +403,7 @@
         file: 'style.css',
         bad: '.service__button {\n  margin-top: auto;\n}\n/* не работает */',
         good: '.service {\n  display: flex;\n  flex-direction: column;\n}\n.service__button { margin-top: auto; }',
-        why: 'auto забирает свободное место только внутри flex-контейнера. Карточка сама должна стать flex-столбиком.',
+        why: 'В обычной карточке margin-top: auto равен нулю: по высоте auto работает во flex. Карточка сама должна стать flex-столбиком.',
       },
     ],
 
@@ -476,7 +476,7 @@
       'По умолчанию flex не переносит, а сжимает: нужен wrap.',
       'align-items: stretch растягивает элементы по высоте ряда, поэтому карточки в ряду одной высоты.',
       'gap задают контейнеру, а не элементам.',
-      '`margin-left: auto` прижимает вправо только внутри flex.',
+      '`margin-left: auto` прижимает вправо элемент flex или блок с заданной шириной.',
       'Кнопка внизу карточки: карточке flex-direction: column, кнопке margin-top: auto.',
       '`text-align: center` центрирует текст, а не flex-элементы.',
     ],

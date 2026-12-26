@@ -217,7 +217,7 @@
         lead: 'Обрезать или прокрутить.', minutes: 3, lang: 'css', file: 'style.css', codeTitle: 'CSS',
         code: 'figure {\n  border-radius: 16px;\n  overflow: hidden;\n}\naside ul {\n  height: 96px;\n  overflow: auto;\n}',
         items: [['hidden', 'Всё за краем обрезано, углы картинки тоже.', 'hidden — скрыть'], ['auto', 'Не влезло: внутри блока появится прокрутка.', 'auto — прокрутка, когда нужно'], ['Ловушка', 'hidden прячет и текст. Текст читают: пишите auto.', 'overflow — переполнение']],
-        notes: 'Покажите вживую на прогнозе погоды: без overflow дни вылезают, hidden прячет четверг и пятницу, auto даёт прокрутку.' },
+        notes: 'Покажите вживую на прогнозе погоды: без overflow дни вылезают, hidden прячет пятницу, субботу и воскресенье, auto даёт прокрутку.' },
       { self: 'Проверьте себя: прогноз на неделю не влезает в свою высоту. Все дни должны читаться.', type: 'quiz', vote: true, tag: 'проверка',
         section: 'Не влезло', title: 'Прогноз <em>не влез</em>', lead: 'Семь дней в 96 пикселях.', minutes: 2, lang: 'css', file: 'style.css',
         code: 'aside ul {\n  height: 96px;\n  overflow: ___;\n}', question: 'Что вписать?', choices: ['auto', 'hidden', 'visible', 'cover'], correct: 0,

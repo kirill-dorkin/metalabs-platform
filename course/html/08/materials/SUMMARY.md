@@ -7,7 +7,7 @@
 
 ## inline (строчный)
 - В строке, как слово, ширина по содержимому.
-- width и height не работают.
+- width и height не работают (кроме img).
 - a, span, strong, em, img.
 
 ## inline-block (кнопка и бейдж)

@@ -108,7 +108,7 @@
         task: 'Что вписать вместо каждого ___?', how: 'npm create vite@latest shop -- --template ___\ncd shop\nnpm ___\nnpm run ___',
         answer: 'npm create vite@latest shop -- --template react-ts\ncd shop\nnpm install\nnpm run dev',
         lines: [['--template react-ts', 'шаблон React с TypeScript.'], ['npm install', 'скачать пакеты, один раз.'], ['npm run dev', 'запустить сервер разработки.']],
-        notes: 'Доп. вопрос: «а как проверить типы?» npm run check.' },
+        notes: 'Доп. вопрос: «а как проверить типы?» В проекте практики npm run check. В новом проекте Vite такой команды нет: там npm run build сначала проверяет типы.' },
       { self: 'Проверьте себя до объяснения: перед вами первый код на React. Что такое App?', type: 'quiz', vote: true, tag: 'как думаете', section: 'Компонент',
         title: 'Что такое <em>App</em>?', lead: 'Первый код на React.', minutes: 2, code: 'function App() {\n  return <h1>Кофейня «Утро»</h1>;\n}',
         question: 'Что такое App?', choices: ['Функция, которая возвращает разметку', 'HTML-файл', 'Класс из TS #5', 'Строка с HTML'], correct: 0,

@@ -686,6 +686,14 @@ test('Упражнения «напишите сами»: верный код, �
     for (const a of x.accept) assert.equal(grade(x, a).ok, true, x.id + ': ' + a);
     if (x.code) assert.equal(view(x).code, x.code, x.id + ': без кода задание не решить');
   }
+  // пробел, который в браузере ломает CSS: «. price», «repeat (3, 1fr)»; «@media (» и «0 .5rem» верны
+  const css = (accept) => ({ type: 'write', lang: 'css', accept: [accept] });
+  for (const [ok, bad] of [['.price { color: red; }', '. price { color: red; }'], ['.menu a { color: red; }', '. menu a { color: red; }'], ['grid-template-columns: repeat(3, 1fr);', 'grid-template-columns: repeat (3, 1fr);']]) {
+    assert.equal(grade(css(ok), ok).ok, true, ok); assert.equal(grade(css(ok), bad).ok, false, bad);
+  }
+  for (const ok of ['@media (max-width: 600px) { .a { margin: 0 .5rem; } }']) assert.equal(grade(css(ok), ok).ok, true, ok);
+  const nested = it('html-lists-nested-p');
+  assert.equal(grade(nested, nested.also[0]).ok, true, 'ol снаружи, ul внутри');
   const fig = it('html-figure-a');
   assert.equal(grade(fig, [fig.lines[0], fig.lines[2], fig.lines[1], fig.lines[3]]).ok, true, 'подпись над картинкой');
 });
