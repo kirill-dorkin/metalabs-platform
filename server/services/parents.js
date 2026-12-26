@@ -48,10 +48,14 @@ export async function login(db, phone, password, now = Date.now()) {
     return { p: r.token };
   }
   const list = String(password) === FIRST_PASSWORD ? await kids(db, phone) : [];
-  if (!list.length) return null;
+  // под номером дети с разными полными номерами (запись без кода страны) — не угадываем
+  if (!list.length || new Set(list.map((s) => s.num)).size > 1) return null;
+  // аккаунт с этим номером уже есть, но не нашёлся однозначно (старый '996' + 9 цифр): второй не заводим
+  const num = list[0].num;
+  if (await db.get('SELECT 1 AS x FROM parent_accounts WHERE phone IN (?, ?)', [num, '996' + num.slice(-9)])) throw new HttpError(409, 'По этому номеру уже есть аккаунт, напишите менеджеру.', { field: 'login' });
   const token = newToken();
   await db.run('INSERT INTO parent_accounts (id, phone, pass_hash, token, pass_default, created_at, last_login_at) VALUES (?, ?, ?, ?, 1, ?, ?)',
-    [crypto.randomUUID(), list[0].num, await hash(FIRST_PASSWORD), token, now, now]);
+    [crypto.randomUUID(), num, await hash(FIRST_PASSWORD), token, now, now]);
   return { p: token };
 }
 

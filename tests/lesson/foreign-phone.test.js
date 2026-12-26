@@ -126,3 +126,34 @@ test('поиск ученика по номеру: местная запись �
   assert.deepEqual(findStudents(groups, '0555 123').map((x) => x.student.id), ['s1']);
   assert.deepEqual(findStudents(groups, '+7 916').map((x) => x.student.id), ['s2']);
 });
+
+test('родитель: при неоднозначном номере вход отказывает, второй аккаунт рядом со старым 996… не создаётся', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/manager/groups', { title: 'Группа Н', position: 'js/14' })).data;
+    const codes = ['Nd1Rn1', 'Nd2Rn2', 'Nd3Rn3', 'Nd4Rn4'];
+    for (const [i, code] of codes.entries()) await crm.apply('students', 'student.sale', ev(9831 + i, code, ['Алиева Айгуль', 'Бекова Динара', 'Ворошилов Антон', 'Гусейнов Тимур'][i], `0700 40${i} 700`));
+    const ids = {};
+    for (const code of codes) ids[code] = (await call('POST', `/api/manager/accounts/codes/${code}/place`, { groupId: g.id })).data.studentId;
+    const db = await getDb(), now = Date.now();
+    const login = (l, password = '0000') => call('POST', '/api/account/login', { login: l, password });
+    const parentsOf = async () => (await db.all("SELECT phone FROM parent_accounts WHERE phone LIKE '%052223344' OR phone LIKE '%061112233' ORDER BY phone")).map((r) => r.phone);
+
+    // 1) номер без кода страны подходит к двум разным полным номерам детей — не угадываем, аккаунт не создаётся
+    await db.run('UPDATE students SET parent_phone = ? WHERE id = ?', ['+7 905 222 33 44', ids.Nd1Rn1]);
+    await db.run('UPDATE students SET parent_phone = ? WHERE id = ?', ['+44 905 222 33 44', ids.Nd2Rn2]);
+    assert.equal((await login('9052223344')).status, 401, 'два разных номера под одной записью — отказ');
+    assert.deepEqual(await parentsOf(), []);
+
+    // 2) старый аккаунт '996' + 9 цифр, настоящий номер по анкетам не однозначен — 0000 не создаёт второй аккаунт
+    await db.run('INSERT INTO parent_accounts (id, phone, pass_hash, token, pass_default, created_at, last_login_at) VALUES (?, ?, ?, ?, 0, ?, ?)',
+      [crypto.randomUUID(), '996061112233', await hash('stariy-2026'), crypto.randomBytes(24).toString('base64url'), now, now]);
+    await db.run('UPDATE students SET parent_phone = ? WHERE id = ?', ['+7 906 111 22 33', ids.Nd3Rn3]);
+    await db.run('UPDATE students SET parent_phone = ? WHERE id = ?', ['+998 06 111 22 33', ids.Nd4Rn4]);
+    const r = await login('+7 906 111 22 33');
+    assert.equal(r.status, 409, JSON.stringify(r.data));
+    assert.match(r.data.error, /уже есть аккаунт/);
+    assert.deepEqual(await parentsOf(), ['996061112233'], 'второго аккаунта нет');
+  } finally { server.close(); }
+});
