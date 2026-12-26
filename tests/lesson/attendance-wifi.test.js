@@ -140,6 +140,11 @@ test('обязательная часть: дошли до слайда «Сам
     const prac = lessonPlan('html/11').slides.find((s) => s.part === 'Печатаем код' || s.part === 'Практика урока').i;
     await call('PUT', `/api/live/${code}`, { state: { slide: prac - 1, st: {} } }, { 'x-real-ip': SCHOOL });
     assert.equal((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, null);
+    // 27.12: первые 15 минут практика ничего не отмечает (учитель заглянул вперёд и вернулся)
+    await call('PUT', `/api/live/${code}`, { state: { slide: prac, st: {} } }, { 'x-real-ip': SCHOOL });
+    assert.equal((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, null);
+    await call('PUT', `/api/live/${code}`, { state: { slide: prac - 1, st: {} } }, { 'x-real-ip': SCHOOL });
+    await db.run('UPDATE class_meetings SET started_at = started_at - 1200000 WHERE room_code = ?', [code]);
     await call('PUT', `/api/live/${code}`, { state: { slide: prac, st: {} } }, { 'x-real-ip': SCHOOL });
     assert.ok((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, 'слайд практики урока — конец обязательной части');
   } finally { server.close(); }

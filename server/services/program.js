@@ -82,8 +82,10 @@ async function load(db, groupId, now) {
   const lessons = new Map();
   for (const l of [...ORDER, ...seconds]) {
     const mark = marks.get(l.id);
-    // «не пройден» перекрывает занятия до отметки; занятия после неё считаются
-    const ms = (byLesson.get(l.id)?.list || []).filter((m) => !(mark && mark.state === 'undone' && m.start <= Number(mark.at)));
+    // «не пройден» перекрывает занятия до отметки; занятия после неё считаются. Занятие, которое в этот момент шло, считается с минуты отметки
+    // (27.12: место группы поправили в начале урока, и проведённый урок не засчитался)
+    const from = mark?.state === 'undone' ? Number(mark.at) : 0;
+    const ms = (byLesson.get(l.id)?.list || []).map((m) => (m.start <= from ? { ...m, start: from, active: Math.min(m.active, m.end - from) } : m)).filter((m) => m.active > 60_000 || m.start > from);
     const minutes = Math.round(ms.reduce((s, m) => s + m.active, 0) / 60_000);
     // урок проведён: преподаватель нажал «Завершить трансляцию» (и трансляция шла не меньше STOP_MIN — иначе это похоже на ошибку),
     // или трансляция шла DONE_MIN минут (забыли «Завершить»)

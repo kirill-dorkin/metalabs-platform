@@ -37,6 +37,13 @@ export async function list(groupId, lessonId) {
   return { kind: parts.length ? 'video' : rows.some((r) => r.kind === 'none') ? 'none' : null, parts };
 }
 
+// запись для показа (27.12): своей нет, а группа учится вместе с другой — запись общего урока добавлена у той
+export async function shown(groupId, lessonId) {
+  const r = await list(groupId, lessonId);
+  const mate = r.kind ? null : (await groups.find(groupId, { cached: true }).catch(() => null))?.jointWith;
+  return mate ? list(mate, lessonId) : r;
+}
+
 async function put(db, groupId, lessonId, part, kind, vid, from) {
   await db.run(`INSERT INTO lesson_recordings (id, group_id, lesson_id, part, kind, video_id, from_group, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (group_id, lesson_id, part) DO UPDATE SET kind = EXCLUDED.kind, video_id = EXCLUDED.video_id, from_group = EXCLUDED.from_group, created_at = EXCLUDED.created_at`,
@@ -94,7 +101,7 @@ export async function missing(groupId, now = Date.now()) {
   const over = (m) => m.ended_at || now - Number(m.last_teacher_at) > IDLE_MS;
   const held = [...new Set(ms.filter((m) => over(m) && Number(m.ended_at || m.last_teacher_at) - Number(m.started_at) >= 15 * 60_000).map((m) => canon(m.lesson_id)))];
   const out = [];
-  for (const id of held) if ((await list(groupId, id)).kind === null) out.push(id);
+  for (const id of held) if ((await shown(groupId, id)).kind === null) out.push(id);
   return out;
 }
 
@@ -105,13 +112,14 @@ export async function forRoom(code) {
   if (!row) throw new HttpError(404, 'Ссылка не найдена');
   row = await followAlias(db, row, 'code, lesson_id, group_id, alias_of');
   if (!row.group_id) return { kind: null, parts: [] };
-  const r = await list(row.group_id, row.lesson_id);
+  const r = await shown(row.group_id, row.lesson_id);
   return { kind: r.kind, parts: r.parts.map(({ part, url, videoId }) => ({ part, url, videoId })) };
 }
 
 // записи всех уроков группы одним запросом: { урок: 'video' | 'none' } — для «Уроков» группы
 export async function byGroup(groupId) {
-  const rows = await (await getDb()).all('SELECT lesson_id, kind FROM lesson_recordings WHERE group_id = ?', [String(groupId)]);
+  const mate = (await groups.find(String(groupId), { cached: true }).catch(() => null))?.jointWith || '';
+  const rows = await (await getDb()).all('SELECT lesson_id, kind FROM lesson_recordings WHERE group_id IN (?, ?)', [String(groupId), mate]);
   const out = {};
   for (const r of rows) if (r.kind === 'video' || !out[r.lesson_id]) out[r.lesson_id] = r.kind;
   return out;

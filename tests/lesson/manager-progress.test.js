@@ -23,7 +23,7 @@ test('расклад: домашка по лучшей попытке, тест�
     lessonsTotal: 1, passed: 1, avg: 90, passPercent: 70, // в журнале lessonsTotal — сколько тестов ученик проходил, а не сколько уроков
     polls: [{ summary: { scored: 4, right: 3, rightFirst: 2, none: 1 } }, { summary: { scored: 6, right: 4, rightFirst: 4, none: 0 } }],
     skills: [{ title: 'Цикл for', level: 'weak' }, { title: 'Массивы', level: 'ok' }],
-    byLesson: [{ lessonId: 'js/13' }, { lessonId: 'js/15' }], // урок 15 был, тест по нему никто не начинал
+    byLesson: [{ lessonId: 'js/13' }, { lessonId: 'js/15', att: { status: 'present' } }, { lessonId: 'js/12', att: null }], // урок 15 был, тест по нему никто не начинал; js/12 — до прихода в группу, не его (27.12)
   });
   assert.deepEqual(p.homework, { lessons: 2, full: 1, percent: 60 }, '6 верных шагов из 10');
   assert.deepEqual(p.classwork, { lessons: 1, full: 0, percent: 50 });

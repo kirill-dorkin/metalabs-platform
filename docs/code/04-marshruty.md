@@ -469,7 +469,7 @@
 | GET `/feedback` | `groups.feedback` | зачем пришли и почему ушли (внизу «Групп») |
 | POST `/invites/:token/sent`, DELETE `/invites/:token` | `enroll.mark`, `enroll.revoke` | отметить «отправил», убрать ссылку анкеты (учителю 403 с 21.12) |
 | POST `/meetings/:id/mark` | `attendance.mark` | ручная отметка посещаемости (с 22.12 пишет, кто поставил и что было) |
-| POST `/meetings/:id/confirm` | `checks.confirm` | «Всё верно» по посещаемости урока: саппорт этой группы (роль по месту в группе, 23.12), руководитель, владелец; урок, который идёт, нельзя (409) |
+| POST `/meetings/:id/confirm` | `checks.confirm` | «Всё верно» по посещаемости урока: саппорт этой группы (роль по месту в группе, 23.12), руководитель, владелец; урок, который идёт, нельзя (409) С 27.12 `groupId`: у урока двух групп проверяется каждая |
 | POST `/meetings/:id/class-net` | `attendance.confirmClassNet` | «Да, это Wi-Fi класса» |
 
 **Работы учеников и саппорт** (22.12, SPEC.md §7.35; сервисы `work.js`, `grades.js`, `contacts.js`)

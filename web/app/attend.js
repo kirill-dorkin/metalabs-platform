@@ -21,7 +21,18 @@
       document.body.append(el);
     }).catch(() => {});
   }
-  if (!code || mode === 'closed') return;
+  if (!code) return;
+  // урок был закончен, а учитель его продолжил (27.12): слайды пошли, а отметки не было до перезагрузки страницы. Начался — включаемся
+  if (mode === 'closed') {
+    document.addEventListener('ml-live-mode', function again(e) {
+      if (e.detail === 'closed') return;
+      document.removeEventListener('ml-live-mode', again);
+      const sc = document.createElement('script');
+      sc.src = script.src; sc.dataset.code = code; sc.dataset.mode = e.detail;
+      document.body.append(sc);
+    });
+    return;
+  }
   const KEY_SKIP = 'ml_att_skip:' + code;
   const GUEST_QR = new URLSearchParams(location.search).get('guest') === '1'; // пришёл по QR «Для гостей» (23.11)
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* приватный режим */ } } };

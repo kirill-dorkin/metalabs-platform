@@ -92,7 +92,7 @@ function checkCard(x, open) {
       <button type="button" class="action ghost sm" data-fix="${esc(st.studentId)}" data-m="${esc(x.meetingId)}" data-name="${esc(st.name)}" data-manual="${st.manual ? 1 : ''}">Исправить</button></li>`).join('')}</ul>
     ${x.outside ? `<p class="note">Ещё ${x.outside} — вписали имя сами, их нет в списке группы: посмотрите в журнале группы.</p>` : ''}
     ${x.fixes.length ? `<p class="note" style="margin-bottom:4px">Исправлено:</p><ul class="ac-fixes">${x.fixes.map(fixLine).join('')}</ul>` : ''}
-    <div class="actions"><button type="button" class="action sm" data-confirm="${esc(x.meetingId)}">Всё верно</button><span class="muted small">Подтвердите, когда сверили со списком класса. Неверно — «Исправить» у ученика.</span></div></details>`;
+    <div class="actions"><button type="button" class="action sm" data-confirm="${esc(x.meetingId)}" data-g="${esc(x.groupId)}">Всё верно</button><span class="muted small">Подтвердите, когда сверили со списком класса. Неверно — «Исправить» у ученика.</span></div></details>`;
 }
 function checksHtml(c) {
   if (!c) return '';
@@ -143,7 +143,7 @@ export async function renderSupport(app) {
     const c = e.target.closest('[data-confirm]');
     if (c) {
       c.disabled = true;
-      try { const r = await api('/api/teacher/meetings/' + c.dataset.confirm + '/confirm', { method: 'POST' }); toast('Посещаемость подтверждена' + (r.check.fixes ? ', исправлений: ' + r.check.fixes : '')); again(); }
+      try { const r = await api('/api/teacher/meetings/' + c.dataset.confirm + '/confirm', { method: 'POST', body: { groupId: c.dataset.g } }); toast('Посещаемость подтверждена' + (r.check.fixes ? ', исправлений: ' + r.check.fixes : '')); again(); }
       catch (err) { c.disabled = false; toast(err.message); }
     }
   };

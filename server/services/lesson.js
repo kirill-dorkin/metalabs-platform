@@ -141,9 +141,13 @@ export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
   const open = student
     ? await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND status = 'active' AND (student_id = ? OR (student_id IS NULL AND name_key = ?)) ORDER BY created_at DESC", [lesson.id, student.id, key])
     : await db.get("SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND student_id IS NULL AND status = 'active' ORDER BY created_at DESC", [lesson.id, key]);
-  if (open) return { token: open.token, resumed: true };
+  if (open && await alive(open.token, lesson)) return { token: open.token, resumed: true };
   return newAttempt(lesson, name, key, dev, guest ? null : group?.id ?? null, student?.id ?? null);
 }
+
+// вопросы попытки, которые есть в уроке сейчас: урок поправили, пока тест открыт, — убранный или переделанный вопрос выпадает (27.12: тест не открывался)
+const inBank = (layout, qs) => layout.filter(({ id, perm }) => qs[id] && qs[id].options.length === perm.length);
+const alive = async (token, lesson) => inBank(JSON.parse((await attemptByToken(token)).layout), qById(lesson)).length > 0;
 
 async function newAttempt(lesson, name, key, device = null, groupId = null, studentId = null) {
   const db = await getDb();
@@ -159,6 +163,10 @@ async function newAttempt(lesson, name, key, device = null, groupId = null, stud
 export async function retake(token) {
   const a = await attemptByToken(token);
   if (a.status === 'active') return { token: a.token, resumed: true };
+  // двойное нажатие: новая попытка уже начата — она же (27.12)
+  const begun = await (await getDb()).get(`SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND ${a.student_id ? 'student_id = ?' : 'student_id IS NULL'} AND status = 'active' AND created_at >= ? ORDER BY created_at DESC`,
+    [a.lesson_id, a.name_key, ...(a.student_id ? [a.student_id] : []), Number(a.finished_at || a.created_at)]);
+  if (begun && await alive(begun.token, await lessonOf(a.lesson_id))) return { token: begun.token, resumed: true };
   return newAttempt(await lessonOf(a.lesson_id), a.full_name, a.name_key, a.device || null, a.group_id || null, a.student_id || null);
 }
 
@@ -174,7 +182,7 @@ async function finalize(a) {
   const lesson = await lessonOf(a.lesson_id);
   const qs = qById(lesson);
   const answers = JSON.parse(a.answers);
-  const items = JSON.parse(a.layout).map(({ id }) => {
+  const items = inBank(JSON.parse(a.layout), qs).map(({ id }) => {
     const q = qs[id];
     const chosen = answers[id]?.choice || [];
     return { id, skill: q?.skill || '', chosen, correct: q ? gradeQuestion(q, chosen) : false };
@@ -202,7 +210,7 @@ export async function studentState(token) {
   if (a.status === 'done') return { ...base, status: 'done', review: buildReview(a, lesson), history: await history(a) };
   const qs = qById(lesson);
   const answers = JSON.parse(a.answers);
-  const questions = JSON.parse(a.layout).map(({ id, perm }) => {
+  const questions = inBank(JSON.parse(a.layout), qs).map(({ id, perm }) => {
     const q = qs[id];
     const ans = answers[id];
     return {

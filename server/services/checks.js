@@ -17,19 +17,20 @@ export const MARK_WORD = { class: 'в классе', online: 'онлайн', abs
 const word = (v) => MARK_WORD[String(v || '').replace(/:manual$/, '')] || '—';
 
 // «Всё верно» по уроку. Урок, который ещё идёт, подтверждать нельзя: не все пришли, кто-то ещё уйдёт раньше
-export async function confirm(meetingId, user, now = Date.now()) {
+// groupId — чей список он смотрел: у урока двух групп каждую проверяют отдельно (27.12)
+export async function confirm(meetingId, user, now = Date.now(), groupId = null) {
   const db = await getDb();
-  const m = await db.get('SELECT id, group_id FROM class_meetings WHERE id = ?', [String(meetingId)]);
+  const m = await db.get('SELECT id, group_id, joint_group FROM class_meetings WHERE id = ?', [String(meetingId)]);
   if (!m) throw new HttpError(404, 'Занятие не найдено');
-  const g = await groups.find(m.group_id);
+  const g = await groups.find(groupId && groupId === m.joint_group ? m.joint_group : m.group_id);
   const view = g && (await groupAttendance(g, now)).meetings.find((x) => x.id === m.id);
   if (!view) throw new HttpError(404, 'Занятие не найдено');
   if (view.live) throw new HttpError(409, 'Урок ещё идёт: подтвердить посещаемость можно после его окончания');
-  const prev = await db.get('SELECT at FROM attendance_checks WHERE meeting_id = ? ORDER BY at DESC LIMIT 1', [m.id]);
+  const prev = await db.get('SELECT at FROM attendance_checks WHERE meeting_id = ? AND (group_id IS NULL OR group_id = ?) ORDER BY at DESC LIMIT 1', [m.id, g.id]);
   // сколько учеников он исправил на этом уроке с прошлой проверки — по исправлениям видно, где система ошибается
   const fixes = Number((await db.get('SELECT COUNT(DISTINCT student_id) AS n FROM attendance_marks WHERE meeting_id = ? AND by_uid = ? AND at > ?', [m.id, user.id, Number(prev?.at || 0)]))?.n || 0);
-  const row = { id: crypto.randomUUID(), meeting_id: m.id, by_uid: user.id, by_name: user.name || '', by_role: user.role, fixes, at: now };
-  await db.run('INSERT INTO attendance_checks (id, meeting_id, by_uid, by_name, by_role, fixes, at) VALUES (?, ?, ?, ?, ?, ?, ?)', Object.values(row));
+  const row = { id: crypto.randomUUID(), meeting_id: m.id, by_uid: user.id, by_name: user.name || '', by_role: user.role, fixes, at: now, group_id: g.id };
+  await db.run('INSERT INTO attendance_checks (id, meeting_id, by_uid, by_name, by_role, fixes, at, group_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', Object.values(row));
   return { ok: true, check: checkView(row) };
 }
 
@@ -66,7 +67,7 @@ export async function overview(list, now = Date.now()) {
   const checks = await q('SELECT * FROM attendance_checks WHERE meeting_id IN ($IDS) ORDER BY at');
   const marks = await q('SELECT * FROM attendance_marks WHERE meeting_id IN ($IDS) AND by_uid IS NOT NULL ORDER BY at');
   for (const x of out) {
-    const c = checks.filter((r) => r.meeting_id === x.meetingId).pop();
+    const c = checks.filter((r) => r.meeting_id === x.meetingId && (!r.group_id || r.group_id === x.groupId)).pop();
     x.check = c ? checkView(c) : null;
     // исправления людьми (последнее по ученику): что было → что стало, кто и почему
     const last = new Map();

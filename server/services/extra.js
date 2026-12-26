@@ -34,10 +34,12 @@ function atOf(date, time) {
 export async function check(at, teacherId, place, exceptId = '') {
   const db = await getDb();
   let rooms = 0;
+  const seen = new Set(); // группы, которые учатся вместе, — одна аудитория (27.12)
   for (const g of await groups.list({ noTest: true })) {
     const s = (await sessions.plan(g, null, at - PAIR, 1)).find((x) => overlaps(x.at, PAIR, at, LEN));
     if (!s) continue;
-    rooms++;
+    if (!seen.has(g.jointWith)) rooms++;
+    seen.add(g.id);
     if (g.teacherId === teacherId || g.supportId === teacherId) throw new HttpError(409, `Преподаватель в это время ведёт группу «${g.title}»`, { field: 'teacherId' });
   }
   const sub = await db.get("SELECT group_id FROM substitutions WHERE teacher_id = ? AND status = 'accepted' AND at > ? AND at < ?", [teacherId, at - PAIR, at + LEN]);

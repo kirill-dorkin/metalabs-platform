@@ -20,12 +20,13 @@ const LIST_BACK = 90 * DAY; // в кабинете — показы за 3 ме�
 export const isTrial = (room) => !!room && room.lesson_id === LESSON && !room.group_id;
 const dev = (d) => String(d || '').trim().slice(0, 80);
 
+// 27.12: законченный показ — уже прошлый: второй пробный за вечер получал ссылку первого, и гости складывались
 // «Провести пробный урок» (кабинет): свой показ за последние 3 часа — тот же, иначе новый.
 // 02.12 (Кирилл: «не по нажатию на провести пробный начало пробного фиксировалось, а когда начата трансляция. Трансляцию учитель
 // сам начинает»): кнопка только готовит ссылку показа и открывает презентацию; урок начинает учитель в ней («▶ Начать урок»,
 // web/app/free-live.js → live.go). До этого гости могут прийти по ссылке и листают презентацию сами
 export async function start(user, now = Date.now()) {
-  const had = await (await getDb()).get('SELECT code FROM live_rooms WHERE lesson_id = ? AND teacher_id = ? AND group_id IS NULL AND updated_at > ? ORDER BY created_at DESC LIMIT 1', [LESSON, user.id, now - SAME_SHOW]);
+  const had = await (await getDb()).get("SELECT code FROM live_rooms WHERE lesson_id = ? AND teacher_id = ? AND group_id IS NULL AND updated_at > ? AND (status <> 'closed' OR updated_at > ?) ORDER BY created_at DESC LIMIT 1", [LESSON, user.id, now - SAME_SHOW, now - 15 * 60_000]);
   return { code: had ? had.code : (await live.create(LESSON, {}, 'ready', null, user.id)).code };
 }
 // Показ состоялся, если учитель начал урок или на него кто-то пришёл (гость отметился заранее, а «Начать» не нажали).

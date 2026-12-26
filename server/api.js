@@ -343,8 +343,7 @@ export function createApi() {
   LV.get('/:code/attendance', ownRoom, wrap(async (req, res) => {
     const { room, meeting } = await attendance.meetingOf(req.params.code);
     if (!room.group_id || !meeting) return res.json({ live: false });
-    const list = await attendance.lessonMeetings(room.lesson_id, room.group_id);
-    const m = list.find((x) => x.id === meeting.id);
+    const m = await attendance.meetingView(meeting); // урок двух групп: ученики обеих (27.12)
     res.json(m ? { live: true, totals: m.totals, students: m.students.filter((s) => s.inRoster).map((s) => ({ name: s.name, status: s.status, place: s.place || null, late: !!s.late, lateMin: s.lateMin || 0 })), guests: m.guests.length } : { live: false });
   }));
   // автопроверка практики — живая таблица группы (попытки этого занятия)
@@ -908,7 +907,7 @@ export function createApi() {
   T.get('/groups/:id/anketa.csv', requireRole('head', 'owner'), wrap(async (req, res) => { const g = await groups.get(req.params.id); sendCsv(res, 'Анкеты ' + g.title, await enroll.csv(g.id)); }));
   T.post('/meetings/:id/mark', wrap(async (req, res) => res.json(await attendance.mark(req.params.id, req.body || {}, Date.now(), req.user))));
   // проверка посещаемости урока саппортом (22.12, SPEC.md §7.35): «Всё верно» после окончания урока; исправления — ручной отметкой выше
-  T.post('/meetings/:id/confirm', requireRole('support', 'head', 'owner'), wrap(async (req, res) => res.json(await checks.confirm(req.params.id, req.user))));
+  T.post('/meetings/:id/confirm', requireRole('support', 'head', 'owner'), wrap(async (req, res) => res.json(await checks.confirm(req.params.id, req.user, Date.now(), req.body?.groupId || null))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   // оценки ученика за уроки и модули, рекомендации (22.12, SPEC.md §7.35); «связался» — отметка, чтобы второй не звонил о том же
   T.get('/students/:id/grades', wrap(async (req, res) => res.json(await grades.ofStudent(req.params.id, (await (await import('./services/skills.js')).studentSkills(req.params.id)).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName }))))));

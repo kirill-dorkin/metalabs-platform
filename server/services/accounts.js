@@ -214,7 +214,11 @@ export async function state(a, { device } = {}) {
   if (crm?.blocked) return { ...base, step: 'blocked', reason: crmEvents.REASON_TEXT[crm.reason] || 'доступ приостановлен' };
   const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, mode_set, last_name FROM students WHERE id = ?', [r.student_id]) : null;
   if (!st || st.archived) return { ...base, step: 'group' };
-  if (cut(device)) await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
+  if (cut(device)) {
+    await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
+    // до входа был на уроке гостем с этого телефона: это время его (27.12)
+    if (await (await getDb()).get('SELECT 1 AS x FROM lesson_guests WHERE device = ? AND group_id = ? AND student_id IS NULL', [cut(device), st.group_id])) await (await import('./attendance.js')).guestsToStudent(st.group_id, st.id, cut(device));
+  }
   // chooseMode (24.12): формат обучения ещё никто не указал — кабинет один раз спрашивает; урок от этого не ждёт
   return { ...base, step: 'ready', k: (await reportLink(st.id)).token, chooseMode: !Number(st.mode_set),
     needName: !st.last_name }; // 25.12: в CRM одно имя, ученик уже в группе — кабинет один раз спросит фамилию; урок от этого не ждёт

@@ -52,7 +52,8 @@ export async function meetingReport(meetingId) {
   try { events = await db.all('SELECT * FROM poll_events WHERE meeting_id = ? ORDER BY at', [m.id]); } catch { events = []; }
   const texts = await quizSlides(m.lesson_id, m.id);
   const group = await groups.find(m.group_id, { withArchived: true });
-  const names = new Map([...(group?.students || []), ...(group?.archivedStudents || [])].map((s) => [s.id, [s.lastName, s.firstName].filter(Boolean).join(' ')]));
+  const mate = m.joint_group ? await groups.find(m.joint_group, { withArchived: true }) : null; // урок двух групп: имена обеих (27.12)
+  const names = new Map([group, mate].flatMap((g) => [...(g?.students || []), ...(g?.archivedStudents || [])]).map((s) => [s.id, [s.lastName, s.firstName].filter(Boolean).join(' ')]));
   for (const r of await db.all('SELECT name_key, full_name FROM attendance WHERE meeting_id = ? AND student_id IS NULL', [m.id])) names.set('n:' + r.name_key, r.full_name);
   const key = (p) => p.slide + ':' + p.round;
   const ids = [...new Set(answers.map((a) => a.student_id).concat(events.map((e) => e.student_id)))];
@@ -109,7 +110,7 @@ export async function meetingReport(meetingId) {
 // Страница урока: занятия этого урока у группы (свежие сверху)
 export async function lessonPolls(lessonId, groupId) {
   const db = await getDb();
-  const ms = await db.all('SELECT id FROM class_meetings WHERE lesson_id = ? AND group_id = ? ORDER BY started_at DESC LIMIT 5', [lessonId, String(groupId || '')]);
+  const ms = await db.all('SELECT id FROM class_meetings WHERE lesson_id = ? AND (group_id = ? OR joint_group = ?) ORDER BY started_at DESC LIMIT 5', [lessonId, String(groupId || ''), String(groupId || '')]);
   const out = [];
   for (const m of ms) { const r = await meetingReport(m.id); if (r && r.questions.length) out.push(r); }
   return out;

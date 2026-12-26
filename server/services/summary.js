@@ -126,7 +126,7 @@ export async function personalReport(token) {
   const rep = await studentReport(r.id);
   const rows = await studentLessons(rep);
   // запись урока группы (22.11, docs/TZ.md 3.5): ссылки частей у каждого урока
-  if (rep.group?.id) for (const x of rows) x.recording = (await recordings.list(rep.group.id, x.lessonId)).parts.map((p) => p.url);
+  if (rep.group?.id) for (const x of rows) x.recording = (await recordings.shown(rep.group.id, x.lessonId)).parts.map((p) => p.url);
   const sum = rep.attendance.summary;
   const scored = rows.reduce((n, x) => n + (x.polls?.scored || 0), 0), right = rows.reduce((n, x) => n + (x.polls?.right || 0), 0);
   return {

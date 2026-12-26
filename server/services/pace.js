@@ -19,8 +19,9 @@ export async function log(meetingId, state, now = Date.now()) {
   await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, ?, ?)', [meetingId, now, slide, step]);
   // дошли до практики урока: обязательная часть занятия закончилась (онлайн может отключиться). С 27.11 практику урока каждый
   // делает сам по шагам, а дополнительное задание только для тех, кто успел (SPEC.md §7.23): конец объяснения отмечает практика урока
-  const m = await db.get('SELECT lesson_id, practice_at FROM class_meetings WHERE id = ?', [meetingId]);
-  if (m && !m.practice_at) {
+  const m = await db.get('SELECT lesson_id, practice_at, started_at, paused_ms FROM class_meetings WHERE id = ?', [meetingId]);
+  // первые 15 минут не считаем: учитель показал практику и вернулся к объяснению, или урок продолжили с практики (27.12: весь онлайн становился «частично»)
+  if (m && !m.practice_at && now - Number(m.started_at) - Number(m.paused_ms || 0) >= 15 * 60_000) {
     const s = (await planFor(m.lesson_id, meetingId)).slides[slide];
     if (s && (s.part === 'Практика урока' || s.part === 'Дополнительное задание' || s.part === 'Печатаем код')) await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
   }

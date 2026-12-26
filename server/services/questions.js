@@ -9,8 +9,11 @@ const OPEN = "('wait', 'now')";
 const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) || null;
 const rowsOf = (db, meetingId) => db.all(`SELECT * FROM lesson_questions WHERE meeting_id = ? AND status IN ${OPEN} ORDER BY created_at`, [meetingId]);
 
+// у обоих есть запись ученика — сравниваем её: у тёзок двух групп фамилия и имя одинаковые (27.12)
+const isMine = (r, who) => (who.studentId && r.student_id ? r.student_id === who.studentId : r.name_key === who.key);
+
 function stateFor(rows, who) {
-  const mine = rows.find((r) => (who.studentId && r.student_id === who.studentId) || r.name_key === who.key);
+  const mine = rows.find((r) => isMine(r, who));
   if (!mine) return { status: 'none' };
   const waiting = rows.filter((r) => r.status === 'wait');
   return { status: mine.status, place: mine.status === 'wait' ? waiting.indexOf(mine) + 1 : 0, text: mine.text || null };
@@ -19,7 +22,7 @@ function stateFor(rows, who) {
 // Ученик: поднять руку (повторно — обновить текст)
 export async function ask(code, body, ip, now = Date.now()) {
   const { db, m, who } = await studentOn(code, body, ip, now);
-  const had = (await rowsOf(db, m.id)).find((r) => (who.studentId && r.student_id === who.studentId) || r.name_key === who.key);
+  const had = (await rowsOf(db, m.id)).find((r) => isMine(r, who));
   if (had) { if (clean(body.text)) await db.run('UPDATE lesson_questions SET text = ? WHERE id = ?', [clean(body.text), had.id]); }
   else await db.run('INSERT INTO lesson_questions (id, meeting_id, name_key, full_name, student_id, text, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [crypto.randomBytes(8).toString('base64url'), m.id, who.key, who.guestId ? who.name + ' (гость)' : who.name, who.studentId, clean(body.text), 'wait', now]);

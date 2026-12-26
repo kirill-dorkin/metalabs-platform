@@ -346,7 +346,7 @@ export async function renderCard(id) {
     ${historyCard(c.history, s.id)}
     <div class="mg-grid">
       <section class="card"><h2>Посещаемость</h2>
-        ${counted ? `<p class="mg-big ${a.percent >= 80 ? 'ok' : a.percent >= 60 ? 'mid' : 'bad'}">${a.percent}%</p><p class="muted">был на ${a.present + a.partial} из ${counted} занятий${a.partial ? ` (частично ${a.partial})` : ''}${a.excused ? ` · отпрашивался ${a.excused}` : ''}</p>${a.streak >= 2 ? `<p class="mg-warn">${pill(`пропустил ${a.streak} подряд`, 'red')}</p>` : ''}` : '<p class="muted">Занятий ещё не было.</p>'}
+        ${counted ? `<p class="mg-big ${a.percent >= 80 ? 'ok' : a.percent >= 60 ? 'mid' : 'bad'}">${a.percent}%</p><p class="muted">был на ${a.present + a.partial} из ${counted} занятий${(a.last || []).some((x) => x.group) ? ' этой группы' : ''}${a.partial ? ` (частично ${a.partial})` : ''}${a.excused ? ` · отпрашивался ${a.excused}` : ''}</p>${a.streak >= 2 ? `<p class="mg-warn">${pill(`пропустил ${a.streak} подряд`, 'red')}</p>` : ''}` : '<p class="muted">Занятий ещё не было.</p>'}
         ${a.last.length ? `<div class="mg-last">${a.last.map((m) => `<div><time>${esc(short(m.at))}</time><span>${esc(lessonShort(m.name))}${more(m) ? `<small>${esc(more(m))}</small>` : ''}</span>${pill(STATUS[m.status]?.[0] || m.status, STATUS[m.status]?.[1])}</div>`).join('')}</div>` : ''}
       </section>
       <section class="card"><h2>Учёба</h2>
