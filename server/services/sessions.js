@@ -1,13 +1,14 @@
 // Занятия группы (22.11, docs/TZ.md 3.2): конкретная пара группы в конкретный день. Не хранятся — считаются из расписания
 // группы на 14 дней вперёд; хранятся только поправки (session_changes): занятие отменено или перенесено.
-// Урок каждому занятию — следующий не пройденный по порядку курса (ORDER), как «следующий урок» программы группы.
+// Урок каждому занятию — следующий не пройденный по порядку программы группы (у растянутой с вторым месяцем), как «следующий урок» программы группы.
 // С 28.11 параллельных направлений нет: все идут по очереди, у группы один следующий урок (program.js, tracks[].after).
 // Если преподаватель провёл не тот урок — отметки программы сдвигают план после каждого урока.
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { scheduledSlots } from './attendance.js';
-import { ORDER, lessonStatus } from './program.js';
+import { lessonStatus } from './program.js';
 import * as live from './live.js';
+import * as settings from './settings.js';
 
 const MIN = 60_000, DAY = 86_400_000, PAIR = 90 * MIN;
 export const DAYS = 14;
@@ -22,14 +23,37 @@ export { changesOf as changes };
 export async function plan(group, p, now = Date.now(), days = DAYS) {
   if (!(group.schedule || []).length) return [];
   const to = now + days * DAY;
-  const ch = await changesOf(group.id);
+  const [ch, hol] = await Promise.all([changesOf(group.id), settings.holidays()]);
   const off = new Set(ch.map((c) => c.slot));
-  const list = scheduledSlots(group.schedule, now, to).filter((t) => t > now && !off.has(t)).map((t) => ({ at: t, slot: t, moved: false }));
+  // каникулы (26.12): пары в эти дни нет, уроки уходят на следующие пары. Перенос на день каникул — решение человека, он остаётся
+  const list = scheduledSlots(group.schedule, now, to).filter((t) => t > now && !off.has(t) && !settings.isOff(hol, t)).map((t) => ({ at: t, slot: t, moved: false }));
   for (const c of ch) if (c.kind === 'move' && c.to > now && c.to < to) list.push({ at: c.to, slot: c.slot, moved: true });
   list.sort((a, b) => a.at - b.at);
-  const done = new Set((p?.tracks || []).flatMap((t) => t.lessons.filter((l) => l.done).map((l) => l.id)));
-  const queue = p?.set ? ORDER.map((l) => l.id).filter((id) => !done.has(id)) : [];
+  const queue = p?.set ? left(p) : [];
   return list.map((s, i) => ({ ...s, lessonId: queue[i] ?? null }));
+}
+// непройденные уроки по порядку программы группы (у растянутой — и второй месяц HTML&CSS, program.js shape)
+const left = (p) => (p?.tracks || []).flatMap((t) => t.lessons).filter((l) => !l.done).map((l) => l.id);
+
+// Даты группы (26.12, Кирилл: «Занятия пусть привязываются к датам. В случае отмены, переноса, каникул и так далее надо, что бы дата
+// алгоритмически смещалась… + сразу в таблице группы надо отображать Старт и окончание»). Не хранятся: каждый раз из старта, расписания,
+// поправок (отмена, перенос) и каникул. start — старт группы (из CRM или менеджера; нет — первое занятие на платформе);
+// next — ближайшее занятие и его урок; end — занятие с последним непройденным уроком. Группа без места в программе после старта:
+// где она, неизвестно, окончания нет (null); до старта считаем с первого урока
+// known — место группы в программе известно (по умолчанию: задано или группа ещё не началась; у менеджера: не program.unplaced)
+export async function dates(group, p, now = Date.now(), known = p.set || group.planned) {
+  let start = group.startsAt || null;
+  if (!start) {
+    const r = await (await getDb()).get('SELECT MIN(started_at) AS t FROM class_meetings WHERE group_id = ? OR joint_group = ?', [group.id, group.id]);
+    start = r?.t ? Number(r.t) : null;
+  }
+  const from = Math.max(now, group.startsAt || 0), n = known ? left(p).length : 0;
+  const per = (group.schedule || []).length;
+  if (!per) return { start, next: null, end: null };
+  // запас по времени: недели на уроки + на каникулы и отмены; пар меньше уроков — окончание неизвестно
+  const list = await plan(group, known ? { ...p, set: true } : p, from, Math.ceil(n / per) * 7 + 120);
+  const end = !n ? null : list[n - 1]?.at ?? null;
+  return { start, next: list[0] ? { at: list[0].at, lessonId: list[0].lessonId } : null, end, left: n };
 }
 
 // пара по расписанию группы (не выдуманное время): ищем её среди пар за сутки вокруг

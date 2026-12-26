@@ -44,7 +44,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   const block = p.blocks.find((b) => !b.complete) || null;
   const left = block ? block.total - block.done : 0;
   let date = null;
-  if (block && basis === 'schedule') date = scheduledSlots(group.schedule, now, now + 366 * DAY)[left - 1] || null;
+  if (block && basis === 'schedule') { const hol = await settings.holidays(); date = scheduledSlots(group.schedule, now, now + 366 * DAY).filter((t) => !settings.isOff(hol, t))[left - 1] || null; } // без каникул (26.12)
   else if (block && perWeek > 0) date = now + Math.ceil((left / perWeek) * 7) * DAY;
   const forecast = block ? { block: block.n, title: block.title, left, weeks: date ? Math.ceil((date - now) / (7 * DAY)) : null, date } : null;
 

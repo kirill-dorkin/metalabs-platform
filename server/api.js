@@ -397,7 +397,7 @@ export function createApi() {
   // ───────── Менеджер (23.11): поиск ученика и его карточка; «Пробный урок» — кто пришёл на показы (28.11: записывает CRM, docs/UX.md §5з22)
   const M = express.Router();
   const ONLY_CRM = 'В группе только ученики из CRM: поставьте ученика в группу по его коду на странице «Ученики»';
-  const mgrGroup = (g) => ({ jointWith: g.jointWith || null, planned: !!g.planned, startsAt: g.startsAt || null, id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
+  const mgrGroup = (g) => ({ room: g.room || null, jointWith: g.jointWith || null, planned: !!g.planned, startsAt: g.startsAt || null, id: g.id, title: g.title, teacherId: g.teacherId || null, supportId: g.supportId || null, schedule: g.schedule || [], count: g.count, archived: !!g.archived,
     crm: !!g.crmId, crmMentor: g.crmMentor || null, crmSupport: g.crmSupport || null });
   // 24.12, группы из CRM: действие менеджера уходит и в CRM (crm-groups.js push); ответ CRM — в поле crm, действие в LMS остаётся
   const toCrm = async (gid, what) => crmGroups.push(gid, what, await crmEvents.commandIo()).catch((e) => ({ ok: false, error: e.message }));
@@ -435,13 +435,16 @@ export function createApi() {
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
   // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
   // 26.12: на каком уроке группа — менеджеру в списке и на странице группы; два направления сразу — оба названия, id нет; курс пройден — null
-  const lessonOf = async (id) => {
-    if (await program.unplaced(id)) return { unplaced: true, lesson: null };
-    const cur = (await program.program(id)).current, one = cur.length === 1 ? cur[0] : null;
-    return { unplaced: false, lesson: cur.length ? { id: one?.id || null, name: cur.map((l) => l.name).join(' и '), title: one?.title || '' } : null };
+  // 26.12: даты группы — старт, ближайшее занятие, окончание курса (sessions.dates: расписание, отмены, переносы, каникулы)
+  const lessonOf = async (g) => {
+    const [p, unplaced] = await Promise.all([program.program(g.id), program.unplaced(g.id)]);
+    const d = await sessions.dates(g, p, Date.now(), !unplaced || g.planned), dates = { start: d.start, next: d.next?.at || null, end: d.end };
+    if (unplaced) return { unplaced: true, lesson: null, dates };
+    const cur = p.current, one = cur.length === 1 ? cur[0] : null;
+    return { unplaced: false, lesson: cur.length ? { id: one?.id || null, name: cur.map((l) => l.name).join(' и '), title: one?.title || '' } : null, dates };
   };
-  M.get('/groups', wrap(async (req, res) => res.json({ groups: await Promise.all((await groups.list({ archived: req.query.archived === '1', noTest: true })).map(async (g) => ({ ...mgrGroup(g), ...await lessonOf(g.id) }))), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
-  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), jointTitle: g.jointWith ? (await groups.find(g.jointWith))?.title || null : null, stretch: (await program.program(g.id)).stretch.on, ...await lessonOf(g.id), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
+  M.get('/groups', wrap(async (req, res) => res.json({ groups: await Promise.all((await groups.list({ archived: req.query.archived === '1', noTest: true })).map(async (g) => ({ ...mgrGroup(g), ...await lessonOf(g) }))), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
+  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), jointTitle: g.jointWith ? (await groups.find(g.jointWith))?.title || null : null, stretch: (await program.program(g.id)).stretch.on, ...await lessonOf(g), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
@@ -451,7 +454,7 @@ export function createApi() {
     const g = await groups.create({ title: b.title });
     await program.setPosition(g.id, b.position);
     if (b.teacherId) await groups.setTeacher(g.id, b.teacherId, { onlyTeachers: true });
-    if (b.schedule) await groups.setSchedule(g.id, b.schedule);
+    if (b.schedule) await groups.setSchedule(g.id, b.schedule, b.room || undefined);
     await exam.syncGroupRoster(await groups.get(g.id));
     const crm = await toCrm(g.id, 'create');
     res.json({ ...mgrGroup(await groups.get(g.id)), ...(crm ? { crmReply: crm } : {}) });
@@ -469,7 +472,10 @@ export function createApi() {
     const crm = g.title !== before.title ? await toCrm(g.id, 'title') : g.archived !== before.archived ? await toCrm(g.id, 'archive') : null;
     res.json({ ...mgrGroup(g), ...(crm ? { crmReply: crm } : {}) });
   }));
-  M.put('/groups/:id/schedule', wrap(async (req, res) => res.json(mgrGroup(await groups.setSchedule(req.params.id, await groups.checkSlot(req.body?.schedule, (await groups.get(req.params.id)).id))))));
+  M.put('/groups/:id/schedule', wrap(async (req, res) => res.json(mgrGroup(await groups.setSchedule(req.params.id, await groups.checkSlot(req.body?.schedule, (await groups.get(req.params.id)).id), req.body?.room)))));
+  // каникулы школы (26.12): периоды без занятий, у всех групп сразу (settings.js holidays)
+  M.get('/holidays', wrap(async (req, res) => res.json({ list: await settings.holidays() })));
+  M.put('/holidays', wrap(async (req, res) => res.json({ list: await settings.setHolidays(req.body?.list) })));
   M.post('/groups/:id/students', wrap(async () => { throw new HttpError(400, ONLY_CRM, { field: 'students' }); })); // прежний адрес «Добавить учеников» (до 24.12)
   M.put('/groups/:id/teacher', wrap(async (req, res) => {
     const g = await groups.setTeacher(req.params.id, req.body?.teacherId || null, { onlyTeachers: true });
