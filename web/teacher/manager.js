@@ -545,14 +545,22 @@ const month = (t) => new Date(t).toLocaleDateString('ru-RU', { timeZone: TZ, mon
 const reasonText = (k) => LEAVE[k] || 'Причина не указана';
 
 function riskHtml({ list, clients }) {
-  const row = (x) => `<div class="mg-row" data-risk="${esc(x.id)}"><span class="mg-who"><a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a>
-      <small>${esc([x.group, `${x.missed.length} ${plural(x.missed.length, 'пропуск', 'пропуска', 'пропусков')} подряд: ${missedDates(x.missed)}`].join(' · '))}</small>
-      ${x.payment ? `<small class="rt-bad">${esc(cap(x.payment))}</small>` : ''}${x.contact ? `<small>${esc(contactText(x.contact))}</small>` : ''}</span>
-    <span class="mg-act">${wa(x.phone || x.parentPhone, x.phone ? 'Написать' : 'Родителю', waText({ ...x, contract: false }))}<button type="button" class="btn sm" data-called>Связался</button></span></div>`;
+  const cell = (cls, main, sub) => `<span class="mg-who ${cls}">${main}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
+  const paid = (p) => pill(p.state === 'overdue' ? 'просрочена' : PAY[p.state] || p.state, { blocked: 'red', overdue: 'orange', paid: 'green' }[p.state] || '');
+  const row = (x) => {
+    const c = x.contact, said = c && [c.outcomeText, c.note].filter(Boolean).join('; ');
+    return `<div class="mg-row rt-r" data-risk="${esc(x.id)}">
+      ${cell('', `<a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a>`, x.group)}
+      ${cell('', `<span>${x.missed.length} ${plural(x.missed.length, 'пропуск', 'пропуска', 'пропусков')} подряд</span>`, missedDates(x.missed))}
+      ${cell(x.payment?.state ? '' : 'rt-no', x.payment?.state ? paid(x.payment) : '<span class="muted">CRM не сообщала</span>', x.payment?.why)}
+      <span class="mg-who${c ? '' : ' rt-no'}"${c ? ` title="${esc(contactText(c))}"` : ''}>${c ? `<span>${esc(short(c.at))}, ${esc(c.by)}</span>${said ? `<small class="rt-said">${esc(said)}</small>` : ''}` : '<span class="muted">ещё не связывались</span>'}</span>
+      <span class="mg-act">${wa(x.phone || x.parentPhone, x.phone ? 'Написать' : 'Родителю', waText({ ...x, contract: false }))}<button type="button" class="btn sm" data-called>Связался</button></span></div>`;
+  };
+  const cols = '<div class="mg-cols rt-r" aria-hidden="true"><span>Ученик</span><span>Пропуски</span><span>Оплата</span><span>Последняя связь</span><span></span></div>';
   const todo = list.filter((x) => !x.contacted), done = list.filter((x) => x.contacted);
   return `<section class="pairs-card" id="rtRisk"><div class="mg-h"><h2>Могут уйти</h2><b>${todo.length}</b></div>
     <p class="rt-sub">Не были на двух и больше занятиях подряд и не отпросились.${clients ? ' Связывается менеджер по клиентам, его отметки видны здесь.' : ' Свяжитесь, пока ученик не ушёл.'}</p>
-    ${todo.map(row).join('') || `<p class="mg-none">${done.length ? 'Со всеми уже связались.' : 'Сейчас таких нет.'}</p>`}
+    ${list.length ? cols : ''}${todo.map(row).join('') || `<p class="mg-none">${done.length ? 'Со всеми уже связались.' : 'Сейчас таких нет.'}</p>`}
     ${done.length ? `<details class="rt-d" data-k="done"><summary class="rt-sum"><span>Уже связались, ждём на занятии</span><b>${done.length}</b></summary>${done.map(row).join('')}</details>` : ''}</section>`;
 }
 
@@ -565,7 +573,7 @@ function leftHtml({ since, list }) {
   return `<section class="pairs-card" id="rtLeft"><div class="mg-h"><h2>Почему уходят</h2><b>${list.length}</b></div>
     <p class="rt-sub">Ушли с ${esc(short(since))}${list.length ? ': ' + esc([...months].map(([m, n]) => `${m} ${n}`).join(', ')) : ''}. Заморозка и перевод в другую группу не считаются.</p>
     ${rows.map(([k, l]) => `<details class="rt-d" data-k="why-${esc(k)}"><summary class="rt-sum rt-why"><span>${esc(reasonText(k))}</span><i class="rt-bar" aria-hidden="true"><i style="width:${(l.length / max) * 100}%"></i></i><b>${l.length}</b></summary>
-      ${l.map((x) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a><small>${esc([x.group, short(x.at), x.note].filter(Boolean).join(' · '))}</small></span></div>`).join('')}</details>`).join('')
+      ${l.map((x) => `<div class="mg-row rt-l"><a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a><span>${esc(x.group)}</span><span>${esc(x.note)}</span><span>${esc(short(x.at))}</span></div>`).join('')}</details>`).join('')
       || '<p class="mg-none">Ушедших нет.</p>'}</section>`;
 }
 

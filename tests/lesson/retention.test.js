@@ -202,7 +202,7 @@ test('«Удержание»: кто может уйти (пропуски, оп
     const get = async () => (await mgr('GET', '/api/manager/retention')).data;
     let d = await get();
     const mine = () => d.risk.list.filter((x) => x.group === 'Риск 1');
-    assert.deepEqual(mine().map((x) => [x.name, x.missed.length, x.payment, x.contacted]), [['Рисков Адил', 2, 'доступ закрыт: просрочена оплата', false]], 'только тот, кто не ходит; кто ходит, ушёл или заморожен, не здесь');
+    assert.deepEqual(mine().map((x) => [x.name, x.missed.length, x.payment, x.contacted]), [['Рисков Адил', 2, { state: 'blocked', why: 'просрочена оплата' }, false]], 'только тот, кто не ходит; кто ходит, ушёл или заморожен, не здесь');
     assert.deepEqual(d.left.list.filter((x) => x.group === 'Риск 1').map((x) => [x.name, x.reason, x.note]), [['Ушла Нина', 'hard', 'не успевала']], 'без заморозки и без ушедших раньше трёх месяцев');
 
     await mgr('POST', `/api/manager/students/${id('Рисков')}/contact`, { note: 'придёт' });

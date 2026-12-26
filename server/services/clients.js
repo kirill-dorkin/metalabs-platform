@@ -48,11 +48,11 @@ export async function risk(now = Date.now()) {
   const last = await contacts.latest(ids, now);
   const overdue = new Set((await reminders({ limit: Infinity, now })).filter((x) => x.overdue).map((x) => x.code));
   const pay = new Map();
-  if (ids.length) for (const c of await db.all(`SELECT COALESCE(c.student_id, a.student_id) AS sid, c.code, c.blocked, c.reason FROM crm_codes c
-      LEFT JOIN student_accounts a ON a.crm_code = c.code`)) if (c.sid) pay.set(c.sid, Number(c.blocked) ? 'доступ закрыт: ' + (REASON_TEXT[c.reason] || 'причину CRM не сообщила') : overdue.has(c.code) ? 'оплата просрочена' : '');
+  if (ids.length) for (const c of await db.all(`SELECT COALESCE(c.student_id, a.student_id) AS sid, c.code, c.stage, c.blocked, c.reason FROM crm_codes c
+      LEFT JOIN student_accounts a ON a.crm_code = c.code`)) if (c.sid) pay.set(c.sid, Number(c.blocked) ? { state: 'blocked', why: REASON_TEXT[c.reason] || '' } : { state: overdue.has(c.code) ? 'overdue' : c.stage || '', why: '' });
   const list = (await studentsOf(db, ids)).map((s) => {
     const { missed } = why.get(s.id), c = last[s.id] || null;
-    return { ...person(s), missed, payment: pay.get(s.id) || '', contact: c, contacted: handled(c, missed.at(-1), now) };
+    return { ...person(s), missed, payment: pay.get(s.id) || null, contact: c, contacted: handled(c, missed.at(-1), now) };
   }).sort((a, b) => b.missed.length - a.missed.length || a.name.localeCompare(b.name, 'ru'));
   return { list, clients: (await contactTo()) === 'clients' };
 }
