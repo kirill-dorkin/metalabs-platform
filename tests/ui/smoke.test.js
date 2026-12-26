@@ -3589,7 +3589,8 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate("document.querySelector('#mgRare').open"), false, 'редкое свёрнуто');
     const redrawn = async (what) => assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgGroup') !== window.__grp"), what);
     const choose = (sel, value) => evaluate(`(() => { window.__grp = document.querySelector('#mgGroup'); const s = document.querySelector('${sel}'); s.value = '${value}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-    const rareY = "Math.round(document.querySelector('#mgRare').getBoundingClientRect().top + scrollY)", y1 = await evaluate(rareY);
+    // анимация появления страницы (.page-in, 4px) не в счёт
+    const rareY = "(document.querySelector('main').classList.remove('page-in'), Math.round(document.querySelector('#mgRare').getBoundingClientRect().top + scrollY))", y1 = await evaluate(rareY);
     await choose('#mgSched [name=slot]', '');
     await redrawn('расписание убрано');
     assert.match(await evaluate("document.querySelector('#mgSched .mg-miss').textContent"), /Не указано/, 'чего не хватает, сказано под полем');
