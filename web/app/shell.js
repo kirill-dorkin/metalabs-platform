@@ -213,18 +213,18 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
   el.after(top);
   if (!STAFF_ONLY.has(role)) top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i" href="/teacher/staff" data-nav="staff" title="Входы учителей и менеджеров">Сотрудники</a><a class="shell-menu-i" href="/teacher/pay" data-nav="pay" title="Сколько новых учеников осталось в группах">Удержание</a><a class="shell-menu-i" href="/teacher/subs" data-nav="subs" title="Попросить учителя подменить занятие и журнал подмен">Подмены</a><a class="shell-menu-i" href="/teacher/reviews" data-nav="reviews" title="Отзывы учеников о курсе и ответы на них">Отзывы</a>');
   // «Тестовый ученик» (02.12, Кирилл: «нужен код ученика для меня… Что бы я мог заходить и смотреть как всё у ученика выглядит.
-  // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке; с телефона войти кодом 000000.
+  // Пусть код будет 000000»; docs/UX.md §5з45): открывает кабинет тестового ученика в новой вкладке.
   // Руководителю и владельцу: сервер создаёт для этого отдельную группу (остальным 403)
   if (!STAFF_ONLY.has(role)) {
-    top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. В «Тестовой группе» четверо, коды для входа: 000000, 000001, 000002, 000003">Тестовый ученик</button>');
+    top.querySelector('.shell-menu a[href="/teacher/admin"]').insertAdjacentHTML('beforebegin', '<button type="button" class="shell-menu-i" data-test-student title="Кабинет тестового ученика, чтобы посмотреть платформу глазами ученика. В «Тестовой группе» четверо: есть с кем сыграть батл">Тестовый ученик</button>');
     top.querySelector('[data-test-student]').addEventListener('click', async () => {
       const tab = window.open('', '_blank'); // вкладку открываем по самому нажатию: после ответа сервера браузер её не откроет
       try {
         const r = await fetch('/api/teacher/test-student', { method: 'POST', credentials: 'same-origin' }), d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || 'Не получилось открыть тестового ученика');
         if (tab) tab.location = d.path; else location.href = d.path;
-        // коды всех тестовых учеников: батл проверяют, войдя за второго с телефона или в другом окне
-        toast(`Открыт ${d.name}. Коды тестовых учеников: ${(d.students || []).map((x) => x.code + ' ' + x.name).join(', ')}`, 20000);
+        // батл проверяют вдвоём: соперник по своей ссылке (коды с 27.12 кабинет не открывают)
+        toast(`Открыт ${d.name}`, 20000, d.students?.[1] && { label: 'Открыть соперника', run: () => window.open(d.students[1].path, '_blank') });
       } catch (err) { tab?.close(); toast(err.message, 6000); }
     });
   }

@@ -383,11 +383,9 @@ export function createApi() {
   }));
   const A = express.Router();
   // лимит «на адрес» — с запасом на класс: 40 учеников ставят приложение в одном Wi-Fi школы (ссылку подобрать нельзя: 128 случайных бит)
-  // 08.12: или код ученика, как на сайте (enter.byCode: те же счётчики подбора), — ссылки у ученика на телефоне обычно нет
   A.post('/auth/student', dbLimit('app-auth', 200), wrap(async (req, res) => {
     const b = req.body || {};
-    const link = b.code != null && !b.link ? (await enter.byCode(b, clientIp(req))).k : b.link;
-    res.json(await access.studentSignIn(link, b));
+    res.json(await access.studentSignIn(b.link, b));
   }));
   A.post('/auth/staff', wrap(async (req, res) => {
     const r = await passwordLogin(req, res);
@@ -573,10 +571,9 @@ export function createApi() {
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик
   // кабинет ученика (23.11, docs/TZ.md часть 2): по личной ссылке, без входа. Лимит открытий «на адрес» — с запасом на класс:
   // 40 учеников за одним Wi-Fi школы открывают и обновляют кабинет (24.11: при 60 в минуту часть класса получала «слишком много попыток»)
-  // вход в кабинет без личной ссылки (24.11, docs/UX.md §5ю): устройство, знакомое с урока, или фамилия и код ученика.
-  // Подбор кода считает сам сервис (по фамилии, устройству, адресу и по всей школе); здесь — только частота запросов с адреса: класс за одним Wi-Fi
+  // вход в кабинет без личной ссылки (24.11, docs/UX.md §5ю): устройство, знакомое с урока. Вход по коду из 6 цифр закрыт 27.12
+  // (Кирилл: «старый код… вообще не нужен»): страницы им не пользуются, а перебрать шесть цифр мог любой
   api.post('/enter/device', dbLimit('enter-dev', 120), wrap(async (req, res) => res.json({ who: await enter.known(req.body?.device) })));
-  api.post('/enter/code', dbLimit('enter-code', 120), wrap(async (req, res) => res.json(await enter.byCode(req.body || {}, clientIp(req)))));
   // аккаунт ученика (21.12): регистрация по логину (с 23.12; раньше почта), активация кодом из CRM, сброс пароля по ссылке от менеджера. Ключ аккаунта — в теле, не в адресе
   api.post('/account/register', dbLimit('acc-reg', 100), // 24.12: 20 в минуту не хватало классу за одним Wi-Fi
     wrap(async (req, res) => res.json(await accounts.register(req.body || {}))));
@@ -831,12 +828,12 @@ export function createApi() {
     res.json(g);
   }));
   // Тестовые ученики преподавателя: своя группа из четверых с кодами 000000–000003, ссылка на кабинет первого
-  // (server/services/groups.js testStudent). students: имена и коды всех четверых, чтобы войти за соперника в батле.
+  // (server/services/groups.js testStudent). students: имена и ссылки всех четверых, чтобы открыть соперника в батле.
   // Новой группе сразу ставим место в программе: с пройденными уроками у ученика открыты тренажёр, навыки и батлы
   T.post('/test-student', requireRole('head', 'owner'), wrap(async (req, res) => {
     const t = await groups.testStudent();
     if (t.created) await program.setPosition(t.groupId, 'html/05');
-    res.json({ ...(await summary.reportLink(t.studentId)), code: t.students[0].code, name: t.name, group: groups.TEST_GROUP, created: t.created, students: t.students.map((x) => ({ name: x.name, code: x.code })) });
+    res.json({ ...(await summary.reportLink(t.studentId)), code: t.students[0].code, name: t.name, group: groups.TEST_GROUP, created: t.created, students: await Promise.all(t.students.map(async (x) => ({ name: x.name, code: x.code, path: (await summary.reportLink(x.id)).path }))) });
   }));
   // Программа группы: линия прогресса, правка (стартовая точка, направление, «провели без трансляции», «вместе с прошлым уроком»)
   // посещаемость: расписание группы, ручная отметка-исключение, страница ученика

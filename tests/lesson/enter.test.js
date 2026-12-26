@@ -17,6 +17,8 @@ async function setup(call, students = 'Асанова Алина\nБеков Т�
   return { g, code, st: Object.fromEntries(g.students.map((s) => [s.lastName, s])) };
 }
 const anon = { cookie: '' };
+// Адрес /api/enter/code закрыт 27.12; проверка кода осталась внутри (accounts.activate), её и проверяем
+const byCode = (body) => enter.byCode(body, '127.0.0.1').then((data) => ({ status: 200, data }), (e) => ({ status: e.status, data: { error: e.message, field: e.field } }));
 
 test('свой телефон: ученик вводил код на уроке — страница входа узнаёт устройство и открывает его кабинет без ссылки', async () => {
   const { call, server } = await startServer();
@@ -41,7 +43,7 @@ test('ноутбук дома: фамилия и код ученика откр�
   const { call, server } = await startServer();
   try {
     const { code, st } = await setup(call, 'Асанова Алина\nБеков Тимур\nСемёнов Пётр');
-    const r = await call('POST', '/api/enter/code', { lastName: 'Беков', code: st['Беков'].pin, device: 'laptop-timur' }, anon);
+    const r = await byCode({ lastName: 'Беков', code: st['Беков'].pin, device: 'laptop-timur' });
     assert.equal(r.status, 200);
     assert.equal(r.data.name, 'Беков Тимур'); assert.equal(r.data.firstName, 'Тимур');
     assert.equal((await call('GET', `/api/me/${r.data.k}/cabinet`, undefined, anon)).data.student.name, 'Беков Тимур');
@@ -50,7 +52,7 @@ test('ноутбук дома: фамилия и код ученика откр�
     // как пишут люди: регистр, лишние пробелы, фамилия вместе с именем, «е» вместо «ё», код с пробелом
     const pin = st['Семёнов'].pin;
     for (const lastName of ['семенов', '  СЕМЁНОВ ', 'Семенов Петр']) {
-      const x = await call('POST', '/api/enter/code', { lastName, code: pin.slice(0, 3) + ' ' + pin.slice(3) }, anon);
+      const x = await byCode({ lastName, code: pin.slice(0, 3) + ' ' + pin.slice(3) });
       assert.equal(x.status, 200, `«${lastName}» — тот же ученик`); assert.equal(x.data.name, 'Семёнов Пётр');
     }
   } finally { server.close(); }
@@ -61,14 +63,14 @@ test('неверная фамилия или неверный код: отказ
   try {
     const { st } = await setup(call);
     const wrong = st['Асанова'].pin === '000000' ? '000001' : '000000';
-    const a = await call('POST', '/api/enter/code', { lastName: 'Асанова', code: wrong, device: 'd1' }, anon);       // фамилия есть, код не тот
-    const b = await call('POST', '/api/enter/code', { lastName: 'Нетакова', code: st['Асанова'].pin, device: 'd2' }, anon); // код есть, фамилия не та
-    const c = await call('POST', '/api/enter/code', { lastName: 'Асанова', code: st['Беков'].pin, device: 'd3' }, anon);     // код одноклассника
-    for (const r of [a, b, c]) { assert.equal(r.status, 401); assert.equal(r.data.code, 'unauthorized'); assert.equal(r.data.field, 'code'); assert.equal(r.data.k, undefined); }
+    const a = await byCode({ lastName: 'Асанова', code: wrong, device: 'd1' });       // фамилия есть, код не тот
+    const b = await byCode({ lastName: 'Нетакова', code: st['Асанова'].pin, device: 'd2' }); // код есть, фамилия не та
+    const c = await byCode({ lastName: 'Асанова', code: st['Беков'].pin, device: 'd3' });     // код одноклассника
+    for (const r of [a, b, c]) { assert.equal(r.status, 401); assert.equal(r.data.field, 'code'); assert.equal(r.data.k, undefined); }
     assert.equal(a.data.error, b.data.error); assert.equal(a.data.error, c.data.error);
     // опечатки в форме — не попытки входа: подсказка у своего поля, счётчик подбора не растёт
-    for (let i = 0; i < 12; i++) assert.equal((await call('POST', '/api/enter/code', { lastName: 'Беков', code: '12345', device: 'd4' }, anon)).data.field, 'code', 'в коде 6 цифр');
-    assert.equal((await call('POST', '/api/enter/code', { lastName: 'Беков', code: st['Беков'].pin, device: 'd4' }, anon)).status, 200, 'после опечаток в форме вход открыт');
+    for (let i = 0; i < 12; i++) assert.equal((await byCode({ lastName: 'Беков', code: '12345', device: 'd4' })).data.field, 'code', 'в коде 6 цифр');
+    assert.equal((await byCode({ lastName: 'Беков', code: st['Беков'].pin, device: 'd4' })).status, 200, 'после опечаток в форме вход открыт');
   } finally { server.close(); }
 });
 
@@ -83,11 +85,11 @@ test('ученик в архиве не входит ни по коду, ни п
     assert.deepEqual(who.map((x) => x.name).sort(), ['Асанова Айжан', 'Асанова Алина']);
     assert.notEqual(who[0].k, who[1].k, 'у каждой свой кабинет');
     // одна фамилия, разные коды: код решает, чей кабинет
-    assert.equal((await call('POST', '/api/enter/code', { lastName: 'Асанова', code: b.st['Асанова'].pin }, anon)).data.name, 'Асанова Айжан');
+    assert.equal((await byCode({ lastName: 'Асанова', code: b.st['Асанова'].pin })).data.name, 'Асанова Айжан');
     // ученика убрали в архив
     await (await getDb()).run('UPDATE students SET archived = 1 WHERE id = ?', [a.st['Асанова'].id]);
     assert.deepEqual((await call('POST', '/api/enter/device', { device: 'family-phone' }, anon)).data.who.map((x) => x.name), ['Асанова Айжан']);
-    assert.equal((await call('POST', '/api/enter/code', { lastName: 'Асанова', code: a.st['Асанова'].pin }, anon)).status, 401);
+    assert.equal((await byCode({ lastName: 'Асанова', code: a.st['Асанова'].pin })).status, 401);
   } finally { server.close(); }
 });
 
@@ -107,7 +109,7 @@ test('телефон потерян: преподаватель выдал но�
     assert.deepEqual((await call('POST', '/api/enter/device', { device: 'lost-phone' }, anon)).data, { who: [] }, 'потерянный телефон страница входа больше не узнаёт');
     assert.equal((await call('GET', `/api/live/${code}/who?device=lost-phone`)).data.me, null, 'и на уроке он снова спросит код');
     // сам ученик на новом телефоне: фамилия и код — ключ уже новый, ссылку пересылать не нужно
-    const r = await call('POST', '/api/enter/code', { lastName: 'Асанова', code: alina.pin, device: 'new-phone' }, anon);
+    const r = await byCode({ lastName: 'Асанова', code: alina.pin, device: 'new-phone' });
     assert.equal(r.data.k, fresh);
     // одноклассника это не задело; обычное «показать ссылку» устройств не забывает
     await call('POST', `/api/live/${code}/beat`, { device: 'bek-phone', pin: st['Беков'].pin, visible: true });
@@ -166,18 +168,18 @@ test('только код: шесть цифр открывают кабинет
     await fresh();
     const { st } = await setup(call, 'Асанова Алина\nБеков Тимур');
     const pin = st['Беков'].pin;
-    const r = await call('POST', '/api/enter/code', { code: pin, device: 'only-code-1' }, anon);
+    const r = await byCode({ code: pin, device: 'only-code-1' });
     assert.equal(r.status, 200);
     assert.equal(r.data.name, 'Беков Тимур');
     assert.equal((await call('GET', `/api/me/${r.data.k}/cabinet`, undefined, anon)).status, 200, 'ключ открывает кабинет');
     assert.equal((await call('POST', '/api/enter/device', { device: 'only-code-1' }, anon)).data.who[0].name, 'Беков Тимур', 'устройство запомнено');
     const taken = new Set((await (await getDb()).all('SELECT pin FROM students')).map((x) => x.pin));
     let wrong = 100000; while (taken.has(String(wrong))) wrong++;
-    const bad = await call('POST', '/api/enter/code', { code: String(wrong), device: 'only-code-2' }, anon);
+    const bad = await byCode({ code: String(wrong), device: 'only-code-2' });
     assert.deepEqual([bad.status, bad.data.field], [401, 'code']);
     assert.match(bad.data.error, /^Код не подошёл/);
-    for (let i = 1; i < enter.TRIES.device; i++) await call('POST', '/api/enter/code', { code: String(wrong), device: 'only-code-2' }, anon);
-    assert.equal((await call('POST', '/api/enter/code', { code: pin, device: 'only-code-2' }, anon)).status, 429, 'с устройства после неверных попыток не входит и верный код');
+    for (let i = 1; i < enter.TRIES.device; i++) await byCode({ code: String(wrong), device: 'only-code-2' });
+    assert.equal((await byCode({ code: pin, device: 'only-code-2' })).status, 429, 'с устройства после неверных попыток не входит и верный код');
   } finally { server.close(); }
 });
 
@@ -188,9 +190,9 @@ test('только код, а он совпал у двух учеников и�
     const a = await setup(call, 'Асанова Алина'), b = await setup(call, 'Беков Тимур');
     const pin = a.st['Асанова'].pin;
     await (await getDb()).run('UPDATE students SET pin = ? WHERE id = ?', [pin, b.st['Беков'].id]);
-    const r = await call('POST', '/api/enter/code', { code: pin, device: 'twin-1' }, anon);
+    const r = await byCode({ code: pin, device: 'twin-1' });
     assert.deepEqual([r.status, r.data.field, r.data.k], [409, 'lastName', undefined]);
-    const ok = await call('POST', '/api/enter/code', { code: pin, lastName: 'беков', device: 'twin-1' }, anon);
+    const ok = await byCode({ code: pin, lastName: 'беков', device: 'twin-1' });
     assert.deepEqual([ok.status, ok.data.name], [200, 'Беков Тимур']);
   } finally { server.close(); }
 });
@@ -214,33 +216,38 @@ test('тестовые ученики преподавателя: своя гр�
     assert.equal(t.path, '/me/?k=' + t.token);
     const g = (await call('GET', '/api/teacher/groups')).data.find((x) => x.title === 'Тестовая группа');
     assert.equal(g.students.length, 4, 'в группе четверо: есть с кем играть, и рейтингу недели хватает участников');
-    assert.deepEqual(t.students, [{ name: 'Тестов Ученик', code: '000000' }, { name: 'Тестова Соседка', code: '000001' }, { name: 'Тестов Третий', code: '000002' }, { name: 'Тестова Четвёртая', code: '000003' }], 'ответ называет всех четверых и их коды');
+    for (const [body, url] of [[{ code: '000000', device: 'x1' }, '/api/enter/code'], [{ code: '000000', device: 'x1' }, '/api/app/v1/auth/student']]) {
+      const x = await call('POST', url, body, anon); // 27.12: шесть цифр снаружи ничего не открывают
+      assert.ok(x.status >= 400 && x.status < 500 && !x.data?.k && !x.data?.token, url + ' ' + x.status);
+    }
+    assert.ok(t.students.every((x) => /^\/me\/\?k=/.test(x.path)) && new Set(t.students.map((x) => x.path)).size === 4, 'у каждого своя ссылка');
+    assert.deepEqual(t.students.map(({ name, code }) => ({ name, code })), [{ name: 'Тестов Ученик', code: '000000' }, { name: 'Тестова Соседка', code: '000001' }, { name: 'Тестов Третий', code: '000002' }, { name: 'Тестова Четвёртая', code: '000003' }], 'ответ называет всех четверых и их коды');
     const me = g.students.find((s) => s.pin === '000000');
     assert.equal(me.fullName, 'Тестов Ученик');
     // с телефона: только код, без фамилии
-    const e = (await call('POST', '/api/enter/code', { code: '000000', device: 'test-phone-1' })).data;
+    const e = (await byCode({ code: '000000', device: 'test-phone-1' })).data;
     assert.equal(e.k, t.token, 'код 000000 открывает кабинет тестового ученика');
     // у группы есть пройденные уроки: батлы открыты, соперник есть
     const b = (await call('GET', `/api/me/${t.token}/battles`)).data;
     assert.deepEqual([b.open, b.opponents.length], [true, 3]);
     // батл между тестовыми учениками: за соперника входим его кодом, вызов у него виден
-    const k2 = (await call('POST', '/api/enter/code', { code: '000001', device: 'test-phone-b' })).data.k;
+    const k2 = (await byCode({ code: '000001', device: 'test-phone-b' })).data.k;
     assert.notEqual(k2, t.token, 'код 000001 открывает другого ученика');
     const rival = g.students.find((s) => s.pin === '000001');
     assert.equal(rival.fullName, 'Тестова Соседка');
     const duel = await call('POST', `/api/me/${t.token}/battles`, { opponent: rival.id });
     assert.equal(duel.status, 200, JSON.stringify(duel.data));
     assert.deepEqual((await call('GET', `/api/me/${k2}/battles/incoming`)).data.map((d) => [d.id, d.opponent.name]), [[duel.data.id, 'Ученик Т.']], 'у соперника вызов от первого тестового ученика');
-    for (const code of ['000002', '000003']) assert.equal((await call('POST', '/api/enter/code', { code, device: 'test-phone-' + code })).status, 200, 'вход кодом ' + code);
+    for (const code of ['000002', '000003']) assert.equal((await byCode({ code, device: 'test-phone-' + code })).status, 200, 'вход кодом ' + code);
     // повторное нажатие: та же группа и тот же ученик
     const again = (await call('POST', '/api/teacher/test-student')).data;
     assert.deepEqual([again.created, again.token], [false, t.token]);
     assert.equal((await call('GET', '/api/teacher/groups')).data.filter((x) => x.title === 'Тестовая группа').length, 1);
     // код сменили кнопкой «Выдать новый код»: пункт меню возвращает 000000
     const st = (await call('PATCH', '/api/teacher/students/' + me.id, { newCode: true })).data;
-    if (st.pin !== '000000') assert.equal((await call('POST', '/api/enter/code', { code: '000000', device: 'test-phone-2' })).status, 401, 'старый код не работает');
+    if (st.pin !== '000000') assert.equal((await byCode({ code: '000000', device: 'test-phone-2' })).status, 401, 'старый код не работает');
     await call('POST', '/api/teacher/test-student');
-    assert.equal((await call('POST', '/api/enter/code', { code: '000000', device: 'test-phone-3' })).data.k, t.token);
+    assert.equal((await byCode({ code: '000000', device: 'test-phone-3' })).data.k, t.token);
     // код 000000 получает только сам тестовый ученик: если его убрали из группы, он добавляется заново, код соседки не меняется
     const other = g.students.find((s) => s.id !== me.id);
     await call('PATCH', '/api/teacher/students/' + me.id, { archived: true, leftReason: 'other', leftNote: 'проверка' });
