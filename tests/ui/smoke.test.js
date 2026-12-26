@@ -1103,6 +1103,9 @@ ui('вход ученика: регистрация по логину, акти�
     // 1) вход: логин и пароль; дом, «Вход для сотрудников», кнопка на первом экране, поля от 16 px, без прокрутки вбок
     assert.ok(await waitFor("document.querySelector('#enForm [name=login]') && document.querySelector('#enForm [name=password]')"), 'вход по логину и паролю');
     assert.match(await evaluate("document.querySelector('#enForm a.me-link').href"), /wa\.me\/996990311113/, '«Забыли пароль?» — к менеджеру: почты нет');
+    // 26.12, иностранные номера: поле номера телефонное, подсказка — номер не из Кыргызстана с +
+    assert.equal(await evaluate("document.querySelector('#enForm [name=login]').type"), 'tel');
+    assert.match(await evaluate("document.querySelector('#enTip_login').innerText"), /не из Кыргызстана — с \+, например \+7/);
     assert.ok(await evaluate("document.querySelector('.en-art .house') && document.querySelector('#enStaff.en-staff')"), 'на входе дом и «Вход для сотрудников»');
     assert.ok(await evaluate("document.querySelector('#enForm .action').getBoundingClientRect().bottom <= innerHeight"), 'кнопка «Войти» на первом экране телефона');
     assert.ok(await evaluate("[...document.querySelectorAll('#enForm .input')].every((i) => parseFloat(getComputedStyle(i).fontSize) >= 16) && document.querySelector('#enForm .action').getBoundingClientRect().height >= 44"), 'размеры полей и кнопки для телефона');

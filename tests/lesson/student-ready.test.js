@@ -9,6 +9,7 @@ import { hhmm } from '../../server/services/attendance.js';
 import * as accounts from '../../server/services/accounts.js';
 import * as crm from '../../server/services/crm-events.js';
 import { callName, shortName } from '../../server/services/groups.js';
+import { phoneDigits } from '../../web/app/validate.js';
 
 const sale = (id, code, name, phone) => ({ id, type: 'student.sale', at: '2026-12-25T09:00:00Z', code, name, phone, status: 'paid', reason: null });
 const daily = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: hhmm(Date.now() + 3 * 3600_000) }));
@@ -45,7 +46,7 @@ test('оплатили только что: вход по телефону са�
     // номер в CRM, аккаунта ещё нет (ни разу не входил), пароль свой вместо 0000 — не «номера нет», а «не подошли» с подсказкой про 0000
     await (await import('../../server/services/crm-events.js')).apply('students', 'student.sale', sale(99702, 'Rd1Aa2', 'Айбек Осмонов', '+996 555 701 002'));
     await assert.rejects(accounts.login({ login: '0555701002', password: 'svoi-parol-1' }, '1.1.1.4', Date.now(), { connect }), (e) => e.status === 401 && /не подошли/.test(e.message) && /0000/.test(e.message));
-    for (const x of ['+996 0555 701 001', '00996555701001']) assert.equal(accounts.phoneKey(x), '555701001', x);
+    for (const x of ['+996 0555 701 001', '00996555701001']) assert.equal(phoneDigits(x), '996555701001', x); // 26.12: полный номер вместо последних 9 цифр
   } finally { if (was === undefined) delete process.env.STUDENT_EVENTS_TOKEN; else process.env.STUDENT_EVENTS_TOKEN = was; server.close(); }
 });
 
