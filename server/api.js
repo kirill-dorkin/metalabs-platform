@@ -433,8 +433,14 @@ export function createApi() {
   // 22.12, Кирилл: «надо привязывать учителей к определённым группам» — менеджер ставит учителя группе сам (из «Удержания»)
   // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: группы из CRM не приходят, учеников в них ставит менеджер.
   // Только управление (название, учитель, расписание, ученики, архив); уроки, журнал и программа — у учителя в кабинете
-  M.get('/groups', wrap(async (req, res) => res.json({ groups: await Promise.all((await groups.list({ archived: req.query.archived === '1', noTest: true })).map(async (g) => ({ ...mgrGroup(g), unplaced: await program.unplaced(g.id) }))), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
-  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), stretch: (await program.program(g.id)).stretch.on, unplaced: await program.unplaced(g.id), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
+  // 26.12: на каком уроке группа — менеджеру в списке и на странице группы; два направления сразу — оба названия, id нет; курс пройден — null
+  const lessonOf = async (id) => {
+    if (await program.unplaced(id)) return { unplaced: true, lesson: null };
+    const cur = (await program.program(id)).current, one = cur.length === 1 ? cur[0] : null;
+    return { unplaced: false, lesson: cur.length ? { id: one?.id || null, name: cur.map((l) => l.name).join(' и '), title: one?.title || '' } : null };
+  };
+  M.get('/groups', wrap(async (req, res) => res.json({ groups: await Promise.all((await groups.list({ archived: req.query.archived === '1', noTest: true })).map(async (g) => ({ ...mgrGroup(g), ...await lessonOf(g.id) }))), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots() })));
+  M.get('/groups/:id', wrap(async (req, res) => { const g = await groups.get(req.params.id); res.json({ ...mgrGroup(g), jointTitle: g.jointWith ? (await groups.find(g.jointWith))?.title || null : null, stretch: (await program.program(g.id)).stretch.on, ...await lessonOf(g.id), students: g.students.map((x) => ({ id: x.id, fullName: x.fullName, mode: x.mode, modeSet: x.modeSet })), teachers: await mgrTeachers(), supports: await mgrSupports(), slots: await groups.slots(g.id) }); }));
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });

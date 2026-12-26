@@ -41,6 +41,8 @@ test('менеджер создаёт группу с учителем и рас
     const list = (await mgr('GET', '/api/manager/groups')).data;
     const g = list.groups.find((x) => x.id === id);
     assert.deepEqual([g.title, g.teacherId, g.count, g.schedule.length], ['Группа 30', acc['mg-t'].id, 0, 3]);
+    // 26.12: на каком уроке группа, видно в списке и на странице группы
+    assert.deepEqual([g.unplaced, g.lesson.id, g.lesson.name], [false, 'html/01', 'HTML&CSS #1']);
     assert.ok(list.teachers.some((t) => t.id === acc['mg-t'].id) && !list.teachers.some((t) => t.id === acc['mg-m'].id), 'выбор учителя — только учителя');
     assert.deepEqual((await teacher('GET', '/api/teacher/groups')).data.map((x) => x.title), ['Группа 30'], 'группа сразу у учителя');
 
@@ -51,6 +53,15 @@ test('менеджер создаёт группу с учителем и рас
     await groups.addStudents(id, { students: 'Асанова Алина\nБеков Тимур\nКимов Олег' }); // старый список группы — напрямую
     const one = (await mgr('GET', `/api/manager/groups/${id}`)).data;
     assert.deepEqual([one.title, one.schedule, one.students.map((s) => s.fullName)], ['Группа 30 (вечер)', SLOT('135', '17:00'), ['Асанова Алина', 'Беков Тимур', 'Кимов Олег']]);
+
+    assert.deepEqual([one.unplaced, one.lesson.id, one.jointTitle], [false, 'html/01', null]);
+    const bare = await groups.create({ title: 'Без урока' });
+    assert.equal((await mgr('PATCH', `/api/manager/groups/${bare.id}`, { jointWith: null })).status, 200);
+    const empty = (await mgr('GET', `/api/manager/groups/${bare.id}`)).data;
+    assert.deepEqual([empty.unplaced, empty.lesson], [true, null], 'урок не указан: не «курс пройден»');
+    await groups.setJoint(bare.id, id);
+    assert.equal((await mgr('GET', `/api/manager/groups/${bare.id}`)).data.jointTitle, 'Группа 30 (вечер)', 'с кем учится вместе');
+    await groups.setJoint(bare.id, null);
 
     assert.equal((await mgr('PATCH', `/api/manager/groups/${id}`, { archived: true })).status, 200);
     assert.equal((await mgr('GET', '/api/manager/groups')).data.groups.some((x) => x.id === id), false, 'в архиве — не в списке');

@@ -27,7 +27,6 @@ summary.mg-lesson-h { flex-wrap: wrap; } summary.mg-lesson-h span { white-space:
 .mg-none { margin: 0; padding: 8px 16px 16px; font: 500 14px var(--font); color: var(--muted); text-wrap: pretty; }
 
 /* строка человека: имя и уточнение · телефон · плашка · действия. Колонки — у широких списков, чтобы глаз шёл по линии */
-.mg-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; } /* 25.12: метки группы в одну строку справа */
 .mg-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 52px; box-sizing: border-box; padding: 10px 16px; border-radius: calc(var(--r-panel) - 8px); } /* одна высота: есть телефон и кнопки или нет — ритм списка ровный */
 #mgFound .mg-lesson-h i { margin-left: 0; } /* в широком списке состояние урока — сразу за его названием, не у дальнего края */
 /* 26.12 (Кирилл: «Справа пустота для чего?»): таблица на всю ширину, у каждой колонки своё дело; строка и подписи колонок — одна сетка.
@@ -220,23 +219,71 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .tr-sum { margin: 0; padding: 0 16px 4px; font: 500 14px var(--font); color: var(--text); }
 #trialShows .mg-lesson-h b { flex: 0 1 auto; min-width: 0; } #trialShows .mg-lesson-h .pill { flex: none; } /* «пришли N» видно целиком; длинное имя учителя обрезается */
 
-/* 22.12: «Группы» у менеджера */
-.mg-days { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.mg-days label { display: inline-flex; align-items: center; gap: 6px; font: 500 15px var(--font); }
-.mg-inline { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-.mg-inline > small { flex-basis: 100%; margin-top: -6px; color: var(--muted); font-size: 12px; line-height: 1.5; } /* 25.12: пояснение под рядом, а не под полем: иначе кнопка вставала ниже поля */
-.mg-inline .field { flex: 1; }
-#mgSched { display: grid; gap: 12px; }
-a.mg-grow { color: inherit; text-decoration: none; grid-template-columns: minmax(0, 1fr); }
-a.mg-grow:hover .mg-name { text-decoration: underline; }
-#mgGroup > .text-btn, #mgArchive { justify-self: start; }
-@media (max-width: 600px) {
-  .mg-inline { flex-flow: column nowrap; align-items: stretch; } /* 25.12: с переносом подпись уходила во вторую колонку, за край экрана */
-  .mg-inline > small { flex-basis: auto; margin-top: -4px; }
-  .mg-inline .field { flex: none; }
-  .mg-pills { justify-content: flex-start; } /* метки группы под именем, с того же края */
+/* «Группы» и страница группы (22.12; 26.12 заново, docs/UX.md §5з67) */
+.mg-page .mg-h h2 > span { margin-left: 6px; font: 500 14px var(--font); letter-spacing: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* таблица групп: у строк и подписей одна сетка; расписание и число учеников постоянной ширины, остальное делят название, преподаватель и урок */
+.mg-g :is(.mg-row, .mg-cols) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) 148px minmax(0, 1.4fr) 64px; gap: 4px 16px; }
+.mg-g .mg-cols { padding: 8px 16px; font: 500 13px var(--font); color: var(--muted); }
+.mg-g .mg-row { min-height: 64px; border-radius: 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; } /* одна строка в ячейке или две — высота одна */
+.mg-g .mg-who > span:not(.pill) { font: 400 14px var(--font); overflow-wrap: anywhere; }
+.mg-page .mg-g .mg-name { min-height: 0; } /* нажимается вся строка; первая линия у всех ячеек одна */
+.mg-g .mg-who small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mg-g-n { justify-self: end; font: 500 14px var(--font); font-variant-numeric: tabular-nums; }
+.mg-cols .mg-g-n { font-size: 13px; }
+.mg-g-n i { display: none; font-style: normal; }
+.mg-g .mg-row:focus-visible, .mg-names a:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* свёрнутый блок внизу страницы («Архив», «Редкие настройки») */
+.mg-page .mg-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 48px; box-sizing: border-box; margin: 0; padding: 8px 16px; border-radius: calc(var(--r-panel) - 8px); list-style: none; cursor: pointer; font: 400 13px var(--font); color: var(--muted); }
+.mg-fold > summary::-webkit-details-marker { display: none; }
+.mg-fold > summary::before { content: ""; flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.mg-fold[open] > summary::before { transform: rotate(45deg); }
+.mg-fold > summary b { font: 600 14px var(--font); color: var(--text); }
+.mg-fold > summary small { font: inherit; }
+.mg-fold > summary:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* страница группы: четыре главных поля по два в ряд; под каждым всегда одна подпись, поэтому после выбора ничего не сдвигается */
+.mg-head h1 { overflow-wrap: anywhere; }
+.mg-page .mg-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 24px; }
+.mg-main > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; }
+.mg-main .field { align-content: start; }
+.mg-page .mg-main small { margin: 0; font: 400 13px/1.4 var(--font); color: var(--muted); }
+.mg-page .mg-main small.mg-miss { color: var(--bad); }
+@media (max-width: 380px) { .mg-page .mg-main small { min-height: 2.8em; } } /* на узком телефоне подпись бывает в две строки: место под них есть всегда */
+/* ученики группы: только имена, в несколько колонок; телефоны и оплата — на «Учениках» */
+.mg-names { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); padding: 0 8px; }
+.mg-names a { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border-radius: var(--r-ctl); color: var(--text); text-decoration: none; }
+.mg-page .mg-names .mg-name { font: 500 14px var(--font); min-width: 0; min-height: 0; } /* нажимается вся ячейка */
+.mg-names small { font: 400 13px var(--font); color: var(--muted); }
+#mgPupils > .mg-none { font: 400 13px var(--font); }
+/* редкие настройки: что это — слева, поле и кнопка — справа, у всех строк по одной линии */
+.mg-set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: 12px 32px; padding: 14px 16px; border-top: 1px solid var(--line); }
+.mg-set > div { display: grid; gap: 2px; }
+.mg-set b { font: 600 14px var(--font); color: var(--text); }
+.mg-set small { font: 400 13px/1.45 var(--font); color: var(--muted); text-wrap: pretty; }
+.mg-set form { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 8px; }
+.mg-set > :is(button, input) { justify-self: start; }
+.mg-set input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
+label.mg-set { cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { :is(a.mg-row, .mg-names a, .mg-fold > summary):hover { background: var(--hover); } }
+/* окно уже 1100 (рядом ещё меню слева): колонкам тесно, строка складывается; число учеников остаётся справа от названия */
+@media (max-width: 1100px) {
+  .mg-g .mg-cols { display: none; }
+  .mg-g .mg-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; min-height: 0; padding: 14px 16px; }
+  .mg-g .mg-who { grid-column: 1 / -1; }
+  .mg-g .mg-g-title { grid-column: 1; }
+  .mg-g .mg-g-n { grid-area: 1 / 2; font-size: 13px; line-height: 24px; color: var(--muted); }
+  .mg-g-n i { display: inline; }
+  .mg-g .mg-who:not(.mg-g-title) { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+  .mg-set { grid-template-columns: minmax(0, 1fr); }
+  label.mg-set { grid-template-columns: minmax(0, 1fr) auto; }
 }
-@media (min-width: 601px) { a.mg-grow:has(> .mg-pills) { grid-template-columns: minmax(0, 1fr) auto; } } /* метки группы справа в той же строке */
+@media (max-width: 760px) {
+  .mg-page .mg-main { grid-template-columns: minmax(0, 1fr); padding: 20px 24px; }
+  .mg-names a { min-height: 44px; }
+  .mg-set .action.danger { width: 100%; }
+}
+
+.mg-days { display: flex; flex-wrap: wrap; gap: 8px 16px; } /* дни пар в кабинете преподавателя (web/teacher/groups.js) */
+.mg-days label { display: inline-flex; align-items: center; gap: 6px; font: 500 15px var(--font); }
 
 /* «С кем связаться» (24.12, web/teacher/clients.js, docs/UX.md §5з60): строка — кто и почему слева, действия справа;
    главное действие — WhatsApp (первая и крупнее, но не яркая: строк много, яркая на странице одна), «Связался» рядом; на телефоне действия строкой ниже, во всю ширину, под палец */

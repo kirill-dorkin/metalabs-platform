@@ -3565,11 +3565,15 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     }
     // 22.12, Кирилл: «менеджер имел возможность создания групп и полный контроль»: «Группы» → «Создать группу» с телефона
     await evaluate("location.hash = '#/groups'");
-    assert.ok(await waitFor("document.querySelector('#mgNewForm')"), '«Создать группу»');
-    await evaluate(`(() => { document.querySelector('#mgNew').open = true; const f = document.querySelector('#mgNewForm'); f.title.value = 'UI группа менеджера'; f.slot.value = '246-17:00'; })()`);
+    assert.ok(await waitFor("document.querySelector('#mgNew')"), '«Создать группу»');
+    await tap('#mgNew');
+    assert.ok(await waitFor("document.querySelector('.overlay #mgNewForm')"), 'окно «Создать группу»');
+    await tap('#mgNewForm .action:not(.secondary)');
+    assert.ok(await waitFor("/Впишите название/.test(document.querySelector('#ngErr').textContent)"), 'без названия не создать');
+    await evaluate(`(() => { const f = document.querySelector('#mgNewForm'); f.title.value = 'UI группа менеджера'; f.slot.value = '246-17:00'; })()`);
     // 24.12, Кирилл: «Только ученики из crm могут состоять в группах» — имён списком нет ни при создании, ни на странице группы
     assert.equal(await evaluate("!!document.querySelector('#mgNewForm [name=students]')"), false, 'при создании группы имён не вписывают');
-    await tap('#mgNewForm .action');
+    await tap('#mgNewForm .action:not(.secondary)');
     assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgTitle').title.value === 'UI группа менеджера' && /Учеников пока нет/.test(document.querySelector('#mgGroup').innerText)"), 'группа создана, её страница');
     assert.equal(await evaluate("!!document.querySelector('#mgGroup textarea')"), false, 'на странице группы имён не вписывают');
     // 25.12: подписи под «Старт группы» и «Учится вместе с» вылезали за край телефона; служебных дат в подсказках нет
@@ -3578,10 +3582,39 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.equal(await evaluate("document.querySelector('#mgSched [name=slot]').value"), '246-17:00', 'расписание сохранилось');
     assert.ok(await evaluate("[...document.querySelectorAll('#mgSched option')].every((o) => !/аудитории заняты/.test(o.textContent) || o.disabled)"), 'занятая смена не выбирается');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'группа без прокрутки вбок на телефоне');
+    // 26.12: название группы заголовком, текущий урок виден; преподаватель, расписание и урок сохраняются выбором, ничего не сдвигая
+    assert.equal(await evaluate("document.querySelector('#mgGroup h1').textContent"), 'UI группа менеджера', 'название группы');
+    assert.match(await evaluate("document.querySelector('#mgPos').selectedOptions[0].text"), /^HTML&CSS #1\. /, 'на каком уроке группа');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: страница группы');
+    assert.equal(await evaluate("document.querySelector('#mgRare').open"), false, 'редкое свёрнуто');
+    const redrawn = async (what) => assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgGroup') !== window.__grp"), what);
+    const choose = (sel, value) => evaluate(`(() => { window.__grp = document.querySelector('#mgGroup'); const s = document.querySelector('${sel}'); s.value = '${value}'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const rareY = "Math.round(document.querySelector('#mgRare').getBoundingClientRect().top + scrollY)", y1 = await evaluate(rareY);
+    await choose('#mgSched [name=slot]', '');
+    await redrawn('расписание убрано');
+    assert.match(await evaluate("document.querySelector('#mgSched .mg-miss').textContent"), /Не указано/, 'чего не хватает, сказано под полем');
+    assert.equal(await evaluate(rareY), y1, 'после выбора ничего не сдвинулось');
+    await choose('#mgSched [name=slot]', '246-17:00');
+    await redrawn('расписание вернулось');
+    // смена урока переписывает пройденное: с вопросом; «Отмена» — прежний урок
+    await choose('#mgPos', 'js/14');
+    assert.ok(await waitFor("/Сменить следующий урок/.test(document.querySelector('.overlay')?.innerText || '')"), 'смена урока спрашивает');
+    await tap('.overlay [data-r="0"]');
+    assert.ok(await waitFor("/^HTML&CSS #1\\. /.test(document.querySelector('#mgPos').selectedOptions[0].text)"), 'отмена: урок прежний');
+    await choose('#mgPos', 'js/14');
+    assert.ok(await waitFor("document.querySelector('.overlay [data-r=\"1\"]')"));
+    await tap('.overlay [data-r="1"]');
+    await redrawn('урок сохранён');
+    assert.match(await evaluate("document.querySelector('#mgPos').selectedOptions[0].text"), /^JavaScript #14\. /, 'новый урок виден');
+    await tap('#mgRare > summary');
+    assert.ok(await waitFor("!document.querySelector('#mgJoint button.action').disabled"), 'редкие настройки открыты, список групп пришёл');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'редкие настройки с телефона без прокрутки вбок');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: редкие настройки');
     // 25.12: сохранили одно (преподаватель, «Второй месяц») — вписанное в других формах страницы группы не пропадает; отказ сервера — прежний выбор
     await evaluate("(() => { window.__grp = document.querySelector('#mgGroup'); const t = document.querySelector('#mgTitle').title; t.value = 'UI не сохранено'; t.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#mgStretch').click(); })()");
     assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgGroup') !== window.__grp"), 'страница группы перерисована');
     assert.equal(await evaluate("document.querySelector('#mgTitle').title.value"), 'UI не сохранено', 'вписанное название осталось');
+    assert.equal(await evaluate("document.querySelector('#mgRare').open"), true, 'раскрытое осталось раскрытым');
     await evaluate("(() => { const f = window.fetch; window.fetch = (u, o) => (o?.method === 'PATCH' ? Promise.resolve(new Response('{\"error\":\"Сбой\"}', { status: 500 })) : f(u, o)); window.__back = () => { window.fetch = f; }; document.querySelector('#mgStretch').click(); })()");
     assert.ok(await waitFor("/Сбой/.test(document.querySelector('.toast')?.innerText || '') || [...document.querySelectorAll('.toast')].some((t) => /Сбой/.test(t.innerText))"), 'отказ сервера виден');
     assert.equal(await evaluate("document.querySelector('#mgStretch').checked"), true, 'сервер отказал: галочка как была');
@@ -3590,8 +3623,23 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.ok(await waitFor("document.querySelector('#mgGroup') && document.querySelector('#mgGroup') !== window.__grp"), 'снова перерисована');
     assert.equal(await evaluate("document.querySelector('#mgJoint button.action').disabled"), true, 'до ответа сервера пару не сохранить');
     assert.ok(await waitFor("!document.querySelector('#mgJoint button.action').disabled"), 'список пришёл — можно сохранять');
+    // 26.12: список — таблица; чего не хватает, стоит в своей колонке; архив раскрывается внизу
+    await evaluate('window.__back()');
+    await call('POST', '/api/teacher/groups', { title: 'UI без настроек', students: 'Безурокова Анна' });
+    const old = await call('POST', '/api/teacher/groups', { title: 'UI в архиве', students: 'Прошлая Анна', position: 'js/14' });
+    await (await import('../../server/services/groups.js')).update(old.id, { archived: true });
+    await evaluate("location.hash = '#/groups'");
+    const rowOf = (t) => `[...document.querySelectorAll('#mgGroups .mg-row')].find((r) => r.querySelector('.mg-name').textContent === '${t}')`;
+    assert.ok(await waitFor(rowOf('UI без настроек')), 'группа в списке');
+    assert.match(await evaluate(rowOf('UI без настроек') + '.innerText'), /назначьте преподавателя[\s\S]*укажите расписание[\s\S]*укажите урок[\s\S]*1 ученик/, 'чего не хватает, сказано в строке');
+    assert.match(await evaluate(rowOf('UI группа менеджера') + '.innerText'), /вт, чт, сб[\s\S]*17:00–18:30[\s\S]*JavaScript #14/, 'расписание и урок в строке');
+    assert.equal(await evaluate(`!!(${rowOf('UI в архиве')})`), false, 'архивной группы в списке нет');
+    await tap('#mgArch > summary');
+    assert.ok(await waitFor(rowOf('UI в архиве')), 'архив раскрылся');
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'список групп без прокрутки вбок');
+    assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты: список групп');
     // ответ прошлой страницы пришёл позже новой — не поверх неё
-    await evaluate("(() => { window.__back(); const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (/manager\\/subs$/.test(String(u))) { await new Promise((k) => setTimeout(k, 900)); setTimeout(() => { window.__late = 1; }, 100); } return r; }; window.__back = () => { window.fetch = f; }; location.hash = '#/subs'; setTimeout(() => { location.hash = '#/pay'; }, 200); })()");
+    await evaluate("(() => { const f = window.fetch; window.fetch = async (u, o) => { const r = await f(u, o); if (/manager\\/subs$/.test(String(u))) { await new Promise((k) => setTimeout(k, 900)); setTimeout(() => { window.__late = 1; }, 100); } return r; }; window.__back = () => { window.fetch = f; }; location.hash = '#/subs'; setTimeout(() => { location.hash = '#/pay'; }, 200); })()");
     assert.ok(await waitFor("window.__late && document.querySelector('main')"), 'опоздавший ответ пришёл');
     assert.ok(await waitFor("document.querySelector('#mgRetention')", 2000) && !await evaluate("!!document.querySelector('#mgSubs')"), 'на экране «Удержание», а не опоздавшие «Подмены»');
     await evaluate('window.__back()');
