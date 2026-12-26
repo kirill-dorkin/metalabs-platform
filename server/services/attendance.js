@@ -216,6 +216,22 @@ async function teacherActive(code, ip, now, start) {
 export const teacherStart = (code, ip, now = Date.now()) => teacherActive(code, ip, now, true);
 export const teacherSeen = (code, ip, now = Date.now()) => teacherActive(code, ip, now, false);
 
+// 26.12: урок идёт 5 минут, а из группы его не открыл ни один ученик — названия таких групп (пульт предупреждает учителя).
+// У совместного занятия каждая группа отдельно: 26.12 одна из двух весь урок ждала на своей ссылке, и учитель этого не видел
+const NOBODY_MS = 5 * 60_000;
+export async function nobody(meetingId, now = Date.now()) {
+  if (!meetingId) return [];
+  const db = await getDb(), m = await db.get('SELECT group_id, joint_group, started_at FROM class_meetings WHERE id = ?', [meetingId]);
+  if (!m || now - Number(m.started_at) < NOBODY_MS) return [];
+  const came = new Set((await db.all('SELECT student_id FROM attendance WHERE meeting_id = ?', [meetingId])).map((r) => r.student_id));
+  const out = [];
+  for (const id of [m.group_id, m.joint_group].filter(Boolean)) {
+    const g = await groups.find(id, { cached: true });
+    if (g?.students.length && !g.students.some((s) => came.has(s.id))) out.push(g.title);
+  }
+  return out;
+}
+
 export async function teacherStop(code, now = Date.now()) {
   const { db, room } = await roomOf(code);
   const m = await openMeeting(db, room.code, now);

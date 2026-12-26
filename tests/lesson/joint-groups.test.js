@@ -115,6 +115,25 @@ test('две группы вместе: ссылки были у каждой �
     const [a, b] = await Promise.all(two.map(async (c) => (await call('GET', '/api/live/' + c)).data.code));
     assert.equal(a, b, 'созданы одновременно — всё равно одна трансляция');
 
+    // «Готов ли урок» (26.12): занятие в ближайшие сутки. Всё в порядке — дел нет; урок у пары разный — первым делом учителю и менеджеру
+    const at = new Date(Date.now() + 6 * 3600_000 + 3 * 3600_000), slot = [{ d: at.getUTCDay() || 7, t: String(at.getUTCHours()).padStart(2, '0') + ':00' }];
+    for (const g of [g14, g15]) await db.run('UPDATE study_groups SET schedule = ? WHERE id = ?', [JSON.stringify(slot), g.id]);
+    gs.forgetGroup(g14.id); gs.forgetGroup(g15.id);
+    const ready = await import('../../server/services/ready.js'), mine = async () => (await ready.check()).problems.filter((x) => [g14.id, g15.id].includes(x.group));
+    assert.deepEqual(await mine(), [], 'обе группы готовы');
+    assert.ok((await call('GET', '/api/health')).data.ready.next24h >= 2, 'проверка видит занятия');
+    assert.equal((await call('POST', `/api/teacher/groups/${g15.id}/program`, { position: 'react/06' })).status, 200);
+    assert.ok((await mine()).some((x) => /урок там другой/.test(x.why)), JSON.stringify(await mine()));
+    assert.equal((await call('GET', '/api/teacher/todo')).data[0].kind, 'ready', 'учителю — первым делом');
+    assert.equal((await call('GET', '/api/manager/todo')).data[0].kind, 'ready', 'менеджеру тоже');
+
+    // урок идёт 5 минут, у 14 не пришёл никто: пульт называет группу; ученица открыла — предупреждения нет
+    const m = await db.get('SELECT * FROM class_meetings WHERE group_id IN (?, ?)', [g14.id, g15.id]), late = Number(m.started_at) + 6 * 60_000;
+    assert.deepEqual((await att.nobody(m.id, late)).sort(), ['Fullstack-14s', 'Fullstack-15s']);
+    assert.deepEqual(await att.nobody(m.id, Number(m.started_at) + 60_000), [], 'в первые минуты не торопим');
+    await db.run('INSERT INTO attendance (meeting_id, name_key, full_name, student_id, first_seen, last_seen) VALUES (?, ?, ?, ?, ?, ?)', [m.id, 'x', 'Асанова Алина', g14.students[0].id, late, late]);
+    assert.deepEqual(await att.nobody(m.id, late), ['Fullstack-15s']);
+
     // больше не вместе: у каждой своя ссылка
     assert.equal((await call('PATCH', `/api/manager/groups/${g14.id}`, { jointWith: null })).status, 200);
     assert.notEqual((await call('GET', '/api/live/' + c14)).data.code, (await call('GET', '/api/live/' + c15)).data.code);
