@@ -211,7 +211,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
   .rt-g { grid-template-columns: 56px 48px minmax(0, 1fr); gap: 8px 12px; padding-block: 12px; }
   .rt-g > :is(.mg-who, .rt-goal) { grid-column: 1 / -1; } /* плашка строкой ниже: рядом с длинным названием группы не помещается */
   .rt-n small { position: static; display: block; width: auto; height: auto; clip-path: none; font: 400 13px var(--font); color: var(--muted); }
-  #mgRetention .rt-l { grid-template-columns: minmax(0, 1fr) auto; } .rt-l > :nth-child(3) { grid-column: 1 / -1; order: 1; } .rt-l > :is(span:last-child, span:empty) { order: 2; } .rt-l > span:empty { display: none; }
+  #mgRetention .rt-l { grid-template-columns: minmax(0, 1fr) auto; } .rt-l > span { grid-column: 1 / -1; } .rt-l > span:last-child { grid-area: 1 / 2; } .rt-l > span:empty { display: none; } /* имя и дата, под ними группа и заметка */
+  #rtRisk .mg-why > span { left: 0; right: auto; } /* плашка здесь у левого края, а не у правого, как в «Учениках» */
 }
 .rt-list { display: grid; gap: 2px; margin-top: 8px; }
 .rt-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); }

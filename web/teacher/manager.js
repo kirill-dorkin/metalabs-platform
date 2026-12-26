@@ -167,6 +167,11 @@ function codeBlocks(c) {
 // ───────── Ученики: один список, метки групп, расширенные настройки (26.12, docs/UX.md §5з63)
 // Поле поиска — общее, в верхней панели (web/app/student-find.js): здесь событие «student-find» фильтрует список
 const SORT = { young: 'сначала младшие', old: 'сначала старшие' };
+// почему закрыт доступ — по нажатию на плашку, значок «i» внутри неё без фона (26.12, Кирилл: «Пусть только этот значёк без фона будет и будет частью плажки»)
+const whyPill = (label, text) => `<details class="mg-why"><summary class="pill red" title="Почему закрыт доступ"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>${esc(label)}</summary><span>${esc(cap(text))}</span></details>`;
+// открытая причина закрывается нажатием мимо и клавишей Escape: одно правило на «Ученики» и «Удержание»
+document.addEventListener('click', (e) => { for (const d of document.querySelectorAll('.mg-why[open]')) if (!d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', (e) => { const d = e.key === 'Escape' && document.querySelector('.mg-why[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } });
 let peopleAt = '#/students'; // «← Ученики» в карточке возвращает к тем же фильтрам и поиску
 const PAY = { paid: 'оплачено', prepayment: 'предоплата', blocked: 'доступ закрыт' };
 export async function renderPeople(query) {
@@ -196,8 +201,6 @@ export async function renderPeople(query) {
   // строка ученика: вся ведёт в карточку; WhatsApp — сразу из списка
   const row = (s, sub) => `<div class="mg-row"><span class="mg-who"><a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     ${tel(s.phone, 'нет телефона')}<span class="mg-act">${wa(s.phone, 'Написать')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
-  // почему закрыт доступ — по нажатию на плашку, значок «i» внутри неё без фона (26.12, Кирилл: «Пусть только этот значёк без фона будет и будет частью плажки»)
-  const why = (label, text) => `<details class="mg-why"><summary class="pill red" title="Почему закрыт доступ"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>${esc(label)}</summary><span>${esc(cap(text))}</span></details>`;
   const cell = (cls, main, sub) => `<span class="mg-who ${cls}">${main}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
   const line = ({ student: s, group: g }) => {
     const x = s.crm, none = g.id === 'none', years = s.birthDate ? `${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}` : '';
@@ -206,7 +209,7 @@ export async function renderPeople(query) {
       ${cell('', none ? `<b class="mg-name">${esc(s.fullName)}</b>` : `<a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>`, [years, x && !x.login ? 'ещё не входил' : ''].filter(Boolean).join(' · '))}
       ${cell('mg-c-group', `<span>${none ? 'без группы' : esc(g.title)}</span>`, none ? (x.want ? 'в CRM: ' + x.want.title : '') : [gone, s.modeSet ? MODE[s.mode] : ''].filter(Boolean).join(' · '))}
       ${tel(s.phone, 'нет телефона')}
-      ${cell('mg-c-pay', !x ? `<span class="muted">${crmSeen ? 'нет в CRM' : ''}</span>` : x.blocked && x.reason ? why(PAY.blocked, x.reason) : pill(x.blocked ? PAY.blocked : PAY[x.stage] || x.stage, x.blocked ? 'red' : x.stage === 'paid' ? 'green' : 'orange'))}
+      ${cell('mg-c-pay', !x ? `<span class="muted">${crmSeen ? 'нет в CRM' : ''}</span>` : x.blocked && x.reason ? whyPill(PAY.blocked, x.reason) : pill(x.blocked ? PAY.blocked : PAY[x.stage] || x.stage, x.blocked ? 'red' : x.stage === 'paid' ? 'green' : 'orange'))}
       <span class="mg-act">${none ? '<button type="button" class="btn sm" data-to-group>В группу</button>' : ''}${wa(s.phone, 'Написать', x && !x.login ? crmText(x) : '')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
   };
   const COLS = '<div class="mg-cols" aria-hidden="true"><span>Ученик</span><span>Группа</span><span>Телефон</span><span>Оплата</span><span></span></div>';
@@ -294,8 +297,8 @@ export async function renderPeople(query) {
   const on = (el, type, run) => { const h = (e) => (page.isConnected && here() ? run(e) : el.removeEventListener(type, h)); el.addEventListener(type, h); };
   on(document, 'student-find', (e) => { e.preventDefault(); draw(); });
   on(input, 'keydown', (e) => { if (e.key === 'Enter' && input.value.trim()) out.querySelector('a.mg-name')?.click(); }); // переход как по самой ссылке: кабинет откроет карточку без перезагрузки (web/app/core.js cleanUrls)
-  on(document, 'click', (e) => { if (!e.target.closest('#mgMore, .sel-list')) more.open = false; for (const d of out.querySelectorAll('.mg-why[open]')) if (!d.contains(e.target)) d.open = false; }); // .sel-list — свой выпадающий список, он лежит вне окна настроек
-  on(document, 'keydown', (e) => { const d = e.key === 'Escape' && out.querySelector('.mg-why[open]'); if (d) { d.open = false; d.querySelector('summary').focus(); } if (e.key === 'Escape' && more.open && !document.querySelector('.sel-list')) { more.open = false; more.querySelector('summary').focus(); } });
+  on(document, 'click', (e) => { if (!e.target.closest('#mgMore, .sel-list')) more.open = false; }); // .sel-list — свой выпадающий список, он лежит вне окна настроек
+  on(document, 'keydown', (e) => { if (e.key === 'Escape' && more.open && !document.querySelector('.sel-list')) { more.open = false; more.querySelector('summary').focus(); } });
   chips();
   draw();
   crmBlocks(groups, refresh);
@@ -552,7 +555,7 @@ function riskHtml({ list, clients }) {
     return `<div class="mg-row rt-r" data-risk="${esc(x.id)}">
       ${cell('', `<a class="mg-name" href="#/students/${esc(x.id)}">${esc(x.name)}</a>`, x.group)}
       ${cell('', `<span>${x.missed.length} ${plural(x.missed.length, 'пропуск', 'пропуска', 'пропусков')} подряд</span>`, missedDates(x.missed))}
-      ${cell(x.payment?.state ? '' : 'rt-no', x.payment?.state ? paid(x.payment) : '<span class="muted">CRM не сообщала</span>', x.payment?.why)}
+      ${cell(x.payment?.state ? '' : 'rt-no', !x.payment?.state ? '<span class="muted">CRM не сообщала</span>' : x.payment.why ? whyPill(PAY.blocked, x.payment.why) : paid(x.payment))}
       <span class="mg-who${c ? '' : ' rt-no'}"${c ? ` title="${esc(contactText(c))}"` : ''}>${c ? `<span>${esc(short(c.at))}, ${esc(c.by)}</span>${said ? `<small class="rt-said">${esc(said)}</small>` : ''}` : '<span class="muted">ещё не связывались</span>'}</span>
       <span class="mg-act">${wa(x.phone || x.parentPhone, x.phone ? 'Написать' : 'Родителю', waText({ ...x, contract: false }))}<button type="button" class="btn sm" data-called>Связался</button></span></div>`;
   };
