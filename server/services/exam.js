@@ -424,7 +424,7 @@ export async function studentState(token) {
   }
   if (a.status === 'submitted') {
     const answers = parse(a.answers, {});
-    const out = { ...base, answered: answeredCount(answers), total: layout.items.length };
+    const out = { ...base, answered: answeredCount(answers), total: layout.items.length, rev: a.answers_rev }; // rev: страница видит, что её ответы новее (27.12)
     if (s.review_open) out.review = buildReview(bank, a, layout, answers, s.review_answers === undefined || s.review_answers === null || !!s.review_answers);
     return out;
   }

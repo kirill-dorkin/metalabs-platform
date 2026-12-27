@@ -5281,6 +5281,16 @@ ui('ученик без связи: ответы итогового остают
   await open('/exam/test', { teacher: false });
   assert.ok(await waitFor('/не отправлено ответов: 5/.test(document.body.innerText)'), 'экран говорит правду');
   assert.ok(await evaluate(`!!localStorage.getItem(${JSON.stringify('mlp_ans_' + a.token)})`), 'копия ответов на месте');
+  // исправлен уже отправленный ответ: число ответов то же, но правка не дошла
+  await db.run('UPDATE exam_attempts SET answers = ?, answers_rev = 5 WHERE id = ?', [JSON.stringify(answers), at.id]);
+  await open('/exam/test', { teacher: false });
+  assert.ok(await waitFor('/не отправлены последние исправления/.test(document.body.innerText)'), 'исправление без связи тоже замечено');
+  // продлили время: ответы ушли сами
+  await exam.teacherAction(at.id, 'extend', { minutes: 10 });
+  await open('/exam/test', { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#timer")'), 'тест снова идёт');
+  let rev = 5; for (let i = 0; i < 20 && rev <= 5; i++) { await new Promise((r) => setTimeout(r, 300)); rev = Number((await db.get('SELECT answers_rev FROM exam_attempts WHERE id = ?', [at.id])).answers_rev); }
+  assert.ok(rev > 5, 'после продления страница отправила свои ответы');
 
   await evaluate('localStorage.clear()');
   await open('/practice/?l=js/16&p=joint', { teacher: false });

@@ -651,11 +651,12 @@ async function renderDoneAfterFinish() {
 
 // ответы без связи, которые до сервера не дошли (27.12): раньше копия с телефона стиралась, а экран писал «Ответы сохранены».
 // Копия остаётся: продлит преподаватель время, и страница отправит её сама (initTest)
-// shortcut: считает только недостающие ответы; прежний ответ, исправленный без связи, не заметит. Нужно точнее: сервер должен вернуть ответы
 function unsent(st) {
-  let mine = {};
-  try { mine = JSON.parse(ls.get(backupKey) || 'null')?.answers || {}; } catch { /* копии нет */ }
-  return st.answered === undefined ? 0 : Math.max(0, Object.values(mine).filter(isAnswered).length - st.answered);
+  let b = null;
+  try { b = JSON.parse(ls.get(backupKey) || 'null'); } catch { /* копии нет */ }
+  if (!b || st.rev === undefined || b.rev <= st.rev) return '';
+  const n = Object.values(b.answers || {}).filter(isAnswered).length - (st.answered || 0);
+  return n > 0 ? `не отправлено ответов: ${n}` : 'не отправлены последние исправления';
 }
 function renderDone() {
   const st = S.state, lost = unsent(st);
@@ -667,7 +668,7 @@ function renderDone() {
     <main class="stage"><div class="stage-inner q-enter" style="max-width:900px">
       <div class="big-check">✓</div>
       <div><span class="eyebrow">Итоговый тест / готово</span><h1 class="display">Тест<br><span class="accent">завершён.</span></h1></div>
-      <p class="lead">${esc(reason)} ${lost ? `Без связи не отправлено ответов: ${lost}. Они остались на этом устройстве: не нажимайте «Выйти» и позовите преподавателя, он может продлить время.` : 'Ответы сохранены — результаты сообщит преподаватель.'}</p>
+      <p class="lead">${esc(reason)} ${lost ? `Без связи ${lost}. Они остались на этом устройстве: не нажимайте «Выйти» и позовите преподавателя, он может продлить время.` : 'Ответы сохранены — результаты сообщит преподаватель.'}</p>
       <div class="row"><span class="pill lime">${esc(st.fullName)}</span>${st.answered !== undefined ? `<span class="pill">ответов: ${st.answered} из ${st.total}</span>` : ''}</div>
       <div><button class="action secondary" id="exit">Выйти</button></div>
     </div></main><footer class="site-footer">${credit()}</footer></div>`;
