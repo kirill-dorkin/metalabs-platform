@@ -232,7 +232,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `crm_codes` | что CRM сообщила о коде ученика | `code` (регистр важен), `name`, `phone`, `stage` (`prepayment` или `paid`), `blocked`, `reason`; `student_id` (с 24.12): запись ученика, которую менеджер поставил в группу по этому коду до регистрации; `contract_signed` (с 24.12): договор подписан 1, не подписан 0, пусто — CRM не сообщала (событие CRM ещё не согласовано, столбец никто не пишет) |
 | `crm_events` | каждое принятое событие CRM один раз (защита от повторов); напоминания об оплате живут здесь (`channel = 'payments'`) | `id` (номер события CRM), `channel`, `type`, `code`, `at`, `body` (событие целиком) |
 | `crm_members` | состав групп CRM (24.12, `crm-groups.js`): в какой группе CRM код ученика; связь ждёт, пока код придёт из `/students` | `code`, `group_crm`, `at` (когда CRM поставила в эту группу; повтор состава время не двигает) |
-| `crm_cursor` | позиция чтения каждого канала CRM и замок «не чаще раза в минуту» (`channel = 'lock'`) | `channel`, `since` |
+| `crm_cursor` | позиция чтения каждого канала CRM и замок «не чаще раза в минуту» (`channel = 'lock'`), замок «один сеанс сразу» (`channel = 'run'`) | `channel`, `since` |
 | `app_sessions` | вход приложения или устройства | `token_hash` (отпечаток ключа, самого ключа нет), `kind` (`staff` или `student`), `subject`, `device`, `label`, `last_seen`, `expires_at` |
 
 ### Пробный урок

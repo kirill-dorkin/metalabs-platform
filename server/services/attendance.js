@@ -204,8 +204,10 @@ async function teacherActive(code, ip, now, start) {
   const oops = start && m && m.end_reason === 'stop' && now >= Number(m.ended_at) && now - Number(m.ended_at) <= 10 * 60_000;
   const pausedSince = m && (m.ended_at ? (m.end_reason === 'idle' || oops ? Number(m.ended_at) : null) : last);
   if (m && pausedSince !== null && now - pausedSince <= REOPEN_MS) {
-    await db.run('UPDATE class_meetings SET ended_at = NULL, end_reason = NULL, paused_ms = paused_ms + ?, last_teacher_at = ?, teacher_ips = ? WHERE id = ?',
-      [Math.max(0, now - pausedSince), now, JSON.stringify(withNet(nets(m), ip)), m.id]);
+    // last_teacher_at = прежнему: ноутбук проснулся и прислал два сигнала сразу — паузу вычитает только первый (27.12)
+    const r = await db.run('UPDATE class_meetings SET ended_at = NULL, end_reason = NULL, paused_ms = paused_ms + ?, last_teacher_at = ?, teacher_ips = ? WHERE id = ? AND last_teacher_at = ?',
+      [Math.max(0, now - pausedSince), now, JSON.stringify(withNet(nets(m), ip)), m.id, last]);
+    if (!r.changes) return m.id;
     // время по слайдам: пауза с момента, когда пульт замолчал (эти минуты ни одному слайду не засчитываются)
     await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, -1, 0)', [m.id, pausedSince]);
     return m.id;

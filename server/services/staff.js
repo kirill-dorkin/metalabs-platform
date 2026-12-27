@@ -111,7 +111,7 @@ export function forget(id) { CACHE.delete(id); }
 export async function active(uid) {
   const [id, v] = String(uid).split('~');
   let c = CACHE.get(id);
-  if (!c || Date.now() - c.at >= TTL) {
+  if (!c || Date.now() - c.at >= TTL || v !== c.ver) { // другая версия пароля: его могли сменить через другую копию сервера (27.12)
     const r = await (await getDb()).get('SELECT * FROM staff WHERE id = ?', [id]);
     c = { at: Date.now(), user: r && Number(r.active) ? { id: r.id, role: roleOf(r.role), name: r.name } : null, ver: r ? ver(r.pass_hash) : null };
     CACHE.set(id, c);

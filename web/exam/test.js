@@ -745,7 +745,10 @@ function renderReview(st) {
 function setupAwayTracking() {
   // Цифры считает сервер; здесь только показываем и сообщаем о событиях.
   const apply = (r) => { if (r && Number.isFinite(r.blurCount)) { S.awayCount = r.blurCount; S.awayMs = r.blurMs; renderAway(); } };
-  const send = (body) => api('/api/exam/event', { method: 'POST', token, body, keepalive: true }).then(apply).catch(() => {});
+  // по очереди: «вернулся» раньше «ушёл» сервер пропускал, и уходом считалось всё время до следующего возвращения (27.12). Закрытие страницы не ждёт
+  let queue = Promise.resolve();
+  const post = (body) => api('/api/exam/event', { method: 'POST', token, body, keepalive: true, timeout: 10_000 }).then(apply).catch(() => {});
+  const send = (body) => { if (body.type === 'leave') post(body); else queue = queue.then(() => post(body)); };
   const goAway = () => {
     if (S.away || S.finishing || S.unloading) return;
     S.away = Date.now();

@@ -198,7 +198,7 @@ export async function list({ archived = false, noTest = false, withArchived = fa
 // Для учеников (сигналы раз в 30 секунд и т. п.) — та же группа из памяти этой копии сервера, не старше 30 секунд
 const cache = new Map();
 const CACHE_MS = 30_000;
-const idCache = new Map(); // «группа:устройство» → ученик, на 60 секунд (сигнал «я здесь» не ходит в базу каждый раз)
+const idCache = new Map(); // «группа:устройство» → ученик: когда эта копия записала last_seen (не чаще раза в 60 секунд). Чьё устройство, спрашиваем у базы
 const forget = (id) => cache.delete(String(id));
 // фамилии и имена, которые есть в нескольких группах, — одни на всю школу: считаются один раз на ответ сервера, а не на каждую
 // группу (28.11: «Сегодня» на 3 группы спрашивало это 8 раз). Между ответами не хранятся: правка в другой копии сервера видна сразу
@@ -513,22 +513,26 @@ export async function identify(group, who, ip, now = Date.now(), joint = true) {
   if (group?.jointWith) throw new HttpError(401, 'Введите свой код ученика — его выдаёт преподаватель', { field: 'pin', needCode: true });
   return st;
 }
-async function identifyIn(group, { device, pin }, ip, now) {
+// fresh — группу только что перечитали: ученика могли поставить в неё через другую копию сервера, а здесь она ещё прежняя (27.12)
+async function identifyIn(group, { device, pin }, ip, now, fresh = false) {
   if (!group || !group.students.length) return null;
   const dev = String(device || '').trim().slice(0, 80);
   if (!dev) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });
   const ck = group.id + ':' + dev;
-  const hit = idCache.get(ck);
-  if (hit && now - hit.at < 60_000 && group.students.some((s) => s.id === hit.id) && !pin) return group.students.find((s) => s.id === hit.id);
   const db = await getDb();
   if (!pin) {
     const b = await db.get('SELECT student_id FROM student_devices WHERE device = ? AND group_id = ?', [dev, group.id]);
     const st = b && group.students.find((s) => s.id === b.student_id);
     if (st) {
+      // чей телефон, каждый раз из базы (один запрос по индексу): «Не вы?» и вход другого ученика видны всем копиям сразу (27.12)
+      const hit = idCache.get(ck);
+      if (hit?.id === st.id && now - hit.at < 60_000) return st;
       idCache.set(ck, { id: st.id, at: now });
       await db.run('UPDATE student_devices SET last_seen = ? WHERE student_id = ? AND device = ?', [now, st.id, dev]);
       return st;
     }
+    const g = b && !fresh && await find(group.id);
+    if (g && g.students.length) return identifyIn(g, { device }, ip, now, true);
     throw new HttpError(401, 'Введите свой код ученика — его выдаёт преподаватель', { field: 'pin', needCode: true });
   }
   const code = String(pin).replace(/\D/g, '');
@@ -538,6 +542,8 @@ async function identifyIn(group, { device, pin }, ip, now) {
   if ((await exhausted(kDev, PIN_TRIES, PIN_WINDOW, now)) || (await exhausted(kIp, PIN_TRIES_IP, PIN_WINDOW, now))) throw tooMany();
   const st = code.length === 6 && group.students.find((s) => s.pin === code);
   if (!st) {
+    const g = !fresh && await find(group.id); // новый код или ученик могли появиться через другую копию: это не неверная попытка
+    if (g && g.students.some((s) => s.pin === code)) return identifyIn(g, { device, pin }, ip, now, true);
     await limit(kDev, PIN_TRIES, PIN_WINDOW, now);
     await limit(kIp, PIN_TRIES_IP, PIN_WINDOW, now);
     throw new HttpError(400, 'Неверный код. Проверьте его у преподавателя.', { field: 'pin', needCode: true });
@@ -560,8 +566,9 @@ export async function bindDevice(studentId, groupId, device, now = Date.now()) {
   const dev = String(device || '').trim().slice(0, 80);
   if (!dev) return;
   const db = await getDb();
-  await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [dev, groupId]);
-  await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?)', [studentId, dev, groupId, now, now]);
+  // сначала записать, потом убрать прежнего: две вкладки сразу не дают ошибку, а сигнал урока в этот миг не остаётся без ученика (27.12)
+  await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT (student_id, device) DO UPDATE SET group_id = excluded.group_id, last_seen = excluded.last_seen', [studentId, dev, groupId, now, now]);
+  await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ? AND student_id <> ?', [dev, groupId, studentId]);
   idCache.set(groupId + ':' + dev, { id: studentId, at: now });
 }
 

@@ -187,6 +187,20 @@ async function take(now) {
   return r.changes > 0;
 }
 
+// Сеанс чтения на весь сайт один и при force (27.12: класс входил первый раз все вместе, две копии сервера читали CRM сразу —
+// группа и ученики заводились дважды). Ответ — «освободить», если сеанс наш; null — дождались чужого, он забрал то же самое.
+// Срок RUN_MS — на случай, если копию закрыли посреди сеанса
+const RUN_MS = 30_000, WAIT_MS = 15_000; // ждём не дольше: запрос ученика живёт 30 секунд
+async function oneAtATime() {
+  const db = await getDb(), start = Date.now(), until = start + RUN_MS;
+  await db.run("INSERT INTO crm_cursor (channel, since) VALUES ('run', 0) ON CONFLICT(channel) DO NOTHING");
+  if ((await db.run("UPDATE crm_cursor SET since = ? WHERE channel = 'run' AND since <= ?", [until, start])).changes) {
+    return () => db.run("UPDATE crm_cursor SET since = 0 WHERE channel = 'run' AND since = ?", [until]);
+  }
+  while (Date.now() < start + WAIT_MS && Number((await db.get("SELECT since FROM crm_cursor WHERE channel = 'run'"))?.since) > Date.now()) await new Promise((ok) => setTimeout(ok, 500));
+  return null;
+}
+
 // ученики по группам CRM (crm-groups.js seat); модули грузятся при вызове: accounts.js сам зависит от этого файла
 export async function seatAll() {
   const [{ placeCode }, { moveStudent }] = await Promise.all([import('./accounts.js'), import('./merge.js')]);
@@ -206,6 +220,11 @@ export async function sync({ connect, now = Date.now(), force = false } = {}) {
   const tok = token();
   if (!tok) return { off: true };
   if (!force && !(await take(now))) return { skipped: true };
+  const release = await oneAtATime();
+  if (!release) return { waited: true };
+  try { return await session(connect, tok, now); } finally { await release(); }
+}
+async function session(connect, tok, now) {
   const io = connect || await defaultConnect();
   // каналы независимы (у каждого своя позиция, ТЗ §6) — читаются одновременно, чтобы вход ученика ждал один сеанс, а не два
   const out = await Promise.all(CHANNELS.map(async (ch) => {
