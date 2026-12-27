@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
+import { getDb } from '../../server/db.js';
 
 test('трансляция: старт, обновления, просмотр, конец', async () => {
   const { call, server } = await startServer();
@@ -140,6 +141,12 @@ test('два ноутбука: устаревшее состояние одно�
     const go = (state) => call('POST', `/api/live/${code}/go`, { state }).then((r) => r.data);
     assert.equal((await go({ slide: 0, tab: 'B', seq: 90 })).other.slide, 5, '«Начать урок» на втором ноутбуке: класс остаётся на слайде');
     assert.equal(await slide(), 5);
+    // репетиция дома, «Закончить» не нажали: через час урок начинается со своего слайда
+    const db = await getDb();
+    await db.run('UPDATE live_rooms SET updated_at = ? WHERE code = ?', [Date.now() - 3600_000, code]);
+    assert.equal((await go({ slide: 0, tab: 'B', seq: 92 })).other, undefined);
+    assert.equal(await slide(), 0, 'урок с обложки');
+    await put({ slide: 5, tab: 'A', seq: 94 }, 92);
     assert.equal((await go({ slide: 1, tab: 'A', seq: 95 })).other, undefined);
     assert.equal(await slide(), 1, 'тот же ноутбук начинает со своего слайда');
   } finally { server.close(); }

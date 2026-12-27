@@ -413,6 +413,18 @@ ui('слайды на уроке: быстрое «дальше → назад»
   assert.ok(await waitFor('window.__deckReady && liveRoom && current === 9'), 'F5: слайд класса, а не из адреса');
   await sleep(800);
   assert.equal((await state()).slide, 9, 'класс не вернуло назад');
+  // забытая вкладка того же браузера: метка ноутбука своя, а слайд отстал
+  const s2 = await state();
+  await call('PUT', `/api/live/${room.code}`, { state: { ...s2, slide: 12, st: {}, seq: s2.seq + 100, tab: await evaluate('laptopId()') }, base: s2.seq });
+  await cdp('Page.reload');
+  assert.ok(await waitFor('window.__deckReady && liveRoom && current === 12'), 'F5 в забытой вкладке: слайд класса');
+  // «Практика» включилась, а слайд следом не дошёл: после F5 ученики листают сами
+  await evaluate('clearTimeout(livePushTimer)');
+  await call('POST', `/api/live/${room.code}/mode`, { mode: 'free' });
+  await cdp('Page.reload');
+  assert.ok(await waitFor('window.__deckReady && liveMode === "free"'));
+  let mode = ''; for (let i = 0; i < 20 && mode !== 'free'; i++) { await sleep(150); mode = (await state()).mode; }
+  assert.equal(mode, 'free', 'режим в состоянии догнал режим урока');
   // презентация открыта заранее, урок начали и ведут с другого ноутбука, здесь нажали «Начать урок»
   const r2 = await call('POST', '/api/live/create', { lesson: 'js/22' });
   await open(`/js/22/?live=${r2.code}`);
@@ -422,6 +434,11 @@ ui('слайды на уроке: быстрое «дальше → назад»
   assert.ok(await waitFor('current === 7'), 'перешёл на слайд класса');
   await sleep(500);
   assert.equal((await call('GET', `/api/live/${r2.code}`)).state.slide, 7, 'класс не отбросило');
+  // страница уже знает номер состояния класса, учитель листнул у себя на обложку и нажал «Начать урок»
+  await call('PUT', `/api/live/${r2.code}`, { state: { slide: 7, seq: Date.now() + 1000, tab: 'A', mode: 'live', st: {}, orders: {} }, base: Date.now() + 1000 });
+  await evaluate('liveMode = "closed", liveBase = Date.now() + 5000, go(0)');
+  await evaluate('liveGo()');
+  assert.ok(await waitFor('current === 7'), 'надпись «показан его слайд» — и слайд правда показан');
   await evaluate('go(8)');
   await sleep(600);
   assert.equal((await call('GET', `/api/live/${r2.code}`)).state.slide, 8, 'дальше можно вести и отсюда');

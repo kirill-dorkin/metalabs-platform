@@ -4106,7 +4106,7 @@ async function liveGo() {
     recAsk();
     ablyConnect(liveRoom, true);
     liveClaim();
-    if (d.other) liveAdopt(d.other); else { render(false); livePush(); } // урок пошёл: на слайде-вопросе — голосование
+    if (d.other) { liveBase = undefined; liveAdopt(d.other); } else { render(false); livePush(); } // урок пошёл: на слайде-вопросе — голосование
     classPlace(true);
   } catch (e) { notify('Нет связи с сервером'); }
 }
@@ -4518,14 +4518,15 @@ async function liveCatchUp() {
     if (typeof x.wk === 'string' && x.wk !== (L.warmupKey || '')) { recAsk(); return; }
     // 27.12: урок уже идёт, его открыли заново (другой ноутбук, закрытая вкладка) — продолжаем с того, что сейчас видят ученики:
     // слайд, шаг, открытые ответы, порядок вариантов, перерыв, батл. Раньше всех отбрасывало на обложку
-    // номер слайда в адресе главнее. Кроме F5 на втором ноутбуке: там номер отставший, и он возвращал весь класс назад
-    const stale = x.tab && x.tab !== laptopId() && performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    // номер слайда в адресе главнее, только если открыли ссылку. F5 и «Назад» в браузере на втором ноутбуке или в забытой вкладке:
+    // номер там отставший, и он возвращал весь класс назад
+    const stale = x.tab && performance.getEntriesByType('navigation')[0]?.type !== 'navigate';
     if (!slides[i] || (OPENED_AT && i !== current && !stale)) return;
     Object.entries(x.orders || {}).forEach(([k, o]) => { if (slides[k] && Array.isArray(o)) QUIZ_ORDER.set(slides[k], o); });
     if (x.st && typeof x.st === 'object') store[i] = x.st;
     if (i !== current) go(i); else render(false);
     if (x.brk) breakFrom(x);
-    liveSent = liveKey(liveSnapshot()); // это состояние с сервера: отправленное обратно, оно съедало следующее «дальше» на первом ноутбуке (27.12)
+    if (!x.mode || x.mode === liveMode) liveSent = liveKey(liveSnapshot()); // режим отстал от урока: пусть уйдёт исправленным. Иначе это состояние с сервера: отправленное обратно, оно съедало следующее «дальше» на первом ноутбуке (27.12)
     if (x.cb) { CB.on = true; CB.v = x.cb; cbSet(await cbFetch('GET', '')); if (CB.on) cbLoop(true); }
   } catch (e) { /* нет сети — по своим часам */ }
 }

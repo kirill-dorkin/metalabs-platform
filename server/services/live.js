@@ -104,7 +104,9 @@ export const start = (lessonId, state) => create(lessonId, state, 'live');
 export async function go(code, state) {
   const { c, db, row } = await getRoom(code), now = Date.now();
   // 27.12: урок уже ведут с другого ноутбука, а здесь презентация открыта заранее: не отбрасываем класс на её слайд, она переходит к ним
-  if (MODES.has(phase(row, now))) {
+  // Только пока его правда ведут (QUIET_MS, как liveOf): незаконченная репетиция дома не должна начинать урок с середины
+  const m = MODES.has(row.status) && await db.get('SELECT MAX(last_teacher_at) AS pulse FROM class_meetings WHERE room_code = ? AND ended_at IS NULL', [c]);
+  if (m && now - Math.max(Number(row.updated_at), Number(m.pulse) || 0) < QUIET_MS) {
     let was = {}; try { was = JSON.parse(row.state) || {}; } catch { /* пустое состояние */ }
     if (was.tab && state?.tab && was.tab !== state.tab) return { ok: true, code: c, mode: row.status, other: was };
   }
