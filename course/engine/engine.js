@@ -3950,7 +3950,7 @@ function liveAdopt(x) {
   if (i !== current) go(i); else render(false);
   breakFrom(x);
   if (x.cb) { CB.on = true; CB.v = x.cb; cbFetch('GET', '').then((v) => { cbSet(v); if (CB.on) cbLoop(true); }, () => { /* нет сети */ }); }
-  clearTimeout(livePushTimer); liveSent = liveKey(liveSnapshot()); // это уже видят ученики: обратно не отправляем
+  clearTimeout(livePushTimer); livePushTimer = 0; liveSent = liveKey(liveSnapshot()); // это уже видят ученики: обратно не отправляем
 }
 // again — повтор после обрыва: слайд, который листнули без связи, раньше доходил до учеников только со следующим нажатием (25.12)
 function livePush(again) {
@@ -3959,6 +3959,7 @@ function livePush(again) {
     if (PASSIVE || !liveRoom || !(liveMode === 'live' || liveMode === 'free')) return;
     const snap = liveSnapshot(), key = liveKey(snap);
     if (key === liveSent) return;
+    liveSent = ''; // пока ответа нет, неизвестно, что видят ученики: быстрое «дальше → назад» иначе не уходило, и класс оставался на чужом слайде (27.12)
     const retry = () => { if (my === livePushTimer) livePush(true); }; // новее уже ушло — повторять нечего
     if (ablyCh && again !== true) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
@@ -3969,7 +3970,7 @@ function livePush(again) {
         liveLink(0);
         const d = r.ok ? await r.json() : {};
         if (d.other) { liveAdopt(d.other); if (ablyCh) { liveSent = ''; livePush(); } /* мгновенно ученикам уже ушёл устаревший слайд: возвращаем верный */ notify('Урок листают и с другого ноутбука: показан его слайд'); }
-        else if (r.ok) { liveSent = key; liveBase = Math.max(liveBase || 0, snap.seq); }
+        else if (r.ok) { if (my === livePushTimer) liveSent = key; liveBase = Math.max(liveBase || 0, snap.seq); }
       }
     } catch (e) { liveLink(1); retry(); }
   }, again === true ? 3000 : 80);
@@ -4101,12 +4102,11 @@ async function liveGo() {
     // Открываем урок заново — он продолжится с этого же слайда (liveCatchUp)
     if (typeof d.wk === 'string' && !L.kit && d.wk !== (L.warmupKey || '')) { liveSave(); liveBindUrl(); location.reload(); return; }
     // 15.11: панель «Трансляция» после старта закрывала слайд и не давала листать стрелками — закрываем, слайд виден сразу
-    liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Урок начался: ученики видят ваш слайд'); liveBindUrl(); liveSent = '';
+    liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify(d.other ? 'Урок уже идёт с другого ноутбука: показан его слайд' : 'Урок начался: ученики видят ваш слайд'); liveBindUrl(); liveSent = '';
     recAsk();
     ablyConnect(liveRoom, true);
     liveClaim();
-    render(false); // урок пошёл: на слайде-вопросе — голосование
-    livePush();
+    if (d.other) liveAdopt(d.other); else { render(false); livePush(); } // урок пошёл: на слайде-вопросе — голосование
     classPlace(true);
   } catch (e) { notify('Нет связи с сервером'); }
 }
@@ -4518,11 +4518,13 @@ async function liveCatchUp() {
     if (typeof x.wk === 'string' && x.wk !== (L.warmupKey || '')) { recAsk(); return; }
     // 27.12: урок уже идёт, его открыли заново (другой ноутбук, закрытая вкладка) — продолжаем с того, что сейчас видят ученики:
     // слайд, шаг, открытые ответы, порядок вариантов, перерыв, батл. Раньше всех отбрасывало на обложку
-    if (!slides[i] || (OPENED_AT && i !== current)) return;
+    // номер слайда в адресе главнее, только если урок ведёт этот же ноутбук: F5 на отставшем втором возвращал весь класс назад
+    if (!slides[i] || (OPENED_AT && i !== current && (!x.tab || x.tab === laptopId()))) return;
     Object.entries(x.orders || {}).forEach(([k, o]) => { if (slides[k] && Array.isArray(o)) QUIZ_ORDER.set(slides[k], o); });
     if (x.st && typeof x.st === 'object') store[i] = x.st;
     if (i !== current) go(i); else render(false);
     if (x.brk) breakFrom(x);
+    liveSent = liveKey(liveSnapshot()); // это состояние с сервера: отправленное обратно, оно съедало следующее «дальше» на первом ноутбуке (27.12)
     if (x.cb) { CB.on = true; CB.v = x.cb; cbSet(await cbFetch('GET', '')); if (CB.on) cbLoop(true); }
   } catch (e) { /* нет сети — по своим часам */ }
 }

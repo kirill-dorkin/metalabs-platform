@@ -391,6 +391,43 @@ ui('учитель открыл идущий урок с другого ноут
   assert.deepEqual(errors(), []);
 });
 
+// 27.12, рецензия: сервер ещё не ответил на «дальше», а учитель уже вернулся. Возврат не отправлялся, и класс оставался на чужом слайде.
+// Второй ноутбук, на котором урок просто открыли, слал полученный слайд обратно, и у первого пропадало следующее «дальше»
+ui('слайды на уроке: быстрое «дальше → назад» доходит до учеников; второй ноутбук не сбивает первый', async () => {
+  const room = await call('POST', '/api/live/create', { lesson: 'js/22' });
+  const state = async () => (await call('GET', `/api/live/${room.code}`)).state;
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 4, seq: 5, tab: 'A', st: {}, orders: {} } });
+  await open(`/js/22/?live=${room.code}`);
+  assert.ok(await waitFor('window.__deckReady && liveRoom && current === 4'));
+  await sleep(1200);
+  assert.equal((await state()).tab, 'A', 'открыли на втором ноутбуке: состояние первого на месте');
+  await evaluate(`(() => { const f = window.fetch; window.fetch = (u, o) => { const r = f(u, o); return o?.method === 'PUT' && /api.live/.test(u) ? r.then((x) => new Promise((ok) => setTimeout(() => ok(x), 700))) : r; }; go(5); })()`);
+  await sleep(350);
+  await evaluate('go(4)');
+  await sleep(1800);
+  assert.equal((await state()).slide, 4, 'ученики вернулись вместе с учителем');
+  // первый ноутбук ушёл вперёд, на отставшем втором обновили страницу
+  const s1 = await state();
+  await call('PUT', `/api/live/${room.code}`, { state: { ...s1, slide: 9, st: {}, seq: s1.seq + 100, tab: 'A' }, base: s1.seq });
+  await cdp('Page.reload');
+  assert.ok(await waitFor('window.__deckReady && liveRoom && current === 9'), 'F5: слайд класса, а не из адреса');
+  await sleep(800);
+  assert.equal((await state()).slide, 9, 'класс не вернуло назад');
+  // презентация открыта заранее, урок начали и ведут с другого ноутбука, здесь нажали «Начать урок»
+  const r2 = await call('POST', '/api/live/create', { lesson: 'js/22' });
+  await open(`/js/22/?live=${r2.code}`);
+  assert.ok(await waitFor('window.__deckReady && liveRoom'));
+  await call('POST', `/api/live/${r2.code}/go`, { state: { slide: 7, seq: Date.now(), tab: 'A', mode: 'live', st: {}, orders: {} } });
+  await evaluate('liveGo()');
+  assert.ok(await waitFor('current === 7'), 'перешёл на слайд класса');
+  await sleep(500);
+  assert.equal((await call('GET', `/api/live/${r2.code}`)).state.slide, 7, 'класс не отбросило');
+  await evaluate('go(8)');
+  await sleep(600);
+  assert.equal((await call('GET', `/api/live/${r2.code}`)).state.slide, 8, 'дальше можно вести и отсюда');
+  assert.deepEqual(errors(), []);
+});
+
 // 27.12: шрифты лежат у Google; пока он не ответил, страница ждала белой — урок, вход и тест
 ui('Google со шрифтами не отвечает: урок, вход, тест и кабинет учителя видны сразу', async () => {
   await cdp('Fetch.enable', { patterns: [{ urlPattern: '*fonts.googleapis.com*' }, { urlPattern: '*fonts.gstatic.com*' }] }); // запросы висят без ответа
