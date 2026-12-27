@@ -12,7 +12,7 @@ import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { runMarkup, compareSteps } from '../../engine/markup-check.js';
 import { runJs, alignSteps } from '../../engine/js-check.js';
-import { gitFacts, norm } from '../../engine/git-facts.js';
+import { gitFacts, hasFact } from '../../engine/git-facts.js';
 import { canon, idsOf } from '../../engine/lessons.js';
 import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
 import { staticChecks, gradeStatic } from './static-check.js';
@@ -118,9 +118,8 @@ function gradeGit(t, rawFiles) {
   let facts;
   try { facts = gitFacts(git, { absent: t.absent || [] }).facts; }
   catch (e) { return { steps: skipAll(), done: 0, total: total0, first: null, notes: ['Не получилось прочитать историю Git: ' + String(e.message || e) + '. Сожмите папку заново, без пароля.'] }; }
-  const have = new Set(facts.map(norm));
   const miss = new Map();
-  for (const w of t.want) if (!have.has(norm(w.text))) (miss.get(w.step) || miss.set(w.step, []).get(w.step)).push(w.text);
+  for (const w of t.want) if (!hasFact(w.text, facts)) (miss.get(w.step) || miss.set(w.step, []).get(w.step)).push(w.text);
   const steps = t.steps.map((s) => (!s.checked ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: miss.has(s.n) ? 'bad' : 'ok' }));
   const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;
   const fb = steps.find((s) => s.state === 'bad');

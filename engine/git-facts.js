@@ -3,8 +3,16 @@
 // «в последнем коммите нет: notes.txt», «ветка: feature», «сейчас на ветке: main», «слияний: 1», «связан с GitHub: да», «отправлено на GitHub: да».
 // Хэши, даты и авторы не сравниваются.
 import { openRepo } from './git-read.js';
+import { plain } from './graders/plain.js';
 
 export const norm = (s) => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
+// Есть ли у ученика факт из задания (27.12). Не ошибки: точка в конце подписи коммита, «е» вместо «ё», «drafts» без косой черты
+// и лишнее слияние (его делает git pull, когда правили и там, и там)
+export function hasFact(want, facts) {
+  const key = (f) => { const t = norm(plain(f)); return t.startsWith('коммит:') ? t.replace(/[.!]+$/, '') : t.startsWith('.gitignore:') ? t.replace(/: \//, ': ').replace(/\/$/, '') : t; };
+  const merges = /^слияний: (\d+)$/.exec(want);
+  return merges ? facts.some((f) => Number(/^слияний: (\d+)$/.exec(f)?.[1]) >= Number(merges[1])) : facts.some((f) => key(f) === key(want));
+}
 
 // files — содержимое папки .git ({ путь от .git: Buffer }); absent — файлы, которых в коммите быть не должно (из задания)
 export function gitFacts(files, { absent = [] } = {}) {

@@ -258,6 +258,11 @@ test('практика Git: история из папки .git — коммит
     const bad = r.steps.find((s) => s.state === 'bad');
     assert.equal(bad.n, 2, JSON.stringify(r.steps)); // шаг 2 «Личное — не в историю»
     assert.ok(r.first.expected.some((x) => /нет: notes\.txt/.test(x)));
+    // так тоже верно (27.12): точка в подписи, «drafts» без косой черты, лишнее слияние после git pull
+    const { hasFact } = await import('../../engine/git-facts.js');
+    assert.ok(hasFact('коммит: Цена на бороду', ['коммит: цена на бороду.']) && !hasFact('коммит: Цена на бороду', ['коммит: Цена']));
+    assert.ok(hasFact('.gitignore: drafts/', ['.gitignore: /drafts']) && !hasFact('.gitignore: drafts/', ['.gitignore: draft']));
+    assert.ok(hasFact('слияний: 1', ['слияний: 2']) && !hasFact('слияний: 2', ['слияний: 1']) && !hasFact('слияний: 1', []));
     // упакованные объекты (после git gc / clone) тоже читаются
     run('git gc -q --aggressive', work);
     run('git reset -q --hard HEAD~1', work);
