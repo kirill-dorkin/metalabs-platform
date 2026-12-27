@@ -85,6 +85,7 @@ export async function renderQueue(app, one, ask) {
             ${(w.auto.notes || []).map((n) => `<p class="note wk-fix">${esc(n)}</p>`).join('')}` : q ? '' : '<p class="note" style="margin:0">Автопроверка не смогла проверить эту работу: оценку выбираете вы.</p>'}
           ${hist.length ? `<p class="note" style="margin:0">Раньше: ${hist.map((h) => `${esc(day(h.at))}, оценка ${h.grade}${h.comment ? ` («${esc(h.comment)}»)` : ''}`).join('; ')}</p>` : ''}
           ${w.grade && !q ? `<p class="note" style="margin:0">Сейчас оценка ${w.grade}${w.byRole === 'auto' ? ' от автопроверки' : w.by ? ', поставил(а) ' + esc(w.by) : ''}. Новая заменит её.</p>` : ''}
+          ${w.late && !q ? `<p class="note" style="margin:0"><b>Сдано позже срока</b>, после начала следующего урока. ${w.byRole === 'auto' || !w.grade ? 'Автопроверка за это снижает на балл. ' : ''}Оценка, которую поставите вы, останется как есть.</p>` : ''}
           ${q ? (w.grade ? `<p class="note" style="margin:0">Оценка ${w.grade}. <a href="/teacher/work/${esc(w.id)}" target="_blank" rel="noopener">Исправить оценку ↗</a></p>` : '')
     : `<label class="field"><span>Комментарий ученику</span><textarea class="input" name="comment" rows="3" maxlength="1000" placeholder="У 5 и 4 можно не писать">${esc(w.comment || '')}</textarea></label>`}
           <p class="wk-files">${w.none ? '' : `<a href="/api/teacher/work/${esc(w.id)}/download">Скачать архив (${size(w.size)})</a> `}<a href="/teacher/l/${esc(w.lessonId)}" target="_blank" rel="noopener">Урок и решение ↗</a></p>

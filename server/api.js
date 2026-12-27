@@ -642,6 +642,8 @@ export function createApi() {
   api.post('/me/:token/learn/answer', dbLimit('learn', 1200), wrap(async (req, res) => res.json(await learn.answer(req.params.token, req.body || {}))));
   api.get('/me/:token/learn/skills', rateLimit(600), wrap(async (req, res) => res.json(await learn.skills(req.params.token))));
   api.get('/me/:token/learn/roadmap', rateLimit(600), wrap(async (req, res) => res.json(await learn.roadmap(req.params.token))));
+  // рейтинг группы (27.12, SPEC.md §7.39): место на этой неделе, очки по видам, итог прошлой недели
+  api.get('/me/:token/rating', rateLimit(600), wrap(async (req, res) => res.json(await learn.groupRating(req.params.token))));
   api.post('/me/:token/learn/rating', dbLimit('learn-rating', 30), wrap(async (req, res) => res.json(await learn.setRating(req.params.token, req.body?.on !== false))));
   // батлы (30.11, SPEC.md §7.28): дуэль за сутки с одноклассником; ответ проверяет сервер, время считает сервер
   api.get('/me/:token/battles', rateLimit(600), wrap(async (req, res) => res.json(await battles.home(req.params.token))));

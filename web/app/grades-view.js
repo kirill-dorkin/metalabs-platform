@@ -10,7 +10,8 @@ function part(p, test, edit) {
   if (p.missing) return '<span class="muted">не сдано</span>';
   if (test) return `${mark(p.mark)} <small class="muted">${p.first}% с первой попытки${p.ok ? '' : ', не все верно'}</small>`;
   if (p.pending) return `<span class="pill orange">на проверке</span>${p.mark !== null ? ` <small class="muted">было ${p.mark}</small>` : ''}`;
-  return edit && p.id ? `<a href="/teacher/work/${esc(p.id)}" title="Открыть работу">${mark(p.mark)}</a>` : mark(p.mark);
+  const late = p.late ? ' <small class="muted">сдано позже</small>' : '';
+  return (edit && p.id ? `<a href="/teacher/work/${esc(p.id)}" title="Открыть работу">${mark(p.mark)}</a>` : mark(p.mark)) + late;
 }
 const lessonMark = (g) => (!g ? '' : g.mark !== null ? mark(g.mark) + (g.state === 'debt' ? ' <small class="muted">долг</small>' : '') : `<span class="muted">${g.state === 'wait' ? 'ждёт проверки' : 'не всё сдано'}</span>`);
 

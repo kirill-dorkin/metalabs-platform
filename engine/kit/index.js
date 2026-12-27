@@ -15,4 +15,4 @@ export { today, summary, pickItem, lessonPractice, PER_DAY } from './queue.js';
 export { examFrame, examPlan, examNeeds, poolOf, speedCheck, itemStats, flaggedOf } from './exam.js';
 export { reviewPlan, reviewDeck, askMinutes } from './review.js';
 export { bridges, groupPace, startStep } from './adapt.js';
-export { achievements, streaks, weekStart, weekScore, rating, ACHIEVEMENTS } from './game.js';
+export { achievements, streaks, weekStart, rating, ACHIEVEMENTS } from './game.js';

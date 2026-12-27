@@ -212,7 +212,7 @@ test('рейтинг недели: усилие за неделю внутри �
     assert.ok(r.near.some((x) => x.me && x.name === 'Алина А.'), 'своё место с соседями; имя без полной фамилии');
     assert.ok(r.near.length <= 3, 'весь список ученику не показывается');
     assert.deepEqual((await call('POST', `/api/me/${token}/learn/rating`, { on: false }, stu)).data, { on: false });
-    assert.deepEqual((await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.rating, { on: false, out: true });
+    assert.deepEqual((await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.rating, { on: false, out: true, score: 1 });
     const other = (await call('POST', `/api/teacher/students/${g.students[1].id}/report-link`, {})).data.token;
     assert.equal((await call('GET', `/api/me/${other}/learn`, undefined, stu)).data.game.rating.total, 4, 'отказавшегося нет в списке у остальных');
     assert.equal(me.firstName, 'Алина');
@@ -338,11 +338,11 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
     assert.deepEqual(map.points.slice(0, 4).map((p) => [p.lesson, p.state]), [['start/01', 'done'], ['start/02', 'done'], ['html/01', 'done'], ['html/02', 'next']]);
 
     const plan = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/html/01`)).data;
-    assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [33, 10, 10, 37]); // 23.12: HTML #1 доработан, объяснение 33 минуты
+    assert.deepEqual(plan.timeline.parts.map((p) => p.minutes), [33, 10, 47]); // 23.12: HTML #1 доработан, объяснение 33 минуты
     assert.equal(plan.presentation.scenes.filter((s) => s.must).length, 14, 'план настоящего урока: 14 обязательных сцен (28.11 по эталону TypeScript #1: разминки и вопрос после каждой темы; 23.12 пять тем, 33 минуты)');
     // первый урок: слайды собраны из навыков; упражнение «расставьте отступы» приходит строками без отступов и проверяется по уровням
     const first = (await call('GET', `/api/teacher/groups/${g.id}/kit/lesson/start/01`)).data;
-    assert.deepEqual(first.timeline.parts.map((p) => p.minutes), [32.5, 10, 10, 37.5]);
+    assert.deepEqual(first.timeline.parts.map((p) => p.minutes), [32.5, 10, 47.5]);
     assert.equal(first.presentation.scenes[0].id, 'html.tag:1');
     const shifted = (await call('POST', `/api/me/${token}/learn/answer`, { item: 'start/01#i2', answer: [0, 1, 1, 0] }, stu)).data;
     assert.deepEqual([shifted.ok, shifted.skill.title], [true, 'Табуляция']);
@@ -365,7 +365,7 @@ test('презентация урока, собранная движком: пр
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const run = async (id, q = '') => { const ctx = { window: {} }; vm.runInNewContext((await call('GET', `/api/kit/deck/${id}.js${q}`)).data, ctx, { timeout: 3000 }); return ctx.window; };
     const start = (await run('start/01')).LESSON;
-    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 25'); // 26.11: перерыв не слайд, а кнопка
+    assert.equal([start.track, start.n, start.kit, start.slides.length].join(' '), 'start 1 true 24'); // 26.11: перерыв не слайд, а кнопка
     assert.equal(start.slides[0].type, 'cover');
     assert.equal(start.slides.at(-1).type, 'end');
     assert.deepEqual([start.cover.kit, start.cover.skills.length, start.end.items.length], [true, 4, 4], 'на обложке и в итоге четыре понятия занятия');
@@ -373,17 +373,17 @@ test('презентация урока, собранная движком: пр
     assert.deepEqual(Object.keys(start.views), [], 'старой презентации у первого урока нет: всё от движка');
     assert.ok(start.slides.every((s) => s.type), 'у каждого слайда есть вид');
     const html = (await run('html/01')).LESSON;
-    assert.equal(html.slides.length, 22); // 23.12: пять тем вместо четырёх; 12.12: «Печатаем код» первым в практике; 26.11: перерыв не слайд, а кнопка; 28.11 по эталону TypeScript #1: две разминки, «без кода», вопрос после каждой темы, одна шпаргалка
+    assert.equal(html.slides.length, 21); // 23.12: пять тем вместо четырёх; 12.12: «Печатаем код» первым в практике; 26.11: перерыв не слайд, а кнопка; 28.11 по эталону TypeScript #1: две разминки, «без кода», вопрос после каждой темы, одна шпаргалка
     assert.equal(typeof html.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
-    assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '5 + 19 + 13 + 0', 'задания третьего занятия шагами по навыкам: кофейня, визитка, домашнее');
+    assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '5 + 25 + 17 + 0', 'задания третьего занятия шагами по навыкам: кофейня, визитка, домашнее');
     // занятие как нарезка темы: продолжить первый урок с табуляции
     const cont = (await run('start/01', '?from=html.indent')).LESSON;
     assert.deepEqual([[...cont.cover.skills].map((x) => x[0]).join(), /Продолжение темы/.test(cont.plan.why[0])], ['Табуляция', true]);
     // 25.11 явная кнопка перехода к тесту и код для камеры (Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»)
-    const [test, practice] = [...start.slides].filter((s) => s.go && s.minutes);
-    assert.deepEqual([[...test.go], test.type, /^<svg/.test(test.qr)], [['Открыть тест урока', '/me/train/start/01'], 'task', true], 'слайд «Тест»: кнопка и код ведут в режим урока в кабинете ученика');
-    assert.deepEqual([[...practice.go], /^<svg/.test(practice.qr), practice.minutes], [['Открыть тренажёр', '/me/train/start/01'], true, 38]);
-    assert.deepEqual([...[...html.slides].find((s) => s.tag === 'тест').go], ['Открыть тест урока', '/quiz/?lesson=html/01'], 'у урока на старой презентации кнопка ведёт на его тест');
+    // 27.12 (Кирилл: «тест по уроку был не в презентации, а только для открытия дз»): слайда теста нет, код для камеры у практики
+    const [practice] = [...start.slides].filter((s) => s.go && s.minutes);
+    assert.ok(![...start.slides, ...html.slides].some((s) => s.tag === 'тест'), 'слайда теста в презентации нет');
+    assert.deepEqual([[...practice.go], /^<svg/.test(practice.qr), practice.minutes], [['Открыть тренажёр', '/me/train/start/01'], true, 48]);
     const two = (await run('start/02')).LESSON, desk = [...two.slides].find((s) => s.title === 'По шагам: рабочее место'); // рабочее место ставят на втором занятии первой недели
     assert.deepEqual([[...two.cover.skills].map((x) => x[0]).join(), two.slides[1].tag, two.slides[1].section], ['Редактор кода,IDE,Каркас: html, head и body,Что лежит в head', 'Вспомнить', 'Вложенность'], 'ознакомительная неделя: занятие начинается с повторения основы');
     // 26.11 (Кирилл: «надо ссылку для скачки VS Code предоставить ученикам»): ссылка стоит в своём шаге, отдельной кнопки сбоку нет
@@ -468,7 +468,7 @@ test('презентация под группу: понятие прошлог�
     assert.equal(L.slides[1].title, '<em>Тег</em> и <em>элемент</em>: не одно и то же');
     assert.ok([...L.plan.why].some((w) => /«Элемент» знают 0% группы: в начало урока поставлено объяснение заново/.test(w)));
     assert.equal(L.plan.parts.reduce((a, p) => a + p.minutes, 0), 90, 'урок по-прежнему 90 минут');
-    assert.ok(L.plan.parts[0].minutes <= 40 && L.plan.parts[3].minutes >= 30, 'объяснение не больше 40 минут, практике не меньше 30');
+    assert.ok(L.plan.parts[0].minutes <= 40 && L.plan.parts.at(-1).minutes >= 30, 'объяснение не больше 40 минут, практике не меньше 30');
     assert.ok(L.slides.length > plain.slides.length - 6 && typeof L.views === 'object', 'остальной урок на месте');
     // та же презентация без группы: знаний группы движок не знает
     assert.deepEqual(recall((await run('/api/kit/deck/html/02.js')).LESSON).map((x) => x.section), ['Элемент'], 'без группы: только повторение, которое ставится всегда');

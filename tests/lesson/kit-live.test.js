@@ -25,7 +25,7 @@ test('трансляция по собранной презентации: у у
     const teacherText = (await call('GET', `/api/slides/ts/01.js?k=${code}`)).data;
     const T = slidesOf(teacherText);
     assert.equal(T.kit, true, 'учителю по ссылке трансляции — собранная презентация');
-    assert.ok(T.slides.some((s) => s.type === 'task' && s.big), 'в ней слайд теста урока с большим кодом');
+    assert.ok(!T.slides.some((s) => s.type === 'task' && s.big), 'слайда теста в ней нет: тест урока в кабинете, перед домашним заданием (27.12)');
 
     const studentText = await student(`/api/slides/ts/01.js?k=${code}`);
     const S = slidesOf(studentText);

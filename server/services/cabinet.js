@@ -189,13 +189,13 @@ export async function excuse(token, reason, ip, device, now = Date.now()) {
 }
 
 // работы урока для кабинета: только то, что нужно странице (без попыток и архивов)
-const partOut = (x) => (x ? (x.missing ? { sent: false } : { sent: true, pending: !!x.pending, grade: x.grade ?? null, comment: x.comment || '' }) : null);
+const partOut = (x) => (x ? (x.missing ? { sent: false } : { sent: true, pending: !!x.pending, grade: x.grade ?? null, comment: x.comment || '', ...(x.late ? { late: true } : {}) }) : null);
 function workOf(x) {
   if (!x) return null;
   const t = x.parts.test;
   return {
     test: t ? (t.missing ? { taken: false, ok: false } : { taken: true, ok: !!t.ok, best: t.best, first: t.first, mark: t.mark }) : null,
-    joint: partOut(x.parts.joint), homework: x.parts.homework ? { ...partOut(x.parts.homework), locked: !!t && !t.ok } : null,
+    joint: partOut(x.parts.joint), homework: x.parts.homework ? { ...partOut(x.parts.homework), locked: !!t && !t.ok, deadline: x.deadline ?? null } : null,
     grade: x.grade, due: x.due,
   };
 }

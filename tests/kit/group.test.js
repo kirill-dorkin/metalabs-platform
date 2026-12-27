@@ -8,7 +8,7 @@ import { compile } from '../../engine/kit/pack.js';
 import { examFrame, examPlan, speedCheck, itemStats, flaggedOf } from '../../engine/kit/exam.js';
 import { reviewPlan, askMinutes } from '../../engine/kit/review.js';
 import { bridges, groupPace, startStep } from '../../engine/kit/adapt.js';
-import { achievements, streaks, weekGoal, weekStart, weekScore, rating } from '../../engine/kit/game.js';
+import { achievements, streaks, weekGoal, weekStart, rating } from '../../engine/kit/game.js';
 import { reviewDeck } from '../../engine/kit/review.js';
 import { states } from '../../engine/kit/memory.js';
 import { build } from '../../engine/kit/cli.mjs';
@@ -308,16 +308,8 @@ test('ачивка «Неделя подряд»: по дням занятий �
   assert.ok(!achievements(pack, { answers: answers.slice(0, 6), now: T0 + 6 * DAY }).earned.some((a) => a.id === 'streak-7'));
 });
 
-test('рейтинг недели: считает усилие за эту неделю: разные навыки, подтверждённые нужным видом, и шаги практики', () => {
-  assert.equal(new Date(weekStart(T0 + 2 * DAY) + 6 * 3600e3).toISOString(), '2026-11-02T00:00:00.000Z', 'неделя начинается в понедельник в полночь по Бишкеку');
-  const answers = [
-    ans('tea.water', -3), // прошлая неделя
-    ans('tea.water', 0), ans('tea.water', 1), // один навык дважды: один балл
-    ans('tea.pot', 1, false), ans('tea.pot', 1, true, 'pick', { retry: true }), // повтор после ошибки не считается
-    ans('tea.brew', 2, true, 'build'), // слабее, чем требует навык
-    ans('tea.brew', 2, true, 'make'), ans('tea.brew', 3, true, 'make'), // два шага практики
-  ];
-  assert.deepEqual(weekScore(pack, answers, { now: T0 + 4 * DAY }), { score: 3, skills: 1, steps: 2, at: T0 + 3 * DAY });
+test('неделя рейтинга начинается в понедельник в полночь по Бишкеку', () => {
+  assert.equal(new Date(weekStart(T0 + 2 * DAY) + 6 * 3600e3).toISOString(), '2026-11-02T00:00:00.000Z');
 });
 
 test('рейтинг недели: первые трое и своё место с соседями; отказ, мало участников, выключатель', () => {

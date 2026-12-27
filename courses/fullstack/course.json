@@ -1,7 +1,7 @@
 {
   "id": "fullstack",
   "title": "MetaLabs · FullStack",
-  "lesson": { "minutes": 90, "test": 10, "break": 10, "practiceMin": 30 },
+  "lesson": { "minutes": 90, "test": 10, "testHome": true, "break": 10, "practiceMin": 30 },
   "week": 3,
   "total": 112,
   "memory": { "days": [7, 21, 63, 189] },

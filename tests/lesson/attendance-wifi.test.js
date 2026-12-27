@@ -66,8 +66,9 @@ test('гости урока: «пришёл посмотреть» — отде�
   } finally { server.close(); }
 });
 
-test('«ушёл раньше» в классе — только если тест урока на занятии проводили, а ученик его не начал', async () => {
+test('«ушёл раньше» в классе — только если тест урока на занятии проводили, а ученик его не начал; с 28.12 тест дома, по нему не судим', async () => {
   const { call, server } = await startServer();
+  att.setTestHomeSince(Date.now() + 864e5); // занятие ещё по прежнему правилу
   try {
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const g = (await call('POST', '/api/teacher/groups', { title: 'Тест-конец 17', students: 'Асанова Алина\nБеков Тимур\nИванова Айпери', position: 'js/14' })).data;
@@ -92,6 +93,10 @@ test('«ушёл раньше» в классе — только если тес
     assert.ok(by['Беков'].evidence.some((e) => /тест урока на занятии не начал/.test(e)));
     assert.equal(by['Асанова'].left, false);
     assert.ok(by['Асанова'].evidence.some((e) => /тест урока на занятии/.test(e)));
+    // тест теперь проходят дома: двое сделали его ещё в классе, третий из-за этого не «ушёл раньше»
+    att.setTestHomeSince(0);
+    const now = (await call('GET', `/api/teacher/lessons/js/14/attendance?group=${g.id}`)).data[0].students.find((s) => /Беков/.test(s.name));
+    assert.equal(now.left, false);
   } finally { server.close(); }
 });
 

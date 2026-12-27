@@ -591,24 +591,51 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .me .tr-go { width: 100%; }
 .me .tr-go:disabled { opacity: 1; cursor: default; border-color: transparent; background: var(--tr-fill); color: var(--muted); box-shadow: inset 0 0 0 1px var(--tr-edge); }
 .me .tr-go:disabled:active { transform: none; }
-/* итог дня: сколько навыков подтверждено, ачивки, рейтинг недели */
+/* итог дня: сколько навыков подтверждено, ачивки */
 .tr-end { gap: 16px; }
 .tr-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; min-height: 44px; padding: 14px; border-radius: 14px; background: var(--tr-fill); color: var(--text); text-decoration: none; box-shadow: inset 0 0 0 1px var(--tr-edge); }
 .me .tr-sum b, .me .tr-count b { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .tr-sum span { grid-column: 1; color: var(--muted); font-size: 13px; line-height: 18px; }
 .tr-sum em { grid-area: 1 / 2 / 3 / 3; color: var(--brand-text); font-style: normal; font-weight: 600; font-size: 13px; }
 .me .tr-card h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
-.tr-ach ul, .tr-rate ol, .tr-les ul { list-style: none; margin: 0; padding: 0; }
+.tr-ach ul, .tr-les ul { list-style: none; margin: 0; padding: 0; }
 .tr-ach { display: grid; gap: 8px; }
 .tr-ach ul { display: flex; flex-wrap: wrap; gap: 6px; }
 .tr-ach li { padding: 6px 10px; border-radius: 999px; background: var(--lav); color: var(--lav-t); font-size: 12px; line-height: 16px; font-weight: 600; }
-.tr-rate { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; }
-.tr-rate ol { display: grid; gap: 4px; width: 100%; }
-.tr-rate li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 10px; font-size: 14px; }
-.tr-rate li.me { background: var(--lav); color: var(--lav-t); font-weight: 600; }
-.tr-rate li i { color: var(--muted); font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; }
-.tr-rate li.gap { min-height: 16px; color: var(--muted); }
-.tr-rate li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* рейтинг группы (27.12, web/me/rating.js): место крупно, первые трое и соседи, за что очки */
+.rt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 720px; margin: 0 auto; }
+.rt-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.rt-hero > div { flex: 1 1 200px; display: grid; gap: 4px; }
+.me .rt-place { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.me .rt-score { margin: 0; display: grid; }
+.rt-score b { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.rt-score span { color: var(--muted); font-size: 13px; line-height: 18px; }
+.rt-list, .rt-ways { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rt-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 14px; }
+.rt-list li:nth-child(-n + 3) i { color: var(--text); font-weight: 600; }
+.rt-list li.mine { background: var(--lav); color: var(--lav-t); font-weight: 600; }
+.rt-list li.mine i { color: inherit; }
+.rt-list li i { color: var(--muted); font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rt-list li.gap { min-height: 20px; color: var(--muted); }
+.rt-list li b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.rt-ways li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+.rt-ways li:first-child { border-top: 0; }
+.rt-ways li > div { display: grid; gap: 2px; }
+.rt-ways b { font-size: 14px; line-height: 20px; font-weight: 600; }
+.rt-ways span { color: var(--muted); font-size: 13px; line-height: 18px; }
+.rt-ways em { min-width: 40px; text-align: right; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
+.rt-ways em.on { color: var(--brand-text); }
+.rt-ways .me-link { grid-column: 1; justify-self: start; min-height: 32px; margin: 0; padding: 6px 0; text-decoration: none; }
+.rt-out { margin: 0; display: grid; justify-items: center; gap: 4px; }
+/* место одной строкой: «Сегодня», «Тренажёр», «Батлы» */
+.rt-tease { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 56px; box-sizing: border-box; padding: 8px 16px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--text); text-decoration: none; }
+.rt-tease b { font-size: 14px; line-height: 20px; font-weight: 600; }
+.rt-tease span { grid-row: 2; color: var(--muted); font-size: 13px; line-height: 18px; }
+.rt-tease i { color: var(--brand-text); grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 18px; font-weight: 700; }
+.rt-tease:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* срок домашнего (27.12) */
+.me .me-due { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--lav); color: var(--lav-t); font-size: 14px; line-height: 20px; }
+.me .me-due.past { background: var(--warn-bg); color: var(--warn); }
 /* навыки: точка состояния, название, уровень и срок годности */
 .tr-count { font-size: 14px; }
 .tr-count b { margin-right: 6px; }
@@ -732,4 +759,4 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .me-rv-reply { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-ctl, 10px); background: var(--brand-soft); }
 .me-rv-reply.is-new { box-shadow: inset 3px 0 0 var(--brand); }
 /* 27.12: iPhone 6s, 7 и первый SE (iOS 15) не знают color-mix: полупрозрачная подложка меню пропадала */
-@supports not (color: color-mix(in srgb, red, red)) { .me-notes, .me-nav, .me-bar::before, .me-lp-soon, .me-open, .me-lp-grade { background: var(--surface); } }
+@supports not (color: color-mix(in srgb, red, red)) { .rt-tease, .me-notes, .me-nav, .me-bar::before, .me-lp-soon, .me-open, .me-lp-grade { background: var(--surface); } }

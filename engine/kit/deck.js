@@ -32,7 +32,7 @@ const STEP = {
   solo: ['практика · сам', 'То же, но своё и самостоятельно.'],
   home: ['дома', 'К следующему уроку.'],
 };
-// Адрес режима урока в кабинете ученика: сначала тест урока, после него практика по навыкам урока (server/services/learn.js)
+// Адрес режима урока в кабинете ученика: сначала вопросы по уроку (тест), после него практика по навыкам урока (server/services/learn.js)
 const trainUrl = (lessonId) => '/me/train/' + lessonId;
 // практика урока в тренажёре: набор упражнений, где код собирают и пишут (engine/kit/queue.js, lessonPractice)
 const LADDER = [['build', 'Собрать код из кусочков, вставить пропуски, расставить отступы'], ['write', 'Написать код самому']];
@@ -55,8 +55,8 @@ function taskSlide(pack, lesson, t, skip = new Set()) {
   if (t.step === 'home') return { ...base, lead: free ? base.lead : 'Навык считается подтверждённым, когда ответили верно сами и с первой попытки.', list: [`Тренажёр в кабинете: ${pack.daily.minutes} минут в день`, 'Упражнения по навыкам урока приходят сами, по порядку'], go: ['Открыть тренажёр', '/me/train'] };
   const mine = new Set((t.skills?.length ? t.skills : lesson.skills).filter((id) => !skip.has(id))); // без навыков, которые сегодня не объяснили
   const items = lesson.items.map((id) => pack.items[id]).filter((it) => mine.has(it.skill));
-  return { ...base, lead: 'Каждый сам, на телефоне. Ошиблись: прочитайте объяснение, упражнение вернётся ещё раз.',
-    list: ['Что не получилось в тесте: ещё по одному вопросу с объяснением', ...LADDER.filter(([how]) => t.max !== 'build' || how === 'build').map(([how, text]) => [text, items.filter((it) => it.how === how).length]).filter(([, n]) => n).map(([text, n]) => `${text}: ${n}`)], // "max": "build": на этом занятии код не пишут
+  return { ...base, lead: (lesson.intro ? 'Это знакомство, а не проверка. ' : 'Каждый сам, на телефоне. ') + 'Ошиблись: прочитайте объяснение, упражнение вернётся ещё раз.',
+    list: [...(pack.lesson.testHome ? ['Сначала вопросы по уроку: что понято, а что повторить'] : []), 'Что не получилось в вопросах: ещё по одному с объяснением', ...LADDER.filter(([how]) => t.max !== 'build' || how === 'build').map(([how, text]) => [text, items.filter((it) => it.how === how).length]).filter(([, n]) => n).map(([text, n]) => `${text}: ${n}`)], // "max": "build": на этом занятии код не пишут
     check: 'Тренажёр показал «Практика урока закончена»', go: ['Открыть тренажёр', trainUrl(lesson.id)] };
 }
 
@@ -95,7 +95,7 @@ export function deck(pack, lessonId, opts = {}) {
   const given = Math.max(0, parts.at(-1).minutes - (typing ? typing.minutes : 0)), raw = [...all.filter((t) => t.part !== 'extra').map(more), ...all.filter((t) => t.part === 'extra').map((t) => ({ ...t, step: 'home', minutes: 0, own: true }))];
   const planned = raw.filter((t) => t.step !== 'home').reduce((a, t) => a + (t.minutes || 0), 0);
   const tasks = raw.map((t) => (t.step !== 'home' && t.minutes && planned ? { ...t, minutes: Math.round((t.minutes * given) / planned) } : t));
-  // Слайд теста: явная кнопка перехода (25.11, Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»).
+  // Слайд теста: только у курса, где тест проходят на уроке (testHome в паспорте не стоит). Явная кнопка перехода (25.11, Кирилл: «тест надо, чтобы прям явная кнопка для перехода на него была»).
   // У старого урока тест открывается по его ссылке; у урока нового стандарта это режим урока в кабинете ученика
   const test = {
     type: 'task', tag: 'тест', section: 'Тест', minutes: f.test,
@@ -149,7 +149,7 @@ export function deck(pack, lessonId, opts = {}) {
     slides: [
       { cover: true },
       ...plan.presentation.scenes.map(ref).filter(Boolean),
-      { slide: test },
+      ...(f.testHome ? [] : [{ slide: test }]),
       ...(typing ? [{ at: typing.at, minutes: typing.minutes }] : []),
       ...tasks.map((t) => (t.legacy ? { practice: t.id, minutes: t.minutes } : { slide: taskSlide(pack, lesson, t, cut) })), // у старого задания слайд практики уже есть: «вместе» и «сам»
       ...plan.closing.map(ref).filter(Boolean), // итог (шпаргалка, словарь): после практики, в минуты объяснения не входит
