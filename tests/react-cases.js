@@ -1,0 +1,86 @@
+// Общие случаи автопроверки React: их проходят обе проверки — на сервере в песочнице (tests/lesson/react-check.test.js, по ней оценка)
+// и в настоящем Chrome (tests/ui/react-check.test.js, живая страница). Один урок: REACT_ONLY=react/05
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { exportReact } from '../scripts/export-react.mjs';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const CHECKS = exportReact({ log: () => {} });
+
+export function read(dir, pre = '', out = {}) {
+  for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); if (fs.statSync(p).isDirectory()) read(p, pre + f + '/', out); else out[pre + f] = fs.readFileSync(p, 'utf8'); }
+  return out;
+}
+export const solution = (id, part) => read(path.join(ROOT, 'course', id, 'teacher', part + '-solution'));
+export const starter = (id, part) => read(path.join(ROOT, 'course', id, 'materials', part));
+export const states = (r, s) => r.steps.filter((x) => x.state === s).map((x) => x.n);
+export const swap = (files, name, from, to) => { assert.ok(files[name].includes(from), `${name}: нет «${from}»`); return { ...files, [name]: files[name].replace(from, to) }; };
+
+// test(имя, функция) и run(урок, часть, файлы) → результат проверки
+export function cases(test, run) {
+  for (const [id, parts] of Object.entries(CHECKS)) {
+    if (process.env.REACT_ONLY && !process.env.REACT_ONLY.split(',').includes(id)) continue;
+    for (const [part, t] of Object.entries(parts)) {
+      test(`${id} ${part}: решение проходит, заготовка нет`, async () => {
+        const checked = t.steps.filter((s) => s.checked).map((s) => s.n);
+        const good = await run(id, part, solution(id, part));
+        assert.deepEqual(states(good, 'ok'), checked, 'решение: ' + JSON.stringify({ steps: good.steps.filter((s) => s.state !== 'ok'), first: good.first, notes: good.notes }));
+        assert.equal(good.first, null);
+        const empty = await run(id, part, starter(id, part));
+        assert.deepEqual(states(empty, 'ok'), [], 'заготовка');
+        assert.ok(empty.first, 'у заготовки есть первый несделанный шаг');
+      });
+    }
+  }
+
+  if (process.env.REACT_ONLY) return;
+  // [урок, часть, файл, что испортили, шаг, который должен упасть]
+  const BROKEN = [
+    ['react/03', 'homework', 'src/App.tsx', 'Math.max(1, qty - 1)', 'qty - 1', 2],
+    ['react/04', 'homework', 'src/App.tsx', 'onClick={() => setSort("desc")}', 'onClick={() => setSort("asc")}', 5],
+    ['react/05', 'homework', 'src/App.tsx', 'ignore = true;', '', 10],
+    ['react/06', 'homework', 'src/App.tsx', '{form.description.length} / 200', '{form.description.length} из 200', 5],
+    ['react/07', 'homework', 'src/App.tsx', '[...products].sort((a, b) => a.price - b.price)', 'products', 3],
+    ['react/09', 'homework', 'src/CartContext.tsx', 'localStorage.setItem("cart", JSON.stringify(items));', '', 9],
+    ['react/12', 'homework', 'src/App.tsx', 'Заказ на ', 'Заказ: ', 8],
+    ['react/13', 'homework', 'src/catalogSlice.ts', '{ condition: (cat, { getState }) => (getState() as RootState).catalog.status[cat] !== "ok" }', '{}', 5],
+    ['react/16', 'homework', 'src/App.tsx', 'console.log("Откат: " + error.message);', '', 7],
+  ];
+  for (const [id, part, file, from, to, n] of BROKEN) {
+    test(`${id} ${part}: испорчен шаг ${n} — не сделан именно он`, async () => {
+      const r = await run(id, part, swap(solution(id, part), file, from, to));
+      assert.deepEqual(states(r, 'bad'), [n], JSON.stringify(r));
+      assert.equal(r.first.n, n);
+      assert.ok(r.first.expected.length && r.first.mine.length, 'сказано, что ждали и что вышло');
+    });
+  }
+
+  test('написано иначе, чем в решении, но по ТЗ: проходит', async () => {
+    const all = (id, part, files) => run(id, part, files).then((r) => assert.deepEqual([states(r, 'bad'), r.first], [[], null], id + ': ' + JSON.stringify(r)));
+    // дефис вместо тире и минуса, без пробела, свои классы и обёртки
+    let f = solution('react/03', 'homework');
+    f = swap(swap(swap(f, 'src/App.tsx', '>−</button>', '> - </button>'), 'src/App.tsx', '<main>', '<main className="shop"><section>'), 'src/App.tsx', '</main>', '</section></main>');
+    await all('react/03', 'homework', swap(f, 'src/App.tsx', '" × "', '" x "'));
+    f = swap(solution('react/02', 'homework'), 'src/components/PriceTag.tsx', '{price} сом {oldPrice && <s>{oldPrice}</s>}', '{price} сом{oldPrice ? <s>{oldPrice}</s> : null}');
+    await all('react/02', 'homework', f);
+    // кнопка «✕» перед названием, название без span — кроме шага 2 урока 04 его ТЗ не требует
+    f = swap(solution('react/04', 'homework'), 'src/App.tsx', `<span>{product.title} — {product.price} сом</span>
+      <button onClick={() => onRemove(product.id)}>✕</button>`, `<button onClick={() => onRemove(product.id)}>✕</button>
+      <b>{product.title} - {product.price} сом</b>`);
+    await all('react/04', 'homework', f);
+    // звёздочка перед названием и без класса
+    f = solution('react/14', 'homework');
+    const star = f['src/App.tsx'].match(/\n\s*<button className="star"[^\n]*/)[0];
+    f = swap(swap(f, 'src/App.tsx', star, ''), 'src/App.tsx', '<li key={p.id}>', '<li key={p.id}>' + star.replace(' className="star"', ''));
+    await all('react/14', 'homework', f);
+    // другой порядок ссылок в шапке, форма с подсказками в полях вместо подписей
+    f = solution('react/08', 'homework');
+    f = swap(swap(f, 'src/App.tsx', '          <NavLink to="/about">О проекте</NavLink>\n', ''), 'src/App.tsx', '<NavLink to="/favorites">', '<NavLink to="/about">О проекте</NavLink>\n<NavLink to="/favorites">');
+    f['src/App.tsx'] = f['src/App.tsx'].replace(/<label>\s*(Название|Год|Жанр|Рейтинг)/g, '<div>').replace(/<\/label>/g, '</div>');
+    await all('react/08', 'homework', f);
+    // StrictMode и сданный целиком урок с папками частей
+    f = swap(swap(solution('react/05', 'homework'), 'src/main.tsx', '<App />', '<StrictMode><App /></StrictMode>'), 'src/main.tsx', 'import App', 'import { StrictMode } from "react";\nimport App');
+    await all('react/05', 'homework', { ...Object.fromEntries(Object.entries(f).map(([k, v]) => ['05/homework/' + k, v])), '05/joint/src/App.tsx': 'export default 1' });
+  });
+}

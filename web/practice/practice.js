@@ -63,6 +63,7 @@ async function load() {
   mode = t?.mode || 'none';
   steps = t?.steps || [];
   if (mode === 'git') return fail('Практику Git делают в терминале на своём компьютере: скачайте архив.', true);
+  if (!['markup', 'js'].includes(mode)) return fail('Это задание делают в редакторе на своём компьютере: скачайте архив.', true);
   const names = (set.files || []).filter((f) => TEXT.test(f));
   if (PART === 'homework' && names.length) {
     const r = await fetch(FILES + names[0], { signal: limit() }).catch(() => null);

@@ -27,3 +27,11 @@ test('песочница: одинаковые задачи одновремен
   assert.equal(a, b);
   assert.equal(a.r.ok, true);
 });
+
+// 27.12: ошибка от import() приходит из самого Node, и через её constructor.constructor код ученика доставал process и настоящий fetch
+test('песочница: через ошибку import() не выйти к процессу и сети, а eval у ученика работает', async () => {
+  for (const lang of ['js', 'ts']) {
+    const code = `import('x').catch((e) => { console.log(typeof e.constructor.constructor('return process')()); }).catch(() => console.log('закрыто')); console.log(eval('1 + 1'), new Function('return 3')());`;
+    assert.deepEqual((await runSandboxAsync({ key: 't-escape', lang, code, checks: [] })).logs, ['2 3', 'закрыто']);
+  }
+});

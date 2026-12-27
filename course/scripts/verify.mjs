@@ -202,9 +202,20 @@ async function runTSDom(dir, mdir, actFile, fakeConsole, got, opts = {}) {
       const t = fs.readFileSync(f, 'utf8');
       return { ok: true, status: 200, json: async () => JSON.parse(t) };
     };
-    // проверки страницы из actions: __expect(селектор, текст), __count(селектор, число)
-    w.__expect = (sel, text) => { const el = w.document.querySelector(sel); const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : null; if (t !== text) got.push('!! страница ' + sel + ': ждали «' + text + '», вышло «' + t + '»'); };
-    w.__count = (sel, n) => { const c = w.document.querySelectorAll(sel).length; if (c !== n) got.push('!! страница ' + sel + ': ждали ' + n + ' шт., вышло ' + c); };
+    // проверки страницы из actions (автопроверка в браузере понимает те же, web/app/react-frame.js): __expect(селектор, текст) у первого,
+    // __first(селектор, часть текста первого), __see(селектор или элемент, часть текста любого), __count(селектор, число, часть текста, где),
+    // __value(селектор, значение поля), __style(селектор, свойство, значение)
+    const flat = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+    const all = (sel, root) => (typeof sel === 'string' ? [...(root || w.document).querySelectorAll(sel)] : [sel].filter(Boolean));
+    const fail = (sel, want, mine) => got.push('!! страница ' + (typeof sel === 'string' ? sel : 'элемент') + ': ждали «' + want + '», вышло «' + mine + '»');
+    w.__expect = (sel, text) => { const el = all(sel)[0]; const t = el ? flat(el) : null; if (t !== text) fail(sel, text, t); };
+    w.__first = (sel, text) => { const el = all(sel)[0]; if (!el || !flat(el).includes(text)) fail(sel, text, el ? flat(el) : null); };
+    w.__see = (sel, text) => { const list = all(sel); if (!list.some((el) => flat(el).includes(text))) fail(sel, text, list.map(flat).join(' | ')); };
+    w.__count = (sel, n, text = '', root) => { const c = all(sel, root).filter((el) => flat(el).includes(text)).length; if (c !== n) fail(sel, n + ' шт. ' + text, c); };
+    w.__value = (sel, v) => { const el = all(sel)[0]; if (!el || el.value !== v) fail(sel, v, el ? el.value : null); };
+    w.__style = (sel, prop, v) => { const el = all(sel)[0], x = w.document.createElement('i'); x.style[prop] = v; if (!el || el.style[prop] !== x.style[prop]) fail(sel, prop + ': ' + v, el ? el.style[prop] : null); };
+    // только для автопроверки в браузере: что мелькнуло на странице, чего нет в консоли, медленный ответ, модули ученика
+    for (const k of ['__seen', '__nolog', '__nowarn', '__slow', '__ok']) w[k] = () => {};
     try { w.eval(bundle); } catch (e) { got.push('!! ' + e.message); }
     await wait(300);
     // шаги действий разделены «// ── WAIT ──» — пауза для асинхронной отрисовки

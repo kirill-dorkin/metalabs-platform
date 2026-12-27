@@ -1,5 +1,6 @@
-// Автопроверка практики по архиву (SPEC.md, модуль 12). Три режима: вёрстка (проверка урока teacher/<part>-check.js
-// на файлах ученика, код ученика не выполняется), JavaScript (код ученика выполняется в песочнице, gradeJs) и Git (gradeGit).
+// Автопроверка практики по архиву (SPEC.md, модуль 12). Четыре режима: вёрстка (проверка урока teacher/<part>-check.js
+// на файлах ученика, код ученика не выполняется), JavaScript (код ученика выполняется в песочнице, gradeJs), Git (gradeGit)
+// и React (страница ученика в песочнице, react-check.js).
 // Везде — сравнение с эталоном по шагам ТЗ. Подробно: docs/code/07b-proverki-i-pesochnica.md, раздел 7б.7.
 // Ученику: шаги ✓ / ✗ / «сверка в браузере», у первого несделанного — что проверить (без готового решения);
 //   после трёх попыток подряд на одном шаге — подсказка подробнее (Как / Подсказка / Проверьте из ТЗ). Решение — никогда.
@@ -16,6 +17,7 @@ import { canon, idsOf } from '../../engine/lessons.js';
 import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
 import * as groups from './groups.js';
 import { meetingOf } from './attendance.js';
+import { reactChecks, gradeReact } from './react-check.js';
 
 export const PARTS = ['joint', 'solo', 'homework'];
 export const EVERY_MS = 30_000;
@@ -27,6 +29,8 @@ function checks() {
     try { CHECKS = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8')); } catch { CHECKS = {}; }
     // практики Git — отдельным файлом (собирается вручную: нужны bash и git) — scripts/export-git.mjs
     try { for (const [id, parts] of Object.entries(JSON.parse(fs.readFileSync(new URL('../../engine/git-checks.json', import.meta.url), 'utf8')))) CHECKS[id] = { ...(CHECKS[id] || {}), ...parts }; } catch { /* нет файла */ }
+    // практики React — scripts/export-react.mjs
+    for (const [id, parts] of Object.entries(reactChecks())) CHECKS[id] = { ...(CHECKS[id] || {}), ...Object.fromEntries(Object.entries(parts).map(([part, t]) => [part, { ...t, mode: 'react' }])) };
   }
   return CHECKS;
 }
@@ -157,6 +161,7 @@ export async function grade(lessonId, part, rawFiles) {
   rawFiles = Object.fromEntries(Object.entries(onlyPart(rawFiles, part)).map(([f, x]) => [f, typeof x === 'string' && x[0] === '\uFEFF' ? x.slice(1) : x]));
   if (t.mode === 'js') return gradeJs(t, rawFiles);
   if (t.mode === 'git') return gradeGit(t, rawFiles);
+  if (t.mode === 'react') return gradeReact(lessonId, part, rawFiles);
   const { files } = projectRoot(rawFiles);
   if (!files['index.html'] || !String(files['index.html']).trim()) {
     return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['В архиве нет index.html — сожмите папку практики целиком (в ней index.html)'], empty: true };

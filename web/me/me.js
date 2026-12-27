@@ -539,6 +539,7 @@ function bindSend(box, id, part) {
     };
   });
 }
+const inBrowser = (t) => !!t && ['markup', 'js'].includes(t.mode); // «Делать в браузере»: Git, React, Node и Nest делают у себя на компьютере
 function loadJobs(id, hwBox, partsBox) {
   Promise.all([fetch('/api/practice/' + id, { signal: AbortSignal.timeout?.(35_000) }).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} })), get(api + '/work/' + id).catch(() => null)]).then(async ([{ parts = {} }, mine, w]) => {
     if (!hwBox.isConnected) return; // ученик уже ушёл со страницы
@@ -549,9 +550,9 @@ function loadJobs(id, hwBox, partsBox) {
       const jointHtml = joint ? `<li class="me-part" data-part="joint"><div class="me-part-head"><b>Самостоятельное задание</b>${chipOf(joint)}</div>
           <p class="me-job-text">Делаете на уроке и сдаёте здесь. ${parts.joint ? 'Автопроверка сразу ставит оценку по сделанным шагам.' : 'Оценка появится здесь.'}</p>
           ${markHtml(joint)}
-          <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download>Скачать файлы</a>${parts.joint && parts.joint.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
+          <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download>Скачать файлы</a>${inBrowser(parts.joint) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
           ${sendHtml('joint', !!joint.current)}${askHtml(id, 'joint', joint)}</li>` : '';
-      const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет.</p>${howTo(id, 'solo', solo.mode !== 'git', true)}</li>` : '';
+      const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет.</p>${howTo(id, 'solo', inBrowser(solo), true)}</li>` : '';
       if (jointHtml || soloHtml) {
         partsBox.hidden = false;
         partsBox.innerHTML = `<h2>Задания с урока</h2><ul class="me-parts">${jointHtml}${soloHtml}</ul>`;
@@ -582,7 +583,7 @@ function loadJobs(id, hwBox, partsBox) {
         ${head.title ? `<p class="me-job-title">${esc(head.title)}</p>` : ''}${what ? `<p class="me-job-text">${esc(what)}</p>` : ''}
         ${hw ? `<ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : sent?.some((s) => s.n === x.n && s.state === 'skip') ? ' <span class="me-job-note">(сверьте сами)</span>' : ''}</li>`).join('')}</ol>` : ''}
         ${markHtml(w.homework)}
-        <div class="me-job-how"><div class="me-acts"><a class="action secondary" href="${file('homework.zip')}" download>Скачать задание (.zip)</a>${hw && hw.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=homework&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
+        <div class="me-job-how"><div class="me-acts"><a class="action secondary" href="${file('homework.zip')}" download>Скачать задание (.zip)</a>${inBrowser(hw) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=homework&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
         ${sendHtml('homework', !!w.homework.current)}${askHtml(id, 'homework', w.homework)}</div>`;
       bindSend(hwBox, id, 'homework'); bindAsk(hwBox, id, 'homework');
     }

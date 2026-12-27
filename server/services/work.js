@@ -157,7 +157,7 @@ export function placeFiles(files, want = []) {
 }
 
 // Разбор работы автопроверкой: шаги, что исправить первым (без решения), заметки об ошибках кода. Нет файлов задания — { empty: что прислать }.
-// Не получилось проверить — null
+// Не получилось проверить — null. wait — шаг не проверен, потому что не сделан более ранний (React)
 async function autoCheck(id, part, files) {
   try {
     if (!practice.available(id)[part]) return null;
@@ -167,7 +167,7 @@ async function autoCheck(id, part, files) {
     if (r.empty) return { empty: r.notes?.[0] || 'В архиве нет файлов этого задания: пришлите папку задания целиком' };
     if (r.crashed || !r.total) return null;
     const cut = (list) => (list || []).slice(0, 4).map((x) => String(x).slice(0, 200)), f = r.first;
-    return { done: r.done, total: r.total, first: f ? f.title : null, steps: r.steps.map(({ n, title, state }) => ({ n, title, state })),
+    return { done: r.done, total: r.total, first: f ? f.title : null, steps: r.steps.map(({ n, title, state, after }) => ({ n, title, state: after ? 'wait' : state })),
       fix: f ? { n: f.n, title: f.title, what: String(f.what || '').slice(0, 600), file: f.file || null, labels: cut(f.labels), expected: cut(f.expected), mine: cut(f.mine) } : null, notes: cut(r.notes) };
   } catch { return null; }
 }

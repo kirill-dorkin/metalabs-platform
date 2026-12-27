@@ -11,7 +11,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PRELUDE = fs.readFileSync(path.join(HERE, 'prelude.js'), 'utf8');
 const CHILD = fs.readFileSync(path.join(HERE, 'child.js'), 'utf8');
 const PERMISSION = ['--permission', '--experimental-permission'].find((f) => process.allowedNodeEnvironmentFlags.has(f));
-const FLAGS = [...(PERMISSION ? [PERMISSION] : []), '--max-old-space-size=64', '--stack-size=900', '--no-warnings'];
+// --disallow-code-generation-from-strings — вне контекста ученика (27.12): ошибка от import() приходит из самого Node, и через её
+// constructor.constructor('…') код доставал process и fetch. eval внутри контекста ученика работает, как работал
+const FLAGS = [...(PERMISSION ? [PERMISSION] : []), '--disallow-code-generation-from-strings', '--max-old-space-size=64', '--stack-size=900', '--no-warnings'];
 
 const cache = new Map();
 const CACHE_MAX = 400;
@@ -65,9 +67,9 @@ const inflight = new Map();
 const acquire = () => (running < MAX_PARALLEL ? (running++, Promise.resolve()) : new Promise((r) => queue.push(r)));
 const release = () => { const next = queue.shift(); if (next) next(); else running--; };
 
-function spawnChild(input) {
+function spawnChild(input, code = CHILD) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [...FLAGS, '-e', CHILD], { env: {}, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+    const child = spawn(process.execPath, [...FLAGS, '-e', code], { env: {}, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     let out = '', timedOut = false, tooBig = false;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, TIMEOUT_MS);
     child.stdout.setEncoding('utf8');
@@ -90,4 +92,15 @@ export async function runSandboxAsync(job) {
     })());
   }
   return inflight.get(p.key);
+}
+
+// Практика React (server/services/react-check.js): страница ученика целиком — библиотеки, linkedom, сценарий с щелчками. Пределы те же
+// (64 МБ, 6 секунд, пустое окружение, нет доступа к файлам): время в сценарии виртуальное, проверка занимает доли секунды.
+// job: { title, body, C, scripts: [{ name, code }] } → { at, state, late, loop? }; late !== false — до конца не дошло
+let reactCode = null;
+export async function runReact(job) {
+  reactCode ??= ['react-child.js', 'dom.js', 'page.js'].map((f) => fs.readFileSync(path.join(HERE, f), 'utf8'));
+  const [child, ...page] = reactCode;
+  await acquire();
+  try { return await spawnChild(JSON.stringify({ ...job, page, id: crypto.randomUUID(), total: TIMEOUT_MS - 1000, task: 2500 }), child); } finally { release(); }
 }
