@@ -148,4 +148,11 @@ addEventListener('teacher-auth-lost', () => {
   relogin ||= start().finally(() => { relogin = null; });
 });
 
+// «Сегодня» открыто с обеда или со вчера: вернулись к вкладке — пары и кнопка «Начать урок» нынешние (27.12)
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (ready && hiddenAt && Date.now() - hiddenAt > 5 * 60_000 && !document.querySelector('.overlay') && /^\/(teacher|manager)\/?$/.test(location.pathname)) route();
+});
+
 start();

@@ -252,7 +252,7 @@ export async function grade(id, user, body = {}, now = Date.now()) {
   const seen = body.seen === undefined ? Number(r.graded_at) || 0 : Number(body.seen) || 0;
   const ch = await db.run("UPDATE work_submissions SET status = 'graded', grade = ?, comment = ?, graded_by = ?, graded_role = ?, graded_at = ? WHERE id = ? AND COALESCE(graded_at, 0) = ?",
     [g, comment || null, user?.name || 'Сотрудник', user?.role || null, now, r.id, seen]);
-  if (!ch.changes) { const x = await rowById(r.id); throw new HttpError(409, `Работу уже оценил(а) ${x.graded_by || 'другой сотрудник'}: ${x.grade}. Откройте её заново, если оценку надо исправить`, { reason: 'graded' }); }
+  if (!ch.changes) { const x = await rowById(r.id); if (Number(x.grade) === g && (x.comment || '') === comment && x.graded_by === (user?.name || 'Сотрудник')) return detail(r.id); throw new HttpError(409, `Работу уже оценил(а) ${x.graded_by || 'другой сотрудник'}: ${x.grade}. Откройте её заново, если оценку надо исправить`, { reason: 'graded' }); }
   return detail(r.id);
 }
 

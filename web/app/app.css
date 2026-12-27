@@ -617,7 +617,7 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .hero-title .accent { display: inline-block; margin-top: .08em; }
 
 /* ── Кабинет: одна шапка на все разделы */
-#hdr { flex-wrap: wrap; height: auto; min-height: 60px; row-gap: 0; }
+#hdr { height: auto; min-height: 60px; row-gap: 0; }
 #hdr nav { overflow-x: auto; scrollbar-width: none; }
 .seg { margin-bottom: 8px; display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); width: max-content; max-width: 100%; overflow-x: auto; }
 .seg a { padding: 7px 14px; border-radius: 9px; font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }

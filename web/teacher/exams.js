@@ -117,7 +117,7 @@ ${bottom}
     toast(e.target.checked ? 'Правильные ответы будут видны' : 'Правильные ответы скрыты');
   };
   $('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText(invite); toast(until ? 'Скопировано: ссылка и срок — отправьте в группу' : 'Ссылка скопирована'); } catch { toast(invite, 8000); } };
-  click('#extendDay', async () => { await patch(s, { extendDay: true }); toast('Ещё день на тест'); await again(); });
+  click('#extendDay', async () => { await patch(s, { extendDay: true, from: s.openUntil }); toast('Ещё день на тест'); await again(); });
   click('#closeEntry', async () => { await patch(s, { status: 'closed' }); toast('Новые ученики больше не войдут. Начатые попытки идут до конца таймера.'); await again(); });
   click('#openEntry', async () => { await patch(s, { status: 'open' }); await again(); });
   click('#finishAll', async () => {
@@ -446,7 +446,7 @@ async function renderAttempt(id) {
   // el — кнопка или форма: «+10 минут» двойным нажатием не даёт двадцать (once)
   const act = (el, action, body, msg) => once(el, async () => { await api(`/api/teacher/exam-attempts/${id}/${action}`, { method: 'POST', body: body || {} }); if (msg) toast(msg); if (live()) await renderAttempt(id); });
   $('#relogin')?.addEventListener('click', (e) => act(e.currentTarget, 'allow-relogin', null, 'Ученик может войти ещё раз по коду и тому же ФИО.'));
-  $('#extend')?.addEventListener('click', (e) => act(e.currentTarget, 'extend', { minutes: 10 }, 'Добавлено 10 минут'));
+  $('#extend')?.addEventListener('click', (e) => act(e.currentTarget, 'extend', { minutes: 10, from: a.deadlineAt }, 'Добавлено 10 минут'));
   $('#finishOne')?.addEventListener('click', async (e) => { const b = e.currentTarget; if (await confirmDialog({ title: 'Завершить тест ученика?', text: '<p>Сохранённые ответы будут засчитаны.</p>', ok: 'Завершить', danger: true })) act(b, 'finish'); });
   $('#delAttempt').onclick = (e) => once(e.currentTarget, async () => {
     if (!(await confirmDialog({ title: 'Удалить попытку?', text: `<p>Ответы «${esc(a.fullName)}» будут удалены навсегда. Только для тестовых или ошибочных входов.</p>`, ok: 'Удалить', danger: true }))) return;

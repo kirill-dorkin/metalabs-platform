@@ -635,6 +635,19 @@ ui('преподаватель, плохая связь: слайд доходи
     let at = 0;
     for (let i = 0; i < 30 && at !== 5; i++) { await sleep(200); at = (await call('GET', `/api/live/${code}`)).state.slide; }
     assert.equal(at, 5, 'слайд, который листнули без связи, дошёл сам');
+    // 27.12: обрыв дольше одного повтора виден учителю; вход истёк посреди пары — урок не отпускается, после входа слайд уходит сам
+    const said = "document.querySelector('#linkHint')?.innerText || ''";
+    await evaluate("bad.push({ re: '/api/live/' }); go(3)");
+    assert.ok(await waitFor(`/Нет связи/.test(${said})`, 9000), 'сказано, что слайд мог не дойти');
+    await evaluate('bad.length = 0');
+    assert.ok(await waitFor("!document.querySelector('#linkHint')", 9000), 'связь вернулась — плашки нет');
+    await cdp('Network.clearBrowserCookies');
+    await evaluate('go(4)');
+    assert.ok(await waitFor(`/Вход истёк/.test(${said})`, 9000), 'сказано, что вход истёк');
+    assert.ok(await evaluate("!!liveRoom && liveMode === 'live'"), 'урок не отпущен');
+    { const [n, v] = cookie.split('='); await cdp('Network.setCookie', { name: n, value: v, url: base }); }
+    assert.ok(await waitFor("!document.querySelector('#linkHint')", 9000), 'вошли — урок продолжается');
+    assert.equal((await call('GET', `/api/live/${code}`)).state.slide, 4, 'слайд дошёл сам');
     await evaluate("cbFetch('POST', '', { action: 'start' }).then(cbSet)");
     assert.ok(await waitFor("document.querySelector('#cbActs [data-cb=next]')"), 'батл идёт');
     assert.ok(await evaluate("(() => { const c = document.querySelector('.cb-code'); return c.hidden || getComputedStyle(c).color !== 'rgb(236, 234, 248)' || !document.body.classList.contains('light'); })()"), 'код на светлой теме не сливается с фоном');
@@ -5293,8 +5306,12 @@ ui('ученик без связи: ответы итогового остают
   await db.run('UPDATE exam_attempts SET answers = ?, answers_rev = 5 WHERE id = ?', [JSON.stringify(answers), at.id]);
   await open('/exam/test', { teacher: false });
   assert.ok(await waitFor('/не отправлены последние исправления/.test(document.body.innerText)'), 'исправление без связи тоже замечено');
-  // продлили время: ответы ушли сами
-  await exam.teacherAction(at.id, 'extend', { minutes: 10 });
+  // продлили время: ответы ушли сами. Ответ сервера потерялся, учитель нажал ещё раз: 10 минут, а не 20
+  const from = Number((await db.get('SELECT deadline_at FROM exam_attempts WHERE id = ?', [at.id])).deadline_at);
+  await exam.teacherAction(at.id, 'extend', { minutes: 10, from });
+  const once = Number((await db.get('SELECT deadline_at FROM exam_attempts WHERE id = ?', [at.id])).deadline_at);
+  await exam.teacherAction(at.id, 'extend', { minutes: 10, from });
+  assert.equal(Number((await db.get('SELECT deadline_at FROM exam_attempts WHERE id = ?', [at.id])).deadline_at), once, 'повтор не прибавляет');
   await open('/exam/test', { teacher: false });
   assert.ok(await waitFor('document.querySelector("#timer")'), 'тест снова идёт');
   let rev = 5; for (let i = 0; i < 20 && rev <= 5; i++) { await new Promise((r) => setTimeout(r, 300)); rev = Number((await db.get('SELECT answers_rev FROM exam_attempts WHERE id = ?', [at.id])).answers_rev); }

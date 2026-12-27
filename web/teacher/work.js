@@ -110,13 +110,17 @@ function checksHtml(c) {
 }
 async function askFix(b) {
   const opts = [...FIX, ...(b.dataset.manual ? [['auto', 'вернуть, как решила система']] : [])];
-  const ok = await confirmDialog({ title: 'Исправить: ' + b.dataset.name, ok: 'Исправить',
-    text: `<fieldset class="ac-opts">${opts.map(([v, t], i) => `<label><input type="radio" name="acFix" value="${v}"${i ? '' : ' checked'}> ${t}</label>`).join('')}</fieldset>
-      <label class="field"><span>Почему (увидят учитель и менеджер)</span><input class="input" id="acWhy" maxlength="200" placeholder="Например: была в классе, сел телефон" style="width:100%"></label>` });
-  if (!ok) return false;
-  const status = document.querySelector('input[name=acFix]:checked')?.value || 'class';
-  try { await api('/api/teacher/meetings/' + b.dataset.m + '/mark', { method: 'POST', body: { studentId: b.dataset.fix, status, reason: (document.getElementById('acWhy')?.value || '').trim() } }); toast('Исправлено: сразу в журнале и статистике'); return true; }
-  catch (err) { toast(err.message); return false; }
+  // не записалось (нет причины, сбой): окно снова, с тем, что уже набрали (27.12)
+  for (let status = opts[0][0], reason = ''; ;) {
+    const ok = await confirmDialog({ title: 'Исправить: ' + b.dataset.name, ok: 'Исправить',
+      text: `<fieldset class="ac-opts">${opts.map(([v, t]) => `<label><input type="radio" name="acFix" value="${v}"${v === status ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>
+      <label class="field"><span>Почему (увидят учитель и менеджер)</span><input class="input" id="acWhy" maxlength="200" value="${esc(reason)}" placeholder="Например: была в классе, сел телефон" style="width:100%"></label>` });
+    if (!ok) return false;
+    status = document.querySelector('input[name=acFix]:checked')?.value || 'class';
+    reason = (document.getElementById('acWhy')?.value || '').trim();
+    try { await api('/api/teacher/meetings/' + b.dataset.m + '/mark', { method: 'POST', body: { studentId: b.dataset.fix, status, reason } }); toast('Исправлено: сразу в журнале и статистике'); return true; }
+    catch (err) { toast(err.message); }
+  }
 }
 
 export async function renderSupport(app) {

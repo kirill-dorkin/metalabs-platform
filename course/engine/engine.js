@@ -3357,7 +3357,7 @@ function pollWatch() {
       if (at !== current) return; // ушли со слайда, пока ответ был в пути: закрывает pollLeave
       if (srvNow() >= st.poll.endsAt) {
         if (d.canClose) { await pollClose(st, s, false); return; }
-        if (d.canExtend && !POLL['ext' + at + ':' + st.poll.endsAt]) { POLL['ext' + at + ':' + st.poll.endsAt] = 1; await pollExtend(st); return; }
+        if (d.canExtend && !POLL['ext' + at + ':' + st.poll.endsAt]) { const was = st.poll.endsAt; POLL['ext' + at + ':' + was] = 1; await pollExtend(st, at); if (st.poll.endsAt === was) delete POLL['ext' + at + ':' + was]; return; }
       }
       if (!document.querySelector('.try-modal')) render(false);
     } catch (e) { /* сеть — следующий раз */ }
@@ -3898,6 +3898,16 @@ function loadFull() {
 }
 // 10 секунд без ответа — обрыв (27.12): запрос, зависший при смене сети, останавливал опрос, и слайд у ученика застывал
 const liveFetch = (url, method, body) => fetch(url, { signal: AbortSignal.timeout?.(10_000), method, credentials: 'same-origin', cache: 'no-store', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+// слайд не дошёл до учеников: сказать учителю, пока не дойдёт (сбой длиннее одного повтора или истёкший вход)
+let liveBad = 0;
+function liveLink(bad) {
+  let el = document.getElementById('linkHint');
+  if (!bad) { liveBad = 0; el?.remove(); return; }
+  if (++liveBad < 2 && bad !== 401) return;
+  if (!el) { el = document.createElement('div'); el.id = 'linkHint'; el.className = 'proj-hint'; el.setAttribute('role', 'status'); document.body.append(el); }
+  el.innerHTML = bad === 401 ? '<span>Вход истёк: слайд не дошёл до учеников. <a href="/teacher/" target="_blank" rel="noopener">Войдите</a>, и урок продолжится сам</span>'
+    : '<span>Нет связи с сервером: слайд мог не дойти до учеников. Отправим сами, когда связь вернётся</span>';
+}
 // again — повтор после обрыва: слайд, который листнули без связи, раньше доходил до учеников только со следующим нажатием (25.12)
 function livePush(again) {
   clearTimeout(livePushTimer);
@@ -3907,10 +3917,10 @@ function livePush(again) {
     if (ablyCh && again !== true) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
       const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: snap });
-      if (r.status === 401) liveEnd('Вход преподавателя истёк. Войдите в кабинет и начните урок снова.');
-      else if (r.status === 404) liveEnd('Урок закончился.');
-      else if (r.status >= 500) retry();
-    } catch (e) { retry(); }
+      if (r.status === 404) { liveLink(0); liveEnd('Урок закончился.'); }
+      else if (r.status === 401 || r.status >= 500) { liveLink(r.status); retry(); }
+      else liveLink(0);
+    } catch (e) { liveLink(1); retry(); }
   }, again === true ? 3000 : 80);
 }
 function liveLabel() {
@@ -4144,7 +4154,7 @@ async function liveSetMode(mode) {
   if (!liveRoom) return;
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/mode', 'POST', { mode });
-    if (r.status === 401) { liveEnd('Вход преподавателя истёк. Войдите в кабинет и начните урок снова.'); return; }
+    if (r.status === 401) { livePush(); return; }
     if (r.status === 404) { liveEnd('Урок закончился.'); return; }
     if (!r.ok) { notify('Не удалось переключить'); return; }
     liveMode = mode; liveSave(); liveLabel();
@@ -4171,7 +4181,7 @@ async function liveStopAll() {
   // «Урок закончен» говорим после ответа сервера (25.12): без связи урок у учеников продолжался, а учитель этого не видел
   try {
     const r = await liveFetch('/api/live/' + code + '/stop', 'POST');
-    if (r.status === 401) { liveEnd('Вход преподавателя истёк. Войдите в кабинет и закончите урок снова.'); return; }
+    if (r.status === 401) { notify('Урок не закончен: войдите и нажмите ещё раз'); livePush(); return; }
     if (!r.ok && r.status !== 404) { notify('Урок не закончен: сервер не ответил. Нажмите ещё раз'); livePush(); return; }
   } catch (e) { notify('Нет связи: урок не закончен. Нажмите ещё раз'); livePush(); return; }
   if (ablyCh && ablyCh.__ably) { try { ablyCh.__ably.close(); } catch (e) { /* */ } }
@@ -4379,6 +4389,7 @@ async function liveCheck() {
   if (!(TEACHER && liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom))) return;
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/alive', 'POST', {});
+    if (r.status === 401) livePush();
     if (!r.ok) return;
     const d = await r.json();
     if (d.group === false) { if (!LIVE_NOGROUP) { LIVE_NOGROUP = true; render(false); } return; }

@@ -183,6 +183,7 @@ test('работа сдана архивом: видна в кабинете, н
     const [w] = (await call('GET', '/api/teacher/work')).data.list, u = (name) => ({ name, role: 'teacher' });
     await work.grade(w.id, u('Айбек'), { grade: 5, seen: 0 });
     assert.equal(await status(work.grade(w.id, u('Бакыт'), { grade: 2, comment: 'нет шага', seen: 0 })), 409);
+    assert.equal((await work.grade(w.id, u('Айбек'), { grade: 5, seen: 0 })).grade, 5, 'тот же учитель повторил запрос: оценка уже стоит, это не ошибка');
     const d = await work.detail(w.id); assert.equal(d.grade, 5);
     assert.equal((await work.grade(w.id, u('Бакыт'), { grade: 4, seen: d.gradedAt })).grade, 4);
   } finally { work.setWorkSince(null); server.close(); }

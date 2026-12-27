@@ -181,6 +181,7 @@ export async function listSessions() {
 export async function updateSession(sessionId, patch) {
   const db = await getDb();
   const s = await getSession(sessionId);
+  if (patch.extendDay && patch.from && Number(patch.from) !== Number(s.open_until)) return sessionView(s); // ответ прошлого «+1 день» потерялся: день уже добавлен
   checkSessionFields({ title: patch.title, durationMin: patch.durationMin, roster: patch.roster });
   const title = patch.title !== undefined ? String(patch.title).trim() : s.title;
   const roster = patch.roster !== undefined ? JSON.stringify(parseRoster(patch.roster)) : s.roster;
@@ -621,6 +622,7 @@ export async function teacherAction(attemptId, action, body = {}) {
       const minutes = Math.max(1, Math.min(120, Math.round(Number(body.minutes) || 10)));
       if (a.status === 'submitted' && a.finish_reason !== 'timeout') throw new HttpError(409, 'Ученик сам завершил тест — продлить нельзя.');
       if (a.status === 'ready') throw new HttpError(409, 'Ученик ещё не начал тест.');
+      if (body.from && Number(body.from) !== Number(a.deadline_at)) break; // ответ прошлого нажатия потерялся: время уже добавлено
       const base = Math.max(a.deadline_at, now());
       const deadline = base + minutes * 60_000;
       // Если попытка закрылась по времени — открываем её снова до нового дедлайна.

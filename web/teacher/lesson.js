@@ -473,14 +473,16 @@ async function loadAttendance() {
     const mk = e.target.closest('[data-mark]');
     if (!mk) return;
     const st = mk.dataset.mark;
-    let reason = '';
-    if (st !== 'auto') {
-      const ok = await confirmDialog({ title: 'Отметить: ' + MARK_TEXT[st] + '?', text: '<p class="note">Ручная отметка — только для исключений. Напишите причину — она сохранится в истории.</p><input class="input" id="markWhy" placeholder="Например: был в классе, сел телефон" maxlength="200" style="width:100%">', ok: 'Отметить' });
-      if (!ok) return;
-      reason = (document.getElementById('markWhy')?.value || '').trim();
+    // не записалось (нет причины, сбой): окно снова, с тем, что уже набрали
+    for (let reason = ''; ;) {
+      if (st !== 'auto') {
+        const ok = await confirmDialog({ title: 'Отметить: ' + MARK_TEXT[st] + '?', text: '<p class="note">Ручная отметка — только для исключений. Напишите причину — она сохранится в истории.</p><input class="input" id="markWhy" placeholder="Например: был в классе, сел телефон" maxlength="200" style="width:100%" value="' + esc(reason) + '">', ok: 'Отметить' });
+        if (!ok) return;
+        reason = (document.getElementById('markWhy')?.value || '').trim();
+      }
+      try { await api('/api/teacher/meetings/' + mk.dataset.m + '/mark', { method: 'POST', body: { studentId: mk.dataset.st, status: st, reason } }); toast('Отмечено'); loadAttendance(); return; }
+      catch (err) { toast(err.message); if (st === 'auto') return; }
     }
-    try { await api('/api/teacher/meetings/' + mk.dataset.m + '/mark', { method: 'POST', body: { studentId: mk.dataset.st, status: st, reason } }); toast('Отмечено'); loadAttendance(); }
-    catch (err) { toast(err.message); }
   };
 }
 
