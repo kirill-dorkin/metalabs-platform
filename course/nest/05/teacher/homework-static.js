@@ -7,7 +7,7 @@ need('guard на всё приложение: APP_GUARD', () => c.provides('APP_
 need('фильтр @Catch(): 500 «Ошибка сервера», ответ { error: { status, message, path } }', () => filter.says('Ошибка сервера') && filter.code(500) && filter.uses('error', 'status', 'message', 'path'));
 need('фильтр на всё приложение: APP_FILTER', () => c.provides('APP_FILTER', 'useClass') || c.calls('useGlobalFilters').ok);
 step(2);
-need('interceptor оборачивает ответ: map((data) => ({ data }))', () => mids.calls('map', (x) => x.uses('data')));
+need('interceptor оборачивает ответ: map((data) => ({ data }))', () => mids.calls('map', (x) => x.deep().uses('data')));
 need('interceptor на всё приложение: APP_INTERCEPTOR', () => c.provides('APP_INTERCEPTOR', 'useClass') || c.calls('useGlobalInterceptors').ok);
 step(3);
 need('декоратор Public: SetMetadata', () => c.fn('Public').calls('SetMetadata').ok || c.fn('Public').calls('createDecorator').ok);

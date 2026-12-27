@@ -159,3 +159,22 @@ test('подделать итог через прототипы нельзя: to
     assert.ok(r.total > 0);
   }
 });
+
+test('верная работа, написанная иначе, получает все шаги: значки с клавиатуры, меню списком, кнопка вне .cats, срез без export default', async () => {
+  const all = (files, fn) => Object.fromEntries(Object.entries(files).map(([f, x]) => [f, fn(x)]));
+  const li = (x) => x.replace(/<nav>([\s\S]*?)<\/nav>/, (_, m) => `<nav><ul>${m.replace(/<NavLink[\s\S]*?<\/NavLink>/g, '<li>$&</li>')}</ul></nav>`);
+  const cats = (x) => x.replace(/(<\/?div[^>]*>\s*)?(<button className="secondary" onClick=\{resetCache\}>Сбросить кэш<\/button>)\s*<\/div>/, '</div>$2');
+  const named = (f, x) => (/Slice\.ts$/.test(f) ? x.replace(/export default (\w+)\.reducer;?/, 'export { $1 };') : x);
+  const list = [
+    ['react/16', 'joint', (s) => all(s, (x) => x.replaceAll('✓', '✔').replaceAll('✕', '×'))],
+    ['react/07', 'joint', (s) => all(s, li)],
+    ['react/13', 'homework', (s) => all(s, cats)],
+    ['react/11', 'homework', (s) => all(Object.fromEntries(Object.entries(s).map(([f, x]) => [f, named(f, x)])), (x) => x.replace(/import (\w+)(?:, \{([^}]*)\})? from "\.\/(products|cart|user)Slice";/g, (_, r, more, n) => `import { ${n}Slice${more ? ',' + more : ''} } from "./${n}Slice"; const ${r} = ${n}Slice.reducer;`))],
+  ];
+  for (const [id, part, fn] of list) {
+    const was = solution(id, part), now = fn(was);
+    assert.notDeepEqual(now, was, id + ': замена ничего не изменила');
+    const r = await gradeReact(id, part, now);
+    assert.equal(r.first, null, `${id} ${part}: ` + JSON.stringify({ first: r.first, notes: r.notes }));
+  }
+});

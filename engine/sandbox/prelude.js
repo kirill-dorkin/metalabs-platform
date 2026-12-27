@@ -143,6 +143,14 @@
   const nodeOf = (n) => (n && n.nodeType ? n : new Text(n)); // append(число) — как текст
   const spread = (ns) => ns.flatMap((n) => { const x = nodeOf(n); return x.nodeType === 11 ? [...x.childNodes] : [x]; });
 
+  // поле формы прямо по имени: form.address.value, form.title.value (27.12). Имена, которые есть у любого узла, не трогаем, кроме title и name
+  const formField = (k) => {
+    const P = Element.prototype, was = Object.getOwnPropertyDescriptor(P, k);
+    if (!k || was?.get?._form || (k in P && k !== 'title' && k !== 'name')) return;
+    const get = function () { const f = this.localName === 'form' ? this._qsa('input, textarea, select, button').find((x) => x.getAttribute('name') === k || x.getAttribute('id') === k) : null; return f ? this.elements[k] : was?.get?.call(this); };
+    get._form = true;
+    Object.defineProperty(P, k, { configurable: true, get, set(v) { if (was?.set) was.set.call(this, v); else if (!was) Object.defineProperty(this, k, { configurable: true, writable: true, enumerable: true, value: v }); } });
+  };
   class Element {
     constructor(tag) {
       this.nodeType = 1; this.tagName = String(tag).toUpperCase(); this.localName = String(tag).toLowerCase();
@@ -169,7 +177,7 @@
     get className() { return this.getAttribute('class') || ''; }
     set className(v) { this.setAttribute('class', v); }
     getAttribute(n) { return this._attrs.has(n) ? this._attrs.get(n) : null; }
-    setAttribute(n, v) { this._attrs.set(String(n).toLowerCase(), String(v)); if (n === 'value') this._value = null; if (n === 'checked') this.checked = true; }
+    setAttribute(n, v) { this._attrs.set(String(n).toLowerCase(), String(v)); if (n === 'value') this._value = null; if (n === 'checked') this.checked = true; if ((n === 'name' || n === 'id') && /^(input|textarea|select|button)$/.test(this.localName)) formField(String(v)); }
     hasAttribute(n) { return this._attrs.has(n); }
     removeAttribute(n) { this._attrs.delete(n); if (n === 'checked') this.checked = false; }
     toggleAttribute(n, force) { const on = force === undefined ? !this.hasAttribute(n) : !!force; if (on) this.setAttribute(n, ''); else this.removeAttribute(n); return on; }
@@ -274,6 +282,9 @@
     }
     requestSubmit() { this.dispatchEvent(new Event('submit')); }
     reset() { for (const f of this._qsa('input, textarea, select')) { f._value = null; f.checked = f.hasAttribute('checked'); } }
+    get options() { return this.localName === 'select' ? this._qsa('option') : undefined; }
+    get selectedIndex() { return this.localName === 'select' ? this._qsa('option').findIndex((o) => o.value === this.value) : undefined; }
+    set selectedIndex(i) { const o = this._qsa('option')[i]; if (o) this.value = o.value; }
     focus() {}
     blur() {}
     get elements() {

@@ -8,7 +8,7 @@ need('подключение: app.use(cors({ origin: … }))', () => c.mw((a) =>
 step(3);
 need('функция requireKey читает заголовок x-api-key', () => c.fn('requireKey').says(/x-api-key/i));
 need('нет ключа: 401 «Нужен ключ API»', () => c.fn('requireKey').num(401) && c.fn('requireKey').says('Нужен ключ API'));
-need('requireKey на POST и DELETE', () => c.mw((a) => a.uses('requireKey')).ok || (c.own('POST', '/bookings').uses('requireKey') && c.own('DELETE', '/bookings/:id').uses('requireKey')));
+need('requireKey на POST и DELETE', () => c.mw((a) => a.uses('requireKey')).ok || (c.route('POST', '/bookings').uses('requireKey') && c.route('DELETE', '/bookings/:id').uses('requireKey')));
 step(4);
 need('BookingSchema: name, guests, time', () => schema.uses('name', 'guests', 'time'));
 need('тексты: «Нужно имя», «От 1 до 8 гостей», «Время в формате ЧЧ:ММ»', () => schema.says('Нужно имя', 'От 1 до 8 гостей', 'Время в формате ЧЧ:ММ'));

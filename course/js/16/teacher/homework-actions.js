@@ -6,4 +6,4 @@ document.querySelector("#minus").click();
 const favs = document.querySelectorAll(".fav");
 favs[0].click(); favs[1].click(); favs[0].click();
 document.querySelector("#showFav").click();
-document.dispatchEvent(new KeyboardEvent("keydown", { key: "+" }));
+document.dispatchEvent(new KeyboardEvent("keydown", { key: "+", code: "NumpadAdd" }));

@@ -1,5 +1,5 @@
 // Nest #2, вместе: проверка по коду (engine/code-check.js), код не выполняется
-const own = c.own('GET', '/products'), list = c.route('GET', '/products');
+const own = c.route('GET', '/products'), list = c.route('GET', '/products');
 step(1);
 need('параметр page: DefaultValuePipe(1) и ParseIntPipe', () => own.news('DefaultValuePipe', (x) => x.num(1)).ok && own.uses('page', 'ParseIntPipe'));
 need('ответ с полями items, total, page, pages', () => list.uses('items', 'total', 'page', 'pages'));

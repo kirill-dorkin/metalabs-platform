@@ -9,7 +9,7 @@ log('разделов в main: ' + count('main > section'));
 log('картинка: ' + attr('main img', 'src') + ' · ' + (exists(attr('main img', 'src')) ? 'файл найден' : 'файла нет'));
 step(3);
 log('подвал: ' + text('footer'));
-const top = tree('body').filter((l) => !/(ul|li|a|p|h2|img)$/.test(l));
+const top = tree('body').filter((l) => /(^|· )(body|header|h1|nav|main|section|footer)$/.test(l)); // остальные теги внутри разделов — на выбор
 scan();
 step(4);
 open('menu.html');

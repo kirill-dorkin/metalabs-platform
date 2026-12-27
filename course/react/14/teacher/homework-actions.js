@@ -1,7 +1,7 @@
 const btn = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(t));
 const row = (t) => [...document.querySelectorAll(".catalog li")].find((li) => li.textContent.startsWith(t));
 const type = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
-const key = (k) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k }));
+const key = (k) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 const star = (t) => [...row(t).querySelectorAll("button")].find((b) => /[☆★]/.test(b.textContent));
 // ── HELPERS END ──
 // ── STEP 2 ──

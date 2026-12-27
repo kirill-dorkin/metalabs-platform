@@ -1,4 +1,5 @@
-const mod = (name) => __mod("src/" + name + ".ts");
+// редьюсер и действия среза: как бы ученик ни назвал их в export
+const mod = (name) => { const m = __mod("src/" + name + ".ts"), all = [m.default, ...Object.values(m)], slice = all.find((v) => v && v.reducer && v.actions); return { ...slice?.actions, ...m, default: typeof m.default === "function" ? m.default : slice?.reducer }; };
 const filled = () => { const { default: r, added } = mod("cartSlice"); return [1, 1, 4].reduce((s, id) => r(s, added(id)), undefined); };
 // ── HELPERS END ──
 // ── STEP 1 ──
@@ -9,7 +10,7 @@ __ok("removed(1) убирает строку, cleared() очищает корз�
 // ── STEP 3 ──
 __ok('loggedIn("Айпери") записывает имя, loggedOut() возвращает null', () => { const { default: r, loggedIn, loggedOut } = mod("userSlice"); const a = r(undefined, loggedIn("Айпери")), b = r(a, loggedOut()); return (a.name === "Айпери" && b.name === null) || JSON.stringify([a, b]); });
 // ── STEP 4 ──
-__ok("в сторе три среза: products, cart, user", () => { const k = Object.keys(mod("store").store.getState()); return ["products", "cart", "user"].every((x) => k.includes(x)) || k.join(", "); });
+__ok("в сторе три среза: products, cart, user", () => { const k = Object.keys(__mod("src/store.ts").store.getState()); return ["products", "cart", "user"].every((x) => k.includes(x)) || k.join(", "); });
 // ── STEP 5 AFTER 2 3 ──
 __ok("после loggedOut() корзина пустая", () => { const s = mod("cartSlice").default(filled(), mod("userSlice").loggedOut()); return s.length === 0 || JSON.stringify(s); });
 // ── STEP 6 ──

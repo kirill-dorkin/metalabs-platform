@@ -2,7 +2,7 @@ const btn = (t) => [...document.querySelectorAll("button")].find((b) => b.textCo
 const hover = (el) => el.dispatchEvent(new MouseEvent("mouseover", { bubbles: true, relatedTarget: document.body }));
 // ── HELPERS END ──
 // ── STEP 3 ──
-__count(".cats button", 4);
+__see(".cats button", "Игры");
 // ── STEP 1 ──
 __ok("src/api.ts отдаёт fetchCategories, fetchProducts и fetchDetails", () => { const m = __mod("src/api.ts"); return ["fetchCategories", "fetchProducts", "fetchDetails"].every((k) => typeof m[k] === "function") || "есть: " + Object.keys(m).join(", "); });
 // ── STEP 2 ──

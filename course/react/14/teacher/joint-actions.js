@@ -23,7 +23,7 @@ __expect(".modal h2", "Раф");
 __count("body > .overlay", 1);
 __count("main .overlay", 0);
 // ── STEP 6 AFTER 5 ──
-window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 // ── WAIT ──
 __count(".overlay", 0);
 // ── STEP 8 AFTER 7 ──

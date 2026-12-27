@@ -133,3 +133,23 @@ test('Вёрстка: другой законный способ засчита�
   await less('html/13', 'solo', 'type="checkbox" id="remember"', 'id="remember"', 'галочка без type');
   await less('htmlx/24', 'solo', /id="teacher"/, 'id="teachers"', 'ссылка меню в никуда');
 });
+
+// 27.12: 36 работ JS и TS решены «вслепую», потом переписаны так, как пишут ученики
+test('JavaScript: подпись у вывода, несколько строк одной командой, стрелка с клавиатуры', async () => {
+  const { alignSteps } = await import('../../engine/js-check.js');
+  const ok = (want, got) => alignSteps(want.map((text, i) => ({ step: i + 1, text })), got).map((s) => s.ok);
+  assert.deepEqual(ok(['1550', '3'], ['Сумма: 1550', 'штук = 3']), [true, true]);
+  assert.deepEqual(ok(['1550'], ['Сумма: 1500']), [false], 'неверное число с подписью');
+  assert.deepEqual(ok(['а', 'б', 'в'], ['а\nб\nв']), [true, true, true]);
+  assert.deepEqual(ok(['Чай → 80'], ['Чай -> 80']), [true]);
+  assert.deepEqual(ok(['4 true', 'true'], ['4', 'true', 'true']), [true, true], 'вторую половину строки не забирает соседний шаг');
+  assert.deepEqual(ok(['4 true', 'true'], ['4', 'true']).filter(Boolean).length, 1, 'одного вывода на два шага не хватает');
+});
+
+test('страница: поле прямо у формы, select.options, кнопка без класса', async () => {
+  const s = solution('js/17', 'homework');
+  await full('js/17', 'homework', swap(s, 'script.js', 'addressInput.value.trim()', 'form.address.value.trim()'), 'form.address');
+  const t = solution('js/18', 'joint');
+  const r = await grade('js/18', 'joint', swap(t, 'script.js', 'del.className = "del";', ''));
+  assert.ok(r.done >= r.total - 1, `без класса del теряется не больше одного шага: ${r.done} из ${r.total}`);
+});

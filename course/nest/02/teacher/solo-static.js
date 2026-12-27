@@ -1,5 +1,5 @@
 // Nest #2, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
-const own = c.own('GET', '/books'), list = c.route('GET', '/books');
+const own = c.route('GET', '/books'), list = c.route('GET', '/books');
 step(1);
 need('параметры page и limit: DefaultValuePipe и ParseIntPipe', () => own.news('DefaultValuePipe').ok && own.uses('page', 'limit', 'ParseIntPipe'));
 need('limit по умолчанию 2', () => list.news('DefaultValuePipe', (x) => x.num(2)));

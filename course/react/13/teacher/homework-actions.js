@@ -1,7 +1,7 @@
 const btn = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t);
 // ── HELPERS END ──
 // ── STEP 1 ──
-__count(".cats button", 4);
+__see(".cats button", "Игры");
 // ── STEP 3 ──
 __ok("fetchProducts создан через createAsyncThunk с именем catalog/fetchProducts", () => { const t = __mod("src/catalogSlice.ts").fetchProducts; return (t && t.typePrefix === "catalog/fetchProducts") || "имя: " + (t && t.typePrefix); });
 // ── STEP 2 4 AFTER 1 ──

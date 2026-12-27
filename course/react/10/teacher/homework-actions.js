@@ -35,7 +35,7 @@ __expect(".fav", "★ 2");
 // ── STEP 8 AFTER 1 ──
 $("input").blur();
 // ── WAIT ──
-window.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
+document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "/", bubbles: true }));
 // ── WAIT ──
 __count("input:focus", 1);
 // ── STEP 9 AFTER 2 3 ──

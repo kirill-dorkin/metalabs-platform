@@ -134,7 +134,16 @@ class Scope {
   // new Имя(…)
   news(name, test = null) {
     const s = this.pick((n) => ts.isNewExpression(n) && isName(name, lastName(n.expression)));
-    return test ? new Scope(this.p, s.roots.filter((n) => test(new Scope(this.p, [n])))) : s;
+    return test ? new Scope(this.p, s.roots.filter((n) => test(new Scope(this.p, [n])) || this.passed(n).some((a) => test(new Scope(this.p, [n, ...a]))))) : s;
+  }
+  // new X(message) в помощнике: текст стоит в месте вызова помощника → аргументы таких вызовов (27.12)
+  passed(n) {
+    let f = n.parent;
+    while (f && !ts.isFunctionLike(f)) f = f.parent;
+    if (!f) return [];
+    const ids = new Set(new Scope(this.p, [...(n.arguments || [])]).nodes().filter(ts.isIdentifier).map((x) => x.text));
+    const at = f.parameters.flatMap((x, i) => (ts.isIdentifier(x.name) && ids.has(x.name.text) ? [i] : []));
+    return at.length ? this.nodes().filter((x) => ts.isCallExpression(x) && this.p.resolve(x.expression).some((d) => fnOf(d) === f)).map((x) => at.map((i) => x.arguments[i]).filter(Boolean)) : [];
   }
   // аргумент вызова (у нескольких вызовов: у каждого)
   arg(i) { return new Scope(this.p, this.roots.map((n) => n.arguments?.[i])); }

@@ -74,7 +74,6 @@ type(field("Жанр"), "sci-fi");
 // ── WAIT ──
 type(field("Рейтинг"), "8.1");
 // ── WAIT ──
-__count(".error", 0);
 btn("Добавить").click();
 // ── WAIT ──
 __expect("h2", "Дюна");

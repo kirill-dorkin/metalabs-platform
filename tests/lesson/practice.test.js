@@ -297,3 +297,21 @@ test('автопроверка в группе без списка: попытк
     assert.equal(live.parts.joint.tried, 1, 'живая таблица на уроке — тоже');
   } finally { server.close(); }
 });
+
+// 27.12: домашние решены «вслепую», как ученик: верные работы теряли шаги, а оценку ставит только автопроверка
+test('верная работа, написанная иначе, получает все шаги; настоящая ошибка — нет', async () => {
+  const { grade } = await import('../../server/services/practice.js'), { sameValue } = await import('../../engine/graders/css.js'), { alignSteps } = await import('../../engine/js-check.js');
+  const C = path.join(import.meta.dirname, '..', '..', 'course'), read = (l, d, f) => fs.readFileSync(path.join(C, l, d, f), 'utf8');
+  const ok = (want, got) => alignSteps(want.map((text, i) => ({ step: i + 1, text })), got).map((s) => s.ok);
+  assert.deepEqual(ok(['10 — 18°', '«Ещё» 2 × 3', 'Учусь в MetaLabs'], ['10 - 18', '"Еще" 2 x 3', 'Учусь в  MetaLabs']), [true, true, true], 'знаки, которых нет на клавиатуре');
+  assert.deepEqual(ok(['a', '4 5', 'b'], ['a', '4', '5', 'b']), [true, true, true], 'два вывода вместо одного');
+  assert.deepEqual(ok(['a', '4 5', 'b'], ['a', '5', '4', 'b']), [true, false, true], 'порядок важен');
+  assert.deepEqual(ok(['-5'], ['5']), [false]);
+  assert.equal(sameValue('шрифт: verdana, geneva, tahoma, sans-serif'), sameValue('шрифт: verdana, sans-serif'));
+  assert.notEqual(sameValue('шрифт: arial, sans-serif'), sameValue('шрифт: verdana, sans-serif'));
+  assert.notEqual(sameValue('скругление 8px'), sameValue('скругление 80px'));
+  const form = { 'index.html': read('html/13', 'teacher/homework-solution', 'index.html'), 'style.css': read('html/13', 'teacher/homework-solution', 'style.css') };
+  const more = (x) => ({ ...form, 'index.html': form['index.html'].replace('</form>', x + '</form>') });
+  assert.equal((await grade('html/13', 'homework', more('<label for="own">Гостей</label><input id="own" name="own" type="number">'))).first, null, 'своё поле с подписью');
+  assert.equal((await grade('html/13', 'homework', more('<input id="own" name="own" type="number">'))).first?.n, 4, 'своё поле без подписи');
+});

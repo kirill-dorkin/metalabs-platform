@@ -78,6 +78,18 @@ test('испорчен один шаг: не проходит он, осталь
   }
 });
 
+// 27.12: одинаковую проверку ученик выносит в помощник, и текст ошибки стоит в месте вызова
+test('текст ошибки передан в помощник, проверка маршрута вынесена в константу: засчитано; другой текст: нет', () => {
+  const F = 'src/admin/admin.module.ts', ok = solution('nest/13', 'homework'), t = out['nest/13'].homework;
+  const helper = (text) => ({ ...ok, [F]: ok[F].replace('throw new BadRequestException("Нельзя менять свою роль")', `this.no("${text}")`).replace('  async setRole(', '  private no(message: string): never { throw new BadRequestException(message); }\n\n  async setRole(') });
+  assert.notEqual(helper('x')[F], ok[F]);
+  assert.deepEqual(misses(helper('Нельзя менять свою роль'), t), {});
+  assert.equal(Object.keys(misses(helper('Ой'), t)).length, 1);
+  const was = solution('node/04', 'joint'), now = Object.fromEntries(Object.entries(was).map(([f, x]) => [f, x.replace(/^(.*\.post\("\/",) requireKey,/m, 'const guards = [requireKey];\n$1 guards,')]));
+  assert.notDeepEqual(now, was);
+  assert.deepEqual(misses(now, out['node/04'].joint), {});
+});
+
 // ── через общую проверку практик: то, что придёт с сайта ──
 const grade = (id, part, files) => practice.grade(id, part, practice.fromList(files));
 

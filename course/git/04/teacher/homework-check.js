@@ -4,7 +4,7 @@ let menus = 0, skeleton = 0, oneH1 = 0, broken = 0;
 for (const p of pages) {
   open(p);
   if (count('header nav a') === 3) menus++;
-  if (count('body > header') === 1 && count('body > main') === 1 && count('body > footer') === 1) skeleton++;
+  if (['header', 'main', 'footer'].every((t) => $$(t).filter((el) => !(t === 'main' ? el.parentElement : el).closest('main')).length === 1)) skeleton++; // обёртка вокруг — не ошибка
   if (count('main h1') === 1 && count('h1') === 1) oneH1++;
   broken += $$('a[href], img[src]').filter((el) => { const x = el.getAttribute('href') || el.getAttribute('src'); return !/^(https?|tel|mailto):|^#/.test(x) && !exists(x); }).length;
 }
@@ -29,4 +29,5 @@ log('полей без подписи или без name: ' + fields.filter((f) 
 log('в форме два поля ввода и список: ' + (count('form input') >= 2 && count('form select') >= 1 ? 'да' : 'нет'));
 log('обязательных полей не меньше двух: ' + (count('form [required]') >= 2 ? 'да' : 'нет'));
 step(6);
+open('index.html'); // класс button по ТЗ нужен на главной
 log('кнопка при наведении: ' + hover('.button', 'background-color'));

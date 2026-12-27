@@ -10,7 +10,7 @@ log('цена: ' + css(first, 'font-weight') + ' · ' + css(first, 'color'));
 log('фон хита: ' + css('.card--hit', 'background-color'));
 log('цена хита: ' + css('.card--hit .card__price', 'color'));
 log('цена обычной карточки: ' + css(first, 'color'));
-log('цвета цены по силе: ' + all(first, 'color').join(' → '));
+log('цвета цены по силе: ' + all(first, 'color').filter((c, i, a) => c !== a[i - 1]).join(' → '));
 log('победил класс: ' + css(first, 'color'));
 log('примечание: ' + css('#note', 'font-size') + ' · ' + css('#note', 'font-style'));
 log('шрифт h1 и заголовков: ' + (css('h1', 'font-family') === css('.card__title', 'font-family') ? css('h1', 'font-family') : 'разный'));

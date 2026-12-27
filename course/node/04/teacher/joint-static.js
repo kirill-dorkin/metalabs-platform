@@ -23,6 +23,6 @@ need('подключение: app.use(notFound) и app.use(errorHandler)', () =>
 step(7);
 need('функция requireKey читает заголовок x-api-key', () => c.fn('requireKey').says(/x-api-key/i));
 need('нет ключа: 401 «Нужен ключ API»', () => c.fn('requireKey').num(401) && c.fn('requireKey').says('Нужен ключ API'));
-need('requireKey стоит на POST /menu', () => c.own('POST', '/menu').uses('requireKey'));
+need('requireKey стоит на POST /menu', () => c.route('POST', '/menu').uses('requireKey'));
 step(8);
 need('маршрут GET /boom бросает ошибку «Сломалось»', () => c.route('GET', '/boom').has('ThrowStatement') && c.route('GET', '/boom').says('Сломалось'));

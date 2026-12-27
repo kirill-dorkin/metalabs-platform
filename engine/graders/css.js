@@ -2,6 +2,8 @@
 // Разбирает правила (включая @media), раскрывает шорткаты и считает «победившее» значение
 // свойства для конкретного элемента с учётом специфичности, порядка, !important и ширины экрана.
 
+import { plain } from './plain.js';
+
 const BORDER_STYLES = new Set(['none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset']);
 const BORDER_WIDTHS = new Set(['thin', 'medium', 'thick']);
 
@@ -190,6 +192,9 @@ export function expand(prop, value) {
       else color.push(p);
     }
     out.push(['border-width', width], ['border-style', style], ['border-color', color.join(' ') || 'currentcolor']);
+  } else if (prop === 'list-style') {
+    const type = parts.find((p) => !/^(inside|outside)$|^url\(/.test(p));
+    if (type) out.push(['list-style-type', type]);
   } else if (prop === 'gap') {
     out.push(['row-gap', parts[0]], ['column-gap', parts[1] || parts[0]]);
   } else if (prop === 'flex') {
@@ -267,11 +272,12 @@ export function sameValue(line) {
     .replace(/(^|[\s:·,(])(\d*\.?\d+)ms\b/g, (m, a, v) => a + Number(v) / 1000 + 's')
     .replace(/(^|[\s:·,(-])\.(\d)/g, '$10.$2')
     .replace(/(\d\.\d*?)0+(?=(px|em|rem|s|%|fr)\b)/g, '$1').replace(/(\d)\.(?=(px|em|rem|s|%|fr)\b)/g, '$1')
-    .replace(/(^|[\s:·,(])0(px|em|rem)\b/g, '$10')
+    .replace(/(^|[\s:·,(])0(?:(?:px|em|rem)\b|%)/g, '$10')
+    .replace(/([^:·,]+)(?:, [^:·,]+)+, (sans-serif|serif|monospace)\b/g, '$1, $2') // запасные шрифты между первым и последним: VS Code подставляет их сам
     .replace(/repeat\((\d+),\s*((?:[^()]|\([^()]*\))+)\)/g, (m, n, x) => (n <= 24 ? Array(Number(n)).fill(x.trim()).join(' ') : m));
   // слова-значения — только там, где стоит значение целиком: «шрифт: bold»
-  return s.replace(/(^|:\s|·\s|\s)(bold|normal)(?=$|\s·|,|;)/g, (m, a, w) => a + (w === 'bold' ? 700 : w))
-    .replace(/(^|:\s|·\s|\s)([a-z]+)(?=$|\s·|,|;|\s)/g, (m, a, w) => (NAMES[w] ? a + NAMES[w] : m));
+  return plain(s.replace(/(^|:\s|·\s|\s)(bold|normal)(?=$|\s·|,|;)/g, (m, a, w) => a + (w === 'bold' ? 700 : w))
+    .replace(/(^|:\s|·\s|\s)([a-z]+)(?=$|\s·|,|;|\s)/g, (m, a, w) => (NAMES[w] ? a + NAMES[w] : m)));
 }
 
 // Таблица стилей, привязанная к документу.

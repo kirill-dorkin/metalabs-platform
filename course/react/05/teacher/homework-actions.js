@@ -26,17 +26,17 @@ __first("li", "Uno — 450 сом");
 btn("Наушники").click();
 // ── WAIT ──
 // ── STEP 7 AFTER 3 ──
-__expect(".details", "Беспроводные, 30 часов без зарядки");
+__see(".details", "Беспроводные, 30 часов без зарядки");
 // ── STEP 6 AFTER 3 ──
 __count(".selected", 1, "Наушники");
 // ── STEP 8 AFTER 7 ──
 btn("Колонка").click();
 // ── WAIT ──
-__expect(".details", "Описание недоступно");
+__see(".details", "Описание недоступно");
 // ── STEP 10 AFTER 7 ──
 __slow("/details/2.json", 200);
 btn("Чайник").click();
 // ── WAIT 1 ──
 btn("Лампа").click();
 // ── WAIT 350 ──
-__expect(".details", "Настольная, тёплый свет");
+__see(".details", "Настольная, тёплый свет");

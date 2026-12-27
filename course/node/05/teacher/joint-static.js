@@ -14,14 +14,14 @@ need('тип DrinkInput из схемы: z.infer', () => c.type('DrinkInput').us
 step(3);
 need('функция validateBody: проверка схемой', () => c.fn('validateBody').calls(/^(safeParse|parse)(Async)?$/));
 need('ошибка проверки: 400 «Ошибка в данных» и поля fields', () => c.fn('validateBody').says('Ошибка в данных') && c.fn('validateBody').num(400) && c.fn('validateBody').uses('fields'));
-need('POST /menu: validateBody(DrinkSchema)', () => c.own('POST', '/menu').calls('validateBody', (x) => x.uses('DrinkSchema')));
+need('POST /menu: validateBody(DrinkSchema)', () => c.route('POST', '/menu').calls('validateBody', (x) => x.uses('DrinkSchema')));
 need('POST /menu: ответ 201', () => post.num(201));
 step(4);
 need('MenuQuery: max превращается в число (z.coerce)', () => c.fn('MenuQuery').uses('max', 'coerce'));
-need('GET /menu: validateQuery(MenuQuery)', () => c.own('GET', '/menu').calls('validateQuery', (x) => x.uses('MenuQuery')));
+need('GET /menu: validateQuery(MenuQuery)', () => c.route('GET', '/menu').calls('validateQuery', (x) => x.uses('MenuQuery')));
 step(5);
 need('IdParams: id превращается в число (z.coerce)', () => c.fn('IdParams').uses('id', 'coerce'));
-need('GET /menu/:id: validateParams(IdParams)', () => c.own('GET', '/menu/:id').calls('validateParams', (x) => x.uses('IdParams')));
+need('GET /menu/:id: validateParams(IdParams)', () => c.route('GET', '/menu/:id').calls('validateParams', (x) => x.uses('IdParams')));
 step(6);
 need('ограничение размера: express.json({ limit: "1kb" })', () => c.calls('json', (x) => x.prop('limit').deep().says(/^1 ?kb$/i) || x.prop('limit').num(1024) || x.prop('limit').num(1000)));
 need('entity.too.large: ответ 413 «Слишком большой запрос»', () => errs.says('entity.too.large', 'Слишком большой запрос') && errs.num(413));

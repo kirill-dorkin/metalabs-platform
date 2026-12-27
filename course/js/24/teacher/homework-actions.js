@@ -9,7 +9,7 @@ add("Такси", "200", "Транспорт");
 add("Кино", "500", "Развлечения");
 pick("Еда");
 pick("all");
-[...document.querySelectorAll("#list li")].find((li) => li.textContent.includes("Такси")).querySelector(".del").click();
+[...document.querySelectorAll("#list li")].find((li) => li.textContent.includes("Такси")).querySelector(".del, button").click();
 $("#stats").click();
 // ── RELOAD ──
 pick("Развлечения");

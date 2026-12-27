@@ -165,6 +165,9 @@ export function expand(prop, value) {
       else color.push(p);
     }
     out.push(['border-width', width], ['border-style', style], ['border-color', color.join(' ') || 'currentcolor']);
+  } else if (prop === 'list-style') {
+    const type = parts.find((p) => !/^(inside|outside)$|^url\(/.test(p));
+    if (type) out.push(['list-style-type', type]);
   } else if (prop === 'gap') {
     out.push(['row-gap', parts[0]], ['column-gap', parts[1] || parts[0]]);
   } else if (prop === 'flex') {

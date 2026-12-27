@@ -3,9 +3,9 @@ const r = (m, p) => c.route(m, p), fails = (s, name, text) => s.news(name, (e) =
 step(1);
 need('маршрут GET /categories', () => r('GET', '/categories'));
 need('enum Sort: id, name', () => c.type('Sort').says(/^id$/, /^name$/));
-need('параметр sort: ParseEnumPipe(Sort)', () => c.own('GET', '/categories').news('ParseEnumPipe'));
+need('параметр sort: ParseEnumPipe(Sort)', () => c.route('GET', '/categories').news('ParseEnumPipe'));
 step(2);
-need('маршрут GET /categories/:id с ParseIntPipe', () => c.own('GET', '/categories/:id').uses('ParseIntPipe'));
+need('маршрут GET /categories/:id с ParseIntPipe', () => c.route('GET', '/categories/:id').uses('ParseIntPipe'));
 need('нет категории: NotFoundException("Нет категории …")', () => fails(r('GET', '/categories/:id'), 'NotFoundException', 'Нет категории'));
 step(3);
 need('маршрут POST /categories с @Body()', () => c.own('POST', '/categories').decorated('Body'));

@@ -8,8 +8,8 @@ viewport: width=device-width, initial-scale=1.0
 html
 · head
 · · meta
-· · title
 · · meta
+· · title
 · body
 · · h1
 · · p

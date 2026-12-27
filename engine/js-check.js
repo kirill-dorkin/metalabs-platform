@@ -4,6 +4,7 @@
 // Формат вывода — как в course/scripts/verify.mjs (массивы ["a", "b"], элементы <tag>), чтобы совпадать с ТЗ.
 import { runSandboxAsync } from './sandbox/index.js';
 import { bundle, sourcesOf, LINES } from './js-modules.js';
+import { plain } from './graders/plain.js';
 
 // Консоль как в проверке курса + события, которых нет в учебном DOM песочницы
 const SHIM = "(function(){const G=globalThis,L=G.__logs;"
@@ -96,10 +97,11 @@ export async function runJs(task, code) {
 
 // Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.
 // → [{ n, ok, missing: [строки «Проверки», которых нет], got: [что вывелось на их месте] }]
-// пробел в конце строки и двойной после двоеточия ("Город: ", city) на экране не видны: не ошибка (27.12)
-const seen = (s) => String(s).replace(/: {2,}/g, ': ').trimEnd();
-const same = (a, b) => a === b || seen(a) === seen(b);
-export function alignSteps(want, got) {
+// лишний пробел ("Город: ", city), «-» вместо «—», "x" вместо «×» — не ошибка (27.12, graders/plain.js)
+const same = (a, b) => a === b || plain(a) === plain(b);
+// строки ученика, у которых подпись: «Сумма: 1550» вместо «1550»
+const labeled = (w, g) => !w.includes(':') && same(w, String(g).replace(/^[^:=]{1,40}[:=]\s*/, ''));
+function match(want, got) {
   const n = want.length, m = got.length;
   const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = same(want[i].text, got[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
@@ -107,6 +109,25 @@ export function alignSteps(want, got) {
   for (let i = 0, j = 0; i < n && j < m;) {
     if (same(want[i].text, got[j])) { matched[i] = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
   }
+  return { matched, count: L[0][0] };
+}
+export function alignSteps(want, got) {
+  got = got.flatMap((l) => String(l).split('\n')); // names.join("\n") одной командой — на экране то же самое
+  // «вывести A и B» двумя console.log вместо одного (27.12): строки подряд, которые вместе равны строке «Проверки»; берём, если так совпало больше
+  const glued = [];
+  for (let j = 0; j < got.length; j++) {
+    let k = 1;
+    for (let c = 2; c <= 6 && j + c <= got.length; c++) { const t = got.slice(j, j + c).join(' '); if (want.some((w) => same(w.text, t))) k = c; }
+    glued.push(got.slice(j, j + k).join(' ')); j += k - 1;
+  }
+  const plainly = match(want, got), other = glued.length < got.length ? match(want, glued) : plainly;
+  if (other.count > plainly.count) got = glued;
+  const { matched } = other.count > plainly.count ? other : plainly, n = want.length, m = got.length;
+  want.forEach((w, i) => {
+    if (matched[i] >= 0) return;
+    const next = matched.slice(i + 1).find((x) => x >= 0) ?? m;
+    for (let a = Math.max(-1, ...matched.slice(0, i)) + 1; a < next; a++) if (labeled(w.text, got[a])) { matched[i] = a; return; }
+  });
   const byStep = new Map();
   want.forEach((w, i) => {
     const s = byStep.get(w.step) || { n: w.step, ok: true, missing: [], got: [] };

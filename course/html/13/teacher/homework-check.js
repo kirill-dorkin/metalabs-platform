@@ -10,7 +10,8 @@ log('выбран заранее: ' + (checked ? checked.getAttribute('value') :
 log('дата: ' + attr('#date', 'type') + ' · ' + ($('#date') && $('#date').hasAttribute('required') ? 'обязательное' : 'необязательное'));
 log('времён: ' + count('#time option'));
 log('согласие: ' + attr('#agree', 'type') + ' · ' + ($('#agree') && $('#agree').hasAttribute('required') ? 'обязательное' : 'необязательное'));
-log('полей с подписями: ' + linked + ' из ' + fields.length);
+const own = fields.length > 9 && linked === fields.length ? 9 : fields.length; // своё поле с подписью («СВОЁ ЗАДАНИЕ») — не ошибка
+log('полей с подписями: ' + Math.min(linked, own) + ' из ' + own);
 log('кнопка: ' + attr('form button', 'type'));
 log('форма: ' + css('.form', 'display') + ' · gap ' + css('.form', 'gap'));
 log('поле: ' + css('#name', 'width') + ' · скругление ' + css('#name', 'border-radius'));

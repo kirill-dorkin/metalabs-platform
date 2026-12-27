@@ -1,5 +1,5 @@
 // Node #4, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
-const key = (m, p) => c.own(m, p).uses('requireKey') || c.mw((a) => a.uses('requireKey')).ok;
+const key = (m, p) => c.route(m, p).uses('requireKey') || c.mw((a) => a.uses('requireKey')).ok;
 step(1);
 need('функция asyncHandler: ошибка уходит в next', () => c.fn('asyncHandler').catches() && c.fn('asyncHandler').uses('next'));
 step(2);
@@ -12,7 +12,7 @@ need('POST /orders с проверкой ключа requireKey', () => c.route('
 need('DELETE /orders/:id с проверкой ключа requireKey', () => c.route('DELETE', '/orders/:id').ok && key('DELETE', '/orders/:id'));
 step(4);
 need('функция validate: ошибка 400', () => c.fn('validate').num(400));
-need('POST /orders проверяет тело: «Нужны productId и qty»', () => c.own('POST', '/orders').uses(/validate/i) && c.route('POST', '/orders').says('Нужны productId и qty'));
+need('POST /orders проверяет тело: «Нужны productId и qty»', () => c.route('POST', '/orders').uses(/validate/i) && c.route('POST', '/orders').says('Нужны productId и qty'));
 step(5);
 need('POST /orders: ответ 201', () => c.route('POST', '/orders').num(201));
 need('мало товара: HttpError(409, "Не хватает на складе: …")', () => c.news('HttpError', (e) => e.num(409) && e.deep().says('Не хватает на складе')));

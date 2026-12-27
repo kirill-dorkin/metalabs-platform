@@ -95,7 +95,7 @@
 
   // ── модули ученика и библиотеки
   const defs = {}, cache = {};
-  window.__meta = { env: { MODE: 'production', DEV: false, PROD: true }, url: 'http://localhost/' };
+  window.__meta = { env: { MODE: 'production', DEV: false, PROD: true, BASE_URL: '/' }, url: 'http://localhost/' };
   window.__def = (name, fn) => { defs[name] = fn; };
   const load = (name) => {
     if (cache[name]) return cache[name].exports;
@@ -114,6 +114,7 @@
 
   // ── сравнение: не строже ТЗ. Пробелы, вид тире и кавычек, «×» или «x», большие и маленькие буквы не важны
   const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[‐-―−]/g, '-').replace(/[«»„“”"'`]/g, '"').replace(/…/g, '...')
+    .replace(/[✕✖✗✘❌]/g, '×').replace(/✔/g, '✓').replace(/•/g, '·').replace(/❤/g, '♥') // значки, которых нет на клавиатуре
     .replace(/(^|[^a-zа-я])[×xх](?=[^a-zа-я]|$)/g, '$1x').replace(/[\s\uFE0F]+/g, '');
   let look = null; // что искали последним: для слов «не нашли кнопку „+“»
   const near = (test) => (a, b) => { look = '«' + b + '»'; return test(norm(a), norm(b)); };
@@ -127,13 +128,16 @@
   const short = (s) => (s.length > 120 ? s.slice(0, 117) + '…' : s) || '(пусто)';
   // :focus — по activeElement: настоящий фокус рамка не берёт
   const all = (sel, root) => (typeof sel !== 'string' ? [sel].filter(Boolean)
-    : sel.includes(':focus') ? [document.activeElement].filter((e) => e && e !== document.body && e.matches(sel.replace(':focus', '') || '*')) : [...(root || document).querySelectorAll(sel)]);
+    : sel.includes(':focus') ? [document.activeElement].filter((e) => e && e !== document.body && e.matches(sel.replace(':focus', '') || '*')) : [...(root || document).querySelectorAll(sel)].filter((e) => !/^li\b/.test(sel) || !e.closest('nav, header'))); // <li> меню сайта: не строки списка
   const found = (sel) => { const list = all(sel); return list.length ? list.slice(0, 3).map((el) => short(flat(el))).join(' · ') : 'не нашли ' + named(sel); };
   // песочница сервера, в отличие от браузера, не раскладывает background и не приводит цвета к одному виду
   const style = (el, prop) => el.style[prop] || (prop === 'backgroundColor' && el.style.background) || '';
-  const paint = (v) => String(v).toLowerCase().replace(/\s+/g, '').replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3').replace(/^rgb\((\d+),(\d+),(\d+)\)$/, (_, ...c) => '#' + c.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join(''));
+  const paint = (v) => String(v).toLowerCase().replace(/^bold$/, '700').replace(/\s+/g, '').replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3').replace(/^rgb\((\d+),(\d+),(\d+)\)$/, (_, ...c) => '#' + c.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join(''));
   const snaps = []; // как менялась страница: для того, что видно лишь миг («Загрузка…»)
   const since0 = { mark: 0, act: 0, acted: false };
+  // toLocaleString() без языка: как в русском браузере, «2 500», а не «2,500»
+  const local = Number.prototype.toLocaleString;
+  Number.prototype.toLocaleString = function (l, o) { return local.call(this, l ?? 'ru-RU', o); };
   const verbs = {
     __expect: (sel, text) => { const el = all(sel)[0]; return { ok: !!el && norm(flat(el)) === norm(text), want: text, mine: el ? short(flat(el)) : found(sel) }; },
     __first: (sel, text) => { const el = all(sel)[0]; return { ok: !!el && has(norm(flat(el)), norm(text)), want: 'первым: ' + text, mine: el ? short(flat(el)) : found(sel) }; },

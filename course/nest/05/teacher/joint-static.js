@@ -13,7 +13,7 @@ need('interceptor с методом intercept зовёт next.handle()', () => m
 need('заголовок X-Response-Time', () => mid.deep().says(/^x-response-time$/i));
 need('@UseInterceptors(TimingInterceptor) над контроллером товаров', () => own('GET', '/products').decorated('UseInterceptors').ok || c.uses('APP_INTERCEPTOR'));
 step(4);
-need('pipe с методом transform: BadRequestException("id: положительное число")', () => pipe.news('BadRequestException', (e) => e.deep().says('id: положительное число')));
+need('pipe с методом transform: BadRequestException("id: положительное число")', () => pipe.deep().news('BadRequestException', (e) => e.deep().says('id: положительное число')));
 need('GET /products/:id: @Param("id", ParseIdPipe)', () => own('GET', '/products/:id').uses('ParseIdPipe'));
 skip(5, 'писать нечего: порядок виден только на запущенном сервере');
 step(6);

@@ -30,7 +30,7 @@ link("Статистика").click();
 btn("Новая неделя").click();
 // ── WAIT ──
 __count(".overlay", 1);
-window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 // ── WAIT ──
 __count(".overlay", 0);
 // ── STEP 7 ──

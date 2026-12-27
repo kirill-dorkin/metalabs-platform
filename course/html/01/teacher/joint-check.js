@@ -12,6 +12,7 @@ log('линий: ' + count('hr'));
 log('жирным: ' + $$('strong').map((el) => el.textContent.trim()).join(' · '));
 log('курсивом: ' + text('em'));
 step(6);
-log('комментарий: ' + notes().join(' · '));
+const note = 'цены обновить в понедельник'; // другие комментарии и большая буква — не ошибка
+log('комментарий: ' + (notes().some((n) => n.toLowerCase().replace(/[.!]$/, '') === note) ? note : notes().join(' · ')));
 log('абзацев: ' + count('p'));
 tree('body').forEach((line) => log(line));

@@ -13,4 +13,5 @@ step(6);
 log('заголовок: ' + text('body > h1'));
 log('подсказка у цены: ' + attr('p strong', 'title'));
 step(7);
-tree('html').forEach((line) => log(line));
+const lines = tree('html'), from = lines.indexOf('· head') + 1, to = lines.indexOf('· body');
+[...lines.slice(0, from), ...lines.slice(from, to).sort(), ...lines.slice(to)].forEach((line) => log(line)); // порядок внутри head не важен
