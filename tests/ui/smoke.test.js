@@ -2543,6 +2543,10 @@ ui('подсказки: прокрутка не сдвигает рамку, р�
   await sleep(300);
   assert.equal(await evaluate('scrollY'), y0, 'колесо и клавиши не прокручивают страницу');
   assert.equal(await evaluate(gap), true, 'рамка осталась на элементе');
+  // 27.12: рамку замерили, пока страница ещё выезжает (на медленном компьютере), — после движения она встаёт на элемент
+  await evaluate("(() => { const st = document.createElement('style'); st.textContent = '@keyframes uiSlide { from { transform: translateY(40px) } }'; document.head.append(st); document.querySelector('#app main').style.animation = 'uiSlide .6s linear'; setTimeout(() => dispatchEvent(new Event('resize')), 200); })()");
+  await sleep(1100);
+  assert.equal(await evaluate(gap), true, 'страница доехала, рамка на элементе');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 900, height: 700, deviceScaleFactor: 1, mobile: false });
   await sleep(400);
   assert.equal(await evaluate(gap), true, 'другой размер окна — рамка снова на элементе');

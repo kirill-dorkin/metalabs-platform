@@ -127,6 +127,7 @@ export function showTour() {
   };
   document.addEventListener('keydown', box._key, true);
   addEventListener('resize', box._frame);
+  addEventListener('animationend', box._frame, true); // страница ещё выезжала, когда рамку замерили
   addEventListener('scroll', box._frame, true); // прокрутка внутри блоков страницы (если до неё дошло) — рамка следует за элементом
   lock();
   place();
@@ -141,6 +142,7 @@ function close() {
   if (!box) return;
   document.removeEventListener('keydown', box._key, true);
   removeEventListener('resize', box._frame);
+  removeEventListener('animationend', box._frame, true);
   removeEventListener('scroll', box._frame, true);
   box._unlock();
   box.remove(); box = null;
