@@ -1226,7 +1226,7 @@ ui('вход ученика: зажатый Enter после неверного 
   }
 });
 
-ui('вход ученика: регистрация по логину, активация кодом из CRM, менеджер ставит в группу; «Выйти» и вход по паролю; блокировка из CRM', async () => {
+ui('вход ученика: кнопки гостя и кода нет, менеджер ставит в группу; «Выйти» и вход по паролю; блокировка из CRM', async () => {
   const crm = await import('../../server/services/crm-events.js');
   const g = await call('POST', '/api/teacher/groups', { title: 'UI вход', students: 'Садыкова Айгерим\nТокторов Нурлан', position: 'js/14' });
   const nur = g.students[1];
@@ -1251,31 +1251,18 @@ ui('вход ученика: регистрация по логину, акти�
     assert.ok(await evaluate("[...document.querySelectorAll('#enForm .input')].every((i) => parseFloat(getComputedStyle(i).fontSize) >= 16) && document.querySelector('#enForm .action').getBoundingClientRect().height >= 44"), 'размеры полей и кнопки для телефона');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок');
     assert.equal(await evaluate("document.querySelector('#meOut').hidden"), true, 'на странице входа «Выйти» нет');
-    // 2) регистрация: ошибка у своего поля; потом активация
-    await tap('#enSwap');
-    assert.ok(await waitFor("document.querySelector('.en-head h1')?.innerText === 'Регистрация'"), '«Нет аккаунта» — регистрация');
-    assert.equal(await evaluate("!!document.querySelector('#enForm [name=name]')"), false, '22.12: ФИО не спрашиваем, оно приходит из CRM');
-    await tap('#enForm .action');
-    assert.ok(await waitFor("/Логин/.test(document.querySelector('#enErr_login').innerText)"), 'пустая форма — подсказка у логина');
-    assert.equal(await evaluate("document.querySelector('#enForm [name=login]').getAttribute('aria-invalid')"), 'true');
-    await fill('login', 'nurlan@mail.kg'); await fill('password', 'ui-secret-1');
-    await tap('#enForm .action');
-    assert.ok(await waitFor("/латинских/.test(document.querySelector('#enErr_login').innerText)"), 'почта вместо логина — отказ у поля');
-    assert.equal(await evaluate("(document.querySelector('#enForm').innerText.match(/латинск/gi) || []).length"), 1, '22.12: правило логина один раз — ошибка заменяет подсказку');
-    await fill('login', 'nurlan.ui'); await fill('password', '1234567');
-    await tap('#enForm .action');
-    assert.ok(await waitFor("/не короче 8/.test(document.querySelector('#enErr_password').innerText)"), 'короткий пароль — отказ у поля');
-    assert.equal(await evaluate("(document.querySelector('#enForm').innerText.match(/не короче 8/gi) || []).length"), 1, '22.12: «не короче 8 знаков» один раз, а не в ошибке и в подсказке');
-    await fill('login', 'nurlan.ui'); await fill('password', 'ui-secret-1');
-    await tap('#enForm .action');
-    assert.ok(await waitFor("document.querySelector('#enForm [name=code]') && document.querySelector('.en-head h1')?.innerText === 'Активируйте аккаунт'"), 'после регистрации — активация кодом из CRM, заголовок страницы о ней, а не «Вход»');
-    assert.match(await evaluate('document.title'), /^Активируйте аккаунт/, 'и во вкладке');
-    await fill('code', 'UI7NR4'); // регистр важен
-    await tap('#enForm .action');
-    assert.ok(await waitFor("/Такого кода нет/.test(document.querySelector('#enErr_code').innerText)"), 'код в другом регистре не подходит — отказ у поля');
-    assert.equal(await evaluate("!!document.querySelector('#enForm [name=oldCode]')"), false, '24.12: прежнего кода из 6 цифр нет: база новая');
-    await fill('code', 'Ui7Nr4');
-    await tap('#enForm .action');
+    // 2) 27.12, Кирилл: «Убрать кнопку гостя»: регистрации и кода на странице нет; старый аккаунт без связи со школой ведёт на вход по номеру
+    assert.equal(await evaluate("!!document.querySelector('#enSwap') || /гост|Создать аккаунт|код/i.test(document.querySelector('.en').innerText)"), false, 'кнопки гостя и кода на входе нет');
+    const reg = (await call('POST', '/api/account/register', { login: 'nurlan.ui', password: 'ui-secret-1' })).a;
+    const asAcc = async (a) => { await evaluate(`localStorage.setItem('mlp_acc', ${JSON.stringify(a)})`); await cdp('Page.reload'); };
+    await asAcc(reg);
+    assert.ok(await waitFor("/не связан со школой/.test(document.querySelector('.en-q')?.innerText || '')"), 'аккаунт без связи со школой: объяснение, а не поле кода');
+    assert.equal(await evaluate("!!document.querySelector('[name=code]')"), false);
+    await tap('#enPhone');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=login]')?.type === 'tel'"), 'отсюда — вход по номеру');
+    assert.equal(await evaluate("localStorage.getItem('mlp_acc')"), null);
+    await call('POST', '/api/account/activate', { a: reg, code: 'Ui7Nr4' });
+    await asAcc(reg);
     // в CRM только имя «Нурлан»: фамилию ученик дописывает сам; потом ждёт группу (без «Я уже учусь»), менеджер ставит его в группу
     assert.ok(await waitFor("document.querySelector('#enForm [name=name]')?.value === 'Нурлан'"), 'в CRM только имя — спросить фамилию');
     await fill('name', 'Токторов Нурлан');
@@ -1321,11 +1308,8 @@ ui('вход ученика: регистрация по логину, акти�
     // 6) новичок, в CRM только имя: после кода один шаг «Фамилия и имя», имя из CRM уже вписано
     await crm.apply('students', 'student.sale', ev(900004, 'student.sale', { code: 'Ui5Nm6', name: 'Айбек' }));
     const { a } = await call('POST', '/api/account/register', { login: 'aibek.ui', password: 'ui-secret-2' });
-    await evaluate(`localStorage.setItem('mlp_acc', ${JSON.stringify(a)})`);
-    await cdp('Page.reload');
-    assert.ok(await waitFor("document.querySelector('#enForm [name=code]')"), 'активация кодом');
-    await fill('code', 'Ui5Nm6');
-    await tap('#enForm .action');
+    await call('POST', '/api/account/activate', { a, code: 'Ui5Nm6' });
+    await asAcc(a);
     assert.ok(await waitFor("/Как вас записать/.test(document.querySelector('.en-q')?.innerText || '') && document.querySelector('#enForm [name=name]').value === 'Айбек'"), 'шаг «Фамилия и имя», имя из CRM вписано');
     await fill('name', 'Айбек');
     await tap('#enForm .action');
