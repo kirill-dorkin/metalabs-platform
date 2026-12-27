@@ -105,7 +105,7 @@ export function parseCss(source) {
       }
       // @import и прочие at-rules без блока; «;» внутри адреса ('…wght@400;700') правило не заканчивает
       if (semi !== -1 && semi < open && text.slice(i, semi).trim().startsWith('@')) {
-        i += (/^(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;])*;/.exec(text.slice(i)) || [text.slice(i, semi + 1)])[0].length;
+        i += (/^(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])*;/.exec(text.slice(i)) || [text.slice(i, semi + 1)])[0].length;
         continue;
       }
       const prelude = text.slice(i, open).trim();

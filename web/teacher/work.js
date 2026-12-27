@@ -43,7 +43,7 @@ export async function renderQueue(app, one, ask) {
   async function show() {
     if (!list.length) {
       if (!single) list = await fetchList(); // пока отвечали, могли спросить ещё
-      dispatchEvent(new CustomEvent('work-count', { detail: list.length }));
+      dispatchEvent(new CustomEvent('work-count', { detail: list.filter((x) => x.q).length }));
       if (!live()) return;
       if (!list.length) { w = null; app.innerHTML = '<main class="t-main"><h1 class="title">Вопросы учеников</h1><section class="card"><p class="note" style="margin:0">Вопросов нет. Задания проверяет и оценивает автопроверка, а когда ученик спросит, вопрос появится здесь вместе с его кодом.</p></section></main>'; return; }
       i = 0;
@@ -150,7 +150,7 @@ export async function renderQueue(app, one, ask) {
       if (single) { cache.clear(); toast('Ответ исправлен'); } else {
         toast('Ответ отправлен: ' + cur.name, 6000, { label: 'Исправить', run: () => { location.hash = '#/work/q/' + cur.id; } });
         drop(cur.id);
-        dispatchEvent(new CustomEvent('work-count', { detail: list.length }));
+        dispatchEvent(new CustomEvent('work-count', { detail: list.filter((x) => x.q).length }));
       }
       await show();
     } catch (err) {

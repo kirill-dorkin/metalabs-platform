@@ -102,28 +102,26 @@ const same = (a, b) => a === b || plain(a) === plain(b);
 // строки ученика, у которых подпись: «Сумма: 1550» вместо «1550»
 const labeled = (w, g) => !w.includes(':') && same(w, String(g).replace(/^[^:=]{1,40}[:=]\s*/, ''));
 function match(want, got) {
-  const n = want.length, m = got.length;
+  const n = want.length, m = got.length, W = want.map((w) => plain(w.text)), S = got.map(plain);
   const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = same(want[i].text, got[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = W[i] === S[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   const matched = new Array(n).fill(-1);
   for (let i = 0, j = 0; i < n && j < m;) {
-    if (same(want[i].text, got[j])) { matched[i] = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    if (W[i] === S[j]) { matched[i] = j; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
   }
   return { matched, count: L[0][0] };
 }
 export function alignSteps(want, got) {
-  got = got.flatMap((l) => String(l).split('\n')); // names.join("\n") одной командой — на экране то же самое
+  got = got.flatMap((l) => String(l).split('\n')).slice(0, 2000); // names.join("\n") одной командой — на экране то же самое
   // и наоборот: console.log(a, b) там, где в «Проверке» две строки
-  got = got.flatMap((l) => {
-    if (want.some((w) => same(w.text, l))) return [l];
-    for (let i = 0; i < want.length; i++) for (let c = 2; c <= 6 && i + c <= want.length; c++) { const run = want.slice(i, i + c).map((w) => w.text); if (same(run.join(' '), l)) return run; }
-    return [l];
-  });
+  const known = new Set(want.map((w) => plain(w.text))), runs = new Map();
+  for (let i = 0; i < want.length; i++) for (let c = 2; c <= 6 && i + c <= want.length; c++) { const run = want.slice(i, i + c).map((w) => w.text), k = plain(run.join(' ')); if (!runs.has(k)) runs.set(k, run); }
+  got = got.flatMap((l) => { const k = plain(l); return (!known.has(k) && runs.get(k)) || [l]; });
   // «вывести A и B» двумя console.log вместо одного (27.12): строки подряд, которые вместе равны строке «Проверки»; берём, если так совпало больше
   const glued = [];
   for (let j = 0; j < got.length; j++) {
     let k = 1;
-    for (let c = 2; c <= 6 && j + c <= got.length; c++) { const t = got.slice(j, j + c).join(' '); if (want.some((w) => same(w.text, t))) k = c; }
+    for (let c = 2; c <= 6 && j + c <= got.length; c++) { const t = got.slice(j, j + c).join(' '); if (known.has(plain(t))) k = c; }
     glued.push(got.slice(j, j + k).join(' ')); j += k - 1;
   }
   const plainly = match(want, got), other = glued.length < got.length ? match(want, glued) : plainly;

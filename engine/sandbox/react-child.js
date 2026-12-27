@@ -32,7 +32,12 @@ async function main(job) {
     for (const s of scripts.slice(1)) { if (s instanceof vm.Script) { try { run(s, 5000); } catch (e) { report('reportError', e); } } else { report('reportError', String(s.message)); } }
     let reload = false;
     while (!reload) {
-      if (Date.now() > end || loops > 3) return done(true);
+      if (Date.now() > end || loops > 3) {
+        // время вышло, и почти всё оно ушло на код: он крутится без конца (эффект без массива зависимостей). Иначе занят сервер, это не оценка
+        const { user, system } = process.cpuUsage();
+        if ((user + system) / 1000 > job.total * 0.6) loops++;
+        return done(true);
+      }
       let r;
       try { r = run('__pump()'); } catch (e) { report('reportError', e); continue; }
       await new Promise((next) => setImmediate(next)); // здесь процесс сообщает о непойманных промисах

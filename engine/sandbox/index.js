@@ -45,7 +45,11 @@ const MAX_OUT = 1 << 20;
 const timeoutResult = () => ({ r: {}, err: {}, logs: [], error: 'Код выполнялся слишком долго (возможно, бесконечный цикл).' });
 // crashed — процесс не ответил (сбой сервера или код съел всю память): не ответ о коде, в кэш не кладём (27.12)
 const failedResult = () => ({ crashed: true, r: {}, err: {}, logs: [], error: 'Код не удалось выполнить: слишком долго или слишком много памяти.' });
-function parseOut(stdout, timedOut) {
+// Node останавливает себя сам, когда код занял всю отведённую память: виноват код (бесконечный цикл), а не сервер (тот убивает SIGKILL)
+const ABORT = ['SIGABRT', 'SIGTRAP', 'SIGILL'];
+const memoryResult = () => ({ r: {}, err: {}, logs: [], loop: true, late: true, error: 'Код занял всю память: похоже, цикл не заканчивается.' });
+function parseOut(stdout, timedOut, signal) {
+  if (ABORT.includes(signal)) return memoryResult();
   try { return JSON.parse(stdout); } catch { return timedOut ? timeoutResult() : failedResult(); }
 }
 function remember(key, out) {
@@ -62,7 +66,7 @@ export function runSandbox(job) {
   if (cache.has(p.key)) return cache.get(p.key);
   if (p.done) return remember(p.key, p.done);
   const res = spawnSync(process.execPath, [...FLAGS, '-e', CHILD], { input: p.input, env: {}, encoding: 'utf8', timeout: TIMEOUT_MS, maxBuffer: MAX_OUT, windowsHide: true });
-  return remember(p.key, parseOut(res.stdout, res.error?.code === 'ETIMEDOUT'));
+  return remember(p.key, parseOut(res.stdout, res.error?.code === 'ETIMEDOUT', res.signal));
 }
 
 // Не блокирует сервер: пока код одного ученика выполняется, остальные запросы обслуживаются.
@@ -74,16 +78,16 @@ const inflight = new Map();
 const acquire = () => (running < MAX_PARALLEL ? (running++, Promise.resolve()) : new Promise((r) => queue.push(r)));
 const release = () => { const next = queue.shift(); if (next) next(); else running--; };
 
-function spawnChild(input, code = CHILD) {
+function spawnChild(input, code = CHILD, flags = FLAGS) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [...FLAGS, '-e', code], { env: {}, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+    const child = spawn(process.execPath, [...flags, '-e', code], { env: {}, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
     let out = '', timedOut = false, tooBig = false;
     const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, TIMEOUT_MS);
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (d) => { out += d; if (out.length > MAX_OUT) { tooBig = true; child.kill('SIGKILL'); } });
     child.stdin.on('error', () => {}); // процесс мог завершиться раньше, чем прочитал вход
     child.on('error', () => { clearTimeout(timer); resolve(failedResult()); });
-    child.on('close', () => { clearTimeout(timer); resolve(tooBig ? failedResult() : parseOut(out, timedOut)); });
+    child.on('close', (status, signal) => { clearTimeout(timer); resolve(tooBig ? failedResult() : parseOut(out, timedOut, signal)); });
     child.stdin.end(input);
   });
 }
@@ -102,12 +106,12 @@ export async function runSandboxAsync(job) {
 }
 
 // Практика React (server/services/react-check.js): страница ученика целиком — библиотеки, linkedom, сценарий с щелчками. Пределы те же
-// (64 МБ, 6 секунд, пустое окружение, нет доступа к файлам): время в сценарии виртуальное, проверка занимает доли секунды.
+// (128 МБ: библиотеки больше; 6 секунд, пустое окружение, нет доступа к файлам): время в сценарии виртуальное, проверка занимает доли секунды.
 // job: { title, body, C, scripts: [{ name, code }] } → { at, state, late, loop? }; late !== false — до конца не дошло
 let reactCode = null;
 export async function runReact(job) {
   reactCode ??= ['react-child.js', 'dom.js', 'page.js'].map((f) => fs.readFileSync(path.join(HERE, f), 'utf8'));
   const [child, ...page] = reactCode;
   await acquire();
-  try { return await spawnChild(JSON.stringify({ ...job, page, id: crypto.randomUUID(), total: TIMEOUT_MS - 1000, task: 2500 }), child); } finally { release(); }
+  try { return await spawnChild(JSON.stringify({ ...job, page, id: crypto.randomUUID(), total: TIMEOUT_MS - 1000, task: 2500 }), child, FLAGS.map((f) => f.replace('=64', '=128'))); } finally { release(); }
 }

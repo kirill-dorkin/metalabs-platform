@@ -131,7 +131,12 @@ test('бесконечный цикл — ответ с объяснением, 
   const effect = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'const total', 'useEffect(() => { setQty(qty + 1); });\n  const total').constructor === Object
     ? { ...f, 'src/App.tsx': f['src/App.tsx'].replace('import { useState }', 'import { useEffect, useState }').replace('const total', 'useEffect(() => { setQty((q) => q + 1); });\n  const total') } : f);
   assert.ok(!effect.crashed && effect.first, JSON.stringify(effect));
-  // память кончилась: процесс упал — это не оценка, и ни один шаг не засчитан
+  // эффект без массива зависимостей крутится, пока не выйдет время или память: ученик видит причину, а не «оценка появится позже» (27.12)
+  const noDeps = Object.fromEntries(Object.entries(solution('react/08', 'homework')).map(([k, v]) => [k, v.replace(/\},\s*\[[^\]]*\]\s*\);/g, '});')]));
+  const spin = await gradeReact('react/08', 'homework', noDeps);
+  assert.ok(!spin.crashed && spin.done < spin.total, JSON.stringify(spin.notes));
+  assert.match(spin.notes.join(' '), /массива зависимостей/);
+  // память кончилась: процесс упал, ни один шаг не засчитан
   const heavy = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'const total', 'const big = new Array(3e7).fill(0).map((_, i) => ({ i }));\n  const total'));
   assert.deepEqual(states(heavy, 'ok'), [], JSON.stringify(heavy));
   assert.ok(Date.now() - t0 < 25_000);

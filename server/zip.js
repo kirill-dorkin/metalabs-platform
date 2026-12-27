@@ -57,6 +57,7 @@ export function readZip(buf, { images = false } = {}) {
     if (git ? ++gitKept > 2000 : ++kept > LIMITS.files) throw new HttpError(413, 'В архиве больше 200 файлов — отправьте только папку практики');
     const pic = images && IMAGE_EXT.test(name);
     if (!git && !pic && !TEXT_EXT.test(name)) { files[name] = ''; continue; }
+    if (pic && (usize > LIMITS.file || total + usize > LIMITS.total)) { files[name] = ''; continue; } // тяжёлое фото не мешает показать код
     if (usize > LIMITS.file) throw new HttpError(413, `Файл ${name} больше 2 МБ`);
     if (total + usize > LIMITS.total) throw new HttpError(413, 'Распакованный архив больше 20 МБ');
     if (local + 30 > buf.length || buf.readUInt32LE(local) !== 0x04034b50) throw new HttpError(400, 'Архив повреждён');
