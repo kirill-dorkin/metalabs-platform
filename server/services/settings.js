@@ -63,6 +63,7 @@ export async function setHolidays(list) {
     if (Date.parse(x.to) - Date.parse(x.from) > 92 * 864e5) throw new HttpError(400, 'Каникулы не длиннее трёх месяцев', { field: 'holidays' });
   }
   clean.sort((a, b) => a.from.localeCompare(b.from));
+  for (let i = clean.length - 1; i > 0; i--) if (clean[i].from === clean[i - 1].from && clean[i].to === clean[i - 1].to) clean.splice(i, 1); // двойное нажатие
   const db = await getDb(), v = JSON.stringify(clean);
   if (await db.get("SELECT key FROM settings WHERE key = 'holidays'")) await db.run("UPDATE settings SET value = ? WHERE key = 'holidays'", [v]);
   else await db.run("INSERT INTO settings (key, value) VALUES ('holidays', ?)", [v]);

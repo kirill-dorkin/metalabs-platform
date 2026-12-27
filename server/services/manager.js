@@ -44,7 +44,7 @@ export async function people(now = Date.now()) {
   const full = await groups.list({ archived: true, noTest: true, withArchived: true }); // тестовая группа преподавателя менеджеру не нужна
   return {
     groups: full.filter(Boolean).map((g) => ({ id: g.id, title: g.title, archived: g.archived,
-      students: [...g.students, ...(g.archivedStudents || [])].map((s) => ({ id: s.id, fullName: s.fullName, phone: s.phone, parentPhone: s.parentPhone, archived: !!s.archived || g.archived,
+      students: [...g.students, ...(g.archivedStudents || [])].map((s) => ({ id: s.id, fullName: s.fullName, phone: s.phone, parentPhone: s.parentPhone, archived: !!s.archived || g.archived, frozen: !!s.archived && s.leftReason === 'freeze',
         mode: s.mode, modeSet: s.modeSet, birthDate: s.birthDate })) })), // 26.12: фильтр по формату и порядок по возрасту в «Учениках»
     frozenOver: await history.overdue(now), // 24.12: срок заморозки вышел — менеджер связывается и размораживает или продлевает
   };

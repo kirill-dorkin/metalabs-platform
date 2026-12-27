@@ -8,7 +8,7 @@
 //   #/program/tree  «Дерево навыков» (tree.js): раздел → урок → навык, на чём навык стоит и что открывает
 //   #/  «Сегодня»       #/program  «Программа курса» (home.js; с 21.11 — разделы кабинета: меню и верхняя панель не перезагружаются)
 // Старые адреса (/ и /?view=program у преподавателя, #/lessons, #/bank/lessons) ведут на новые; #/schedule (вкладка «Расписание» убрана 21.11) — на «Сегодня».
-import { $, $$, api, esc, cleanUrls, here, newPage } from '/app/core.js';
+import { $, $$, api, esc, toast, cleanUrls, here, newPage } from '/app/core.js';
 import * as lessons from './lessons.js';
 import * as lessonPage from './lesson.js';
 import * as groups from './groups.js';
@@ -142,6 +142,10 @@ async function start() {
 
 // вход истёк (запрос кабинета → 401, web/app/core.js): один раз заново спросить сервер → экран входа; после входа — та же страница
 let relogin = null;
-addEventListener('teacher-auth-lost', () => { relogin ||= start().finally(() => { relogin = null; }); });
+addEventListener('teacher-auth-lost', () => {
+  // открыто окно с набранным: не уводим, иначе текст пропадёт (27.12)
+  if (document.querySelector('.overlay form')) return toast('Вход истёк. Войдите в новой вкладке, вернитесь сюда и нажмите ещё раз: набранное останется', 15_000, { label: 'Войти', run: () => window.open('/me/?staff=1', '_blank') });
+  relogin ||= start().finally(() => { relogin = null; });
+});
 
 start();

@@ -138,7 +138,7 @@ export async function reminders({ limit = 100, now = Date.now() } = {}) {
     seen.add(key);
     out.push({ id: Number(r.id), code: r.code, at: r.at, overdue: r.type === 'payment.overdue', days: b.days, text: b.text, payment: b.payment, name: b.name, studentId: r.student_id || null, gone: !!Number(r.archived) && r.left_reason !== 'freeze' });
   }
-  return out.slice(0, limit);
+  return out.sort((a, b) => b.overdue - a.overdue).slice(0, limit); // просроченные первыми: предел их не отрежет
 }
 
 // Оплата одного ученика: этап и блокировка из CRM, взносы с суммой и сроком из напоминаний. Кабинет ученика («Профиль») и родителя

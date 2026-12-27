@@ -41,7 +41,7 @@ function leaveDialog(s, { ask = true, omit = [] } = {}) {
 export async function askWhy(s, w, base = '/api/teacher') {
   try {
     const r = await api(base + '/students/' + s.id + '/report-link', { method: 'POST', body: { renew: false } });
-    const text = `Здравствуйте, ${s.firstName || s.fullName.split(' ')[1] || ''}! Это MetaLabs. Жаль, что вы больше не учитесь с нами. Расскажите, пожалуйста, почему: один вопрос, минута времени. Это поможет нам стать лучше.\n${location.origin + r.path}`;
+    const text = (s.phone ? `Здравствуйте${r.name ? ', ' + r.name : ''}! Это MetaLabs. Жаль, что вы больше не учитесь с нами.` : `Здравствуйте! Это MetaLabs. Жаль, что ${s.fullName} больше не учится с нами.`) + ` Расскажите, пожалуйста, почему: один вопрос, минута времени. Это поможет нам стать лучше.\n${location.origin + r.path}`;
     const url = 'https://wa.me/' + (s.phone || s.parentPhone) + '?text=' + encodeURIComponent(text);
     if (w) w.location.href = url; else location.href = url;
   } catch (e) { w?.close(); toast(e.message); }

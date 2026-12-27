@@ -115,7 +115,7 @@ export async function studentLessons(report) {
 // ───────── Личная ссылка ученика и родителя
 export async function reportLink(studentId, { renew = false } = {}) {
   const db = await getDb();
-  const r = await db.get('SELECT id, report_token FROM students WHERE id = ?', [String(studentId)]);
+  const r = await db.get('SELECT id, full_name, report_token FROM students WHERE id = ?', [String(studentId)]);
   if (!r) throw new HttpError(404, 'Ученик не найден');
   let token = r.report_token;
   if (!token || renew) {
@@ -124,7 +124,7 @@ export async function reportLink(studentId, { renew = false } = {}) {
     // новая ссылка закрывает все входы ученика в кабинет: знакомые устройства тоже (потерянный телефон не войдёт через «это вы?», docs/UX.md §5ю)
     if (renew) await groups.forgetDevices(r.id);
   }
-  return { token, path: '/me/?k=' + token };
+  return { token, path: '/me/?k=' + token, name: groups.callName(r.full_name) };
 }
 
 // Что видит ученик и родитель: только этот ученик; ни кодов, ни телефонов, ни адресов, ни «почему» отметки

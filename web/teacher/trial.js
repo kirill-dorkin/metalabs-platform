@@ -70,7 +70,7 @@ export async function render() {
     if (!sel) return;
     sel.disabled = true;
     try { await api('/api/manager/trials/' + sel.dataset.at + '/teacher', { method: 'PUT', body: { teacherId: sel.value || null } }); toast(sel.value ? 'Сохранено: преподавателю пришло уведомление' : 'Проводящий убран'); }
-    catch (x) { toast(x.message); }
+    catch (x) { toast(x.message); render(); } // не сохранилось: на экране снова то, что на сервере
     sel.disabled = false;
   };
   if (manager) return;

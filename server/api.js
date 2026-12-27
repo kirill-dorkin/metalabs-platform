@@ -20,6 +20,7 @@ import * as todo from './services/todo.js';
 import * as notices from './services/notices.js';
 import * as reviews from './services/reviews.js';
 import * as subs from './services/substitutions.js';
+import * as history from './services/history.js';
 import * as extra from './services/extra.js';
 import * as sessions from './services/sessions.js';
 import * as scope from './scope.js';
@@ -459,7 +460,7 @@ export function createApi() {
   M.post('/groups', wrap(async (req, res) => {
     const b = req.body || {};
     if (!program.isLesson(b.position)) throw new HttpError(400, 'Выберите урок, с которого группа начинает', { field: 'position' });
-    if (b.schedule) await groups.checkSlot(b.schedule); // расписание с ошибкой или занятое время — отказ до того, как группа появится
+    if (b.schedule) await groups.checkSlot(b.schedule, '', b.room); // расписание с ошибкой или занятое время — отказ до того, как группа появится
     // 24.12, Кирилл: «Только ученики из crm могут состоять в группах» — список имён не принимаем, учеников ставят по коду CRM («Ученики»)
     if (String(b.students || '').trim()) throw new HttpError(400, ONLY_CRM, { field: 'students' });
     const g = await groups.create({ title: b.title });
@@ -518,6 +519,8 @@ export function createApi() {
   M.post('/students/:id/move', wrap(async (req, res) => res.json(await merges.moveStudent(req.params.id, req.body?.groupId, Date.now(), req.user, { reason: req.body?.reason, note: req.body?.note }))));
   M.patch('/students/:id', wrap(async (req, res) => {
     const { archived, leftReason, leftNote, mode, backReason, backNote } = req.body || {};
+    // карточка открыта давно, а другой менеджер уже заморозил: срок заморозки не стираем
+    if (archived && (await history.frozenNow(req.params.id))) throw new HttpError(409, 'Ученик уже на заморозке: обновите карточку');
     const st = await groups.updateStudent(req.params.id, { archived, leftReason, leftNote, mode }, Date.now(), { by: req.user, needWhy: true, backReason, backNote });
     await exam.syncGroupRoster(await groups.get(st.groupId));
     res.json(st);

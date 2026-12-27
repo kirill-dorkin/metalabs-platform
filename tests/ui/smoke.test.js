@@ -2895,6 +2895,14 @@ test('вход истёк на открытом кабинете — экран 
     assert.ok(await waitFor(`document.querySelector('#loginForm')`), hash + ': экран входа');
     assert.ok(!(await evaluate(`document.body.innerText.includes('Требуется вход')`)), hash + ': без красной ошибки');
   }
+  // открыто окно с набранным: на экран входа не уводим, текст на месте (27.12)
+  await open('/teacher/groups');
+  assert.ok(await waitFor('document.querySelector("#whyBox")'));
+  await evaluate(`document.body.insertAdjacentHTML('beforeend', '<div class="overlay" id="ovT"><form><input value="набрано"></form></div>')`);
+  await cdp('Network.clearBrowserCookies');
+  await evaluate("import('/app/core.js').then((m) => m.api('/api/teacher/groups').catch(() => {}))");
+  assert.ok(await waitFor("/Вход истёк/.test(document.querySelector('.toast')?.innerText || '')"), 'сказано, что делать');
+  assert.equal(await evaluate("document.querySelector('#ovT input').value + location.pathname"), 'набрано/teacher/groups', 'окно и текст на месте');
   // вошли — открылась та же страница (27.11: вход на общем экране /me/, оттуда обратно на тот же раздел кабинета)
   await open('/teacher/groups', { teacher: false });
   assert.ok(await waitFor(`document.querySelector('#loginForm') && location.pathname === '/me/'`), 'вход сотрудника — на общем экране входа');

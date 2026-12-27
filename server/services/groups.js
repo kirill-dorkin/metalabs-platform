@@ -317,12 +317,14 @@ export async function slots(exceptId = '') {
   });
 }
 // проверка менеджера до записи: пусто (расписание не задано) или свободная смена
-export async function checkSlot(schedule, exceptId = '') {
+export async function checkSlot(schedule, exceptId = '', room = null) {
   const clean = cleanSchedule(schedule);
   if (!clean.length) return clean;
   const s = slotOf(clean);
   if (!s) throw new HttpError(400, 'Пары только пн, ср, пт или вт, чт, сб, начало в 17:00 или 19:00', { field: 'schedule' });
   await roomFree(clean, exceptId);
+  const x = room && (await slots(exceptId)).find((y) => y.id === s.id).rooms.find((y) => y.id === String(room));
+  if (x && !x.free) throw new HttpError(409, `Аудитория ${room} в это время занята${x.by ? `: «${x.by}»` : ''}`, { field: 'room' });
   return clean;
 }
 // обе аудитории в эту смену заняты — отказ. Расписание вне смен (учитель задал своё время) аудиторию не проверяет: смены нет

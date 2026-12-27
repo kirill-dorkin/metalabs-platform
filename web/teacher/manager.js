@@ -100,11 +100,12 @@ async function crmBlocks(groups, again, { sync = true, toPay = false } = {}) {
     };
   }
   if (r) {
-    pay.hidden = !r.list.length;
-    pay.innerHTML = `<div class="mg-lesson-h"><b>Напоминания об оплате</b><span>из CRM</span></div>` + r.list.slice(0, 20).map((x) => `<div class="mg-row">
+    const due = r.list.filter((x) => !x.gone);
+    pay.hidden = !due.length;
+    pay.innerHTML = `<div class="mg-lesson-h"><b>Напоминания об оплате</b><span>из CRM</span></div>` + due.map((x) => `<div class="mg-row">
       <span class="mg-who">${x.studentId ? `<a class="mg-name" href="#/students/${esc(x.studentId)}">${esc(x.name)}</a>` : `<b class="mg-name">${esc(x.name)}</b>`}<small>${esc(x.text)}</small></span>
       <span class="mg-tel">${x.overdue ? pill('просрочено ' + x.days + ' дн.', 'red') : pill(x.days ? 'через ' + x.days + ' дн.' : 'сегодня', 'orange')}</span></div>`).join('');
-    if (toPay && r.list.length) pay.scrollIntoView({ block: 'start' }); // пришли из «Сегодня» по «Просрочена оплата» (?to=pay, docs/UX.md §5з69): напоминания под таблицей учеников
+    if (toPay && due.length) pay.scrollIntoView({ block: 'start' }); // пришли из «Сегодня» по «Просрочена оплата» (?to=pay, docs/UX.md §5з69): напоминания под таблицей учеников
   }
 }
 
@@ -195,6 +196,8 @@ export async function renderPeople(query) {
       { id: 'none', title: 'без группы', students: crm.filter((x) => !x.studentId).map((x) => ({ id: 'crm:' + x.code, fullName: x.name || 'Без имени', phone: x.phone, archived: false, crm: x })) }];
   };
   const F = { group: '', mode: '', pay: '', login: '', sort: '' };
+  // номер в CRM записан двоим: вход по нему откажет (accounts.js fromPhone), поэтому «логин и 0000» такому не шлём (27.12)
+  const shared = (x) => (crmSeen?.crm || []).filter((y) => y.code !== x.code && x.phone && y.phone === x.phone).map((y) => y.name || 'без имени').join(', ');
   for (const k of Object.keys(F)) F[k] = query?.get(k) || '';
   if (!MODE[F.mode]) F.mode = '';
   if (!PAY[F.pay]) F.pay = '';
@@ -206,13 +209,13 @@ export async function renderPeople(query) {
   const cell = (cls, main, sub) => `<span class="mg-who ${cls}">${main}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
   const line = ({ student: s, group: g }) => {
     const x = s.crm, none = g.id === 'none', years = s.birthDate ? `${age(s.birthDate)} ${plural(age(s.birthDate), 'год', 'года', 'лет')}` : '';
-    const gone = s.archived ? (x?.left === 'freeze' ? 'заморозка' : 'ушёл') : '';
+    const gone = s.archived ? (s.frozen ? 'заморозка' : 'ушёл') : '';
     return `<div class="mg-row"${none ? ` data-code="${esc(x.code)}"` : ''}>
-      ${cell('', none ? `<b class="mg-name">${esc(s.fullName)}</b>` : `<a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>`, [years, x && !x.login ? 'ещё не входил' : ''].filter(Boolean).join(' · '))}
+      ${cell('', none ? `<b class="mg-name">${esc(s.fullName)}</b>` : `<a class="mg-name" href="#/students/${esc(s.id)}">${esc(s.fullName)}</a>`, [years, x && !x.login ? (shared(x) ? `не войдёт: в CRM номер общий с ${shared(x)}` : 'ещё не входил') : ''].filter(Boolean).join(' · '))}
       ${cell('mg-c-group', `<span>${none ? 'без группы' : esc(g.title)}</span>`, none ? (x.want ? 'в CRM: ' + x.want.title : '') : [gone, s.modeSet ? MODE[s.mode] : ''].filter(Boolean).join(' · '))}
       ${tel(s.phone, 'нет телефона')}
       ${cell('mg-c-pay', !x ? `<span class="muted">${crmSeen ? 'нет в CRM' : ''}</span>` : x.blocked && x.reason ? whyPill(PAY.blocked, x.reason) : pill(x.blocked ? PAY.blocked : PAY[x.stage] || x.stage, x.blocked ? 'red' : x.stage === 'paid' ? 'green' : 'orange'))}
-      <span class="mg-act">${none ? '<button type="button" class="btn sm" data-to-group>В группу</button>' : ''}${wa(s.phone, 'Написать', x && !x.login ? crmText(x) : '')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
+      <span class="mg-act">${none ? '<button type="button" class="btn sm" data-to-group>В группу</button>' : ''}${wa(s.phone, 'Написать', x && !x.login && !shared(x) ? crmText(x) : '')}${wa(s.parentPhone, 'Родителю')}</span></div>`;
   };
   const COLS = '<div class="mg-cols" aria-hidden="true"><span>Ученик</span><span>Группа</span><span>Телефон</span><span>Оплата</span><span></span></div>';
   const frozenHtml = () => (data.frozenOver?.length ? `<div class="mg-lesson-h"><b>Срок заморозки вышел</b><span>${data.frozenOver.length}</span></div>
@@ -388,7 +391,7 @@ export async function renderCard(id) {
   // пропал: не выходит на связь — из группы с причиной «Не выходит на связь», отменить можно сразу из уведомления
   once($('#mgLost'), async () => {
     try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: true, leftReason: 'silent' } }); } catch (e) { return toast(e.message); }
-    toast(s.fullName + ': отмечен(а) как пропавший(ая)', 9000, { label: 'Отменить', run: async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false, backReason: 'mistake' } }); toast(s.fullName + ': снова в группе'); again(); } catch (e) { toast(e.message); } } });
+    toast(s.fullName + ': отмечен(а) как пропавший(ая)', 9000, { label: 'Отменить', run: async () => { try { await api(B + '/students/' + s.id, { method: 'PATCH', body: { archived: false, backReason: 'mistake' } }); toast(s.fullName + ': снова в группе' + (c.extra.list.some((x) => x.status === 'planned' && x.at > Date.now()) ? '. Доп. занятие отменено: назначьте заново' : '')); again(); } catch (e) { toast(e.message); } } });
     again();
   });
   $('#mgContact')?.addEventListener('click', async () => { if (await askContact(s.id, s.fullName, B)) again(); }); // 22.12: отметку видят учитель и саппорт

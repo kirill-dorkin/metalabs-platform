@@ -34,7 +34,7 @@ export function studentFind(box, { url, card, left = false, more = null }) {
     if (!all) { list.innerHTML = '<div class="shell-find-none">Список учеников не загрузился. Проверьте интернет и наберите ещё раз.</div>'; list.hidden = false; return; }
     const found = findStudents(all, q, { left });
     list.innerHTML = (found.length
-      ? found.map(({ student: s, group: g }) => `<div class="shell-find-row" role="option"><a class="shell-find-who" href="${esc(card(s.id))}"><b>${esc(s.fullName)}</b><span>${esc(g.title)}${s.archived ? ' · ушёл' : ''}</span></a>${wa(s.phone, 'Написать ученику')}${wa(s.parentPhone, 'Написать родителю')}</div>`).join('')
+      ? found.map(({ student: s, group: g }) => `<div class="shell-find-row" role="option"><a class="shell-find-who" href="${esc(card(s.id))}"><b>${esc(s.fullName)}</b><span>${esc(g.title)}${s.frozen ? ' · заморозка' : s.archived ? ' · ушёл' : ''}</span></a>${wa(s.phone, 'Написать ученику')}${wa(s.parentPhone, 'Написать родителю')}</div>`).join('')
       : '<div class="shell-find-none">Никого не нашли. Ищите по фамилии, имени или цифрам номера.</div>')
       + (more ? `<a class="shell-find-more" href="${esc(more(q.trim()))}">Искать и среди учеников из CRM</a>` : '');
     list.hidden = false;

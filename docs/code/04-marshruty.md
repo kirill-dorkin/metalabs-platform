@@ -229,7 +229,7 @@
 | POST `/accounts/codes/:code/place` | `accounts.placeCode`, `groups.addStudents`, `exam.syncGroupRoster` | поставить ученика из CRM в группу по коду, в том числе до регистрации (24.12): `groupId`, `name` (если в CRM только имя). Код уже в группе — 409; нет кода — 404. Ответ `{ studentId }` |
 | POST `/accounts/:id/reset` | `accounts.resetLink(id)` | ссылка для нового пароля (3 дня); менеджер отправляет её в WhatsApp |
 | POST `/students/:id/parent-reset` | `parents.resetLink(id)` | ссылка для нового пароля родителю (3 дня, с 27.12); 404, если родитель ещё не входил |
-| GET `/crm/reminders` | `crmEvents.reminders()` | напоминания об оплате из CRM (последние) |
+| GET `/crm/reminders` | `crmEvents.reminders()` | напоминания об оплате из CRM: просроченные первыми, ушедшие с пометкой `gone` (страница их не показывает) |
 | POST `/crm/sync` | `crmEvents.sync()` | забрать новое из CRM (не чаще раза в минуту на весь сайт) |
 | GET `/todo` | `todo.manager()` | «Сегодня» менеджера (26.12): дела из его разделов одним списком (`docs/code/05b-urok-ostalnoe.md` 5б.13) |
 | GET `/subs` | `subs.board()` | «Подмены»: занятия всех групп на неделю с просьбами, кого можно попросить, журнал |

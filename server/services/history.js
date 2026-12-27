@@ -71,3 +71,5 @@ export async function overdue(now = Date.now()) {
       AND e.at = (SELECT MAX(at) FROM study_events x WHERE x.student_id = s.id AND x.kind = 'freeze')`, [now]);
   return rows.map((r) => ({ id: r.id, fullName: r.full_name, groupId: r.group_id, until: Number(r.until) })).sort((a, b) => a.until - b.until);
 }
+
+export const frozenNow = async (id) => !!(await (await getDb()).get("SELECT 1 AS x FROM students WHERE id = ? AND archived = 1 AND left_reason = 'freeze'", [String(id)]));

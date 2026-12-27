@@ -22,7 +22,9 @@ export async function mark(studentId, user, note, now = Date.now(), outcome = nu
   if (!st) throw new HttpError(404, 'Ученик не найден');
   const text = String(note ?? '').replace(/\s+/g, ' ').trim();
   if (text.length > NOTE_MAX) throw new HttpError(400, `Заметка — до ${NOTE_MAX} знаков`, { field: 'note' });
-  await db.run('INSERT INTO student_contacts (id, student_id, by_uid, by_name, by_role, note, at, outcome) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  // ответ потерялся, запрос ушёл второй раз: та же отметка за минуту не задваивается
+  const twin = await db.get(`SELECT id FROM student_contacts WHERE student_id = ? AND by_uid = ? AND at > ? AND COALESCE(note, '') = ? AND COALESCE(outcome, '') = ?`, [st.id, String(user.id), now - 60_000, text, outcome || '']);
+  if (!twin) await db.run('INSERT INTO student_contacts (id, student_id, by_uid, by_name, by_role, note, at, outcome) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [crypto.randomBytes(9).toString('base64url'), st.id, String(user.id), String(user.name || 'Сотрудник'), String(user.role || ''), text || null, now, outcome]);
   return { contact: (await latest([st.id], now))[st.id] || null, history: await history(st.id) };
 }

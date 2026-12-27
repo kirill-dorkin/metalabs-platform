@@ -98,6 +98,9 @@ export async function create(user, studentId, body = {}, now = Date.now()) {
   const db = await getDb(), st = await studentOf(db, studentId);
   const { at, b } = await fields(body, now);
   if (Number(st.archived) && st.left_reason !== 'freeze') throw new HttpError(409, 'Ученик уже не учится: сначала верните его в группу');
+  // ответ потерялся, запрос ушёл второй раз: то же занятие уже назначено
+  const twin = await db.get("SELECT * FROM extra_lessons WHERE student_id = ? AND teacher_id = ? AND at = ? AND topic = ? AND created_by = ? AND status = 'planned'", [st.id, b.teacherId, at, b.topic, user.id]);
+  if (twin) return view(twin, await names());
   await check(at, b.teacherId, b.place, '', st);
   const r = await insert(db, row(user, st, b, at, now));
   await notify({ id: `extra:${r.id}`, kind: 'extra', title: 'Доп. занятие', text: line(r, st.full_name) + (r.note ? `. ${r.note}` : ''), at: now, to: r.teacher_id });

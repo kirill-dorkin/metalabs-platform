@@ -17,7 +17,7 @@ export async function loadSess(base, moving = null) {
   const box = $('#gSess');
   if (!box) return;
   let d;
-  try { d = await api(base + '/sessions'); } catch { return; }
+  try { d = await api(base + '/sessions'); } catch (e) { if (box.closest('details')) { box.innerHTML = `<p class="muted">Занятия не загрузились: ${esc(e.message)}. Закройте и откройте блок ещё раз.</p>`; box.hidden = false; } return; }
   const now = Date.now();
   // перенесли дальше двух недель: в списке ближайших его ещё нет, но вернуть или отменить надо уметь (27.12)
   const far = d.changes.filter((c) => c.kind === 'move' && c.to > now && !d.sessions.some((x) => x.slot === c.slot)).map((c) => ({ at: c.to, slot: c.slot, moved: true, far: true }));
