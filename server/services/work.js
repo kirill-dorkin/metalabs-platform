@@ -158,7 +158,16 @@ export function placeFiles(files, want = []) {
 
 // Разбор работы автопроверкой: шаги, что исправить первым (без решения), заметки об ошибках кода. Нет файлов задания — { empty: что прислать }.
 // Не получилось проверить — null. wait — шаг не проверен, потому что не сделан более ранний (React)
+// Дольше checkMs не ждём (27.12): класс сдаёт разом, сервер занят — функция Vercel оборвётся на 30-й секунде, и работа пропала бы
+// вместе с ответом. Без ответа работа сохраняется, оценку поставит settle
+let checkMs = 12_000;
+export const setCheckMs = (ms) => { checkMs = ms; }; // для тестов
 async function autoCheck(id, part, files) {
+  let timer;
+  const late = new Promise((r) => { timer = setTimeout(r, checkMs, null); });
+  try { return await Promise.race([checkNow(id, part, files), late]); } finally { clearTimeout(timer); }
+}
+async function checkNow(id, part, files) {
   try {
     if (!practice.available(id)[part]) return null;
     const placed = placeFiles(files, partsOf(id)[part].files);

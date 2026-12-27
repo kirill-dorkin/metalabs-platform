@@ -203,6 +203,20 @@ test('папка сжата вместе с node_modules: библиотеки �
   assert.deepEqual({ ...readZip(Buffer.from(await (await slimZip(real)).arrayBuffer())) }, { 'p/src/App.tsx': 'const a = 1;\n'.repeat(50) });
 });
 
+test('сервер занят и проверка не успела: работа принята, оценка появляется позже сама', async () => {
+  const { call, server } = await startServer(), work = await import('../../server/services/work.js');
+  try {
+    const { token } = await setup(call), { makeZip } = await import('../../web/app/zip-make.js');
+    const code = fs.readFileSync(new URL('../../course/js/16/materials/joint/script.js', import.meta.url), 'utf8');
+    work.setCheckMs(1);
+    const sent = await submit(token, 'js/16', 'joint', Buffer.from(await makeZip({ 'script.js': code + '\n// занято' }).arrayBuffer()));
+    assert.equal(sent.joint.current.status, 'sent');
+    work.setCheckMs(12_000);
+    await work.settle(null, null, Date.now() + 6 * 60_000);
+    assert.equal((await work.lessonWork(token, 'js/16')).joint.current.status, 'graded');
+  } finally { work.setCheckMs(12_000); done(server); }
+});
+
 test('React и Nest оцениваются при сдаче; ошибка в коде не мешает сдать, чтобы спросить саппорта', async () => {
   const { call, server } = await startServer();
   try {
