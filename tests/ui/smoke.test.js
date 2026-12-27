@@ -4651,7 +4651,7 @@ test('практика урока каждый делает сам, дополн
     }
     return out; })()`);
   // 12.12: первые 5 минут практики у «Печатаем код», остальное у практики урока
-  assert.match(r['Самостоятельное задание']?.caps || '', /^Самостоятельное задание · 2[5-9] минут/, 'практика урока со всем временем практики без «Печатаем код»');
+  assert.match(r['Самостоятельное задание']?.caps || '', /^Самостоятельное задание · 3[5-9] минут/, 'практика урока со всем временем практики без «Печатаем код»');
   assert.equal(r['Самостоятельное задание'].timer, true, 'у практики урока таймер');
   assert.equal(r['Самостоятельное задание'].tag, 'каждый сам');
   assert.equal(r['Дополнительно']?.caps, 'Дополнительно · по желанию');
@@ -4767,20 +4767,20 @@ test('презентация урока, собранная движком: пе
   };
   const key = async (k, code, vk) => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, ...(type === 'keyDown' && k === ' ' ? { text: ' ' } : {}) }); };
   const space = () => key(' ', 'Space', 32);
-  const at = async (n) => { await evaluate(`location.hash = "#${n}"`); assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд ${n} из 25"`), 'слайд ' + n); };
+  const at = async (n) => { await evaluate(`location.hash = "#${n}"`); assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд ${n} из 24"`), 'слайд ' + n); };
   const txt = (sel) => evaluate(`[...document.querySelectorAll(${JSON.stringify(active + ' ' + sel)})].map((e) => e.textContent.trim())`);
   // страница в окне браузера на слайде: настоящий HTML в своём дереве (shadow DOM), а не iframe: при шаге она не гаснет
   const page = () => evaluate(`document.querySelector("${active} .kx-pageview")?.shadowRoot?.querySelector(".pg")?.innerHTML || ""`);
   const codeLines = () => txt('.kx-code .code-line:not(.kx-sizer):not(.kx-gap)');
 
   // 25.11 первый урок собран из навыков (Кирилл: «список навыков, которые за урок мы изучим, затем движок сам слайды составляет»)
-  const start = await walk('start/01', 25);
-  assert.deepEqual(start.map(([t]) => t), ['cover', 'stage', 'stage', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'stage', 'quiz', 'task', 'task', 'task', 'end']);
+  const start = await walk('start/01', 24);
+  assert.deepEqual(start.map(([t]) => t), ['cover', 'stage', 'stage', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'stage', 'quiz', 'stage', 'stage', 'indent', 'stage', 'quiz', 'task', 'task', 'end']);
   assert.ok(start.filter(([t]) => t === 'stage').every(([, , , states]) => states >= 2), 'у каждого слайда объяснения несколько состояний: он листается внутри');
 
   // обход оставил каждый слайд в последнем состоянии: дальше смотрим урок заново, как его откроет преподаватель
   await open('/kit/?l=start/01');
-  assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 1 из 25"`));
+  assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 1 из 24"`));
 
   // 25.11 (Кирилл по снимку слайда 12: «надо, чтобы ничего не смещалось при нажатии на кнопки, цвета чтобы не менялись, всё было ровно»).
   // У каждого слайда объяснения в каждом его состоянии: блоки на тех же местах и того же размера, шрифт кода тот же,
@@ -4818,12 +4818,12 @@ test('презентация урока, собранная движком: пе
     }
     return { bad, checked, slides };
   })()`);
-  const moved = await shifts(25);
+  const moved = await shifts(24);
   assert.deepEqual(moved.bad, [], 'при нажатии ничего не сдвигается и не меняет цвет');
-  assert.ok(moved.slides === 24 && moved.checked >= 90, `проверены все живые слайды во всех состояниях: слайдов ${moved.slides}, состояний ${moved.checked}`);
+  assert.ok(moved.slides === 23 && moved.checked >= 90, `проверены все живые слайды во всех состояниях: слайдов ${moved.slides}, состояний ${moved.checked}`);
   await open('/kit/?l=start/01');
   await cdp('Page.reload'); await sleep(600);
-  assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 1 из 25"`));
+  assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 1 из 24"`));
 
   // обложка как у всех уроков (26.11, Кирилл: «Раздел и номер урока в этом разделе. Тема урока. Список того, что они смогут
   // делать после урока»; docs/STANDARD.md §2.6.0): «СТАРТ · УРОК 1», тема, «После урока вы сможете», «Начать урок» и «Состав урока»
@@ -4844,10 +4844,10 @@ test('презентация урока, собранная движком: пе
     'слайды идут по атомарным навыкам урока: 9 навыков объясняет презентация');
   assert.deepEqual(comp.mins.slice(1, 4), ['≈ 6,5 мин · 4 слайда', '≈ 3 мин · 2 слайда', '≈ 3 мин · 2 слайда'], 'минуты навыка это ориентир: стоят со знаком «≈»');
   assert.equal(comp.mins.slice(1, 10).reduce((a, m) => a + Number(m.replace('≈ ', '').split(' мин')[0].replace(',', '.')), 0), 32.5, 'минуты навыков в сумме дают время объяснения');
-  assert.deepEqual([comp.slides, comp.tags], [25, ['Зачем', 'Сначала логика', 'Новое понятие']], 'у слайда подписано, что это за ход объяснения');
+  assert.deepEqual([comp.slides, comp.tags], [24, ['Зачем', 'Сначала логика', 'Новое понятие']], 'у слайда подписано, что это за ход объяснения');
   assert.match(comp.text, /Урок 90 минут\. Слайды собраны движком из навыков урока\. Понятий 4, навыков 9\./);
   await evaluate('document.querySelector("#outlineList [data-slide=\'11\']").click()');
-  assert.ok(await waitFor(`document.getElementById("outlineOverlay").hidden && document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 12 из 25"`), 'строка списка открывает свой слайд');
+  assert.ok(await waitFor(`document.getElementById("outlineOverlay").hidden && document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд 12 из 24"`), 'строка списка открывает свой слайд');
 
   // «Зачем»: слева файл с тремя строками текста, справа переключается: как страницу видим мы и что покажет браузер.
   // Во втором состоянии страница настоящая: браузер показал текст без меток одной строкой. Файл слева при этом не меняется
@@ -4925,8 +4925,8 @@ test('презентация урока, собранная движком: пе
   // ни редактора, ни файла, ни каркаса документа в ней нет
   await at(22);
   const goTrain = await evaluate(`(() => { const s = document.querySelector("${active}"); return { text: s.querySelector("a.kx-goto-btn").textContent.trim(), href: s.querySelector("a.kx-goto-btn").getAttribute("href"), list: [...s.querySelectorAll(".kx-steps li span")].map((e) => e.textContent), timer: s.querySelector("#timerDisplay").textContent, all: s.innerText }; })()`);
-  assert.deepEqual([goTrain.text, goTrain.href, goTrain.timer, goTrain.list.length], ['Открыть тренажёр →', '/me/train/start/01', '38:00', 2], 'слайд практики: кнопка в тренажёр и таймер: на ознакомительном занятии практике 38 минут');
-  assert.ok(/Собрать код из кусочков/.test(goTrain.list[1]) && !/Написать|VS Code|meta|index\.html/i.test(goTrain.all), 'практика первого занятия: только собрать в тренажёре; код не пишут, редактора и файла нет');
+  assert.deepEqual([goTrain.text, goTrain.href, goTrain.timer, goTrain.list.length], ['Открыть тренажёр →', '/me/train/start/01', '48:00', 3], 'слайд практики: кнопка в тренажёр и таймер: на ознакомительном занятии практике 48 минут');
+  assert.ok(/Собрать код из кусочков/.test(goTrain.list[2]) && !/Написать|VS Code|meta|index\.html/i.test(goTrain.all), 'практика первого занятия: только собрать в тренажёре; код не пишут, редактора и файла нет');
   await at(24);
   assert.deepEqual((await txt('.kx-sums li b')).map((t) => t.replace('.', '')), ['Тег', 'Элемент', 'Вложенность', 'Табуляция']);
   assert.ok(await evaluate(`/Следующий урок: Старт #2/.test(document.querySelector("${active}").innerText) && !document.querySelector("${active} a[href*='quiz']")`), 'итог: шесть понятий с ответом и следующий урок');
@@ -4944,8 +4944,8 @@ test('презентация урока, собранная движком: пе
     await open('/kit/?l=start/01#3');
     await cdp('Page.reload'); // тот же адрес с другим номером слайда страницу не перезагружает: слайды помнили бы прежние состояния
     await sleep(600);
-    assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 3 из 25"'), 'телефонный вид');
-    assert.ok(await evaluate('(() => { const n = document.querySelector(".kit-nav"), b = document.getElementById("kitNext"); return getComputedStyle(n).display === "flex" && b.getBoundingClientRect().height >= 44 && document.getElementById("kitCount").textContent === "3 / 25"; })()'), 'внизу «назад», номер слайда и «Дальше»');
+    assert.ok(await waitFor('document.body.classList.contains("m-flow") && document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 3 из 24"'), 'телефонный вид');
+    assert.ok(await evaluate('(() => { const n = document.querySelector(".kit-nav"), b = document.getElementById("kitNext"); return getComputedStyle(n).display === "flex" && b.getBoundingClientRect().height >= 44 && document.getElementById("kitCount").textContent === "3 / 24"; })()'), 'внизу «назад», номер слайда и «Дальше»');
     await evaluate('document.getElementById("kitCount").click()');
     assert.ok(await waitFor('!document.getElementById("outlineOverlay").hidden'), 'номер слайда открывает «Состав урока»');
     // панель выезжает за 0,2 секунды: размеры смотрим, когда она встала на место. Подписи частей урока не налезают друг на друга
@@ -4954,31 +4954,31 @@ test('презентация урока, собранная движком: пе
     assert.ok(await waitFor('document.getElementById("outlineOverlay").hidden'));
     for (let k = 2; k <= 4; k++) { await evaluate('document.getElementById("kitNext").click()'); assert.ok(await waitFor(`/Шаг ${k} \\/ 4/i.test(document.querySelector(".slide.active .pane-heading").textContent)`), 'Дальше: шаг ' + k); }
     await evaluate('document.getElementById("kitNext").click()');
-    assert.ok(await waitFor('document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 4 из 25"'), 'шаги кончились: «Дальше» открыла следующий слайд');
+    assert.ok(await waitFor('document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд 4 из 24"'), 'шаги кончились: «Дальше» открыла следующий слайд');
     const wide = [];
     for (let n = 1; n <= 26; n++) {
       await evaluate(`location.hash = "#${n}"`);
-      await waitFor(`document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд ${n} из 25"`);
+      await waitFor(`document.querySelector(".slide.active")?.getAttribute("aria-label") === "Слайд ${n} из 24"`);
       if (!(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'))) wide.push(n);
     }
     assert.deepEqual(wide, [], 'ни один слайд не уезжает вбок на телефоне');
     await evaluate('location.hash = "#1"');
     assert.ok(await waitFor('(() => { const b = [...document.querySelectorAll(".slide.active .kx-go button")].map((e) => e.getBoundingClientRect()); return b.length === 2 && Math.abs(b[0].top - b[1].top) < 2 && b[1].right <= innerWidth; })()'), 'обложка в узком окне: «Начать урок» и «Состав урока» стоят одним рядом');
-    await evaluate('location.hash = "#24"');
+    await evaluate('location.hash = "#23"');
     assert.ok(await waitFor('(() => { const b = document.querySelector(".slide.active .kx-steps li button"); if (!b) return false; const i = b.querySelector("i").getBoundingClientRect(), t = b.querySelector("span").getBoundingClientRect(); return t.left >= i.right && Math.abs(t.top - i.top) < 30; })()'), 'шаг задания: номер слева, текст справа от него');
     assert.ok(await evaluate('(() => { const s = document.querySelector(".slide.active"), a = s.querySelector("a.kx-goto-btn").getBoundingClientRect(), q = s.querySelector(".kx-qr"); return a.height >= 44 && a.width > innerWidth * 0.7 && getComputedStyle(q).display === "none"; })()'), 'на телефоне кнопка перехода во всю ширину, код для камеры не нужен');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
 
   // 26.11 второе занятие ознакомительной недели: начинается с повторения основы (в группе могут быть новые люди), потом редактор, IDE и разбор структуры страницы
-  const two = await walk('start/02', 19);
-  assert.deepEqual(two.map(([t]) => t), ['cover', 'stage', 'stage', 'points', 'quiz', 'points', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'task', 'task', 'task', 'task', 'task', 'end']);
-  const at2 = async (n) => { await evaluate(`location.hash = "#${n}"`); assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд ${n} из 19"`), 'слайд ' + n); };
+  const two = await walk('start/02', 18);
+  assert.deepEqual(two.map(([t]) => t), ['cover', 'stage', 'stage', 'points', 'quiz', 'points', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'stage', 'quiz', 'task', 'task', 'task', 'task', 'end']);
+  const at2 = async (n) => { await evaluate(`location.hash = "#${n}"`); assert.ok(await waitFor(`document.querySelector("${active}")?.getAttribute("aria-label") === "Слайд ${n} из 18"`), 'слайд ' + n); };
   await open('/kit/?l=start/02');
   // новые слайды разбора структуры страницы, редактор и IDE: то же правило «при нажатии ничего не сдвигается»
-  const moved2 = await shifts(19);
+  const moved2 = await shifts(18);
   assert.deepEqual(moved2.bad, [], 'второе занятие: при нажатии ничего не сдвигается и не меняет цвет');
-  assert.ok(moved2.slides === 18 && moved2.checked >= 60, `второе занятие: живых слайдов ${moved2.slides}, состояний ${moved2.checked}`);
+  assert.ok(moved2.slides === 17 && moved2.checked >= 60, `второе занятие: живых слайдов ${moved2.slides}, состояний ${moved2.checked}`);
   await open('/kit/?l=start/02');
   await at2(1);
   assert.deepEqual(await txt('.cover-goals li'), ['Объяснить, чем редактор кода удобнее Блокнота', 'Отличить IDE от редактора кода', 'Открыть папку проекта в VS Code', 'Собрать каркас страницы из html, head и body', 'Отличить служебную часть страницы от видимой'], 'на обложке «После урока вы сможете»: цели урока, как у всех уроков (docs/STANDARD.md §2.6.0)');
@@ -5033,11 +5033,11 @@ test('презентация урока, собранная движком: пе
   await evaluate('document.getElementById("breakBtn").click()');
   assert.ok(await waitFor(`!document.getElementById("breakOverlay").hidden && /^Продолжаем в \\d\\d:\\d\\d$/.test(document.getElementById("breakBack").textContent)`), 'перерыв кнопкой: таймер и время возвращения');
   await evaluate('document.getElementById("breakEnd").click()');
-  await at2(18);
+  await at2(17);
   assert.ok(await evaluate(`/по желанию/i.test(document.querySelector("${active}").innerText)`), 'домашнее задание в первую неделю по желанию');
   // 26.11 (Кирилл: «ИТОГ сделай читаемым, чтоб учитель в конце мог по нему пройтись»): у каждого понятия сначала вопрос с обложки,
   // по пробелу на его месте появляется ответ; открытый пункт обведён. Вопрос и ответ стоят в одной клетке
-  await at2(19);
+  await at2(18);
   const sums = () => evaluate(`(() => { const li = [...document.querySelectorAll("${active} .kx-sums li")]; return { open: li.filter((x) => x.classList.contains("open")).length, now: li.findIndex((x) => x.classList.contains("now")), ask: li.map((x) => getComputedStyle(x.querySelector(".kx-ask")).opacity === "0" ? 0 : 1).join(""), same: li.every((x) => { const a = x.querySelector(".kx-ask").getBoundingClientRect(), g = x.querySelector(".kx-gist").getBoundingClientRect(); return Math.abs(a.top - g.top) < 1 && Math.abs(a.left - g.left) < 1; }) }; })()`);
   assert.deepEqual(await sums(), { open: 0, now: -1, ask: '1111', same: true }, 'итог: сначала у каждого понятия виден вопрос, ответы закрыты');
   assert.deepEqual(await txt('.kx-sums li .kx-ask'), ['где пишут код', 'чем отличается от редактора', 'из чего состоит файл страницы', 'что видно на странице, а что нет'], 'вопросы те же, что на обложке');
@@ -5050,8 +5050,8 @@ test('презентация урока, собранная движком: пе
   assert.ok(await evaluate(`(() => { const cs = getComputedStyle(document.querySelector("${active} .kx-sums li.now button")); return cs.boxShadow.startsWith(cs.borderTopColor); })()`), 'открытый пункт итога: одна лаймовая обводка без тёмной рамки');
   await space(); await space(); await space();
   assert.ok(await waitFor(`document.querySelectorAll("${active} .kx-sums li.open").length === 4 && getComputedStyle(document.querySelector("${active} .kx-endbar .key-hint")).visibility === "hidden"`), 'все четыре ответа открыты, подсказка про пробел убрана');
-  const html = await walk('html/01', 22); // 23.12 пять тем; 28.11 по эталону TypeScript #1; 12.12 «Печатаем код» первым в практике
-  assert.equal(html.filter(([t]) => t === 'task').length, 4, 'тест и три задания: кофейня, визитка, домашнее; все шагами по навыкам');
+  const html = await walk('html/01', 21); // 23.12 пять тем; 28.11 по эталону TypeScript #1; 12.12 «Печатаем код» первым в практике
+  assert.equal(html.filter(([t]) => t === 'task').length, 3, 'три задания: кофейня, визитка, домашнее; все шагами по навыкам');
   // 25.11 урок под группу: оба ученика группы в тренировке ошиблись в «Элементе» из первого урока. Преподаватель открывает
   // HTML #2 для этой группы: сразу после обложки стоит слайд из карточки навыка и его вопрос, в «Составе урока» названа причина
   const g2 = await call('POST', '/api/teacher/groups', { title: 'Повторение UI', students: 'Асанова Алина\nБеков Тимур', position: 'html/02' });
