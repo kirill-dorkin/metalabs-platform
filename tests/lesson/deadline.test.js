@@ -128,3 +128,21 @@ test('сдано позже: на балл ниже и пометка; испр�
     assert.ok(st);
   } finally { server.close(); }
 });
+
+// 27.12: ради одной-двух непроверенных работ страница «Вопросы» читала все сдачи всех групп за курс (замер: 16 МБ за открытие)
+test('«Вопросы» у сотрудников: читаются только работы учеников, у которых что-то ждёт оценки', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, db } = await setup(call), [a, b] = g.students;
+    const put = (id, st, status, at) => db.run("INSERT INTO work_submissions (id, student_id, group_id, lesson_id, part, files, size, hash, data, auto, status, grade, graded_role, created_at) VALUES (?, ?, ?, 'start/01', 'homework', '[]', 1, 'h', '', '{\"done\":5,\"total\":5,\"steps\":[]}', ?, ?, 'auto', ?)", [id, st.id, g.id, status, status === 'sent' ? null : 5, at]);
+    await put('qa1', a, 'graded', TUE); await put('qb1', b, 'graded', TUE); await put('qb2', b, 'sent', TUE + H);
+    const real = db.all, read = [];
+    db.all = async (sql, ...x) => { const rows = await real.call(db, sql, ...x); if (/ auto,.*FROM work_submissions/.test(sql)) read.push(...rows); return rows; };
+    let mine;
+    try { mine = (await work.queue()).filter((w) => w.groupId === g.id); } finally { db.all = real; }
+    assert.deepEqual(mine.map((w) => [w.studentId, w.id, w.before.grade]), [[b.id, 'qb2', 5]], 'ждёт работа Тимура, рядом его прежняя оценка');
+    assert.ok(read.length && read.every((r) => r.student_id !== a.id), 'работы Алины проверены: их не читаем');
+    const st = await work.stateOf([a.id, b.id]);
+    assert.deepEqual([st[`${a.id}|start/01|homework`].mark.grade, st[`${b.id}|start/01|homework`].count], [5, 2], 'оценкам хватает без разбора по шагам');
+  } finally { server.close(); }
+});

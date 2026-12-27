@@ -107,12 +107,18 @@ const view = (r) => (r ? {
 const COLS = 'id, student_id, group_id, lesson_id, part, files, size, hash, auto, status, grade, comment, graded_by, graded_role, graded_at, created_at, late';
 
 // все сдачи учеников (без самих архивов), по времени
-async function rowsOf(studentIds, lessonId = null) {
+async function rowsOf(studentIds, lessonId = null, cols = COLS) {
   if (!studentIds.length) return [];
   const ids = lessonId ? idsOf(canon(lessonId)) : null;
-  return (await getDb()).all(`SELECT ${COLS} FROM work_submissions WHERE student_id IN (${studentIds.map(() => '?').join(', ')})${ids ? ` AND lesson_id IN (${ids.map(() => '?').join(', ')})` : ''} ORDER BY created_at, id`,
+  return (await getDb()).all(`SELECT ${cols} FROM work_submissions WHERE student_id IN (${studentIds.map(() => '?').join(', ')})${ids ? ` AND lesson_id IN (${ids.map(() => '?').join(', ')})` : ''} ORDER BY created_at, id`,
     ids ? [...studentIds, ...ids] : studentIds);
 }
+// Ученики, у которых есть сдача без оценки. Их единицы (оценивает автопроверка), а сдач у всех групп за курс десятки мегабайт (27.12)
+const unmarked = async (ids) => {
+  if (!ids.length) return [];
+  const have = new Set((await (await getDb()).all("SELECT DISTINCT student_id FROM work_submissions WHERE status = 'sent'")).map((x) => x.student_id));
+  return ids.filter((id) => have.has(id));
+};
 // сдачи → { 'ученик|урок|часть': { current: последняя, mark: последняя проверенная, count } }
 export function byKey(rows) {
   const out = {};
@@ -201,7 +207,7 @@ const putAuto = async (db, r, auto, now) => db.run("UPDATE work_submissions SET 
 const tried = new Map(), AGAIN = 5 * 60_000;
 export async function settle(ids = null, lessonId = null, now = Date.now(), budget = 6000) {
   const who = ids || (await groups.list()).flatMap((g) => g.students.map((s) => s.id)), db = await getDb();
-  for (const { current: r } of Object.values(byKey(await rowsOf(who, lessonId)))) {
+  for (const { current: r } of Object.values(byKey(await rowsOf(await unmarked(who), lessonId)))) {
     const id = canon(r.lesson_id);
     if (r.status !== 'sent' || now - (tried.get(r.id) || 0) < AGAIN || !practice.available(id)[r.part]) continue;
     if (Date.now() - now > budget) break;
@@ -267,7 +273,7 @@ const nameOf = (s) => s.fullName;
 export async function queue() {
   const list = await groups.list();
   const people = new Map(list.flatMap((g) => g.students.map((s) => [s.id, { name: nameOf(s), group: g.title, groupId: g.id }])));
-  const all = byKey(await rowsOf([...people.keys()]));
+  const all = byKey(await rowsOf(await unmarked([...people.keys()])));
   return Object.values(all).filter((x) => x.current.status === 'sent').map((x) => ({
     ...view(x.current), studentId: x.current.student_id, name: people.get(x.current.student_id).name, group: people.get(x.current.student_id).group,
     groupId: people.get(x.current.student_id).groupId, lessonId: canon(x.current.lesson_id), lesson: lessonName(canon(x.current.lesson_id)), part: x.current.part,
@@ -384,4 +390,4 @@ export async function grade(id, user, body = {}, now = Date.now()) {
 export const submissionsOf = async (ids, lessonId = null) => (await rowsOf([].concat(ids), lessonId)).map((r) => ({ studentId: r.student_id, lessonId: canon(r.lesson_id), part: r.part, at: Number(r.created_at), auto: r.auto ? JSON.parse(r.auto) : null }));
 
 // все работы учеников (для оценок: server/services/grades.js) → byKey
-export async function stateOf(studentIds) { return byKey(await rowsOf(studentIds)); }
+export async function stateOf(studentIds) { return byKey(await rowsOf(studentIds, null, COLS.replace(' auto,', ''))); } // без разбора по шагам: он тяжёлый, оценкам не нужен
