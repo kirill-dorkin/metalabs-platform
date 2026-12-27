@@ -1,0 +1,27 @@
+// Nest #16, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), add = r('POST', '/favorites/:id'), stats = r('GET', '/stats'), fav = c.page('FavoritesPage'), movie = c.page('MoviePage'), st = c.page('StatsPage'), app = c.page('App');
+step(1);
+need('FavoritesModule: imports: [MoviesModule], подключён в AppModule', () => c.modulesWith('FavoritesModule', 'imports', 'MoviesModule') && c.modulesWith('AppModule', 'imports', 'FavoritesModule'));
+need('POST /favorites/:movieId: favorite.create, @CurrentUser(), поле count', () => add.db('favorite', 'create').ok && c.own('POST', '/favorites/:id').decorated('CurrentUser').ok && add.uses('count'));
+need('код P2002: ConflictException("Уже в избранном")', () => add.says(/^P2002$/) && add.news('ConflictException', (e) => e.deep().says('Уже в избранном')).ok);
+need('нет фильма: ответ 404', () => add.code(404));
+need('GET /favorites: favorite.findMany с фильмами', () => r('GET', '/favorites').uses('movie') && (r('GET', '/favorites').db('favorite', 'findMany').ok || r('GET', '/favorites').db('movie', 'findMany').ok));
+need('DELETE /favorites/:movieId с @HttpCode(204)', () => c.own('DELETE', '/favorites/:id').decorated('HttpCode', (d) => d.code(204)).ok && r('DELETE', '/favorites/:id').db('favorite', /^delete/).ok);
+step(2);
+need('GET /stats: @Roles("admin"), модуль сводки в AppModule', () => c.own('GET', '/stats').decorated('Roles', (d) => d.deep().says(/^admin$/)).ok && c.modulesWith('AppModule', 'imports', /stat/i));
+need('GET /stats: три count в $transaction', () => stats.calls('$transaction').ok && ['movie', 'review', 'user'].every((m) => stats.db(m, 'count').ok));
+need('GET /stats: top через review.groupBy и _avg', () => stats.db('review', 'groupBy').ok && stats.uses('_avg', 'top'));
+step(3);
+need('DELETE /movies/:id: @Roles("admin"), @HttpCode(204), movie.delete', () => c.own('DELETE', '/movies/:id').decorated('Roles').ok && c.own('DELETE', '/movies/:id').decorated('HttpCode', (d) => d.code(204)).ok && r('DELETE', '/movies/:id').db('movie', /^delete/).ok);
+step(4);
+need('RequireAuth: Navigate на /login со state { from }, LoginPage: navigate(from)', () => c.fn('RequireAuth').tag('Navigate').says(/^\/login$/) && c.fn('RequireAuth').uses('from') && c.page('LoginPage').uses('from'));
+need('выход убирает из кэша me и favorites (removeQueries)', () => c.calls('clear').ok || (c.calls('removeQueries').ok && c.fn('AuthProvider').says(/^favorites$/)));
+need('FavoritesPage: useQuery, «Пока пусто», ссылки на фильмы', () => fav.calls('useQuery').ok && fav.says('Пока пусто') && fav.tag('Link').ok);
+need('App: Route /favorites внутри RequireAuth, ссылка «Избранное» в шапке', () => app.tag('Route').says(/^\/?favorites$/) && app.tag('RequireAuth').ok && app.tag(/^(Nav)?Link$/).says('Избранное'));
+need('MoviePage: кнопка «В избранное», useMutation с addFavorite', () => movie.tag('button').says('В избранное') && movie.calls('useMutation', (x) => x.deep().uses('addFavorite')).ok);
+step(5);
+need('StatsPage: не admin, «Нет доступа»; admin, useQuery с ключом stats и enabled', () => st.says('Нет доступа') && st.calls('useQuery', (x) => x.deep().says(/^stats$/) && x.deep().uses('enabled')).ok);
+need('App: Route /stats, ссылка «Сводка» только для admin', () => app.tag('Route').says(/^\/?stats$/) && app.tag(/^(Nav)?Link$/).says('Сводка') && app.says(/^admin$/));
+step(6);
+need('MoviePage: кнопка «Удалить фильм», useMutation с removeMovie, navigate("/")', () => movie.tag('button').says('Удалить фильм') && movie.calls('useMutation', (x) => x.deep().uses('removeMovie')).ok && movie.uses('navigate'));
+need('ответ 404: ApiError, «Фильм не найден», ссылка «В каталог»', () => movie.uses('ApiError') && movie.code(404) && movie.says('Фильм не найден', 'В каталог'));

@@ -1,0 +1,26 @@
+// Node #2, вместе: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('import модуля http', () => c.imports('http'));
+need('функция createAppServer создаёт сервер: http.createServer', () => c.fn('createAppServer').calls('createServer'));
+need('ответ «Привет из Node!»', () => c.says('Привет из Node'));
+step(2);
+need('функция sendJson: writeHead, JSON.stringify и res.end', () => { const f = c.fn('sendJson'); return f.calls('stringify').ok && f.calls('end').ok; });
+need('заголовок Content-Type: application/json', () => c.says(/application\/json/i));
+need('путь /menu отвечает списком', () => c.says(/^\/?menu/) || c.says(/\/menu/));
+step(3);
+need('ответ 404 с текстом «Не найдено»', () => c.num(404) && c.says('Не найдено'));
+step(4);
+need('номер напитка берётся из пути /menu/…', () => c.calls(/^(match|exec|split|startsWith|slice|replace|test|matchAll|pop|at)$/).ok && c.says(/menu/));
+need('ответ 404 «Нет напитка …»', () => c.num(404) && c.says('Нет напитка'));
+step(5);
+need('параметр max из строки запроса', () => (c.uses('searchParams') || c.uses(/^(URLSearchParams|querystring|parse)$/)) && (c.word('max') || c.uses('max')));
+need('фильтр по цене', () => c.uses('price') && (c.calls('filter').ok || c.has('ForOfStatement')));
+step(6);
+need('функция readBody собирает тело запроса', () => { const f = c.fn('readBody'); return f.has('ForOfStatement') || f.says(/^data$/); });
+step(7);
+need('путь /orders и метод POST', () => c.says(/\/?orders/) && c.says(/^POST$/i));
+need('ответ 201 с заказом', () => c.num(201) && c.uses('qty'));
+need('ответ 400 «Нужны drinkId и qty»', () => c.num(400) && c.says('Нужны drinkId и qty'));
+step(8);
+need('ответ 400 «Неверный JSON»: ошибка JSON.parse поймана', () => c.says('Неверный JSON') && c.catches());
+need('ответ 405 «Метод не поддерживается»', () => c.num(405) && c.says('Метод не поддерживается'));

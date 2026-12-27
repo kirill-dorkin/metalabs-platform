@@ -1,0 +1,22 @@
+// Nest #5, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const own = (m, p) => c.own(m, p), guard = c.having('canActivate').deep(), mid = c.having('intercept'), pipe = c.having('transform'), filter = c.withDec('Catch');
+step(1);
+need('middleware ставит заголовок X-Request-Id и зовёт next()', () => c.says(/^x-request-id$/i) && c.calls('next').ok);
+need('AppModule: configure(consumer) и consumer.apply(…).forRoutes("products")', () => c.calls('apply').ok && c.calls('forRoutes').ok);
+step(2);
+need('guard с методом canActivate читает заголовок x-api-key', () => guard.says(/x-api-key/i));
+need('нет ключа: UnauthorizedException("Нужен ключ API")', () => guard.news('UnauthorizedException', (e) => e.deep().says('Нужен ключ API')));
+need('чужой ключ: ForbiddenException("Неверный ключ API")', () => guard.news('ForbiddenException', (e) => e.deep().says('Неверный ключ API')));
+need('@UseGuards(ApiKeyGuard) над контроллером товаров', () => own('POST', '/products').decorated('UseGuards').ok || c.uses('APP_GUARD'));
+step(3);
+need('interceptor с методом intercept зовёт next.handle()', () => mid.calls('handle'));
+need('заголовок X-Response-Time', () => mid.deep().says(/^x-response-time$/i));
+need('@UseInterceptors(TimingInterceptor) над контроллером товаров', () => own('GET', '/products').decorated('UseInterceptors').ok || c.uses('APP_INTERCEPTOR'));
+step(4);
+need('pipe с методом transform: BadRequestException("id: положительное число")', () => pipe.news('BadRequestException', (e) => e.deep().says('id: положительное число')));
+need('GET /products/:id: @Param("id", ParseIdPipe)', () => own('GET', '/products/:id').uses('ParseIdPipe'));
+skip(5, 'писать нечего: порядок виден только на запущенном сервере');
+step(6);
+need('фильтр с декоратором @Catch', () => filter);
+need('ответ { error: { status, message, path } }', () => filter.deep().uses('error', 'status', 'message', 'path'));
+need('подключение: APP_FILTER', () => c.provides('APP_FILTER', 'useClass') || c.calls('useGlobalFilters').ok || c.provides('APP_FILTER', 'useValue'));

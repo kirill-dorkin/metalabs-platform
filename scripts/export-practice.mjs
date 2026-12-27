@@ -100,7 +100,7 @@ function withoutStep(start, sol, steps, k) {
 export function exportPractice({ log = console.log } = {}) {
   const out = {};
   let problems = 0;
-  for (const track of ['html', 'htmlx']) { // git: практики — про коммиты, не про загрузку файлов; htmlx: второй месяц HTML&CSS
+  for (const track of ['html', 'htmlx', 'git']) { // git: только практики со страницами (git/04, есть teacher/<part>-check.js), коммиты проверяет export-git.mjs; htmlx: второй месяц HTML&CSS
     if (!fs.existsSync(path.join(C, track))) continue;
     for (const n of fs.readdirSync(path.join(C, track)).sort()) {
       for (const part of ['joint', 'solo', 'homework']) {

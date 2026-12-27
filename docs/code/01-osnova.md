@@ -61,12 +61,11 @@
 | `pg` | подключение к PostgreSQL | `server/db.js` |
 | `acorn` | разбор текста JavaScript в дерево. Нужен, чтобы вырезать ответы из файла урока | `server/slides/strip-answers.js` |
 | `linkedom` | «страница без браузера»: разбор HTML на сервере для проверки работ учеников | `engine/` (проверки вёрстки) |
+| `typescript` | разбирает код Node и Nest в дерево, не выполняя его. Весит 9 МБ, поэтому подключается при первой проверке | `engine/code-check.js` |
 | `pdfkit` | рисует PDF-отчёт итогового теста | `server/reports/pdf.js` |
 | `qrcode-generator` | рисует QR-код: отметка в классе, QR на слайдах | `server/services/attendance.js`, `server/services/learn.js` |
 
-`devDependencies` (нужно только при разработке): `typescript`. Ни один файл в `server/`, `engine/`, `scripts/` и `tests/` его не подключает:
-код учеников на TypeScript сервер обрабатывает встроенной функцией Node. У курса свой `course/package.json` со своим `typescript`.
-Похоже, запись в корне лишняя (глава 13).
+У курса свой `course/package.json` со своим `typescript`.
 
 > **Понятие: зависимость.** Каждая чужая библиотека это чужой код, который может сломаться или оказаться уязвимым.
 > Поэтому в проекте правило: не добавлять библиотеку ради нескольких строк. Чтение ZIP (`server/zip.js`), разбор cookie (`server/auth.js`),

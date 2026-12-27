@@ -184,6 +184,22 @@ test('просмотр кода: своё отдельно от задания, 
   const html = '<!--\n ── ШАГ 1 · ТЕКСТ ──\n Что: текст\n-->\n<h1>Привет</h1>\n';
   assert.deepEqual(linesOf(html.replace('</h1>', '</h1>\n<p>мой</p>'), html, 'index.html').filter((l) => l.kind !== 'gap').map((l) => l.kind), ['task', 'step', 'task', 'task', 'old', 'own']);
 });
+test('React и Nest оцениваются при сдаче; ошибка в коде не мешает сдать, чтобы спросить саппорта', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const { makeZip } = await import('../../web/app/zip-make.js'), dir = (p) => { const out = {}, root = new URL('../../course/' + p + '/', import.meta.url); for (const e of fs.readdirSync(root, { recursive: true, withFileTypes: true })) if (e.isFile()) { const f = e.parentPath + '/' + e.name; out[f.slice(root.pathname.length).replace(/^\/+/, '')] = fs.readFileSync(f, 'utf8'); } return out; };
+    const send = async (id, files) => (await submit(token, id, 'joint', Buffer.from(await makeZip(files).arrayBuffer()))).joint.current;
+    for (const id of ['react/03', 'nest/06']) {
+      const ok = await send(id, { ...dir(id + '/materials/joint'), ...dir(id + '/teacher/joint-solution') });
+      assert.deepEqual([ok.status, ok.grade, ok.auto.done], ['graded', 5, ok.auto.total], id);
+      assert.equal((await send(id, dir(id + '/materials/joint'))).grade, 2, id + ': заготовка');
+    }
+    const bad = await send('react/03', { ...dir('react/03/materials/joint'), 'src/App.tsx': 'export default function App( { return <main>' });
+    assert.deepEqual([bad.status, bad.grade], ['graded', 2]);
+    assert.match(bad.auto.notes[0], /App\.tsx, строка 1/);
+  } finally { done(server); }
+});
 // модуль кабинета берёт подсветку по адресу сайта /app/core.js: в Node подставляем файл
 async function importCode() {
   const url = new URL('../../web/teacher/work-code.js', import.meta.url), core = new URL('../../web/app/core.js', import.meta.url);

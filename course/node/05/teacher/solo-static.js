@@ -1,0 +1,26 @@
+// Node #5, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const schema = c.fn('FeedbackSchema'), post = c.route('POST', '/feedback');
+step(1);
+need('FeedbackSchema: поля name, email, message, rating', () => schema.uses('name', 'email', 'message', 'rating'));
+need('тексты: «Нужно имя», «Нужен email», «Нужен текст», «Нужна оценка»', () => schema.says('Нужно имя', 'Нужен email', 'Нужен текст', 'Нужна оценка'));
+need('маршрут POST /feedback с проверкой по схеме', () => post.uses('FeedbackSchema'));
+need('POST /feedback проверяет тело схемой (safeParse или parse)', () => c.route('POST', '/feedback').calls(/^(safeParse|parse)(Async)?$/));
+step(2);
+need('тексты: «Неверный email», «Минимум 10 символов», «От 1 до 5»', () => schema.says('Неверный email', 'Минимум 10 символов', 'От 1 до 5'));
+step(3);
+need('message очищается от тегов: transform и replace', () => schema.calls(/^(transform|preprocess|overwrite)$/).ok && schema.calls(/^replace(All)?$/).ok);
+need('POST /feedback: ответ 201', () => post.num(201));
+step(4);
+need('поле website с текстом «Похоже на бота»', () => schema.uses('website') && schema.says('Похоже на бота'));
+step(5);
+need('маршрут GET /feedback', () => c.route('GET', '/feedback'));
+need('GET /feedback отдаёт выбранные поля (без email)', () => { const r = c.route('GET', '/feedback'); return r.uses('rating', 'message') || (r.uses('email') && (r.has('BindingElement') || r.has('DeleteExpression'))) || r.uses('pick') || r.uses('omit'); });
+step(6);
+need('маршрут GET /feedback/:id', () => c.route('GET', '/feedback/:id'));
+need('id проверяет zod', () => { const r = c.route('GET', '/feedback/:id'); return r.uses(/^(coerce|safeParse|parse)$/); });
+step(7);
+need('rateLimit: не больше 5 за минуту', () => c.calls('rateLimit', (x) => x.deep().prop('limit', 'max').num(5)));
+need('сообщение «Слишком много отзывов»', () => c.says('Слишком много отзывов'));
+need('ограничение стоит на POST /feedback', () => post.calls('rateLimit'));
+step(8);
+need('подключение: app.use(helmet())', () => c.mw((a) => a.calls('helmet').ok));

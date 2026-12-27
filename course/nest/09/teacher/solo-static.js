@@ -1,0 +1,23 @@
+// Nest #9, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const seed = c.fn('seed'), q = c.cls('TasksQueryDto'), dto = c.cls('CreateTaskDto'), r = (m, p) => c.route(m, p);
+step(1);
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+need('seed: prisma.task.upsert', () => seed.db('task', 'upsert'));
+need('seed: «Купить хлеб», «Сделать ДЗ», «Позвонить маме», «Убрать комнату»', () => seed.says('Купить хлеб', 'Сделать ДЗ', 'Позвонить маме', 'Убрать комнату'));
+step(2);
+need('модель Task: priority Int @default(2)', () => /Int.*@default\(2\)/.test(c.model('Task', 'priority')));
+need('модель Task: dueDate DateTime?', () => /DateTime\?/.test(c.model('Task', 'dueDate')));
+need('вторая миграция в папке prisma/migrations', () => c.migrations(2));
+need('seed: у задач есть priority', () => seed.uses('priority'));
+need('TasksQueryDto: done с @Transform, sort', () => q.field('done').decorated('Transform').ok && q.field('sort').ok);
+need('GET /tasks: findMany с where по done и orderBy по priority', () => r('GET', '/tasks').db('task', 'findMany').ok && r('GET', '/tasks').uses('done', 'orderBy', 'priority'));
+step(3);
+need('CreateTaskDto.title: от 2 до 60 символов', () => dto.field('title').num(2, 60));
+need('CreateTaskDto.priority: необязательно, от 1 до 3', () => dto.field('priority').num(1, 3) && dto.field('priority').decorated('IsOptional').ok);
+need('CreateTaskDto.done: необязательно', () => dto.field('done').decorated('IsOptional'));
+need('UpdateTaskDto extends PartialType(CreateTaskDto)', () => c.cls('UpdateTaskDto').uses('PartialType', 'CreateTaskDto'));
+need('POST /tasks: task.create', () => r('POST', '/tasks').db('task', 'create'));
+need('PATCH /tasks/:id: task.update, код P2025, «Нет задачи …»', () => r('PATCH', '/tasks/:id').db('task', 'update').ok && r('PATCH', '/tasks/:id').says(/^P2025$/) && r('PATCH', '/tasks/:id').news('NotFoundException', (e) => e.deep().says('Нет задачи')).ok);
+step(4);
+need('DELETE /tasks/done: task.deleteMany', () => r('DELETE', '/tasks/done').db('task', 'deleteMany'));
+need('POST /tasks/complete-all: task.updateMany', () => r('POST', '/tasks/complete-all').db('task', 'updateMany'));

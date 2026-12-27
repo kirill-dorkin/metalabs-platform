@@ -1,0 +1,26 @@
+// Nest #8, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), list = r('GET', '/movies'), fav = r('POST', '/favorites/:id');
+step(1);
+need('модель Movie: title, year, genre, reviews, favorites', () => /^title String/.test(c.model('Movie', 'title')) && /^year Int/.test(c.model('Movie', 'year')) && /^genre/.test(c.model('Movie', 'genre')) && /Review\[\]/.test(c.model('Movie', 'reviews')) && /Favorite\[\]/.test(c.model('Movie', 'favorites')));
+need('модель Review: author, rating, text, movieId', () => ['author', 'rating', 'text', 'movieId'].every((f) => c.model('Review', f)));
+need('Review и Favorite удаляются вместе с фильмом: onDelete: Cascade', () => /onDelete:\s*Cascade/.test(c.model('Review', 'movie')) && /onDelete:\s*Cascade/.test(c.model('Favorite', 'movie')));
+need('модель Favorite: @@unique([user, movieId])', () => /@@(unique|id)\(\s*(fields:\s*)?\[\s*(user\s*,\s*movieId|movieId\s*,\s*user)\s*\]/.test(c.model('Favorite')));
+step(2);
+need('POST /movies: movie.create', () => r('POST', '/movies').db('movie', 'create'));
+need('GET /movies: movie.findMany со skip и take', () => list.db('movie', 'findMany').ok && list.uses('skip', 'take'));
+need('GET /movies: movie.count и $transaction', () => list.db('movie', 'count').ok && (list.calls('$transaction').ok || list.calls('all').ok));
+need('ответ с полями items, total, page, pages', () => list.uses('items', 'total', 'page', 'pages'));
+step(3);
+need('POST /movies/:id/reviews: review.create', () => r('POST', '/movies/:id/reviews').db('review', 'create'));
+need('код P2003: NotFoundException("Нет фильма …")', () => r('POST', '/movies/:id/reviews').says(/^P2003$/, 'Нет фильма'));
+need('GET /movies/:id/rating: review.aggregate и _avg', () => r('GET', '/movies/:id/rating').db('review', /^(aggregate|groupBy)$/).ok && r('GET', '/movies/:id/rating').uses('_avg'));
+step(4);
+need('POST /favorites/:movieId: favorite.create', () => fav.db('favorite', 'create'));
+need('код P2002: ConflictException("Уже в избранном")', () => fav.says(/^P2002$/) && fav.news('ConflictException', (e) => e.deep().says('Уже в избранном')).ok);
+need('GET /favorites: include: { movie: true }', () => r('GET', '/favorites').db('favorite', 'findMany').ok && r('GET', '/favorites').uses('movie'));
+step(5);
+need('GET /movies/:id: отзывы (reviews) и _count избранного', () => r('GET', '/movies/:id').db('movie', /^find/).ok && r('GET', '/movies/:id').uses('reviews', '_count', 'favorites'));
+step(6);
+need('DELETE /movies/:id: movie.delete', () => r('DELETE', '/movies/:id').db('movie', 'delete'));
+need('код P2025: ответ 404', () => r('DELETE', '/movies/:id').says(/^P2025$/) && r('DELETE', '/movies/:id').code(404));
+need('GET /stats: count для movie, review, favorite', () => ['movie', 'review', 'favorite'].every((m) => r('GET', '/stats').db(m, 'count').ok));

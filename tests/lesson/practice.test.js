@@ -136,7 +136,7 @@ test('автопроверка практики: эталон ✓, загото�
     const at = (await call('GET', `/api/teacher/students/${bekov.id}/practice?lesson=html/13`)).data.attempts;
     assert.equal(at.length, 4); assert.equal(at[1].same, true, 'та же заготовка — «без изменений»');
     // нет автопроверки
-    assert.equal((await call('POST', '/api/practice/nest/01/joint/check', { files: { 'index.html': 'x' } })).status, 404);
+    assert.equal((await call('POST', '/api/practice/html/99/joint/check', { files: { 'index.html': 'x' } })).status, 404);
   } finally { server.close(); }
 });
 

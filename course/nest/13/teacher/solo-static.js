@@ -1,0 +1,20 @@
+// Nest #13, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), dto = c.cls('PostDto'), upd = r('PATCH', '/posts/:id');
+step(1);
+need('модель Post: title, text, hidden Boolean @default(false)', () => /^title String/.test(c.model('Post', 'title')) && /^text String/.test(c.model('Post', 'text')) && /Boolean.*@default\(false\)/.test(c.model('Post', 'hidden')));
+need('модель Post: authorId, связь author с onDelete: Cascade', () => c.model('Post', 'authorId') && /onDelete:\s*Cascade/.test(c.model('Post', 'author')));
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+need('PostDto.title: от 3 до 80 символов, text: до 2000', () => dto.field('title').num(3, 80) && dto.field('text').num(2000));
+need('GET /posts: только открытые, hidden: false', () => r('GET', '/posts').db('post', 'findMany').ok && r('GET', '/posts').uses('hidden'));
+need('POST /posts: post.create с authorId', () => r('POST', '/posts').db('post', 'create').ok && r('POST', '/posts').uses('authorId'));
+need('AppModule: imports: [PostsModule]', () => c.modulesWith('AppModule', 'imports', 'PostsModule'));
+step(2);
+need('PATCH /posts/:id: post.update', () => upd.db('post', 'update'));
+need('UpdatePostDto extends PartialType(PostDto)', () => c.cls('UpdatePostDto').uses('PartialType', 'PostDto'));
+need('нет поста: NotFoundException("Нет поста …")', () => upd.news('NotFoundException', (e) => e.deep().says('Нет поста')));
+need('правит только автор: authorId, ForbiddenException("Только автор")', () => upd.uses('authorId') && upd.news('ForbiddenException', (e) => e.deep().says('Только автор')).ok);
+step(3);
+need('POST /posts/:id/hide: @Roles("moderator", "admin"), @HttpCode(200)', () => c.own('POST', '/posts/:id/hide').decorated('Roles', (d) => d.deep().says(/^moderator$/, /^admin$/)).ok && c.own('POST', '/posts/:id/hide').decorated('HttpCode', (d) => d.code(200)).ok);
+need('POST /posts/:id/hide: hidden = true', () => r('POST', '/posts/:id/hide').db('post', /^update/).ok && r('POST', '/posts/:id/hide').uses('hidden'));
+need('DELETE /posts/:id: @Roles("admin"), @HttpCode(204)', () => c.own('DELETE', '/posts/:id').decorated('Roles', (d) => d.deep().says(/^admin$/)).ok && c.own('DELETE', '/posts/:id').decorated('HttpCode', (d) => d.code(204)).ok);
+need('DELETE /posts/:id: post.delete', () => r('DELETE', '/posts/:id').db('post', /^delete/));

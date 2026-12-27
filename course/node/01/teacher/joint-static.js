@@ -1,0 +1,27 @@
+// Node #1, вместе: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('вывод typeof window и typeof process', () => c.has('TypeOfExpression') && c.uses('window', 'process', 'log'));
+step(2);
+need('import модуля path из node:path', () => c.imports('path'));
+need('имя файла: path.basename(…)', () => c.calls('basename'));
+need('расширение файла: path.extname(…)', () => c.calls('extname'));
+step(3);
+need('import из node:fs/promises', () => c.imports('fs/promises', 'fs'));
+need('файл todos.json читает readFile', () => c.calls(/^readFile/).ok && c.says('todos.json'));
+need('строка превращается в массив: JSON.parse(…)', () => c.calls('parse'));
+need('вывод «Задач в файле: …»', () => c.says('Задач в файле'));
+step(4);
+need('ошибка чтения поймана (try/catch), код "ENOENT" отличается от остальных', () => c.catches() && c.says(/^ENOENT$/));
+need('вывод «Нет файла → …» для nope.json', () => c.says('Нет файла', 'nope.json'));
+step(5);
+need('список записывается в файл: writeFile и JSON.stringify', () => c.calls(/^writeFile/).ok && c.calls('stringify').ok);
+step(6);
+need('команды list, add, done', () => c.word('list', 'add', 'done'));
+need('вывод «Добавлено: …»', () => c.says('Добавлено'));
+need('вывод «Готово: …»', () => c.says('Готово'));
+need('вывод «Неизвестная команда: …»', () => c.says('Неизвестная команда'));
+step(7);
+need('аргументы из process.argv', () => c.uses('argv'));
+step(8);
+need('сценарий: добавить «Позвонить маме»', () => c.says('Позвонить'));
+need('сценарий: неизвестная команда fly', () => c.says(/\bfly\b/));

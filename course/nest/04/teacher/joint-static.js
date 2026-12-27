@@ -1,0 +1,26 @@
+// Nest #4, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const dto = c.cls('CreateProductDto'), q = c.cls('ListQueryDto');
+step(1);
+need('enum Category: drinks, snacks, desserts', () => c.type('Category').says(/^drinks$/, /^snacks$/, /^desserts$/));
+need('CreateProductDto.title: @IsString и длина от 2 до 40', () => dto.field('title').decorated('IsString').ok && dto.field('title').num(2, 40));
+need('CreateProductDto.price: @IsInt и @Min(1)', () => dto.field('price').decorated('IsInt').ok && (dto.field('price').decorated('Min', (d) => d.num(1)).ok || dto.field('price').decorated('IsPositive').ok));
+need('CreateProductDto.category: @IsEnum(Category)', () => dto.field('category').decorated(/^Is(Enum|In)$/));
+need('CreateProductDto.stock: @IsOptional и @Min(0)', () => dto.field('stock').decorated('IsOptional').ok && dto.field('stock').decorated('Min', (d) => d.num(0)).ok);
+need('POST /products: @Body() dto: CreateProductDto', () => c.own('POST', '/products').uses('CreateProductDto'));
+need('общая проверка: APP_PIPE с ValidationPipe', () => c.validation());
+skip(2, 'писать нечего: строку вместо числа не пускает @IsInt из шага 1');
+step(3);
+need('ValidationPipe: whitelist, forbidNonWhitelisted, transform', () => c.validation('whitelist', 'forbidNonWhitelisted', 'transform'));
+step(4);
+need('UpdateProductDto extends PartialType(CreateProductDto)', () => { const h = c.cls('UpdateProductDto').pick((n) => n.heritageClauses); return h.calls('PartialType').ok && h.uses('CreateProductDto'); });
+need('PATCH /products/:id: @Body() dto: UpdateProductDto', () => c.own('PATCH', '/products/:id').uses('UpdateProductDto'));
+step(5);
+need('ListQueryDto.page: @IsOptional, @Type(() => Number), @Min(1)', () => q.field('page').decorated('IsOptional').ok && q.field('page').decorated(/^(Type|Transform)$/).ok && q.field('page').decorated('Min', (d) => d.num(1)).ok);
+need('ListQueryDto.limit: @Type(() => Number), от 1 до 20', () => q.field('limit').decorated(/^(Type|Transform)$/).ok && q.field('limit').num(20));
+need('ListQueryDto.category: @IsOptional', () => q.field('category').decorated('IsOptional'));
+need('GET /products: @Query() query: ListQueryDto', () => c.own('GET', '/products').uses('ListQueryDto'));
+step(6);
+need('DocumentBuilder с заголовком «Склад API»', () => c.news('DocumentBuilder').ok && c.says('Склад API'));
+need('SwaggerModule.createDocument и setup("docs", …)', () => c.calls('createDocument').ok && c.calls('setup', (x) => x.arg(0).says('docs')).ok);
+need('@ApiTags("products") над контроллером', () => c.withDec('ApiTags'));
+need('@ApiProperty над полями DTO', () => dto.decorated('ApiProperty'));

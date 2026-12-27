@@ -1,0 +1,21 @@
+// Nest #6, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const img = c.route('POST', '/products/:id/image'), gal = c.route('POST', '/products/:id/gallery'), del = c.route('DELETE', '/products/:id/image');
+step(1);
+need('helmet с crossOriginResourcePolicy: cross-origin', () => c.mw((a) => a.deep().calls('helmet').ok && a.deep().uses('crossOriginResourcePolicy')));
+need('app.enableCors: origin http://localhost:5173', () => c.calls('enableCors', (x) => x.deep().says(/^http:\/\/localhost:5173$/)));
+need('раздача файлов: app.use("/images", express.static(IMAGES))', () => c.mw((a) => a.calls('static').ok && a.deep().says('images')).ok || c.calls('useStaticAssets').ok || c.uses('ServeStaticModule'));
+need('ThrottlerModule.forRoot(…) и APP_GUARD с ThrottlerGuard', () => c.moduleHas('imports', 'ThrottlerModule') && c.provides('APP_GUARD', 'useClass', 'ThrottlerGuard'));
+step(2);
+need('маршрут POST /products/:id/image: FileInterceptor("file")', () => c.own('POST', '/products/:id/image').calls('FileInterceptor', (x) => x.deep().says(/^file$/)));
+need('размер до 300 КБ, «Картинка больше 300 КБ»', () => img.says('Картинка больше 300 КБ'));
+need('проверка по первым байтам: imageExt и BadRequestException("Файл не похож на картинку")', () => img.calls('imageExt').ok && img.says('Файл не похож на картинку'));
+need('случайное имя randomUUID() и запись writeFile', () => img.calls(/^(randomUUID|uuid|v4|nanoid|randomBytes)$/).ok && img.calls(/^writeFile/).ok);
+step(3);
+need('POST /products/:id/image удаляет старый файл: rm и basename', () => img.calls(/^(rm|unlink)(Sync)?$/).ok && img.calls(/^(basename|parse|split|slice|replace)$/).ok);
+step(4);
+need('маршрут POST /products/:id/gallery: FilesInterceptor("files", 3)', () => c.own('POST', '/products/:id/gallery').calls('FilesInterceptor', (x) => x.deep().says(/^files$/) && x.deep().num(3)));
+need('@UploadedFiles с той же проверкой', () => c.own('POST', '/products/:id/gallery').decorated('UploadedFiles', (d) => d.arg(0).ok));
+need('каждый файл проверяется и сохраняется', () => gal.calls('imageExt').ok && gal.calls(/^writeFile/).ok);
+step(5);
+need('маршрут DELETE /products/:id/image с @HttpCode(204)', () => c.own('DELETE', '/products/:id/image').decorated('HttpCode', (d) => d.code(204)));
+need('файл удаляется с диска, image = null', () => del.calls(/^(rm|unlink)(Sync)?$/).ok && del.has('NullKeyword'));

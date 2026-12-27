@@ -1,0 +1,28 @@
+// Nest #2, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const own = c.own('GET', '/books'), list = c.route('GET', '/books');
+step(1);
+need('параметры page и limit: DefaultValuePipe и ParseIntPipe', () => own.news('DefaultValuePipe').ok && own.uses('page', 'limit', 'ParseIntPipe'));
+need('limit по умолчанию 2', () => list.news('DefaultValuePipe', (x) => x.num(2)));
+need('ответ с полями items, total, page, pages', () => list.uses('items', 'total', 'page', 'pages'));
+step(2);
+need('enum Sort: id, title, year, -year', () => c.type('Sort').says(/^id$/, /^title$/, /^year$/, /^-year$/));
+need('параметр sort: ParseEnumPipe(Sort)', () => own.news('ParseEnumPipe'));
+need('сортировка копии списка', () => list.calls(/^(sort|toSorted)$/));
+step(3);
+need('параметр author, поиск без учёта регистра', () => list.uses('author') && (list.calls(/^to(Locale)?(Lower|Upper)Case$/).ok || list.news('RegExp').ok));
+need('параметр available: ParseBoolPipe({ optional: true })', () => own.news('ParseBoolPipe').ok && own.uses('available'));
+skip(4, 'писать нечего: маршрут уже есть в заготовке');
+step(5);
+need('маршрут POST /books с @Body()', () => c.own('POST', '/books').decorated('Body'));
+need('неверные данные: BadRequestException("Нужны title, author и год не из будущего")', () => c.route('POST', '/books').news('BadRequestException', (e) => e.deep().says('Нужны title, author и год не из будущего')));
+need('год сравнивается с текущим: getFullYear()', () => c.route('POST', '/books').calls('getFullYear'));
+step(6);
+need('маршрут PUT /books/:id', () => c.route('PUT', '/books/:id'));
+need('PUT /books/:id: та же проверка полей', () => c.route('PUT', '/books/:id').says('Нужны title, author и год не из будущего'));
+need('нет available: «PUT заменяет целиком: нужен и available»', () => c.route('PUT', '/books/:id').says('PUT заменяет целиком'));
+step(7);
+need('маршрут PATCH /books/:id', () => c.route('PATCH', '/books/:id'));
+need('PATCH /books/:id: меняются только присланные поля', () => c.route('PATCH', '/books/:id').merges());
+step(8);
+need('маршрут DELETE /books/:id с @HttpCode(204)', () => c.own('DELETE', '/books/:id').decorated('HttpCode', (d) => d.code(204)));
+need('DELETE /books/:id: нет книги, ответ 404', () => c.route('DELETE', '/books/:id').code(404));

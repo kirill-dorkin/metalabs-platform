@@ -1,0 +1,22 @@
+// Nest #11, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), reg = r('POST', '/auth/register'), login = r('POST', '/auth/login'), pub = r('GET', '/users/:id/public'), pass = r('PATCH', '/users/:id/password');
+step(1);
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+step(2);
+need('RegisterDto.password: @Matches с текстом «нужны буквы и цифры»', () => c.cls('RegisterDto').field('password').decorated('Matches').ok && c.cls('RegisterDto').field('password').deep().says('нужны буквы и цифры'));
+need('POST /auth/register: bcrypt.hash и user.create', () => reg.calls(/^(hash|hashSync)$/).ok && reg.db('user', 'create').ok);
+need('POST /auth/register: ответ без хэша (select)', () => reg.uses(/^(select|omit)$/));
+need('код P2002: ConflictException("Email уже занят")', () => reg.says(/^P2002$/) && reg.news('ConflictException', (e) => e.deep().says('Email уже занят')).ok);
+step(3);
+need('POST /auth/login: bcrypt.compare', () => login.calls(/^(compare|compareSync)$/));
+need('UnauthorizedException("Неверный email или пароль")', () => login.news('UnauthorizedException', (e) => e.deep().says('Неверный email или пароль')));
+step(4);
+need('модель User: failedLogins Int @default(0), lockedUntil DateTime?', () => /Int.*@default\(0\)/.test(c.model('User', 'failedLogins')) && /DateTime\?/.test(c.model('User', 'lockedUntil')));
+need('вторая миграция в папке prisma/migrations', () => c.migrations(2));
+need('вход: счётчик failedLogins и время lockedUntil меняются в базе', () => login.db('user', /^update/).ok && login.uses('failedLogins', 'lockedUntil'));
+need('ответ 429 «Слишком много попыток. Подождите 15 минут»', () => login.code(429) && login.says('Слишком много попыток'));
+step(5);
+need('GET /users/:id/public: только id и name', () => pub.db('user', /^find/).ok && pub.uses('name'));
+need('PATCH /users/:id: user.update', () => r('PATCH', '/users/:id').db('user', 'update'));
+need('PATCH /users/:id/password: compare, UnauthorizedException', () => pass.calls(/^(compare|compareSync)$/).ok && pass.code(401));
+need('PATCH /users/:id/password: новый пароль через hash, user.update', () => pass.calls(/^(hash|hashSync)$/).ok && pass.db('user', 'update').ok);

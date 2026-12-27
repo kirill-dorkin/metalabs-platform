@@ -1,0 +1,22 @@
+// Nest #12, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), guard = c.having('canActivate').deep(), login = r('POST', '/auth/login');
+const pub = (m, p) => c.own(m, p).decorated('Public').ok, me = (m, p) => c.own(m, p).decorated('CurrentUser').ok;
+step(1);
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+need('JwtModule.register: secret из JWT_SECRET, срок 15m', () => c.calls(/^(register|registerAsync)$/, (x) => x.deep().uses('secret', 'JWT_SECRET') && x.deep().uses('expiresIn')).ok);
+need('AuthService получает JwtService через конструктор', () => c.cls('AuthService').injects('JwtService'));
+need('POST /auth/login: accessToken через jwt.signAsync', () => login.calls(/^(signAsync|sign)$/).ok && login.uses('accessToken'));
+need('внутри токена sub и email', () => login.calls(/^(signAsync|sign)$/, (x) => x.deep().uses('sub')).ok || login.uses('sub'));
+step(2);
+need('JwtGuard: заголовок authorization, Bearer', () => guard.uses(/^authorization$/i) || guard.says(/authorization/i));
+need('JwtGuard: проверка токена через jwt.verifyAsync', () => guard.calls(/^(verifyAsync|verify)$/));
+need('JwtGuard: 401 «Нужен токен», «Токен истёк», «Токен недействителен»', () => guard.news('UnauthorizedException').ok && guard.says('Нужен токен', 'Токен истёк', 'Токен недействителен'));
+need('JwtGuard подключён для всех: APP_GUARD', () => c.provides('APP_GUARD', 'useClass', 'JwtGuard') || c.mw((x) => x.uses('JwtGuard')).ok);
+need('@Public() над /health, /auth/register, /auth/login', () => pub('GET', '/health') && pub('POST', '/auth/register') && pub('POST', '/auth/login'));
+need('декоратор Public: SetMetadata', () => c.fn('Public').calls('SetMetadata').ok || c.fn('Public').calls('createDecorator').ok);
+need('декоратор CurrentUser: createParamDecorator', () => c.fn('CurrentUser').calls('createParamDecorator'));
+need('маршрут GET /auth/me: профиль по @CurrentUser()', () => me('GET', '/auth/me'));
+step(3);
+need('маршруты /notes берут владельца из @CurrentUser()', () => me('GET', '/notes') && me('POST', '/notes') && me('DELETE', '/notes/:id'));
+need('заголовка x-user-id больше нет', () => c.route('GET', '/notes').ok && !c.says(/x-user-id/i));
+need('чужая заметка: ForbiddenException("Чужая заметка")', () => r('DELETE', '/notes/:id').news('ForbiddenException', (e) => e.deep().says('Чужая заметка')));

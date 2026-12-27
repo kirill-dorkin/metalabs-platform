@@ -1,0 +1,23 @@
+// Node #2, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const byMethod = (m) => c.says(new RegExp('^' + m + '$', 'i'));
+step(1);
+need('функция createAppServer создаёт сервер', () => c.fn('createAppServer').calls('createServer'));
+need('путь /notes', () => c.says(/\/notes/));
+need('заголовок X-Total-Count', () => c.says(/^x-total-count$/i));
+step(2);
+need('метод POST', () => byMethod('POST'));
+need('ответ 201', () => c.num(201));
+need('тело запроса читается и разбирается: JSON.parse', () => c.calls('parse').ok);
+step(3);
+need('ответ 400 «Нужен text»', () => c.num(400) && c.says('Нужен text'));
+need('неверный JSON не роняет сервер (try/catch)', () => c.catches());
+step(4);
+need('ответ 404 «Нет заметки …»', () => c.num(404) && c.says('Нет заметки'));
+step(5);
+need('метод PATCH', () => byMethod('PATCH'));
+need('меняются только переданные поля: { ...заметка, ...тело }', () => c.merges());
+step(6);
+need('метод DELETE', () => byMethod('DELETE'));
+need('ответ 204 без тела', () => c.num(204));
+skip(7, 'тот же код, что в шаге 4: видно только на запущенном сервере');
+skip(8, 'итог предыдущих шагов: виден только на запущенном сервере');

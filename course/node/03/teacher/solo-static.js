@@ -1,0 +1,27 @@
+// Node #3, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('роутер: express.Router()', () => c.calls('Router'));
+need('маршрут GET /todos: app.use("/todos", роутер) и get("/") в роутере', () => c.route('GET', '/todos'));
+need('app.use(express.json())', () => c.bodyJson());
+need('в конце: ответ 404', () => c.end404());
+step(2);
+need('GET /todos читает req.query.done', () => c.route('GET', '/todos').uses('query', 'done'));
+step(3);
+need('маршрут POST /todos', () => c.route('POST', '/todos'));
+need('POST /todos: ответ 201', () => c.route('POST', '/todos').code(201));
+need('POST /todos: ответ 400 «Нужен text»', () => c.route('POST', '/todos').code(400) && c.route('POST', '/todos').says('Нужен text'));
+step(4);
+need('маршрут PATCH /todos/:id', () => c.route('PATCH', '/todos/:id'));
+need('PATCH /todos/:id: меняются только переданные поля', () => c.route('PATCH', '/todos/:id').merges());
+need('PATCH /todos/:id: ответ 404 «Нет задачи …»', () => c.route('PATCH', '/todos/:id').code(404) && c.route('PATCH', '/todos/:id').says('Нет задачи'));
+step(5);
+need('маршрут PUT /todos/:id', () => c.route('PUT', '/todos/:id'));
+need('PUT /todos/:id: нужны оба поля, text и done', () => c.route('PUT', '/todos/:id').uses('text', 'done'));
+need('PUT /todos/:id: ответ 400 «PUT заменяет целиком: нужны text и done»', () => c.route('PUT', '/todos/:id').code(400) && c.route('PUT', '/todos/:id').says('PUT заменяет целиком'));
+step(6);
+need('маршрут DELETE /todos/:id', () => c.route('DELETE', '/todos/:id'));
+need('DELETE /todos/:id: ответ 204', () => c.route('DELETE', '/todos/:id').code(204));
+step(7);
+need('маршрут GET /todos/:id', () => c.route('GET', '/todos/:id'));
+need('GET /todos/:id: нет задачи, ответ 404', () => c.route('GET', '/todos/:id').code(404));
+skip(8, 'итог предыдущих шагов: виден только на запущенном сервере');

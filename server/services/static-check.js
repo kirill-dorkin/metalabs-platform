@@ -1,0 +1,33 @@
+// Автопроверка Node и Nest: разбор кода без выполнения (engine/code-check.js) по проверкам урока
+// teacher/<part>-static.js, собранным в engine/static-checks.json (scripts/export-static.mjs).
+// Ответ того же вида, что у practice.grade: шаги ✓ / ✗ / «не проверяем», у первого несделанного: чего не хватает.
+import fs from 'node:fs';
+import { canon } from '../../engine/lessons.js';
+import { loadParser, runStatic } from '../../engine/code-check.js';
+
+let CHECKS = null;
+export function staticChecks() {
+  if (!CHECKS) try { CHECKS = JSON.parse(fs.readFileSync(new URL('../../engine/static-checks.json', import.meta.url), 'utf8')); } catch { CHECKS = {}; }
+  return CHECKS;
+}
+export const availableStatic = (lessonId) => staticChecks()[canon(lessonId)] || {};
+
+export async function gradeStatic(lessonId, part, files) {
+  const t = availableStatic(lessonId)[part];
+  await loadParser();
+  const got = runStatic(files, t.check);
+  const total0 = t.steps.filter((s) => s.checked).length;
+  if (!got.files.length) {
+    return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: total0, first: null, notes: ['Не нашли файлов с кодом (.ts). Пришлите папку практики целиком, вместе с папкой src, но без node_modules'], empty: true };
+  }
+  if (t.files.some((f) => /\.prisma$/.test(f)) && !Object.keys(files).some((f) => /\.prisma$/i.test(f))) got.notes.push('В работе нет файла schema.prisma. Пришлите папку практики целиком: в ней папки src и prisma');
+  const missing = (n) => got.steps.get(n).filter((x) => x.ok === false).map((x) => x.label);
+  const steps = t.steps.map((s) => ({ n: s.n, title: s.title, state: !s.checked || got.steps.get(s.n).every((x) => x.ok === null) ? 'skip' : missing(s.n).length ? 'bad' : 'ok' }));
+  const bad = steps.find((s) => s.state === 'bad');
+  const st = bad && t.steps.find((s) => s.n === bad.n);
+  return {
+    steps, done: steps.filter((s) => s.state === 'ok').length, total: steps.filter((s) => s.state !== 'skip').length,
+    first: st ? { n: st.n, title: st.title, what: st.what, file: st.file, labels: missing(st.n), expected: [], mine: [], more: { how: st.how, hint: st.hint, see: st.see } } : null,
+    notes: got.notes.slice(0, 6),
+  };
+}

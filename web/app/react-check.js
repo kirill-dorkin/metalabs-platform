@@ -85,7 +85,8 @@ export function verdict(spec, st, reached, late) {
 // Код не запустится: показываем, где ошибка
 export const broken = ({ errors }, spec) => ({
   steps: spec.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: spec.steps.filter((s) => s.checked).length, first: null,
-  notes: errors.map((e) => (e.file ? `${e.file}${e.line ? `, строка ${e.line}` : ''}: ` : '') + e.text), empty: true,
+  notes: errors.map((e) => (e.file ? `${e.file}${e.line ? `, строка ${e.line}` : ''}: ` : '') + e.text),
+  ...(errors.some((e) => e.file) ? {} : { empty: true }), // ошибка в коде ученика — работа есть: её принимают, иначе вопрос саппорту придёт без кода
 });
 
 export async function checkReact({ files, spec, mount = null }) {

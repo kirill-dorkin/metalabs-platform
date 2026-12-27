@@ -1,0 +1,21 @@
+// Nest #14, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const cors = c.calls('enableCors'), again = () => c.calls(/^(invalidateQueries|refetch|refetchQueries|setQueryData)$/).ok;
+step(1);
+need('app.setGlobalPrefix("api")', () => c.calls('setGlobalPrefix', (x) => x.deep().says('api')));
+need('app.enableCors с origin http://localhost:5173', () => cors.deep().uses('origin') && cors.deep().says('http://localhost:5173'));
+step(2);
+need('адрес API из VITE_API_URL', () => c.uses('VITE_API_URL'));
+need('api.ts: запрос через fetch и вывод в консоль «API: …»', () => c.calls('fetch').ok && c.calls('log', (x) => x.deep().says(/API: /)).ok);
+need('api.ts: ответ 204 и ошибка: throw new Error с текстом сервера', () => c.calls('fetch').ok && c.code(204) && c.has('ThrowStatement') && c.uses('message'));
+need('App: useQuery с ключом tasks', () => c.calls('useQuery', (x) => x.deep().says(/^tasks$/)));
+need('App: список задач ul и li, «Загрузка…», «Готово: X из Y»', () => c.tag('ul').ok && c.tag('li').ok && c.says('Загрузка', 'Готово'));
+step(3);
+need('api.addTask: запрос POST', () => c.uses('addTask') && c.says(/^POST$/i));
+need('форма с полем и кнопкой «Добавить»', () => c.tag('form').ok && c.tag('input').ok && c.tag('button').says('Добавить'));
+need('useMutation, потом список обновляется (invalidateQueries)', () => c.calls('useMutation').ok && again());
+need('текст ошибки сервера на странице', () => c.tag(/./).uses('error') && c.uses('message'));
+step(4);
+need('api.updateTask: запрос PATCH, флажок checkbox', () => c.uses('updateTask') && c.says(/^PATCH$/i) && c.tag('input').says(/^checkbox$/));
+need('api.removeTask: запрос DELETE', () => c.uses('removeTask') && c.says(/^DELETE$/i));
+step(5);
+need('ошибка загрузки: «Сервер недоступен: …»', () => c.says('Сервер недоступен'));

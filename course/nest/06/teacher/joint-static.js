@@ -1,0 +1,21 @@
+// Nest #6, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const own = c.own('POST', '/avatar'), save = c.route('POST', '/avatar');
+step(1);
+need('подключение: app.use(helmet())', () => c.mw((a) => a.calls('helmet').ok));
+step(2);
+need('app.enableCors: origin http://localhost:5173', () => c.calls('enableCors', (x) => x.deep().prop('origin').ok && x.deep().says(/^http:\/\/localhost:5173$/)));
+step(3);
+need('AppModule: imports: [ThrottlerModule.forRoot(…)]', () => c.moduleHas('imports', 'ThrottlerModule'));
+need('провайдер { provide: APP_GUARD, useClass: ThrottlerGuard }', () => c.provides('APP_GUARD', 'useClass', 'ThrottlerGuard'));
+need('над /ping: @Throttle, limit: 3', () => c.own('GET', '/ping').decorated('Throttle', (d) => d.deep().prop('limit').num(3)));
+step(4);
+need('маршрут POST /avatar', () => own);
+need('POST /avatar: @UseInterceptors(FileInterceptor("file"))', () => own.calls('FileInterceptor', (x) => x.deep().says(/^file$/)));
+need('POST /avatar: @UploadedFile с проверкой', () => own.decorated('UploadedFile', (d) => d.arg(0).ok));
+need('размер до 100 КБ, «Файл больше 100 КБ»', () => save.says('Файл больше 100 КБ') && (save.num(100 * 1024) || save.num(100000)));
+need('только картинки: png и jpeg', () => save.says(/png/, /jpe?g/) && (save.news('FileTypeValidator').ok || save.calls('addFileTypeValidator').ok));
+step(5);
+need('имя файла случайное: randomUUID()', () => save.calls(/^(randomUUID|uuid|v4|nanoid|randomBytes)$/));
+need('папка и файл создаются: mkdir и writeFile', () => save.calls(/^mkdir/).ok && save.calls(/^writeFile/).ok);
+need('ответ с полями url, size, type', () => save.uses('url', 'size', 'type'));
+need('раздача файлов: app.use("/uploads", express.static(UPLOADS))', () => c.mw((a) => a.calls('static').ok && a.deep().says('uploads')).ok || c.calls('useStaticAssets').ok || c.uses('ServeStaticModule'));

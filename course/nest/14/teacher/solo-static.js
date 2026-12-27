@@ -1,0 +1,20 @@
+// Nest #14, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const again = () => c.calls(/^(invalidateQueries|refetch|refetchQueries|setQueryData)$/).ok;
+step(1);
+need('адрес API из VITE_API_URL', () => c.uses('VITE_API_URL'));
+need('api.ts: запрос через fetch и вывод в консоль «API: …»', () => c.calls('fetch').ok && c.calls('log', (x) => x.deep().says(/API: /)).ok);
+need('App: useQuery с ключом books и q', () => c.calls('useQuery', (x) => x.deep().says(/^books$/)));
+need('список книг ul и li, строка «Книг: N»', () => c.tag('ul').ok && c.tag('li').ok && c.says('Книг'));
+step(2);
+need('api.addBook: запрос POST', () => c.uses('addBook') && c.says(/^POST$/i));
+need('форма: поля title, author и select rating, кнопка «Добавить»', () => c.tag('form').ok && c.tag('input').ok && c.tag('select').ok && c.tag('button').says('Добавить'));
+need('rating отправляется числом: Number(…)', () => c.uses('rating') && (c.page('App').calls(/^(Number|parseInt)$/).ok || c.uses('valueAsNumber') || c.page('App').has('PrefixUnaryExpression')));
+need('useMutation, потом список обновляется (invalidateQueries)', () => c.calls('useMutation', (x) => x.deep().uses('addBook')).ok && again());
+need('текст ошибки сервера на странице', () => c.tag(/./).uses('error') && c.uses('message'));
+step(3);
+need('форма поиска с кнопкой «Найти»', () => c.tag('button').says('Найти'));
+need('api.books: поиск в адресе, ?q= и encodeURIComponent', () => c.calls('encodeURIComponent').ok || c.news('URLSearchParams').ok);
+need('q стоит в queryKey', () => c.calls('useQuery', (x) => x.prop('queryKey').has('Identifier')));
+step(4);
+need('api.removeBook: запрос DELETE', () => c.uses('removeBook') && c.says(/^DELETE$/i));
+need('кнопка «Убрать» и useMutation с removeBook', () => c.tag('button').says('Убрать') && c.calls('useMutation', (x) => x.deep().uses('removeBook')).ok);

@@ -1,0 +1,24 @@
+// Nest #7, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const upd = c.dto('PATCH', '/movies/:id', 'Body'), guards = c.having('canActivate').deep(), add = c.route('POST', '/favorites/:id');
+step(1);
+need('DTO изменения: extends PartialType(CreateMovieDto)', () => upd.uses('PartialType'));
+need('маршрут PATCH /movies/:id: @Body() с классом DTO', () => upd);
+need('маршрут DELETE /movies/:id с @HttpCode(204)', () => c.own('DELETE', '/movies/:id').decorated('HttpCode', (d) => d.code(204)));
+need('DELETE /movies/:id: нет фильма, ответ 404', () => c.route('DELETE', '/movies/:id').code(404));
+step(2);
+need('декоратор Public: SetMetadata', () => c.fn('Public').calls('SetMetadata').ok || c.fn('Public').calls('createDecorator').ok);
+need('guard проверяет пометку через Reflector', () => guards.calls(/^(getAllAndOverride|get|getAllAndMerge|getAll)$/).ok && c.having('canActivate').uses('Reflector'));
+need('guard: нет x-user, 401 «Представьтесь: заголовок x-user»', () => guards.says(/x-user/i) && guards.news('UnauthorizedException', (e) => e.deep().says('Представьтесь')).ok);
+need('декоратор User: createParamDecorator', () => c.fn('User').calls('createParamDecorator'));
+step(3);
+need('маршрут POST /favorites/:movieId', () => add);
+need('уже есть: ConflictException("Уже в избранном")', () => add.news('ConflictException', (e) => e.deep().says('Уже в избранном')));
+need('нет фильма: поиск через MoviesService, ответ 404', () => add.code(404));
+need('маршрут GET /favorites', () => c.route('GET', '/favorites'));
+need('маршрут DELETE /favorites/:movieId с @HttpCode(204)', () => c.own('DELETE', '/favorites/:id').decorated('HttpCode', (d) => d.code(204)));
+need('@Public() и @UseGuards(UserGuard) над избранным', () => c.own('POST', '/favorites/:id').decorated('Public').ok && c.own('POST', '/favorites/:id').decorated('UseGuards').ok);
+step(4);
+need('модуль сводки: imports: [MoviesModule, ReviewsModule, FavoritesModule]', () => c.modulesWith(/^(?!AppModule$)/, 'imports', 'MoviesModule', 'ReviewsModule', 'FavoritesModule'));
+need('ReviewsModule и FavoritesModule: exports с их сервисами', () => c.modulesWith('ReviewsModule', 'exports', /Service$/i) && c.modulesWith('FavoritesModule', 'exports', /Service$/i));
+need('маршрут GET /stats: поля movies, reviews, favorites, topRated', () => c.route('GET', '/stats').uses('movies', 'reviews', 'favorites', 'topRated'));
+skip(5, 'чек-лист и README читает человек');

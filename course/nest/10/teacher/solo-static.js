@@ -1,0 +1,21 @@
+// Nest #10, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const seed = c.fn('seed'), r = (m, p) => c.route(m, p), book = r('POST', '/events/:id/book'), off = r('DELETE', '/events/:id/book');
+step(1);
+need('модель Event: title, seats Int, bookings', () => /^title String/.test(c.model('Event', 'title')) && /^seats Int/.test(c.model('Event', 'seats')) && /Booking\[\]/.test(c.model('Event', 'bookings')));
+need('модель Booking: user, eventId, связь event с onDelete: Cascade', () => c.model('Booking', 'user') && c.model('Booking', 'eventId') && /onDelete:\s*Cascade/.test(c.model('Booking', 'event')));
+need('модель Booking: @@unique([eventId, user])', () => /@@(unique|id)\(\s*(fields:\s*)?\[\s*(eventId\s*,\s*user|user\s*,\s*eventId)\s*\]/.test(c.model('Booking')));
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+need('seed: prisma.event.upsert для Йога, Шахматы', () => seed.db('event', 'upsert').ok && seed.says('Йога', 'Шахматы'));
+step(2);
+need('GET /events: event.findMany', () => r('GET', '/events').db('event', 'findMany'));
+step(3);
+need('POST /events/:id/book: внутри $transaction', () => book.calls('$transaction'));
+need('нет события: NotFoundException("Нет события …")', () => book.news('NotFoundException', (e) => e.deep().says('Нет события')));
+need('место занимают с условием: updateMany, seats, decrement', () => book.db('event', 'updateMany').ok && book.uses('seats', 'decrement'));
+need('мест нет: ConflictException("Мест нет")', () => book.news('ConflictException', (e) => e.deep().says('Мест нет')));
+need('booking.create, код P2002: ConflictException("Вы уже записаны")', () => book.db('booking', 'create').ok && book.says(/^P2002$/) && book.news('ConflictException', (e) => e.deep().says('Вы уже записаны')).ok);
+step(4);
+need('DELETE /events/:id/book: внутри $transaction', () => off.calls('$transaction'));
+need('booking.deleteMany, не записан: NotFoundException("Вы не записаны")', () => off.db('booking', /^delete/).ok && off.news('NotFoundException', (e) => e.deep().says('Вы не записаны')).ok);
+need('место возвращается: seats, increment', () => off.db('event', /^update/).ok && off.uses('seats', 'increment'));
+need('GET /events/:id: событие вместе с bookings', () => r('GET', '/events/:id').db('event', /^find/).ok && r('GET', '/events/:id').uses('bookings'));

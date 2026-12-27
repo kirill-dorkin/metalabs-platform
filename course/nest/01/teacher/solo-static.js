@@ -1,0 +1,24 @@
+// Nest #1, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('сервис с декоратором @Injectable()', () => c.withDec('Injectable'));
+need('маршрут GET /todos', () => c.route('GET', '/todos'));
+need('контроллер получает сервис через конструктор', () => c.withDec('Controller').injects(/Service$/i));
+need('TodosModule: providers с сервисом', () => c.moduleHas('providers', /Service$/i));
+need('AppModule: imports: [TodosModule]', () => c.moduleHas('imports', 'TodosModule'));
+step(2);
+need('GET /todos: параметр @Query("done")', () => c.own('GET', '/todos').decorated('Query').ok && c.route('GET', '/todos').uses('done'));
+step(3);
+need('маршрут GET /todos/:id с ParseIntPipe', () => c.own('GET', '/todos/:id').uses('ParseIntPipe'));
+need('нет задачи: NotFoundException("Нет задачи …")', () => c.route('GET', '/todos/:id').news('NotFoundException', (e) => e.deep().says('Нет задачи')));
+step(4);
+need('маршрут POST /todos с @Body()', () => c.own('POST', '/todos').decorated('Body'));
+need('пустой текст: BadRequestException("Нужен text")', () => c.route('POST', '/todos').news('BadRequestException', (e) => e.deep().says('Нужен text')));
+step(5);
+need('маршрут PATCH /todos/:id', () => c.route('PATCH', '/todos/:id'));
+need('PATCH /todos/:id: меняются только переданные поля', () => c.route('PATCH', '/todos/:id').merges());
+step(6);
+need('маршрут DELETE /todos/:id', () => c.route('DELETE', '/todos/:id'));
+need('DELETE /todos/:id: @HttpCode(204)', () => c.own('DELETE', '/todos/:id').decorated('HttpCode', (d) => d.code(204)));
+skip(7, 'итог предыдущих шагов: виден только на запущенном сервере');
+step(8);
+need('контроллер задач есть, в нём нет массива и проверок: только вызовы сервиса', () => { const k = c.withDec('Controller'); return k.injects(/Service$/i) && !k.has('ArrayLiteralExpression') && !k.has('ThrowStatement'); });

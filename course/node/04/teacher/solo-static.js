@@ -1,0 +1,24 @@
+// Node #4, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('заголовок X-Request-Id', () => c.says(/^x-request-id$/i));
+need('подключение в app.use(…), дальше next()', () => c.mw((a) => a.deep().says(/^x-request-id$/i) && a.deep().calls('next').ok));
+step(2);
+need('сервис с методами list, get, create, complete, remove, stats', () => c.service('list', 'get', 'create', 'complete', 'remove', 'stats'));
+need('нет задачи: HttpError(404, "Нет задачи …")', () => c.news('HttpError', (e) => e.num(404) && e.deep().says('Нет задачи')));
+need('пустой текст: HttpError(400, "Нужен text")', () => c.news('HttpError', (e) => e.num(400) && e.deep().says('Нужен text')));
+step(3);
+need('маршрут GET /todos', () => c.route('GET', '/todos'));
+need('маршрут GET /todos/:id', () => c.route('GET', '/todos/:id'));
+need('подключение: app.use(notFound) и app.use(errorHandler)', () => c.mw((a) => a.uses('notFound')).ok && c.mw((a) => a.uses('errorHandler')).ok);
+step(4);
+need('маршрут POST /todos: ответ 201', () => c.route('POST', '/todos').code(201));
+step(5);
+need('маршрут PATCH /todos/:id/done', () => c.route('PATCH', '/todos/:id/done'));
+step(6);
+need('маршрут DELETE /todos/:id: ответ 204', () => c.route('DELETE', '/todos/:id').code(204));
+step(7);
+need('GET /todos читает req.query.done', () => c.route('GET', '/todos').uses('query', 'done'));
+step(8);
+need('маршрут GET /todos/stats', () => c.route('GET', '/todos/stats'));
+need('ответ с полями total и done', () => c.route('GET', '/todos/stats').uses('total', 'done'));
+need('маршрут /stats стоит до /:id', () => c.routeBefore(['GET', '/todos/stats'], ['GET', '/todos/:id']));

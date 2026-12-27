@@ -1,0 +1,20 @@
+// Nest #16, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), dto = c.cls('ReviewDto'), add = r('POST', '/movies/:id/reviews'), del = r('DELETE', '/reviews/:id'), page = c.page('MoviePage');
+step(1);
+need('ReviewDto: text от 2 до 500 символов, rating целое от 1 до 5', () => dto.field('text').num(2, 500) && dto.field('rating').num(1, 5) && dto.field('rating').decorated('IsInt').ok);
+need('ReviewsModule: imports: [MoviesModule], AppModule: imports: [ReviewsModule]', () => c.modulesWith('ReviewsModule', 'imports', 'MoviesModule') && c.modulesWith('AppModule', 'imports', 'ReviewsModule'));
+need('GET /movies/:id/reviews: @Public(), поля movie, avg, items', () => c.own('GET', '/movies/:id/reviews').decorated('Public').ok && r('GET', '/movies/:id/reviews').uses('movie', 'avg', 'items'));
+need('POST /movies/:id/reviews: review.create, userId из токена', () => add.db('review', 'create').ok && add.uses('userId') && c.own('POST', '/movies/:id/reviews').decorated('CurrentUser').ok);
+need('код P2002: ConflictException("Вы уже написали отзыв")', () => add.says(/^P2002$/) && add.news('ConflictException', (e) => e.deep().says('Вы уже написали отзыв')).ok);
+need('DELETE /reviews/:id: @HttpCode(204), review.delete', () => c.own('DELETE', '/reviews/:id').decorated('HttpCode', (d) => d.code(204)).ok && del.db('review', /^delete/).ok);
+need('DELETE /reviews/:id: 404 «Нет отзыва …», 403 «Чужой отзыв»', () => del.news('NotFoundException', (e) => e.deep().says('Нет отзыва')).ok && del.news('ForbiddenException', (e) => e.deep().says('Чужой отзыв')).ok);
+step(2);
+need('App: Route /movies/:id со страницей MoviePage', () => c.tag('Route').says(/^\/?movies\/:/) && c.page('App').uses('MoviePage'));
+need('CatalogPage: название фильма это ссылка Link на /movies/…', () => c.page('CatalogPage').tag('Link').says(/^\/?movies\//));
+need('MoviePage: useParams, useQuery с ключом reviews', () => page.calls('useParams').ok && page.calls('useQuery', (x) => x.deep().says(/^reviews$/)).ok);
+need('MoviePage: «Отзывов пока нет», avg.toFixed(1), список ul', () => page.says('Отзывов пока нет') && page.calls('toFixed').ok && page.tag('ul').ok);
+need('MoviePage без входа: ссылка «Войдите» на /login', () => page.tag('Link').says(/^\/login$/) && page.says('Войдите'));
+step(3);
+need('форма: поле, select, кнопка «Отправить»', () => page.tag('form').ok && page.tag('select').ok && page.tag('button').says('Отправить'));
+need('addReview: useMutation, потом список обновляется (invalidateQueries)', () => page.calls('useMutation', (x) => x.deep().uses('addReview')).ok && page.calls(/^(invalidateQueries|refetch|refetchQueries|setQueryData)$/).ok);
+need('кнопка «Удалить» только автору или admin: userId, role', () => page.tag('button').says('Удалить') && page.uses('userId', 'role', 'removeReview'));

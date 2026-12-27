@@ -1,0 +1,23 @@
+// Nest #14, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('class ApiError extends Error: status, messages', () => c.cls('ApiError').ok && c.cls('ApiError').uses('Error', 'status', 'messages'));
+need('ошибка сервера: throw new ApiError(…)', () => c.news('ApiError').ok && c.has('ThrowStatement'));
+need('api.ts: запрос через fetch и вывод в консоль «API: …»', () => c.calls('fetch').ok && c.calls('log', (x) => x.deep().says(/API: /)).ok);
+need('api.products: адрес через URLSearchParams', () => c.news('URLSearchParams').ok);
+need('App: useQuery с ключом products, page, q', () => c.calls('useQuery', (x) => x.deep().says(/^products$/) && x.deep().uses('page')));
+need('placeholderData: keepPreviousData', () => c.uses('placeholderData'));
+need('список товаров ul и li с кнопкой «Удалить»', () => c.tag('ul').ok && c.tag('li').ok && c.tag('button').says('Удалить'));
+step(2);
+need('кнопки «Назад» и «Вперёд» с disabled', () => c.tag('button').says('Назад') && c.tag('button').says('Вперёд') && c.tag('button').uses('disabled'));
+need('строка «Стр. X из Y»', () => c.says('Стр'));
+step(3);
+need('форма поиска с кнопкой «Найти»', () => c.tag('form').ok && c.tag('button').says('Найти'));
+need('поиск начинается с первой страницы: setPage(1)', () => c.calls(/^set/, (x) => x.arg(0).code(1)));
+step(4);
+need('api.addProduct: запрос POST, price числом', () => c.uses('addProduct') && c.says(/^POST$/i) && (c.calls(/^(Number|parseInt|parseFloat)$/).ok || c.uses('valueAsNumber') || c.has('PrefixUnaryExpression')));
+need('форма с кнопкой «Добавить»', () => c.tag('button').says('Добавить'));
+need('ошибки по одной: add.error instanceof ApiError, messages', () => c.has('InstanceOfKeyword') && c.uses('messages') && c.tag('li').ok);
+need('после добавления список обновляется (invalidateQueries)', () => c.calls('useMutation', (x) => x.deep().uses('addProduct')).ok && c.calls(/^(invalidateQueries|refetch|refetchQueries|setQueryData)$/).ok);
+step(5);
+need('api.removeProduct: запрос DELETE, useMutation', () => c.says(/^DELETE$/i) && c.calls('useMutation', (x) => x.deep().uses('removeProduct')).ok);
+need('пустая страница: шаг назад, setPage(page - 1)', () => c.calls('useEffect', (x) => x.deep().uses('page')).ok || c.calls('useMutation', (x) => x.deep().calls('setPage').ok).ok);

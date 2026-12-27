@@ -1,0 +1,21 @@
+// Nest #15, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const login = c.page('LoginPage'), guard = c.fn('RequireAuth'), out = c.fn('AuthProvider');
+step(1);
+need('getToken и setToken: localStorage, ключ token', () => c.calls('getItem').ok && c.calls('setItem').ok && c.calls(/^(removeItem|clear)$/).ok && c.uses('getToken', 'setToken'));
+need('request: заголовок Authorization, Bearer', () => c.says(/^Bearer /) && (c.uses('Authorization') || c.says(/^Authorization$/i)));
+need('class ApiError extends Error, throw new ApiError(…)', () => c.cls('ApiError').uses('Error') && c.news('ApiError').ok);
+need('api.login: /auth/login, api.me: /auth/me', () => c.says(/^\/auth\/login$/, /^\/auth\/me$/));
+step(2);
+need('AuthProvider: createContext, useState, login, logout', () => c.calls('createContext').ok && out.ok && c.uses('useAuth') && out.uses('login', 'logout'));
+need('useMe: useQuery с ключом me, enabled', () => c.calls('useQuery', (x) => x.deep().says(/^me$/) && x.deep().uses('enabled')));
+need('RequireAuth: нет токена, Navigate на /login', () => guard.tag('Navigate').says(/^\/login$/));
+need('LoginPage: форма, поля email и password, кнопка «Войти»', () => login.tag('form').ok && login.tag('input').says(/^email$/, /^password$/) && login.tag('button').says('Войти'));
+need('LoginPage: useMutation, потом navigate("/")', () => login.calls('useMutation').ok && login.uses('navigate'));
+need('App: Route /login и Route / внутри RequireAuth', () => c.tag('Route').says(/^\/login$/, /^\/$/) && c.tag('RequireAuth').ok);
+step(3);
+need('NotesPage: header с именем (useMe) и кнопкой «Выйти»', () => c.page('NotesPage').tag('header').ok && c.page('NotesPage').uses('useMe') && c.tag('button').says('Выйти'));
+need('logout: setToken(null) и queryClient.removeQueries()', () => c.calls(/^(removeQueries|clear)$/).ok && c.calls('setToken').ok);
+step(4);
+need('api.ts: ответ 401 с токеном, событие auth:expired', () => c.code(401) && c.calls('dispatchEvent', (x) => x.deep().says('auth:expired')).ok);
+need('AuthProvider: слушает auth:expired (useEffect, addEventListener)', () => c.calls('useEffect').ok && c.calls('addEventListener', (x) => x.deep().says('auth:expired')).ok);
+need('сообщение «Сессия истекла, войдите снова» на странице входа', () => c.says('Сессия истекла'));

@@ -1,0 +1,24 @@
+// Nest #13, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), guard = c.having('canActivate').deep(), role = r('PATCH', '/admin/users/:id/role'), ban = r('POST', '/admin/users/:id/ban'), unban = r('POST', '/admin/users/:id/unban'), del = r('DELETE', '/admin/users/:id'), stats = r('GET', '/admin/stats');
+step(1);
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+need('JwtGuard получает PrismaService через конструктор', () => c.cls('JwtGuard').injects('PrismaService'));
+need('JwtGuard: пользователь из базы, user.findUnique', () => guard.db('user', /^find/));
+need('нет пользователя: UnauthorizedException("Пользователь не найден")', () => guard.news('UnauthorizedException', (e) => e.deep().says('Пользователь не найден')));
+step(2);
+need('PATCH /admin/users/:id/role: @CurrentUser() me', () => c.own('PATCH', '/admin/users/:id/role').decorated('CurrentUser'));
+need('BadRequestException("Нельзя менять свою роль")', () => role.news('BadRequestException', (e) => e.deep().says('Нельзя менять свою роль')));
+step(3);
+need('модель User: banned Boolean @default(false)', () => /Boolean.*@default\(false\)/.test(c.model('User', 'banned')));
+need('вторая миграция в папке prisma/migrations', () => c.migrations(2));
+need('POST /admin/users/:id/ban и /unban с @HttpCode(204)', () => c.own('POST', '/admin/users/:id/ban').decorated('HttpCode', (d) => d.code(204)).ok && c.own('POST', '/admin/users/:id/unban').decorated('HttpCode', (d) => d.code(204)).ok);
+need('ban и unban меняют banned в базе', () => ban.db('user', /^update/).ok && unban.db('user', /^update/).ok && ban.uses('banned') && unban.uses('banned'));
+need('себя нельзя: BadRequestException("Нельзя заблокировать себя")', () => ban.news('BadRequestException', (e) => e.deep().says('Нельзя')));
+need('JwtGuard: ForbiddenException("Аккаунт заблокирован")', () => guard.news('ForbiddenException', (e) => e.deep().says('Аккаунт заблокирован')));
+need('POST /auth/login: ForbiddenException("Аккаунт заблокирован")', () => r('POST', '/auth/login').news('ForbiddenException', (e) => e.deep().says('Аккаунт заблокирован')));
+need('GET /admin/users: в ответе есть banned', () => r('GET', '/admin/users').uses('banned'));
+step(4);
+need('маршрут DELETE /admin/users/:id с @HttpCode(204): user.delete', () => c.own('DELETE', '/admin/users/:id').decorated('HttpCode', (d) => d.code(204)).ok && del.db('user', /^delete/).ok);
+need('себя нельзя: BadRequestException("Нельзя удалить себя")', () => del.news('BadRequestException', (e) => e.deep().says('Нельзя')));
+need('GET /admin/stats: поля users, admins, banned, notes', () => stats.uses('users', 'admins', 'banned', 'notes'));
+need('GET /admin/stats: count в одной $transaction', () => stats.db('user', 'count').ok && stats.db('note', 'count').ok && stats.calls('$transaction').ok);

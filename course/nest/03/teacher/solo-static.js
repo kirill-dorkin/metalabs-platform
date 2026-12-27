@@ -1,0 +1,22 @@
+// Nest #3, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const svc = c.cls('GradesService');
+step(1);
+need('StudentsModule: exports: [StudentsService]', () => c.modulesWith('StudentsModule', 'exports', 'StudentsService'));
+need('GradesModule: imports: [StudentsModule]', () => c.modulesWith('GradesModule', 'imports', 'StudentsModule'));
+need('GradesService получает StudentsService через конструктор', () => svc.injects('StudentsService'));
+need('add находит ученика: students.findOne(…)', () => svc.method('add').calls('findOne'));
+step(2);
+need('CommonModule с декоратором @Global()', () => c.withDec('Global').roots.some((k) => k.name?.text === 'CommonModule'));
+need('провайдер { provide: SCHOOL_CONFIG, useValue: config } и exports', () => c.provides('SCHOOL_CONFIG', 'useValue') && c.moduleHas('exports', 'SCHOOL_CONFIG'));
+need('AppModule: imports: [CommonModule]', () => c.moduleHas('imports', 'CommonModule'));
+need('GET / отвечает названием школы и проходным баллом', () => c.route('GET', '/').says('проходной балл'));
+need('неверная оценка: BadRequestException("Оценка от 0 до …")', () => c.route('POST', '/grades').news('BadRequestException', (e) => e.deep().says('Оценка от 0 до')));
+step(3);
+need('GradesModule: { provide: GRADING, useClass: … }', () => c.provides('GRADING', 'useClass'));
+need('GradesService получает @Inject(GRADING)', () => svc.injects('GRADING'));
+need('report: «среднее …», среднее округлено Math.round', () => c.route('GET', '/grades/report/:id').says('среднее') && c.route('GET', '/grades/report/:id').calls('round').ok);
+need('нет оценок: NotFoundException("У … ещё нет оценок")', () => c.route('GET', '/grades/report/:id').news('NotFoundException', (e) => e.deep().says('ещё нет оценок')));
+step(4);
+need('CommonModule: LoggerService в providers и exports', () => c.modulesWith('CommonModule', 'providers', 'LoggerService') && c.modulesWith('CommonModule', 'exports', 'LoggerService'));
+need('маршрут GET /logs', () => c.route('GET', '/logs'));
+need('add пишет в журнал «оценка: …»', () => svc.deep().says('оценка:'));

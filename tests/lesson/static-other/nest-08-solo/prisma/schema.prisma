@@ -1,0 +1,25 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Book {
+  id Int @id @default(autoincrement())
+  title String
+  authorId Int
+  author Author @relation(fields: [authorId], references: [id])
+  year Int
+  available Boolean @default(true) // на полке
+
+  @@unique([authorId, title])
+}
+
+model Author {
+  id Int @id @default(autoincrement())
+  books Book[]
+  name String
+}

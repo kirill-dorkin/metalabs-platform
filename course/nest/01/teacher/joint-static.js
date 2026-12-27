@@ -1,0 +1,27 @@
+// Nest #1, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const one = c.route('GET', '/menu/:id'), post = c.route('POST', '/menu');
+step(1);
+need('класс AppModule с декоратором @Module', () => c.withDec('Module').roots.some((k) => k.name?.text === 'AppModule'));
+need('AppModule: controllers: [AppController]', () => c.moduleHas('controllers', 'AppController'));
+need('маршрут GET / отвечает «Привет из NestJS!»', () => c.route('GET', '/').says('Привет из NestJS'));
+step(2);
+need('MenuService с декоратором @Injectable()', () => c.withDec('Injectable').roots.some((k) => k.name?.text === 'MenuService'));
+need('метод findAll в MenuService', () => c.cls('MenuService').method('findAll'));
+need('в сервисе напитки: Латте, Раф, Капучино', () => c.says('Латте', 'Раф', 'Капучино'));
+step(3);
+need('маршрут GET /menu в контроллере', () => c.route('GET', '/menu'));
+need('контроллер получает MenuService через конструктор', () => c.withDec('Controller').injects('MenuService'));
+need('MenuModule: controllers и providers', () => c.moduleHas('controllers', 'MenuController') && c.moduleHas('providers', 'MenuService'));
+need('AppModule: imports: [MenuModule]', () => c.moduleHas('imports', 'MenuModule'));
+step(4);
+need('маршрут GET /menu/:id', () => one);
+need('номер через ParseIntPipe', () => c.own('GET', '/menu/:id').uses('ParseIntPipe'));
+need('нет напитка: NotFoundException("Нет напитка …")', () => one.news('NotFoundException', (e) => e.deep().says('Нет напитка')));
+skip(5, 'писать нечего: ответ даёт ParseIntPipe из шага 4');
+step(6);
+need('GET /menu: параметр @Query("max")', () => c.route('GET', '/menu').decorated('Query').ok && c.route('GET', '/menu').uses('max'));
+need('отбор по цене price', () => c.route('GET', '/menu').uses('price'));
+step(7);
+need('маршрут POST /menu с @Body()', () => c.own('POST', '/menu').decorated('Body'));
+need('неверные данные: BadRequestException("Нужны title и price")', () => post.news('BadRequestException', (e) => e.deep().says('Нужны title и price')));
+skip(8, 'писать нечего: 404 отвечает сам Nest');

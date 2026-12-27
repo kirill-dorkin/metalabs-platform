@@ -1,0 +1,22 @@
+// Nest #5, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const guard = c.having('canActivate').deep(), filter = c.withDec('Catch').deep(), mids = c.having('intercept');
+step(1);
+need('guard читает x-api-key: 401 «Нужен ключ API»', () => guard.says(/x-api-key/i) && guard.news('UnauthorizedException', (e) => e.deep().says('Нужен ключ API')).ok);
+need('чужой ключ: 403 «Неверный ключ API»', () => guard.news('ForbiddenException', (e) => e.deep().says('Неверный ключ API')));
+need('guard на всё приложение: APP_GUARD', () => c.provides('APP_GUARD', 'useClass') || c.calls('useGlobalGuards').ok);
+need('фильтр @Catch(): 500 «Ошибка сервера», ответ { error: { status, message, path } }', () => filter.says('Ошибка сервера') && filter.code(500) && filter.uses('error', 'status', 'message', 'path'));
+need('фильтр на всё приложение: APP_FILTER', () => c.provides('APP_FILTER', 'useClass') || c.calls('useGlobalFilters').ok);
+step(2);
+need('interceptor оборачивает ответ: map((data) => ({ data }))', () => mids.calls('map', (x) => x.uses('data')));
+need('interceptor на всё приложение: APP_INTERCEPTOR', () => c.provides('APP_INTERCEPTOR', 'useClass') || c.calls('useGlobalInterceptors').ok);
+step(3);
+need('декоратор Public: SetMetadata', () => c.fn('Public').calls('SetMetadata').ok || c.fn('Public').calls('createDecorator').ok);
+need('guard проверяет пометку через Reflector', () => guard.calls(/^(getAllAndOverride|get|getAllAndMerge|getAll)$/).ok && c.having('canActivate').uses('Reflector'));
+need('@Public() над /health, /rates, /boom, /errors', () => ['/health', '/rates', '/boom', '/errors'].every((p) => c.own('GET', p).decorated('Public').ok));
+step(4);
+need('кэш: готовое значение возвращает of(…)', () => mids.calls('of'));
+need('кэш: ответ запоминается на 60 секунд', () => mids.deep().num(60000) || mids.deep().num(60));
+need('@UseInterceptors(CacheInterceptor) над /rates', () => c.own('GET', '/rates').decorated('UseInterceptors'));
+step(5);
+need('фильтр получает ErrorsService через конструктор', () => c.withDec('Catch').injects('ErrorsService'));
+need('фильтр записывает ошибку: errors.add(…)', () => c.withDec('Catch').calls('add'));

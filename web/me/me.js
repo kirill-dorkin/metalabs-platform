@@ -472,7 +472,7 @@ function markHtml(p) {
   const wait = p?.current?.status === 'sent' ? `<p class="me-job-note">Отправлено ${esc(day(p.current.at))}. Оценка появится здесь.</p>` : '';
   if (!m) return wait;
   const who = m.byRole === 'auto' ? `Автопроверка: сделано шагов ${m.auto?.done ?? 0} из ${m.auto?.total ?? 0}` : `${esc(m.by || 'Преподаватель')}, ${esc(day(m.gradedAt))}`;
-  const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : 'Все шаги выполнены') : 'Без комментария';
+  const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : m.auto?.done < m.auto?.total ? 'Код не запускается: исправьте ошибку' : 'Все шаги выполнены') : 'Без комментария';
   return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto?.fix && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
 }
 // ответ автопроверки (27.12, Кирилл: «оценка и проверка будут автоматическими полностью»): что исправить первым и что в этом шаге

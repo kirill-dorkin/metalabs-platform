@@ -14,7 +14,7 @@ const list = (a) => a.map((x) => '\n   ' + x).join('');
 // Что описывается пофайлово. Уроки, пакет курса и банки тестов: данные, в разборе описан их формат (таблица в начале files.md)
 const isCode = (f) => /\.(js|mjs|ts|tsx|sh|cjs|html|css|yml)$/.test(f)
   || /^(package\.json|vercel\.json|\.env\.example|\.gitignore|\.claude\/settings\.json|mobile\/(app|eas|package|tsconfig)\.json|vscode\/package\.json|course\/package\.json|course\/vercel\.json|engine\/[a-z-]+\.json)$/.test(f);
-const isData = (f) => /^(course\/(?!engine\/|scripts\/|index\.html|view\/|package\.json|vercel\.json)|courses\/|web\/free\/|web\/app\/vendor\/|engine\/banks\/|docs\/|mobile\/package-lock|package-lock)/.test(f);
+const isData = (f) => /^(course\/(?!engine\/|scripts\/|index\.html|view\/|package\.json|vercel\.json)|courses\/|web\/free\/|web\/app\/vendor\/|engine\/banks\/|tests\/lesson\/static-other\/|docs\/|mobile\/package-lock|package-lock)/.test(f);
 
 test('указатель docs/code/files.md: каждый файл кода описан, удалённых файлов в нём нет', (t) => {
   let tracked;

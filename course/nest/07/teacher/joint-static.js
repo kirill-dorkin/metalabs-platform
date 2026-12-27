@@ -1,0 +1,25 @@
+// Nest #7, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const list = c.route('GET', '/movies'), q = c.dto('GET', '/movies', 'Query'), dto = c.dto('POST', '/movies', 'Body'), guard = c.having('canActivate').deep(), filter = c.withDec('Catch').deep();
+step(1);
+need('app.use(helmet()) и app.enableCors', () => c.mw((a) => a.calls('helmet').ok).ok && c.calls('enableCors', (x) => x.deep().says(/^http:\/\/localhost:5173$/)).ok);
+need('Swagger: заголовок «Кинотека API», addApiKey, setup("docs", …)', () => c.news('DocumentBuilder').ok && c.calls('addApiKey').ok && c.calls('setup', (x) => x.arg(0).says('docs')).ok);
+need('маршрут GET /health: { status: "ok", name: "Кинотека API" }', () => c.route('GET', '/health').says(/^ok$/, 'Кинотека API'));
+step(2);
+need('CommonModule: APP_PIPE с ValidationPipe (whitelist, forbidNonWhitelisted, transform)', () => c.validation('whitelist', 'forbidNonWhitelisted', 'transform'));
+need('DTO списка: page, limit, genre, q', () => ['page', 'limit', 'genre', 'q'].every((f) => q.field(f).decorated('IsOptional').ok));
+need('DTO списка, genre: @IsEnum(Genre)', () => q.field('genre').decorated(/^Is(Enum|In)$/));
+need('маршрут GET /movies: @Query() с классом DTO', () => q);
+need('ответ с полями items, total, page, pages', () => list.uses('items', 'total', 'page', 'pages'));
+need('AppModule: imports: [CommonModule, MoviesModule]', () => c.moduleHas('imports', 'CommonModule', 'MoviesModule'));
+step(3);
+need('маршрут GET /movies/:id: NotFoundException("Нет фильма …")', () => c.route('GET', '/movies/:id').news('NotFoundException', (e) => e.deep().says('Нет фильма')));
+need('фильтр @Catch(): { error: { status, message, path } }, иначе 500 «Ошибка сервера»', () => filter.uses('error', 'status', 'message', 'path') && filter.says('Ошибка сервера') && filter.code(500));
+need('подключение фильтра: APP_FILTER', () => c.provides('APP_FILTER', 'useClass') || c.calls('useGlobalFilters').ok);
+step(4);
+need('DTO создания, title: от 1 до 80 символов', () => dto.field('title').num(80));
+need('DTO создания, year: @IsInt, от 1900 до 2030', () => dto.field('year').decorated('IsInt').ok && dto.field('year').num(1900, 2030));
+need('DTO создания, genre: @IsEnum(Genre)', () => dto.field('genre').decorated(/^Is(Enum|In)$/));
+need('маршрут POST /movies: @Body() с классом DTO', () => dto);
+need('guard: нет x-api-key, 401 «Нужен ключ API»; ключ team-secret', () => guard.says(/x-api-key/i, /^team-secret$/, 'Нужен ключ API') && guard.code(401) && guard.code(403));
+need('подключение guard: APP_GUARD', () => c.provides('APP_GUARD', 'useClass') || c.calls('useGlobalGuards').ok);
+skip(5, 'писать нечего: страницу /docs смотрят в браузере');

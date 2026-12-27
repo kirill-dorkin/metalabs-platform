@@ -15,6 +15,7 @@ import { runJs, alignSteps } from '../../engine/js-check.js';
 import { gitFacts, norm } from '../../engine/git-facts.js';
 import { canon, idsOf } from '../../engine/lessons.js';
 import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
+import { staticChecks, gradeStatic } from './static-check.js';
 import * as groups from './groups.js';
 import { meetingOf } from './attendance.js';
 import { reactChecks, gradeReact } from './react-check.js';
@@ -31,6 +32,8 @@ function checks() {
     try { for (const [id, parts] of Object.entries(JSON.parse(fs.readFileSync(new URL('../../engine/git-checks.json', import.meta.url), 'utf8')))) CHECKS[id] = { ...(CHECKS[id] || {}), ...parts }; } catch { /* нет файла */ }
     // практики React — scripts/export-react.mjs
     for (const [id, parts] of Object.entries(reactChecks())) CHECKS[id] = { ...(CHECKS[id] || {}), ...Object.fromEntries(Object.entries(parts).map(([part, t]) => [part, { ...t, mode: 'react' }])) };
+    // Node и Nest: проверка по коду, код не выполняется (scripts/export-static.mjs, server/services/static-check.js)
+    for (const [id, parts] of Object.entries(staticChecks())) CHECKS[id] = { ...(CHECKS[id] || {}), ...parts };
   }
   return CHECKS;
 }
@@ -162,6 +165,7 @@ export async function grade(lessonId, part, rawFiles) {
   if (t.mode === 'js') return gradeJs(t, rawFiles);
   if (t.mode === 'git') return gradeGit(t, rawFiles);
   if (t.mode === 'react') return gradeReact(lessonId, part, rawFiles);
+  if (t.mode === 'static') return gradeStatic(canon(lessonId), part, rawFiles);
   const { files } = projectRoot(rawFiles);
   if (!files['index.html'] || !String(files['index.html']).trim()) {
     return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['В архиве нет index.html — сожмите папку практики целиком (в ней index.html)'], empty: true };

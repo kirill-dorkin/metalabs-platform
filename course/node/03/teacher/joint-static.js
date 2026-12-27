@@ -1,0 +1,28 @@
+// Node #3, вместе: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('функция createApp создаёт приложение: express()', () => c.fn('createApp').calls('express'));
+need('маршрут GET /', () => c.route('GET', '/'));
+need('ответ «Привет из Express!»', () => c.says('Привет из Express'));
+step(2);
+need('маршрут GET /menu', () => c.route('GET', '/menu'));
+step(3);
+need('маршрут GET /menu/:id', () => c.route('GET', '/menu/:id'));
+need('номер из req.params', () => c.route('GET', '/menu/:id').uses('params'));
+need('нет напитка: ответ 404 «Нет напитка …»', () => c.route('GET', '/menu/:id').code(404) && c.route('GET', '/menu/:id').says('Нет напитка'));
+step(4);
+need('GET /menu читает req.query.max', () => c.route('GET', '/menu').uses('query', 'max'));
+need('GET /menu отбирает по цене price', () => c.route('GET', '/menu').uses('price'));
+step(5);
+need('app.use(express.json()): тело запроса', () => c.bodyJson());
+need('маршрут POST /menu', () => c.route('POST', '/menu'));
+need('POST /menu: ответ 201', () => c.route('POST', '/menu').code(201));
+need('POST /menu: ответ 400 «Нужны title и price»', () => c.route('POST', '/menu').code(400) && c.route('POST', '/menu').says('Нужны title и price'));
+step(6);
+need('маршрут PATCH /menu/:id', () => c.route('PATCH', '/menu/:id'));
+need('PATCH /menu/:id: меняются только переданные поля из req.body', () => c.route('PATCH', '/menu/:id').uses('body') && c.route('PATCH', '/menu/:id').merges());
+need('PATCH /menu/:id: нет напитка, ответ 404', () => c.route('PATCH', '/menu/:id').code(404));
+step(7);
+need('маршрут DELETE /menu/:id', () => c.route('DELETE', '/menu/:id'));
+need('DELETE /menu/:id: ответ 204', () => c.route('DELETE', '/menu/:id').code(204));
+step(8);
+need('app.use в конце: ответ 404 «Не найдено»', () => c.end404() && c.says('Не найдено'));

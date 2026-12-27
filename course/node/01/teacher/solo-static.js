@@ -1,0 +1,28 @@
+// Node #1, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('функция readJson: readFile и JSON.parse', () => c.fn('readJson').calls(/^readFile/).ok && c.fn('readJson').calls('parse').ok);
+need('readJson: нет файла (ENOENT), возвращается запасное значение', () => c.fn('readJson').says(/^ENOENT$/));
+need('функция writeJson: JSON.stringify и writeFile', () => c.fn('writeJson').calls(/^writeFile/).ok && c.fn('writeJson').calls('stringify').ok);
+step(2);
+need('команда total', () => c.word('total'));
+need('вывод «Всего: … сом»', () => c.says('Всего', 'сом'));
+step(3);
+need('команда by-category', () => c.word('by-category'));
+need('сложение сумм по полю category', () => c.uses('category', 'amount') && (c.calls('reduce').ok || c.has('ForOfStatement') || c.calls('forEach').ok));
+step(4);
+need('команда add', () => c.word('add'));
+need('сумма превращается в число', () => c.calls(/^(Number|parseFloat|parseInt)$/).ok || c.has('PrefixUnaryExpression'));
+need('вывод «Добавлено: …»', () => c.says('Добавлено'));
+need('сценарий: Автобус, 20, транспорт', () => c.says('Автобус'));
+step(5);
+need('вывод «Сумма должна быть больше 0»', () => c.says('Сумма должна быть больше 0'));
+need('код ошибки: process.exitCode = 1', () => c.uses('exitCode'));
+step(6);
+need('команда max', () => c.word('max'));
+need('вывод «Самый большой: …»', () => c.says('Самый большой'));
+step(7);
+need('команда report', () => c.word('report'));
+need('отчёт записан в report.txt', () => c.says('report.txt') && c.calls(/^writeFile/).ok);
+need('вывод «Отчёт: report.txt, строк: …»', () => c.says('Отчёт', 'строк'));
+step(8);
+need('аргументы из process.argv', () => c.uses('argv'));

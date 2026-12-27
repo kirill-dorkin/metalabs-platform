@@ -1,0 +1,23 @@
+// Nest #8, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const book = c.route('POST', '/books'), upd = c.route('PATCH', '/books/:id'), del = c.route('DELETE', '/authors/:id');
+step(1);
+need('модель Author: id, name, books Book[]', () => /@id/.test(c.model('Author', 'id')) && /^name String/.test(c.model('Author', 'name')) && /Book\[\]/.test(c.model('Author', 'books')));
+need('модель Book: title, year, available @default(true)', () => /^title String/.test(c.model('Book', 'title')) && /^year Int/.test(c.model('Book', 'year')) && /Boolean.*@default\(true\)/.test(c.model('Book', 'available')));
+need('связь: authorId и author с @relation', () => /^authorId Int/.test(c.model('Book', 'authorId')) && /@relation/.test(c.model('Book', 'author')));
+need('@@unique([title, authorId])', () => /@@unique\(\s*(fields:\s*)?\[\s*(title\s*,\s*authorId|authorId\s*,\s*title)\s*\]/.test(c.model('Book')));
+step(2);
+need('LibraryService получает PrismaService через конструктор', () => c.cls('LibraryService').injects('PrismaService'));
+need('POST /authors: author.create', () => c.route('POST', '/authors').db('author', 'create'));
+need('GET /authors/:id: автор вместе с книгами (include: books)', () => c.route('GET', '/authors/:id').db('author', /^find/).ok && c.route('GET', '/authors/:id').uses('books'));
+need('нет автора: NotFoundException("Нет автора …")', () => c.route('GET', '/authors/:id').news('NotFoundException', (e) => e.deep().says('Нет автора')));
+step(3);
+need('POST /books: book.create', () => book.db('book', 'create'));
+need('код P2002: ConflictException("Эта книга у автора уже есть")', () => book.says(/^P2002$/) && book.news('ConflictException', (e) => e.deep().says('Эта книга у автора уже есть')).ok);
+need('код P2003: NotFoundException("Нет автора …")', () => book.says(/^P2003$/) && book.news('NotFoundException', (e) => e.deep().says('Нет автора')).ok);
+step(4);
+need('PATCH /books/:id: book.update', () => upd.db('book', 'update'));
+need('код P2025: NotFoundException("Нет книги …")', () => upd.says(/^P2025$/) && upd.news('NotFoundException', (e) => e.deep().says('Нет книги')).ok);
+need('GET /books: book.findMany с отбором по available', () => c.route('GET', '/books').db('book', 'findMany').ok && c.route('GET', '/books').uses('where', 'available'));
+step(5);
+need('DELETE /authors/:id: author.delete', () => del.db('author', 'delete'));
+need('код P2003: ConflictException("У автора есть книги …")', () => del.says(/^P2003$/) && del.news('ConflictException', (e) => e.deep().says('У автора есть книги')).ok);

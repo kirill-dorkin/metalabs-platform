@@ -1,0 +1,23 @@
+// Nest #4, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
+const dto = c.cls('RegisterDto'), upd = c.cls('UpdateProfileDto');
+step(1);
+need('RegisterDto.name: длина от 2 до 30', () => dto.field('name').num(2, 30));
+need('RegisterDto.email: @IsEmail', () => dto.field('email').decorated('IsEmail'));
+need('RegisterDto.password: не короче 8 символов и есть цифра', () => dto.field('password').num(8) && dto.field('password').decorated(/^(Matches|IsStrongPassword)$/).ok);
+need('RegisterDto.age: @IsOptional и @Min(14)', () => dto.field('age').decorated('IsOptional').ok && dto.field('age').decorated('Min', (d) => d.num(14)).ok);
+need('POST /users: @Body() dto: RegisterDto', () => c.own('POST', '/users').uses('RegisterDto'));
+need('APP_PIPE с ValidationPipe: whitelist, forbidNonWhitelisted, transform', () => c.validation('whitelist', 'forbidNonWhitelisted', 'transform'));
+step(2);
+need('email занят: ConflictException("Email … уже занят")', () => c.route('POST', '/users').news('ConflictException', (e) => e.deep().says('Email', 'уже занят')));
+skip(3, 'писать нечего: лишние поля не пускает whitelist из шага 1');
+step(4);
+need('UpdateProfileDto: PartialType и OmitType(RegisterDto, ["email", "password"])', () => upd.uses('PartialType', 'RegisterDto') && (upd.calls('OmitType').ok ? upd.says(/^email$/, /^password$/) : upd.calls('PickType').ok));
+need('PATCH /users/:id: @Body() dto: UpdateProfileDto', () => c.own('PATCH', '/users/:id').uses('UpdateProfileDto'));
+step(5);
+need('UsersQueryDto.minAge: @IsOptional, @Type(() => Number), @IsInt', () => { const f = c.cls('UsersQueryDto').field('minAge'); return f.decorated('IsOptional').ok && f.decorated(/^(Type|Transform)$/).ok && f.decorated(/^Is(Int|Number)$/).ok; });
+need('GET /users: @Query() q: UsersQueryDto', () => c.own('GET', '/users').uses('UsersQueryDto'));
+step(6);
+need('DocumentBuilder с заголовком «Пользователи API»', () => c.news('DocumentBuilder').ok && c.says('Пользователи API'));
+need('SwaggerModule.createDocument и setup("docs", …)', () => c.calls('createDocument').ok && c.calls('setup', (x) => x.arg(0).says('docs')).ok);
+need('@ApiTags("users") над контроллером', () => c.withDec('ApiTags'));
+need('@ApiProperty над полями DTO', () => dto.decorated('ApiProperty'));

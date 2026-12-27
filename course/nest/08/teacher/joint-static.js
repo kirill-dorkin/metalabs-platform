@@ -1,0 +1,24 @@
+// Nest #8, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const cat = c.route('POST', '/categories'), prod = c.route('POST', '/products');
+step(1);
+need('модель Category: id, name, slug с @unique, products', () => /@id/.test(c.model('Category', 'id')) && /^name String/.test(c.model('Category', 'name')) && /@unique/.test(c.model('Category', 'slug')) && /Product\[\]/.test(c.model('Category', 'products')));
+need('модель Product: id, title, price', () => /@id/.test(c.model('Product', 'id')) && /^title String/.test(c.model('Product', 'title')) && /^price Int/.test(c.model('Product', 'price')));
+need('модель Product: stock Int @default(0), createdAt DateTime @default(now())', () => /Int.*@default\(0\)/.test(c.model('Product', 'stock')) && /DateTime.*@default\(now\(\)\)/.test(c.model('Product', 'createdAt')));
+need('связь: categoryId и category с @relation', () => /^categoryId Int/.test(c.model('Product', 'categoryId')) && /@relation/.test(c.model('Product', 'category')));
+step(2);
+need('PrismaService extends PrismaClient', () => c.cls('PrismaService').uses('PrismaClient'));
+need('подключение к базе: $connect в onModuleInit', () => c.cls('PrismaService').calls('$connect'));
+need('PrismaModule: @Global(), exports: [PrismaService]', () => c.withDec('Global').ok && c.modulesWith('PrismaModule', 'exports', 'PrismaService'));
+need('AppModule: imports: [PrismaModule]', () => c.modulesWith('AppModule', 'imports', 'PrismaModule'));
+need('CatalogService получает PrismaService через конструктор', () => c.cls('CatalogService').injects('PrismaService'));
+step(3);
+need('POST /categories: prisma.category.create', () => cat.db('category', 'create'));
+need('повтор slug: код P2002, ConflictException("Slug … уже занят")', () => cat.says(/^P2002$/) && cat.news('ConflictException', (e) => e.deep().says('уже занят')).ok);
+need('POST /products: prisma.product.create', () => prod.db('product', 'create'));
+need('нет категории: NotFoundException("Нет категории …")', () => prod.news('NotFoundException', (e) => e.deep().says('Нет категории')));
+step(4);
+need('GET /products: product.findMany с отбором по categoryId', () => c.route('GET', '/products').db('product', 'findMany', (x) => x.deep().uses('categoryId')).ok || (c.route('GET', '/products').db('product', 'findMany', (x) => x.prop('where').ok).ok && c.route('GET', '/products').uses('categoryId')));
+need('GET /products/:id: include: { category: true }', () => c.route('GET', '/products/:id').db('product', /^find/, (x) => x.deep().uses('category')));
+need('нет товара: NotFoundException("Нет товара …")', () => c.route('GET', '/products/:id').news('NotFoundException', (e) => e.deep().says('Нет товара')));
+need('GET /categories: число товаров через _count', () => c.route('GET', '/categories').db('category', 'findMany').ok && c.route('GET', '/categories').uses('_count'));
+skip(5, 'писать нечего: данные после перезапуска видны только на запущенном сервере');

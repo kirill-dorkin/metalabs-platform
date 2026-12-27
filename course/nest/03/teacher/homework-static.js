@@ -1,0 +1,24 @@
+// Nest #3, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+const svc = c.cls('StatsService');
+step(1);
+need('ProductsModule: exports: [ProductsService]', () => c.modulesWith('ProductsModule', 'exports', 'ProductsService'));
+need('OrdersModule: exports: [OrdersService]', () => c.modulesWith('OrdersModule', 'exports', 'OrdersService'));
+step(2);
+need('StatsModule: imports: [ProductsModule, OrdersModule]', () => c.modulesWith('StatsModule', 'imports', 'ProductsModule', 'OrdersModule'));
+need('AppModule: imports: [StatsModule]', () => c.moduleHas('imports', 'StatsModule'));
+need('StatsService получает ProductsService и OrdersService', () => svc.injects('ProductsService') && svc.injects('OrdersService'));
+need('маршрут GET /stats: поля products, orders, items', () => c.route('GET', '/stats').uses('products', 'orders', 'items'));
+step(3);
+need('маршрут GET /stats/top', () => c.route('GET', '/stats/top'));
+need('GET /stats/top считает количество qty', () => c.route('GET', '/stats/top').uses('qty'));
+step(4);
+need('CommonModule с декоратором @Global()', () => c.withDec('Global').roots.some((k) => k.name?.text === 'CommonModule'));
+need('провайдер { provide: CONFIG, useValue: config } и exports', () => c.provides('CONFIG', 'useValue') && c.moduleHas('exports', 'CONFIG'));
+need('AppModule: imports: [CommonModule]', () => c.moduleHas('imports', 'CommonModule'));
+need('GET / отвечает «Отчёт магазина …»', () => c.route('GET', '/').says('Отчёт магазина'));
+need('маршрут GET /stats/low-stock сравнивает stock и lowStock', () => c.route('GET', '/stats/low-stock').uses('stock', 'lowStock'));
+step(5);
+need('провайдер { provide: MONEY, useFactory: …, inject: [CONFIG] } и exports', () => c.provides('MONEY', 'useFactory') && c.provides('MONEY', 'inject', 'CONFIG') && c.moduleHas('exports', 'MONEY'));
+need('StatsService получает @Inject(MONEY)', () => svc.injects('MONEY'));
+need('маршрут GET /stats/revenue: сумма price × qty через money(…)', () => c.route('GET', '/stats/revenue').uses('price', 'qty'));
+skip(6, 'писать нечего: общие данные видны только на запущенном сервере');

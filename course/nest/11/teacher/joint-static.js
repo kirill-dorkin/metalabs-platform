@@ -1,0 +1,22 @@
+// Nest #11, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), reg = r('POST', '/auth/register'), login = r('POST', '/auth/login'), pass = r('PATCH', '/users/:id/password');
+const norm = (n) => { const d = c.cls(n).field('email').deep(); return d.calls('Transform').ok && d.calls('toLowerCase').ok && d.calls('trim').ok; };
+step(1);
+need('модель User: email с @unique, name, passwordHash', () => /@unique/.test(c.model('User', 'email')) && /^name String/.test(c.model('User', 'name')) && /^passwordHash String/.test(c.model('User', 'passwordHash')));
+need('модель User: createdAt DateTime @default(now())', () => /DateTime.*@default\(now\(\)\)/.test(c.model('User', 'createdAt')));
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+step(2);
+need('POST /auth/register: пароль через bcrypt.hash', () => reg.calls(/^(hash|hashSync)$/));
+need('POST /auth/register: user.create с passwordHash и select', () => reg.db('user', 'create').ok && reg.uses('passwordHash', 'select'));
+need('код P2002: ConflictException("Email уже занят")', () => reg.says(/^P2002$/) && reg.news('ConflictException', (e) => e.deep().says('Email уже занят')).ok);
+step(3);
+need('RegisterDto.email: Transform, trim, toLowerCase', () => norm('RegisterDto'));
+need('LoginDto.email: Transform, trim, toLowerCase', () => norm('LoginDto'));
+step(4);
+need('POST /auth/login: bcrypt.compare', () => login.calls(/^(compare|compareSync)$/));
+need('UnauthorizedException("Неверный email или пароль")', () => login.news('UnauthorizedException', (e) => e.deep().says('Неверный email или пароль')));
+need('GET /users/:id: select без хэша, нет пользователя, ответ 404', () => r('GET', '/users/:id').db('user', /^find/).ok && r('GET', '/users/:id').uses('select') && r('GET', '/users/:id').code(404));
+step(5);
+need('PATCH /users/:id/password: сверка старого пароля (compare)', () => pass.calls(/^(compare|compareSync)$/));
+need('UnauthorizedException("Старый пароль неверный")', () => pass.news('UnauthorizedException', (e) => e.deep().says('Старый пароль неверный')));
+need('новый пароль: hash и user.update', () => pass.calls(/^(hash|hashSync)$/).ok && pass.db('user', 'update').ok);

@@ -1,0 +1,28 @@
+// Node #4, вместе: проверка по коду (engine/code-check.js), код не выполняется
+step(1);
+need('функция logger: лог «[лог] …» и next()', () => c.fn('logger').says('[лог]') && c.fn('logger').calls('next').ok);
+need('подключение: app.use(logger)', () => c.mw((a) => a.uses('logger')));
+step(2);
+need('menuRepository с методами findAll, findById, create', () => c.hasMethods('menuRepository', 'findAll', 'findById', 'create'));
+step(3);
+need('класс HttpError наследует Error', () => c.cls('HttpError').has('HeritageClause') && c.cls('HttpError').uses('Error'));
+need('в HttpError есть код status', () => c.cls('HttpError').uses('status'));
+step(4);
+need('menuService с методами list, get, create', () => c.hasMethods('menuService', 'list', 'get', 'create'));
+need('нет напитка: HttpError(404, "Нет напитка …")', () => c.news('HttpError', (e) => e.num(404) && e.deep().says('Нет напитка')));
+need('неверные данные: HttpError(400, "Нужны title и price")', () => c.news('HttpError', (e) => e.num(400) && e.deep().says('Нужны title и price')));
+step(5);
+need('маршрут GET /menu', () => c.route('GET', '/menu'));
+need('маршрут GET /menu/:id', () => c.route('GET', '/menu/:id'));
+need('маршрут POST /menu: ответ 201', () => c.route('POST', '/menu').code(201));
+step(6);
+need('обработчик ошибок с 4 аргументами', () => c.params(4));
+need('обработчик отвечает 500 «Ошибка сервера»', () => c.params(4).num(500) && c.params(4).says('Ошибка сервера'));
+need('функция notFound: 404 «Не найдено»', () => c.fn('notFound').num(404) && c.fn('notFound').says('Не найдено'));
+need('подключение: app.use(notFound) и app.use(errorHandler)', () => c.mw((a) => a.uses('notFound')).ok && c.mw((a) => a.uses('errorHandler')).ok);
+step(7);
+need('функция requireKey читает заголовок x-api-key', () => c.fn('requireKey').says(/x-api-key/i));
+need('нет ключа: 401 «Нужен ключ API»', () => c.fn('requireKey').num(401) && c.fn('requireKey').says('Нужен ключ API'));
+need('requireKey стоит на POST /menu', () => c.own('POST', '/menu').uses('requireKey'));
+step(8);
+need('маршрут GET /boom бросает ошибку «Сломалось»', () => c.route('GET', '/boom').has('ThrowStatement') && c.route('GET', '/boom').says('Сломалось'));

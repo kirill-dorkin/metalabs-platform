@@ -1,0 +1,28 @@
+// Nest #10, вместе: проверка по коду (engine/code-check.js), код не выполняется
+const seed = c.fn('seed'), r = (m, p) => c.route(m, p), add = r('POST', '/orders'), cancel = r('POST', '/orders/:id/cancel');
+step(1);
+need('модель Product: title, price Int, stock Int, items', () => /^title String/.test(c.model('Product', 'title')) && /^price Int/.test(c.model('Product', 'price')) && /^stock Int/.test(c.model('Product', 'stock')) && /OrderItem\[\]/.test(c.model('Product', 'items')));
+need('модель Order: customer, total, status @default("new"), items', () => ['customer', 'total'].every((f) => c.model('Order', f)) && /@default\("new"\)/.test(c.model('Order', 'status')) && /OrderItem\[\]/.test(c.model('Order', 'items')));
+need('модель OrderItem: qty, price, связи order (onDelete: Cascade) и product', () => ['qty', 'price'].every((f) => c.model('OrderItem', f)) && /onDelete:\s*Cascade/.test(c.model('OrderItem', 'order')) && /@relation/.test(c.model('OrderItem', 'product')));
+need('миграция в папке prisma/migrations', () => c.migrations(1));
+step(2);
+need('seed: prisma.product.upsert для Чай, Кофе, Сок', () => seed.db('product', 'upsert').ok && seed.says('Чай', 'Кофе', 'Сок'));
+need('ShopService получает PrismaService через конструктор', () => c.cls('ShopService').injects('PrismaService'));
+need('GET /products: product.findMany', () => r('GET', '/products').db('product', 'findMany'));
+step(3);
+need('POST /orders: всё внутри $transaction', () => add.calls('$transaction', (x) => x.deep().db('order', 'create').ok));
+need('списание с условием: updateMany, stock: { gte }, decrement', () => add.db('product', 'updateMany').ok && add.uses('gte', 'decrement'));
+need('не хватает: ConflictException("Мало на складе: …")', () => add.news('ConflictException', (e) => e.deep().says('Мало на складе')));
+need('нет товара: ответ 404', () => add.code(404));
+need('заказ создаётся вместе с позициями: order.create, items', () => add.db('order', 'create').ok && add.uses('items'));
+step(4);
+need('GET /orders/:id: include items и product', () => r('GET', '/orders/:id').db('order', /^find/).ok && r('GET', '/orders/:id').uses('include', 'items', 'product'));
+need('нет заказа: ответ 404', () => r('GET', '/orders/:id').db('order', /^find/).ok && r('GET', '/orders/:id').code(404));
+skip(5, 'писать нечего: два заказа одновременно видны только на запущенном сервере');
+step(6);
+need('POST /orders/:id/cancel: внутри $transaction', () => cancel.calls('$transaction'));
+need('статус не new: ConflictException("Заказ уже …")', () => cancel.calls('$transaction').ok && cancel.news('ConflictException', (e) => e.deep().says('Заказ уже')).ok);
+need('товар возвращается на склад: increment', () => cancel.db('product', /^update/).ok && cancel.uses('increment'));
+need('статус заказа меняется на cancelled', () => cancel.db('order', /^update/).ok && cancel.says(/^cancelled$/));
+step(7);
+need('GET /orders: order.findMany', () => r('GET', '/orders').db('order', 'findMany'));
