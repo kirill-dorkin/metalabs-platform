@@ -4518,8 +4518,9 @@ async function liveCatchUp() {
     if (typeof x.wk === 'string' && x.wk !== (L.warmupKey || '')) { recAsk(); return; }
     // 27.12: урок уже идёт, его открыли заново (другой ноутбук, закрытая вкладка) — продолжаем с того, что сейчас видят ученики:
     // слайд, шаг, открытые ответы, порядок вариантов, перерыв, батл. Раньше всех отбрасывало на обложку
-    // номер слайда в адресе главнее, только если урок ведёт этот же ноутбук: F5 на отставшем втором возвращал весь класс назад
-    if (!slides[i] || (OPENED_AT && i !== current && (!x.tab || x.tab === laptopId()))) return;
+    // номер слайда в адресе главнее. Кроме F5 на втором ноутбуке: там номер отставший, и он возвращал весь класс назад
+    const stale = x.tab && x.tab !== laptopId() && performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    if (!slides[i] || (OPENED_AT && i !== current && !stale)) return;
     Object.entries(x.orders || {}).forEach(([k, o]) => { if (slides[k] && Array.isArray(o)) QUIZ_ORDER.set(slides[k], o); });
     if (x.st && typeof x.st === 'object') store[i] = x.st;
     if (i !== current) go(i); else render(false);
