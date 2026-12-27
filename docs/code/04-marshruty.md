@@ -90,7 +90,7 @@
 | POST `/create` | учитель | `program.assertLink`, `program.isPassed`, `live.create(...)` | создать ссылку урока для группы. Только по программе группы; пройденный урок сразу в режиме «сам» |
 | GET `/rooms` | учитель | `live.rooms(lesson)` | ссылки этого урока; учителю только своих групп и ссылки без группы |
 | POST `/:code/go` | учитель | `program.assertTeach`, `live.go`, `attendance.teacherStart`, `warmup.lock`, `pace.log` | «Вести урок»: начать объяснение. Занятие группы началось, разминка закреплена, пошёл счёт времени по слайдам |
-| PUT `/:code` | учитель | `live.push`, `attendance.teacherSeen`, `pace.log` | учитель переключил слайд или шаг |
+| PUT `/:code` | учитель | `live.push`, `attendance.teacherSeen`, `pace.log` | учитель переключил слайд или шаг. `base` старше того, что на сервере от другого ноутбука: не записано, ответ с `other` (27.12) |
 | POST `/:code/mode` | учитель | `live.setMode`, `attendance.practiceStart` | сменить режим. `free` значит «Отпустить на практику»: конец обязательной части |
 | POST `/:code/stop` | учитель | `live.stop`, `attendance.teacherStop` | «Завершить» |
 | POST `/:code/alive` | учитель | `attendance.teacherSeen` | пульт раз в минуту: «я здесь». Ответ говорит, идёт ли занятие, и какие группы за 5 минут его не открыли (`nobody`, 26.12) |

@@ -5505,3 +5505,16 @@ ui('свой выпадающий список: мышь, клавиатура, 
   assert.equal(await evaluate('document.querySelector(".sel-btn").innerText'), 'Fullstack-14');
   assert.deepEqual(errors(), []);
 });
+
+// 27.12: любая чужая страница могла открыть урок у преподавателя и прислать «строку консоли» со своим HTML — он выполнялся с его входом
+ui('слайд с живой страницей: сообщение с чужого адреса в консоль слайда не попадает, своё попадает', async () => {
+  await open('/ts/06/#' + slideNo('ts/06', (s) => s.type === 'play'));
+  assert.ok(await waitFor("document.querySelector('#playConsole')"), 'слайд с консолью');
+  await evaluate(`(() => { const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts');
+    f.srcdoc = '<script>parent.postMessage({ __ml: 1, text: "CHUZHOE", kind: "x\\\\"><img src=x onerror=window.HACK=1>" }, "*")<' + '/script>'; document.body.append(f); })()`);
+  await evaluate(`(() => { const s = document.createElement('iframe'); s.srcdoc = '<script>parent.postMessage({ __ml: 1, text: "SVOE", kind: "string" }, "*")<' + '/script>'; document.body.append(s); })()`);
+  assert.ok(await waitFor("document.querySelector('#playConsole').textContent.includes('SVOE')"), 'свой код пишет в консоль');
+  await sleep(700);
+  assert.equal(await evaluate('window.HACK === 1'), false, 'чужой HTML выполнился');
+  assert.equal(await evaluate("document.querySelector('#playConsole').textContent.includes('CHUZHOE')"), false);
+});

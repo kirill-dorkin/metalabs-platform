@@ -108,9 +108,14 @@ export async function go(code, state) {
   return { ok: true, code: c, mode: 'live' };
 }
 
-export async function push(code, state) {
+// base — номер последнего состояния, которое знает этот ноутбук. На сервере новее и от другого (tab): не затираем, возвращаем его (27.12)
+export async function push(code, state, base) {
   const { c, db, row } = await getRoom(code);
   if (!MODES.has(row.status)) throw new HttpError(404, 'Трансляция закончилась');
+  if (Number.isFinite(base)) {
+    let was = {}; try { was = JSON.parse(row.state) || {}; } catch { /* пустое состояние */ }
+    if (was.tab && was.tab !== state?.tab && Number(was.seq) > base) return { ok: true, version: Number(row.version), other: was };
+  }
   await db.run('UPDATE live_rooms SET state = ?, version = version + 1, updated_at = ? WHERE code = ?', [packState(state), Date.now(), c]);
   return { ok: true, version: Number(row.version) + 1 };
 }

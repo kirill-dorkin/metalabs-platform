@@ -295,7 +295,7 @@ export async function join({ code, lastName, firstName, middleName, device, conf
 
   // назвался учеником группы, а не вошёл (27.12): по имени одноклассника тест не начать и чужой разбор не открыть
   const LOGIN = () => new HttpError(409, 'Такой ученик есть в группе. Вернитесь назад и войдите номером телефона и паролем. Забыли пароль: новый даст менеджер.', { field: 'lastName' });
-  if (g && manual && matchRoster(g.students.map((x) => x.fullName), key)) throw LOGIN();
+  if (g && manual && matchRoster((await groups.withMate(g)).students.map((x) => x.fullName), key)) throw LOGIN();
   const existing = await db.all('SELECT * FROM exam_attempts WHERE session_id = ? ORDER BY created_at DESC', [s.id]);
   // узнанный ученик: его попытка по записи, а не по имени (дописал фамилию в кабинете; тёзка из второй группы) (27.12)
   const other = (a) => student && a.student_id && a.student_id !== student.id;

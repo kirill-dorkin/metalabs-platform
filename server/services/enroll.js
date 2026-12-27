@@ -195,7 +195,7 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
     return st;
   }).finally(() => groups.forgetGroup(groupId));
   // был на уроках гостем (без кода) с этого телефона или под этими фамилией и именем — уроки теперь его (16.11)
-  try { const att = await import('./attendance.js'); await att.guestsToStudent(st.group_id, st.id, dev, now); } catch (e) { console.error('гости → ученик', e.message); }
+  try { const att = await import('./attendance.js'); await att.guestsToStudent(st.group_id, st.id, dev); } catch (e) { console.error('гости → ученик', e.message); }
   try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(st.group_id)); } catch { /* итоговых нет */ }
   return open(r.token, now);
 }

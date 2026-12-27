@@ -315,6 +315,7 @@
     else if (state === 'on') chip.innerHTML = '<i></i><span>' + (me.guest ? 'Вы гость урока' : 'Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '')) + '</span><span class="att-note"></span> · ' + who
       + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial || me.guest ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help;
+    else if (over) chip.innerHTML = '<i></i><span>Урок закончен</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help; // 27.12: было «Урок скоро начнётся» и «Не смогу быть» сразу после конца урока
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
   }
   async function chipClick(e) {
@@ -358,7 +359,7 @@
   }
 
   // ───────── «У меня вопрос» (14.11): очередь у преподавателя на презентации; «Слушаю» — ученик говорит в Meet
-  let lastPaint = ['wait', null], qChecked = false;
+  let lastPaint = ['wait', null], qChecked = false, over = false; // over — урок закончился, пока страница открыта
   const repaint = () => { if (chip) paintChip(lastPaint[0], lastPaint[1]); };
   function askQuestion() {
     const ov = overlay('<h2>У вас вопрос?</h2><p>Преподаватель увидит его на экране и позовёт вас, когда закончит мысль. Тогда включите микрофон в Meet и спросите. Можно коротко написать, о чём вопрос, — по желанию.</p>'
@@ -554,6 +555,7 @@
   // урок начался или закончился (сообщает презентация, engine.js) — сразу «я здесь»: плашка не отстаёт от надписи вверху;
   // окно «До урока нужно» больше не к месту — закрываем
   document.addEventListener('ml-live-mode', (e) => {
+    over = e.detail === 'closed';
     if (e.detail === 'live' || e.detail === 'free') document.querySelectorAll('.att-ov').forEach((ov) => { if (ov.querySelector('.att-prep')) ov.remove(); });
     if (me) beat();
   });

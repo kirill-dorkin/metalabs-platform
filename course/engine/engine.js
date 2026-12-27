@@ -820,7 +820,7 @@ function playView(s, st) {
 }
 window.addEventListener('message', (e) => {
   const m = e.data;
-  if (!m || !m.__ml) return;
+  if (!m || !m.__ml || e.origin !== location.origin) return; // чужая страница, открывшая урок, прислала бы сюда свой HTML
   if (m.key) { if (m.key === 'ArrowRight' || m.key === 'PageDown') go(current + 1); else go(current - 1); return; }
   const s = slides[current];
   if (s.type !== 'play') return;
@@ -1024,7 +1024,8 @@ function typeView(s, st) {
   const run = following ? st.tyRun || '' : '';
   if (TYPE.i !== i || (following && TYPE.run !== run)) { // другой код или новый запуск у преподавателя — с чистого листа
     if (TYPE.i === i) delete TYPE.res[i];
-    Object.assign(TYPE, { i, run, text: '', at: following && run ? Date.now() : 0, errors: 0, sentAt: 0, warn: false }); // warn: подсказка прошлого кода на новый не переезжает (01.12)
+    Object.assign(TYPE, { i, run, text: '', at: following && run ? Date.now() : 0, errors: 0, sentAt: 0, warn: false });
+    if (TYPE.at && !exploring) typeCatch(st, i, run); // warn: подсказка прошлого кода на новый не переезжает (01.12)
   }
   const lead = following ? !!run : !!TYPE.at, sec = following ? typeSec(st, i) : it.sec;
   const res = TYPE.res[i];
@@ -1037,6 +1038,17 @@ function typeView(s, st) {
       '<textarea class="tp-in" id="tpIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no" data-gramm="false" aria-label="Наберите код, который показан выше" maxlength="' + (it.code.length + 40) + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>',
       '<div class="tp-status" id="tpStatus" aria-live="polite">' + typeStatus(it, lead) + '</div>')
     + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
+}
+// 27.12: открыл урок посреди набора (опоздал, перезагрузил страницу) — время общее, а не с начала: раньше у учителя «время вышло»,
+// а ученик ещё минуту печатал. Время «Старт» — по часам сервера (tySrv)
+async function typeCatch(st, i, run) {
+  if (!st.tySrv) return;
+  await syncClock();
+  const gone = srvNow() - st.tySrv, sec = typeSec(st, i);
+  if (gone < 3000 || TYPE.i !== i || TYPE.run !== run || TYPE.res[i]) return; // до 3 секунд — просто дорога
+  if (gone >= sec * 1000) TYPE.res[i] = { cpm: 0, errors: 0, done: false, ms: 0, chars: 0, of: 0 }; // уже кончилось: на сервер не пишем
+  else TYPE.at = Date.now() - gone;
+  if (slides[current].type === 'type') render(false);
 }
 const typeDots = (items, i, done) => '<span class="tp-dots" aria-label="Код ' + (i + 1) + ' из ' + items.length + '">'
   + items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (done(k) ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('') + '</span>';
@@ -1148,7 +1160,7 @@ function typeMount(s, st) {
       if (t) { t.textContent = formatTime(left); t.classList.toggle('low', left <= 10); }
       if (!left) { clearInterval(TYPE.tick); if (slides[current].type === 'type') render(false); } // «Время вышло», «Ещё раз»
     }, 250);
-    typeGridFit();
+    typeGridFit(); syncClock();
     if (liveRoom) typeBoardWatch(0);
     return;
   }
@@ -1234,8 +1246,12 @@ function typeFinish(done) {
   TYPE.res[i] = r;
   render(false);
   if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве
-  fetch('/api/live/' + LIVE + '/typing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-    body: JSON.stringify({ device: typeDevice(), lesson: LID, item: i, run: following ? TYPE.run : '', code: it.code, chars: r.chars, of: r.of, errors: r.errors, ms: r.ms, done }) })
+  const body = JSON.stringify({ device: typeDevice(), lesson: LID, item: i, run: following ? TYPE.run : '', code: it.code, chars: r.chars, of: r.of, errors: r.errors, ms: r.ms, done });
+  // связь пропала на последнем знаке: итог терялся, у учителя ученик оставался «99%» (27.12) — повторяем до 2 минут
+  const post = (left) => fetch('/api/live/' + LIVE + '/typing', { signal: AbortSignal.timeout?.(10_000), method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body })
+    .then((x) => { if (x.status >= 500) throw new Error('сервер ' + x.status); return x; })
+    .catch((e) => { if (!left) throw e; return new Promise((ok) => setTimeout(ok, 5000)).then(() => post(left - 1)); });
+  post(24)
     .then((x) => { if (x.status === 401) document.dispatchEvent(new CustomEvent('ml-need-login')); return x.ok ? x.json() : null; }).then((d) => { if (d && d.prev) { r.prev = d.prev; if (slides[current].type === 'type' && TYPE.i === i) { const el = document.getElementById('tpRes'); if (el) el.innerHTML = typeResText(r); } } }).catch(() => { /* не записалось — результат остался на экране */ });
 }
 // преподаватель: кто из присутствующих сколько набрал — раз в 2 секунды, пока слайд открыт
@@ -2855,7 +2871,7 @@ function liveYield() {
   const el = document.createElement('div');
   el.id = 'liveTaken'; el.className = 'live-taken';
   el.innerHTML = '<span>Урок ведётся в другой вкладке: отсюда ученики ничего не видят.</span><button type="button">Вести отсюда</button>';
-  el.querySelector('button').addEventListener('click', () => { liveClaim(); render(false); livePush(); });
+  el.querySelector('button').addEventListener('click', () => { liveClaim(); liveBase = undefined; liveSent = ''; render(false); livePush(); }); // свой слайд, а не тот, что в другой вкладке
   document.body.append(el);
 }
 const presText = (t) => String(t || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
@@ -3105,7 +3121,11 @@ function keepPlace() {
   }
 }
 // Шрифты и размер окна меняют высоты — замеряем заново
-const remeasure = () => { for (const k of Object.keys(KEEP)) delete KEEP[k]; if (typeof slides !== 'undefined' && stage.querySelector('.slide-content')) explore(false); };
+// кнопка нажата, но не отпущена: перерисовка подменила бы её, и нажатие пропало бы (27.12) — перерисуем, когда отпустят
+let pressing = false, measureLater = false;
+addEventListener('pointerdown', () => { pressing = true; }, true);
+for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => setTimeout(() => { pressing = false; if (measureLater) { measureLater = false; remeasure(); } }, 0), true);
+const remeasure = () => { if (pressing) { measureLater = true; return; } for (const k of Object.keys(KEEP)) delete KEEP[k]; if (typeof slides !== 'undefined' && stage.querySelector('.slide-content')) explore(false); };
 if (document.fonts) document.fonts.ready.then(() => setTimeout(remeasure, 0));
 
 // Крупнейший шрифт, при котором код помещается в окно
@@ -3576,8 +3596,8 @@ stage.addEventListener('click', (e) => {
     },
     // «Печатаем код»: «Старт» — таймер этого кода; «Следующий код» — к следующему (у учеников на трансляции — по «Старт» преподавателя)
     // у преподавателя: время на код (− / + по 15 секунд), «Старт» — запуск с новым номером (у учеников — с чистого листа), «Закончить», «Ещё раз»
-    'type-start': () => { if (typeLead()) { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tyStop = ''; } else { TYPE.at = Date.now(); TYPE.focus = true; } render(false); },
-    'type-again': () => { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tyStop = ''; render(false); },
+    'type-start': () => { if (typeLead()) { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tySrv = srvNow(); st.tyStop = ''; } else { TYPE.at = Date.now(); TYPE.focus = true; } render(false); },
+    'type-again': () => { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tySrv = srvNow(); st.tyStop = ''; render(false); },
     'type-stop': () => { st.tyStop = st.tyRun; render(false); },
     'type-time': () => { const i = Math.min(st.tyi || 0, typeItems().length - 1); st.tySec = { ...(st.tySec || {}), [i]: Math.min(600, Math.max(15, typeSec(st, i) + (Number(v) || 0))) }; render(false); },
     'type-next': () => { st.tyi = Math.min(typeItems().length - 1, (st.tyi || 0) + 1); st.tyRun = ''; st.tyAt = 0; st.tyStop = ''; TYPE.at = 0; render(false); },
@@ -3684,12 +3704,12 @@ function cbDraw() {
   const left = asking && v.endsAt ? secLeft(v.endsAt) : 0; // по часам сервера, как у голосования
   cbEl('cbInfo').textContent = asking ? (TEACHER ? 'Ответили ' + v.answered + ' из ' + v.present + ' · ' : '') + (left ? 'осталось ' + left + ' с' : 'время вышло') : reveal ? 'Верно ' + Math.round(v.share * 100) + '% ответивших' : '';
   const it = v.item;
-  cbEl('cbText').textContent = done ? (v.result.reached ? 'Цель группы есть: ' : 'Группа: ') + Math.round(v.result.share * 100) + '% верных' + (v.result.reached ? '' : ' (цель ' + Math.round(v.goal * 100) + '%)') : it ? it.text : '';
+  putHtml(cbEl('cbText'), done ? (v.result.reached ? 'Цель группы есть: ' : 'Группа: ') + Math.round(v.result.share * 100) + '% верных' + (v.result.reached ? '' : ' (цель ' + Math.round(v.goal * 100) + '%)') : it ? rich(it.text) : '');
   cbEl('cbCode').hidden = !(it && it.code && !done); if (it && it.code) cbEl('cbCode').textContent = it.code;
   const right = reveal ? [].concat(v.right) : [];
   putHtml(cbEl('cbOpts'), done
     ? v.result.byQuestion.map((x, i) => '<div class="cb-bar"><span>Вопрос ' + (i + 1) + '</span><i style="--w:' + Math.round(x * 100) + '%"></i><b>' + Math.round(x * 100) + '%</b></div>').join('')
-    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' : '') + '" data-o="' + i + '"' + (TEACHER || !asking || CB.sent ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join(''));
+    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' : '') + '" data-o="' + i + '"' + (TEACHER || !asking || CB.sent || (v.me && v.me.answered) ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join(''));
   const me = v.me;
   cbEl('cbNote').textContent = TEACHER ? (reveal && v.explain ? v.explain : done ? 'Свои очки каждый видит у себя на телефоне.' : '')
     : done ? (me ? 'Ваши верные: ' + me.right + ' из ' + me.of + ' · ' + me.points + ' очков' : '')
@@ -3735,7 +3755,7 @@ cbEl('cbActs').addEventListener('click', async (e) => {
   CB.busy = true; CB.gen++;
   try {
     const stop = a === 'stop' || (a === 'next' && CB.v && CB.v.phase === 'done');
-    const v = await cbFetch('POST', '', { action: stop ? 'stop' : a });
+    const v = await cbFetch('POST', '', { action: stop ? 'stop' : a, n: CB.v?.n, phase: CB.v?.phase }); // что на экране: повтор того же запроса (обрыв, второй ноутбук) не перескочит через шаг (27.12)
     CB.gen++;
     if (stop) { CB.v = null; CB.on = false; cbDraw(); cbLoop(false); livePush(); } else cbSet(v);
   } catch (err) { notify(err.message); }
@@ -3744,7 +3764,7 @@ cbEl('cbActs').addEventListener('click', async (e) => {
 // пока открыт батл, клавиши не листают слайды за окном; у преподавателя Enter — следующий шаг
 window.addEventListener('keydown', (e) => {
   if (cbEl('cbOverlay').hidden) return;
-  if (TEACHER && e.key === 'Enter') { e.preventDefault(); cbEl('cbActs').querySelector('[data-cb="next"]')?.click(); }
+  if (TEACHER && e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); cbEl('cbActs').querySelector('[data-cb="next"]')?.click(); }
   if (/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|PageUp|PageDown| |Home|End)$/.test(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 cbEl('battleBtn').addEventListener('click', async (e) => {
@@ -3857,7 +3877,7 @@ function liveSnapshot() {
   const orders = {};
   slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
   liveSeq = Math.max(Date.now(), liveSeq + 1); // номер состояния: ученик применяет только более новое
-  return { seq: liveSeq, mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '', brk: breakState(), cb: CB.on ? { id: CB.v.id, phase: CB.v.phase, n: CB.v.n } : null };
+  return { seq: liveSeq, tab: laptopId(), mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '', brk: breakState(), cb: CB.on ? { id: CB.v.id, phase: CB.v.phase, n: CB.v.n } : null };
 }
 // Ответы, которые преподаватель уже открыл на текущем слайде, — ученику они приходят только так (у него урок без ответов)
 function liveAnswers() {
@@ -3908,18 +3928,44 @@ function liveLink(bad) {
   el.innerHTML = bad === 401 ? '<span>Вход истёк: слайд не дошёл до учеников. <a href="/teacher/" target="_blank" rel="noopener">Войдите</a>, и урок продолжится сам</span>'
     : '<span>Нет связи с сервером: слайд мог не дойти до учеников. Отправим сами, когда связь вернётся</span>';
 }
+// 27.12: урок открыт на двух ноутбуках (компьютер класса и свой). Прежний сам, без нажатий, слал свой слайд каждые 1,5 секунды, пока у него
+// шло голосование, и учеников отбрасывало назад. Теперь то же состояние второй раз не уходит, а если на сервере уже слайд с другого
+// ноутбука, о котором этот не знает (liveBase), сервер возвращает его, и этот ноутбук переходит туда же
+let liveBase, liveSent = ''; // liveBase пуст, пока состояние с сервера не прочитано: тогда сервер не сравнивает
+// один на браузер, а не на вкладку: после F5 урок с того же ноутбука сам с собой не спорит (две вкладки разводит PASSIVE)
+function laptopId() { try { let d = localStorage.getItem('ml_laptop'); if (!d) localStorage.setItem('ml_laptop', d = TAB_ID); return d; } catch (e) { return TAB_ID; } }
+const liveKey = (x) => JSON.stringify({ ...x, seq: 0 });
+function liveAdopt(x) {
+  if (PASSIVE || !liveRoom || !x || !slides[Number(x.slide)] || Number(x.seq) <= liveBase) return;
+  const i = Number(x.slide);
+  liveBase = Number(x.seq); liveSeq = Math.max(liveSeq, liveBase);
+  Object.entries(x.orders || {}).forEach(([k, o]) => { if (slides[k] && Array.isArray(o)) QUIZ_ORDER.set(slides[k], o); });
+  store[i] = x.st && typeof x.st === 'object' ? x.st : {};
+  if (x.mode === 'live' || x.mode === 'free') { liveMode = x.mode; liveSave(); liveLabel(); }
+  if (i !== current) go(i); else render(false);
+  breakFrom(x);
+  if (x.cb) { CB.on = true; CB.v = x.cb; cbFetch('GET', '').then((v) => { cbSet(v); if (CB.on) cbLoop(true); }, () => { /* нет сети */ }); }
+  clearTimeout(livePushTimer); liveSent = liveKey(liveSnapshot()); // это уже видят ученики: обратно не отправляем
+}
 // again — повтор после обрыва: слайд, который листнули без связи, раньше доходил до учеников только со следующим нажатием (25.12)
 function livePush(again) {
   clearTimeout(livePushTimer);
   const my = livePushTimer = setTimeout(async () => {
     if (PASSIVE || !liveRoom || !(liveMode === 'live' || liveMode === 'free')) return;
-    const snap = liveSnapshot(), retry = () => { if (my === livePushTimer) livePush(true); }; // новее уже ушло — повторять нечего
+    const snap = liveSnapshot(), key = liveKey(snap);
+    if (key === liveSent) return;
+    const retry = () => { if (my === livePushTimer) livePush(true); }; // новее уже ушло — повторять нечего
     if (ablyCh && again !== true) ablyCh.publish('state', snap).catch(() => { /* ученики получат опросом */ });
     try {
-      const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: snap });
+      const r = await liveFetch('/api/live/' + liveRoom, 'PUT', { state: snap, base: liveBase });
       if (r.status === 404) { liveLink(0); liveEnd('Урок закончился.'); }
       else if (r.status === 401 || r.status >= 500) { liveLink(r.status); retry(); }
-      else liveLink(0);
+      else {
+        liveLink(0);
+        const d = r.ok ? await r.json() : {};
+        if (d.other) { liveAdopt(d.other); if (ablyCh) { liveSent = ''; livePush(); } /* мгновенно ученикам уже ушёл устаревший слайд: возвращаем верный */ notify('Урок листают и с другого ноутбука: показан его слайд'); }
+        else if (r.ok) { liveSent = key; liveBase = Math.max(liveBase || 0, snap.seq); }
+      }
     } catch (e) { liveLink(1); retry(); }
   }, again === true ? 3000 : 80);
 }
@@ -4046,7 +4092,7 @@ async function liveGo() {
     }
     liveMode = 'live';
     // 15.11: панель «Трансляция» после старта закрывала слайд и не давала листать стрелками — закрываем, слайд виден сразу
-    liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Урок начался: ученики видят ваш слайд'); liveBindUrl();
+    liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Урок начался: ученики видят ваш слайд'); liveBindUrl(); liveSent = '';
     recAsk();
     ablyConnect(liveRoom, true);
     liveClaim();
@@ -4154,7 +4200,7 @@ async function liveSetMode(mode) {
   if (!liveRoom) return;
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/mode', 'POST', { mode });
-    if (r.status === 401) { livePush(); return; }
+    if (r.status === 401) { liveSent = ''; livePush(); return; }
     if (r.status === 404) { liveEnd('Урок закончился.'); return; }
     if (!r.ok) { notify('Не удалось переключить'); return; }
     liveMode = mode; liveSave(); liveLabel();
@@ -4181,9 +4227,9 @@ async function liveStopAll() {
   // «Урок закончен» говорим после ответа сервера (25.12): без связи урок у учеников продолжался, а учитель этого не видел
   try {
     const r = await liveFetch('/api/live/' + code + '/stop', 'POST');
-    if (r.status === 401) { notify('Урок не закончен: войдите и нажмите ещё раз'); livePush(); return; }
-    if (!r.ok && r.status !== 404) { notify('Урок не закончен: сервер не ответил. Нажмите ещё раз'); livePush(); return; }
-  } catch (e) { notify('Нет связи: урок не закончен. Нажмите ещё раз'); livePush(); return; }
+    if (r.status === 401) { notify('Урок не закончен: войдите и нажмите ещё раз'); liveSent = ''; livePush(); return; }
+    if (!r.ok && r.status !== 404) { notify('Урок не закончен: сервер не ответил. Нажмите ещё раз'); liveSent = ''; livePush(); return; }
+  } catch (e) { notify('Нет связи: урок не закончен. Нажмите ещё раз'); liveSent = ''; livePush(); return; }
   if (ablyCh && ablyCh.__ably) { try { ablyCh.__ably.close(); } catch (e) { /* */ } }
   ablyCh = null;
   liveMode = 'closed';
@@ -4237,10 +4283,11 @@ function liveHandle(snap, serverMode) {
   if (seq) liveSeq = seq;
   const mode = serverMode === 'closed' || serverMode === 'ready' ? serverMode : snap.mode || serverMode || 'live';
   // отметка ученика (web/app/attend.js) узнаёт о начале/конце урока сразу, а не через 30 секунд
+  const late = mode === 'free' && !liveModeSeen && !OPENED_AT && current === 0; // открыл урок впервые, когда уже практика: к ней, а не на обложку (27.12)
   if (mode !== liveModeSeen) { liveModeSeen = mode; document.dispatchEvent(new CustomEvent('ml-live-mode', { detail: mode })); }
   if (mode === 'free' || mode === 'closed') {
     // полный урок не загрузился (обрыв, сервер ещё не переключил режим) — следующий опрос попробует снова: иначе практика оставалась без ответов
-    loadFull().then(() => { if (following && mode === 'free') liveApply(snap); setFollowing(false); if (STRIPPED) liveSeq = 0; });
+    loadFull().then(() => { if ((following || late) && mode === 'free') liveApply(snap); setFollowing(false); if (STRIPPED) liveSeq = 0; });
     // батл и перерыв бывают и во время практики; урок закончен — окна перерыва и батла убрать: кнопок у ученика на них нет (25.12)
     if (mode === 'free') { cbFollow(snap.cb); breakFrom(snap); } else { cbFollow(null); breakFollow(null); }
     liveBadge(mode === 'free' ? 'Практика — листайте и нажимайте сами' : 'Урок открыт — листайте сами', mode === 'free' ? 'free' : 'off');
@@ -4304,7 +4351,7 @@ async function ablyConnect(code, teacher) {
     ch.__ably = client;
     if (!teacher) { await ch.subscribe('state', (m) => liveHandle(m.data)); ch.subscribe('cursor', (m) => cursorShow(m.data)).catch(() => { /* без курсора */ }); }
     ablyCh = ch;
-    if (teacher) livePush();
+    if (teacher) { ch.subscribe('state', (m) => { if (m.data && m.data.tab !== laptopId()) liveAdopt(m.data); }).catch(() => { /* узнаем от сервера */ }); livePush(); }
   } catch (e) { // без Ably — опрос раз в 1–2 с; ключа на сервере нет совсем (локальный просмотр) — курсор через сервер, см. cursorPoll
     noAbly = /token 503/.test(String(e && e.message));
     if (noAbly && !teacher) cursorPoll();
@@ -4389,7 +4436,7 @@ async function liveCheck() {
   if (!(TEACHER && liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[a-z0-9]{8}$/.test(liveRoom))) return;
   try {
     const r = await liveFetch('/api/live/' + liveRoom + '/alive', 'POST', {});
-    if (r.status === 401) livePush();
+    if (r.status === 401) { liveSent = ''; livePush(); } // плашка «Вход истёк»
     if (!r.ok) return;
     const d = await r.json();
     if (d.group === false) { if (!LIVE_NOGROUP) { LIVE_NOGROUP = true; render(false); } return; }
@@ -4457,7 +4504,7 @@ async function liveCatchUp() {
     const r = await liveFetch('/api/live/' + liveRoom, 'GET');
     const x = r.ok ? (await r.json()).state || {} : {}, i = Number(x.slide);
     if (!Number(x.seq)) return;
-    liveSeq = Math.max(liveSeq, Number(x.seq));
+    liveSeq = Math.max(liveSeq, Number(x.seq)); liveBase = Number(x.seq);
     // 27.12: урок уже идёт, его открыли заново (другой ноутбук, закрытая вкладка) — продолжаем с того, что сейчас видят ученики:
     // слайд, шаг, открытые ответы, порядок вариантов, перерыв, батл. Раньше всех отбрасывало на обложку
     if (!slides[i] || (OPENED_AT && i !== current)) return;

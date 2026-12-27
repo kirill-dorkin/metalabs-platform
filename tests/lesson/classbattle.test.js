@@ -83,3 +83,17 @@ test('батл группы: вопрос без ответа, ответы с �
     assert.equal((await cb.state(code, {}, t0 + 402_000)).on, false);
   } finally { server.close(); }
 });
+
+// 27.12: ответ сервера потерялся, браузер сам повторил «Показать ответ»: ответ пропускался, шёл следующий вопрос
+test('батл: повтор того же нажатия не перескакивает через ответ', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Батл 18', students: 'Асанова Алина', position: 'js/16' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/16', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    await cb.control(code, { action: 'start' });
+    for (let i = 0; i < 2; i++) { const v = await cb.control(code, { action: 'next', n: 1, phase: 'ask' }); assert.deepEqual([v.n, v.phase], [1, 'reveal']); }
+    for (let i = 0; i < 2; i++) { const v = await cb.control(code, { action: 'next', n: 1, phase: 'reveal' }); assert.deepEqual([v.n, v.phase], [2, 'ask']); }
+  } finally { server.close(); }
+});

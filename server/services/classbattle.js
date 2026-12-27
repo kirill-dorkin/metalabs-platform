@@ -63,7 +63,7 @@ async function view(db, m, b, now, voter = null) {
 }
 
 // Преподаватель: start — новый батл (5 вопросов); next — «Показать ответ» → «Следующий вопрос» → итог; stop — закрыть
-export async function control(code, { action } = {}, now = Date.now()) {
+export async function control(code, { action, n, phase } = {}, now = Date.now()) {
   const { db, m } = await ctxOf(code, now);
   let b = await current(db, m.id);
   if (action === 'start') {
@@ -79,6 +79,8 @@ export async function control(code, { action } = {}, now = Date.now()) {
   if (!b) throw new HttpError(409, 'Батл не начат');
   if (action === 'stop') await db.run("UPDATE class_battles SET phase = 'closed' WHERE id = ?", [b.id]);
   else if (action === 'next') {
+    // нажато на том, чего уже нет: браузер сам повторил запрос после обрыва или нажали на другом ноутбуке — шаг не делаем дважды (27.12)
+    if (phase && (phase !== b.phase || Number(n) !== Number(b.cur) + 1)) return view(db, m, b, now);
     const last = Number(b.cur) + 1 >= parse(b.items, []).length;
     if (b.phase === 'ask') await db.run("UPDATE class_battles SET phase = 'reveal' WHERE id = ?", [b.id]);
     else if (b.phase === 'reveal') await db.run(last ? "UPDATE class_battles SET phase = 'done' WHERE id = ?" : "UPDATE class_battles SET phase = 'ask', cur = cur + 1, shown_at = ? WHERE id = ?", last ? [b.id] : [now, b.id]);

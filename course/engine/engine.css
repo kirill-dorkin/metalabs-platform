@@ -3933,6 +3933,8 @@ body.light .tp-warn{color:var(--bad)}
 .cb-code{margin:0;padding:18px 22px;border-radius:16px;background:var(--code);color:var(--code-ink,#eceaf8);font:clamp(16px,1.6vw,24px)/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .cb-opts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .cb-opt{display:flex;align-items:center;gap:14px;min-height:72px;padding:14px 18px;border-radius:16px;border:2px solid var(--line-2);background:var(--surface);color:var(--ink);font:600 clamp(17px,1.7vw,24px)/1.3 var(--sans);text-align:left;cursor:pointer}
+.cb-opt>span:last-child{min-width:0;overflow-wrap:anywhere} /* 27.12: длинный код в варианте уходил за край телефона */
+.cb-text .nw,.cb-text code.ic{white-space:normal;overflow-wrap:anywhere}
 .cb-opt:disabled{cursor:default;opacity:1}
 .cb-opt.on{border-color:var(--accent);background:var(--accent-soft)}
 .cb-opt.right{border-color:var(--good);background:var(--good-soft)}
@@ -3942,7 +3944,7 @@ body.light .tp-warn{color:var(--bad)}
 .cb-bar{display:grid;grid-template-columns:9ch 1fr 5ch;align-items:center;gap:14px;grid-column:1/-1;font:600 18px var(--sans);color:var(--ink)}
 .cb-bar i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--accent) var(--w),var(--surface-2) var(--w))}
 .cb-bar b{text-align:right;font-variant-numeric:tabular-nums}
-@media (max-width:700px){.cb-opts{grid-template-columns:1fr}.cb-opt{min-height:56px}.cb-info{min-width:0;text-align:left}.cb-box .buttons{justify-content:stretch}.cb-box .buttons button{flex:1}}
+@media (max-width:700px){.cb-opts{grid-template-columns:minmax(0,1fr)}.cb-opt{min-height:56px}.cb-info{min-width:0;text-align:left}.cb-box .buttons{justify-content:stretch}.cb-box .buttons button{flex:1}}
 /* 30.11 (Кирилл по снимку: в окне ~1000 точек «▶ Продолжить трансляцию» наезжала на «Перерыв»): панель не шире окна; кнопки
    по краям не сжимаются, сжимается середина — подпись обрезается многоточием; в узком окне название раздела не показываем */
 .dock{width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box} /* по содержимому: при left:50% браузер давал ей только правую половину окна */

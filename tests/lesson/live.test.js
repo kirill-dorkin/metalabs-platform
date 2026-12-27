@@ -120,3 +120,20 @@ test('ссылка группы: создать заранее, урок по к
     } finally { st.server.close(); }
   } finally { server.close(); }
 });
+
+// 27.12: урок открыт на двух ноутбуках. Опоздавшая запись первого возвращала учеников на его слайд
+test('два ноутбука: устаревшее состояние одного не затирает слайд другого', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const { code } = (await call('POST', '/api/live/start', { lesson: 'js/11', state: { slide: 0 } })).data;
+    const put = async (state, base) => (await call('PUT', '/api/live/' + code, { state, base })).data;
+    const slide = async () => (await call('GET', '/api/live/' + code)).data.state.slide;
+    await put({ slide: 2, tab: 'A', seq: 10 }, 0);
+    assert.equal((await put({ slide: 4, tab: 'B', seq: 20 }, 10)).other, undefined, 'B видел слайд A: пишет');
+    assert.equal((await put({ slide: 2, tab: 'A', seq: 30 }, 10)).other.slide, 4, 'A слайда B не видел: получает его');
+    assert.equal(await slide(), 4);
+    assert.equal((await put({ slide: 5, tab: 'A', seq: 40 }, 20)).other, undefined, 'увидел: снова ведёт');
+    assert.equal(await slide(), 5);
+  } finally { server.close(); }
+});

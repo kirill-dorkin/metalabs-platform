@@ -301,9 +301,9 @@ export function createApi() {
     res.json(r);
   }));
   LV.put('/:code', ownRoom, wrap(async (req, res) => {
-    const r = await live.push(req.params.code, req.body?.state);
+    const r = await live.push(req.params.code, req.body?.state, req.body?.base);
     const mid = await attendance.teacherSeen(req.params.code, clientIp(req)); // адрес сети класса — по пульту преподавателя
-    await pace.log(mid, req.body?.state); // время по слайдам: сменился слайд или шаг — запись
+    if (!r.other) await pace.log(mid, req.body?.state); // время по слайдам: сменился слайд или шаг — запись
     res.json(r);
   }));
   LV.post('/:code/mode', ownRoom, wrap(async (req, res) => {

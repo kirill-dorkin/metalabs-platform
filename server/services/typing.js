@@ -24,6 +24,10 @@ export async function save(code, body = {}, ip, now = Date.now()) {
   // гость (24.12, Кирилл: «скорость печати… ни на что не влияла»): печатает как все, видит свою скорость, но не записывается
   if (who.guestId) return { cpm, prev: null, guest: true };
   const hash = crypto.createHash('sha1').update(String(body.code || '')).digest('hex').slice(0, 16);
+  // телефон прислал тот же итог ещё раз: ответ потерялся при обрыве (27.12) — второй строки нет
+  const again = body.run && await db.get('SELECT l.prev FROM typing_live l JOIN typing_results r ON r.room_code = l.room_code AND r.item = l.item AND r.name_key = l.name_key AND r.ms = ? AND r.chars = ? WHERE l.id = ? AND l.done = 1',
+    [ms, chars, [room.code, runOf(body.run), item, who.key].join(':').slice(0, 200)]);
+  if (again) return { cpm, prev: again.prev ?? null };
   // прошлый раз — средний результат на последнем другом уроке (или раньше на этом, если других не было)
   const prevRows = await db.all('SELECT lesson_id, cpm, at FROM typing_results WHERE (student_id = ? OR (student_id IS NULL AND name_key = ?)) AND chars > 0 ORDER BY at DESC LIMIT 40', [who.studentId || '', who.key]);
   const other = prevRows.filter((r) => r.lesson_id !== room.lesson_id), base = other.length ? other.filter((r) => r.lesson_id === other[0].lesson_id) : prevRows;

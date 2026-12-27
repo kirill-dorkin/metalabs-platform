@@ -267,7 +267,7 @@ async function studentOf(room, { name, pin, device }, ip) {
     try {
       const st = await groups.identify(g, { device, pin }, ip);
       // ввёл код на телефоне, где был гостем, — уроки, где был гостем, теперь его
-      if (pin && device) { const gs = await guestOf(g.id, device); if (gs) await linkGuest(gs, st, Date.now()); }
+      if (pin && device) { const gs = await guestOf(g.id, device); if (gs) await linkGuest(gs, st); }
       return { name: st.fullName, key: st.key, studentId: st.id, mode: st.mode };
     } catch (e) {
       // устройство гостя этой группы (пришёл посмотреть или ещё без анкеты) — не ученик, но урок смотрит
@@ -334,21 +334,18 @@ export async function guestQr(code, base, now = Date.now()) {
   return { url, svg, guests, live: !!m };
 }
 
-// Гость оказался учеником группы: его телефон — ученика, занятия, где он был гостем, — ученика (кроме тех, где у ученика уже есть строка)
-async function linkGuest(guest, st, now) {
+// Гость оказался учеником группы: занятия, где он был гостем, — ученика (кроме тех, где у ученика уже есть строка)
+async function linkGuest(guest, st) {
   const db = await getDb();
   await db.run('UPDATE lesson_guests SET student_id = ? WHERE id = ?', [st.id, guest.id]);
   await db.run(`UPDATE attendance SET student_id = ?, guest_id = NULL WHERE guest_id = ? AND meeting_id NOT IN (SELECT meeting_id FROM attendance WHERE student_id = ?)`, [st.id, guest.id, st.id]);
   // тест урока, пройденный гостем (24.12: попытка гостя без группы, ключ «guest:…»), теперь его
   await db.run('UPDATE quiz_attempts SET student_id = ?, group_id = ?, name_key = ?, full_name = ? WHERE name_key = ? AND student_id IS NULL', [st.id, guest.group_id, st.key || nameKey(st.fullName), st.fullName, 'guest:' + guest.id]);
-  if (guest.device && !guest.device.startsWith('forgot:')) {
-    await db.run('DELETE FROM student_devices WHERE device = ? AND group_id = ?', [guest.device, guest.group_id]);
-    await db.run('INSERT INTO student_devices (student_id, device, group_id, created_at, last_seen) VALUES (?, ?, ?, ?, ?) ON CONFLICT (student_id, device) DO NOTHING', [st.id, guest.device, guest.group_id, now, now]);
-  }
+  // телефон гостя здесь к ученику не привязываем (27.12): гостем под его именем мог назваться любой, а знакомый телефон открывает кабинет
   groups.forgetGroup(guest.group_id);
 }
 // Ученик заполнил анкету: гость этой группы с того же телефона или с теми же фамилией и именем — это он
-export async function guestsToStudent(groupId, studentId, device, now = Date.now()) {
+export async function guestsToStudent(groupId, studentId, device) {
   const db = await getDb();
   const g = await groups.find(groupId);
   const st = g && g.students.find((x) => x.id === studentId);
@@ -356,7 +353,7 @@ export async function guestsToStudent(groupId, studentId, device, now = Date.now
   const open = await db.all('SELECT * FROM lesson_guests WHERE group_id = ? AND student_id IS NULL', [groupId]);
   const dev = String(device || '').trim().slice(0, 80);
   const mine = open.filter((x) => (dev && x.device === dev) || groups.matchName([st], x.name)?.id === st.id);
-  for (const x of mine) await linkGuest(x, st, now);
+  for (const x of mine) await linkGuest(x, st);
   return mine.length;
 }
 // Строка ученика на занятии — по записи ученика (если ФИО исправили, строка та же), иначе по фамилии и имени
