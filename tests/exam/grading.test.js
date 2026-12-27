@@ -143,3 +143,15 @@ test('навыки: у каждого вопроса и критерия пра�
   assert.ok(Object.keys(r.bySkill).length >= 45);
   for (const v of Object.values(r.bySkill)) assert.equal(v.percent, 0);
 });
+
+// 27.12: верный короткий ответ в кавычках, с точкой или с «$ » не принимался
+test('короткий ответ: запись не важна, содержание важно', async () => {
+  const { gradeQuestion } = await import('../../engine/exam.js');
+  const pts = (q, a) => gradeQuestion({ id: 'x', topic: 't', level: 1, type: 'text', ...q }, {}, a).points > 0;
+  for (const a of ['git status', '$ git status', 'git status.', '"git status"', '`git  status`;']) assert.equal(pts({ accept: ['git status'] }, a), true, a);
+  for (const a of ['git', 'git stat', 'status git', '"', '.']) assert.equal(pts({ accept: ['git status'] }, a), false, a);
+  for (const a of ["'712'", '712.', '«712»']) assert.equal(pts({ accept: ['712'] }, a), true, a);
+  for (const a of ['370', '370 px', '370 пикселей', '370px.']) assert.equal(pts({ accept: ['370'], numeric: true }, a), true, a);
+  for (const a of ['37', '3700', '0.5']) assert.equal(pts({ accept: ['370'], numeric: true }, a), false, a);
+  assert.equal(pts({ accept: ['0.30'], numeric: true }, '0,30'), true);
+});

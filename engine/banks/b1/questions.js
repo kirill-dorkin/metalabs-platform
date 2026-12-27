@@ -877,8 +877,8 @@ export const QUESTIONS = [
   {
     id: 't14-status', topic: 't14', level: 1, type: 'text',
     text: 'Какая команда показывает текущее состояние файлов (что изменено, что подготовлено)?',
-    accept: ['git status'],
-    placeholder: 'git …',
+    accept: ['git status', 'git status -s', 'git status --short'],
+    placeholder: 'команда целиком',
   },
   {
     id: 't14-cycle', topic: 't14', level: 2, type: 'order',

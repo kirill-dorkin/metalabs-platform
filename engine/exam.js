@@ -191,9 +191,11 @@ export function publicItem(bank, entry, index) {
 
 function normText(v, q) {
   let s = String(v ?? '').toLowerCase().replace(/ё/g, 'е').trim();
+  // верный ответ с кавычками, точкой в конце или «$ » из терминала — тот же ответ (27.12)
+  s = s.replace(/^\$\s+/, '').replace(/[.;\s]+$/, '').replace(/^(["'`])(.*)\1$/, '$2').replace(/^«(.*)»$/, '$1').replace(/[.\s]+$/, '').trim();
   if (q.stripProperty) s = s.replace(new RegExp(`^${q.stripProperty}\\s*:`), '');
   s = s.replace(/;+\s*$/, '').replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
-  if (q.numeric) s = s.replace(/\s*px$/, '').replace(',', '.');
+  if (q.numeric) s = s.replace(/\s*(px|пикс\S*|сом\S*)$/, '').replace(/\s*,\s*/, '.');
   return s;
 }
 

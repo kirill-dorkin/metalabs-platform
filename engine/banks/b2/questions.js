@@ -519,7 +519,7 @@ export const QUESTIONS = [
   },
   {
     id: 'j10-submit-order', topic: 'j10', level: 3, type: 'order',
-    text: 'Расставьте шаги обработчика отправки формы заказа в правильном порядке (сверху — первый).',
+    text: 'Расставьте шаги обработчика отправки формы заказа в правильном порядке (сверху — первый). Поля очищаем последними, когда заказ уже добавлен.',
     items: [
       'event.preventDefault()',
       'Прочитать значения полей',
@@ -533,7 +533,7 @@ export const QUESTIONS = [
   // ───────────────────────── JS 18–19. Создание элементов, состояние
   {
     id: 'j11-create', topic: 'j11', level: 1, type: 'order',
-    text: 'Расставьте шаги: как добавить на страницу новый пункт списка (сверху — первый).',
+    text: 'Расставьте шаги: как добавить на страницу новый пункт списка. Вставляем его уже с текстом (сверху — первый).',
     items: ["const li = document.createElement('li');", 'li.textContent = product.name;', 'list.append(li);'],
     explain: 'Создать → заполнить → вставить.',
   },
@@ -984,7 +984,7 @@ export const QUESTIONS = [
     id: 'j13-alt-promise-all', reserve: true, topic: 'j13', level: 2, type: 'text', verify: 'log',
     text: 'Что выведет код? Напишите ответ.',
     code: "const wait = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));\nPromise.all([wait(300, 'A'), wait(100, 'B')]).then((res) => console.log(res.join('')));",
-    accept: ['AB'],
+    accept: ['AB', 'АВ'],
     placeholder: 'ответ',
     explain: 'Promise.all ждёт все промисы и сохраняет порядок массива, а не порядок завершения.',
   },

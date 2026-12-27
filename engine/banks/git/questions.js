@@ -30,8 +30,8 @@ export const QUESTIONS = [
   {
     id: 'g16-switch-c', topic: 't16', level: 1, type: 'text',
     text: 'Какой командой создать новую ветку feature/menu и сразу перейти в неё?',
-    accept: ['git switch -c feature/menu', 'git checkout -b feature/menu'],
-    placeholder: 'git …',
+    accept: ['git switch -c feature/menu', 'git checkout -b feature/menu', 'git switch --create feature/menu'],
+    placeholder: 'команда целиком',
   },
   {
     id: 'g16-current', topic: 't16', level: 2, type: 'single',

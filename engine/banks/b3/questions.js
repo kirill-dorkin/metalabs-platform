@@ -331,7 +331,7 @@ export const QUESTIONS = [
   },
   {
     id: 'r05-submit', topic: 'r05', level: 3, type: 'order',
-    text: 'Расставьте шаги onSubmit формы добавления товара (сверху — первый).',
+    text: 'Расставьте шаги onSubmit формы добавления товара (сверху — первый). Форму очищаем последней.',
     items: [
       'e.preventDefault()',
       'Проверить поля: пустое название — показать ошибку и return',
@@ -376,7 +376,7 @@ export const QUESTIONS = [
   },
   {
     id: 'r06-navigate', topic: 'r06', level: 2, type: 'single',
-    text: 'После оформления заказа нужно перейти на /thanks. Что написать в обработчике?',
+    text: 'После оформления заказа нужно перейти на /thanks без перезагрузки страницы. Что написать в обработчике?',
     options: ["const navigate = useNavigate(); … navigate('/thanks');", "location.href = '/thanks';", "<Link to='/thanks' />", "useParams('/thanks');"],
     correct: 0,
     explain: 'useNavigate — переход из кода; Link — для ссылок, которые нажимает пользователь.',
@@ -422,7 +422,7 @@ export const QUESTIONS = [
   },
   {
     id: 'r07-order', topic: 'r07', level: 2, type: 'order',
-    text: 'Расставьте шаги подключения контекста темы (сверху — первый).',
+    text: 'В каком порядке тема доходит до компонента: от создания контекста до чтения (сверху — первый)?',
     items: [
       'const ThemeContext = createContext(null);',
       '<ThemeContext.Provider value={{ theme, toggle }}> … </ThemeContext.Provider>',

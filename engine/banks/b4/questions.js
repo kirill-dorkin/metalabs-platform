@@ -175,7 +175,7 @@ export const QUESTIONS = [
   {
     id: 'n3-secrets', topic: 'n3', level: 3, type: 'multi',
     text: 'Что из этого — проблемы безопасности API? Выберите все.',
-    code: "const JWT_SECRET = 'super-secret-123';\n\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: err.stack });\n});\n\napp.use(cors({ origin: '*', credentials: true }));",
+    code: "const JWT_SECRET = 'super-secret-123';\n\napp.use((err, req, res, next) => {\n  res.status(500).json({ error: err.stack });\n});\n\napp.use(cors({ origin: true, credentials: true }));",
     options: [
       'Секрет в коде — должен быть в переменной окружения',
       'Клиенту уходит stack trace — подробности устройства сервера',
@@ -264,7 +264,7 @@ export const QUESTIONS = [
   },
   {
     id: 's2-exports', topic: 's2', level: 2, type: 'single', codeLang: 'ts',
-    text: "Ошибка: «Nest can't resolve dependencies of the StatsService (?). Please make sure that the argument OrdersService … is available». Что исправить?",
+    text: "Ошибка: «Nest can't resolve dependencies of the StatsService (?). Please make sure that the argument OrdersService … is available». Что исправить, чтобы экземпляр OrdersService остался один?",
     code: "@Module({ providers: [OrdersService] })\nexport class OrdersModule {}\n\n@Module({ imports: [OrdersModule], providers: [StatsService] })\nexport class StatsModule {}",
     options: [
       'Добавить exports: [OrdersService] в OrdersModule — без экспорта другие модули его не видят',
