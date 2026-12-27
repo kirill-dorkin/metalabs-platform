@@ -696,7 +696,10 @@ a.sc-item:hover { background: var(--surface); }
 .wk-side { position: sticky; top: 76px; display: flex; flex-direction: column; padding: 0; max-height: max(400px, calc(100vh - 242px)); overflow: hidden; }
 .wk-info { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-height: 0; padding: 16px; overflow-y: auto; }
 .wk-form textarea { height: 92px; min-height: 92px; }
-.wk-foot { flex: none; display: grid; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); } /* оценка и «Подтвердить» видны всегда */
+.wk-foot { flex: none; display: grid; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); } /* ответ или оценка и кнопка видны всегда */
+.wk-ask { display: grid; gap: 6px; padding: 12px; border-radius: 10px; background: var(--brand-soft); font-size: 16px; line-height: 24px; }
+.wk-ask p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wk-was { background: var(--hover); font-size: 14px; line-height: 20px; }
 .wk-sum { margin: 0; font-size: 16px; }
 .wk-steps { list-style: none; margin: 0; padding: 0; display: grid; }
 .wk-steps button { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; width: 100%; padding: 4px 6px; border-radius: 8px; text-align: left; font-size: 14px; line-height: 20px; color: var(--text); }
@@ -722,10 +725,12 @@ a.sc-item:hover { background: var(--surface); }
 .wk-all [aria-current] { font-weight: 700; }
 @media (max-width: 960px) {
   .wk-grid { grid-template-columns: minmax(0, 1fr); }
-  /* телефон и планшет: оценка и «Подтвердить» приклеены снизу, пока листают код и шаги */
+  /* телефон и планшет: ответ или оценка с кнопкой приклеены снизу, пока листают код и шаги */
   .wk-side { display: contents; }
   .wk-info { overflow: visible; border-radius: 18px; background: var(--surface); }
   .wk-foot { position: sticky; bottom: 12px; z-index: 2; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  .wk-q .wk-info { order: -1; } /* сначала вопрос, потом код */
+  .wk-q textarea { height: 60px; min-height: 60px; }
   .wk-foot legend { display: none; }
   .wk-keys { display: none; }
 }

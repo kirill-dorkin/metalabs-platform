@@ -180,7 +180,9 @@ test('работа сдана архивом: видна в кабинете, н
     const p = (await call('GET', `/api/manager/students/${by(g, 'Асанова').id}`)).data.progress;
     assert.equal(p.homework.lessons, 3); assert.equal(p.homework.percent, 100);
     // двое открыли одну работу: второй не стирает оценку первого, а исправить её можно
-    const [w] = (await call('GET', '/api/teacher/work')).data.list, u = (name) => ({ name, role: 'teacher' });
+    // автопроверка поставила оценку сама (27.12); снимаем её, как если бы она не ответила
+    const w = await (await getDb()).get("SELECT id FROM work_submissions WHERE lesson_id = 'js/12' AND part = 'homework'"), u = (name) => ({ name, role: 'teacher' });
+    await db.run("UPDATE work_submissions SET status = 'sent', grade = NULL, graded_by = NULL, graded_role = NULL, graded_at = NULL WHERE id = ?", [w.id]);
     await work.grade(w.id, u('Айбек'), { grade: 5, seen: 0 });
     assert.equal(await status(work.grade(w.id, u('Бакыт'), { grade: 2, comment: 'нет шага', seen: 0 })), 409);
     assert.equal((await work.grade(w.id, u('Айбек'), { grade: 5, seen: 0 })).grade, 5, 'тот же учитель повторил запрос: оценка уже стоит, это не ошибка');

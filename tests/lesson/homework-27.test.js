@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { startServer, takeTest } from './helpers.js';
 import { getDb } from '../../server/db.js';
+import * as staff from '../../server/services/staff.js';
 import * as groups from '../../server/services/groups.js';
 import * as practice from '../../server/services/practice.js';
 import { submit, setWorkSince } from '../../server/services/work.js';
@@ -42,9 +43,9 @@ test('«Путь» и «Задания» согласны: шаг «домашн
     assert.equal(l.steps.hw, 0, 'проверил, но не сдал: шаг остался');
     await db.run("DELETE FROM practice_attempts WHERE id = 'hw27'");
     await submit(token, 'js/14', 'homework', HW);
-    assert.equal((await lessonOf(call, token)).steps.hw, 1, 'сдано, ждёт проверки: долга нет');
-    const id = (await call('GET', '/api/teacher/work')).data.list[0].id;
-    await call('POST', `/api/teacher/work/${id}/grade`, { grade: 5 });
+    assert.equal((await lessonOf(call, token)).steps.hw, 0, 'автопроверка сразу поставила 2: шаг открыт, работу исправляют');
+    const at = async () => (await db.get('SELECT id, graded_at FROM work_submissions WHERE student_id = ?', [st.id])), { id, graded_at } = await at();
+    assert.equal((await call('POST', `/api/teacher/work/${id}/grade`, { grade: 5, seen: Number(graded_at) })).status, 200);
     assert.equal((await lessonOf(call, token)).steps.hw, 1, 'оценка 5: «осталось: домашнее задание» не пишем');
     await call('POST', `/api/teacher/work/${id}/grade`, { grade: 2, comment: 'Шаг 1', seen: Number((await db.get('SELECT graded_at FROM work_submissions WHERE id = ?', [id])).graded_at) });
     l = await lessonOf(call, token);
@@ -84,41 +85,80 @@ test('страница урока у учителя: сданное из каб�
   } finally { done(server); }
 });
 
-// Кирилл 27.12: «она должна проверяться автоматически и давать ученику обратную связь. А саппорт… подтвердить просто»
-test('сдача хранит разбор по шагам: ученику что исправить, проверяющему оценка и комментарий; решение не уходит', async () => {
+// Кирилл 27.12: «Пусть оценка и проверка будут автоматическими полностью»
+test('домашнее задание оценивается само при сдаче; решение ученику не уходит; чужой архив не двойка, а подсказка', async () => {
   const { call, server } = await startServer();
   try {
     const { token, db } = await setup(call);
     await takeTest(call, token, 3);
-    const a = (await submit(token, 'js/14', 'homework', HW)).homework.current.auto;
-    assert.equal(a.done, 0);
-    assert.equal(a.plan, 2, 'предварительная оценка');
+    const cur = (await submit(token, 'js/14', 'homework', HW)).homework.current, a = cur.auto;
+    assert.deepEqual([cur.status, cur.grade, cur.byRole], ['graded', 2, 'auto'], 'оценка сразу, без человека');
     assert.ok(a.steps.some((s) => s.state === 'bad') && a.fix.n >= 1 && a.fix.expected.length, 'шаги и что исправить первым');
     assert.equal(a.fix.more, undefined, 'подробной подсказки сразу нет: она после трёх попыток');
-    await call('POST', '/api/teacher/login', { password: 'secret' });
-    const [q] = (await call('GET', '/api/teacher/work')).data.list;
-    const d = (await call('GET', `/api/teacher/work/${q.id}`)).data;
-    assert.equal(d.suggest.grade, 2);
-    assert.match(d.suggest.comment, /^Сделано шагов: 0 из \d+\. Осталось: шаг \d+ «/);
-    // предложенное принимается как есть: одно нажатие
-    assert.equal((await call('POST', `/api/teacher/work/${q.id}/grade`, d.suggest)).status, 200);
+    assert.equal((await call('GET', '/api/teacher/work')).data.list.length, 0, 'человеку проверять нечего');
 
     // код для просмотра: общая папка архива убрана, рядом заготовка; чего не прислали, берётся из неё для показа страницы
-    const c = (await call('GET', `/api/teacher/work/${q.id}/content`)).data;
+    const c = (await call('GET', `/api/teacher/work/${cur.id}/content`)).data;
     const js = c.files.find((f) => f.name === 'script.js');
     assert.ok(js && js.start === js.text, 'заготовка без правок');
     assert.ok(c.page['index.html'], 'страница для показа');
     await call('POST', '/api/teacher/logout');
-    assert.equal((await call('GET', `/api/teacher/work/${q.id}/content`)).status, 401, 'только сотрудникам');
+    assert.equal((await call('GET', `/api/teacher/work/${cur.id}/content`)).status, 401, 'только сотрудникам');
 
-    // сдано до разбора по шагам: шаги появляются, когда работу открыли
-    const { makeZip } = await import('../../web/app/zip-make.js');
-    await submit(token, 'js/14', 'homework', Buffer.from(await makeZip({ 'script.js': js.text + '\nconsole.log(1)' }).arrayBuffer()));
-    await db.run("UPDATE work_submissions SET auto = '{\"done\":0,\"total\":5,\"first\":\"x\"}' WHERE status = 'sent'");
+    const { makeZip } = await import('../../web/app/zip-make.js'), zipOf = async (f) => Buffer.from(await makeZip(f).arrayBuffer());
+    await assert.rejects(zipOf({ 'photo.txt': 'не то' }).then((z) => submit(token, 'js/14', 'homework', z)), (e) => e.status === 400 && e.message.length > 20, 'нет файлов задания: сказано, что прислать');
+
+    // сдано раньше, когда домашнее ждало человека, и без разбора по шагам: оценка встаёт сама, поставленную человеком не трогает
+    await db.run("UPDATE work_submissions SET status = 'sent', grade = NULL, graded_by = NULL, graded_role = NULL, graded_at = NULL, auto = '{\"done\":0,\"total\":5,\"first\":\"x\"}'");
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    const [q2] = (await call('GET', '/api/teacher/work')).data.list;
-    assert.ok((await call('GET', `/api/teacher/work/${q2.id}`)).data.auto.steps.length > 3);
+    assert.equal((await call('GET', '/api/teacher/work')).data.list.length, 0);
+    const w = await db.get('SELECT * FROM work_submissions');
+    assert.deepEqual([w.status, Number(w.grade), w.graded_role], ['graded', 2, 'auto']);
+    assert.ok(JSON.parse(w.auto).steps.length > 3);
     assert.equal((await fetch(`http://localhost:${server.address().port}/api/me/${token}/work/js/14/homework`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: Buffer.from('PK') })).status, 415, 'обрывок файла — не сбой сервера');
+  } finally { done(server); }
+});
+
+// Кирилл 27.12: «предлагалось задать вопрос, который вместе с заданием пришел бы саппорту»
+test('вопрос к заданию: саппорт видит его с последней работой, ответ приходит ученику; чужой не видит', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token, st } = await setup(call);
+    const ask = (part, text) => call('POST', `/api/me/${token}/ask/js/14/${part}`, { text });
+    assert.equal((await ask('homework', 'как?')).status, 403, 'домашнее закрыто до теста');
+    assert.equal((await ask('joint', '  ')).status, 400);
+    assert.equal((await ask('solo', 'как?')).status, 400);
+    await submit(token, 'js/14', 'joint', JOINT);
+    await ask('joint', 'Не пойму шаг 1');
+    const mine = (await ask('joint', 'Не пойму шаг 1')).data.questions;
+    assert.equal(mine.length, 1, 'нажали дважды: вопрос один');
+    const box = (await call('GET', '/api/teacher/work')).data.questions;
+    assert.deepEqual([box.length, box[0].name, box[0].text], [1, st.fullName, 'Не пойму шаг 1']);
+    const q = (await call('GET', `/api/teacher/work-questions/${box[0].id}`)).data;
+    assert.equal((await call('GET', `/api/teacher/work/${q.workId}`)).data.studentId, st.id, 'работа рядом с вопросом');
+    const todo = (await call('GET', '/api/teacher/todo')).data;
+    assert.match(JSON.stringify(todo), /Вопросы учеников к заданиям: 1/, 'дело на «Сегодня»');
+
+    // чужой учитель не видит и по номеру не откроет
+    const t = await staff.create({ name: 'Чужой Учитель', login: 'q-other', role: 'teacher' });
+    await call('POST', '/api/teacher/login', { login: 'q-other', password: t.password });
+    assert.equal((await call('GET', '/api/teacher/work')).data.questions.length, 0);
+    assert.equal((await call('GET', `/api/teacher/work-questions/${q.id}`)).status, 404);
+    assert.equal((await call('POST', `/api/teacher/work-questions/${q.id}/reply`, { text: 'x' })).status, 404);
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const reply = (body) => call('POST', `/api/teacher/work-questions/${q.id}/reply`, body);
+    assert.equal((await reply({ text: '' })).status, 400);
+    const r = await reply({ text: 'Проверьте селектор' });
+    assert.equal(r.status, 200);
+    assert.equal((await reply({ text: 'Другой ответ' })).status, 409, 'второй сотрудник не стирает первый ответ');
+    assert.equal((await call('GET', '/api/teacher/work')).data.questions.length, 0);
+    let c = (await call('GET', `/api/me/${token}/cabinet`)).data;
+    assert.deepEqual(c.answers.map((x) => [x.lessonId, x.text]), [['js/14', 'Проверьте селектор']], 'колокольчик');
+    assert.equal((await call('GET', `/api/me/${token}/work/js/14`)).data.joint.questions[0].reply.text, 'Проверьте селектор');
+    await call('POST', `/api/me/${token}/ask-seen/js/14`, {});
+    assert.equal((await call('GET', `/api/me/${token}/cabinet`)).data.answers.length, 0, 'прочитано');
+    assert.equal((await reply({ text: 'Проверьте селектор #plus', seen: r.data.reply.at })).status, 200, 'свой ответ исправить можно');
+    assert.equal((await call('GET', `/api/me/${token}/cabinet`)).data.answers.length, 1, 'исправленный приходит заново');
   } finally { done(server); }
 });
 

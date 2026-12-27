@@ -80,11 +80,10 @@ test('тест урока обязателен: ДЗ закрыто, пока н
     assert.equal((await send(call, token, 'homework', Buffer.concat([HW, Buffer.alloc(3.1 * 1024 * 1024)]))).status, 413, 'больше 3 МБ');
     assert.equal((await send(call, token, 'solo', HW)).status, 400, 'дополнительное не сдаётся на оценку');
 
-    // сдал ДЗ: на проверке, оценки нет
+    // сдал ДЗ: оценка сразу (27.12)
     r = await send(call, token, 'homework', HW);
     assert.equal(r.status, 200, JSON.stringify(r.data));
-    assert.equal(r.data.homework.current.status, 'sent');
-    assert.equal(r.data.homework.mark, null);
+    assert.equal(r.data.homework.mark.byRole, 'auto');
     // та же работа второй раз — не новая сдача
     assert.equal((await send(call, token, 'homework', HW)).data.same, true);
 
@@ -95,13 +94,10 @@ test('тест урока обязателен: ДЗ закрыто, пока н
     assert.equal(r.data.joint.current.byRole, 'auto');
     assert.equal(r.data.joint.current.grade, 2);
 
-    // учитель: очередь «На проверке», архив, оценка
+    // ДЗ оценено само (27.12): человеку проверять нечего, но архив он видит и оценку исправить может
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    let q = (await call('GET', '/api/teacher/work')).data.list;
-    assert.equal(q.length, 1, 'в очереди только ДЗ (самостоятельное оценено автопроверкой)');
-    assert.equal(q[0].name, student.fullName);
-    assert.equal(q[0].part, 'homework');
-    const id = q[0].id;
+    assert.equal((await call('GET', '/api/teacher/work')).data.list.length, 0);
+    const id = (await (await getDb()).get("SELECT id FROM work_submissions WHERE student_id = ? AND part = 'homework'", [student.id])).id;
     const dl = await call('GET', `/api/teacher/work/${id}/download`);
     assert.equal(dl.status, 200);
     assert.equal((await call('POST', `/api/teacher/work/${id}/grade`, { grade: 6 })).status, 400, 'оценка 2–5');
@@ -109,7 +105,6 @@ test('тест урока обязателен: ДЗ закрыто, пока н
     r = await call('POST', `/api/teacher/work/${id}/grade`, { grade: 4, comment: 'Шаг 3: проверьте селектор' });
     assert.equal(r.status, 200, JSON.stringify(r.data));
     assert.equal(r.data.grade, 4);
-    assert.equal((await call('GET', '/api/teacher/work')).data.list.length, 0, 'очередь пуста');
     await call('POST', '/api/teacher/logout');
 
     // ученик видит оценку и комментарий к уроку
@@ -127,19 +122,16 @@ test('тест урока обязателен: ДЗ закрыто, пока н
     assert.equal(mod.mark, 3);
     assert.ok(c.grades.recommend.some((x) => x.kind === 'fix' && x.part === 'joint'), 'рекомендация: самостоятельное на 2 — исправить');
 
-    // сдал новую версию после оценки: прежняя оценка видна, новая работа — на проверке; оценить старую нельзя
+    // сдал новую версию: автопроверка сразу ставит новую оценку; исправить оценку старой версии нельзя
     r = await send(call, token, "homework", JOINT); // другой архив — новая версия
     assert.equal(r.status, 200);
-    assert.equal(r.data.homework.current.status, 'sent');
-    assert.equal(r.data.homework.mark.grade, 4, 'прежняя оценка остаётся, пока новую не проверили');
+    assert.equal(r.data.homework.current.byRole, 'auto');
+    assert.notEqual(r.data.homework.current.id, id);
     await call('POST', '/api/teacher/login', { password: 'secret' });
-    q = (await call('GET', '/api/teacher/work')).data.list;
-    assert.equal(q.length, 1);
-    assert.equal(q[0].before.grade, 4, 'проверяющий видит прежнюю оценку');
     const old = await call('POST', `/api/teacher/work/${id}/grade`, { grade: 5, comment: '' });
     assert.equal(old.status, 409, 'старую версию оценить нельзя: проверяют новую');
     assert.equal(old.data.reason, 'newer');
-    assert.equal((await call('POST', `/api/teacher/work/${q[0].id}/grade`, { grade: 5 })).status, 200);
+    assert.equal((await call('POST', `/api/teacher/work/${r.data.homework.current.id}/grade`, { grade: 5 })).status, 200);
     await call('POST', '/api/teacher/logout');
   } finally { server.close(); setWorkSince(Date.UTC(2026, 11, 22) - 6 * 3600_000); }
 });

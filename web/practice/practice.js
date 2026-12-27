@@ -258,7 +258,8 @@ async function send() {
     const x = await r.json().catch(() => ({}));
     if (!r.ok) { out.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; b.disabled = false; return; }
     const cur = x[PART]?.current;
-    out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}.` : cur?.auto?.plan ? `Сдано. Предварительная оценка ${cur.auto.plan}, её подтвердит преподаватель или саппорт.` : 'Отправлено на проверку. Оценка появится в кабинете.';
+    out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}.` : 'Отправлено. Оценка появится в кабинете.';
+    if (cur) out.insertAdjacentHTML('beforeend', ` <a href="/me/#/lesson/${LESSON}">Не получается? Задайте вопрос</a>`);
   } catch { out.textContent = 'Нет связи: попробуйте ещё раз'; b.disabled = false; }
 }
 

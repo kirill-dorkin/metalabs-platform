@@ -904,6 +904,22 @@ const SCHEMA = (big) => [
   )`,
   `CREATE INDEX IF NOT EXISTS student_reviews_student ON student_reviews(student_id, at)`,
   `CREATE INDEX IF NOT EXISTS student_reviews_at ON student_reviews(at)`,
+  // вопрос ученика к заданию (27.12, server/services/work-questions.js): part — joint или homework; reply* — ответ саппорта или учителя,
+  // reply_seen_at — ученик его увидел. Строки не удаляются
+  `CREATE TABLE IF NOT EXISTS work_questions (
+    id TEXT PRIMARY KEY,
+    student_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    part TEXT NOT NULL,
+    text TEXT NOT NULL,
+    at ${big} NOT NULL,
+    reply TEXT,
+    reply_by TEXT,
+    reply_by_name TEXT,
+    reply_at ${big},
+    reply_seen_at ${big}
+  )`,
+  `CREATE INDEX IF NOT EXISTS work_questions_student ON work_questions(student_id, lesson_id, at)`,
 ];
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают

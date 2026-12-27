@@ -148,6 +148,7 @@ function notesOf(S) {
   else if (c.soonAt) out.push({ text: 'Следующий урок: ' + when(c.soonAt) });
   (c.extra || []).forEach((x) => out.push({ text: extraText(x) }));
   S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
+  (c.answers || []).forEach((x) => out.push({ text: 'Ответ на ваш вопрос: ' + x.name, sub: x.text.length > 90 ? x.text.slice(0, 90) + '…' : x.text, href: '#/lesson/' + x.lessonId, go: 'Читать' })); // 27.12: вопрос к заданию
   newReplies(c).forEach((x) => out.push({ text: 'Менеджер ответил на ваш отзыв', sub: x.reply.text.length > 90 ? x.reply.text.slice(0, 90) + '…' : x.reply.text, href: '#/profile', go: 'Читать' })); // 26.12: ответ на отзыв, пока не открыл «Профиль»
   learn.pending(S.duels).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
   return out;
@@ -162,7 +163,7 @@ function segHtml(r) {
 }
 // полоса меню (docs/UX.md §5д2): слева знак, по центру разделы (у «Заданий» — сколько их), справа в одном стиле — дни подряд, уведомления, смена темы, профиль
 function barHtml(S) {
-  const c = S.c, r = route(), sec = section(r), notes = notesOf(S), fresh = S.live || S.tasks.length > 0 || newReplies(c).length > 0, duels = learn.pending(S.duels).length;
+  const c = S.c, r = route(), sec = section(r), notes = notesOf(S), fresh = S.live || S.tasks.length > 0 || newReplies(c).length > 0 || c.answers?.length > 0, duels = learn.pending(S.duels).length;
   const badge = (n, label, cls = '') => (n ? `<span class="me-badge${cls}" aria-label="${label}: ${n}">${n}</span>` : '');
   const days = c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}<b>${c.streak}</b><span class="me-streak-w">${plural(c.streak, 'день', 'дня', 'дней')} подряд</span></span>` : '';
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
@@ -459,30 +460,23 @@ document.addEventListener('visibilitychange', () => {
   jobsBack = false; loadJobs(lessonId(), hw, document.getElementById('lpParts'));
   load('data'); // и «Задания» с «Путём»: сданное там оставалось долгом до перезагрузки (27.12)
 });
-// оценка работы и что с ней сейчас: «Не сдано», «На проверке», «Оценка 4» с комментарием проверяющего
+// оценка работы и что с ней сейчас: «Не сдано», «Проверяется», «Оценка 4»
 function chipOf(p, locked) {
   if (locked) return '<span class="me-state wait">Откроется после теста</span>';
   if (!p?.current) return '<span class="me-state wait">Не сдано</span>';
-  if (p.current.status === 'sent') return '<span class="me-state left">На проверке</span>';
+  if (p.current.status === 'sent') return '<span class="me-state left">Проверяется</span>';
   return `<span class="me-state fine">Оценка ${p.mark.grade}</span>`;
 }
 function markHtml(p) {
   const m = p?.mark;
-  const now = p?.current?.status === 'sent' ? autoHtml(p.current) : '';
-  const again = p?.current?.status === 'sent' && m ? '<p class="me-job-note">Новая версия на проверке: оценка обновится, когда её проверят.</p>' : '';
-  if (!m) return p?.current?.status === 'sent' ? now || `<p class="me-job-note">Отправлено ${esc(day(p.current.at))}. Оценку поставит преподаватель.</p>` : '';
+  const wait = p?.current?.status === 'sent' ? `<p class="me-job-note">Отправлено ${esc(day(p.current.at))}. Оценка появится здесь.</p>` : '';
+  if (!m) return wait;
   const who = m.byRole === 'auto' ? `Автопроверка: сделано шагов ${m.auto?.done ?? 0} из ${m.auto?.total ?? 0}` : `${esc(m.by || 'Преподаватель')}, ${esc(day(m.gradedAt))}`;
   const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : 'Все шаги выполнены') : 'Без комментария';
-  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto?.fix && m.grade < 5 ? fixHtml(m.auto) : ''}${again}${now}`;
+  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto?.fix && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
 }
-// ответ автопроверки сразу после сдачи (27.12, Кирилл: «должна проверяться автоматически и давать ученику обратную связь»):
-// предварительная оценка, что исправить первым и что в этом шаге не совпало. Решения нет. Итог подтверждает саппорт или преподаватель
-function autoHtml(cur) {
-  const a = cur.auto;
-  if (!a?.steps) return '';
-  const all = a.done >= a.total;
-  return `<div class="me-mark" data-g="${a.plan}"><b>${a.plan}</b><div><p>Автопроверка: ${all ? `все шаги сделаны, ${a.done} из ${a.total}` : `сделано шагов ${a.done} из ${a.total}`}</p><span>Предварительная оценка. Её подтвердит преподаватель или саппорт${all ? '' : ', а пока можно исправить и сдать снова'}</span></div></div>${fixHtml(a)}`;
-}
+// ответ автопроверки (27.12, Кирилл: «оценка и проверка будут автоматическими полностью»): что исправить первым и что в этом шаге
+// не совпало. Решения нет. Исправил — сдаёт снова, оценка обновляется сразу
 function fixHtml(a) {
   const f = a.fix, notes = (a.notes || []).map((n) => `<p>${esc(n)}</p>`).join('');
   if (!f && !notes) return '';
@@ -490,7 +484,33 @@ function fixHtml(a) {
   return `<div class="me-fix">${notes}${f ? `<p><b>Исправьте сначала шаг ${f.n}: ${esc(soft(f.title))}</b></p>${f.what ? `<p>${esc(f.what)}</p>` : ''}
     ${f.labels.length ? `<p>Не совпало: ${esc(f.labels.join(', '))}</p>` : ''}${f.expected.length ? `<p>Должно быть: ${code(f.expected)}</p>` : ''}${f.mine.length ? `<p>У вас: ${code(f.mine)}</p>` : f.expected.length ? '<p>У вас: этого вывода нет</p>' : ''}` : ''}</div>`;
 }
-// сдать на проверку: один архив .zip или файлы задания (страница сама складывает их в архив, web/app/zip-make.js)
+// Вопрос к заданию (27.12, Кирилл: «что бы предлагалось задать вопрос, который вместе с заданием пришел бы саппорту»; docs/UX.md §5з74).
+// Черновик переживает перерисовку страницы
+const askDraft = {};
+const askListHtml = (list) => (list.length ? `<ul class="me-rv-list">${list.map((x) => `<li><p>${esc(x.text)}</p>${x.reply ? `<div class="me-rv-reply${x.reply.seen ? '' : ' is-new'}"><span class="me-label">Ответ${x.reply.by ? ', ' + esc(x.reply.by) : ''}</span><p>${esc(x.reply.text)}</p></div>` : '<p class="me-hint">Ответа пока нет. Он придёт сюда и в уведомления.</p>'}</li>`).join('')}</ul>` : '');
+const askHtml = (id, part, p) => `<div class="me-ask">${askListHtml(p.questions || [])}${LOOK ? '' : `<form novalidate><label class="me-label" for="ask-${part}">Не получается? Задайте вопрос</label>
+    <textarea class="input" id="ask-${part}" rows="2" maxlength="1000" placeholder="Что вы сделали и что не выходит">${esc(askDraft[id + part] || '')}</textarea>
+    <p class="me-hint" aria-live="polite">${p.current ? 'Саппорт увидит вопрос вместе с вашей работой.' : 'Сначала сдайте работу, даже недоделанную: саппорт увидит ваш код.'}</p><button class="action secondary">Задать вопрос</button></form>`}</div>`;
+function bindAsk(box, id, part) {
+  const f = box.querySelector('.me-ask form');
+  if (!f) return;
+  const t = f.querySelector('textarea'), msg = f.querySelector('.me-hint'), b = f.querySelector('button');
+  t.oninput = () => { askDraft[id + part] = t.value; };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); e.stopPropagation(); // общий обработчик форм кабинета (отзыв, причина пропуска) не для этой
+    if (!t.value.trim()) { msg.textContent = 'Напишите, что не получается'; t.focus(); return; }
+    b.disabled = true;
+    try {
+      const r = await post(`/ask/${id}/${part}`, { text: t.value }), x = await r.json().catch(() => ({}));
+      if (!r.ok) { msg.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; return; }
+      delete askDraft[id + part]; t.value = '';
+      box.querySelector('.me-ask .me-rv-list')?.remove();
+      f.insertAdjacentHTML('beforebegin', askListHtml(x.questions));
+      msg.textContent = 'Вопрос отправлен.';
+    } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; } finally { b.disabled = false; }
+  };
+}
+// сдать: один архив .zip или файлы задания (страница сама складывает их в архив, web/app/zip-make.js)
 const sendHtml = (part, sent) => `<div class="me-send"><p class="me-job-text">${sent ? 'Исправили? Сдайте новую версию: архивом .zip или файлами.' : 'Сдайте работу: архив .zip или файлы задания, до 3 МБ.'}</p>
   <div class="me-acts"><label class="action${sent ? ' secondary' : ''} me-file">Отправить архив .zip<input type="file" class="sr" accept=".zip,application/zip" data-send="${part}"></label><label class="action secondary me-file">Отправить файлы<input type="file" class="sr" multiple data-send="${part}"></label></div>
   <p class="me-hw-res" aria-live="polite"></p></div>`;
@@ -512,7 +532,7 @@ function bindSend(box, id, part) {
         const x = await r.json().catch(() => ({}));
         if (!r.ok) { res.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; return; }
         const cur = x[part]?.current;
-        flash = { id, part, text: x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято. Автопроверка: сделано шагов ${cur.auto?.done ?? 0} из ${cur.auto?.total ?? 0}, оценка ${cur.grade}.` : cur?.auto?.steps ? 'Работа сдана и проверена: ответ выше.' : 'Отправлено на проверку. Оценка появится здесь.' };
+        flash = { id, part, text: x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято. Автопроверка: сделано шагов ${cur.auto?.done ?? 0} из ${cur.auto?.total ?? 0}, оценка ${cur.grade}.` : 'Работа отправлена. Оценка появится здесь.' };
         // кабинет заново: задания, оценки, кирпичи на пути. Он не ответил, а работа уже принята: сказать об этом на месте
         if (await load() === false) { res.textContent = flash.text; flash = null; }
       } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; lock(false); }
@@ -527,16 +547,16 @@ function loadJobs(id, hwBox, partsBox) {
     if (partsBox) {
       const joint = w?.joint, solo = parts.solo;
       const jointHtml = joint ? `<li class="me-part" data-part="joint"><div class="me-part-head"><b>Самостоятельное задание</b>${chipOf(joint)}</div>
-          <p class="me-job-text">Делаете на уроке и сдаёте здесь. ${parts.joint ? 'Автопроверка ставит оценку сразу, по сделанным шагам.' : 'Оценку поставит преподаватель.'}</p>
+          <p class="me-job-text">Делаете на уроке и сдаёте здесь. ${parts.joint ? 'Автопроверка сразу ставит оценку по сделанным шагам.' : 'Оценка появится здесь.'}</p>
           ${markHtml(joint)}
           <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download>Скачать файлы</a>${parts.joint && parts.joint.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
-          ${sendHtml('joint', !!joint.current)}</li>` : '';
+          ${sendHtml('joint', !!joint.current)}${askHtml(id, 'joint', joint)}</li>` : '';
       const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет.</p>${howTo(id, 'solo', solo.mode !== 'git', true)}</li>` : '';
       if (jointHtml || soloHtml) {
         partsBox.hidden = false;
         partsBox.innerHTML = `<h2>Задания с урока</h2><ul class="me-parts">${jointHtml}${soloHtml}</ul>`;
         const j = partsBox.querySelector('[data-part="joint"]'), so = partsBox.querySelector('[data-part="solo"]');
-        if (j) bindSend(j, id, 'joint');
+        if (j) { bindSend(j, id, 'joint'); bindAsk(j, id, 'joint'); }
         if (so) bindUpload(so.querySelector('input[type=file]'), so.querySelector('.me-hw-res'), id, 'solo');
       }
     }
@@ -563,9 +583,11 @@ function loadJobs(id, hwBox, partsBox) {
         ${hw ? `<ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : sent?.some((s) => s.n === x.n && s.state === 'skip') ? ' <span class="me-job-note">(сверьте сами)</span>' : ''}</li>`).join('')}</ol>` : ''}
         ${markHtml(w.homework)}
         <div class="me-job-how"><div class="me-acts"><a class="action secondary" href="${file('homework.zip')}" download>Скачать задание (.zip)</a>${hw && hw.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=homework&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
-        ${sendHtml('homework', !!w.homework.current)}</div>`;
-      bindSend(hwBox, id, 'homework');
+        ${sendHtml('homework', !!w.homework.current)}${askHtml(id, 'homework', w.homework)}</div>`;
+      bindSend(hwBox, id, 'homework'); bindAsk(hwBox, id, 'homework');
     }
+    // ответы на вопросы показаны: в колокольчике их больше нет (отметка «новый» видна, пока он на странице)
+    if (!LOOK && S?.c.answers?.some((x) => x.lessonId === id)) post('/ask-seen/' + id, {}).then((x) => { if (x.ok) S.c.answers = S.c.answers.filter((a) => a.lessonId !== id); }, () => {});
     if (wantHw === id) { wantHw = ''; hwBox.scrollIntoView({ block: 'start', behavior: smooth() }); } // пришли из «Заданий» по «Сдать»
   }).catch(() => { if (hwBox.isConnected) hwBox.innerHTML = '<p class="me-job-text">Не получилось загрузить задание: обновите страницу.</p>'; });
 }
@@ -655,7 +677,7 @@ const parkOut = () => { if (outBox() && app.contains(outBox())) app.after(outBox
 // Перерисовка сотрёт то, что ученик делает: открыто окно цели или уведомления, пишет причину, идёт отправка файлов, тренажёр или печать
 function busy(live) {
   const why = document.querySelector('#exForm [name="reason"]');
-  if (document.querySelector('#rvText')?.value.trim()) return true; // пишет отзыв
+  if ([...document.querySelectorAll('#rvText, .me-ask textarea')].some((x) => x.value.trim())) return true; // пишет отзыв или вопрос
   return !!document.querySelector('dialog[open], #notes:popover-open, .me-file input:disabled') || route() === 'train'
     || !!why && (why === document.activeElement || !live && !!why.value.trim()); // урок начался: кнопка «Подключиться» важнее брошенной причины
 }

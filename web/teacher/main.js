@@ -74,7 +74,7 @@ async function routeInner() {
   const nav = (section === 'l' && query.get('g')) || (section === 'students' && !mgr0) ? 'groups' : cl0 ? 'calls' : NAV[section || '']; // урок группы — раздел «Группы»
   $$('[data-nav]').forEach((a) => (a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   // название вкладки браузера — раздел (страница может уточнить: «Сегодня», «Программа курса»)
-  document.title = (({ calls: 'С кем связаться', work: 'Работы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', reviews: 'Отзывы', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
+  document.title = (({ calls: 'С кем связаться', work: 'Вопросы', trials: 'Пробный урок', home: 'Сегодня', groups: 'Группы', students: 'Ученики', exams: 'Тесты', staff: 'Сотрудники', pay: 'Удержание', subs: 'Подмены', reviews: 'Отзывы', program: 'Программа', admin: 'База' })[nav] || 'Кабинет') + ' · MetaLabs';
   try {
     // менеджер (23.11; 28.11 записи на пробный нет — записывает CRM): «Сегодня» (главная, с 26.12), «Пробный урок» (кто пришёл), «Ученики» (поиск и карточка без журнала)
     // менеджер по работе с клиентами (24.12): один экран «С кем связаться»; руководитель и владелец тоже могут его открыть
@@ -95,7 +95,7 @@ async function routeInner() {
     // Только саппорт, своих уроков нет — главная сразу работа саппорта: кто требует внимания
     else if (!section) await (!window.MLU?.teachGroups?.length && window.MLU?.supportGroups?.length ? work.renderSupport(app) : home.renderToday(app));
     else if (section === 'support') await work.renderSupport(app);
-    else if (section === 'work') await work.renderQueue(app, rest[0]);
+    else if (section === 'work') await (rest[0] === 'q' ? work.renderQueue(app, null, rest[1]) : work.renderQueue(app, rest[0]));
     else if (section === 'trials') await trial.render();
     else if (section === 'program') await (rest[0] === 'tree' ? tree.render(app, query) : rest[0] === 'l' ? course.renderLesson(app, rest.slice(1)) : rest[0] === 'review' ? course.renderReview(app, rest.slice(1)) : course.renderProgram(app));
     else if (section === 'l') await lessonPage.route(rest, query);

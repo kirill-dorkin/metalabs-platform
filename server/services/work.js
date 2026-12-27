@@ -3,10 +3,9 @@
 //   тест урока — обязательный: домашнее задание открывается, когда в тесте все ответы верные (пересдавать можно сколько угодно);
 //   домашнее задание — архив со стартовыми файлами отдаёт только сервер и только после теста (в dist/ его нет, scripts/build-site.mjs);
 //   сдача самостоятельного (part joint) и домашнего — архив .zip (файлы страница кабинета сама складывает в архив);
-//   проверка — учитель или саппорт группы: оценка 2–5 и комментарий; самостоятельное с автопроверкой оценивается само по шагам.
-// Автопроверка (27.12, Кирилл: «она должна проверяться автоматически и давать ученику обратную связь. А саппорт должен глазами пробежаться
-// и подтвердить просто»): каждая сдача хранит разбор по шагам (auto), ученик видит его сразу вместе с предварительной оценкой,
-// проверяющий подтверждает предложенную оценку в одно нажатие (suggest) и видит код прямо в браузере (content).
+// Автопроверка (27.12, Кирилл: «оценка и проверка будут автоматическими полностью»): каждая сдача хранит разбор по шагам (auto) и сразу
+// получает оценку; ученик исправляет и сдаёт снова. Не получается — задаёт вопрос саппорту (work-questions.js), тот видит код (content).
+// Человек ставит оценку, только если автопроверка не смогла (queue), и может исправить любую (grade).
 // Каждая сдача — новая строка (work_submissions), действует последняя; оценка остаётся у той сдачи, которую проверили.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -97,24 +96,10 @@ export async function testOf(st, group, lessonId) {
 }
 
 // ───────── сдачи
-const soft = (t) => String(t || '').replace(/[А-ЯЁ]/g, (ch, i) => (i ? ch.toLowerCase() : ch)); // «В КОРЗИНУ» → «В корзину», как в кабинете
-// Что предлагает автопроверка: оценка по доле шагов и готовый комментарий, что осталось. Всё сделано — комментарий не нужен
-export function suggest(auto) {
-  if (!auto?.total) return null;
-  const left = (auto.steps || []).filter((s) => s.state === 'bad');
-  const what = left.length ? left.slice(0, 5).map((s) => `шаг ${s.n} «${soft(s.title)}»`).join(', ') + (left.length > 5 ? ` и ещё ${left.length - 5}` : '') : auto.first ? `«${soft(auto.first)}»` : '';
-  return { grade: autoMark(auto.done, auto.total), comment: auto.done >= auto.total ? '' : `Сделано шагов: ${auto.done} из ${auto.total}.${what ? ` Осталось: ${what}.` : ''}` };
-}
-// итог автопроверки с предварительной оценкой (plan): ученик видит её сразу, до подтверждения
-function autoOf(r) {
-  if (!r.auto) return null;
-  const a = JSON.parse(r.auto);
-  return { ...a, plan: suggest(a)?.grade ?? null };
-}
 const view = (r) => (r ? {
   id: r.id, at: Number(r.created_at), files: JSON.parse(r.files || '[]').length, size: Number(r.size), status: r.status,
   grade: r.grade === null || r.grade === undefined ? null : Number(r.grade), comment: r.comment || '', by: r.graded_by || null, byRole: r.graded_role || null,
-  gradedAt: r.graded_at ? Number(r.graded_at) : null, auto: autoOf(r),
+  gradedAt: r.graded_at ? Number(r.graded_at) : null, auto: r.auto ? JSON.parse(r.auto) : null,
 } : null);
 const COLS = 'id, student_id, group_id, lesson_id, part, files, size, hash, auto, status, grade, comment, graded_by, graded_role, graded_at, created_at';
 
@@ -143,9 +128,11 @@ export const partState = (x) => (x ? { current: view(x.current), mark: view(x.ma
 export async function lessonWork(token, lessonId) {
   const { st, group } = await studentByToken(token);
   const id = canon(lessonId);
+  await settle([st.id], id);
   const parts = partsOf(id), test = await testOf(st, group, id);
+  const asked = await import('./work-questions.js').then((m) => m.ofStudent(st.id, id));
   const got = byKey(await rowsOf([st.id], id));
-  const one = (part) => (parts[part] ? { title: parts[part].title || PART_NAME[part], ...partState(got[`${st.id}|${id}|${part}`]) } : null);
+  const one = (part) => (parts[part] ? { title: parts[part].title || PART_NAME[part], ...partState(got[`${st.id}|${id}|${part}`]), questions: asked.filter((x) => x.part === part) } : null);
   return {
     lessonId: id, name: lessonName(id), who: st.fullName, // who — «Это вы» на странице теста из кабинета (web/quiz/join.js)
     test: { has: test.has, ok: test.ok, best: test.best, first: test.first, tries: test.tries },
@@ -169,22 +156,45 @@ export function placeFiles(files, want = []) {
   return out;
 }
 
-// Разбор работы автопроверкой: шаги, что исправить первым (без решения), заметки об ошибках кода. Не получилось — null: посмотрит человек
+// Разбор работы автопроверкой: шаги, что исправить первым (без решения), заметки об ошибках кода. Нет файлов задания — { empty: что прислать }.
+// Не получилось проверить — null
 async function autoCheck(id, part, files) {
   try {
     if (!practice.available(id)[part]) return null;
     const placed = placeFiles(files, partsOf(id)[part].files);
     let r = await practice.grade(id, part, placed);
     if (r.crashed) r = await practice.grade(id, part, placed); // сбой проверки, а не ошибка ученика: ещё раз
-    if (r.empty || r.crashed || !r.total) return null;
+    if (r.empty) return { empty: r.notes?.[0] || 'В архиве нет файлов этого задания: пришлите папку задания целиком' };
+    if (r.crashed || !r.total) return null;
     const cut = (list) => (list || []).slice(0, 4).map((x) => String(x).slice(0, 200)), f = r.first;
     return { done: r.done, total: r.total, first: f ? f.title : null, steps: r.steps.map(({ n, title, state }) => ({ n, title, state })),
       fix: f ? { n: f.n, title: f.title, what: String(f.what || '').slice(0, 600), file: f.file || null, labels: cut(f.labels), expected: cut(f.expected), mine: cut(f.mine) } : null, notes: cut(r.notes) };
   } catch { return null; }
 }
 
+// Оценка автопроверки: только там, где оценки нет или её поставила сама автопроверка
+const putAuto = (db, id, auto, now) => db.run("UPDATE work_submissions SET auto = ?, status = 'graded', grade = ?, graded_by = 'Автопроверка', graded_role = 'auto', graded_at = ? WHERE id = ? AND (status = 'sent' OR graded_role = 'auto')",
+  [JSON.stringify(auto), autoMark(auto.done, auto.total), now, id]);
+// Сдано, а оценки нет (сдано до 27.12, у задания не было автопроверки, проверка не ответила): проверить сейчас. Без учеников — свои группы.
+// Проверка одной работы до нескольких секунд, поэтому не дольше budget за раз; что не проверилось, пробует снова через пять минут
+const tried = new Map(), AGAIN = 5 * 60_000;
+export async function settle(ids = null, lessonId = null, now = Date.now(), budget = 6000) {
+  const who = ids || (await groups.list()).flatMap((g) => g.students.map((s) => s.id)), db = await getDb();
+  for (const { current: r } of Object.values(byKey(await rowsOf(who, lessonId)))) {
+    const id = canon(r.lesson_id);
+    if (r.status !== 'sent' || now - (tried.get(r.id) || 0) < AGAIN || !practice.available(id)[r.part]) continue;
+    if (Date.now() - now > budget) break;
+    let auto = JSON.parse(r.auto || 'null');
+    if (!auto?.steps) {
+      const { data } = await db.get('SELECT data FROM work_submissions WHERE id = ?', [r.id]);
+      try { auto = await autoCheck(id, r.part, readZip(Buffer.from(data, 'base64'))); } catch { auto = null; }
+    }
+    if (auto?.total) await putAuto(db, r.id, auto, Date.now()); else tried.set(r.id, now);
+  }
+}
+
 const sha = (buf) => crypto.createHash('sha1').update(buf).digest('hex');
-// оценка самостоятельного по автопроверке: доля сделанных шагов → 2–5 (те же пороги, что у теста: server/services/grades.js markOf)
+// оценка по автопроверке: доля сделанных шагов → 2–5 (те же пороги, что у теста: server/services/grades.js markOf)
 const autoMark = (done, total) => { const s = total ? done / total : 0; return s >= 0.9 ? 5 : s >= 0.75 ? 4 : s >= 0.5 ? 3 : 2; };
 
 // Сдать работу: архив .zip (Buffer). Проверки: ученик в группе, урок из программы группы, часть есть у урока, для домашнего — тест
@@ -211,25 +221,26 @@ export async function submit(token, lessonId, part, buf, now = Date.now()) {
     const was = JSON.parse(last.auto || 'null');
     if (last.graded_role === 'auto' || last.status === 'sent') {
       const now2 = !was || was.done < was.total ? await autoCheck(id, part, files) : null;
-      if (now2 && (!was || now2.done > was.done)) await db.run('UPDATE work_submissions SET auto = ?, grade = CASE WHEN graded_role = ? THEN ? ELSE grade END WHERE id = ?', [JSON.stringify(now2), 'auto', autoMark(now2.done, now2.total), last.id]);
+      if (now2?.total && (!was || now2.done > was.done)) await putAuto(db, last.id, now2, now);
     }
     return { ...(await lessonWork(token, id)), same: true };
   }
-  // автопроверка — помощь проверяющему (и оценка самостоятельного); не получилось проверить — работа всё равно сдана
+  // оценку ставит автопроверка. В архиве нет файлов задания — сказать сразу, а не двойкой. Проверка не ответила — работа всё равно сдана
   const auto = await autoCheck(id, part, files);
-  const self = part === 'joint' && auto;
+  if (auto?.empty) throw new HttpError(400, auto.empty, { reason: 'files' });
   // номер из самой работы и прошлой сдачи: та же работа, ушедшая дважды разом (обновил страницу посреди отправки), встаёт одной строкой (27.12)
   const rowId = crypto.createHash('sha256').update([st.id, id, part, hash, last?.id || ''].join('|')).digest('base64url').slice(0, 12);
   await db.run(`INSERT INTO work_submissions (id, student_id, group_id, lesson_id, part, files, size, hash, data, auto, status, grade, comment, graded_by, graded_role, graded_at, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
   [rowId, st.id, group.id, id, part, JSON.stringify(names.slice(0, 200)), buf.length, hash, buf.toString('base64'), auto ? JSON.stringify(auto) : null,
-    self ? 'graded' : 'sent', self ? autoMark(auto.done, auto.total) : null, null, self ? 'Автопроверка' : null, self ? 'auto' : null, self ? now : null, now]);
+    auto ? 'graded' : 'sent', auto ? autoMark(auto.done, auto.total) : null, null, auto ? 'Автопроверка' : null, auto ? 'auto' : null, auto ? now : null, now]);
+  if (!auto) tried.set(rowId, now); // только что пробовали дважды
   return lessonWork(token, id);
 }
 
 // ───────── проверка: учитель и саппорт (видят только свои группы: server/scope.js)
 const nameOf = (s) => s.fullName;
-// Очередь «На проверке»: последняя сдача каждого ученика по каждому заданию, ещё без оценки; старые сначала (дольше всех ждут).
+// Работы без оценки: последняя сдача каждого ученика по каждому заданию, которую автопроверка не смогла оценить; старые сначала (дольше всех ждут).
 // Ученики, убранные из группы, в очередь не попадают (их работы видны в карточке)
 export async function queue() {
   const list = await groups.list();
@@ -248,6 +259,9 @@ export function byTask(list) {
   return [...list].sort((a, b) => first.get(a.lessonId + '|' + a.part) - first.get(b.lessonId + '|' + b.part) || a.at - b.at);
 }
 
+// последняя сдача задания (вопрос к заданию показывают рядом с ней)
+export const latestId = async (studentId, lessonId, part) => (await rowsOf([studentId], lessonId)).filter((r) => r.part === part).at(-1)?.id || null;
+
 async function rowById(id) {
   const r = await (await getDb()).get(`SELECT ${COLS} FROM work_submissions WHERE id = ?`, [String(id || '')]);
   if (!r) throw new HttpError(404, 'Работа не найдена');
@@ -257,19 +271,19 @@ async function rowById(id) {
 // одна работа для проверяющего: файлы, автопроверка, все сдачи этого задания (что менялось)
 export async function detail(id) {
   const r = await rowById(id);
-  // сдана до разбора по шагам (27.12) или проверка тогда не сработала: разобрать сейчас, чтобы проверяющий видел шаги
-  if (r.status === 'sent' && !JSON.parse(r.auto || '{}').steps && practice.available(canon(r.lesson_id))[r.part]) {
+  // сдана до разбора по шагам (27.12): разобрать сейчас, чтобы сотрудник видел шаги. Оценку это не меняет
+  if (!JSON.parse(r.auto || '{}').steps && practice.available(canon(r.lesson_id))[r.part]) {
     const db = await getDb(), { data } = await db.get('SELECT data FROM work_submissions WHERE id = ?', [r.id]);
     let auto = null;
     try { auto = await autoCheck(canon(r.lesson_id), r.part, readZip(Buffer.from(data, 'base64'))); } catch { /* архив не читается: покажет content */ }
-    if (auto) { r.auto = JSON.stringify(auto); await db.run('UPDATE work_submissions SET auto = ? WHERE id = ?', [r.auto, r.id]); }
+    if (auto?.total) { r.auto = JSON.stringify(auto); await db.run('UPDATE work_submissions SET auto = ? WHERE id = ?', [r.auto, r.id]); }
   }
   const hist = (await rowsOf([r.student_id], r.lesson_id)).filter((x) => x.part === r.part);
   const st = await (await getDb()).get('SELECT full_name, archived FROM students WHERE id = ?', [r.student_id]);
   return {
     ...view(r), fileNames: JSON.parse(r.files || '[]'), studentId: r.student_id, name: st?.full_name || '', left: !!Number(st?.archived),
     lessonId: canon(r.lesson_id), lesson: lessonName(canon(r.lesson_id)), part: r.part, partName: PART_NAME[r.part],
-    suggest: suggest(r.auto ? JSON.parse(r.auto) : null), latest: hist.at(-1)?.id === r.id, history: hist.map(view).reverse(),
+    latest: hist.at(-1)?.id === r.id, history: hist.map(view).reverse(),
   };
 }
 

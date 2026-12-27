@@ -60,6 +60,7 @@ import * as push from './services/push.js';
 import * as classbattle from './services/classbattle.js';
 import * as speed from './services/speed.js';
 import * as work from './services/work.js';
+import * as workQuestions from './services/work-questions.js';
 import * as grades from './services/grades.js';
 import * as contacts from './services/contacts.js';
 import * as clients from './services/clients.js';
@@ -89,6 +90,7 @@ const OWNER_SQL = {
   'lesson-attempts': 'SELECT group_id AS g FROM quiz_attempts WHERE id = ?',
   'exam-attempts': 'SELECT s.group_id AS g FROM exam_attempts a JOIN exam_sessions s ON s.id = a.session_id WHERE a.id = ?',
   // сданная работа (22.12): чья — по нынешней группе ученика (перевели в другую группу — проверяет её учитель)
+  'work-questions': 'SELECT s.group_id AS g FROM work_questions q JOIN students s ON s.id = q.student_id WHERE q.id = ?',
   work: 'SELECT s.group_id AS g FROM work_submissions w JOIN students s ON s.id = w.student_id WHERE w.id = ?',
 };
 // что саппорт не получает (22.12): код ученика и дату рождения; родителя видит — он связывается с семьёй (SPEC.md §7.35)
@@ -625,6 +627,9 @@ export function createApi() {
   api.post('/me/:token/work/:track/:n/:part', dbLimit('work', 60),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => res.json(await work.submit(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? req.body : null))));
+  // вопрос к заданию (27.12, server/services/work-questions.js): ответит саппорт; «ответ прочитан» — открыл урок
+  api.post('/me/:token/ask/:track/:n/:part', dbLimit('work-ask', 60), wrap(async (req, res) => res.json(await workQuestions.ask(req.params.token, lessonId(req), req.params.part, req.body || {}))));
+  api.post('/me/:token/ask-seen/:track/:n', dbLimit('work-ask-seen', 300), wrap(async (req, res) => res.json(await workQuestions.seen(req.params.token, lessonId(req)))));
   api.get('/me/:token/homework/:track/:n/*file', rateLimit(600), wrap(async (req, res) => {
     const w = await work.lessonWork(req.params.token, lessonId(req));
     if (!w.homework) throw new HttpError(404, 'У этого урока нет домашнего задания');
@@ -781,7 +786,7 @@ export function createApi() {
     const db = await getDb();
     const owners = [];
     // как маршрутизатор: без учёта регистра и с раскодированным номером (иначе /STUDENTS/… и %61bc проходили мимо проверки)
-    const m = /^\/(groups|students|meetings|invites|sessions|lesson-attempts|exam-attempts|work)\/([^/]+)/i.exec(req.path);
+    const m = /^\/(groups|students|meetings|invites|sessions|lesson-attempts|exam-attempts|work|work-questions)\/([^/]+)/i.exec(req.path);
     if (m) {
       let id; try { id = decodeURIComponent(m[2]); } catch { throw new HttpError(400, 'Неверный адрес'); }
       owners.push(OWNER_SQL[m[1].toLowerCase()], id);
@@ -920,8 +925,11 @@ export function createApi() {
   T.get('/students/:id/grades', wrap(async (req, res) => res.json(await grades.ofStudent(req.params.id, (await (await import('./services/skills.js')).studentSkills(req.params.id)).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName }))))));
   T.get('/students/:id/contacts', wrap(async (req, res) => res.json({ list: await contacts.history(req.params.id) })));
   T.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
-  // проверка работ (22.12): очередь «На проверке» по своим группам, работа, её архив, оценка 2–5 с комментарием
-  T.get('/work', wrap(async (req, res) => res.json({ list: work.byTask(await work.queue()) })));
+  // вопросы учеников к заданиям (27.12) и работы, которые автопроверка не смогла оценить; работа, её архив, исправить оценку
+  T.get('/work', wrap(async (req, res) => { await work.settle(); res.json({ questions: await workQuestions.open(), list: work.byTask(await work.queue()) }); }));
+  T.get('/work-questions', wrap(async (req, res) => res.json({ open: (await workQuestions.open()).length })));
+  T.get('/work-questions/:id', wrap(async (req, res) => res.json(await workQuestions.view(req.params.id))));
+  T.post('/work-questions/:id/reply', wrap(async (req, res) => res.json(await workQuestions.reply(req.user, req.params.id, req.body || {}))));
   T.get('/work/:id', wrap(async (req, res) => res.json(await work.detail(req.params.id))));
   T.get('/work/:id/content', wrap(async (req, res) => res.json(await work.content(req.params.id))));
   T.get('/work/:id/download', wrap(async (req, res) => { const f = await work.download(req.params.id); res.attachment(f.name).type('application/zip').send(f.buf); }));
@@ -934,7 +942,7 @@ export function createApi() {
     const list = await groups.list();
     const per = await Promise.all(list.map(async (g) => { const a = await analytics.groupAnalytics(g); const tag = (x) => ({ ...x, groupId: g.id, group: g.title }); return { attention: a.attention.map(tag), watch: a.watch.map(tag), snoozed: a.snoozed.map(tag) }; }));
     const by = (k) => per.flatMap((x) => x[k]).sort((a, b) => (!!a.contact - !!b.contact) || b.level - a.level || a.name.localeCompare(b.name, 'ru'));
-    res.json({ attention: by('attention'), watch: by('watch'), snoozed: by('snoozed'), review: (await work.queue()).length, groups: list.map((g) => ({ id: g.id, title: g.title, count: g.count })), checks: await checks.overview(list) });
+    res.json({ attention: by('attention'), watch: by('watch'), snoozed: by('snoozed'), review: (await work.queue()).length, questions: (await workQuestions.open()).length, groups: list.map((g) => ({ id: g.id, title: g.title, count: g.count })), checks: await checks.overview(list) });
   }));
   T.get('/groups-overview', wrap(async (req, res) => res.json(await analytics.overview())));
   T.get('/todo', wrap(async (req, res) => res.json(await todo.list()))); // «Дела» на «Сегодня» — по всем группам

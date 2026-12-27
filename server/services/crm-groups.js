@@ -131,7 +131,7 @@ export function samePerson(a, b) {
 // Всё, что ученик сделал под второй записью, — на прежнюю. Ничего не удаляется: строка, для которой у прежней уже есть своя
 // (тот же урок, тот же опрос), остаётся при архивной записи
 const BY_ID = ['quiz_attempts', 'exam_attempts', 'self_answers', 'poll_events', 'lesson_questions', 'practice_attempts', 'kit_answers', 'extra_lessons',
-  'typing_results', 'typing_live', 'away_log', 'speed_results', 'push_tokens', 'push_log', 'work_submissions', 'student_contacts', 'study_events', 'attendance_marks', 'enroll_invites', 'student_reviews'];
+  'typing_results', 'typing_live', 'away_log', 'speed_results', 'push_tokens', 'push_log', 'work_submissions', 'student_contacts', 'study_events', 'attendance_marks', 'enroll_invites', 'student_reviews', 'work_questions'];
 const BY_KEY = { poll_answers: ['meeting_id', 'slide', 'round'], lesson_prep: ['group_id', 'lesson_id'], gitsim_progress: ['mission'], battle_plays: ['duel_id'], student_devices: ['device'] };
 export async function joinInto(db, from, into, note, now) {
   await db.tx(async () => {

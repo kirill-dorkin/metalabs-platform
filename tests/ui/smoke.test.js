@@ -3370,7 +3370,7 @@ test('кабинет учителя: свой логин, в меню «Сего
     await evaluate(`(() => { document.querySelector('#login').value = 'ui-teacher'; document.querySelector('#pw').value = ${JSON.stringify(t.password)}; document.querySelector('#loginForm').requestSubmit(); })()`);
     // 26.11 днём (Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»)
     assert.ok(await waitFor('document.querySelectorAll(".shell nav a").length === 6'), 'меню учителя: шесть пунктов (28.11 — ещё «Пробный», 08.12 — без «Учеников», 22.12 — «Работы»: проверка ДЗ)');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробный', 'Работы', 'Группы', 'Программа', 'Тесты']);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav a span")].map((a) => a.innerText.trim())'), ['Сегодня', 'Пробный', 'Вопросы', 'Группы', 'Программа', 'Тесты']);
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav > *")].map((e) => (e.tagName === "SMALL" ? "[" + e.innerText.trim() + "]" : e.dataset.nav)).join(" ")'), '[Работа] home trials work [Люди] groups [Курс] program exams', 'разделы: Работа, Люди, Курс');
     // «Программа курса»: блоки с уроками; служебных ссылок владельца у учителя нет; урок: обязательные навыки, выбор дополнительных, презентация, запись
     await evaluate(`location.hash = '#/program'`);
@@ -5285,7 +5285,7 @@ ui('домашняя работа: долг уходит сразу после �
   assert.ok(await waitFor('document.getElementById("app").dataset.view === "tasks"'));
   assert.equal(await evaluate('/Самостоятельное задание: JavaScript #15/.test(document.querySelector("#app").textContent)'), false, 'долга в «Заданиях» больше нет');
   assert.ok(await evaluate('/Исправить домашнее задание: JavaScript #15/.test(document.querySelector("#app").textContent)'), 'оценка 3: «Исправить»');
-  // ученик исправил и сдал снова: у родителя, как у ученика, «ждёт проверки», а не прежняя тройка
+  // ученик исправил и сдал снова: автопроверка сразу поставила оценку, у родителя новая, а не прежняя тройка
   await send('homework', 'let a = 3;');
   await db.run('UPDATE students SET parent_phone = ? WHERE id = ?', ['+996 700 454 545', st.id]);
   const p0 = (await call('POST', '/api/account/login', { login: '+996 700 454 545', password: '0000' })).p;
@@ -5293,17 +5293,17 @@ ui('домашняя работа: долг уходит сразу после �
   await evaluate(`localStorage.clear(); localStorage.setItem("mlp_par", ${JSON.stringify(p)})`);
   await open('/parent/', { teacher: false });
   assert.ok(await waitFor('document.querySelector(".pa-ls")'), 'кабинет родителя');
-  assert.match(await evaluate('document.querySelector(".pa-ls").innerText'), /домашнее сдано, ждёт проверки, прежняя оценка 3/);
+  assert.match(await evaluate('document.querySelector(".pa-ls").innerText'), /домашнее оценка 2/);
   await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });
 
-// 27.12 (Кирилл: «она должна проверяться автоматически и давать ученику обратную связь. А саппорт должен глазами пробежаться и подтвердить
-// просто»): ученик после сдачи видит, что исправить, и предварительную оценку; проверяющий видит код и подтверждает клавишей Enter
-ui('домашняя работа: ученик сразу видит ответ автопроверки, проверяющий подтверждает оценку одним нажатием', async () => {
+// 27.12 (Кирилл: «оценка и проверка будут автоматическими полностью. А ученику, что бы предлагалось задать вопрос, который вместе с
+// заданием пришел бы саппорту»): ученик сдал, видит оценку и что исправить, спрашивает; саппорт видит вопрос с кодом и отвечает
+ui('домашняя работа: оценка сразу, ученик задаёт вопрос, саппорт отвечает рядом с кодом, ответ приходит ученику', async () => {
   const { getDb } = await import('../../server/db.js'), db = await getDb();
   const work = await import('../../server/services/work.js'), { makeZip } = await import('../../web/app/zip-make.js');
-  const g = await call('POST', '/api/teacher/groups', { title: 'Быстрая проверка', position: 'js/17', students: 'Асылова Аида\nБыстров Бек' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'Вопросы к заданию', position: 'js/17', students: 'Асылова Аида\nБыстров Бек' });
   await db.run('UPDATE students SET created_at = 1 WHERE group_id = ?', [g.id]);
   const start = fs.readFileSync(path.join(ROOT, 'course/js/16/materials/homework/script.js'), 'utf8');
   const step1 = 'let count = 0;\ndocument.querySelector("#plus").addEventListener("click", () => { count++; document.querySelector("#value").textContent = count; console.log(count); });\n';
@@ -5312,43 +5312,53 @@ ui('домашняя работа: ученик сразу видит ответ
     const { token } = await call('POST', `/api/teacher/students/${st.id}/report-link`, {});
     tokens.push(token);
     await db.run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, layout, answers, percent, result, student_id, group_id) VALUES (?, 'js/16', ?, 'x', 'x', 'done', 1, '[]', '{}', 100, '{\"items\":[]}', ?, ?)", ['fast' + i, 'fast' + i, st.id, g.id]);
-    await work.submit(token, 'js/16', 'homework', Buffer.from(await makeZip({ 'homework/script.js': start.replace(/(\/\/ ── ШАГ 2)/, step1 + '$1') + '// ' + i }).arrayBuffer()));
   }
+  await work.submit(tokens[0], 'js/16', 'homework', Buffer.from(await makeZip({ 'homework/script.js': start.replace(/(\/\/ ── ШАГ 2)/, step1 + '$1') }).arrayBuffer()));
   // ученик
-  await open('/me/?k=' + tokens[0], { teacher: false });
-  assert.ok(await waitFor('document.querySelector(".me-in")'), 'кабинет открылся');
-  await evaluate('location.hash = "#/lesson/js/16"');
-  assert.ok(await waitFor('/Автопроверка: сделано шагов 1 из \\d/.test(document.querySelector("#lpHw")?.innerText || "")', 10000), 'ученик видит, сколько шагов сделано');
-  assert.match(await evaluate('document.querySelector("#lpHw").innerText'), /Предварительная оценка[^]*Исправьте сначала шаг 2/, 'предварительная оценка и что исправить');
+  const lesson = async (token) => {
+    await open('/me/?k=' + token, { teacher: false });
+    assert.ok(await waitFor('document.querySelector(".me-in")'), 'кабинет открылся');
+    await evaluate('location.hash = "#/lesson/js/16"');
+    assert.ok(await waitFor('document.querySelector("#lpHw .me-ask form")', 10000), 'можно задать вопрос');
+  };
+  await lesson(tokens[0]);
+  assert.match(await evaluate('document.querySelector("#lpHw").innerText'), /Оценка 2[^]*Исправьте сначала шаг 2/, 'оценка сразу и что исправить');
   assert.equal(await evaluate('document.querySelectorAll("#lpHw .me-job-steps .ok").length'), 1, 'сделанный шаг зачёркнут');
+  await tap('#lpHw .me-ask button');
+  assert.match(await evaluate('document.querySelector("#lpHw .me-ask .me-hint").textContent'), /Напишите/, 'пустой вопрос не уходит');
+  await evaluate('(() => { const t = document.querySelector("#lpHw .me-ask textarea"); t.value = "Шаг 2: кнопка <b>минус</b> молчит"; t.dispatchEvent(new Event("input")); })()');
+  await tap('#lpHw .me-ask button');
+  assert.ok(await waitFor('/минус[^]*Ответа пока нет/.test(document.querySelector("#lpHw .me-ask .me-rv-list")?.innerText || "")'), 'вопрос на месте');
+  await call('POST', `/api/me/${tokens[1]}/ask/js/16/homework`, { text: 'С чего начать?' });
   await evaluate('localStorage.clear()');
-  // проверяющий
+  // саппорт
   await open('/teacher/work');
-  assert.ok(await waitFor('/Асылова Аида/.test(document.querySelector(".wk-who")?.innerText || "")', 10000), 'первая работа сразу на экране');
-  assert.match(await evaluate('document.querySelector(".wk-own").innerText'), /count\+\+/, 'код ученика виден без скачивания');
+  assert.ok(await waitFor('/Асылова Аида/.test(document.querySelector(".wk-who")?.innerText || "")', 10000), 'первый вопрос сразу на экране');
+  assert.match(await evaluate('document.querySelector(".wk-ask").innerText'), /кнопка <b>минус<\/b> молчит/, 'текст вопроса как написан');
+  assert.match(await evaluate('document.querySelector(".wk-own").innerText'), /count\+\+/, 'код ученика рядом');
   assert.equal(await evaluate('/Действие: нажмите/.test(document.querySelector(".wk-code").innerText)'), false, 'текст задания не мешает');
-  assert.equal(await evaluate('document.querySelector(".wk-ok").textContent'), 'Подтвердить: 2');
-  assert.match(await evaluate('document.querySelector(".wk-form textarea").value'), /Осталось: шаг 2/, 'комментарий готов');
-  assert.ok(await evaluate('(() => { const b = document.querySelector(".wk-ok").getBoundingClientRect(); return b.bottom <= innerHeight; })()'), '«Подтвердить» видна без прокрутки');
+  assert.ok(await evaluate('document.querySelector(".wk-ok").getBoundingClientRect().bottom <= innerHeight'), '«Ответить» видна без прокрутки');
   await tap('[data-view="page"]');
   assert.ok(await waitFor('document.querySelector(".wk-frame")?.srcdoc.includes("plus")'), 'страница ученика открывается рядом');
   assert.equal(await evaluate('document.querySelector(".wk-frame").getAttribute("sandbox")'), 'allow-scripts', 'код ученика не имеет доступа к кабинету');
-  await tap('[data-view="code"]');
-  await sleep(700);
-  const enter = async () => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : undefined }); };
-  await evaluate('document.activeElement.blur()');
-  await enter(); await enter(); // второе нажатие подряд не должно подтвердить работу, которую ещё не видели
-  assert.ok(await waitFor('/Быстров Бек/.test(document.querySelector(".wk-who")?.innerText || "")'), 'сразу следующая работа');
-  await sleep(500);
-  assert.equal((await db.get("SELECT COUNT(*) AS n FROM work_submissions WHERE status = 'graded' AND lesson_id = 'js/16' AND group_id = ?", [g.id])).n, 1, 'подтверждена одна');
-  // ученик сдал новую версию, пока проверяющий писал: оценка к ней молча не встаёт, комментарий цел
-  await evaluate('document.querySelector(".wk-form textarea").value = "Посмотри шаг 2"');
-  await work.submit(tokens[1], 'js/16', 'homework', Buffer.from(await makeZip({ 'script.js': start + step1 }).arrayBuffer()));
+  await evaluate('document.querySelector(".wk-form textarea").value = "Повесьте обработчик на #minus"');
   await tap('.wk-ok');
-  assert.ok(await waitFor('/новую версию/.test(document.querySelector(".wk-msg")?.textContent || "")'), 'сказано, что версия новая');
-  assert.equal(await evaluate('document.querySelector(".wk-form textarea").value'), 'Посмотри шаг 2');
+  assert.ok(await waitFor('/Быстров Бек/.test(document.querySelector(".wk-who")?.innerText || "")'), 'сразу следующий вопрос');
+  assert.match(await evaluate('document.querySelector(".wk-code").innerText'), /Работу ещё не сдавал/);
+  // пока писали, ответил другой
+  const [q2] = (await call('GET', '/api/teacher/work')).questions;
+  await call('POST', `/api/teacher/work-questions/${q2.id}/reply`, { text: 'С шага 1' });
+  await evaluate('document.querySelector(".wk-form textarea").value = "Второй ответ"');
   await tap('.wk-ok');
-  assert.ok(await waitFor('/Все работы проверены/.test(document.body.innerText)'), 'очередь пуста');
+  assert.ok(await waitFor('/Вопросов нет/.test(document.body.innerText)'), 'всё отвечено');
+  // ответ у ученика
+  await open('/me/?k=' + tokens[0], { teacher: false });
+  assert.ok(await waitFor('/Ответ на ваш вопрос: JavaScript #16/.test(document.querySelector("#notes")?.textContent || "")'), 'в уведомлениях');
+  await lesson(tokens[0]);
+  assert.match(await evaluate('document.querySelector("#lpHw .me-ask").innerText'), /Повесьте обработчик на #minus/);
+  await sleep(300);
+  assert.equal((await db.get('SELECT COUNT(*) AS n FROM work_questions WHERE reply_seen_at IS NOT NULL')).n, 1, 'прочитано только своё');
+  await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });
 

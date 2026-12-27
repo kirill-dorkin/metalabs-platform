@@ -14,6 +14,7 @@ import * as groups from './groups.js';
 import * as staff from './staff.js';
 import { openDeletionRequests } from './push.js';
 import * as work from './work.js';
+import * as workQuestions from './work-questions.js';
 import * as ready from './ready.js';
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -34,9 +35,11 @@ export async function list(now = Date.now()) {
   for (const x of (await ready.check(now)).problems) out.push({ kind: 'ready', group: x.group, groupTitle: x.title, text: ready.text(x), label: 'Открыть группу', href: '/teacher/groups/' + x.group });
   // ученик в приложении попросил удалить свои данные: решает школа (сервер сам не удаляет)
   for (const r of await openDeletionRequests()) out.push({ kind: 'data', group: null, groupTitle: '', text: `${r.full_name} просит удалить свои данные`, label: 'Открыть', href: '/teacher/students/' + r.student_id });
-  // работы учеников ждут оценки (22.12, SPEC.md §7.35): одним делом на все группы, ведёт в «Работы»
+  // вопросы учеников к заданиям (27.12) и работы, которые автопроверка не смогла оценить: одним делом на все группы
+  const asks = (await workQuestions.open()).length;
+  if (asks) out.push({ kind: 'work', group: null, groupTitle: '', text: `Вопросы учеников к заданиям: ${asks}`, label: 'Ответить', href: '/teacher/work' });
   const wait = (await work.queue()).length;
-  if (wait) out.push({ kind: 'work', group: null, groupTitle: '', text: `Работы на проверке: ${wait}`, label: 'Проверить', href: '/teacher/work' });
+  if (wait) out.push({ kind: 'work', group: null, groupTitle: '', text: `Работы без оценки: ${wait}`, label: 'Проверить', href: '/teacher/work' });
   // сначала то, что срочнее: просьбы учеников → оценки работ → после урока → ученики → настройка
   const ORDER = ['ready', 'data', 'work', 'record', 'care', 'schedule', 'program'];
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));

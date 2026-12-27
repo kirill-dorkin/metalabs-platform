@@ -11,8 +11,9 @@ export const SECTIONS = [
   // 28.11 пробный урок (web/teacher/trial.js; в меню одним словом: на телефоне в нижней панели шесть пунктов): провести по презентации ml-free, «О себе», кто пришёл по QR «Для гостей»; записывает CRM
   ['trials', '/teacher/trials', 'Пробный', I('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8M10.5 8l4 2-4 2z"/>')],
   ['groups', '/teacher/groups', 'Группы', I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.4 5 2.8 5 5.8"/>')],
-  // 22.12 работы учеников на проверку (web/teacher/work.js): домашние задания и работы без автопроверки, оценка 2–5
-  ['work', '/teacher/work', 'Работы', I('<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6M8 15l2.5 2.5L16 12"/>')],
+  // 27.12 вопросы учеников к заданиям (web/teacher/work.js); до этого «Работы» на проверку: теперь оценку ставит автопроверка. Было:
+  // 22.12 домашние задания и работы без автопроверки, оценка 2–5
+  ['work', '/teacher/work', 'Вопросы', I('<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M10 8.6a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1M12 13.6v.01"/>')],
   ['students', '/teacher/students', 'Ученики', I('<circle cx="12" cy="8" r="3.6"/><path d="M5 21c0-3.9 3.1-7 7-7s7 3.1 7 7"/>')],
   // 29.11 удержание учеников (web/teacher/manager.js renderRetention): у менеджера в меню, у руководителя и владельца — в профиле
   ['pay', '/teacher/pay', 'Удержание', I('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>')],
@@ -176,14 +177,15 @@ function examLive(el) {
   refresh(load, (both) => /\/exams/.test(both)); // на страницах тестов тест открывают и закрывают — сразу
 }
 
-// число новых отзывов у пункта «Отзывы» (26.12, как число дел у «Сегодня»): отзыв новый, пока вкладку не открыл никто из менеджеров
-function reviewsCount(el, top) {
-  const links = [...el.querySelectorAll('[data-nav=reviews]'), ...top.querySelectorAll('[data-nav=reviews]')]; // пункт меню и пункт в профиле
+// число у пункта меню: новые отзывы у менеджера (26.12), вопросы учеников у саппорта и учителя (27.12). Страница, где их разобрали,
+// сообщает новое число событием
+function navCount(el, top, id, event, url, pick, text) {
+  const links = [...el.querySelectorAll(`[data-nav=${id}]`), ...top.querySelectorAll(`[data-nav=${id}]`)]; // пункт меню и пункт в профиле
   if (!links.length) return;
   links.forEach((a) => a.insertAdjacentHTML('beforeend', '<i class="shell-count" hidden></i>'));
-  const show = (n) => links.forEach((a) => { const b = a.querySelector('.shell-count'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; a.setAttribute('aria-label', n ? 'Отзывы, новых: ' + n : 'Отзывы'); });
-  refresh(async () => { const r = await fetch('/api/manager/reviews', { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null); if (r) show(r.unread); });
-  addEventListener('reviews-count', (e) => show(e.detail)); // вкладку открыли — прочитаны (web/teacher/manager.js renderReviews)
+  const show = (n) => links.forEach((a) => { const b = a.querySelector('.shell-count'); b.hidden = !n; b.textContent = n > 99 ? '99+' : n; a.setAttribute('aria-label', n ? text + ': ' + n : text.split(',')[0]); });
+  refresh(async () => { const r = await fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then((x) => (x.ok ? x.json() : null)).catch(() => null); if (r) show(pick(r)); });
+  addEventListener(event, (e) => show(e.detail));
 }
 
 // что видно в меню по роли (26.11, Кирилл: «В „работа“ только сегодня, в „люди“ группы и ученики, в „курс“ программа и тесты. Больше учителю ничего не нужно»):
@@ -191,7 +193,7 @@ function reviewsCount(el, top) {
 // учителю точно»): входы и роли заводят редко, это служебное, как резервные копии, а не ежедневная работа (docs/UX.md §5з10)
 // 28.11: «Пробный урок» — у всех, кто ведёт (Кирилл: «надо, чтобы была возможность провести пробный урок»), рядом с «Сегодня»: это работа;
 // у менеджера — главная (кто пришёл) и «Ученики»
-// 22.12 саппорт — второй учитель группы (SPEC.md §7.35): «Сегодня» — кто требует внимания, «Работы» — проверка; денег и людей нет
+// 22.12 саппорт — второй учитель группы (SPEC.md §7.35): «Сегодня» — кто требует внимания, «Вопросы» — ответы ученикам (27.12); денег и людей нет
 const ROLE_NAV = { teacher: ['home', 'trials', 'work', 'groups', 'program', 'exams'], support: ['home', 'work', 'groups', 'program'], manager: ['home', 'groups', 'students', 'trials', 'subs', 'pay', 'reviews'], client: ['calls'] }; // 22.12: группы заводит менеджер (из CRM они не приходят); «Работы» (проверка ДЗ) у учителя и саппорта, руководителю и владельцу — делом «Работы на проверке» на «Сегодня»
 // без служебного меню (сотрудники, удержание, подмены, тестовый ученик, база): учитель, саппорт, менеджер
 const STAFF_ONLY = new Set(['teacher', 'support', 'manager', 'client']);
@@ -238,7 +240,8 @@ export function mountShell(el, active, { extra = '', role = 'owner', name = '' }
   examLive(el);
   // 26.12: на телефоне семь пунктов нижней панели словами шкалы (12) не помещаются: «Отзывы» менеджера там — в меню профиля (CSS .shell-phone)
   if (role === 'manager') top.querySelector('[data-logout]').insertAdjacentHTML('beforebegin', '<a class="shell-menu-i shell-phone" href="/manager/reviews" data-nav="reviews">Отзывы</a>');
-  reviewsCount(el, top);
+  navCount(el, top, 'reviews', 'reviews-count', '/api/manager/reviews', (r) => r.unread, 'Отзывы, новых');
+  navCount(el, top, 'work', 'work-count', '/api/teacher/work-questions', (r) => r.open, 'Вопросы, без ответа');
   top.querySelector('[data-help]').addEventListener('click', () => showTour());
   top.querySelector('[data-theme-toggle]').addEventListener('click', (e) => {
     if (!themeTurn()) return; // пауза между сменами темы (web/app/core.js)
