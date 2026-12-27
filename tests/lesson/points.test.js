@@ -64,3 +64,22 @@ test('страница рейтинга: место, соседи, до мест
     assert.equal((await call('GET', `/api/me/${token}/rating`)).data.out, true, 'адрес страницы');
   } finally { server.close(); }
 });
+
+// 27.12: за весь курс у группы это тысячи сдач; на каждое открытие кабинета их читали все (7 МБ, класс разом занимал сервер на 4 секунды)
+test('рейтинг не читает прошлые уроки, но исправленная старая работа даёт только разницу', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Рейтинг-2', position: 'js/14', students: 'Асанова Алина\nБеков Тимур\nВасильев Олег' })).data;
+    const db = await getDb(), monday = weekStart(T + 2 * DAY), now = monday + 3 * DAY, old = monday - 30 * DAY;
+    let n = 0;
+    const work = (i, lesson, done, at) => db.run("INSERT INTO work_submissions (id, student_id, group_id, lesson_id, part, files, size, hash, data, auto, status, grade, graded_role, created_at) VALUES (?, ?, ?, ?, 'joint', '[]', 1, 'h', '', ?, 'graded', 5, 'auto', ?)", ['rw' + ++n, g.students[i].id, g.id, lesson, auto(done, 10), at]);
+    for (const i of [0, 1, 2]) { await work(i, 'js/14', 4, old); await work(i, 'js/12', 10, old); await work(i, 'js/14', 10 - i, monday + i * MIN); }
+    const group = await groups.get(g.id), real = db.all, read = [];
+    db.all = async (sql, ...a) => { const rows = await real.call(db, sql, ...a); if (/FROM work_submissions/.test(sql)) read.push(...rows); return rows; };
+    let r;
+    try { r = await ratingOf({ group, st: { id: g.students[1].id } }, now); } finally { db.all = real; }
+    assert.deepEqual(r.top.map((x) => x.score), [6, 5, 4], 'было 4 из 10 месяц назад, стало 10, 9 и 8: только разница');
+    assert.deepEqual([...new Set(read.map((x) => x.lesson_id))], ['js/14'], 'урок, который на неделе не трогали, не читается');
+  } finally { server.close(); }
+});

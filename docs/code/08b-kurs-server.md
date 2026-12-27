@@ -198,7 +198,7 @@ engine/kit/packs/fullstack.json      собранный пакет (в git не 
 | `skills(token)` | `GET …/learn/skills` | мои навыки по пройденным урокам |
 | `roadmap(token)` | `GET …/learn/roadmap` | карта курса и где сейчас группа |
 | `setRating(token, on)` | `POST …/learn/rating` | участвовать в рейтинге или нет |
-| `groupRating(token)` | `GET /me/:token/rating` | страница «Рейтинг»: `points.ratingOf(…, { full: true })`. `points.js`: `RULES` (сколько за что), `pointsOf(rows, held)` (события → очки с пределами на день), `ratingOf` (место за неделю, прошлая неделя). Очки не хранятся, считаются из ответов, тестов и сдач (27.12) |
+| `groupRating(token)` | `GET /me/:token/rating` | страница «Рейтинг»: `points.ratingOf(…, { full: true })`. `points.js`: `RULES` (сколько за что), `pointsOf(rows, held)` (события → очки с пределами на день), `ratingOf` (место за неделю, прошлая неделя). Очки не хранятся, считаются из ответов, тестов и сдач (27.12). Прошлые сдачи читаются только по урокам, где за нужные недели что-то сдавали (`touched` в `rowsOf`): иначе каждое открытие кабинета тянуло бы весь курс группы |
 | `testingSoon(token)` | из кабинета | ближайшее тестирование для главной |
 
 **Три режима тренировки** в `home`:

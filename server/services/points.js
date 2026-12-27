@@ -66,16 +66,19 @@ export function pointsOf(rows, held) {
   return out;
 }
 
-// строки базы по ученикам. since — с какого времени то, что с дневным пределом; тесты и работы нужны все: по ним считается разница
+// строки базы по ученикам, для очков начиная с since. У тестов и работ очки это разница с прежним итогом, поэтому прошлое нужно, но только
+// по тем урокам, где с since что-то сдавали: за весь курс у группы это 7 МБ на каждое открытие кабинета (27.12)
 async function rowsOf(ids, since) {
   const by = new Map(ids.map((id) => [id, { tests: [], works: [], solo: [], answers: [], typing: [], wins: [] }]));
   if (!ids.length) return by;
   const db = await getDb(), q = ids.map(() => '?').join(', ');
+  const touched = (table, at, where) => `(student_id, lesson_id) IN (SELECT student_id, lesson_id FROM ${table} WHERE ${where} AND ${at} >= ? AND student_id IN (${q}))`;
+  const DONE = "status = 'done' AND lesson_id NOT LIKE 'review/%'", ENDED = 'COALESCE(finished_at, created_at)', SOLO = "part = 'solo'";
   const put = (rows, key) => { for (const r of rows) by.get(r.student_id)?.[key].push(r); };
   const [tests, works, solo, answers, speed, typing, plays] = await Promise.all([
-    db.all(`SELECT student_id, lesson_id, percent, COALESCE(finished_at, created_at) AS at FROM quiz_attempts WHERE status = 'done' AND lesson_id NOT LIKE 'review/%' AND student_id IN (${q})`, ids),
-    db.all(`SELECT student_id, lesson_id, part, auto, grade, graded_role, late, created_at AS at FROM work_submissions WHERE student_id IN (${q})`, ids),
-    db.all(`SELECT student_id, lesson_id, done, total, at FROM practice_attempts WHERE part = 'solo' AND student_id IN (${q})`, ids),
+    db.all(`SELECT student_id, lesson_id, percent, ${ENDED} AS at FROM quiz_attempts WHERE ${DONE} AND ${touched('quiz_attempts', ENDED, DONE)}`, [since, ...ids]),
+    db.all(`SELECT student_id, lesson_id, part, auto, grade, graded_role, late, created_at AS at FROM work_submissions WHERE ${touched('work_submissions', 'created_at', '1 = 1')}`, [since, ...ids]),
+    db.all(`SELECT student_id, lesson_id, done, total, at FROM practice_attempts WHERE ${SOLO} AND ${touched('practice_attempts', 'at', SOLO)}`, [since, ...ids]),
     db.all(`SELECT student_id, item_id, how, at FROM kit_answers WHERE ok = 1 AND retry = 0 AND at >= ? AND student_id IN (${q})`, [since, ...ids]),
     db.all(`SELECT student_id, at FROM speed_results WHERE counted = 1 AND at >= ? AND student_id IN (${q})`, [since, ...ids]),
     db.all(`SELECT student_id, at FROM typing_results WHERE done = 1 AND at >= ? AND student_id IN (${q})`, [since, ...ids]),
