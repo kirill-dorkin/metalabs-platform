@@ -143,8 +143,8 @@ async function start() {
 // вход истёк (запрос кабинета → 401, web/app/core.js): один раз заново спросить сервер → экран входа; после входа — та же страница
 let relogin = null;
 addEventListener('teacher-auth-lost', () => {
-  // открыто окно с набранным: не уводим, иначе текст пропадёт (27.12)
-  if (document.querySelector('.overlay form')) return toast('Вход истёк. Войдите в новой вкладке, вернитесь сюда и нажмите ещё раз: набранное останется', 15_000, { label: 'Войти', run: () => window.open('/me/?staff=1', '_blank') });
+  // открыто окно или набран комментарий: не уводим, иначе текст пропадёт (27.12)
+  if (document.querySelector('.overlay form') || $$('textarea').some((t) => t.value !== t.defaultValue)) return toast('Вход истёк. Войдите в новой вкладке, вернитесь сюда и нажмите ещё раз: набранное останется', 15_000, { label: 'Войти', run: () => window.open('/me/?staff=1', '_blank') });
   relogin ||= start().finally(() => { relogin = null; });
 });
 

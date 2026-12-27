@@ -2916,6 +2916,11 @@ test('вход истёк на открытом кабинете — экран 
   await evaluate("import('/app/core.js').then((m) => m.api('/api/teacher/groups').catch(() => {}))");
   assert.ok(await waitFor("/Вход истёк/.test(document.querySelector('.toast')?.innerText || '')"), 'сказано, что делать');
   assert.equal(await evaluate("document.querySelector('#ovT input').value + location.pathname"), 'набрано/teacher/groups', 'окно и текст на месте');
+  // комментарий к работе набран прямо на странице, 401 пришёл от фонового запроса: тоже не уводим
+  await evaluate(`document.querySelectorAll('#ovT, .toast').forEach((x) => x.remove()); document.body.insertAdjacentHTML('beforeend', '<textarea id="taT"></textarea>'); document.querySelector('#taT').value = 'нет шага 3'`);
+  await evaluate("import('/app/core.js').then((m) => m.api('/api/teacher/groups').catch(() => {}))");
+  assert.ok(await waitFor("/Вход истёк/.test(document.querySelector('.toast')?.innerText || '')"), 'сказано и здесь');
+  assert.equal(await evaluate("document.querySelector('#taT').value + location.pathname"), 'нет шага 3/teacher/groups', 'комментарий на месте');
   // вошли — открылась та же страница (27.11: вход на общем экране /me/, оттуда обратно на тот же раздел кабинета)
   await open('/teacher/groups', { teacher: false });
   assert.ok(await waitFor(`document.querySelector('#loginForm') && location.pathname === '/me/'`), 'вход сотрудника — на общем экране входа');
