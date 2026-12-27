@@ -109,7 +109,7 @@ test('сигнал «не ходит» у менеджера по клиента
     assert.equal(ct.contract, true);
     assert.deepEqual(ct.missed, []);
     const cn = (await notices.list(me, now + 25 * M)).items.find((x) => x.kind === 'contract'); // и сигнал в колокольчик, ему же
-    assert.match(cn.text, /Бакыт \(код Kd1Kd1\): договор не подписан/);
+    assert.match(cn.text, /Бакыт \((\+\d[\d -]+|номера в CRM нет)\): договор не подписан/);
     await db.run("UPDATE crm_codes SET contract_signed = 1 WHERE code = 'Kd1Kd1'");
     assert.ok(!(await call('GET', '/api/clients/list')).data.todo.some((x) => x.id === here.id), 'подписал — ушёл из списка');
   } finally { server.close(); }

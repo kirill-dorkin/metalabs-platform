@@ -40,8 +40,9 @@ test('колокольчик менеджера: «не ходит» по зан
     await crm.apply('payments', 'payment.overdue', { ...base, id: 5001, type: 'payment.overdue', kind: 'overdue', days: 2, text: 't', payment: pay });
     await crm.apply('payments', 'payment.overdue', { ...base, id: 5002, type: 'payment.overdue', kind: 'overdue', days: 3, text: 't', payment: pay });
     await crm.apply('students', 'student.sale.blocked', { ...base, id: 5003, type: 'student.sale.blocked', status: 'blocked', reason: 'payment_overdue' });
-    await crm.apply('students', 'student.sale.blocked', { ...base, code: 'Zz8Yy7', name: 'Незнакомец', id: 5004, type: 'student.sale.blocked', status: 'blocked', reason: 'payment_cancelled' });
+    await crm.apply('students', 'student.sale.blocked', { ...base, code: 'Zz8Yy7', name: 'Незнакомец', phone: '0555123456', id: 5004, type: 'student.sale.blocked', status: 'blocked', reason: 'payment_cancelled' });
 
+    await db.run("INSERT INTO notices (id, kind, title, text, at, to_uid) VALUES ('old-1', 'pay', 'Не платит', 'Незнакомец (код Zz8Yy7, на платформе ещё не зарегистрирован): просрочено.', ?, 'managers')", [now]);
     const m = await staff.create({ name: 'Менеджер', login: 'sig-m', role: 'manager' });
     await call('POST', '/api/teacher/login', { login: 'sig-m', password: m.password });
     const items = (await call('GET', '/api/manager/notices')).data.items;
@@ -54,7 +55,9 @@ test('колокольчик менеджера: «не ходит» по зан
     assert.equal(payItems.filter((x) => /просрочка/.test(x.title)).length, 1, 'просрочка одного взноса — один сигнал');
     assert.match(payItems.find((x) => /просрочка/.test(x.title)).text, /Пропускова Айсулуу, Группа С: Месяц 2, 10\s000 сом, срок 15\.12\.2026/);
     assert.match(payItems.find((x) => /доступ закрыт/.test(x.title) && x.href).text, /просрочена оплата/);
-    assert.match(payItems.find((x) => !x.href).text, /Незнакомец \(код Zz8Yy7, ещё не в группе\): платежи отменены/);
+    assert.match(payItems.find((x) => !x.href).text, /Незнакомец \(\+996 555 123 456, ещё не в группе\): платежи отменены/); // 27.12: номер, а не код CRM
+    assert.match(items.find((x) => x.id === 'old-1').text, /^Незнакомец \(\+996 555 123 456, на платформе ещё не зарегистрирован\): просрочено/, 'старое уведомление с кодом показывает номер');
+    assert.ok(!items.some((x) => /Zz8Yy7|Ps7Kq4/.test(x.text)), 'кода CRM в уведомлениях нет');
     await call('POST', '/api/teacher/logout');
 
     // учитель группы этих сигналов не видит: люди и деньги у менеджера (SPEC.md §7.30)

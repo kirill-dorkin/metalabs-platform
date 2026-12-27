@@ -63,7 +63,6 @@ function accountRows(a, s) {
   }
   const pay = a.blocked ? pill('заблокировано' + (a.reason ? ': ' + a.reason : ''), 'red') : a.stage ? pill(STAGE[a.stage] || a.stage, a.stage === 'paid' ? 'lime' : '') : '<span class="muted">CRM пока не присылала</span>';
   return `<dt>Аккаунт</dt><dd>логин <b translate="no">${esc(a.login)}</b> <button type="button" class="btn" id="mgReset">Ссылка для нового пароля</button></dd>
-          <dt>Код из CRM</dt><dd><b translate="no">${esc(a.code || '—')}</b></dd>
           <dt>Оплата</dt><dd>${pay}</dd>`;
 }
 

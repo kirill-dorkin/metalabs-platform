@@ -6,6 +6,7 @@
 // Кто что видит (08.12): адресное — только адресат; опоздание — тот, кто видит группу (учитель — свои, руководитель и владелец — все);
 // менеджер — только адресованное ему. «Прочитано» у каждого своё (notice_reads)
 import { getDb } from '../db.js';
+import { phoneDigits, formatPhone } from '../../web/app/validate.js';
 import * as scope from '../scope.js';
 import * as staff from './staff.js';
 import * as contacts from './contacts.js';
@@ -77,7 +78,7 @@ async function absentSignals(db, now) {
   for (const r of await db.all(`SELECT c.code, c.name, COALESCE(c.student_id, a.student_id) AS sid, c.updated_at FROM crm_codes c
       LEFT JOIN student_accounts a ON a.crm_code = c.code WHERE c.contract_signed = 0`)) {
     await notify({ id: `contract:${r.code}`, kind: 'contract', title: 'Договор не подписан', at: Number(r.updated_at), to,
-      href: to === 'clients' ? '/clients/' : r.sid ? `/manager/students/${r.sid}` : null, text: `${r.name || 'Ученик'} (код ${r.code}): договор не подписан по данным CRM.` }, db);
+      href: to === 'clients' ? '/clients/' : r.sid ? `/manager/students/${r.sid}` : null, text: `${r.name || 'Ученик'} (${await phoneOf(db, r.code)}): договор не подписан по данным CRM.` }, db);
   }
 }
 
@@ -106,6 +107,13 @@ export async function notify({ id, kind, title, text, href = null, at = Date.now
   await db.run('INSERT INTO notices (id, kind, title, text, href, at, to_uid, group_id, sub_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING', [id, kind, title, text, href, at, to, group, sub]);
 }
 
+// 27.12 (Кирилл о коде в уведомлении: «код ученику в целом теперь же не нужен?»): код CRM остаётся внутри, по нему сверяются базы.
+// Людям вместо него номер телефона: по нему ученик входит и по нему звонят
+export async function phoneOf(db, code) {
+  const r = await db.get('SELECT phone FROM crm_codes WHERE code = ?', [code]);
+  return (r?.phone && formatPhone(phoneDigits(r.phone))) || 'номера в CRM нет';
+}
+const OLD_CODE = /\(код ([A-Za-z0-9]{6})(?=[,)])/;
 const isSet = (v) => v !== null && v !== undefined;
 // опоздания до 08.12 записаны без группы: группа — из ссылки «…?g=<группа>»
 const groupOf = (r) => r.group_id || (/[?&]g=([^&]+)/.exec(r.href || '') || [])[1] || null;
@@ -123,6 +131,8 @@ async function visible(db, user, now = Date.now()) {
     : r.to_uid === 'clients' ? ['client', 'head', 'owner'].includes(user.role)
     : user.role === 'manager' || user.role === 'client' ? r.to_uid === user.id : r.to_uid === user.id || !groupOf(r) || scope.allowed(groupOf(r))));
   const names = mine.some((r) => r.sub_id) ? Object.fromEntries((await staff.list()).map((x) => [x.id, x.name])) : {};
+  // в уведомлениях до 27.12 записан код CRM: показываем номер телефона, запись в базе не трогаем
+  for (const r of mine) { const c = OLD_CODE.exec(r.text); if (c) r.text = r.text.replace(c[0], '(' + await phoneOf(db, c[1])); }
   return mine.map((r) => {
     const sub = r.sub_id ? {
       id: r.sub_id, status: r.sub_status, open: !r.asked_to, mine: r.teacher_id === user.id, by: r.teacher_id ? names[r.teacher_id] || '' : null,
