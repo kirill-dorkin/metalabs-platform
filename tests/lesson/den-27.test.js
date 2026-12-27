@@ -75,3 +75,16 @@ test('практику открыли на 14-й минуте и осталис�
     assert.ok(await run('den27-stay', false) > 0); assert.equal(await run('den27-back', true), 0);
   } finally { server.close(); }
 });
+
+test('соревнование: класс из 40 телефонов за одним Wi-Fi, минута опроса — сервер никому не отказывает', async () => {
+  const { server, call } = await start();
+  try {
+    const { code } = (await call('POST', '/api/live/start', { lesson: 'js/11', state: { slide: 0 } })).data;
+    const bad = [];
+    for (let k = 0; k < 40; k++) { // 40 телефонов по 40 вопросов в минуту
+      const all = await Promise.all(Array.from({ length: 40 }, (_, i) => call('GET', `/api/live/${code}/battle?device=d${i}`, undefined, { 'x-real-ip': '77.88.1.10' })));
+      bad.push(...all.filter((r) => r.status === 429));
+    }
+    assert.equal(bad.length, 0, `отказов ${bad.length}`);
+  } finally { server.close(); }
+});

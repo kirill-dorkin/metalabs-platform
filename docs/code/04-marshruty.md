@@ -119,8 +119,8 @@
 | GET `/:code/checkin-qr` | учитель | `attendance.checkinQr(code, адрес сайта)` | QR для экрана учителя, меняется каждые 30 секунд |
 | GET `/:code/trial-guests` | учитель | `trials.count(code)` | пробный урок: сколько пришло по ссылке |
 | GET `/:code/guest-qr` | учитель | `attendance.guestQr(...)` | QR «Для гостей» (только урок группы) |
-| POST `/:code/guest` | база 40 | `attendance.guest(code, body)` | «я гость»: имя и телефон |
-| POST `/:code/guest/knock` | база 40 | `attendance.knock(...)` | гость не в Wi-Fi класса просит учителя впустить (с 24.12) |
+| POST `/:code/guest` | база 120 | `attendance.guest(code, body)` | «я гость»: имя и телефон |
+| POST `/:code/guest/knock` | база 120 | `attendance.knock(...)` | гость не в Wi-Fi класса просит учителя впустить (с 24.12) |
 | POST `/:code/guest/let` | учитель | `attendance.letGuest(code, body)` | учитель: «Впустить» или «Нет» |
 | POST `/:code/place` | учитель | `attendance.setClassPlace(code, body)` | точка класса по ноутбуку учителя |
 | POST `/:code/locate` | база 120 | `attendance.locate(...)` | ученик подтверждает «в классе» местоположением |
@@ -146,12 +146,12 @@
 | POST `/:code/question/cancel` | память 120 | `questions.cancel` | отменить вопрос |
 | GET `/:code/questions` | учитель | `questions.list` | очередь вопросов |
 | POST `/:code/questions/:id` | учитель | `questions.setStatus` | «Слушаю», «Ответил» |
-| POST `/:code/typing` | база 120 | `typing.save` | «Печатаем код»: итог набора |
+| POST `/:code/typing` | база 600 | `typing.save` | «Печатаем код»: итог набора |
 | GET `/:code/typing` | учитель | `typing.count` | сколько учеников напечатали |
 | POST `/:code/typing/live` | память 2400 | `typing.progress` | ход набора, раз в 2 секунды |
 | GET `/:code/typing/board` | учитель | `typing.board` | таблица хода учеников |
 | POST `/:code/battle` | учитель | `classbattle.control` | батл группы: начать, дальше, итог |
-| GET `/:code/battle` | память 1200 | `classbattle.state` | что сейчас в батле |
+| GET `/:code/battle` | память 4000 | `classbattle.state` | что сейчас в батле |
 | POST `/:code/battle/answer` | память 600 | `classbattle.answer` | ответ с телефона |
 | POST `/:code/gitsim` | база 300 | `gitsim.saveByLesson` | тренажёр Git: сохранить ход |
 | GET, POST `/:code/prep` | POST: память 120 | `prep.mine`, `prep.confirm` | подготовка к уроку: список и «Всё готово» |
@@ -313,7 +313,7 @@
 | POST `/me/:token/reviews/seen` | база 120 | `reviews.seen` | открыл «Профиль»: ответы на отзывы прочитаны (`reply.seen`), колокольчик их больше не показывает |
 | POST `/me/:token/gitsim` | база 300 | `gitsim.saveByToken` | тренажёр Git |
 | GET `/me/:token/practice/:track/:n` | память 600 | `cabinet.practiceOf` | что ученик уже сдал по практике урока: лучшая попытка каждой части и сделанные шаги (страница урока, с 02.12) |
-| POST `/me/:token/practice/:track/:n/:part` | база 120, тело до 4 МБ | `cabinet.check` | проверить практику: архив ZIP или список файлов. Домашнее задание — только после теста урока на все верные (403 `reason: 'test'`, 22.12) |
+| POST `/me/:token/practice/:track/:n/:part` | база 300, тело до 4 МБ | `cabinet.check` | проверить практику: архив ZIP или список файлов. Домашнее задание — только после теста урока на все верные (403 `reason: 'test'`, 22.12) |
 | GET `/me/:token/work/:track/:n` | память 600 | `work.lessonWork` | работы урока (22.12, SPEC.md §7.35): тест (`ok` — все верные), самостоятельное и домашнее (`current` — последняя сдача, `mark` — последняя оценка), `homework.locked`, `who` — имя (страница теста «Это вы») |
 | POST `/me/:token/work/:track/:n/:part` | база 60, тело до 4 МБ (архив `application/zip`) | `work.submit` | сдать самостоятельное (`joint`) или домашнее (`homework`) архивом. Отказы: 403 ДЗ до теста, 409 ушёл из группы, 400 пустой архив, 413 больше 3 МБ, 415 не архив; та же работа второй раз — `same: true` |
 | GET `/me/:token/homework/:track/:n/*file` | память 600 | `work.homeworkFile` | архив `homework.zip` или файл домашнего задания: только после теста на все верные (иначе 403). В `dist/` домашних заданий нет |
@@ -342,7 +342,7 @@
 | POST `/anketa/:token/sent` | память 120 | `enroll.mark` | помощник рассылки отметил «отправлено» |
 | POST `/anketa/:token` | база 120 | `enroll.submit` | отправить анкету |
 | GET `/practice/:track/:n` | | `practice.available` | какие части практики урока проверяются |
-| POST `/practice/:track/:n/:part/check` | база 120, тело до 4 МБ | `practice.check` | проверить практику без кабинета |
+| POST `/practice/:track/:n/:part/check` | база 300, тело до 4 МБ | `practice.check` | проверить практику без кабинета |
 | GET `/slides/:track/:file` | | см. ниже | файл урока |
 | GET `/kit/deck/:track/:file` | учитель (иначе уход в кабинет) | `learn.deckScript` | презентация, собранная движком курса |
 | GET `/teacher/me` | | `currentUser`, `groups.idsOfTeacher`, `idsOfSupport` | кто вошёл; у преподавателя ещё `teachGroups` (где основной, с подменами) и `supportGroups` (где только саппорт), 23.12 |

@@ -228,7 +228,7 @@ export function createApi() {
   LV.post('/:code/question', dbLimit('question', 120), wrap(async (req, res) => res.json(await questions.ask(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/question/mine', rateLimit(900), wrap(async (req, res) => res.json(await questions.mine(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByLesson(req.params.code, req.body || {}, clientIp(req)))));
-  LV.post('/:code/typing', dbLimit('typing', 120), wrap(async (req, res) => res.json(await typing.save(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/typing', dbLimit('typing', 600), wrap(async (req, res) => res.json(await typing.save(req.params.code, req.body || {}, clientIp(req)))));
   LV.get('/:code/typing', ownRoom, wrap(async (req, res) => res.json(await typing.count(req.params.code, req.query.item))));
   LV.post('/:code/typing/live', rateLimit(2400), wrap(async (req, res) => res.json(await typing.progress(req.params.code, req.body || {}, clientIp(req)))));
   LV.get('/:code/typing/board', ownRoom, wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await typing.board(req.params.code, req.query.item, req.query.run)); }));
@@ -257,9 +257,9 @@ export function createApi() {
   // QR «Для гостей» (23.11): пришли посмотреть — с телефона, имя и телефон обязательно; менеджер видит, кто пришёл на пробный
   LV.get('/:code/trial-guests', ownRoom, wrap(async (req, res) => res.json({ guests: await trials.count(req.params.code) }))); // пробный: сколько пришло по ссылке
   LV.get('/:code/guest-qr', ownRoom, wrap(async (req, res) => res.json(await attendance.guestQr(req.params.code, `${req.protocol}://${req.get('host')}`))));
-  LV.post('/:code/guest', dbLimit('guest', 40), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
+  LV.post('/:code/guest', dbLimit('guest', 120), wrap(async (req, res) => res.json(await attendance.guest(req.params.code, req.body || {}))));
   // гость не в Wi-Fi класса (24.12): «Попросить учителя впустить»; учитель на экране урока — «Впустить» или «Нет»
-  LV.post('/:code/guest/knock', dbLimit('knock', 40), wrap(async (req, res) => res.json(await attendance.knock(req.params.code, req.body || {}, clientIp(req)))));
+  LV.post('/:code/guest/knock', dbLimit('knock', 120), wrap(async (req, res) => res.json(await attendance.knock(req.params.code, req.body || {}, clientIp(req)))));
   LV.post('/:code/guest/let', ownRoom, wrap(async (req, res) => res.json(await attendance.letGuest(req.params.code, req.body || {}))));
   // попытка в режиме «сам» — свой вариант до ответа (для аналитики навыков)
   LV.post('/:code/self-answer', rateLimit(300), wrap(async (req, res) => res.json(await attendance.selfAnswer(req.params.code, req.body || {}))));
@@ -325,7 +325,8 @@ export function createApi() {
   LV.get('/:code/cursor', noAblyOnly, (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(cursors.get(String(req.params.code)) || null); });
   // батл группы на уроке (30.11, SPEC.md §7.28): преподаватель ведёт с проектора, ученики отвечают с телефонов
   LV.post('/:code/battle', ownRoom, wrap(async (req, res) => res.json(await classbattle.control(req.params.code, req.body || {}))));
-  LV.get('/:code/battle', rateLimit(1200), wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await classbattle.state(req.params.code, { device: String(req.query.device || '') })); }));
+  // весь класс за одним Wi-Fi: 40 телефонов спрашивают раз в 1,5 секунды — 1600 в минуту; при 1200 вопрос замирал (27.12)
+  LV.get('/:code/battle', rateLimit(4000), wrap(async (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json(await classbattle.state(req.params.code, { device: String(req.query.device || '') })); }));
   LV.post('/:code/battle/answer', rateLimit(600), wrap(async (req, res) => res.json(await classbattle.answer(req.params.code, req.body || {}))));
   LV.post('/:code/token-teacher', ownRoom, wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'teacher'))));
   LV.get('/:code/token', wrap(async (req, res) => res.json(await live.ablyTokenRequest(req.params.code, 'student', req.query.cid))));
@@ -615,7 +616,7 @@ export function createApi() {
   api.post('/me/:token/reviews/seen', dbLimit('review-seen', 120), wrap(async (req, res) => res.json(await reviews.seen(req.params.token))));
   api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
   api.get('/me/:token/practice/:track/:n', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.practiceOf(req.params.token, lessonId(req)))));
-  api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 120),
+  api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 300),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => res.json(await cabinet.check(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? readZip(req.body) : practice.fromList(req.body?.files), clientIp(req)))));
   // работы в LMS (22.12, SPEC.md §7.35): тест урока, самостоятельное и домашнее — что сдано и какая оценка; сдать архивом .zip;
@@ -671,7 +672,7 @@ export function createApi() {
   // ───────── Автопроверка практики (SPEC.md, модуль 12): архив ZIP или файлы → шаги ✓/✗ и подсказка к первому несделанному.
   // ?code= — ссылка группы (попытка сохраняется за учеником по устройству), без неё — проверка без сохранения.
   api.get('/practice/:track/:n', (req, res) => res.json({ parts: practice.available(lessonId(req)) }));
-  api.post('/practice/:track/:n/:part/check', dbLimit('practice', 120),
+  api.post('/practice/:track/:n/:part/check', dbLimit('practice', 300),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => {
       // домашнее задание проверяется только из кабинета ученика: там знают, пройден ли тест урока (22.12, SPEC.md §7.35)
