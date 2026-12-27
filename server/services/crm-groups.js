@@ -10,7 +10,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import * as groups from './groups.js';
-import { notify } from './notices.js';
+import { notify, phoneOf } from './notices.js';
 import { CRM } from './history.js';
 import { HttpError } from '../http.js';
 import { nameKey, nameWords } from './lesson.js';
@@ -99,7 +99,7 @@ async function members(db, g, groupId, ev, now) {
     await db.run('DELETE FROM crm_members WHERE code = ?', [c]);
     // ушёл ли и почему, решает менеджер (от этого зависит удержание и зарплата учителя), сами не отчисляем
     const who = await db.get('SELECT name FROM crm_codes WHERE code = ?', [c]);
-    await notify({ id: `crm-left:${ev.id}:${c}`, kind: 'pay', title: 'CRM: убран(а) из группы', text: `${who?.name || 'Ученик'} (код ${c}) убран(а) в CRM из группы «${g.name}». Если ушёл или заморозил, отметьте это в LMS: «Отчислить» с причиной.`, href: '/manager/students', at: now, to: 'managers', group: groupId }, db);
+    await notify({ id: `crm-left:${ev.id}:${c}`, kind: 'pay', title: 'CRM: убран(а) из группы', text: `${who?.name || 'Ученик'} (${await phoneOf(db, c)}) убран(а) в CRM из группы «${g.name}». Если ушёл или заморозил, отметьте это в LMS: «Отчислить» с причиной.`, href: '/manager/students', at: now, to: 'managers', group: groupId }, db);
   }
 }
 
@@ -230,7 +230,7 @@ export async function seat({ moveStudent, placeCode, addStudent }) {
           FROM students s WHERE s.group_id = ? AND s.name_key = ? AND s.archived = 0`, [r.group_id, st.name_key]);
         const p = twin && groups.parseName(st.full_name);
         if (twin && (!Number(twin.linked) || !p)) {
-          await notify({ id: `crm-twin:${r.code}:${r.group_id}`, kind: 'pay', title: 'CRM: не получилось перевести', text: `${st.full_name} (код ${r.code}): в CRM ученик в другой группе, но там уже есть запись с такими же фамилией и именем. Проверьте, один ли это человек.`, href: `/manager/groups/${r.group_id}`, at: Date.now(), to: 'managers' }, db);
+          await notify({ id: `crm-twin:${r.code}:${r.group_id}`, kind: 'pay', title: 'CRM: не получилось перевести', text: `${st.full_name} (${await phoneOf(db, r.code)}): в CRM ученик в другой группе, но там уже есть запись с такими же фамилией и именем. Проверьте, один ли это человек.`, href: `/manager/groups/${r.group_id}`, at: Date.now(), to: 'managers' }, db);
           out.skipped.push({ code: r.code, why: 'в новой группе тёзка без кода' });
           continue;
         }

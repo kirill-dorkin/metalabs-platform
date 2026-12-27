@@ -6,7 +6,7 @@
 // отключиться, когда события перестали идти (ТЗ §6: «при каждом следующем подключении передавай последнюю позицию»).
 // Сеанс запускают вход ученика и кабинет менеджера (sync), не чаще раза в минуту на весь сайт (замок в crm_cursor).
 import { getDb } from '../db.js';
-import { notify } from './notices.js';
+import { notify, phoneOf } from './notices.js';
 import * as crmGroups from './crm-groups.js';
 
 export const URL_BASE = 'https://api.metalabs.kg';
@@ -103,7 +103,7 @@ async function paySignal(db, ev, now) {
   if (Date.parse(ev.at) < now - SIGNAL_DAYS * 86_400_000) return; // догоняем историю после перерыва: доступ применён, а старое в колокольчик не несём
   const st = await db.get(`SELECT s.id, s.full_name, g.title FROM students s JOIN study_groups g ON g.id = s.group_id
     WHERE s.id = COALESCE((SELECT student_id FROM student_accounts WHERE crm_code = ?), (SELECT student_id FROM crm_codes WHERE code = ?))`, [ev.code, ev.code]);
-  const who = st ? `${st.full_name}, ${st.title}` : `${ev.name || 'Ученик'} (код ${ev.code}, ещё не в группе)`;
+  const who = st ? `${st.full_name}, ${st.title}` : `${ev.name || 'Ученик'} (${await phoneOf(db, ev.code)}, ещё не в группе)`;
   const href = st ? `/manager/students/${st.id}` : null;
   if (blocked) {
     await notify({ id: `crm:${ev.id}`, kind: 'pay', title: 'Не платит: доступ закрыт', text: `${who}: ${REASON_TEXT[ev.reason]}. Кабинет ученика закрыт, пока CRM не снимет блокировку.`, href, at: now, to: 'managers' }, db);

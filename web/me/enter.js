@@ -117,7 +117,7 @@ async function account(box, given) {
     }
   }
   if (!box.isConnected) return;
-  const me = `Здравствуйте! Я ${s.name || 'логин ' + s.login}${s.code ? `, код ${s.code}` : ''}.`; // до активации имени ещё нет: оно приходит из CRM
+  const me = `Здравствуйте! Я ${s.name || 'логин ' + s.login}${s.name && s.login ? ', ' + s.login : ''}.`; // имя и номер телефона; кода CRM ученик не знает (27.12)
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
   if (s.step === 'blocked') {
     title('Вход'); sub(s.name); // заголовок прошлого шага («Регистрация», «Активируйте аккаунт») не остаётся
