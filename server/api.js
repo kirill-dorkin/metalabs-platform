@@ -246,6 +246,7 @@ export function createApi() {
   LV.post('/:code/alive', ownRoom, wrap(async (req, res) => {
     if (!(await live.roomInfo(req.params.code)).group) return res.json({ ok: true, group: false }); // трансляция без группы: уроков, голосований и посещаемости нет
     const meeting = await attendance.teacherSeen(req.params.code, clientIp(req));
+    await pace.tick(meeting).catch(() => { /* отчёт о времени не мешает уроку */ });
     res.json({ ok: true, group: true, meeting: meeting || null, nobody: await attendance.nobody(meeting) });
   }));
   // QR «в классе»: экран преподавателя (код меняется каждые 30 с) и отметка ученика по нему

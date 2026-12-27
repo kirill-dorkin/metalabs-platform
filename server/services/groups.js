@@ -390,7 +390,9 @@ export async function update(id, { title, roster, archived }) {
   if (list && list.length > MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
   // из архива — только в свободную смену (24.12: пока группа лежала в архиве, её место заняли)
   if (g.archived && !a) await roomFree(g.schedule, g.id, 'Вернуть нельзя: в это время обе аудитории уже заняты. Сначала смените группе расписание');
-  await db.run('UPDATE study_groups SET title = ?, archived = ? WHERE id = ?', [t, a ? 1 : 0, g.id]);
+  // её аудиторию за это время отдали другой группе: номер снимаем, менеджер выберет свободную
+  const s = g.archived && !a && g.room && slotOf(g.schedule), lost = s && !(await slots(g.id)).find((x) => x.id === s.id).rooms.find((x) => x.id === g.room)?.free;
+  await db.run('UPDATE study_groups SET title = ?, archived = ?, room = ? WHERE id = ?', [t, a ? 1 : 0, lost ? null : g.room, g.id]);
   if (list) {
     const keep = new Set(list.map((p) => nameKey(fullOf(p))));
     const all = await db.all('SELECT * FROM students WHERE group_id = ?', [g.id]);

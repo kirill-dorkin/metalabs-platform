@@ -108,7 +108,9 @@ function fromTs(src, name) {
 }
 
 // Имена interface и type: import { Product } без слова type — верный TypeScript, а в работающем коде такого имени нет (27.12)
-const typesOf = (src) => [...String(src).matchAll(new RegExp('^[ \\t]*(?:export\\s+)?(?:declare\\s+)?(?:interface|type)\\s+(' + ID + ')', 'gm'))].map((m) => m[1]);
+const typesOf = (src) => [...String(src).matchAll(new RegExp('^[ \\t]*(?:export\\s+)?(?:declare\\s+)?(?:interface|type)\\s+(' + ID + ')', 'gm'))].map((m) => m[1])
+  // одно имя и у типа, и у значения (const Role = {…} as const; type Role = …): значение остаётся
+  .filter((n) => !new RegExp('^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:const|let|var|class|function|enum)\\s+' + n.replace(/\$/g, '\\$&') + '(?![\\w$])', 'm').test(String(src)));
 
 function modulesOf(files) {
   const mods = {};

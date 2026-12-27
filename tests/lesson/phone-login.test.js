@@ -31,8 +31,10 @@ test('оплаченный ученик: телефон и 0000 → свой п�
     assert.equal(s1.newPassword, true, 'кабинет просит свой пароль вместо 0000');
     assert.equal(s1.login, '996555000222');
     assert.equal((await call('POST', '/api/account/password', { a, password: '12' })).status, 400);
-    const set = await call('POST', '/api/account/password', { a, password: 'bermet-2026' });
-    assert.equal(set.status, 200);
+    // двойное нажатие: рабочий ключ у одного ответа, второй честно отказан, а не получил мёртвый ключ (27.12)
+    const two = await Promise.all([1, 2].map(() => call('POST', '/api/account/password', { a, password: 'bermet-2026' })));
+    const set = two.find((r) => r.status === 200);
+    assert.deepEqual(two.map((r) => r.status === 200).sort(), [false, true]);
     assert.equal((await call('POST', '/api/account/state', { a })).status, 401, 'вход с 0000 закрыт новым ключом');
     const s2 = (await call('POST', '/api/account/state', { a: set.data.a })).data;
     assert.equal(s2.newPassword, false, 'свой пароль задан');

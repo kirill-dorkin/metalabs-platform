@@ -194,11 +194,13 @@ export async function restore(groupId, slotAt, now = Date.now(), by = null) {
 export async function rescheduled(g, now = Date.now()) {
   const db = await getDb(), { find } = await import('./groups.js');
   const mate = g.jointWith ? await everyone(() => find(g.jointWith)) : null;
+  // на новом месте своя поправка уже бывает (отменили у обеих групп до объединения): две на одно занятие база не примет
+  const shift = async (s, id, to) => { await db.run('DELETE FROM session_changes WHERE group_id = ? AND slot_at = ?', [id, to]); await db.run('UPDATE session_changes SET group_id = ?, slot_at = ? WHERE group_id = ? AND slot_at = ?', [id, to, g.id, s]); };
   for (const r of await db.all('SELECT slot_at FROM session_changes WHERE group_id = ? AND slot_at > ?', [g.id, now])) {
     const s = Number(r.slot_at), day = scheduledSlots(g.schedule || [], s - DAY, s + DAY).filter((t) => dayOf(t) === dayOf(s));
     if (day.includes(s)) continue;
-    if (mate && scheduledSlots(mate.schedule || [], s, s + 1).length) await db.run('UPDATE session_changes SET group_id = ? WHERE group_id = ? AND slot_at = ?', [mate.id, g.id, s]); // у пары расписание прежнее
-    else if (day[0] > now) await db.run('UPDATE session_changes SET slot_at = ? WHERE group_id = ? AND slot_at = ?', [day[0], g.id, s]);
+    if (mate && scheduledSlots(mate.schedule || [], s, s + 1).length) await shift(s, mate.id, s); // у пары расписание прежнее
+    else if (day[0] > now) await shift(s, g.id, day[0]);
     else await db.run('DELETE FROM session_changes WHERE group_id = ? AND slot_at = ?', [g.id, s]);
   }
 }

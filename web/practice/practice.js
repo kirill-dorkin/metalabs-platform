@@ -206,6 +206,7 @@ function run() {
   $('view').onload = () => ls.del(KEY + ':run');
   $('view').srcdoc = pageDoc(page);
 }
+addEventListener('pagehide', () => ls.del(KEY + ':run')); // ушли или обновили сами: страница не зависла
 addEventListener('message', (e) => {
   const m = e.data;
   if (!m || !m.__mlp || e.source !== $('view').contentWindow) return;

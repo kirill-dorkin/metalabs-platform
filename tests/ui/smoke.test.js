@@ -1558,7 +1558,9 @@ test('репетиция: во всех уроках телефон ученик
       if (!r) { bad.push(id + ': прогон у ученика прервался'); continue; }
       shown += snaps.length; bad.push(...r.map((x) => id + ' ' + x), ...errors().map((x) => id + ' ошибка: ' + x));
     }
-  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  } finally {
+    await evaluate('sessionStorage.clear()'); // вкладка помнит трансляцию каждого урока: следующие тесты открывали бы урок «идущим» (27.12)
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   if (!process.env.REHEARSE) assert.ok(ids.length > 80 && shown > 3000, `уроков ${ids.length}, шагов ${shown}`);
   assert.deepEqual(bad, []);
 });

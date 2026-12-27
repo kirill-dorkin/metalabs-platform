@@ -453,7 +453,8 @@ export async function setPassword(a, { password } = {}) {
   if (!Number(r.pass_default)) throw new HttpError(403, 'Пароль уже задан. Новый пароль даёт менеджер ссылкой.');
   if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
   const token = newToken();
-  await (await getDb()).run('UPDATE student_accounts SET pass_hash = ?, token = ?, pass_default = 0 WHERE id = ? AND pass_default = 1', [await hash(p), token, r.id]);
+  const ch = await (await getDb()).run('UPDATE student_accounts SET pass_hash = ?, token = ?, pass_default = 0 WHERE id = ? AND pass_default = 1', [await hash(p), token, r.id]);
+  if (!ch.changes) throw new HttpError(403, 'Пароль уже задан. Новый пароль даёт менеджер ссылкой.'); // второй запрос в ту же секунду: его ключ не сохранён (27.12)
   await closeCabinet(r.id);
   return { a: token };
 }

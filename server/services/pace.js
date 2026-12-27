@@ -17,6 +17,15 @@ export async function log(meetingId, state, now = Date.now()) {
   const last = await db.get('SELECT slide, step FROM slide_log WHERE meeting_id = ? ORDER BY at DESC LIMIT 1', [meetingId]);
   if (last && Number(last.slide) === slide && Number(last.step) === step) return;
   await db.run('INSERT INTO slide_log (meeting_id, at, slide, step) VALUES (?, ?, ?, ?)', [meetingId, now, slide, step]);
+  await practiceReached(meetingId, slide, now);
+}
+// Пульт открыт (раз в минуту): практику открыли раньше 15-й минуты и остались на ней — слайд больше не меняется, log молчит (27.12)
+export async function tick(meetingId, now = Date.now()) {
+  const last = meetingId && await (await getDb()).get('SELECT slide FROM slide_log WHERE meeting_id = ? ORDER BY at DESC LIMIT 1', [meetingId]);
+  if (last) await practiceReached(meetingId, Number(last.slide), now);
+}
+async function practiceReached(meetingId, slide, now) {
+  const db = await getDb();
   // дошли до практики урока: обязательная часть занятия закончилась (онлайн может отключиться). С 27.11 практику урока каждый
   // делает сам по шагам, а дополнительное задание только для тех, кто успел (SPEC.md §7.23): конец объяснения отмечает практика урока
   const m = await db.get('SELECT lesson_id, practice_at, started_at, paused_ms FROM class_meetings WHERE id = ?', [meetingId]);
