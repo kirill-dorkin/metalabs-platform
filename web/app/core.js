@@ -518,7 +518,7 @@ export function wireAccountBox(onReady) {
       store.set('mlp_acc', a);
       const st = await post('state', { a, device: deviceId() });
       if (st.step === 'ready') { store.set('mlp_me', st.k); store.set('mlp_who', st.who || ''); go.disabled = false; return onReady(st); }
-      say(st.step === 'code' ? 'Аккаунт ещё не активирован: откройте кабинет и введите код от менеджера.'
+      say(st.step === 'code' ? 'Этот аккаунт не связан со школой. Войдите номером телефона, который вы оставили школе.'
         : st.step === 'name' ? 'Откройте кабинет и допишите фамилию и имя: один раз.'
         : st.step === 'group' ? 'Менеджер ещё не поставил вас в группу.'
         : st.step === 'blocked' ? 'Доступ приостановлен: ' + (st.reason || 'напишите менеджеру') + '.' : 'Не получилось войти.');

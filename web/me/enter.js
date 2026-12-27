@@ -81,30 +81,26 @@ function wire(box, onSubmit) {
   // 25.12: не выбор формата — рамка фокуса на первом варианте выглядела как «уже выбрано», «Готово» отвечало «Выберите формат»
   if (FINE) f.querySelector('input:not([type=radio])')?.focus();
 }
-function signIn(box, mode = 'login') {
+function signIn(box) {
   box.onclick = null;
-  const reg = mode === 'register';
-  // ученик не знает слова «CRM»: для него это «код от менеджера» (22.12, ночной проход)
-  title(reg ? 'Регистрация' : 'Вход');
-  sub(reg ? 'Один раз: логин и пароль. Потом код от менеджера.' : 'Ваша цель, уроки, тесты и домашние задания.'); // 22.12: ФИО приходит из CRM с кодом
-  // 24.12, Кирилл: логин ученика — номер телефона, первый пароль 0000 (аккаунт создаётся сам, если оплачено); регистрация — только для гостей.
+  title('Вход');
+  sub('Ваша цель, уроки, тесты и домашние задания.');
+  // 24.12, Кирилл: логин ученика — номер телефона, первый пароль 0000 (аккаунт создаётся сам, если оплачено).
+  // 27.12, Кирилл: «Убрать кнопку гостя»: регистрации на странице нет, она вела к «коду от менеджера», которого у гостя нет.
   // 26.12: иностранный номер — с + (без него 9 и 10 цифр с 0 считаются кыргызскими, 11 с 8 — российскими: phoneDigits)
   box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      ${field('login', reg ? 'Логин' : 'Номер телефона', `maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"${reg ? ' placeholder="например, asel.k"' : ' type="tel" inputmode="tel" placeholder="0555 123 456"'}`, reg ? 'Латинские буквы и цифры, от 3 знаков, можно точку, дефис и подчёркивание.' : 'Тот, что вы дали менеджеру. Номер не из Кыргызстана — с +, например +7 916 123 45 67. Родители входят своим номером из анкеты. Первый раз пароль 0000.')}
-      ${field('password', 'Пароль', `type="password" maxlength="200" autocomplete="${reg ? 'new-password' : 'current-password'}"`, reg ? 'Не короче 8 знаков.' : '')}
-      <button class="action">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
+      ${field('login', 'Номер телефона', 'maxlength="200" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" type="tel" inputmode="tel" placeholder="0555 123 456"', 'Тот, что вы дали менеджеру. Номер не из Кыргызстана — с +, например +7 916 123 45 67. Родители входят своим номером из анкеты. Первый раз пароль 0000.')}
+      ${field('password', 'Пароль', 'type="password" maxlength="200" autocomplete="current-password"')}
+      <button class="action">Войти</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
-      ${reg ? '' : `<p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>`}
+      <p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>
     </form>`;
   wire(box, async (f) => {
-    const body = { login: f.login.value, password: f.password.value };
-    const { a, p } = await post(reg ? '/api/account/register' : '/api/account/login', body);
+    const { a, p } = await post('/api/account/login', { login: f.login.value, password: f.password.value });
     if (p) { ls.set('mlp_par', p); return location.replace('/parent/'); } // номер родителя из анкеты: кабинет родителя (24.12, web/parent/)
     ls.set('mlp_acc', a); await account(box);
   });
-  // 22.12: в первые дни аккаунта нет ни у кого — «Создать аккаунт» кнопкой, а не мелкой ссылкой под формой
-  alt(`<button type="button" class="me-link" id="enSwap">${reg ? 'Уже есть аккаунт: войти' : 'Не ученик MetaLabs? Создать аккаунт гостя'}</button><br><button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>`, () => signIn(box, reg ? 'login' : 'register'));
-  document.getElementById('enStaff').onclick = () => staff(box);
+  alt('<button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>', () => staff(box));
 }
 // Шаги аккаунта по ответу сервера
 async function account(box, given) {
@@ -120,7 +116,7 @@ async function account(box, given) {
   const me = `Здравствуйте! Я ${s.name || 'логин ' + s.login}${s.name && s.login ? ', ' + s.login : ''}.`; // имя и номер телефона; кода CRM ученик не знает (27.12)
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
   if (s.step === 'blocked') {
-    title('Вход'); sub(s.name); // заголовок прошлого шага («Регистрация», «Активируйте аккаунт») не остаётся
+    title('Вход'); sub(s.name); // заголовок прошлого шага («Свой пароль», «Подтвердите почту») не остаётся
     box.innerHTML = `<h2 class="en-q">Доступ приостановлен</h2><p class="me-hint">Причина: ${esc(s.reason)}. Ваш прогресс сохранён: доступ вернётся, как только вопрос решится.</p>
       <a class="action" href="${waLink(me + ' Доступ к кабинету приостановлен.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
     return;
@@ -138,7 +134,7 @@ async function account(box, given) {
   }
   if (s.step === 'verify') { // 22.12: письмо со ссылкой ушло при регистрации; с 23.12 только у старых аккаунтов с почтой
     title('Подтвердите почту'); sub('');
-    box.innerHTML = `<h2 class="en-q">Мы отправили письмо на ${esc(s.login)}</h2><p class="me-hint">Откройте ссылку из письма, и здесь откроется следующий шаг: код от менеджера. Нет письма за 5 минут: проверьте папку «Спам».</p>
+    box.innerHTML = `<h2 class="en-q">Мы отправили письмо на ${esc(s.login)}</h2><p class="me-hint">Откройте ссылку из письма, и здесь откроется следующий шаг. Нет письма за 5 минут: проверьте папку «Спам».</p>
       <form class="en-form" id="enForm" novalidate><button class="action secondary">Отправить письмо ещё раз</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>
       <button type="button" class="action" id="enDone">Я подтвердил почту</button>`;
     wire(box, async () => { await post('/api/account/verify/resend', { a: ls.get('mlp_acc') }); box.querySelector('#enMsg').textContent = 'Письмо отправлено.'; box.querySelector('form button').disabled = false; box.querySelector('form button').textContent = 'Отправить письмо ещё раз'; });
@@ -190,15 +186,12 @@ async function account(box, given) {
     return;
   }
   if (s.step === 'ready') return open(s.k);
-  title('Активируйте аккаунт'); sub(s.name);
-  box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      ${field('code', 'Код от менеджера', 'maxlength="6" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="например, aB3xZ9"')}
-      <p class="me-hint">6 латинских букв и цифр, большие и маленькие буквы различаются. Код присылает менеджер после оплаты.</p>
-      <button class="action">Активировать</button>
-      <p class="en-err" id="enMsg" aria-live="polite"></p>
-      <p class="me-hint">Нет кода? <a class="me-link" href="${waLink(me + ' Нужен код для активации аккаунта.')}" target="_blank" rel="noopener">Напишите менеджеру</a>.</p>
-    </form>`;
-  wire(box, async (f) => account(box, await post('/api/account/activate', { a: ls.get('mlp_acc'), code: f.code.value.trim(), device: device() })));
+  // step 'code': аккаунт, созданный раньше кнопкой «Создать аккаунт гостя» (до 27.12), с учеником из CRM не связан
+  title('Вход'); sub(s.name);
+  box.innerHTML = `<h2 class="en-q">Этот аккаунт не связан со школой</h2><p class="me-hint">Учитесь в MetaLabs? Войдите номером телефона, который вы оставили школе. Первый раз пароль 0000.</p>
+      <button type="button" class="action" id="enPhone">Войти по номеру телефона</button>
+      <p class="me-hint">Не получается? <a class="me-link" href="${waLink(me + ' Не получается войти в кабинет.')}" target="_blank" rel="noopener">Напишите менеджеру</a>.</p>`;
+  box.querySelector('#enPhone').onclick = () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); };
 }
 // Подтверждение почты по ссылке из письма (/me/?verify=…)
 async function verifyLink(box, verify) {
