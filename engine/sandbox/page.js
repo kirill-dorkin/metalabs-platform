@@ -6,6 +6,11 @@
   const G = globalThis, L = G.__linkedom, stringify = JSON.stringify, def = (o, k, v) => Object.defineProperty(o, k, { configurable: true, writable: true, value: v });
   delete G.__linkedom;
   G.window = G.self = G;
+  // Оценку ставит эта проверка, без человека: ответ сценария не подменить через прототипы. toJSON видел бы номер ответа и мог бы
+  // вернуть «всё сделано», свой push выбросил бы неудачи шагов
+  const lock = (o, k, value) => Object.defineProperty(o, k, { value, writable: false, configurable: false });
+  for (const C of [Object, Array, String, Number, Boolean]) lock(C.prototype, 'toJSON', undefined);
+  lock(Array.prototype, 'push', Array.prototype.push); lock(Array.prototype, 'shift', Array.prototype.shift);
 
   // ── часы и задачи. Каждая задача сдвигает время хотя бы на 1 мс: иначе перерисовка без конца остановила бы часы
   const RealDate = Date, t0 = RealDate.now();

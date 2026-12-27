@@ -8,6 +8,7 @@
   delete window.__C;
   // то, что переживает «F5»: хранилище, вывод консоли по шагам, неудачи шагов, заметки
   const st = C.state || { store: {}, logs: [], fails: {}, notes: [], errors: [], crashes: 0 };
+  st.fails = Object.assign(Object.create(null), st.fails); // свойства, которые код ученика добавил всем объектам, сюда не попадают
   const say = (note) => { if (!st.notes.includes(note)) st.notes.push(note); };
   let cur = [], logTo = [], active = Date.now(), pending = 0;
   const touch = () => { active = Date.now(); };

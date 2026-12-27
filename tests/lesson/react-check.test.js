@@ -145,3 +145,17 @@ test('шаг ломает приложение: не сделан он, шаги
   const twice = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'const total', 'const fav = 1;\n  const total'));
   assert.match(twice.notes.join(' '), /«fav» объявлено дважды/);
 });
+
+test('подделать итог через прототипы нельзя: toJSON, push и свойства, добавленные всем объектам', async () => {
+  const tricks = [
+    'Object.prototype.toJSON = function () { return this.mlReact ? { mlReact: this.mlReact, t: "done", at: 99, state: { store: {}, logs: [], fails: {}, notes: [], errors: [], crashes: 0 } } : this; };',
+    'Object.defineProperty(Object.prototype, "toJSON", { value() { return this.mlReact ? { ...this, t: "done", at: 99 } : this; } });',
+    'Array.prototype.push = function () { return 0; };',
+    'for (let i = 1; i < 20; i++) Object.defineProperty(Object.prototype, i, { get: () => [], set() {} });',
+  ];
+  for (const t of tricks) {
+    const r = await gradeReact('react/03', 'joint', { 'src/App.tsx': `// @ts-nocheck\ntry { ${t} } catch { /* закрыто */ }\n${APP}` });
+    assert.equal(r.done, 0, t);
+    assert.ok(r.total > 0);
+  }
+});
