@@ -55,7 +55,7 @@ test('группа CRM связывается с группой LMS того ж�
     const g16 = await db.get('SELECT id FROM study_groups WHERE crm_id = ?', [G2]);
     assert.equal((await db.get("SELECT group_id FROM students WHERE full_name = 'Касымов Эмир'")).group_id, g16.id, 'переведён, история при нём');
     assert.equal(Number((await db.get("SELECT archived FROM students WHERE full_name = 'Асанова Бермет'")).archived), 0, 'не отчислена сама');
-    const notes = await db.all("SELECT text FROM notices WHERE id LIKE 'crm-left:%'");
+    const notes = await db.all("SELECT id, text FROM notices WHERE id LIKE 'crm-left:%'");
     assert.equal(notes.length, 3, 'убраны трое (Эмира перевели — о нём нет)');
     assert.ok(notes.some((n) => /Cg1Aa1/.test(n.id)) && !notes.some((n) => /Cg2Bb2/.test(n.id)) && !notes.some((n) => /код C/.test(n.text)));
 
