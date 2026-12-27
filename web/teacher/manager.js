@@ -532,7 +532,7 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
   wrap.innerHTML = `<form class="dialog" role="dialog" aria-modal="true" aria-labelledby="mvT" style="max-height:calc(100dvh - 32px);overflow:auto">
     ${restudy ? `<h2 id="mvT">Повторное обучение</h2><p><b>${esc(s.fullName)}</b> закончил(а) курс в группе «${esc(from.title)}» и проходит его заново. В новой группе курс с нуля; прежние тесты, посещаемость и прогресс остаются в истории.</p>`
     : `<h2 id="mvT">Перевести в группу</h2><p><b>${esc(s.fullName)}</b> из группы «${esc(from.title)}». Тесты и посещаемость сохранятся.</p>`}
-    <label class="field"><span>В группу</span><select class="input" name="to">${list.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('')}</select></label>
+    <label class="field"><span>В группу</span><select class="input" name="to"><option value="">Выберите группу</option>${list.map((g) => `<option value="${esc(g.id)}">${esc(g.title)}</option>`).join('')}</select></label>
     <h3 style="margin-top:14px">Причина</h3>${whyFields(restudy ? RESTUDY : MOVE)}
     <p class="field-error" id="mvErr" aria-live="polite"></p>
     <div class="actions" style="margin-top:18px;justify-content:flex-end"><button type="button" class="action secondary" data-r="0">Отмена</button><button class="action">${restudy ? 'Записать заново' : 'Перевести'}</button></div></form>`;
@@ -543,7 +543,9 @@ async function moveDialog(s, from, after, { restudy = false } = {}) {
   f.to.focus();
   f.onsubmit = async (e) => {
     e.preventDefault();
-    const er = wrap.querySelector('#mvErr'), W = checkWhy(restudy ? RESTUDY : MOVE, { reason: f.reason.value, note: f.note.value });
+    const er = wrap.querySelector('#mvErr');
+    if (!f.to.value) { er.textContent = 'Выберите группу'; er.classList.add('show'); f.to.focus(); return; } // раньше стояла первая по списку: легко отправить не туда (27.12)
+    const W = checkWhy(restudy ? RESTUDY : MOVE, { reason: f.reason.value, note: f.note.value });
     if (W.error) { er.textContent = W.error; er.classList.add('show'); return; }
     const btn = f.querySelector('button:not([type])'); btn.disabled = true;
     try {

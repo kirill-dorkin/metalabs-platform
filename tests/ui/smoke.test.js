@@ -3842,6 +3842,9 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     await tap('#mgMove');
     assert.ok(await waitFor("document.querySelector('.overlay #mvT') && document.querySelector('.overlay select[name=to] option')"), 'окно перевода со списком групп');
     await tap('.overlay button.action:not(.secondary)');
+    assert.ok(await waitFor('/Выберите группу/.test(document.querySelector("#mvErr")?.textContent || "")'), '27.12: группа не выбрана заранее');
+    await evaluate("document.querySelector('.overlay select[name=to]').selectedIndex = 1");
+    await tap('.overlay button.action:not(.secondary)');
     assert.ok(await waitFor('/Выберите причину/.test(document.querySelector("#mvErr")?.textContent || "")'), '26.12: без причины не перевести');
     assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'окно перевода с причинами — без прокрутки вбок');
     await tap('.overlay [data-r="0"]');
