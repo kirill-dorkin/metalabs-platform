@@ -476,9 +476,9 @@ function markHtml(p) {
   return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
 }
 // ответ автопроверки (27.12, Кирилл: «оценка и проверка будут автоматическими полностью»): что исправить первым и что в этом шаге
-// не совпало. Решения нет. Исправил — сдаёт снова, оценка обновляется сразу
+// не совпало. Решения нет. Исправил — сдаёт снова, оценка обновляется сразу. Общая заметка про типы сюда не идёт: первой строкой должно стоять, что исправить
 function fixHtml(a) {
-  const f = a.fix, notes = (a.notes || []).map((n) => `<p>${esc(n)}</p>`).join('');
+  const f = a.fix, notes = (a.notes || []).filter((n) => !n.startsWith('Типы здесь не проверяются')).map((n) => `<p>${esc(n)}</p>`).join('');
   if (!f && !notes) return '';
   const code = (list) => list.map((x) => `<code>${esc(x)}</code>`).join(' ');
   return `<div class="me-fix">${notes}${f ? `<p><b>Исправьте сначала шаг ${f.n}: ${esc(soft(f.title))}</b></p>${f.what ? `<p>${esc(f.what)}</p>` : ''}
