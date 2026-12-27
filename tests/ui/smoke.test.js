@@ -2424,6 +2424,10 @@ ui('«Печатаем код» на трансляции: время от пр�
   assert.match(await evaluate("document.getElementById('tpRes').innerText"), /точность \d+%/, 'в итоге ученика на трансляции есть точность');
   for (let k = 0; k < 20 && !(me && me.done); k++) { await sleep(300); me = (await call('GET', `/api/live/${seed.code}/typing/board?item=0&run=rui1`)).students.find((x) => x.name.startsWith('Асанова')); }
   assert.ok(me.done, 'на доске — закончил');
+  // 27.12: обновил страницу после итога: итог на месте, печатать заново не просят
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  assert.ok(await waitFor("/точность \\d+%/.test(document.getElementById('tpRes')?.innerText || '') && /Готово/.test(document.querySelector('.tp-wait').textContent)"), 'после F5 итог остался');
+  assert.equal(await evaluate("document.getElementById('tpIn').readOnly"), true, 'печатать заново не просят');
   // доска у преподавателя: та же трансляция с его стороны
   await open(`/js/14/#${slide + 1}`);
   assert.ok(await waitFor('TEACHER'), 'вид преподавателя');

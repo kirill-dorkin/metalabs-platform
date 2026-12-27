@@ -1025,7 +1025,9 @@ function typeView(s, st) {
   if (TYPE.i !== i || (following && TYPE.run !== run)) { // другой код или новый запуск у преподавателя — с чистого листа
     if (TYPE.i === i) delete TYPE.res[i];
     Object.assign(TYPE, { i, run, text: '', at: following && run ? Date.now() : 0, errors: 0, sentAt: 0, warn: false });
-    if (TYPE.at && !exploring) typeCatch(st, i, run); // warn: подсказка прошлого кода на новый не переезжает (01.12)
+    // закончил и обновил страницу: итог остаётся, печатать заново не просим (27.12)
+    try { const m = run && JSON.parse(sessionStorage.getItem('ml_type')); if (m && m.k === LIVE + ':' + run + ':' + i) { TYPE.text = m.text; TYPE.res[i] = m.r; } } catch (e) { /* памяти нет */ }
+    if (TYPE.at && !TYPE.res[i] && !exploring) typeCatch(st, i, run); // warn: подсказка прошлого кода на новый не переезжает (01.12)
   }
   const lead = following ? !!run : !!TYPE.at, sec = following ? typeSec(st, i) : it.sec;
   const res = TYPE.res[i];
@@ -1244,6 +1246,7 @@ function typeFinish(done) {
   const ms = Math.max(1000, Date.now() - TYPE.at);
   const r = { cpm: Math.round(right / (ms / 60000)), errors: TYPE.errors, done, ms, chars: right, of };
   TYPE.res[i] = r;
+  if (following) try { sessionStorage.setItem('ml_type', JSON.stringify({ k: LIVE + ':' + TYPE.run + ':' + i, r, text: TYPE.text })); } catch (e) { /* памяти нет */ }
   render(false);
   if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве
   const body = JSON.stringify({ device: typeDevice(), lesson: LID, item: i, run: following ? TYPE.run : '', code: it.code, chars: r.chars, of: r.of, errors: r.errors, ms: r.ms, done });
