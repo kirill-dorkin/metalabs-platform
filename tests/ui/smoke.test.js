@@ -2701,6 +2701,7 @@ ui('соревнование: «Батлы» отдельным пунктом �
   await evaluate("document.querySelector('.rt-tease').click()");
   // 24.12: в группе двое, рейтинг не появится никогда; раньше подсказка обещала «появится, когда наберут четверо»
   assert.ok(await waitFor("document.querySelectorAll('.rt-ways li').length === 7"), 'страница «Рейтинг»: семь способов получить очки');
+  assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты страницы «Рейтинг» из шкалы');
   assert.match(await evaluate("document.querySelector('.rt-hero .me-hint').textContent"), /хотя бы трое из группы|Наберите первые очки/, 'в группе двое: места нет, и сказано почему');
   assert.deepEqual(errors(), []);
 });

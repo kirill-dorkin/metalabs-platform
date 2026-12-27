@@ -606,13 +606,13 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .rt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 720px; margin: 0 auto; }
 .rt-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
 .rt-hero > div { flex: 1 1 200px; display: grid; gap: 4px; }
-.me .rt-place { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
+.me .rt-place { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -.025em; text-wrap: balance; }
 .me .rt-score { margin: 0; display: grid; }
 .rt-score b { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .rt-score span { color: var(--muted); font-size: 13px; line-height: 18px; }
 .rt-list, .rt-ways { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.rt-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 15px; }
-.rt-list li:nth-child(-n + 3) i { color: var(--text); font-weight: 700; }
+.rt-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 14px; }
+.rt-list li:nth-child(-n + 3) i { color: var(--text); font-weight: 600; }
 .rt-list li.mine { background: var(--lav); color: var(--lav-t); font-weight: 600; }
 .rt-list li.mine i { color: inherit; }
 .rt-list li i { color: var(--muted); font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -621,7 +621,7 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .rt-ways li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .rt-ways li:first-child { border-top: 0; }
 .rt-ways li > div { display: grid; gap: 2px; }
-.rt-ways b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.rt-ways b { font-size: 14px; line-height: 20px; font-weight: 600; }
 .rt-ways span { color: var(--muted); font-size: 13px; line-height: 18px; }
 .rt-ways em { min-width: 40px; text-align: right; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); }
 .rt-ways em.on { color: var(--brand-text); }
@@ -629,9 +629,9 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .rt-out { margin: 0; display: grid; justify-items: center; gap: 4px; }
 /* место одной строкой: «Сегодня», «Тренажёр», «Батлы» */
 .rt-tease { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; min-height: 56px; box-sizing: border-box; padding: 8px 16px; border-radius: 16px; background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--text); text-decoration: none; }
-.rt-tease b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.rt-tease b { font-size: 14px; line-height: 20px; font-weight: 600; }
 .rt-tease span { grid-row: 2; color: var(--muted); font-size: 13px; line-height: 18px; }
-.rt-tease i { color: var(--brand-text); grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 20px; }
+.rt-tease i { color: var(--brand-text); grid-row: 1 / 3; grid-column: 2; font-style: normal; font-size: 18px; font-weight: 700; }
 .rt-tease:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 /* срок домашнего (27.12) */
 .me .me-due { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--lav); color: var(--lav-t); font-size: 14px; line-height: 20px; }
