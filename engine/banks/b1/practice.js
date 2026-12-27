@@ -62,6 +62,14 @@ const POSITION_HTML = `<article class="product">
 
 const has = (v, ...allowed) => allowed.includes(normValue(v));
 
+// Карточка занимает две колонки в любой записи: span 2, 1 / 3, 1 / span 2, grid-column-start и -end
+const twoColumns = (c, width) => {
+  const [a, b] = ['start', 'end'].map((s) => String(c.get('.product--featured', 'grid-column-' + s, width) || 'auto'));
+  const spans = [a, b].filter((x) => x.startsWith('span'));
+  return spans.length ? spans[0] === 'span 2' : Number(b) - Number(a) === 2;
+};
+const THREE = ['repeat(3, 1fr)', 'repeat(3, minmax(0, 1fr))'];
+
 export const PRACTICE = [
   {
     id: 'p1-profile',
@@ -86,11 +94,11 @@ export const PRACTICE = [
       { id: 'img', topic: 't03', label: 'Изображение <img> с атрибутами src и непустым alt',
         test: (c) => c.$$('body img').some((i) => (i.getAttribute('src') || '').trim() && (i.getAttribute('alt') || '').trim()) },
       { id: 'list', topic: 't03', label: 'Список навыков <ul> минимум из 3 пунктов <li>',
-        test: (c) => c.$$('body ul').some((u) => [...u.children].filter((x) => x.tagName === 'LI').length >= 3) },
+        test: (c) => c.$$('body ul').some((u) => !u.closest('nav') && [...u.children].filter((x) => x.tagName === 'LI').length >= 3) },
       { id: 'blank', topic: 't03', label: 'Ссылка, которая открывается в новой вкладке (target="_blank"), с href',
         test: (c) => c.$$('body a[target]').some((a) => a.getAttribute('target') === '_blank' && (a.getAttribute('href') || '').trim()) },
       { id: 'footer', topic: 't04', label: '<footer> с годом (например, © 2026)',
-        test: (c) => c.inBody(c.$('footer')) && /\b20\d\d\b/.test(text(c.$('footer'))) },
+        test: (c) => c.$$('footer').some((f) => c.inBody(f) && /\b20\d\d\b/.test(text(f))) },
       { id: 'nesting', topic: 't01', label: 'Вложенность без ошибок: все парные теги закрыты в правильном порядке, контент — в <body>',
         test: (c) => nestingErrors(c.raw).length === 0 && !!c.$('body') && !c.$('head h1, head p, head img, head header, head main') },
     ],
@@ -160,11 +168,11 @@ export const PRACTICE = [
     starter: '/* Ваш CSS */\n',
     checks: [
       { id: 'grid', topic: 't10', label: '.catalog — grid-контейнер', test: (c) => has(c.get('.catalog', 'display', MOBILE), 'grid') && has(c.get('.catalog', 'display', DESKTOP), 'grid') },
-      { id: 'mobile', topic: 't10', label: 'На телефоне (390px) одна колонка: grid-template-columns: 1fr', test: (c) => has(c.get('.catalog', 'grid-template-columns', MOBILE), '1fr', 'repeat(1, 1fr)') },
+      { id: 'mobile', topic: 't10', label: 'На телефоне (390px) одна колонка: grid-template-columns: 1fr', test: (c) => has(c.get('.catalog', 'grid-template-columns', MOBILE), '1fr', 'repeat(1, 1fr)') && !twoColumns(c, MOBILE) },
       { id: 'gap', topic: 't10', label: 'Расстояние между карточками 16px (gap)', test: (c) => px(c.get('.catalog', 'row-gap', MOBILE)) === 16 && px(c.get('.catalog', 'column-gap', DESKTOP)) === 16 },
       { id: 'media', topic: 't13', label: 'С 760px — три равные колонки через @media (min-width: 760px) и repeat()',
-        test: (c) => has(c.get('.catalog', 'grid-template-columns', DESKTOP), 'repeat(3, 1fr)') && has(c.get('.catalog', 'grid-template-columns', 759), '1fr', 'repeat(1, 1fr)') && has(c.get('.catalog', 'grid-template-columns', 760), 'repeat(3, 1fr)') },
-      { id: 'span', topic: 't10', label: 'На широком экране .product--featured занимает 2 колонки', test: (c) => has(c.get('.product--featured', 'grid-column', DESKTOP), 'span 2', '1 / 3', '1 / span 2', 'span 2 / span 2') },
+        test: (c) => has(c.get('.catalog', 'grid-template-columns', DESKTOP), ...THREE) && has(c.get('.catalog', 'grid-template-columns', 759), '1fr', 'repeat(1, 1fr)') && has(c.get('.catalog', 'grid-template-columns', 760), ...THREE) },
+      { id: 'span', topic: 't10', label: 'На широком экране .product--featured занимает 2 колонки', test: (c) => twoColumns(c, DESKTOP) },
       { id: 'card-flex', topic: 't09', label: '.product — flex-контейнер', test: (c) => has(c.get('.product', 'display'), 'flex') },
       { id: 'column', topic: 't09', label: '.product: элементы идут сверху вниз (flex-direction: column)', test: (c) => c.get('.product', 'flex-direction') === 'column' },
       { id: 'bottom', topic: 't10', label: '.product-button прижата к низу карточки (margin-top: auto)', test: (c) => c.get('.product-button', 'margin-top') === 'auto' },

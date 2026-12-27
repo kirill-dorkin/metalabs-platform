@@ -22,7 +22,8 @@ const CACHE_MAX = 400;
 export function toJs(code, lang) {
   if (lang !== 'ts') return { js: code };
   if (!nodeModule.stripTypeScriptTypes) return { js: '', error: 'TypeScript на сервере недоступен (нужен Node 22.13+).' };
-  try { return { js: nodeModule.stripTypeScriptTypes(code) }; } catch (e) { return { js: '', error: 'TypeScript: ' + String(e.message || e).split('\n')[0] }; }
+  try { return { js: nodeModule.stripTypeScriptTypes(code) }; } catch { /* constructor(private orders: Order[]), enum — нужен режим transform */ }
+  try { return { js: nodeModule.stripTypeScriptTypes(code, { mode: 'transform' }) }; } catch (e) { return { js: '', error: 'TypeScript: ' + String(e.message || e).split('\n')[0] }; }
 }
 
 // Одна задача песочницы: ключ кэша и вход для процесса (или готовый ответ, если TypeScript не разобрался)

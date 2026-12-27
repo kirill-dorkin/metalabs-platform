@@ -4,7 +4,7 @@
 //   css  — стили ученика к готовой разметке task.givenHtml: c.sheet, c.$, c.$$, c.get(sel, prop, width)
 //   js, ts — код ученика выполняется в песочнице (sandbox/). Критерий либо { run: 'выражение' } —
 //            вычисляется там же после кода ученика (true = выполнен; можно вернуть Promise),
-//            либо { test: (c) => … } — на сервере: c.raw (код), c.logs (console.log), c.error.
+//            либо { test: (c) => … } — на сервере: c.raw (код), c.code (без комментариев), c.logs (console.log), c.error.
 //            task.page — HTML страницы для DOM-заданий, task.fetch — ответы fetch по адресам.
 //   read — «исправьте код» без запуска (компоненты React, Node, NestJS): критерии { test: (c) => … }
 //            по тексту; c.raw — как написано, c.code — без комментариев (подсказки в комментариях не засчитываются).
@@ -32,7 +32,16 @@ const RUNNERS = {
       const sheet = new StyleSheet(code);
       const $ = (sel) => doc.querySelector(sel);
       const $$ = (sel) => [...doc.querySelectorAll(sel)];
-      const get = (sel, prop, width = DESKTOP) => sheet.get($(sel), prop, width);
+      // var(--green) и inherit — значением предка, как в браузере (27.12)
+      const value = (el, prop, width) => {
+        const v = sheet.get(el, prop, width);
+        if (v === 'inherit' && el?.parentElement) return value(el.parentElement, prop, width);
+        return typeof v !== 'string' ? v : v.replace(/var\(\s*(--[\w-]+)\s*(?:,\s*([^)]*))?\)/g, (m, name, spare) => {
+          for (let e = el; e; e = e.parentElement) { const x = sheet.get(e, name, width); if (x) return x; }
+          return spare ?? m;
+        });
+      };
+      const get = (sel, prop, width = DESKTOP) => value($(sel), prop, width);
       return { raw: code, doc, sheet, $, $$, get };
     },
     notes: (task, code, ctx) => ctx.sheet.errors.slice(0, 3),
@@ -83,7 +92,7 @@ function codeRunner() {
     context(task, code) {
       const job = sandboxJob(task, code);
       const out = job ? runSandbox(job) : { r: {}, err: {}, logs: [], error: null };
-      return { raw: code, logs: out.logs || [], error: out.error, passed: out.r || {}, failed: out.err || {} };
+      return { raw: code, code: stripComments(code), logs: out.logs || [], error: out.error, passed: out.r || {}, failed: out.err || {} };
     },
     notes: (task, code, ctx) => [ctx.error, ...Object.values(ctx.failed)].filter(Boolean).slice(0, 3),
   };

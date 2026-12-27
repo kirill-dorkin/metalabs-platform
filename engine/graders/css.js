@@ -103,9 +103,9 @@ export function parseCss(source) {
         if (text.slice(i).trim()) errors.push('Лишний текст без фигурных скобок');
         break;
       }
-      // @import и прочие at-rules без блока
+      // @import и прочие at-rules без блока; «;» внутри адреса ('…wght@400;700') правило не заканчивает
       if (semi !== -1 && semi < open && text.slice(i, semi).trim().startsWith('@')) {
-        i = semi + 1;
+        i += (/^(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;])*;/.exec(text.slice(i)) || [text.slice(i, semi + 1)])[0].length;
         continue;
       }
       const prelude = text.slice(i, open).trim();
@@ -174,11 +174,24 @@ function sides(values) {
 
 // Раскрывает шорткаты в длинные свойства, чтобы проверки не зависели от формы записи.
 export function expand(prop, value) {
-  const parts = normValue(value).split(' ').filter(Boolean);
+  const parts = splitTop(normValue(value), ' ').filter(Boolean); // rgb(200 200 200) — одно значение
+  if (/^grid-(row-|column-)?gap$/.test(prop)) return [[prop, value], ...expand(prop.slice(5), value)]; // прежнее имя gap
+  if (/^grid-(column|row|area)$/.test(prop)) value = value.replace(/\s*\/\s*/g, ' / ');
   const out = [[prop, value]];
   if (prop === 'margin' || prop === 'padding') {
     const [t, r, b, l] = sides(parts);
     out.push([`${prop}-top`, t], [`${prop}-right`, r], [`${prop}-bottom`, b], [`${prop}-left`, l]);
+  } else if (/^(margin|padding)-(block|inline)$/.test(prop)) {
+    const [box, axis] = prop.split('-'), [a, b] = axis === 'block' ? ['top', 'bottom'] : ['left', 'right'];
+    out.push([`${box}-${a}`, parts[0]], [`${box}-${b}`, parts[1] || parts[0]]);
+  } else if (/^grid-(column|row)$/.test(prop)) {
+    const [a, b] = value.split(' / ');
+    out.push([prop + '-start', a], [prop + '-end', b || 'auto']);
+  } else if (/^place-(items|content)$/.test(prop)) {
+    out.push([prop.replace('place', 'align'), parts[0]], [prop.replace('place', 'justify'), parts[1] || parts[0]]);
+  } else if (prop === 'font') {
+    const size = parts.find((p) => /^\d*\.?\d+(px|rem|em|%)/.test(p));
+    if (size) out.push(['font-size', size.split('/')[0]], ['font-weight', parts.find((p) => /^(bold|bolder|lighter|[1-9]00)$/.test(p)) || '400']);
   } else if (prop === 'inset') {
     const [t, r, b, l] = sides(parts);
     out.push(['top', t], ['right', r], ['bottom', b], ['left', l]);

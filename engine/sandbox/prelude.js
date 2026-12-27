@@ -184,6 +184,7 @@
     getAttributeNames() { return [...this._attrs.keys()]; }
     get disabled() { return this.hasAttribute('disabled'); }
     set disabled(v) { this.toggleAttribute('disabled', !!v); }
+    get valueAsNumber() { return this.value === '' ? NaN : Number(this.value); }
     get value() { return this._value ?? this.getAttribute('value') ?? (this.localName === 'select' ? (this.querySelector('option[selected]') || this.querySelector('option'))?.value ?? '' : this.localName === 'option' ? this.textContent : this.localName === 'textarea' ? this.textContent : ''); }
     set value(v) { this._value = String(v); }
     get href() { return this.getAttribute('href') || ''; }
@@ -462,7 +463,11 @@
   G.__click = (s) => need(s).click();
   G.__type = (s, v) => { const e = need(s); e.value = v; e.dispatchEvent(new Event('input')); };
   G.__submit = (s) => need(s).requestSubmit();
-  G.__same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // порядок полей в объекте не важен: { promo, items } и { items, promo } — одно и то же
+  const sorted = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+  G.__same = (a, b) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
+  // «×» и «—» на клавиатуре нет: x и дефис годятся (то же правило, что graders/plain.js)
+  G.__plain = (s) => String(s ?? '').replace(/[—–−]/g, '-').replace(/[×xхХ]/gi, 'x').replace(/\s+/g, ' ').trim();
   G.__r = {};
   G.__rerr = {};
 })();
