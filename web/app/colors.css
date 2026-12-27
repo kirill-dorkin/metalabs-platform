@@ -77,3 +77,34 @@
 
 /* выделение текста — фирменным цветом на всех страницах (01.12, Кирилл: «выделение сделай, чтобы было фирменного цвета») */
 ::selection { background: color-mix(in srgb, var(--ml-brand) 40%, transparent); }
+
+/* Старые телефоны (27.12): iPhone 6s, 7 и первый SE на iOS 15 не знают color-mix, и фон с текстом пропадали бы разом.
+   Те же цвета, уже посчитанные. Поменяли цвет компании: tests/lesson/old-phones.test.js покажет, что записать здесь */
+@supports not (color: color-mix(in srgb, red, red)) {
+  :root {
+    --ml-outer-light: #d1cee6;
+    --ml-bg-light: #f5f4fd;
+    --ml-surface-2-light: #ebe9f8;
+    --ml-line-light: #dddbf0;
+    --ml-line-2-light: #c9c5e1;
+    --ml-ink-light: #1c163c;
+    --ml-soft-light: #3d3766;
+    --ml-muted-light: #5e5885;
+    --ml-on-soft-light: #3c2b87;
+    --ml-outer-dark: #080711;
+    --ml-bg-dark: #0f0e1c;
+    --ml-surface-dark: #181626;
+    --ml-surface-2-dark: #201e33;
+    --ml-line-dark: #2b2842;
+    --ml-line-2-dark: #373352;
+    --ml-ink-dark: #edebf7;
+    --ml-soft-dark: #bebad6;
+    --ml-muted-dark: #938ebb;
+    --ml-on-soft-dark: #d7cefd;
+    --ml-good-soft-dark: #1d3134;
+    --ml-bad-soft-dark: #3a2431;
+    --ml-code-dark: #141220;
+    --ml-code-line-dark: #232037;
+    --ml-chip-dark: #201e32;
+  }
+}

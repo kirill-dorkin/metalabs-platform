@@ -723,3 +723,5 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .me-rv-list p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
 .me-rv-reply { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r-ctl, 10px); background: var(--brand-soft); }
 .me-rv-reply.is-new { box-shadow: inset 3px 0 0 var(--brand); }
+/* 27.12: iPhone 6s, 7 и первый SE (iOS 15) не знают color-mix: полупрозрачная подложка меню пропадала */
+@supports not (color: color-mix(in srgb, red, red)) { .me-notes, .me-nav, .me-bar::before, .me-lp-soon, .me-open, .me-lp-grade { background: var(--surface); } }

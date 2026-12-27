@@ -538,7 +538,7 @@ function loadJobs(id, hwBox, partsBox) {
       if (!hwBox.isConnected) return;
       const ok = new Set(got.homework?.okSteps || []);
       // первое предложение шапки: что сделать. Остальное в ней (Ctrl+S, F5, SUMMARY.md) про работу в редакторе
-      const what = head.text.split(/(?<=[.!?])\s/)[0] || '';
+      const what = (head.text.match(/^[^]*?[.!?](?=\s)/) || [head.text])[0];
       hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${chipOf(w.homework)}</div>
         ${head.title ? `<p class="me-job-title">${esc(head.title)}</p>` : ''}${what ? `<p class="me-job-text">${esc(what)}</p>` : ''}
         ${hw ? `<ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : ''}</li>`).join('')}</ol>` : ''}

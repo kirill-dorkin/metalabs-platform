@@ -3952,3 +3952,5 @@ body.light .tp-warn{color:var(--bad)}
 .dock .live-ready span,.dock .live-badge span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .dock .live-ready button,.dock .tb-live button{flex:none}
 @media (max-width:1180px){.dock .bar-section,.dock .bar-section:empty{display:none}}
+/* 27.12: iPhone 6s, 7 и первый SE (iOS 15) не знают color-mix: полупрозрачная подложка пропадала, и надписи ложились на текст слайда */
+@supports not (color: color-mix(in srgb, red, red)){.hud-menu,.me-corner .att-chip,body.clean .toast,.m-flow .kit-nav,.m-flow .theme-float{background:var(--surface)}.tb{background:var(--bg)}}

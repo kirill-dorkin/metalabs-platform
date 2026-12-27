@@ -254,7 +254,7 @@ test('приложение: цвета вычислены из web/app/colors.cs
 });
 
 test('цвета компании: один файл; мимо него фирменный цвет нигде не записан; текст на этих цветах читается', () => {
-  const colors = fs.readFileSync(path.join(ROOT, 'web/app/colors.css'), 'utf8');
+  const colors = fs.readFileSync(path.join(ROOT, 'web/app/colors.css'), 'utf8').split('@supports not')[0]; // запасные числа для старых телефонов: old-phones.test.js
   // значение роли: цвет #xxxxxx или смешение color-mix(in srgb, A p%, B), где A и B это цвет или другая роль (как считает браузер)
   const raw = Object.fromEntries([...colors.matchAll(/(--ml-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
   const rgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
