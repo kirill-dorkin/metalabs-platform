@@ -95,3 +95,44 @@ test('гость в классе: голосует, печатает, спраш
     assert.equal(list[0].students.filter((x) => x.inRoster).length, 2);
   } finally { server.close(); }
 });
+
+// 27.12: гость с мобильным интернетом (не Wi-Fi класса) отсканировал QR «в классе» с экрана: строка на занятии была без отметки «гость» —
+// учитель видел лишнего «нет в списке группы», голосование ждало его ответа, а сам голос отклонялся
+test('гость отметился по QR в классе: он гость, голосует, а голосование и счёт отметок ждут только учеников', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Гость QR', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' })).data;
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id })).data.code;
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': SCHOOL });
+    const t0 = Date.now(), cc = (t) => att.classCode(code, Math.floor(t / att.QR_STEP_MS));
+    await att.checkin(code, { cc: cc(t0), device: 'q0', pin: g.students[0].pin }, SCHOOL, t0);
+    await att.beat(code, { device: 'q1', pin: g.students[1].pin, visible: true }, SCHOOL, t0); // сам, по Wi-Fi класса
+    await call('POST', `/api/live/${code}/guest`, { device: 'q-guest', name: 'Усенов Данияр' });
+    assert.equal((await att.beat(code, { device: 'q-guest', visible: true }, HOME, t0)).locked, true, 'мобильный интернет: урок закрыт');
+    await att.checkin(code, { cc: cc(t0), device: 'q-guest' }, HOME, t0);
+    const b = await att.beat(code, { device: 'q-guest', visible: true }, HOME, t0 + 1000);
+    assert.equal(b.tracking, true, 'отсканировал QR в классе: урок открыт'); assert.equal(b.guest, true);
+
+    await polls.start(code, { slide: 2, correct: 0, seconds: 60 });
+    const v = await call('POST', `/api/live/${code}/poll/answer`, { device: 'q-guest', slide: 2, choice: 1 });
+    assert.equal(v.status, 200, 'голос гостя принят: ' + JSON.stringify(v.data));
+    assert.equal((await polls.status(code, 2)).expected, 2, 'голосование ждёт двух учеников, не гостя');
+    const m = (await att.lessonMeetings('js/14', g.id))[0];
+    assert.equal(m.students.length, 2, 'в списке занятия только ученики'); assert.equal(m.guests.length, 1);
+
+    let qr = await att.checkinQr(code, 'http://x', t0 + 2000);
+    assert.equal(qr.checked, 1, '«Отметились 1 из 2»: гость не в счёт');
+    // вторая отметка: ждём всех, кто в классе, и того, кого отметил Wi-Fi; гость не в счёт
+    const c2 = t0 + 11 * 60_000;
+    for (let t = t0 + 60_000; t <= c2; t += 60_000) await att.teacherSeen(code, SCHOOL, t);
+    await att.startCheck2(code, c2);
+    await att.checkin(code, { cc: cc(c2 + 1000), device: 'q-guest' }, HOME, c2 + 1000);
+    qr = await att.checkinQr(code, 'http://x', c2 + 2000);
+    assert.equal(qr.second, true);
+    assert.deepEqual([qr.checked, qr.expected], [0, 2], '«Отметились во второй раз 0 из 2»');
+    await att.checkin(code, { cc: cc(c2 + 3000), device: 'q1', pin: g.students[1].pin }, SCHOOL, c2 + 3000);
+    qr = await att.checkinQr(code, 'http://x', c2 + 4000);
+    assert.deepEqual([qr.checked, qr.expected], [1, 2]);
+  } finally { server.close(); }
+});

@@ -296,7 +296,7 @@ export function createApi() {
     if (info.group) await program.assertTeach(info.group, info.lesson);
     const r = await live.go(req.params.code, req.body?.state);
     const mid = await attendance.teacherStart(req.params.code, clientIp(req)); // занятие группы началось
-    if (mid && info.group) await warmup.lock(info.group, info.lesson, mid).catch(() => {}); // разминка закреплена за занятием
+    if (mid && info.group) r.wk = await warmup.lock(info.group, info.lesson, mid).catch(() => undefined); // разминка закреплена за занятием
     await pace.log(mid, req.body?.state); // время по слайдам — с первого слайда
     res.json(r);
   }));

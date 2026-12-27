@@ -819,9 +819,10 @@ export async function checkinQr(code, base, now = Date.now()) {
   q.make();
   const g = await groups.find(room.group_id, { cached: true });
   const second = Number(m.check2_at || 0) > 0;
-  const checked = Number((await db.get(`SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND ${second ? 'check2_at' : 'checkin_at'} IS NOT NULL`, [m.id])).n);
+  const checked = Number((await db.get(`SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND guest_id IS NULL AND ${second ? 'check2_at' : 'checkin_at'} IS NOT NULL`, [m.id])).n);
+  // вторая отметка: ждём всех, кто в классе, — и отмеченных Wi-Fi (27.12: считали только отметившихся QR, экран показывал «0 из 0»)
   const expected = second
-    ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND checkin_at IS NOT NULL', [m.id])).n)
+    ? Number((await db.get('SELECT COUNT(*) AS n FROM attendance WHERE meeting_id = ? AND guest_id IS NULL AND (checkin_at IS NOT NULL OR class_beats >= online_beats)', [m.id])).n)
     : g ? (await groups.withMate(g)).students.filter((s) => s.mode !== 'online').length : 0; // гибрид может прийти в класс
   return { url, svg: q.createSvgTag({ cellSize: 8, margin: 4, scalable: true }), classCode: classCode(room.code, step), refreshIn: (step + 1) * QR_STEP_MS - now, checked, expected, second, group: g?.title || '' };
 }
@@ -853,8 +854,8 @@ async function markIn(db, m, who, dev, way, net, now) {
   const row = await rowOf(db, m.id, who);
   const second = Number(m.check2_at || 0) > 0 && now >= Number(m.check2_at); // идёт вторая отметка
   if (!row) {
-    await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, checkin_at, checkin_device, checkin_way, checkin_net, check2_at)
-      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 1, 0, ?, ?, ?, ?, ?, ?)`, [m.id, await freeKey(db, m.id, who), who.name, dev, now, now, who.studentId, now, dev, way, net, second ? now : null]);
+    await db.run(`INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, gaps, class_beats, online_beats, student_id, guest_id, checkin_at, checkin_device, checkin_way, checkin_net, check2_at)
+      VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 1, 0, ?, ?, ?, ?, ?, ?, ?)`, [m.id, await freeKey(db, m.id, who), who.name, dev, now, now, who.studentId, who.guestId || null, now, dev, way, net, second ? now : null]);
   } else if (!row.checkin_at) {
     await db.run('UPDATE attendance SET checkin_at = ?, checkin_device = ?, checkin_way = ?, checkin_net = ?, check2_at = COALESCE(check2_at, ?), student_id = COALESCE(student_id, ?) WHERE meeting_id = ? AND name_key = ?',
       [now, dev, way, net, second ? now : null, who.studentId, m.id, row.name_key]);

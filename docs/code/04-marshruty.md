@@ -89,7 +89,7 @@
 | POST `/start` | учитель | `live.start(lesson, state)` | трансляция без группы |
 | POST `/create` | учитель | `program.assertLink`, `program.isPassed`, `live.create(...)` | создать ссылку урока для группы. Только по программе группы; пройденный урок сразу в режиме «сам» |
 | GET `/rooms` | учитель | `live.rooms(lesson)` | ссылки этого урока; учителю только своих групп и ссылки без группы |
-| POST `/:code/go` | учитель | `program.assertTeach`, `live.go`, `attendance.teacherStart`, `warmup.lock`, `pace.log` | «Вести урок»: начать объяснение. Занятие группы началось, разминка закреплена, пошёл счёт времени по слайдам |
+| POST `/:code/go` | учитель | `program.assertTeach`, `live.go`, `attendance.teacherStart`, `warmup.lock`, `pace.log` | «Вести урок»: начать объяснение. Занятие группы началось, разминка закреплена (ответ `wk`: номер набора), пошёл счёт времени по слайдам |
 | PUT `/:code` | учитель | `live.push`, `attendance.teacherSeen`, `pace.log` | учитель переключил слайд или шаг. `base` старше того, что на сервере от другого ноутбука: не записано, ответ с `other` (27.12) |
 | POST `/:code/mode` | учитель | `live.setMode`, `attendance.practiceStart` | сменить режим. `free` значит «Отпустить на практику»: конец обязательной части |
 | POST `/:code/stop` | учитель | `live.stop`, `attendance.teacherStop` | «Завершить» |

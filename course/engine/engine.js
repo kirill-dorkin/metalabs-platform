@@ -3352,6 +3352,7 @@ async function pollLeave(i) {
     const d = await pollApi('/poll/close', { slide: i, force: true });
     st.poll = { round: d.round, open: false, closed: true, dist: d.dist, total: d.total, right: d.right, noAnswer: d.noAnswer, rate: d.rate, advice: d.advice };
     if (Number.isInteger(s.correct)) st.answer = s.correct;
+    if (i === current) { render(false); livePush(); } // вернулись раньше, чем сервер ответил (27.12): итог — на экран и ученикам
   } catch (e) { /* закроется при возврате на слайд */ }
 }
 async function pollExtend(st, at = current) {
@@ -4094,7 +4095,11 @@ async function liveGo() {
       if (d.reason === 'program') { liveBlocked(d.error); return; }
       notify(d.error || 'Не удалось начать урок'); return;
     }
+    const d = await r.json();
     liveMode = 'live';
+    // 27.12: вопросы разминки поменяли на странице урока, когда презентация была уже открыта: у учеников новые слайды, здесь старые.
+    // Открываем урок заново — он продолжится с этого же слайда (liveCatchUp)
+    if (typeof d.wk === 'string' && !L.kit && d.wk !== (L.warmupKey || '')) { liveSave(); liveBindUrl(); location.reload(); return; }
     // 15.11: панель «Трансляция» после старта закрывала слайд и не давала листать стрелками — закрываем, слайд виден сразу
     liveSave(); liveLabel(); document.getElementById('liveOverlay').hidden = true; notify('Урок начался: ученики видят ваш слайд'); liveBindUrl(); liveSent = '';
     recAsk();
@@ -4509,6 +4514,8 @@ async function liveCatchUp() {
     const x = r.ok ? (await r.json()).state || {} : {}, i = Number(x.slide);
     if (!Number(x.seq)) return;
     liveSeq = Math.max(liveSeq, Number(x.seq)); liveBase = Number(x.seq);
+    // состояние от прежнего набора разминки (liveGo только что открыл урок заново): номера слайдов в нём другие
+    if (typeof x.wk === 'string' && x.wk !== (L.warmupKey || '')) { recAsk(); return; }
     // 27.12: урок уже идёт, его открыли заново (другой ноутбук, закрытая вкладка) — продолжаем с того, что сейчас видят ученики:
     // слайд, шаг, открытые ответы, порядок вариантов, перерыв, батл. Раньше всех отбрасывало на обложку
     if (!slides[i] || (OPENED_AT && i !== current)) return;

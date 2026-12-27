@@ -5540,3 +5540,129 @@ ui('открыт QR: стрелка не листает слайд под ним
   await press();
   assert.notEqual(await n(), was, 'QR закрыт: стрелка листает');
 });
+
+// ───────── 27.12, проверка перед уроками: разминка, голосование, вторая отметка
+// группа, у которой по JS #14 были ошибки: у следующего урока есть разминка по ошибкам
+async function warmGroup(title) {
+  const { loadBank } = await import('../../engine/lessons.js');
+  const { getDb } = await import('../../server/db.js');
+  const g = await call('POST', '/api/teacher/groups', { title, students: 'Асанова Алина\nБеков Тимур', position: 'js/15' });
+  const at = Date.now() - 3 * 864e5, result = JSON.stringify({ items: loadBank().byId['js/14'].questions.map((q) => ({ id: q.id, correct: false })) });
+  for (const s of g.students) await (await getDb()).run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, finished_at, layout, answers, result, student_id) VALUES (?, 'js/14', ?, 'x', 'x', 'done', ?, ?, '{}', '{}', ?, ?)", ['wg' + s.id, 'twg' + s.id, at, at, result, s.id]);
+  const room = await call('POST', '/api/live/create', { lesson: 'js/15', group: g.id });
+  return { g, code: room.code };
+}
+ui('разминка: вопрос убрали, когда презентация уже открыта, — после «Начать урок» у учителя те же слайды, что у учеников', async () => {
+  const { g, code } = await warmGroup('UI разминка');
+  await open(`/js/15/?live=${code}`);
+  assert.ok(await waitFor("typeof L === 'object' && L.warmupKey && document.querySelector('#liveReadyGo')"), 'презентация с разминкой открыта, урок не начат');
+  const before = await evaluate('slides.length');
+  await evaluate('for (let i = 1; i < 6; i++) go(i); go(0);'); // учитель пролистал урок заранее
+  const w = await call('GET', `/api/teacher/lessons/js/15/warmup?group=${g.id}`);
+  await call('POST', '/api/teacher/lessons/js/15/warmup', { group: g.id, action: 'remove', qid: w.picks[0].lesson + ':' + w.picks[0].qid });
+  await evaluate("document.querySelector('#liveReadyGo').click()");
+  assert.ok(await waitFor(`liveMode === 'live' && liveRoom === '${code}' && slides.length === ${before - 1}`), 'у учителя слайдов столько же, сколько у учеников');
+  await sleep(1500);
+  const st = (await call('GET', `/api/live/${code}`)).state;
+  assert.equal(st.wk, await evaluate("L.warmupKey || ''"));
+  // порядок вариантов из прежнего набора не достался другим вопросам
+  assert.equal(await evaluate("slides.every((s) => s.type !== 'quiz' || !QUIZ_ORDER.has(s) || QUIZ_ORDER.get(s).length === s.choices.length)"), true);
+  await open(`/js/15/?live=${code}`, { teacher: false });
+  assert.equal(await evaluate('slides.length'), before - 1, 'у ученика тот же урок');
+  assert.deepEqual(errors(), []);
+});
+ui('страница урока: «другой вопрос» закончились — разминка остаётся на месте, её можно убрать', async () => {
+  const { g } = await warmGroup('UI разминка 2');
+  await open(`/teacher/l/js/15?g=${g.id}&tab=lesson`);
+  assert.ok(await waitFor("document.querySelector('#lpWarm [data-wu=replace]')"));
+  await evaluate("(() => { const f = window.fetch; window.fetch = (u, o) => (/\\/warmup$/.test(String(u)) && o?.method === 'POST' ? Promise.resolve(new Response(JSON.stringify({ error: 'Другого вопроса сейчас нет: этот можно оставить или убрать' }), { status: 409, headers: { 'Content-Type': 'application/json' } })) : f(u, o)); })()");
+  await evaluate("document.querySelector('#lpWarm [data-wu=replace]').click()");
+  assert.ok(await waitFor("/Другого вопроса сейчас нет/.test(document.body.innerText)"), 'причина видна');
+  assert.ok(await evaluate("!!document.querySelector('#lpWarm [data-wu=remove]')"), '«убрать» на месте');
+});
+ui('голосование: ушли со слайда и сразу вернулись — итог виден, а не вечное «Голосование идёт»', async () => {
+  const { lessonPlan } = await import('../../server/services/pace.js');
+  const q = lessonPlan('js/02').slides.filter((s) => s.type === 'quiz').map((s) => s.i).slice(-1)[0];
+  const { g } = await js02Room();
+  const g2 = await call('POST', '/api/teacher/groups', { title: 'UI возврат', students: 'Асанова Алина', position: 'js/02' });
+  const { code } = await call('POST', '/api/live/create', { lesson: 'js/02', group: g2.id });
+  assert.ok(g);
+  await call('POST', `/api/live/${code}/go`, { state: { slide: q } });
+  await open(`/js/02/?live=${code}#${q + 1}`);
+  assert.ok(await waitFor("document.querySelector('[data-action=\"poll-start\"]')"));
+  await tap('[data-action="poll-start"]');
+  assert.ok(await waitFor("document.querySelector('.poll-card.on')"));
+  await call('POST', `/api/live/${code}/beat`, { device: 'back-d', pin: g2.students[0].pin, visible: true });
+  await call('POST', `/api/live/${code}/poll/answer`, { device: 'back-d', slide: q, choice: 0 });
+  assert.ok(await waitFor(`(POLL.status[${q}] || {}).answered === 1`));
+  // ответ сервера о закрытии идёт полсекунды, как на сайте; учитель за это время вернулся
+  await evaluate("(() => { const f = window.fetch; window.fetch = (u, o) => (/poll\\/close/.test(String(u)) ? new Promise((r) => setTimeout(r, 700)).then(() => f(u, o)) : f(u, o)); })()");
+  await evaluate(`go(${q + 1}); setTimeout(() => go(${q}), 200)`);
+  await sleep(2500);
+  assert.match(await evaluate("document.querySelector('.poll-card').className"), /done/, 'на экране учителя итог');
+  assert.equal((await call('GET', `/api/live/${code}`)).state.st.poll.closed, true, 'и у учеников голосование закрыто');
+  assert.deepEqual(errors(), []);
+});
+// вторая отметка: занятие идёт 20 минут, ученик отметился в начале, учитель нажал «Начать вторую отметку»
+async function check2Room(title, students) {
+  const { getDb } = await import('../../server/db.js');
+  const att = await import('../../server/services/attendance.js');
+  const g = await call('POST', '/api/teacher/groups', { title, ...(students ? { students } : {}), position: 'js/14' });
+  const { code } = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
+  const cc = () => att.classCode(code, Math.floor(Date.now() / att.QR_STEP_MS));
+  const start = async () => { await (await getDb()).run('UPDATE class_meetings SET started_at = ? WHERE room_code = ?', [Date.now() - 20 * 60_000, code]); await att.startCheck2(code); };
+  return { g, code, att, cc, start };
+}
+const again = () => evaluate("document.dispatchEvent(new Event('visibilitychange'))"); // «я здесь» сразу, не ждать 30 секунд
+ui('вторая отметка: «Позже» не возвращает окно каждые 30 секунд; отметился по QR — окно закрывается само', async () => {
+  const { g, code, att, cc, start } = await check2Room('UI вторая', 'Асанова Алина');
+  await open(`/js/14/?live=${code}`, { teacher: false });
+  await evaluate("localStorage.removeItem('mlp_device')");
+  await open(`/js/14/?live=${code}`, { teacher: false });
+  await bindByPin(code, g.students[0].pin);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"));
+  const dev = await evaluate("localStorage.getItem('mlp_device')");
+  await att.checkin(code, { cc: cc(), device: dev }, null);
+  await start();
+  await again();
+  assert.ok(await waitFor("document.querySelector('#attLater')"), 'окно второй отметки');
+  await evaluate("document.querySelector('#attLater').click()");
+  await again(); await sleep(1200);
+  assert.equal(await evaluate("!!document.querySelector('.att-ov')"), false, 'нажал «Позже»: следующий сигнал окно не возвращает');
+  // перезагрузил страницу — спросит снова; отсканировал QR камерой — окно не ждёт кода
+  await cdp('Page.reload'); await sleep(600);
+  assert.ok(await waitFor("document.querySelector('#attLater')"), 'после F5 спрашивает снова');
+  await att.checkin(code, { cc: cc(), device: dev }, null);
+  await again();
+  assert.ok(await waitFor("!document.querySelector('.att-ov')"), 'отмечен по QR: окно закрылось');
+  assert.deepEqual(errors(), []);
+});
+ui('вторая отметка в группе без списка: код с экрана принимается', async () => {
+  const { code, att, cc, start } = await check2Room('UI вторая без списка');
+  await open(`/js/14/?live=${code}`, { teacher: false });
+  assert.ok(await waitFor("document.querySelector('#attName')"));
+  await evaluate("document.querySelector('#attName').value = 'Орозова Айпери'; document.querySelector('#attOk').click()");
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"));
+  await att.checkin(code, { cc: cc(), device: await evaluate("localStorage.getItem('mlp_device')"), name: 'Орозова Айпери' }, null);
+  await start();
+  await again();
+  assert.ok(await waitFor("document.querySelector('#attCc')"), 'окно второй отметки');
+  await evaluate(`document.querySelector('#attCc').value = '${cc()}'; document.querySelector('#attCcOk').click()`);
+  assert.ok(await waitFor("!document.querySelector('.att-ov')"), 'код принят: ' + await evaluate("document.querySelector('#attErr')?.textContent"));
+});
+ui('вторая отметка раньше 10 минут: причина отказа остаётся на экране QR', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI рано', students: 'Асанова Алина', position: 'js/14' });
+  const { code } = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
+  await open(`/js/14/?live=${code}`);
+  assert.ok(await waitFor("!document.getElementById('qrBtn').hidden"));
+  await evaluate("document.getElementById('qrBtn').click()");
+  assert.ok(await waitFor("/^\\d{4}$/.test(document.querySelector('.mlqr .cc b')?.textContent || '')"));
+  await evaluate("window.__n = 0; new MutationObserver(() => { window.__n++; }).observe(document.querySelector('.mlqr .box'), { childList: true })");
+  assert.ok(await waitFor('window.__n > 0', 7000)); await sleep(3000); // до следующего обновления счётчика около 2 секунд
+  await evaluate("document.querySelector('.mlqr .two').click()");
+  assert.ok(await waitFor("/не раньше чем через 10 минут/.test(document.querySelector('.mlqr .err').textContent)"));
+  await sleep(3000);
+  assert.match(await evaluate("document.querySelector('.mlqr .err').textContent"), /не раньше чем через 10 минут/, 'через 3 секунды причина ещё видна');
+});

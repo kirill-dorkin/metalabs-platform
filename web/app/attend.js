@@ -266,6 +266,7 @@
   }
   const KEY_PLACE = () => 'ml_place:' + code + ':' + day(); // ответил «онлайн» сегодня — больше не спрашиваем
   let asking = false;
+  let check2Later = 0, check2Close = null; // «Позже» — не раньше чем через 5 минут: код с экрана могли уже убрать, а окно закрывало слайд каждые 30 секунд (27.12)
   // Код класса с экрана (ноутбук) — «в классе». second — вторая отметка в середине пары
   function askClassCode(second) {
     if (asking) return;
@@ -279,12 +280,13 @@
     const input = ov.querySelector('#attCc');
     input.focus();
     input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, '').slice(0, 4); });
-    const close = () => { ov.remove(); asking = false; };
+    const close = () => { ov.remove(); asking = false; check2Close = null; };
+    if (second) check2Close = close;
     const send = async () => {
       if (input.value.length !== 4) { ov.querySelector('#attErr').textContent = 'В коде 4 цифры — он на экране в классе.'; return; }
       ov.querySelector('#attCcOk').disabled = true;
       try {
-        const r = await post('/checkin', { cc: input.value, device: device() });
+        const r = await post('/checkin', { cc: input.value, device: device(), name: me.free ? me.name : undefined });
         close();
         paintChip('on', 'class');
         if (r.late && !second) chipNote('опоздание ' + r.lateMin + ' мин');
@@ -294,7 +296,7 @@
     ov.addEventListener('click', (e) => {
       if (e.target.id === 'attCcOk') send();
       if (e.target.id === 'attOnline') { ls.set(KEY_PLACE(), 'online'); close(); }
-      if (e.target.id === 'attLater') close();
+      if (e.target.id === 'attLater') { check2Later = Date.now() + 5 * 60_000; close(); }
     });
   }
   function chipNote(t) { const n = chip && chip.querySelector('.att-note'); if (n) n.textContent = ' · ' + t; }
@@ -491,7 +493,8 @@
       if (!chip || !chip.textContent.includes('отпросились') || r.tracking) paintChip(r.tracking ? 'on' : 'wait', r.tracking ? (r.checkedIn ? 'class' : r.place) : null);
       if (r.tracking && q.status === 'none' && !qChecked && !group.trial) { qChecked = true; try { q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined }); if (q.status !== 'none') { repaint(); qWatch(); } } catch (err) { /* */ } } // перезагрузил страницу с открытым вопросом
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу
-      if (r.tracking && r.needCheck2) askClassCode(true);
+      if (!r.needCheck2) check2Close?.(); // отметился камерой по QR или урок закончился
+      if (r.tracking && r.needCheck2) { if (Date.now() > check2Later) askClassCode(true); }
       // не в Wi-Fi класса: включён VPN — попросить выключить; иначе — «Где вы?» с подтверждением местоположением (один раз за урок)
       else if (r.tracking && r.vpn && !ls.get(KEY_VPN())) askVpn();
       else if (r.tracking && r.askPlace && !ls.get(KEY_PLACE())) askPlace();

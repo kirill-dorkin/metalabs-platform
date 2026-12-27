@@ -509,7 +509,7 @@ async function loadWarm(action, qid) {
   try {
     d = action ? await api('/api/teacher/lessons/' + id + '/warmup', { method: 'POST', body: { group: gid, action, qid } })
       : await api('/api/teacher/lessons/' + id + '/warmup?group=' + gid);
-  } catch (e) { box.innerHTML = `<b>Разминка</b> <span class="muted small">— ${esc(e.message)}</span>`; return; }
+  } catch (e) { if (action) toast(e.message); else box.innerHTML = `<b>Разминка</b> <span class="muted small">— ${esc(e.message)}</span>`; return; } // вопросы остаются: «убрать» нужно и после отказа
   if (!S || S.id !== id || S.gid !== gid || !document.contains(box)) return;
   if (!d.picks.length && !d.locked) { box.remove(); return; } // 02.12: вопросов по ошибкам группы нет — и строки нет
   box.innerHTML = `<b>Разминка</b> <span class="muted small">— ${d.picks.length ? `в начале урока, после вашего вопроса, встанут ${d.picks.length} ${plural(d.picks.length, 'вопрос', 'вопроса', 'вопросов')} по ошибкам этой группы` : 'вопросов по ошибкам группы нет'}${d.locked ? ' · закреплено: урок идёт' : ''}</span>

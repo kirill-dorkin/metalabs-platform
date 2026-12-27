@@ -87,7 +87,7 @@
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Не удалось начать вторую отметку');
         if (el === mine) load();
-      } catch (e) { mine.querySelector('.err').textContent = plain(e); }
+      } catch (e) { mine.querySelector('.err').textContent = plain(e); if (el === mine) { clearTimeout(timer); timer = setTimeout(load, 5000); } } // обновление счётчика стирает причину: 5 секунд, чтобы прочитать
       mine.querySelector('.two').disabled = false;
     };
     load();

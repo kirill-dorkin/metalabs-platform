@@ -49,3 +49,25 @@ test('разминка под группу: по ошибкам группы, у
     assert.equal(plan.slides[at + 1].title, base.slides[at].title);
   } finally { server.close(); }
 });
+
+// 27.12: учитель открыл презентацию, потом на странице урока нажал «другой вопрос» и начал урок в прежней вкладке:
+// за уроком закреплён новый вопрос, у учителя на экране старый. «Начать» отвечает, какой набор закреплён, — презентация сверяет
+test('разминка: «Начать урок» сообщает закреплённый набор — тот же ключ, что в слайдах учеников', async () => {
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Разминка ключ', students: 'Асанова Алина', position: 'js/15' })).data;
+    const db = await getDb();
+    await db.run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, finished_at, layout, answers, result, student_id) VALUES ('wk1', 'js/14', 'twk1', 'x', 'x', 'done', ?, ?, '{}', '{}', ?, ?)",
+      [Date.now() - 3 * 864e5, Date.now() - 3 * 864e5, JSON.stringify({ items: BANK.lessons[0].questions.map((q) => ({ id: q.id, correct: false })) }), g.students[0].id]);
+    const code = (await call('POST', '/api/live/create', { lesson: 'js/15', group: g.id })).data.code;
+    const key = async () => /L\.warmupKey="([^"]*)"/.exec(String((await call('GET', `/api/slides/js/15.js?k=${code}`)).data))?.[1] || '';
+    const opened = await key();
+    assert.ok(opened);
+    const qid = (await call('GET', `/api/teacher/lessons/js/15/warmup?group=${g.id}`)).data.picks[0];
+    assert.equal((await call('POST', '/api/teacher/lessons/js/15/warmup', { group: g.id, action: 'remove', qid: qid.lesson + ':' + qid.qid })).data.picks.length, 0);
+    const go = (await call('POST', `/api/live/${code}/go`, { state: { slide: 0, wk: opened } })).data;
+    assert.equal(go.wk, await key(), 'ключ закреплённого набора');
+    assert.notEqual(go.wk, opened, 'открытая раньше презентация устарела');
+  } finally { server.close(); }
+});

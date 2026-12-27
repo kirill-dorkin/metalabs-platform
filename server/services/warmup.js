@@ -101,12 +101,17 @@ export async function forLesson(groupId, lessonId, { meetingId = null } = {}, no
   return { picks, locked: false, createdAt: now };
 }
 
-// «Вести урок»: закрепить набор за занятием
+// Номер набора: у презентации учителя и у слайдов учеников он должен совпадать (пустой — вопросов нет)
+const keyOf = (picks) => (slidesOf(picks, { withAnswers: false }).length ? crypto.createHash('sha1').update(JSON.stringify(picks.map((x) => x.lesson + ':' + x.qid))).digest('hex').slice(0, 10) : '');
+
+// «Вести урок»: закрепить набор за занятием. Ответ — номер закреплённого набора: презентация учителя сверяет со своим
 export async function lock(groupId, lessonId, meetingId, now = Date.now()) {
   const db = await getDb();
-  if (await db.get('SELECT 1 AS x FROM warmup_picks WHERE meeting_id = ?', [meetingId])) return;
+  const had = await current(groupId, lessonId, meetingId);
+  if (had?.locked) return keyOf(had.picks);
   const d = await forLesson(groupId, lessonId, {}, now);
   await save(db, groupId, lessonId, d.picks, now, meetingId);
+  return keyOf(d.picks);
 }
 
 // Страница урока: «другой вопрос» / «убрать» / «подобрать заново» (только до начала урока)
@@ -150,9 +155,8 @@ export function slidesOf(picks, { withAnswers }) {
 // Код, который вставляет слайды разминки после авторской разминки (ключ — чтобы ученик перезагрузил урок, если набор поменялся)
 export function injection(picks, { withAnswers }) {
   const add = slidesOf(picks, { withAnswers });
-  const key = crypto.createHash('sha1').update(JSON.stringify(picks.map((x) => x.lesson + ':' + x.qid))).digest('hex').slice(0, 10);
   return `\n;(function(){var L=window.LESSON;if(!L||!L.slides)return;var add=${JSON.stringify(add)};var at=1;L.slides.forEach(function(s,i){if(s.section==='Разминка')at=i+1;});`
-    + `L.slides.splice.apply(L.slides,[at,0].concat(add));L.warmupKey=${JSON.stringify(add.length ? key : '')};L.warmupAt=at;L.warmupCount=add.length;})();\n`;
+    + `L.slides.splice.apply(L.slides,[at,0].concat(add));L.warmupKey=${JSON.stringify(keyOf(picks))};L.warmupAt=at;L.warmupCount=add.length;})();\n`;
 }
 // Где разминка встала в уроке (как в injection): после последнего авторского слайда «Разминка», иначе после обложки
 export function insertAt(planSlides) {
