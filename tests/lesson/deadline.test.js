@@ -9,6 +9,7 @@ import * as work from '../../server/services/work.js';
 import * as deadlines from '../../server/services/deadlines.js';
 import * as groups from '../../server/services/groups.js';
 import * as grades from '../../server/services/grades.js';
+import * as settings from '../../server/services/settings.js';
 import { program } from '../../server/services/program.js';
 import { makeZip } from '../../web/app/zip-make.js';
 
@@ -62,6 +63,20 @@ test('срок — следующая пара: с отменой, перено�
     await db.run('DELETE FROM class_meetings WHERE group_id = ? AND started_at = ?', [g.id, THU]);
     await meet(g.id, 'js/15', THU + 5 * 60_000);
     assert.equal(await due(g.id, THU + DAY), THU);
+  } finally { server.close(); }
+});
+
+test('срок через новогодние каникулы: урок 30 декабря сдают до 4 января, урок 29-го в паре вт-чт-сб — до 5-го', async () => {
+  const { call, server } = await startServer();
+  try {
+    await settings.setHolidays(settings.HOLIDAYS); // startServer их убирает
+    const at = (y, m, d, h) => Date.UTC(y, m, d, h - 6); // часы Бишкека
+    const wed = at(2026, 11, 30, 17), a = await setup(call, { schedule: [1, 3, 5].map((d) => ({ d, t: '17:00' })), at: wed });
+    assert.equal(await due(a.g.id, wed + 3 * H), at(2027, 0, 4, 17), 'пятница 1 января: каникулы, не урок');
+    const tue = at(2026, 11, 29, 19), b = await setup(call, { at: tue });
+    assert.equal(await due(b.g.id, tue + 3 * H), at(2027, 0, 5, 19));
+    // в каникулы ничего не сгорело, после них сдано вовремя
+    assert.equal(await due(a.g.id, at(2027, 0, 2, 12)), at(2027, 0, 4, 17));
   } finally { server.close(); }
 });
 
