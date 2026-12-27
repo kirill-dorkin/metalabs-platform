@@ -4,6 +4,9 @@
 //   домашнее задание — архив со стартовыми файлами отдаёт только сервер и только после теста (в dist/ его нет, scripts/build-site.mjs);
 //   сдача самостоятельного (part joint) и домашнего — архив .zip (файлы страница кабинета сама складывает в архив);
 //   проверка — учитель или саппорт группы: оценка 2–5 и комментарий; самостоятельное с автопроверкой оценивается само по шагам.
+// Автопроверка (27.12, Кирилл: «она должна проверяться автоматически и давать ученику обратную связь. А саппорт должен глазами пробежаться
+// и подтвердить просто»): каждая сдача хранит разбор по шагам (auto), ученик видит его сразу вместе с предварительной оценкой,
+// проверяющий подтверждает предложенную оценку в одно нажатие (suggest) и видит код прямо в браузере (content).
 // Каждая сдача — новая строка (work_submissions), действует последняя; оценка остаётся у той сдачи, которую проверили.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +14,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
-import { readZip } from '../zip.js';
+import { readZip, IMAGE_EXT, TEXT_EXT } from '../zip.js';
 import { canon, idsOf, loadBank } from '../../engine/lessons.js';
 import * as groups from './groups.js';
 import * as practice from './practice.js';
@@ -94,10 +97,24 @@ export async function testOf(st, group, lessonId) {
 }
 
 // ───────── сдачи
+const soft = (t) => String(t || '').replace(/[А-ЯЁ]/g, (ch, i) => (i ? ch.toLowerCase() : ch)); // «В КОРЗИНУ» → «В корзину», как в кабинете
+// Что предлагает автопроверка: оценка по доле шагов и готовый комментарий, что осталось. Всё сделано — комментарий не нужен
+export function suggest(auto) {
+  if (!auto?.total) return null;
+  const left = (auto.steps || []).filter((s) => s.state === 'bad');
+  const what = left.length ? left.slice(0, 5).map((s) => `шаг ${s.n} «${soft(s.title)}»`).join(', ') + (left.length > 5 ? ` и ещё ${left.length - 5}` : '') : auto.first ? `«${soft(auto.first)}»` : '';
+  return { grade: autoMark(auto.done, auto.total), comment: auto.done >= auto.total ? '' : `Сделано шагов: ${auto.done} из ${auto.total}.${what ? ` Осталось: ${what}.` : ''}` };
+}
+// итог автопроверки с предварительной оценкой (plan): ученик видит её сразу, до подтверждения
+function autoOf(r) {
+  if (!r.auto) return null;
+  const a = JSON.parse(r.auto);
+  return { ...a, plan: suggest(a)?.grade ?? null };
+}
 const view = (r) => (r ? {
   id: r.id, at: Number(r.created_at), files: JSON.parse(r.files || '[]').length, size: Number(r.size), status: r.status,
   grade: r.grade === null || r.grade === undefined ? null : Number(r.grade), comment: r.comment || '', by: r.graded_by || null, byRole: r.graded_role || null,
-  gradedAt: r.graded_at ? Number(r.graded_at) : null, auto: r.auto ? JSON.parse(r.auto) : null,
+  gradedAt: r.graded_at ? Number(r.graded_at) : null, auto: autoOf(r),
 } : null);
 const COLS = 'id, student_id, group_id, lesson_id, part, files, size, hash, auto, status, grade, comment, graded_by, graded_role, graded_at, created_at';
 
@@ -152,6 +169,20 @@ export function placeFiles(files, want = []) {
   return out;
 }
 
+// Разбор работы автопроверкой: шаги, что исправить первым (без решения), заметки об ошибках кода. Не получилось — null: посмотрит человек
+async function autoCheck(id, part, files) {
+  try {
+    if (!practice.available(id)[part]) return null;
+    const placed = placeFiles(files, partsOf(id)[part].files);
+    let r = await practice.grade(id, part, placed);
+    if (r.crashed) r = await practice.grade(id, part, placed); // сбой проверки, а не ошибка ученика: ещё раз
+    if (r.empty || r.crashed || !r.total) return null;
+    const cut = (list) => (list || []).slice(0, 4).map((x) => String(x).slice(0, 200)), f = r.first;
+    return { done: r.done, total: r.total, first: f ? f.title : null, steps: r.steps.map(({ n, title, state }) => ({ n, title, state })),
+      fix: f ? { n: f.n, title: f.title, what: String(f.what || '').slice(0, 600), file: f.file || null, labels: cut(f.labels), expected: cut(f.expected), mine: cut(f.mine) } : null, notes: cut(r.notes) };
+  } catch { return null; }
+}
+
 const sha = (buf) => crypto.createHash('sha1').update(buf).digest('hex');
 // оценка самостоятельного по автопроверке: доля сделанных шагов → 2–5 (те же пороги, что у теста: server/services/grades.js markOf)
 const autoMark = (done, total) => { const s = total ? done / total : 0; return s >= 0.9 ? 5 : s >= 0.75 ? 4 : s >= 0.5 ? 3 : 2; };
@@ -169,28 +200,29 @@ export async function submit(token, lessonId, part, buf, now = Date.now()) {
   if (part === 'homework' && !(await testOf(st, group, id)).ok) throw new HttpError(403, 'Домашнее задание откроется после теста урока: ответьте верно на все вопросы', { reason: 'test' });
   if (!Buffer.isBuffer(buf) || !buf.length) throw new HttpError(400, 'Пришлите архив .zip или файлы задания');
   if (buf.length > MAX_BYTES) throw new HttpError(413, 'Работа больше 3 МБ: уберите из папки большие картинки и видео и сдайте снова');
-  if (buf.readUInt32LE(0) !== 0x04034b50 && buf.readUInt32LE(0) !== 0x06054b50) throw new HttpError(415, 'Это не архив .zip: сожмите папку задания в .zip или выберите файлы');
+  if (buf.length < 4 || (buf.readUInt32LE(0) !== 0x04034b50 && buf.readUInt32LE(0) !== 0x06054b50)) throw new HttpError(415, 'Это не архив .zip: сожмите папку задания в .zip или выберите файлы');
   const files = readZip(buf);
   const names = Object.keys(files).filter((f) => !/(^|\/)\.git\//.test(f));
   if (!names.length) throw new HttpError(400, 'Архив пустой: в нём нет файлов задания');
   const db = await getDb();
   const hash = sha(buf);
   const last = await db.get(`SELECT ${COLS} FROM work_submissions WHERE student_id = ? AND lesson_id = ? AND part = ? ORDER BY created_at DESC, id DESC LIMIT 1`, [st.id, id, part]);
-  if (last && last.hash === hash) return { ...(await lessonWork(token, id)), same: true }; // та же работа второй раз — не новая сдача
-  // автопроверка — помощь проверяющему (и оценка самостоятельного); не получилось проверить — работа всё равно сдана
-  let auto = null;
-  try {
-    if (practice.available(id)[part]) {
-      const placed = placeFiles(files, partsOf(id)[part].files);
-      let r = await practice.grade(id, part, placed);
-      if (r.crashed) r = await practice.grade(id, part, placed); // сбой проверки, а не ошибка ученика: ещё раз, не вышло — работу посмотрит человек
-      if (!r.empty && !r.crashed && r.total) auto = { done: r.done, total: r.total, first: r.first ? r.first.title : null };
+  if (last && last.hash === hash) { // та же работа второй раз — не новая сдача. Но автопроверку с тех пор могли исправить: стало лучше — засчитываем
+    const was = JSON.parse(last.auto || 'null');
+    if (last.graded_role === 'auto' || last.status === 'sent') {
+      const now2 = !was || was.done < was.total ? await autoCheck(id, part, files) : null;
+      if (now2 && (!was || now2.done > was.done)) await db.run('UPDATE work_submissions SET auto = ?, grade = CASE WHEN graded_role = ? THEN ? ELSE grade END WHERE id = ?', [JSON.stringify(now2), 'auto', autoMark(now2.done, now2.total), last.id]);
     }
-  } catch { auto = null; }
+    return { ...(await lessonWork(token, id)), same: true };
+  }
+  // автопроверка — помощь проверяющему (и оценка самостоятельного); не получилось проверить — работа всё равно сдана
+  const auto = await autoCheck(id, part, files);
   const self = part === 'joint' && auto;
+  // номер из самой работы и прошлой сдачи: та же работа, ушедшая дважды разом (обновил страницу посреди отправки), встаёт одной строкой (27.12)
+  const rowId = crypto.createHash('sha256').update([st.id, id, part, hash, last?.id || ''].join('|')).digest('base64url').slice(0, 12);
   await db.run(`INSERT INTO work_submissions (id, student_id, group_id, lesson_id, part, files, size, hash, data, auto, status, grade, comment, graded_by, graded_role, graded_at, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  [crypto.randomBytes(9).toString('base64url'), st.id, group.id, id, part, JSON.stringify(names.slice(0, 200)), buf.length, hash, buf.toString('base64'), auto ? JSON.stringify(auto) : null,
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
+  [rowId, st.id, group.id, id, part, JSON.stringify(names.slice(0, 200)), buf.length, hash, buf.toString('base64'), auto ? JSON.stringify(auto) : null,
     self ? 'graded' : 'sent', self ? autoMark(auto.done, auto.total) : null, null, self ? 'Автопроверка' : null, self ? 'auto' : null, self ? now : null, now]);
   return lessonWork(token, id);
 }
@@ -209,6 +241,12 @@ export async function queue() {
     partName: PART_NAME[x.current.part], before: view(x.mark),
   })).sort((a, b) => a.at - b.at);
 }
+// Для экрана проверки: одинаковые задания подряд (условие одно, глаз не перестраивается), задания — по самой давней работе
+export function byTask(list) {
+  const first = new Map();
+  for (const w of list) { const k = w.lessonId + '|' + w.part; if (!first.has(k)) first.set(k, first.size); }
+  return [...list].sort((a, b) => first.get(a.lessonId + '|' + a.part) - first.get(b.lessonId + '|' + b.part) || a.at - b.at);
+}
 
 async function rowById(id) {
   const r = await (await getDb()).get(`SELECT ${COLS} FROM work_submissions WHERE id = ?`, [String(id || '')]);
@@ -219,13 +257,63 @@ async function rowById(id) {
 // одна работа для проверяющего: файлы, автопроверка, все сдачи этого задания (что менялось)
 export async function detail(id) {
   const r = await rowById(id);
+  // сдана до разбора по шагам (27.12) или проверка тогда не сработала: разобрать сейчас, чтобы проверяющий видел шаги
+  if (r.status === 'sent' && !JSON.parse(r.auto || '{}').steps && practice.available(canon(r.lesson_id))[r.part]) {
+    const db = await getDb(), { data } = await db.get('SELECT data FROM work_submissions WHERE id = ?', [r.id]);
+    let auto = null;
+    try { auto = await autoCheck(canon(r.lesson_id), r.part, readZip(Buffer.from(data, 'base64'))); } catch { /* архив не читается: покажет content */ }
+    if (auto) { r.auto = JSON.stringify(auto); await db.run('UPDATE work_submissions SET auto = ? WHERE id = ?', [r.auto, r.id]); }
+  }
   const hist = (await rowsOf([r.student_id], r.lesson_id)).filter((x) => x.part === r.part);
   const st = await (await getDb()).get('SELECT full_name, archived FROM students WHERE id = ?', [r.student_id]);
   return {
     ...view(r), fileNames: JSON.parse(r.files || '[]'), studentId: r.student_id, name: st?.full_name || '', left: !!Number(st?.archived),
     lessonId: canon(r.lesson_id), lesson: lessonName(canon(r.lesson_id)), part: r.part, partName: PART_NAME[r.part],
-    latest: hist.at(-1)?.id === r.id, history: hist.map(view).reverse(),
+    suggest: suggest(r.auto ? JSON.parse(r.auto) : null), latest: hist.at(-1)?.id === r.id, history: hist.map(view).reverse(),
   };
+}
+
+// Код работы для просмотра в браузере: файлы ученика и рядом исходная заготовка задания (видно, что он дописал), картинки,
+// а чего ученик не прислал (страница, стили), берётся из заготовки, чтобы страницу можно было показать. Ничего не запускается
+const SKIP = /(^|\/)(node_modules|dist|\.git|\.vscode|\.idea|__MACOSX)\/|(^|\/)(package-lock\.json|SUMMARY\.md|\.DS_Store|\._[^/]*)$/;
+const VIEW_FILE = 200 * 1024, VIEW_IMAGES = 1.5 * 1024 * 1024;
+const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon', svg: 'image/svg+xml' };
+const mimeOf = (f) => MIME[f.split('.').pop().toLowerCase()];
+function starterOf(id, part) {
+  const dir = path.join(COURSE, id, 'materials', part), out = {};
+  try {
+    for (const e of fs.readdirSync(dir, { recursive: true, withFileTypes: true })) {
+      if (!e.isFile()) continue;
+      const abs = path.join(e.parentPath, e.name), rel = path.relative(dir, abs).split(path.sep).join('/');
+      if (SKIP.test(rel)) continue;
+      if (TEXT_EXT.test(rel)) out[rel] = fs.readFileSync(abs, 'utf8'); else if (IMAGE_EXT.test(rel)) out[rel] = fs.readFileSync(abs);
+    }
+  } catch { /* заготовки нет: весь код считается кодом ученика */ }
+  return out;
+}
+export async function content(id) {
+  const r = await (await getDb()).get('SELECT data, lesson_id, part FROM work_submissions WHERE id = ?', [String(id || '')]);
+  if (!r) throw new HttpError(404, 'Работа не найдена');
+  const lesson = canon(r.lesson_id), start = starterOf(lesson, r.part);
+  let files = practice.onlyPart(readZip(Buffer.from(r.data, 'base64'), { images: true }), r.part);
+  files = Object.fromEntries(Object.entries(files).filter(([f]) => !SKIP.test(f)));
+  // «homework/src/App.tsx» → «src/App.tsx»: общая папка архива не нужна, если без неё путь совпадает с заготовкой
+  for (let names = Object.keys(files); names.length; names = Object.keys(files)) {
+    const top = names[0].split('/')[0] + '/';
+    if (!names.every((f) => f.startsWith(top)) || names.some((f) => f in start)) break;
+    files = Object.fromEntries(names.map((f) => [f.slice(top.length), files[f]]));
+  }
+  files = placeFiles(files, Object.keys(start));
+  const list = [], page = {}, images = {};
+  let left = VIEW_IMAGES;
+  for (const [f, x] of [...Object.entries(files), ...Object.entries(start).filter(([f]) => !(f in files))]) {
+    if (Buffer.isBuffer(x)) { if (mimeOf(f) && x.length <= left) { left -= x.length; images[f] = `data:${mimeOf(f)};base64,${x.toString('base64')}`; } continue; }
+    if (!TEXT_EXT.test(f)) continue;
+    const text = String(x).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').slice(0, VIEW_FILE);
+    page[f] = text;
+    if (f in files && !/\.svg$/i.test(f)) list.push({ name: f, text, start: typeof start[f] === 'string' ? start[f].replace(/\r\n/g, '\n') : null });
+  }
+  return { lessonId: lesson, part: r.part, files: list, page, images };
 }
 
 // архив работы, как его прислал ученик

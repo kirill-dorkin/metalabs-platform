@@ -690,8 +690,11 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .me-mark > b { min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--surface); color: var(--brand-text); font: 700 22px/1 var(--font); }
 .me-mark[data-g="3"] > b, .me-mark-n[data-g="3"] { color: var(--warn); }
 .me-mark[data-g="2"] > b, .me-mark-n[data-g="2"] { color: var(--bad); }
-.me-mark p { margin: 0; color: var(--text); font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.me-mark p { margin: 0; color: var(--text); font-size: 15px; line-height: 22px; text-wrap: pretty; white-space: pre-line; }
 .me-mark span { color: var(--muted); font-size: 13px; line-height: 18px; }
+.me-fix { display: grid; gap: 6px; padding-left: 14px; border-left: 3px solid var(--warn); font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.me-fix p { margin: 0; }
+.me-fix code { padding: 1px 6px; border-radius: 6px; background: var(--surface-2); font-size: 14px; }
 .me-mark-n { color: var(--brand-text); font-weight: 700; }
 .me-send { display: grid; gap: 10px; }
 .me-send .me-hw-res:empty { display: none; }

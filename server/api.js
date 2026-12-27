@@ -921,8 +921,9 @@ export function createApi() {
   T.get('/students/:id/contacts', wrap(async (req, res) => res.json({ list: await contacts.history(req.params.id) })));
   T.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
   // проверка работ (22.12): очередь «На проверке» по своим группам, работа, её архив, оценка 2–5 с комментарием
-  T.get('/work', wrap(async (req, res) => res.json({ list: await work.queue() })));
+  T.get('/work', wrap(async (req, res) => res.json({ list: work.byTask(await work.queue()) })));
   T.get('/work/:id', wrap(async (req, res) => res.json(await work.detail(req.params.id))));
+  T.get('/work/:id/content', wrap(async (req, res) => res.json(await work.content(req.params.id))));
   T.get('/work/:id/download', wrap(async (req, res) => { const f = await work.download(req.params.id); res.attachment(f.name).type('application/zip').send(f.buf); }));
   T.post('/work/:id/grade', wrap(async (req, res) => res.json(await work.grade(req.params.id, req.user, req.body || {}))));
   // домашнее задание для сотрудника: «ТЗ онлайн» и архив со стартовыми файлами (ученикам — через кабинет после теста)

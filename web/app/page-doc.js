@@ -1,0 +1,39 @@
+// Страница из файлов работы одним документом для рамки <iframe sandbox srcdoc>: стили и скрипты ученика вставлены внутрь, консоль
+// и переходы по ссылкам рамка сообщает сообщениями { __mlp }. Нужна «Практике в браузере» (web/practice/practice.js) и проверке
+// работ (web/teacher/work.js). Рамка всегда без allow-same-origin: у кода ученика нет доступа к сайту, входу и кабинету
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const HOOK = `<script>(function(){var P=function(k,a){try{parent.postMessage({__mlp:1,k:k,t:Array.prototype.map.call(a,function(x){if(typeof x==='string')return x;try{return JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};
+['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){P(k,arguments);if(o)o.apply(console,arguments)}});
+addEventListener('error',function(e){P('error',[e.message])});addEventListener('unhandledrejection',function(e){P('error',[String(e.reason)])});
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^(https?:|mailto:|tel:|#|javascript:)/i.test(h))return;e.preventDefault();parent.postMessage({__mlp:1,go:h},'*')},true)})();<\/script>`;
+export const rel = (from, href) => { // ссылка из файла from → имя файла в папке практики
+  if (!href || /^([a-z]+:|\/\/|\/|#)/i.test(href)) return '';
+  const parts = from.split('/').slice(0, -1);
+  for (const p of href.split(/[?#]/)[0].split('/')) { if (p === '..') parts.pop(); else if (p && p !== '.') parts.push(p); }
+  return parts.join('/');
+};
+const dataUrl = (code) => 'data:text/javascript;charset=utf-8,' + encodeURIComponent(code);
+// модули (JavaScript #21): import './cart.js' указывает на файл ученика, а не на заготовку на сервере
+function moduleUrl(files, f, seen = new Set()) {
+  if (seen.has(f)) return dataUrl('');
+  seen.add(f);
+  const code = String(files[f]).replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\2/g, (m, a, qt, spec) => { const g = rel(f, spec); return files[g] !== undefined ? a + qt + moduleUrl(files, g, new Set(seen)) + qt : m; });
+  return dataUrl(code);
+}
+// images: картинки работы готовыми адресами data: (у проверяющего рамка не имеет входа и сама их не загрузит); policy: правила рамки (CSP)
+export function pageDoc({ files, name, base, images = null, policy = '' }) {
+  const pic = (from, href) => { const f = rel(from, href); return !images || !f ? '' : images[f] || (/\.svg$/i.test(f) && files[f] ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(files[f]).replace(/'/g, '%27') : ''); };
+  const css = (f) => String(files[f]).replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, qt, href) => { const u = pic(f, href); return u ? `url("${u}")` : m; });
+  const scripts = Object.keys(files).filter((f) => /\.m?js$/i.test(f));
+  let doc = files[name] ?? `<!doctype html><meta charset="utf-8"><body>${scripts.map((f) => `<script src="${esc(f)}"><\/script>`).join('')}`;
+  doc = String(doc)
+    .replace(/<link\b[^>]*\bhref=["']([^"']+\.css)["'][^>]*>/gi, (m, href) => { const f = rel(name, href); return files[f] !== undefined ? `<style>${css(f)}</style>` : m; })
+    .replace(/<script\b([^>]*?)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (m, a, src, b) => {
+      const f = rel(name, src);
+      if (files[f] === undefined || !/\.m?js$/i.test(f)) return m;
+      return `<script${a}src="${/type=["']module["']/i.test(a + b) ? moduleUrl(files, f) : dataUrl(files[f])}"${b}><\/script>`;
+    });
+  if (images) doc = doc.replace(/(\s(?:src|href|poster)=)(["'])([^"']+)\2/gi, (m, a, qt, href) => { const u = pic(name, href); return u ? a + '"' + u + '"' : m; });
+  const head = `${policy ? `<meta http-equiv="Content-Security-Policy" content="${policy}">` : ''}<base href="${base}${name.includes('/') ? name.slice(0, name.lastIndexOf('/') + 1) : ''}">${HOOK}`;
+  return /<head\b[^>]*>/i.test(doc) ? doc.replace(/<head\b[^>]*>/i, (m) => m + head) : head + doc;
+}

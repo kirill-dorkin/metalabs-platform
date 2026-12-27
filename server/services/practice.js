@@ -144,7 +144,7 @@ export function explainError(err, late = false, at = null) {
 }
 
 // Прислали весь урок (папки joint, solo, homework) — проверяем ту практику, которую сдают, а не первую по алфавиту (27.12)
-function onlyPart(files, part) {
+export function onlyPart(files, part) {
   const inside = (p) => Object.keys(files).filter((f) => new RegExp('(^|/)' + p + '/').test(f));
   if (!inside(part).length || !PARTS.some((p) => p !== part && inside(p).length)) return files;
   return Object.fromEntries(inside(part).map((f) => [f, files[f]]));
@@ -245,6 +245,14 @@ export async function groupView(groupId, lessonId, { meetingId = null, since = 0
     rows = await db.all(`SELECT student_id, part, done, total, ok_steps, first_bad, at FROM practice_attempts
       WHERE student_id IN (${sids.map(() => '?').join(', ')}) AND lesson_id = ? ${meetingId ? 'AND meeting_id = ?' : ''} AND at >= ? ORDER BY at`,
     meetingId ? [...sids, id, meetingId, since] : [...sids, id, since]); // по ученикам: после объединения групп попытки влитых — на прежней группе
+    // сданное из кабинета архивом или файлами — та же автопроверка (27.12: учитель видел «—» у тех, кто сдал). На занятии — с его начала
+    const from = meetingId ? Number((await db.get('SELECT started_at FROM class_meetings WHERE id = ?', [meetingId]))?.started_at) || 0 : since;
+    const sent = await db.all(`SELECT student_id, part, auto, created_at FROM work_submissions
+      WHERE student_id IN (${sids.map(() => '?').join(', ')}) AND lesson_id = ? AND auto IS NOT NULL AND created_at >= ?`, [...sids, id, from]);
+    rows = [...rows, ...sent.map((r) => {
+      const a = JSON.parse(r.auto), ok = (a.steps || []).filter((s) => s.state === 'ok').map((s) => s.n);
+      return { student_id: r.student_id, part: r.part, done: a.done, total: a.total, ok_steps: JSON.stringify(ok), first_bad: a.fix?.n ?? null, at: r.created_at };
+    })].sort((a, b) => Number(a.at) - Number(b.at));
     people = g.students.map((s) => ({ id: s.id, name: [s.lastName, s.firstName].filter(Boolean).join(' ') || s.name }));
   } else {
     // группа без списка: ученики — кто вписал фамилию и имя на занятиях этого урока; попытки — по ним («n:фамилия имя»)

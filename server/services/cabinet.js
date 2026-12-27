@@ -114,15 +114,16 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     const all = Object.keys(avail).length ? await practice.studentAttempts(st.id, l.lessonId) : [];
     const best = (part) => all.filter((x) => x.part === part).reduce((m, x) => Math.max(m, x.done), 0);
     const tries = all.filter((x) => x.part === 'homework');
+    const work = workOf(grOf[l.lessonId]);
     return {
       lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link && !isIntro(l.lessonId) ? `/quiz/?lesson=${l.lessonId}&g=${link.code}&me=1` : null,
       // работы урока: тест (ok — все ответы верные, открыто ДЗ), самостоятельное и домашнее (сдано, оценка), оценка за урок
-      work: workOf(grOf[l.lessonId]),
+      work,
       testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
       homework: hw ? { total: practice.checkedOf(hw), done: Math.max(best('homework'), l.practice?.homework?.best || 0), // и сданное архивом
         task: `/view/?l=${l.lessonId}&p=homework&me=1` } : null,
       parts: practice.PARTS.filter((part) => avail[part]).map((part) => ({ part, total: practice.checkedOf(avail[part]), done: best(part), task: `/view/?l=${l.lessonId}&p=${part}` })),
-      cheat: isIntro(l.lessonId) ? null : `/${l.lessonId}/materials/SUMMARY.md`, steps: house.steps[l.lessonId] || null,
+      cheat: isIntro(l.lessonId) ? null : `/${l.lessonId}/materials/SUMMARY.md`, steps: stepsLeft(house.steps[l.lessonId], work),
       // «как прошёл урок» — здесь же: кабинету хватает одного запроса вместо двух (раньше второй раз считался тот же отчёт)
       polls: l.polls, self: l.self, practice: l.practice, signals: l.signals,
     };
@@ -197,6 +198,10 @@ function workOf(x) {
     grade: x.grade, due: x.due,
   };
 }
+
+// шаг «домашнее задание» на «Пути» — то же, что в «Заданиях» (web/me/me.js tasksOf): закрыт, когда работа сдана и не оценена на 3 или 2.
+// Раньше считались шаги автопроверки: учитель поставил 5, а «Путь» писал «осталось: домашнее задание» (27.12)
+const stepsLeft = (s, w) => (s && w?.homework ? { ...s, hw: w.homework.sent && (w.homework.pending || w.homework.grade > 3) ? 1 : 0 } : s || null);
 
 // картинка цели ученика: пока не выбирал (или в базе что-то незнакомое) — дом
 const kindOf = (st) => (KINDS.includes(st.goal_kind) ? st.goal_kind : KINDS[0]);

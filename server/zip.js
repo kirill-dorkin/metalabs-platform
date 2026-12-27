@@ -7,6 +7,7 @@ import zlib from 'node:zlib';
 import { HttpError } from './http.js';
 
 export const LIMITS = { zip: 4 * 1024 * 1024, entries: 2000, files: 200, total: 20 * 1024 * 1024, file: 2 * 1024 * 1024 };
+export const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|ico)$/i;
 export const TEXT_EXT = /\.(html?|css|js|mjs|ts|tsx|jsx|json|md|txt|svg)$/i;
 
 // Путь из архива → безопасный относительный путь или null (отбросить)
@@ -27,7 +28,8 @@ const CP866 = new TextDecoder('ibm866'), UTF8 = new TextDecoder('utf-8', { fatal
 const oldName = (raw) => { try { return UTF8.decode(raw); } catch { return CP866.decode(raw); } };
 
 // Buffer с архивом → { 'папка/index.html': 'текст', 'папка/img/a.png': '' }
-export function readZip(buf) {
+// images: картинки тоже распаковать (байтами): страница работы ученика у проверяющего (27.12)
+export function readZip(buf, { images = false } = {}) {
   if (!Buffer.isBuffer(buf) || buf.length < 22) throw new HttpError(400, 'Это не ZIP-архив');
   if (buf.length > LIMITS.zip) throw new HttpError(413, 'Архив больше 4 МБ — нажмите «Выбрать папку целиком» и выберите папку практики (картинки не загружаются, проверяется, что они на месте)');
   // конец центрального каталога: подпись 0x06054b50 в последних 64 КБ
@@ -53,7 +55,8 @@ export function readZip(buf) {
     if (flags & 1) throw new HttpError(400, 'Архив с паролем — сожмите папку без пароля');
     const git = /(^|\/)\.git\//.test(name);
     if (git ? ++gitKept > 2000 : ++kept > LIMITS.files) throw new HttpError(413, 'В архиве больше 200 файлов — отправьте только папку практики');
-    if (!git && !TEXT_EXT.test(name)) { files[name] = ''; continue; }
+    const pic = images && IMAGE_EXT.test(name);
+    if (!git && !pic && !TEXT_EXT.test(name)) { files[name] = ''; continue; }
     if (usize > LIMITS.file) throw new HttpError(413, `Файл ${name} больше 2 МБ`);
     if (total + usize > LIMITS.total) throw new HttpError(413, 'Распакованный архив больше 20 МБ');
     if (local + 30 > buf.length || buf.readUInt32LE(local) !== 0x04034b50) throw new HttpError(400, 'Архив повреждён');
@@ -70,7 +73,7 @@ export function readZip(buf) {
     }
     total += out.length; // настоящий размер, а не записанный в архиве (27.12: 5 КБ распаковывались в 120 МБ)
     if (out.length > LIMITS.file || total > LIMITS.total) throw new HttpError(413, 'Распакованный архив больше 20 МБ');
-    files[name] = git ? Buffer.from(out) : out.toString('utf8'); // .git — байты (объекты сжаты zlib)
+    files[name] = git || pic ? Buffer.from(out) : out.toString('utf8'); // .git — байты (объекты сжаты zlib)
   }
   return files;
 }

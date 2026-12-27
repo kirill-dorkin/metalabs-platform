@@ -669,20 +669,67 @@ a.sc-item:hover { background: var(--surface); }
 .gr-n[data-g="3"] { color: var(--warn); }
 .gr-n[data-g="2"] { color: var(--bad); }
 .gr-rec { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; }
-/* «Работы» (web/teacher/work.js, docs/UX.md §5з57): строка работы раскрывается на месте; оценка кнопками 5–2 */
-.wk-what { margin: 4px 0 0; font-size: 14px; }
-.wk-box { display: grid; gap: 10px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
-.wk-box[hidden] { display: none; }
-.wk-files { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.wk-names { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
-.wk-form { display: grid; gap: 10px; }
+/* «Работы» (web/teacher/work.js, docs/UX.md §5з74): слева код или страница ученика, справа итог автопроверки и «Подтвердить» */
+.wk-page { padding-bottom: 24px; }
+.wk-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.wk-head > button { flex: none; }
+.wk-who { margin: 4px 0 0; }
+.wk-who a { color: var(--text); text-decoration: none; }
+.wk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 16px; }
+.wk-left { padding: 16px; }
+.wk-seg { margin: 0 0 12px; }
+.wk-seg button { min-height: 36px; padding: 7px 14px; border-radius: 9px; font-size: 13px; color: var(--muted); }
+.wk-seg button[aria-pressed="true"] { background: var(--bg); color: var(--text); font-weight: 600; }
+.wk-code { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.wk-code[hidden] { display: none; }
+.wk-file { margin: 8px 0 0; font: 600 13px var(--code-font, var(--mono)); color: var(--muted); }
+.wk-file:first-child { margin-top: 0; }
+.wk-step { margin: 8px 0 0; font-size: 14px; font-weight: 600; scroll-margin-top: 84px; }
+.wk-step[data-s="ok"] { color: var(--ok); }
+.wk-step[data-s="bad"] { color: var(--bad); }
+.wk-pre { margin: 0; padding: 8px 12px; overflow-x: auto; border-radius: 8px; background: var(--code); font: 13px/1.55 var(--code-font, var(--mono)); font-variant-ligatures: none; tab-size: 2; }
+.wk-own { box-shadow: inset 3px 0 0 var(--brand); }
+.wk-old { opacity: .72; }
+.wk-fold > summary { font-size: 13px; color: var(--muted); cursor: pointer; }
+.wk-same { margin: 4px 0 0; }
+.wk-frame { display: block; width: 100%; height: max(420px, calc(100vh - 260px)); border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.wk-side { position: sticky; top: 76px; display: flex; flex-direction: column; padding: 0; max-height: max(400px, calc(100vh - 242px)); overflow: hidden; }
+.wk-info { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-height: 0; padding: 16px; overflow-y: auto; }
+.wk-form textarea { height: 92px; min-height: 92px; }
+.wk-foot { flex: none; display: grid; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); } /* оценка и «Подтвердить» видны всегда */
+.wk-sum { margin: 0; font-size: 16px; }
+.wk-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.wk-steps button { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 6px; width: 100%; padding: 4px 6px; border-radius: 8px; text-align: left; font-size: 14px; line-height: 20px; color: var(--text); }
+.wk-steps i { font-style: normal; font-weight: 700; color: var(--muted); }
+.wk-steps [data-s="ok"] i { color: var(--ok); }
+.wk-steps [data-s="bad"] i { color: var(--bad); }
+.wk-steps [data-s="bad"] { font-weight: 600; }
+@media (hover: hover) { .wk-steps button:hover { background: var(--hover); } }
+.wk-fix { margin: 0; overflow-wrap: anywhere; }
+.wk-msg { margin: 0; font-size: 14px; line-height: 20px; color: var(--bad); }
+.wk-ok { width: 100%; min-height: 48px; font-size: 16px; }
+.wk-keys { margin: 0; text-align: center; font-size: 12px; }
+.wk-files { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; }
 .wk-grades { display: flex; gap: 8px; margin: 0; padding: 0; border: 0; }
 .wk-grades legend { margin-bottom: 6px; font-size: 13px; color: var(--muted); }
-.wk-g { position: relative; }
+.wk-g { position: relative; flex: 1; }
 .wk-g input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.wk-g span { display: grid; place-items: center; width: 48px; height: 44px; border: 1px solid var(--line); border-radius: 12px; font: 700 18px var(--font); }
+.wk-g span { display: grid; place-items: center; height: 44px; border: 1px solid var(--line); border-radius: 12px; font: 700 18px var(--font); }
 .wk-g input:checked + span { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); }
 .wk-g input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.wk-all { margin-top: 16px; }
+.wk-all ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.wk-all [aria-current] { font-weight: 700; }
+@media (max-width: 960px) {
+  .wk-grid { grid-template-columns: minmax(0, 1fr); }
+  /* телефон и планшет: оценка и «Подтвердить» приклеены снизу, пока листают код и шаги */
+  .wk-side { display: contents; }
+  .wk-info { overflow: visible; border-radius: 18px; background: var(--surface); }
+  .wk-foot { position: sticky; bottom: 12px; z-index: 2; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  .wk-foot legend { display: none; }
+  .wk-keys { display: none; }
+}
+@media (max-width: 760px) { .wk-foot { bottom: calc(68px + env(safe-area-inset-bottom)); } } /* над нижним меню */
 .wk-review { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 /* Проверка посещаемости саппортом (web/teacher/work.js, docs/UX.md §5з58): урок раскрывается списком учеников; строка ученика:
    имя, как решила система, «Исправить». На телефоне кнопка уходит под имя, ничего не вылезает вбок */

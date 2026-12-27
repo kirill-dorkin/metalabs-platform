@@ -452,11 +452,12 @@ function bindLesson() {
 }
 // задания урока и что сдано; снова, когда ученик вернулся из вкладки «Делать в браузере»: там шаги засчитываются сами
 let jobsBack = false;
-addEventListener('click', (e) => { if (e.target.closest('.me-job-how a[href^="/practice/"]')) jobsBack = true; });
+addEventListener('click', (e) => { if (e.target.closest('.me-job a[href^="/practice/"]')) jobsBack = true; });
 document.addEventListener('visibilitychange', () => {
   const hw = document.getElementById('lpHw');
   if (document.hidden || !jobsBack || !hw) return;
   jobsBack = false; loadJobs(lessonId(), hw, document.getElementById('lpParts'));
+  load('data'); // и «Задания» с «Путём»: сданное там оставалось долгом до перезагрузки (27.12)
 });
 // оценка работы и что с ней сейчас: «Не сдано», «На проверке», «Оценка 4» с комментарием проверяющего
 function chipOf(p, locked) {
@@ -467,11 +468,27 @@ function chipOf(p, locked) {
 }
 function markHtml(p) {
   const m = p?.mark;
+  const now = p?.current?.status === 'sent' ? autoHtml(p.current) : '';
   const again = p?.current?.status === 'sent' && m ? '<p class="me-job-note">Новая версия на проверке: оценка обновится, когда её проверят.</p>' : '';
-  if (!m) return p?.current?.status === 'sent' ? `<p class="me-job-note">Отправлено ${esc(day(p.current.at))}. Оценку поставит преподаватель.</p>` : '';
+  if (!m) return p?.current?.status === 'sent' ? now || `<p class="me-job-note">Отправлено ${esc(day(p.current.at))}. Оценку поставит преподаватель.</p>` : '';
   const who = m.byRole === 'auto' ? `Автопроверка: сделано шагов ${m.auto?.done ?? 0} из ${m.auto?.total ?? 0}` : `${esc(m.by || 'Преподаватель')}, ${esc(day(m.gradedAt))}`;
   const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : 'Все шаги выполнены') : 'Без комментария';
-  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${again}`;
+  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto?.fix && m.grade < 5 ? fixHtml(m.auto) : ''}${again}${now}`;
+}
+// ответ автопроверки сразу после сдачи (27.12, Кирилл: «должна проверяться автоматически и давать ученику обратную связь»):
+// предварительная оценка, что исправить первым и что в этом шаге не совпало. Решения нет. Итог подтверждает саппорт или преподаватель
+function autoHtml(cur) {
+  const a = cur.auto;
+  if (!a?.steps) return '';
+  const all = a.done >= a.total;
+  return `<div class="me-mark" data-g="${a.plan}"><b>${a.plan}</b><div><p>Автопроверка: ${all ? `все шаги сделаны, ${a.done} из ${a.total}` : `сделано шагов ${a.done} из ${a.total}`}</p><span>Предварительная оценка. Её подтвердит преподаватель или саппорт${all ? '' : ', а пока можно исправить и сдать снова'}</span></div></div>${fixHtml(a)}`;
+}
+function fixHtml(a) {
+  const f = a.fix, notes = (a.notes || []).map((n) => `<p>${esc(n)}</p>`).join('');
+  if (!f && !notes) return '';
+  const code = (list) => list.map((x) => `<code>${esc(x)}</code>`).join(' ');
+  return `<div class="me-fix">${notes}${f ? `<p><b>Исправьте сначала шаг ${f.n}: ${esc(soft(f.title))}</b></p>${f.what ? `<p>${esc(f.what)}</p>` : ''}
+    ${f.labels.length ? `<p>Не совпало: ${esc(f.labels.join(', '))}</p>` : ''}${f.expected.length ? `<p>Должно быть: ${code(f.expected)}</p>` : ''}${f.mine.length ? `<p>У вас: ${code(f.mine)}</p>` : f.expected.length ? '<p>У вас: этого вывода нет</p>' : ''}` : ''}</div>`;
 }
 // сдать на проверку: один архив .zip или файлы задания (страница сама складывает их в архив, web/app/zip-make.js)
 const sendHtml = (part, sent) => `<div class="me-send"><p class="me-job-text">${sent ? 'Исправили? Сдайте новую версию: архивом .zip или файлами.' : 'Сдайте работу: архив .zip или файлы задания, до 3 МБ.'}</p>
@@ -495,7 +512,7 @@ function bindSend(box, id, part) {
         const x = await r.json().catch(() => ({}));
         if (!r.ok) { res.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; return; }
         const cur = x[part]?.current;
-        flash = { id, part, text: x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято. Автопроверка: сделано шагов ${cur.auto?.done ?? 0} из ${cur.auto?.total ?? 0}, оценка ${cur.grade}.` : 'Отправлено на проверку. Оценка появится здесь.' };
+        flash = { id, part, text: x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято. Автопроверка: сделано шагов ${cur.auto?.done ?? 0} из ${cur.auto?.total ?? 0}, оценка ${cur.grade}.` : cur?.auto?.steps ? 'Работа сдана и проверена: ответ выше.' : 'Отправлено на проверку. Оценка появится здесь.' };
         // кабинет заново: задания, оценки, кирпичи на пути. Он не ответил, а работа уже принята: сказать об этом на месте
         if (await load() === false) { res.textContent = flash.text; flash = null; }
       } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; lock(false); }
@@ -536,12 +553,14 @@ function loadJobs(id, hwBox, partsBox) {
       let head = { title: '', text: '' };
       try { if (hw?.files?.[0]) head = headOf(await (await fetch(file(hw.files[0]))).text()); } catch { /* без шапки останутся шаги */ }
       if (!hwBox.isConnected) return;
-      const ok = new Set(got.homework?.okSteps || []);
+      // сделанные шаги: по сданной работе; ещё не сдавал — по проверке в браузере
+      const sent = w.homework.current?.auto?.steps;
+      const ok = new Set(sent ? sent.filter((x) => x.state === 'ok').map((x) => x.n) : got.homework?.okSteps || []);
       // первое предложение шапки: что сделать. Остальное в ней (Ctrl+S, F5, SUMMARY.md) про работу в редакторе
       const what = (head.text.match(/^[^]*?[.!?](?=\s)/) || [head.text])[0];
       hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${chipOf(w.homework)}</div>
         ${head.title ? `<p class="me-job-title">${esc(head.title)}</p>` : ''}${what ? `<p class="me-job-text">${esc(what)}</p>` : ''}
-        ${hw ? `<ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : ''}</li>`).join('')}</ol>` : ''}
+        ${hw ? `<ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : sent?.some((s) => s.n === x.n && s.state === 'skip') ? ' <span class="me-job-note">(сверьте сами)</span>' : ''}</li>`).join('')}</ol>` : ''}
         ${markHtml(w.homework)}
         <div class="me-job-how"><div class="me-acts"><a class="action secondary" href="${file('homework.zip')}" download>Скачать задание (.zip)</a>${hw && hw.mode !== 'git' ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=homework&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
         ${sendHtml('homework', !!w.homework.current)}</div>`;
@@ -641,7 +660,7 @@ function busy(live) {
     || !!why && (why === document.activeElement || !live && !!why.value.trim()); // урок начался: кнопка «Подключиться» важнее брошенной причины
 }
 let asked = 0, drawn = ''; // номер последнего запроса кабинета (ответ старого не нужен); данные, по которым нарисована страница
-// quiet: опрос раз в полминуты. Вернёт false, если сервер не ответил, а открытый кабинет остался как был
+// quiet: опрос раз в полминуты; 'data' — только обновить данные, открытую страницу не перерисовывать (прокрутка и видео на месте). Вернёт false, если сервер не ответил, а открытый кабинет остался как был
 async function load(quiet = false) {
   const n = ++asked, from = hashPath();
   if (!key) { app.innerHTML = top() + '<section class="me-card"><h1 class="me-h1">Мой кабинет</h1><p>Откройте личную ссылку из WhatsApp: её присылает школа. Дальше кабинет будет открываться на этом устройстве сам.</p></section>'; return; }
@@ -671,6 +690,7 @@ async function load(quiet = false) {
   const now = raw + JSON.stringify(duels), away = !!S && from !== hashPath();
   if (quiet && now === drawn) return; // нового нет: страница, фокус и набранное остаются
   S = { c, live, tasks, mine, seen, duels };
+  if (quiet === 'data') return;
   if ((quiet || away) && busy(live)) return; // свежие данные покажет следующий опрос или переход
   drawn = now;
   render();

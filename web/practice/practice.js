@@ -3,6 +3,7 @@
 // в его браузере в рамке sandbox без allow-same-origin (у кода нет доступа к сайту, входу и кабинету); TypeScript браузер не
 // понимает, его вывод приходит с проверкой из песочницы сервера. «Проверить» — та же автопроверка, что у архива: шаги ✓ / ✗,
 // у первого несделанного что не совпало, подробная подсказка после трёх попыток; решения нет.
+import { pageDoc, rel } from '/app/page-doc.js';
 const q = new URLSearchParams(location.search);
 const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
 const PART = ['joint', 'solo', 'homework'].includes(q.get('p')) ? q.get('p') : 'joint';
@@ -159,37 +160,6 @@ $('reset').addEventListener('click', () => {
 });
 
 // ───────── результат: страница и консоль сразу после правки (HTML, CSS, JavaScript); TypeScript — после «Проверить»
-const HOOK = `<script>(function(){var P=function(k,a){try{parent.postMessage({__mlp:1,k:k,t:Array.prototype.map.call(a,function(x){if(typeof x==='string')return x;try{return JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};
-['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){P(k,arguments);if(o)o.apply(console,arguments)}});
-addEventListener('error',function(e){P('error',[e.message])});addEventListener('unhandledrejection',function(e){P('error',[String(e.reason)])});
-document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^(https?:|mailto:|tel:|#|javascript:)/i.test(h))return;e.preventDefault();parent.postMessage({__mlp:1,go:h},'*')},true)})();<\/script>`;
-const rel = (from, href) => { // ссылка из файла from → имя файла в папке практики
-  if (!href || /^([a-z]+:|\/\/|\/|#)/i.test(href)) return '';
-  const parts = from.split('/').slice(0, -1);
-  for (const p of href.split(/[?#]/)[0].split('/')) { if (p === '..') parts.pop(); else if (p && p !== '.') parts.push(p); }
-  return parts.join('/');
-};
-const dataUrl = (code) => 'data:text/javascript;charset=utf-8,' + encodeURIComponent(code);
-// модули (JavaScript #21): import './cart.js' указывает на файл ученика, а не на заготовку на сервере
-function moduleUrl(f, seen = new Set()) {
-  if (seen.has(f)) return dataUrl('');
-  seen.add(f);
-  const code = String(files[f]).replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\2/g, (m, a, qt, spec) => { const g = rel(f, spec); return files[g] !== undefined ? a + qt + moduleUrl(g, new Set(seen)) + qt : m; });
-  return dataUrl(code);
-}
-function pageDoc(name) {
-  const scripts = Object.keys(files).filter((f) => /\.m?js$/i.test(f));
-  let doc = files[name] ?? `<!doctype html><meta charset="utf-8"><body>${scripts.map((f) => `<script src="${esc(f)}"><\/script>`).join('')}`;
-  doc = String(doc)
-    .replace(/<link\b[^>]*\bhref=["']([^"']+\.css)["'][^>]*>/gi, (m, href) => { const f = rel(name, href); return files[f] !== undefined ? `<style>${files[f]}</style>` : m; })
-    .replace(/<script\b([^>]*?)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi, (m, a, src, b) => {
-      const f = rel(name, src);
-      if (files[f] === undefined || !/\.m?js$/i.test(f)) return m;
-      return `<script${a}src="${/type=["']module["']/i.test(a + b) ? moduleUrl(f) : dataUrl(files[f])}"${b}><\/script>`;
-    });
-  const head = `<base href="${location.origin}${FILES}${name.includes('/') ? name.slice(0, name.lastIndexOf('/') + 1) : ''}">${HOOK}`;
-  return /<head\b[^>]*>/i.test(doc) ? doc.replace(/<head\b[^>]*>/i, (m) => m + head) : head + doc;
-}
 function run() {
   $('main').classList.toggle('pr-no-page', track === 'ts');
   $('main').classList.toggle('pr-no-console', track === 'html' && !Object.keys(files).some((f) => /\.m?js$/i.test(f)));
@@ -205,7 +175,7 @@ function run() {
   $('pageName').textContent = page ? `Страница · ${page}` : 'Страница';
   ls.set(KEY + ':run', '1'); ranAt = Date.now();
   $('view').onload = () => ls.del(KEY + ':run');
-  $('view').srcdoc = pageDoc(page);
+  $('view').srcdoc = pageDoc({ files, name: page, base: location.origin + FILES });
 }
 // обновили, пока страница ещё грузилась: она не зависла. Дольше 5 секунд — похоже на цикл без конца, пометка остаётся (27.12)
 addEventListener('pagehide', () => { if (Date.now() - ranAt < 5000) ls.del(KEY + ':run'); });
@@ -288,7 +258,7 @@ async function send() {
     const x = await r.json().catch(() => ({}));
     if (!r.ok) { out.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; b.disabled = false; return; }
     const cur = x[PART]?.current;
-    out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}.` : 'Отправлено на проверку. Оценка появится в кабинете.';
+    out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}.` : cur?.auto?.plan ? `Сдано. Предварительная оценка ${cur.auto.plan}, её подтвердит преподаватель или саппорт.` : 'Отправлено на проверку. Оценка появится в кабинете.';
   } catch { out.textContent = 'Нет связи: попробуйте ещё раз'; b.disabled = false; }
 }
 

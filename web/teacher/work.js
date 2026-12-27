@@ -1,83 +1,179 @@
 // Работы учеников и кабинет саппорта (22.12, SPEC.md §7.35; docs/UX.md §5з57).
-// «Работы» (/teacher/work): очередь «На проверке» по своим группам — архив ученика, что менялось от сдачи к сдаче, оценка 2–5 с
-// комментарием (тройка и двойка — только с комментарием: ученик должен понять, что исправить). У учителя, саппорта, руководителя.
+// «Работы» (/teacher/work): очередь «На проверке» по своим группам: код ученика, итог автопроверки, предложенная оценка, «Подтвердить»
+// (тройка и двойка только с комментарием: ученик должен понять, что исправить). У учителя, саппорта, руководителя.
 // Кабинет саппорта (/teacher/ у роли support): кто требует внимания по всем его группам (не ходит, не сдаёт ДЗ, проседает тест) —
 // причины, WhatsApp ученику и родителю, «Связался»; сверху — сколько работ ждёт оценки и уроки, посещаемость которых он ещё не проверил
 // («Всё верно» или «Исправить» по ученику). Сервер: server/services/work.js, analytics.js, contacts.js, checks.js
 import { api, esc, toast, waiting, confirmDialog, keepWork, onPage } from '/app/core.js';
 import { formatPhone } from '/app/validate.js';
 import { contactHtml, askContact } from '/app/contact.js';
+import { pageDoc, rel } from '/app/page-doc.js';
+import { codeHtml } from './work-code.js';
 
 const day = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 const size = (b) => (b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' КБ' : (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' МБ');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 
-// ───────── «Работы»: очередь на проверку
-// one — открыть одну работу из карточки ученика, чтобы исправить оценку (27.12)
+// ───────── «Работы» (27.12, Кирилл: «саппорт должен глазами пробежаться и подтвердить просто… минимум времени и было удобно очень»;
+// docs/UX.md §5з74): одна работа на экране. Слева код ученика без текста задания (или его страница), справа шаги автопроверки,
+// предложенная оценка и готовый комментарий. «Подтвердить» (или Enter) сохраняет и сразу открывает следующую: она уже загружена.
+// one — открыть одну работу из карточки ученика, чтобы исправить оценку
+const ENTER_AFTER = 700; // мс: второе нажатие Enter подряд не подтверждает следующую работу, которую ещё не видели
+const PAGE_RULES = "default-src 'none'; style-src 'unsafe-inline' https:; font-src https: data:; img-src https: data: blob:; media-src https: data:; script-src 'unsafe-inline' data: https:; connect-src https:; form-action 'none'";
+const soft = (t) => String(t).replace(/[А-ЯЁ]/g, (ch, i) => (i ? ch.toLowerCase() : ch));
 export async function renderQueue(app, one) {
   document.title = 'Работы · MetaLabs';
   const live = onPage();
-  const single = one ? await api('/api/teacher/work/' + encodeURIComponent(one)) : null;
-  const list = single ? [{ ...single, group: '' }] : (await api('/api/teacher/work')).list;
+  let list = one ? [{ id: one }] : (await api('/api/teacher/work')).list;
   if (!live()) return;
-  const row = (w) => `<li class="care-row wk-row" data-work="${esc(w.id)}">
-      <div class="care-who"><a href="#/students/${esc(w.studentId)}"><b>${esc(w.name)}</b></a> <span class="muted small">${esc(w.group)}</span></div>
-      <p class="wk-what">${esc(w.lesson)} · ${esc(w.partName)} <span class="muted small">· сдано ${esc(day(w.at))}, ${w.files} ${plural(w.files, 'файл', 'файла', 'файлов')}${w.auto ? `, автопроверка: шагов ${w.auto.done} из ${w.auto.total}` : ''}${w.before ? ` · прошлая оценка ${w.before.grade}` : ''}</span></p>
-      <div class="actions care-acts"><button type="button" class="action secondary sm" data-open="${esc(w.id)}" aria-expanded="false">Проверить</button></div>
-      <div class="wk-box" hidden></div></li>`;
-  app.innerHTML = `<main class="t-main"><h1 class="title">${single ? 'Оценка за работу' : 'Работы на проверке' + (list.length ? ' · ' + list.length : '')}</h1>
-    <p class="note" style="margin:4px 0 16px">Самостоятельные задания с автопроверкой оцениваются сами; здесь домашние задания и работы без автопроверки, старые сверху. Оценка 2–5, у тройки и двойки — комментарий: что исправить. Ученик видит оценку и комментарий в своём кабинете.</p>
-    ${list.length ? `<ul class="care-list">${list.map(row).join('')}</ul>` : '<section class="card"><p class="note" style="margin:0">Все работы проверены.</p></section>'}</main>`;
-  if (single) openWork(app.querySelector('.wk-row'), app.querySelector('[data-open]'));
-  app.onclick = async (e) => {
-    const b = e.target.closest('[data-open]');
-    if (b) { openWork(b.closest('.wk-row'), b); return; }
+  let i = 0, w = null, shownAt = 0, busy = false;
+  const cache = new Map();
+  const load = (id) => {
+    if (!cache.has(id)) {
+      const p = Promise.all([api('/api/teacher/work/' + encodeURIComponent(id)), api('/api/teacher/work/' + encodeURIComponent(id) + '/content').catch((e) => ({ error: e.message }))]);
+      p.catch(() => cache.delete(id)); // не загрузилась заранее: попробуем, когда до неё дойдёт очередь
+      cache.set(id, p);
+    }
+    return cache.get(id);
   };
-  app.onsubmit = async (e) => {
-    const f = e.target.closest('.wk-form');
-    if (!f) return;
-    e.preventDefault();
-    const msg = f.querySelector('[aria-live]'), send = f.querySelector('button[type=submit]');
-    const grade = Number(f.grade.value), comment = f.comment.value.trim();
-    if (!grade) { msg.textContent = 'Выберите оценку'; return; }
-    if (grade <= 3 && !comment) { msg.textContent = 'У тройки и двойки нужен комментарий: что исправить'; f.comment.focus(); return; }
-    send.disabled = true;
-    try {
-      await api('/api/teacher/work/' + f.dataset.id + '/grade', { method: 'POST', body: { grade, comment, seen: Number(f.dataset.seen) || 0 } });
-      toast('Оценка ' + grade + ' поставлена');
-      if (!live()) return;
-      if (single) return renderQueue(app, one);
-      // убираем только эту работу: перерисовка всей очереди стирала начатый комментарий к соседней (25.12)
-      f.closest('.wk-row').remove();
-      const left = app.querySelectorAll('.wk-row').length;
-      if (left) app.querySelector('h1').textContent = 'Работы на проверке · ' + left; else renderQueue(app);
-    } catch (err) { msg.textContent = err.message; send.disabled = false; }
-  };
-}
+  const drop = (id) => { cache.delete(id); list = list.filter((x) => x.id !== id); if (i >= list.length) i = 0; };
 
-async function openWork(li, btn) {
-  const box = li.querySelector('.wk-box');
-  const open = box.hidden;
-  box.hidden = !open; btn.setAttribute('aria-expanded', open);
-  if (!open || box.dataset.ready || box._load) return; // уже грузится: второй ответ стёр бы начатую оценку
-  box._load = true;
-  box.innerHTML = waiting('Загружаю работу…', true);
-  let w;
-  try { w = await api('/api/teacher/work/' + li.dataset.work); } catch (e) { box.textContent = e.message; return; } finally { box._load = false; }
-  box.dataset.ready = '1';
-  const hist = w.history.filter((h) => h.id !== w.id);
-  box.innerHTML = `${w.left ? '<p class="callout orange">Ученик убран из группы: оценка сохранится, но в его кабинете её уже не увидят.</p>' : ''}
-    <p class="wk-files"><a class="action secondary sm" href="/api/teacher/work/${esc(w.id)}/download">Скачать архив (${size(w.size)})</a>
-      <a class="action ghost sm" href="/teacher/l/${esc(w.lessonId)}" target="_blank" rel="noopener">Урок и решение для учителя ↗</a></p>
-    <details class="lp-more"><summary>Файлы в архиве: ${w.fileNames.length}</summary><ul class="wk-names">${w.fileNames.map((n) => `<li><code>${esc(n)}</code></li>`).join('')}</ul></details>
-    ${w.auto ? `<p class="note">Автопроверка: сделано шагов ${w.auto.done} из ${w.auto.total}${w.auto.first ? `; первый несделанный: ${esc(w.auto.first)}` : ''}.</p>` : ''}
-    ${hist.length ? `<p class="note">Прошлые сдачи: ${hist.map((h) => `${esc(day(h.at))}${h.grade !== null ? ' — ' + h.grade + (h.comment ? ' («' + esc(h.comment) + '»)' : '') : ''}`).join('; ')}</p>` : ''}
-    <form class="wk-form" data-id="${esc(w.id)}" data-seen="${w.gradedAt || 0}" novalidate>
-      ${w.grade !== null ? `<p class="note" style="margin:0">Сейчас оценка ${w.grade}${w.byRole === 'auto' ? ' от автопроверки' : w.by ? ', поставил(а) ' + esc(w.by) : ''}. Новая заменит её.</p>` : ''}
-      <fieldset class="wk-grades"><legend>Оценка</legend>${[5, 4, 3, 2].map((g) => `<label class="wk-g"><input type="radio" name="grade" value="${g}"${w.grade === g ? ' checked' : ''}><span>${g}</span></label>`).join('')}</fieldset>
-      <label class="field"><span>Комментарий ученику (у 3 и 2 обязателен)</span><textarea class="input" name="comment" rows="3" maxlength="1000" placeholder="Что получилось, что исправить: шаг и что именно">${esc(w.comment || '')}</textarea></label>
-      <p class="note" aria-live="polite" style="margin:0"></p>
-      <div class="actions"><button type="submit" class="action sm">Поставить оценку</button></div></form>`;
+  async function show() {
+    if (!list.length) {
+      if (!one) list = (await api('/api/teacher/work')).list; // пока проверяли, могли сдать ещё
+      if (!live()) return;
+      if (!list.length) { w = null; app.innerHTML = '<main class="t-main"><h1 class="title">Работы на проверке</h1><section class="card"><p class="note" style="margin:0">Все работы проверены.</p></section></main>'; return; }
+      i = 0;
+    }
+    const at = list[i], id = at.id;
+    w = null;
+    if (!cache.has(id)) app.innerHTML = `<main class="t-main">${waiting('Загружаю работу…', true)}</main>`;
+    let got;
+    try { got = await load(id); } catch (e) { if (live()) app.innerHTML = `<main class="t-main"><h1 class="title">Работы на проверке</h1><section class="card"><p class="note">${esc(e.message)}</p><div class="actions"><button type="button" class="action sm" data-again>Попробовать ещё раз</button></div></section></main>`; return; }
+    if (!live() || list[i]?.id !== id) return;
+    w = { ...at, ...got[0], code: got[1] };
+    draw();
+    shownAt = performance.now();
+    scrollTo(0, 0);
+    if (list.length > 1) load(list[(i + 1) % list.length].id).catch(() => {});
+  }
+
+  function draw() {
+    const files = w.code.files || [], own = files.filter((f) => f.start === null || f.text !== f.start), same = files.filter((f) => !own.includes(f));
+    const states = Object.fromEntries((w.auto?.steps || []).map((s) => [s.n, s.state]));
+    const hasPage = /^(html|htmlx|js)\//.test(w.lessonId) && !!w.code.page?.['index.html'], pageFirst = hasPage && /^html/.test(w.lessonId);
+    const hist = w.history.filter((h) => h.id !== w.id && h.grade !== null);
+    const plan = w.grade ?? w.suggest?.grade ?? null, text = w.grade !== null ? w.comment : w.suggest?.comment || '';
+    const f = w.auto?.fix;
+    app.innerHTML = `<main class="t-main wk-page">
+      <div class="wk-head"><div><h1 class="title">${one ? 'Оценка за работу' : 'Работы на проверке · ' + list.length}</h1>
+        <p class="wk-who"><a href="#/students/${esc(w.studentId)}"><b>${esc(w.name)}</b></a> <span class="muted">${w.group ? esc(w.group) + ' · ' : ''}${esc(w.lesson)} · ${esc(w.partName)} · сдано ${esc(day(w.at))}</span></p></div>
+        ${list.length > 1 ? '<button type="button" class="action ghost sm" data-skip>Пропустить</button>' : ''}</div>
+      ${w.left ? '<p class="callout orange">Ученик убран из группы: оценка сохранится, но в его кабинете её уже не увидят.</p>' : ''}
+      <div class="wk-grid"><section class="wk-left card">
+          ${hasPage ? `<div class="seg wk-seg"><button type="button" data-view="code" aria-pressed="${!pageFirst}">Код</button><button type="button" data-view="page" aria-pressed="${pageFirst}">Страница</button></div>` : ''}
+          <div class="wk-code" data-pane="code"${pageFirst ? ' hidden' : ''}>${w.code.error ? `<p class="note">Код не открылся: ${esc(w.code.error)}. Скачайте архив.</p>` : own.map((x) => `<h2 class="wk-file">${esc(x.name)}</h2>${codeHtml(x, states)}`).join('') || '<p class="note">Ученик ничего не изменил в заготовке.</p>'}
+            ${same.length ? `<p class="note wk-same">Без изменений: ${same.map((x) => esc(x.name)).join(', ')}</p>` : ''}</div>
+          ${hasPage ? `<div data-pane="page"${pageFirst ? '' : ' hidden'}></div>` : ''}
+        </section>
+        <form class="wk-side card wk-form" data-id="${esc(w.id)}" data-seen="${w.gradedAt || 0}" novalidate><div class="wk-info">
+          ${w.auto ? `<p class="wk-sum"><b>Автопроверка: ${w.auto.done} из ${w.auto.total}</b></p>
+            ${w.auto.steps ? `<ul class="wk-steps">${w.auto.steps.map((s) => `<li><button type="button" data-go="${s.n}" data-s="${s.state}" aria-label="Шаг ${s.n}: ${esc(soft(s.title))}, ${s.state === 'ok' ? 'сделано' : s.state === 'bad' ? 'не сделано' : 'посмотрите сами'}"><i aria-hidden="true">${s.state === 'ok' ? '✓' : s.state === 'bad' ? '✗' : '?'}</i><span>${esc(soft(s.title))}</span></button></li>`).join('')}</ul>` : ''}
+            ${f && (f.mine.length || f.expected.length || f.labels.length) ? `<p class="note wk-fix"><b>Шаг ${f.n}.</b> ${f.labels.length ? 'Не совпало: ' + esc(f.labels.join(', ')) + '. ' : ''}${f.expected.length ? 'Ждали: ' + esc(f.expected.join(' · ')) + '. ' : ''}${f.mine.length ? 'Вышло: ' + esc(f.mine.join(' · ')) : f.expected.length ? 'Вышло: ничего' : ''}</p>` : ''}
+            ${(w.auto.notes || []).map((n) => `<p class="note wk-fix">${esc(n)}</p>`).join('')}` : '<p class="note" style="margin:0">Автопроверки у этого задания нет: оценку выбираете вы.</p>'}
+          ${hist.length ? `<p class="note" style="margin:0">Раньше: ${hist.map((h) => `${esc(day(h.at))}, оценка ${h.grade}${h.comment ? ` («${esc(h.comment)}»)` : ''}`).join('; ')}</p>` : ''}
+          ${w.grade !== null ? `<p class="note" style="margin:0">Сейчас оценка ${w.grade}${w.byRole === 'auto' ? ' от автопроверки' : w.by ? ', поставил(а) ' + esc(w.by) : ''}. Новая заменит её.</p>` : ''}
+          <label class="field"><span>Комментарий ученику</span><textarea class="input" name="comment" rows="3" maxlength="1000" placeholder="У 5 и 4 можно не писать">${esc(text)}</textarea></label>
+          <p class="wk-files"><a href="/api/teacher/work/${esc(w.id)}/download">Скачать архив (${size(w.size)})</a> <a href="/teacher/l/${esc(w.lessonId)}" target="_blank" rel="noopener">Урок и решение ↗</a></p>
+          </div><div class="wk-foot">
+          <fieldset class="wk-grades"><legend>Оценка</legend>${[5, 4, 3, 2].map((g) => `<label class="wk-g"><input type="radio" name="grade" value="${g}"${plan === g ? ' checked' : ''}><span>${g}</span></label>`).join('')}</fieldset>
+          <p class="wk-msg" aria-live="polite"></p>
+          <button type="submit" class="action wk-ok"></button>
+          <p class="note wk-keys">Enter подтверждает, цифры 5, 4, 3, 2 меняют оценку</p>
+          </div>
+        </form></div>
+      ${list.length > 1 ? `<details class="card lp-more wk-all"><summary><b>Вся очередь: ${list.length}</b></summary><ul>${list.map((x, k) => `<li><button type="button" class="link" data-pick="${k}"${k === i ? ' aria-current="true"' : ''}>${esc(x.name)}</button> <span class="muted small">${esc(x.group)} · ${esc(x.lesson)}${x.auto ? ` · ${x.auto.done} из ${x.auto.total}` : ''}</span></li>`).join('')}</ul></details>` : ''}</main>`;
+    label();
+    if (pageFirst) runPage('index.html');
+  }
+  const form = () => app.querySelector('.wk-form');
+  const label = () => { const g = form().grade.value; app.querySelector('.wk-ok').textContent = g ? `Подтвердить: ${g}` : 'Поставить оценку'; };
+  // страница ученика: в рамке без доступа к сайту и входу проверяющего; скрипты работают только внутри неё
+  function runPage(name) {
+    const box = app.querySelector('[data-pane="page"]');
+    box.innerHTML = '<iframe class="wk-frame" title="Страница ученика" sandbox="allow-scripts"></iframe>';
+    box.firstChild.srcdoc = pageDoc({ files: w.code.page, name, images: w.code.images, policy: PAGE_RULES, base: `${location.origin}/${w.lessonId}/materials/${w.part}/` });
+  }
+
+  async function save() {
+    if (busy || !w) return;
+    const el = form(), msg = el.querySelector('.wk-msg'), send = el.querySelector('[type=submit]'), cur = w;
+    const grade = Number(el.grade.value), comment = el.comment.value.trim();
+    if (!grade) { msg.textContent = 'Выберите оценку'; return; }
+    if (grade <= 3 && !comment) { msg.textContent = 'У тройки и двойки нужен комментарий: что исправить'; el.comment.focus(); return; }
+    busy = send.disabled = true;
+    try {
+      await api('/api/teacher/work/' + cur.id + '/grade', { method: 'POST', body: { grade, comment, seen: Number(el.dataset.seen) || 0 } });
+      if (!live()) return;
+      if (one) { cache.clear(); toast('Оценка ' + grade + ' поставлена'); } else {
+        toast(`${cur.name}: ${grade}`, 6000, { label: 'Исправить', run: () => { location.hash = '#/work/' + cur.id; } });
+        drop(cur.id);
+      }
+      await show();
+    } catch (err) {
+      msg.textContent = err.message; send.disabled = false;
+      if (err.status !== 409) return;
+      // ученик сдал новую версию: открыть её, набранное остаётся, оценку ставят заново; работу уже оценил другой — из очереди она уходит
+      cache.clear();
+      const d = await api('/api/teacher/work/' + cur.id).catch(() => null);
+      if (!d || !live()) return;
+      const fresh = d.history[0];
+      if (!one && fresh.status === 'graded') { drop(cur.id); toast(err.message, 6000); await show(); return; }
+      list[i] = { ...list[i], id: fresh.id };
+      await show();
+      if (comment !== (cur.suggest?.comment || '') && form()) form().comment.value = comment;
+      if (form()) form().querySelector('.wk-msg').textContent = err.message;
+    } finally { busy = false; }
+  }
+
+  app.onsubmit = (e) => { if (e.target.closest('.wk-form')) { e.preventDefault(); save(); } };
+  app.onchange = (e) => { if (e.target.name === 'grade') label(); };
+  app.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-again')) show();
+    else if (b.hasAttribute('data-skip')) { i = (i + 1) % list.length; show(); }
+    else if (b.dataset.pick) { i = Number(b.dataset.pick); show(); }
+    else if (b.dataset.view) view(b.dataset.view);
+    else if (b.dataset.go) {
+      if (app.querySelector('[data-pane="page"]')) view('code');
+      app.querySelector(`.wk-step[data-step="${b.dataset.go}"]`)?.scrollIntoView({ block: 'start' });
+    }
+  };
+  function view(name) {
+    app.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === name)));
+    app.querySelectorAll('[data-pane]').forEach((x) => { x.hidden = x.dataset.pane !== name; });
+    if (name === 'page' && !app.querySelector('.wk-frame')) runPage('index.html');
+  }
+  // клавиши работают, пока открыт этот экран и не набирают текст
+  const onKey = (e) => {
+    if (!live()) { removeEventListener('keydown', onKey); removeEventListener('message', onGo); return; }
+    if (!w || e.repeat || e.altKey || document.querySelector('dialog[open]')) return;
+    const typing = e.target.closest?.('textarea, input:not([type=radio]), select');
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey || (!typing && !e.target.closest?.('button, a, summary')))) {
+      e.preventDefault();
+      if (performance.now() - shownAt > ENTER_AFTER) save();
+    } else if (!typing && !e.ctrlKey && !e.metaKey && /^[2-5]$/.test(e.key)) { form().querySelector(`[name=grade][value="${e.key}"]`).checked = true; label(); }
+  };
+  const onGo = (e) => { // ссылка на другую страницу работы (about.html)
+    const fr = app.querySelector('.wk-frame');
+    if (!fr || e.source !== fr.contentWindow || !e.data?.__mlp || !e.data.go) return;
+    const f = rel('index.html', e.data.go);
+    if (w?.code.page[f] !== undefined && /\.html?$/i.test(f)) runPage(f);
+  };
+  addEventListener('keydown', onKey);
+  addEventListener('message', onGo);
+  await show();
 }
 
 // ───────── Кабинет саппорта: кто требует внимания
