@@ -241,7 +241,7 @@ function resultsHtml(d) {
       <div class="kpi"><span>Лучший, в среднем</span><b>${d.avgBest ?? '—'}${d.avgBest !== null ? '%' : ''}</b></div>
       <div class="kpi"><span>Проходят сейчас</span><b>${active}</b></div>
     </div>`}
-    ${S.id.startsWith('review/') ? '' : `<div class="lp-link" style="margin-top:14px"><div class="lp-link-l"><span class="small muted">Ссылка на тест${room() ? ' для ' + esc(group().title) + ' — ученики подтверждают себя кодом ученика' : ''}</span><span class="mono lp-url">${esc(link)}</span></div>
+    ${S.id.startsWith('review/') ? '' : `<div class="lp-link" style="margin-top:14px"><div class="lp-link-l"><span class="small muted">Ссылка на тест${room() ? ' для ' + esc(group().title) + ' — ученики входят номером телефона и паролем' : ''}</span><span class="mono lp-url">${esc(link)}</span></div>
       <div class="actions"><button class="action secondary" data-copy="${esc(link)}">Копировать</button><button class="action ghost" id="pj">Показать на экране</button></div></div>
       <p class="note">${room() ? 'Ученики, которые открыли урок по ссылке группы, попадают на тест кнопкой в конце презентации.' : 'Без ссылки группы ученики сами выбирают урок и пишут фамилию и имя.'}</p>`}
     ${none ? '' : d.students.length ? `<div class="table-wrap" style="margin-top:14px"><table class="t tq-table tq-students"><thead><tr><th>Ученик${missing ? ` <span class="muted small" style="font-weight:400">· не проходили: ${missing}</span>` : ''}</th><th>Урок</th><th class="lp-hm">Попыток</th><th>Первая</th><th>Лучшая</th><th class="lp-hm">Ошибки в последней</th><th class="lp-hm">Когда</th></tr></thead><tbody>${rows}</tbody></table></div>`

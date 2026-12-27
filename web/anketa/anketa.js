@@ -25,15 +25,12 @@ function done() {
   try { localStorage.removeItem(DRAFT); } catch { /* */ }
   const d = info.data;
   const age = d.birth ? parseBirth(d.birth).age : null;
-  const pin = String(info.pin || '');
   document.title = 'Анкета заполнена · MetaLabs';
   app.innerHTML = `<div class="ak-done">
     <span class="eyebrow">MetaLabs · ${esc(info.group)}</span>
     <h1>Готово, ${esc(d.firstName)}! Вы в группе.</h1>
-    <p class="ak-lead" style="margin-bottom:6px">Ваш личный код ученика:</p>
-    <div class="ak-pin" id="pin">${esc(pin.slice(0, 3) + ' ' + pin.slice(3))}</div>
     ${info.cabinet ? `<a class="action" href="${esc(info.cabinet)}" style="margin:8px 0 4px">Мой кабинет: уроки, записи, ДЗ</a><p class="ak-note">Кабинет запомнится на этом телефоне. Родителям — та же ссылка.</p>` : ''}
-    <p class="ak-note">Сделайте скриншот или сохраните код. <b>Этот телефон уже узнаёт вас</b> — на уроке код вводить не нужно. На другом телефоне или ноутбуке введите код один раз. Код личный — никому не передавайте.</p>
+    <p class="ak-note"><b>Этот телефон уже узнаёт вас</b>: на уроке входить не нужно. На другом телефоне или ноутбуке войдите номером телефона и паролем. Не получается: напишите менеджеру.</p>
     <div class="ak-sum">
       <div><span>Фамилия, имя</span><b>${esc(info.fullName)}</b></div>
       <div><span>Учусь</span><b>${esc(MODE[d.mode])}</b></div>
@@ -44,7 +41,7 @@ function done() {
       ${d.chose.length ? `<div><span>Почему MetaLabs</span><b>${esc(d.chose.map((k) => (k === 'other' && d.choseNote ? d.choseNote : CHOSE[k])).join(', '))}</b></div>` : ''}
     </div>
     <button type="button" class="action ghost" id="edit">Исправить данные</button>
-    <p class="ak-note" style="margin-top:18px">Ссылка личная — не пересылайте её. Исправить данные можно по ней же; код не изменится.</p>
+    <p class="ak-note" style="margin-top:18px">Ссылка личная — не пересылайте её. Исправить данные можно по ней же.</p>
   </div>`;
   document.getElementById('edit').onclick = () => form(d);
 }
@@ -60,7 +57,7 @@ function form(prev) {
   document.title = 'Анкета ученика · MetaLabs';
   app.innerHTML = `<span class="eyebrow">MetaLabs · ${esc(info.group)}</span>
     <h1>${prev ? 'Исправить анкету' : 'Анкета ученика'}</h1>
-    <p class="ak-lead">${prev ? 'Код ученика не изменится.' : 'Две минуты. После анкеты вы сразу получите личный код — по нему платформа узнаёт вас на уроках и в тестах.'}</p>
+    <p class="ak-lead">${prev ? 'Исправьте, что нужно, и сохраните.' : 'Две минуты. После анкеты этот телефон узнаёт вас на уроках и в тестах.'}</p>
     <form id="f" novalidate autocomplete="on">
       <fieldset><legend>Вы</legend>
         <label class="field"><span>Фамилия</span><input class="input" name="lastName" autocomplete="family-name" autocapitalize="words" value="${val('lastName')}" placeholder="Например: Асанова или Курманбек уулу"><small class="field-error" data-err="lastName"></small><small>Как в паспорте</small></label>

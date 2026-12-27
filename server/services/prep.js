@@ -42,7 +42,7 @@ export async function mine(code, device, name) {
 // Ученик: «Всё готово»
 export async function confirm(code, device, now = Date.now(), name) {
   const { db, room, st } = await studentOf(code, device, name);
-  if (!st) throw new HttpError(403, 'Сначала войдите своим кодом ученика');
+  if (!st) throw new HttpError(403, 'Сначала войдите номером телефона и паролем');
   if (!itemsFor(room.lesson_id).length) return { ok: true };
   await db.run('INSERT INTO lesson_prep (group_id, lesson_id, student_id, at, full_name) VALUES (?, ?, ?, ?, ?) ON CONFLICT (group_id, lesson_id, student_id) DO NOTHING', [room.group_id, canon(room.lesson_id), st.id, now, st.fullName || null]);
   return { ok: true, ready: true };

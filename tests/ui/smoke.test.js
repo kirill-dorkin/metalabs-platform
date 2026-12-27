@@ -968,7 +968,7 @@ ui('урок группы: видимая «Начать трансляцию» 
 
 // 15.11: анкета ученика по WhatsApp — с телефона: ошибки у полей, младше 18 → родитель, отправил → код и «телефон узнаёт вас»;
 // урок по ссылке группы на этом же телефоне — без кода. В кабинете — карточка рассылки без ошибок JavaScript.
-ui('анкета ученика с телефона: проверка полей → код → урок без кода; карточка рассылки в кабинете', async () => {
+ui('анкета ученика с телефона: проверка полей → урок узнаёт телефон; карточка рассылки в кабинете', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI анкета', students: '', position: 'js/21' });
   const inv = (await call('POST', `/api/teacher/groups/${g.id}/invites`, { list: 'Зулайка ML 14 группа +996 995 016 116\nБилал 0509 208 079' })).invites;
   const room = await call('POST', '/api/live/create', { lesson: 'js/21', group: g.id });
@@ -1003,7 +1003,8 @@ ui('анкета ученика с телефона: проверка полей
     assert.ok(await waitFor('document.querySelector("[data-err=chose]").classList.contains("show")'), '«Другое» без слов — ошибка');
     await fill('choseNote', 'брат учился');
     await tap('#send');
-    assert.ok(await waitFor('/^\\d{3} \\d{3}$/.test(document.querySelector("#pin")?.textContent || "")', 8000), 'код ученика на экране');
+    assert.ok(await waitFor('/номером телефона и паролем/.test(document.querySelector(".ak-done")?.innerText || "")', 8000), 'анкета принята, сказано, как войти на другом телефоне');
+    assert.doesNotMatch(await evaluate('document.querySelector(".ak-done").innerText'), /код/i, 'про старый код ни слова (27.12)');
     assert.match(await evaluate('document.querySelector(".ak-done").innerText'), /Асанова Зулайка[\s\S]*Онлайн[\s\S]*Мээрим[\s\S]*Интерес и саморазвитие[\s\S]*брат учился/);
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'итог без прокрутки вбок');
     // тот же телефон на уроке группы: узнаёт без кода и без имени
@@ -5517,4 +5518,21 @@ ui('слайд с живой страницей: сообщение с чужо�
   await sleep(700);
   assert.equal(await evaluate('window.HACK === 1'), false, 'чужой HTML выполнился');
   assert.equal(await evaluate("document.querySelector('#playConsole').textContent.includes('CHUZHOE')"), false);
+});
+
+// 27.12: QR на весь экран закрывал слайд, а стрелка листала его под QR, и у учеников тоже
+ui('открыт QR: стрелка не листает слайд под ним, закрыли — листает', async () => {
+  await open(`/js/14/?live=${seed.code}`);
+  assert.ok(await waitFor("getComputedStyle(document.getElementById('qrBtn')).display !== 'none'"), 'кнопка QR');
+  const n = () => evaluate("document.getElementById('slideCounter').textContent");
+  const press = async () => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 }); await sleep(400); };
+  await sleep(1500); // урок встаёт на слайд с сервера
+  const was = await n();
+  await evaluate("document.getElementById('qrBtn').click()");
+  assert.ok(await waitFor("document.querySelector('.mlqr')"), 'QR открыт');
+  await press();
+  assert.equal(await n(), was, 'под QR слайд на месте');
+  await evaluate("document.querySelector('.mlqr .x').click()");
+  await press();
+  assert.notEqual(await n(), was, 'QR закрыт: стрелка листает');
 });

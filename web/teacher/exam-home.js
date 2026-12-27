@@ -116,7 +116,7 @@ export async function renderHome() {
     $$('[data-b]', f).forEach((el) => { el.classList.toggle('on', el.dataset.b === bid); el.setAttribute('aria-checked', el.dataset.b === bid); });
     if ($('#gNote')) {
       $('#gNote').innerHTML = !g ? 'Без группы: ученики вводят ФИО, список можно задать в «Дополнительно».'
-        : g.count ? `В списке ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')} — ученики войдут по своему коду ученика, в отчёте будет видно, кто не сдавал. <a href="#/groups/${g.id}">Ученики группы →</a>`
+        : g.count ? `В списке ${g.count} ${plural(g.count, 'ученик', 'ученика', 'учеников')} — ученики войдут номером телефона и паролем, в отчёте будет видно, кто не сдавал. <a href="#/groups/${g.id}">Ученики группы →</a>`
           : `Список группы пока пуст — ученики введут ФИО сами. Добавьте учеников, и тест подхватит список, пока открыт. <a href="#/groups/${g.id}">Добавить учеников →</a>`;
     }
     $('#rosterField').classList.toggle('hidden', !!g);

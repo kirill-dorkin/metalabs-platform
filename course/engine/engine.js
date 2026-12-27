@@ -3539,7 +3539,7 @@ function pcheckView(d) {
       + '</div>';
   } else if (d.total && d.done === d.total) h += '<div class="pc-hint pc-good"><b>Все проверяемые шаги сделаны.</b>' + (skips.length ? '<p>Шаги «сверьте в браузере» проверьте сами по «Проверьте:» в ТЗ.</p>' : '') + '</div>';
   if (d.notes && d.notes.length) h += '<div class="pc-notes"><b>Заметили в файлах</b><ul>' + d.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div>';
-  if (LIVE && !d.saved) h += '<p class="pc-note">Попытка не записана за вами: на странице урока войдите своим кодом ученика.</p>';
+  if (LIVE && !d.saved) h += '<p class="pc-note">Попытка не записана за вами: на странице урока войдите номером телефона и паролем.</p>';
   if (!(d.total && d.done === d.total)) h += '<p class="pc-note">Исправьте и пришлите снова — проверка не чаще раза в 30 секунд.</p>';
   return h;
 }
@@ -3795,6 +3795,7 @@ document.getElementById('outlineList').addEventListener('click', (e) => { const 
 window.addEventListener('hashchange', () => { if (following && liveLast) { liveApply(liveLast); return; } const next = fromHash(); if (next !== current) go(next, false); });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeOverlays(); return; }
+  if (e.isTrusted && window.MLQR?.isOpen() && /^(Arrow|Page|Home|End| $)/.test(e.key)) { if (e.target?.tagName !== 'BUTTON' || e.key !== ' ') e.preventDefault(); return; } // QR на весь экран: слайд под ним не листаем; клавиши со второго экрана (не isTrusted) листают (27.12)
   // ученик печатает в поле (фамилия и имя, код ученика, причина «не смогу быть»…) — клавиши не трогаем, даже во время трансляции
   const ed = e.target;
   if (ed && ((ed.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|file|color)$/.test(ed.type)) || ed.tagName === 'TEXTAREA' || ed.tagName === 'SELECT' || ed.isContentEditable)) return;

@@ -271,7 +271,7 @@ function show(d) {
     document.querySelector(`.pr-step[data-n="${f.n}"]`)?.scrollIntoView({ block: 'nearest' });
   } else if (d.total && d.done === d.total) h += '<div class="pr-hint pr-good"><b>Все проверяемые шаги сделаны.</b><p>Шаги без автопроверки сверьте сами по строке «Проверьте».</p></div>';
   if (d.notes?.length) h += `<ul class="pr-notes">${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
-  if ((LIVE || FROM_CABINET) && !d.saved) h += '<p class="pr-note">Попытка не записана за вами: войдите своим кодом ученика на странице урока.</p>';
+  if ((LIVE || FROM_CABINET) && !d.saved) h += '<p class="pr-note">Попытка не записана за вами: войдите номером телефона и паролем на странице урока.</p>';
   // проверка ещё не сдача (27.12: все шаги сделаны, а через неделю «не сдано»): сдать отсюда же, теми же файлами
   if (ME && PART !== 'solo') h += '<div class="pr-send"><p>Проверка ещё не сдача: отправьте работу, чтобы получить оценку.</p><button type="button" class="action sm" id="send">Сдать работу</button><p class="pr-note" id="sendRes" aria-live="polite"></p></div>';
   $('res').innerHTML = h;
