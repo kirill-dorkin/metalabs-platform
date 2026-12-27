@@ -106,7 +106,7 @@
       for (const m of text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\.(-?[_a-z][\w-]*)/gi)) classes[m[1]] = m[1];
       return (cache[name] = { exports: { __esModule: true, default: classes, ...classes } }).exports;
     }
-    if (!defs[name]) throw new Error(C.names.includes(name) ? 'Файл ' + name + ' не запустился' : 'Библиотеки «' + name + '» нет в этом уроке');
+    if (!defs[name]) throw new Error(C.names.includes(name) ? 'Файл ' + name + ' не запустился' : name.startsWith('src/') ? 'Файла ' + name + ' нет или он нигде не подключён через import' : 'Библиотеки «' + name + '» нет в этом уроке');
     const module = (cache[name] = { exports: {} });
     defs[name](load, module, module.exports, location, history);
     return module.exports;

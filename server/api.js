@@ -624,7 +624,7 @@ export function createApi() {
   // работы в LMS (22.12, SPEC.md §7.35): тест урока, самостоятельное и домашнее — что сдано и какая оценка; сдать архивом .zip;
   // файлы домашнего задания — только после теста урока на все верные ответы (иначе 403)
   api.get('/me/:token/work/:track/:n', rateLimit(600), wrap(async (req, res) => res.json(await work.lessonWork(req.params.token, lessonId(req)))));
-  api.post('/me/:token/work/:track/:n/:part', dbLimit('work', 60),
+  api.post('/me/:token/work/:track/:n/:part', dbLimit('work', 300),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),
     wrap(async (req, res) => res.json(await work.submit(req.params.token, lessonId(req), req.params.part, Buffer.isBuffer(req.body) ? req.body : null))));
   // вопрос к заданию (27.12, server/services/work-questions.js): ответит саппорт; «ответ прочитан» — открыл урок

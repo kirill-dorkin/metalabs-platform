@@ -46,6 +46,16 @@ export function cases(test, run) {
     ['react/12', 'homework', 'src/App.tsx', 'Заказ на ', 'Заказ: ', 8],
     ['react/13', 'homework', 'src/catalogSlice.ts', '{ condition: (cat, { getState }) => (getState() as RootState).catalog.status[cat] !== "ok" }', '{}', 5],
     ['react/16', 'homework', 'src/App.tsx', 'console.log("Откат: " + error.message);', '', 7],
+    ['react/01', 'solo', 'src/App.tsx', 'height: 80', 'height: 60', 6],
+    ['react/03', 'solo', 'src/App.tsx', 'Math.min(100, hp + 50)', 'hp + 50', 3],
+    ['react/05', 'solo', 'src/App.tsx', 'console.log("Таймер остановлен");', '', 6],
+    ['react/06', 'solo', 'src/App.tsx', '"сильный"', '"средний"', 7],
+    ['react/08', 'solo', 'src/App.tsx', 'localStorage.setItem("reviews", JSON.stringify(reviews));', '', 7],
+    ['react/10', 'solo', 'src/App.tsx', 'if (intervalRef.current !== null) return;', '', 4],
+    ['react/13', 'solo', 'src/usersSlice.ts', '.current?.id !== id', '.current?.id !== -1', 7],
+    ['react/14', 'solo', 'src/hooks/useCounter.ts', 'Math.min(max', 'Math.min(99', 2],
+    ['react/16', 'solo', 'src/App.tsx', '"saving"', '""', 7],
+    ['react/17', 'solo', 'src/pages/HabitsPage.tsx', 'Здесь пока пусто', 'Нет', 8],
   ];
   for (const [id, part, file, from, to, n] of BROKEN) {
     test(`${id} ${part}: испорчен шаг ${n} — не сделан именно он`, async () => {
@@ -79,6 +89,12 @@ export function cases(test, run) {
     f = swap(swap(f, 'src/App.tsx', '          <NavLink to="/about">О проекте</NavLink>\n', ''), 'src/App.tsx', '<NavLink to="/favorites">', '<NavLink to="/about">О проекте</NavLink>\n<NavLink to="/favorites">');
     f['src/App.tsx'] = f['src/App.tsx'].replace(/<label>\s*(Название|Год|Жанр|Рейтинг)/g, '<div>').replace(/<\/label>/g, '</div>');
     await all('react/08', 'homework', f);
+    // solo: поля и диалог без классов, которых нет в ТЗ; Escape слушает document
+    await all('react/16', 'solo', swap(solution('react/16', 'solo'), 'src/App.tsx', '<input className="edit"', '<input'));
+    f = swap(solution('react/17', 'solo'), 'src/features/habits/RenameForm.tsx', ' className="rename"', '');
+    await all('react/17', 'solo', swap(swap(f, 'src/shared/ConfirmDialog.tsx', ' className="overlay"', ''), 'src/shared/ConfirmDialog.tsx', ' className="modal"', ''));
+    f = solution('react/14', 'solo');
+    await all('react/14', 'solo', { ...f, 'src/ConfirmDialog.tsx': f['src/ConfirmDialog.tsx'].replaceAll('window.', 'document.') });
     // StrictMode и сданный целиком урок с папками частей
     f = swap(swap(solution('react/05', 'homework'), 'src/main.tsx', '<App />', '<StrictMode><App /></StrictMode>'), 'src/main.tsx', 'import App', 'import { StrictMode } from "react";\nimport App');
     await all('react/05', 'homework', { ...Object.fromEntries(Object.entries(f).map(([k, v]) => ['05/homework/' + k, v])), '05/joint/src/App.tsx': 'export default 1' });

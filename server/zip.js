@@ -31,7 +31,7 @@ const oldName = (raw) => { try { return UTF8.decode(raw); } catch { return CP866
 // images: картинки тоже распаковать (байтами): страница работы ученика у проверяющего (27.12)
 export function readZip(buf, { images = false } = {}) {
   if (!Buffer.isBuffer(buf) || buf.length < 22) throw new HttpError(400, 'Это не ZIP-архив');
-  if (buf.length > LIMITS.zip) throw new HttpError(413, 'Архив больше 4 МБ — нажмите «Выбрать папку целиком» и выберите папку практики (картинки не загружаются, проверяется, что они на месте)');
+  if (buf.length > LIMITS.zip) throw new HttpError(413, 'Архив больше 4 МБ: уберите лишнее (видео, большие картинки, папку node_modules) и отправьте снова');
   // конец центрального каталога: подпись 0x06054b50 в последних 64 КБ
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (buf.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }

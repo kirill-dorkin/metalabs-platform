@@ -224,7 +224,8 @@ export async function check({ lessonId, part, files, code, device, ip, student =
   }
   const r = await grade(id, part, files);
   // не тот архив (нет index.html / script.js) — не попытка: не записываем и не заставляем ждать 30 секунд
-  if (r.empty) return { ...r, attempt: 0, saved: false, student: st ? groups.callName(st.fullName) || st.firstName || null : named ? named.name.split(' ')[1] || named.name : null, next: now };
+  // сбой самой проверки (crashed) — тоже: ученик не виноват, ноль ему не пишем
+  if (r.empty || r.crashed) return { ...r, attempt: 0, saved: false, student: st ? groups.callName(st.fullName) || st.firstName || null : named ? named.name.split(' ')[1] || named.name : null, next: now };
   // подсказка подробнее — после трёх попыток подряд, застрявших на том же шаге
   let streak = 0;
   if (r.first) {

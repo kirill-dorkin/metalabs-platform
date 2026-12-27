@@ -6,7 +6,7 @@ import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
 import { getDb } from '../../server/db.js';
 import { houseOf, incomeOf, STAGES as OF, KINDS } from '../../server/services/house.js';
-import { program } from '../../server/services/program.js';
+import { program, ORDER } from '../../server/services/program.js';
 import { STAGES, TOTAL, houseSvg, stageName } from '../../web/app/house.js';
 import { GOALS, goalOf, pickHtml } from '../../web/app/goals.js';
 
@@ -69,7 +69,7 @@ test('этап дома: новый ученик — участок уже ес�
 
   const half = course.map((l, i) => (i < 25 ? { ...l, done: true, source: 'start' } : l));
   const mid = houseOf(fake(half), [], hw).stage;
-  assert.ok(mid > 90 && mid < 120, 'группа прошла половину курса до платформы — дом построен наполовину: ' + mid);
+  assert.ok(mid > 110 && mid < 140, 'группа прошла половину курса до платформы — дом построен на две трети (до готового нужно три шага из четырёх): ' + mid);
 
   const all = course.map((l) => ({ ...l, done: true, source: 'meeting' }));
   const row = (l, x) => ({ lessonId: l.id, att: { status: 'present' }, test: null, practice: null, ...x });
@@ -78,7 +78,15 @@ test('этап дома: новый ученик — участок уже ес�
   const everything = houseOf(fake(all), all.map((l) => row(l, { test: { passed: true }, practice: { homework: { best: 5 } } })), hw).stage;
   assert.equal(everything, 200, 'всё сделано — дом готов');
   const nineOfTen = houseOf(fake(all), all.map((l, i) => row(l, { test: { passed: true }, practice: { homework: { best: i < 37 ? 5 : 0 } } })), hw).stage;
-  assert.equal(nineOfTen, 200, 'дому хватает 9 шагов из 10: несколько несданных ДЗ не делают цель недостижимой');
+  assert.equal(nineOfTen, 200, 'несколько несданных ДЗ не делают цель недостижимой');
+});
+
+// 27.12: проверку получили домашние React, Node и Nest, шагов стало больше, и сданный тест перестал двигать дом
+test('шаг — это этап: на настоящем курсе каждый шаг меняет картинку цели', async () => {
+  const ids = ORDER.map((l) => l.id || l), p = { tracks: [{ lessons: ids.map((id) => ({ id, done: false, source: '' })) }] };
+  const { steps } = houseOf(p, []), total = Object.values(steps).reduce((n, s) => n + 1 + (s.test !== null) + (s.hw !== null), 0);
+  assert.ok(total > 200, String(total));
+  assert.ok(198 / (0.77 * total) > 0.95, 'шагов стало больше: пересчитать NEED в house.js, сейчас ' + total);
 });
 
 test('этап дома: пропустил урок — шага нет; сдал тест позже — урок и тест засчитаны; ДЗ считается долей шагов', () => {

@@ -101,7 +101,7 @@ export function scenario(text, want, { console: all = false } = {}) {
 export function exportReact({ log = console.log } = {}) {
   const out = {};
   for (const n of fs.readdirSync(REACT).sort()) {
-    for (const part of ['joint', 'homework']) {
+    for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(REACT, n, 'materials', part), src = readDir(path.join(mdir, 'src'), 'src/');
       const id = 'react/' + n;
       const specFile = Object.keys(src).find((f) => /^\/\/ ── ШАГ 1 /m.test(src[f]));

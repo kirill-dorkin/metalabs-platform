@@ -24,10 +24,42 @@ export function makeZip(files) {
   return new Blob([...parts, ...dir, end], { type: 'application/zip' });
 }
 
-// выбор ученика → архив: один .zip отправляется как есть; файлы (или папка целиком) складываются в архив с их путями
+// Папку React, Node и Nest сжимают вместе с node_modules (скачанные библиотеки, десятки мегабайт): в проверке они не нужны, а такой
+// архив не пройдёт по размеру. Убираем их здесь, не распаковывая: берём из файла только нужные куски. Непонятный архив — как есть (27.12)
+export async function slimZip(file) {
+  const cut = async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer()), view = (b) => new DataView(b.buffer);
+  const start = Math.max(0, file.size - 65557), tail = await cut(start, file.size), tv = view(tail);
+  let e = tail.length - 22;
+  while (e >= 0 && tv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) return file;
+  const count = tv.getUint16(e + 10, true), at = tv.getUint32(e + 16, true), dir = await cut(at, at + tv.getUint32(e + 12, true)), v = view(dir);
+  const all = [];
+  for (let k = 0, p = 0; k < count; k++) {
+    if (p + 46 > dir.length || v.getUint32(p, true) !== 0x02014b50) return file;
+    const n = v.getUint16(p + 28, true), size = 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    all.push({ off: v.getUint32(p + 42, true), head: dir.slice(p, p + size), name: new TextDecoder().decode(dir.subarray(p + 46, p + 46 + n)) });
+    p += size;
+  }
+  const keep = (x) => !/(^|[\\/])(node_modules|__MACOSX)([\\/]|$)/.test(x.name);
+  if (all.every(keep)) return file;
+  all.sort((a, b) => a.off - b.off); // кусок файла тянется до начала следующего
+  const parts = [], heads = [];
+  let off = 0;
+  all.forEach((x, i) => {
+    if (!keep(x)) return;
+    const body = file.slice(x.off, all[i + 1]?.off ?? at);
+    view(x.head).setUint32(42, off, true);
+    parts.push(body); heads.push(x.head); off += body.size;
+  });
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, heads.length, true); end.setUint16(10, heads.length, true); end.setUint32(12, heads.reduce((s, x) => s + x.length, 0), true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...heads, end], { type: 'application/zip' });
+}
+
+// выбор ученика → архив: один .zip отправляется без библиотек (slimZip); файлы (или папка целиком) складываются в архив с их путями
 export async function zipOfPicked(list) {
   const arr = [...list];
-  if (arr.length === 1 && /\.zip$/i.test(arr[0].name)) return arr[0];
+  if (arr.length === 1 && /\.zip$/i.test(arr[0].name)) return slimZip(arr[0]);
   const files = {};
   for (const f of arr) files[(f.webkitRelativePath || f.name).replace(/^\/+/, '')] = new Uint8Array(await f.arrayBuffer());
   return makeZip(files);

@@ -184,6 +184,25 @@ test('просмотр кода: своё отдельно от задания, 
   const html = '<!--\n ── ШАГ 1 · ТЕКСТ ──\n Что: текст\n-->\n<h1>Привет</h1>\n';
   assert.deepEqual(linesOf(html.replace('</h1>', '</h1>\n<p>мой</p>'), html, 'index.html').filter((l) => l.kind !== 'gap').map((l) => l.kind), ['task', 'step', 'task', 'task', 'old', 'own']);
 });
+test('папка сжата вместе с node_modules: библиотеки убираются до отправки, работа читается', async () => {
+  const { makeZip, slimZip } = await import('../../web/app/zip-make.js'), { readZip } = await import('../../server/zip.js');
+  const mine = { 'Моя работа/src/App.tsx': 'export default 1', 'Моя работа/package.json': '{}' };
+  const big = makeZip({ 'Моя работа/node_modules/react/index.js': 'x'.repeat(5e6), ...mine, 'Моя работа/node_modules/a/b.js': 'y', '__MACOSX/._App.tsx': 'z' });
+  const slim = await slimZip(big);
+  assert.ok(slim.size < 1000);
+  assert.deepEqual({ ...readZip(Buffer.from(await slim.arrayBuffer())) }, mine);
+  const plain = makeZip(mine), text = new Blob(['это не архив, а просто текст']);
+  assert.equal(await slimZip(plain), plain, 'лишнего нет — тот же файл');
+  assert.equal(await slimZip(text), text, 'не архив — решает сервер');
+  // архив, который собрал не наш код: с «описанием после данных» и сжатием
+  const tmp = fs.mkdtempSync((await import('node:os')).tmpdir() + '/zip-'), { execFileSync } = await import('node:child_process');
+  fs.mkdirSync(tmp + '/p/node_modules/x', { recursive: true }); fs.mkdirSync(tmp + '/p/src');
+  fs.writeFileSync(tmp + '/p/node_modules/x/i.js', 'x'.repeat(9999)); fs.writeFileSync(tmp + '/p/src/App.tsx', 'const a = 1;\n'.repeat(50));
+  try { execFileSync('zip', ['-qr', '-', 'p'], { cwd: tmp, maxBuffer: 1e7 }); } catch { return; } // нет программы zip
+  const real = new Blob([execFileSync('zip', ['-qr', '-', 'p'], { cwd: tmp, maxBuffer: 1e7 })]);
+  assert.deepEqual({ ...readZip(Buffer.from(await (await slimZip(real)).arrayBuffer())) }, { 'p/src/App.tsx': 'const a = 1;\n'.repeat(50) });
+});
+
 test('React и Nest оцениваются при сдаче; ошибка в коде не мешает сдать, чтобы спросить саппорта', async () => {
   const { call, server } = await startServer();
   try {

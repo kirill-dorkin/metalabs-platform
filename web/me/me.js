@@ -473,7 +473,7 @@ function markHtml(p) {
   if (!m) return wait;
   const who = m.byRole === 'auto' ? `Автопроверка: сделано шагов ${m.auto?.done ?? 0} из ${m.auto?.total ?? 0}` : `${esc(m.by || 'Преподаватель')}, ${esc(day(m.gradedAt))}`;
   const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : m.auto?.done < m.auto?.total ? 'Код не запускается: исправьте ошибку' : 'Все шаги выполнены') : 'Без комментария';
-  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto?.fix && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
+  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
 }
 // ответ автопроверки (27.12, Кирилл: «оценка и проверка будут автоматическими полностью»): что исправить первым и что в этом шаге
 // не совпало. Решения нет. Исправил — сдаёт снова, оценка обновляется сразу
@@ -514,7 +514,7 @@ function bindAsk(box, id, part) {
 const sendHtml = (part, sent) => `<div class="me-send"><p class="me-job-text">${sent ? 'Исправили? Сдайте новую версию: архивом .zip или файлами.' : 'Сдайте работу: архив .zip или файлы задания, до 3 МБ.'}</p>
   <div class="me-acts"><label class="action${sent ? ' secondary' : ''} me-file">Отправить архив .zip<input type="file" class="sr" accept=".zip,application/zip" data-send="${part}"></label><label class="action secondary me-file">Отправить файлы<input type="file" class="sr" multiple data-send="${part}"></label></div>
   <p class="me-hw-res" aria-live="polite"></p></div>`;
-const MAX_SEND = 3 * 1024 * 1024;
+const MAX_SEND = 3 * 1024 * 1024, TOO_BIG = 'Файлы больше 3 МБ: уберите лишнее (видео, большие картинки) и отправьте снова';
 let flash = null; // сообщение после отправки: страница перерисовывается, а слова остаются у своей карточки
 function bindSend(box, id, part) {
   const res = box.querySelector('.me-hw-res');
@@ -527,7 +527,7 @@ function bindSend(box, id, part) {
       lock(true); // пока работа идёт на сервер, вторую не выбрать
       try {
         const zip = await zipOfPicked(input.files);
-        if (zip.size > MAX_SEND) { res.textContent = 'Файлы больше 3 МБ: уберите лишнее (видео, большие картинки, node_modules) и отправьте снова'; return; }
+        if (zip.size > MAX_SEND) { res.textContent = TOO_BIG; return; }
         const r = await post(`/work/${id}/${part}`, zip, 'application/zip');
         const x = await r.json().catch(() => ({}));
         if (!r.ok) { res.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; return; }
@@ -844,11 +844,13 @@ function bindUpload(input, res, lessonId, part) {
     res.textContent = 'Проверяю…';
     input.disabled = true;
     try {
-      const r = await post(`/practice/${lessonId}/${part}`, f, 'application/zip');
+      const zip = await zipOfPicked([f]);
+      if (zip.size > MAX_SEND) { res.textContent = TOO_BIG; return; }
+      const r = await post(`/practice/${lessonId}/${part}`, zip, 'application/zip');
       const x = await r.json().catch(() => ({}));
       if (!r.ok) { res.textContent = x.error || 'Не получилось проверить'; return; }
       // отзыв по делу: что получилось (шаги ✓), один следующий шаг и что в нём проверить; без похвалы «ты молодец» (docs/TZ.md 3.5а)
-      const steps = (x.steps || []).filter((s) => s.state !== 'skip');
+      const steps = (x.steps || []).filter((s) => s.state !== 'skip' || s.after); // after — шаг ждёт более раннего (React)
       res.innerHTML = `${(x.notes || []).map((n) => `<p class="me-next">${esc(n)}</p>`).join('')}<p><b>Сделано шагов: ${x.done} из ${x.total}</b></p><ul class="me-steps">${steps.map((s) => `<li class="${s.state === 'ok' ? 'ok' : 'no'}">${s.state === 'ok' ? '✓' : '○'} ${esc(s.title || '')}</li>`).join('')}</ul>${x.first ? `<p class="me-next">Следующий шаг: <b>${esc(x.first.title || '')}</b>${x.first.what ? '. Проверьте: ' + esc(x.first.what) : ''}${x.first.more?.hint ? '. Подсказка: ' + esc(x.first.more.hint) : ''}</p>` : x.total && x.done >= x.total ? '<p class="me-next">Все шаги выполнены и проверены. <button type="button" class="me-link" data-reload>${esc(goalOf(kind).look)}</button></p>' : ''}`;
       res.querySelector('[data-reload]')?.addEventListener('click', () => { location.hash = '#/'; load(); }); // на главную: картинка цели достраивается на глазах
     } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; input.disabled = false; } // тот же исправленный архив можно выбрать снова
