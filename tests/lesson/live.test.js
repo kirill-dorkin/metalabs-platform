@@ -135,5 +135,12 @@ test('два ноутбука: устаревшее состояние одно�
     assert.equal(await slide(), 4);
     assert.equal((await put({ slide: 5, tab: 'A', seq: 40 }, 20)).other, undefined, 'увидел: снова ведёт');
     assert.equal(await slide(), 5);
+    await put({ slide: 6, tab: 'A', seq: 35 }, 20);
+    assert.equal(await slide(), 5, 'свой прежний слайд, опоздавший в пути, не затирает новый');
+    const go = (state) => call('POST', `/api/live/${code}/go`, { state }).then((r) => r.data);
+    assert.equal((await go({ slide: 0, tab: 'B', seq: 90 })).other.slide, 5, '«Начать урок» на втором ноутбуке: класс остаётся на слайде');
+    assert.equal(await slide(), 5);
+    assert.equal((await go({ slide: 1, tab: 'A', seq: 95 })).other, undefined);
+    assert.equal(await slide(), 1, 'тот же ноутбук начинает со своего слайда');
   } finally { server.close(); }
 });
