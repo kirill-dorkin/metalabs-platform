@@ -65,8 +65,11 @@ const goalDlg = (goal) => `<dialog class="me-dlg" id="goalDlg" aria-labelledby="
 // Несделанные шаги по урокам, свежие первыми: пропущенный урок (запись) → тест → домашнее задание. Каждый шаг достраивает дом.
 function tasksOf(c) {
   const out = [];
+  // уроки до прихода в группу (27.12): пришёл на 18-й урок и видел 30 с лишним чужих заданий. Они на «Пути» («До вас»); начал урок сам — его шаги здесь
+  const before = new Set(c.blocks.flatMap((b) => b.lessons).filter((x) => x.before).map((x) => x.id));
   c.lessons.forEach((l, i) => {
     if (l.live) return; // урок ещё идёт — его шаги впереди
+    if (before.has(l.lessonId) && !l.testResult && !l.work?.joint?.sent && !l.work?.homework?.sent && !l.homework?.done) return;
     const passed = l.testResult?.passed, missed = absent(l.att) && !passed, see = l.recording[0] || l.repeat;
     if (missed && see) out.push({ title: 'Урок без вас: ' + l.name, sub: 'Посмотрите и сдайте тест: урок засчитается', href: see, blank: !!l.recording[0], btn: l.recording[0] ? 'Смотреть запись' : 'Повторить урок' });
     // 22.12 (SPEC.md §7.35): тест урока обязателен и открывает домашнее задание, когда все ответы верные; работы сдаются в кабинете

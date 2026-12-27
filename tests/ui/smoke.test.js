@@ -5330,7 +5330,9 @@ ui('ученик без связи: ответы итогового остают
   await evaluate('localStorage.clear()');
   await open('/practice/?l=js/16&p=joint', { teacher: false });
   assert.ok(await waitFor('document.querySelector("#editor").value.length > 0 && !localStorage.getItem("ml-practice:anon:js/16:joint:run")'), 'страница запустилась, пометка снята');
-  await evaluate('localStorage.setItem("ml-practice:anon:js/16:joint", JSON.stringify({ files: { "script.js": "while (true) {}" }, at: 1 })); localStorage.setItem("ml-practice:anon:js/16:joint:run", "1")');
+  await evaluate('localStorage.setItem("ml-practice:anon:js/16:joint", JSON.stringify({ files: { "script.js": "while (true) {}" }, at: 1 }))');
+  await open('/me/', { teacher: false }); // пометка остаётся, только если страница умерла: ставим её с другой страницы
+  await evaluate('localStorage.setItem("ml-practice:anon:js/16:joint:run", "1")');
   await open('/practice/?l=js/16&p=joint', { teacher: false });
   assert.ok(await waitFor('/цикл без конца/.test(document.querySelector("#console").innerText)'), 'задание открылось, код не запущен');
   assert.equal(await evaluate('document.querySelector("#editor").value'), 'while (true) {}', 'код на месте');

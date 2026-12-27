@@ -12,7 +12,7 @@ import { callName } from './groups.js';
 import { absentRuns, contactTo } from './notices.js';
 import { reminders, REASON_TEXT } from './crm-events.js';
 import { TZ } from './attendance.js';
-import { phoneDigits } from '../../web/app/validate.js';
+import { phoneDigits, samePhone } from '../../web/app/validate.js';
 const digits = (p) => phoneDigits(p) || p || null; // wa.me ждёт номер цифрами с кодом страны
 
 const DAY = 86_400_000;
@@ -31,15 +31,17 @@ export const handled = (c, since, now) => !!c && c.at >= since && !(c.outcome ==
 // кто сейчас не ходит: id ученика → { missed: [даты] }, 2+ занятия подряд. Одно правило для «С кем связаться» и «Могут уйти»
 async function missing(now) {
   const why = new Map();
-  for (const r of await absentRuns(now)) {
+  // считаем за два месяца (27.12: за три недели выходило 9 подряд, а в карточке ученика 18); в списке, у кого последний пропуск за три недели
+  for (const r of await absentRuns(now, 60)) {
     const run = missedRun(r.list);
-    if (run.length >= 2) why.set(r.s.studentId, { missed: run.map((x) => x.startedAt) });
+    if (run.length >= 2 && run.at(-1).startedAt > now - 21 * DAY) why.set(r.s.studentId, { missed: run.map((x) => x.startedAt) });
   }
   return why;
 }
 const studentsOf = async (db, ids) => (ids.length ? db.all(`SELECT s.id, s.full_name, s.first_name, s.phone, s.parent_name, s.parent_phone, g.title
     FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.archived = 0 AND g.archived = 0 AND s.id IN (${ids.map(() => '?').join(', ')})`, ids) : []);
-const person = (s) => ({ id: s.id, name: s.full_name, firstName: callName(s.full_name), group: s.title, phone: digits(s.phone), parentName: s.parent_name || null, parentPhone: digits(s.parent_phone) });
+// в CRM учеником записан номер родителя (27.12): это телефон родителя, и текст ему, а не «Вы пропустили»
+const person = (s) => ({ id: s.id, name: s.full_name, firstName: callName(s.full_name), group: s.title, phone: samePhone(phoneDigits(s.phone), phoneDigits(s.parent_phone)) ? null : digits(s.phone), parentName: s.parent_name || null, parentPhone: digits(s.parent_phone) });
 
 // «Могут уйти» в «Удержании» менеджера (26.12): те же, кто не ходит 2+ занятия подряд, и что с оплатой по CRM. Одна неоплата без
 // пропусков — не сюда: она в «Учениках». Отмеченные «Связался» остаются (contacted), чтобы было видно, с кем уже говорили.

@@ -223,7 +223,7 @@
 | POST `/students/:id/restudy` | `merges.restudy(id, groupId, user, now, { reason, note })` | повторное обучение (24.12; с 26.12 причина из `RESTUDY` обязательна, 400): новая запись в другой группе, ответ `{ id, title, pin }` |
 | POST `/students/:id/report-link` | `summary.reportLink(id)` | личная ссылка ученика |
 | POST `/students/:id/code` | `groups.updateStudent(id, { newCode: true })` | новый код ученика (21.12: коды выдаёт менеджер, учитель их не видит); ответ `{ code }` |
-| GET `/accounts/waiting` | `accounts.waiting()` | аккаунты, активированные кодом из CRM, но без группы |
+| GET `/accounts/waiting` | `accounts.waiting()` | аккаунты, активированные кодом из CRM, но без группы. Замороженных и ушедших здесь нет (27.12): их возвращают в карточке ученика |
 | GET `/accounts/codes` | `accounts.codes()` | все ученики из CRM с кодами (чей логин, если код активирован; с 24.12 `group` и `groupId`: в какой группе) и аккаунты без кода; экран «Ученики» менеджера: «Ждут код», «Ученики из CRM» (23.12) |
 | POST `/accounts/:id/place` | `accounts.placeInGroup`, `groups.addStudents`, `exam.syncGroupRoster` | поставить ученика в группу (`groupId`, `mode`, `name`: фамилия и имя, если в CRM было только имя) |
 | POST `/accounts/codes/:code/place` | `accounts.placeCode`, `groups.addStudents`, `exam.syncGroupRoster` | поставить ученика из CRM в группу по коду, в том числе до регистрации (24.12): `groupId`, `name` (если в CRM только имя). Код уже в группе — 409; нет кода — 404. Ответ `{ studentId }` |

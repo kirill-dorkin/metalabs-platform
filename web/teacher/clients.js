@@ -14,6 +14,7 @@ const WA_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" str
 
 // «18, 20 и 22 декабря» (месяц у последней, если все в одном месяце)
 export function dates(list) {
+  if (list.length > 5) return 'с ' + day(list[0]); // длинный перечень дат в WhatsApp не читают
   const d = list.map(day);
   const one = d.every((x) => x.split(' ')[1] === d.at(-1).split(' ')[1]);
   const s = one ? [...d.slice(0, -1).map((x) => x.split(' ')[0]), d.at(-1)] : d;

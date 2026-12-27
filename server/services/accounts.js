@@ -131,8 +131,10 @@ async function fromPhone(db, full, now) {
   if (!all.length) return null;
   // несколько учеников на номер: обычно это телефон родителя у братьев и сестёр, и он записан родителем в анкете: вход родителя (parents.js)
   if (all.length > 1 && await parents.knows(db, full)) return null;
-  if (all.length > 1) throw new HttpError(409, 'На этот номер в CRM записано несколько учеников. Напишите менеджеру.', { field: 'login' });
-  const c = all[0];
+  // повторная заявка того же человека (27.12): код, по которому он стоит в группе; такого одного нет — не угадываем
+  const seated = all.length > 1 && all.every((x) => x.name) && onePerson(all) ? all.filter((x) => x.student_id) : [];
+  const c = all.length === 1 ? all[0] : seated.length === 1 ? seated[0] : null;
+  if (!c) throw new HttpError(409, 'На этот номер в CRM записано несколько учеников. Напишите менеджеру.', { field: 'login' });
   // уже есть: второе нажатие или второй телефон в ту же секунду — тот же аккаунт, пароль у него ещё 0000 (27.12)
   const ready = async () => { const x = await db.get('SELECT token, pass_default FROM student_accounts WHERE crm_code = ?', [c.code]); return x && Number(x.pass_default) ? { a: x.token } : x; };
   const had = await ready();
@@ -212,8 +214,8 @@ export async function state(a, { device } = {}) {
   // в CRM только имя без фамилии (ТЗ: name — «отображаемое имя»): группе и журналу нужны фамилия и имя — один раз спросить
   if (!r.student_id && !parseName(r.name)) return { ...base, step: 'name', crmName: crm?.name || '' };
   if (crm?.blocked) return { ...base, step: 'blocked', reason: crmEvents.REASON_TEXT[crm.reason] || 'доступ приостановлен' };
-  const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, mode_set, last_name FROM students WHERE id = ?', [r.student_id]) : null;
-  if (!st || st.archived) return { ...base, step: 'group' };
+  const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, left_reason, mode_set, last_name FROM students WHERE id = ?', [r.student_id]) : null;
+  if (!st || st.archived) return { ...base, step: 'group', ...(st ? { left: st.left_reason === 'freeze' ? 'freeze' : 'left' } : {}) }; // left (27.12): заморожен или ушёл, а не новичок
   if (cut(device)) {
     await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
     // до входа был на уроке гостем с этого телефона: это время его (27.12)
@@ -302,12 +304,13 @@ export async function blockedByStudentToken(k) {
 }
 
 // ───────── Менеджер ─────────
-// Активированные, но без группы: менеджер ставит в группу (курс выбирает платформа, не CRM)
+// Активированные, но без группы: менеджер ставит в группу (курс выбирает платформа, не CRM). Замороженные и ушедшие не ждут группу: их
+// возвращают в карточке ученика (27.12: они стояли здесь, и «Поставить в группу» заводила вторую, пустую запись)
 export async function waiting() {
   const rows = await (await getDb()).all(`SELECT a.id, a.name, a.email, a.crm_code, a.created_at, c.stage, c.blocked, c.name AS crm_name
     FROM student_accounts a LEFT JOIN crm_codes c ON c.code = a.crm_code
     LEFT JOIN students s ON s.id = a.student_id
-    WHERE a.crm_code IS NOT NULL AND (a.student_id IS NULL OR s.archived = 1) ORDER BY a.created_at`);
+    WHERE a.crm_code IS NOT NULL AND s.id IS NULL ORDER BY a.created_at`);
   // needsName: в CRM только имя, а ученик ещё не дописал фамилию — менеджер впишет её при постановке в группу (docs/UX.md)
   return rows.map((r) => ({ id: r.id, name: r.name, login: r.email, code: r.crm_code, crmName: r.crm_name, stage: r.stage, blocked: !!r.blocked, needsName: !parseName(r.name), at: Number(r.created_at) }));
 }
@@ -352,6 +355,11 @@ async function otherPerson(db, groupId, full) {
 }
 
 // был убран из группы — вернуть, со строкой в истории (27.12: раньше возврата в истории не было, а причина ухода оставалась)
+// ушёл или заморожен и ставят в другую группу: вторая запись оставила бы прогресс в прежней (27.12). Возврат и перевод в карточке ученика
+async function stayedIn(db, studentId, groupId) {
+  const s = studentId && await db.get('SELECT s.full_name, s.left_reason, g.title FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.id = ? AND s.archived = 1 AND s.group_id <> ?', [studentId, String(groupId)]);
+  if (s) throw new HttpError(409, `«${s.full_name}» уже учился в группе «${s.title}», там его прогресс. Откройте карточку ученика: «${s.left_reason === 'freeze' ? 'Разморозить' : 'Вернуть в группу'}», потом «Перевести в группу»`);
+}
 const comeBack = async (db, id) => { if (Number((await db.get('SELECT archived FROM students WHERE id = ?', [id]))?.archived)) await updateStudent(id, { archived: false }, Date.now(), { by: CRM, backReason: 'crm' }); };
 
 // name — фамилия и имя, которые вписал менеджер (в CRM было только имя); тестовая группа преподавателя — не для учеников
@@ -360,6 +368,7 @@ export async function placeInGroup(accountId, groupId, addStudent, name, { singl
   const r = await db.get('SELECT id, name, crm_code, student_id FROM student_accounts WHERE id = ?', [String(accountId)]);
   if (!r) throw new HttpError(404, 'Аккаунт не найден');
   if (!r.crm_code) throw new HttpError(409, 'Аккаунт ещё не активирован кодом из CRM');
+  await stayedIn(db, r.student_id, groupId);
   if (!(await db.get('SELECT 1 AS x FROM study_groups WHERE id = ? AND archived = 0 AND (is_test IS NULL OR is_test = 0)', [String(groupId)]))) throw new HttpError(404, 'Группа не найдена');
   if (name !== undefined && name !== null && String(name).trim()) {
     const p = parseName(String(name).replace(/\s+/g, ' ').trim().slice(0, 80));
@@ -396,6 +405,7 @@ export async function placeCode(code, groupId, addStudent, name, { single = fals
   const acc = await db.get('SELECT id, student_id FROM student_accounts WHERE crm_code = ?', [c.code]);
   const now = await db.get(`SELECT g.title FROM students s JOIN study_groups g ON g.id = s.group_id WHERE s.id = ? AND s.archived = 0 AND g.archived = 0`, [acc ? acc.student_id : c.student_id]);
   if (now) throw new HttpError(409, `Уже в группе «${now.title}». Перевести в другую — в карточке ученика`);
+  await stayedIn(db, acc ? acc.student_id : c.student_id, groupId);
   if (acc) { // уже зарегистрировался и активировал: как из «Ждут группу»
     const out = await placeInGroup(acc.id, groupId, addStudent, name, { single });
     await db.run('UPDATE crm_codes SET student_id = ? WHERE code = ?', [out.studentId, c.code]);

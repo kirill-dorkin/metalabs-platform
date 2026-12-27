@@ -127,6 +127,11 @@ async function account(box, given) {
   }
   if (s.step === 'group') {
     title('Вход'); sub(s.name);
+    if (s.left) { // 27.12: заморожен или ушёл из группы
+      box.innerHTML = `<h2 class="en-q">${s.left === 'freeze' ? 'Обучение заморожено' : 'Вы сейчас не в группе'}</h2><p class="me-hint">Ваш прогресс сохранён. Чтобы вернуться к учёбе, напишите менеджеру.</p>
+      <a class="action" href="${waLink(me + ' Хочу вернуться к учёбе.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
+      return;
+    }
     box.innerHTML = `<h2 class="en-q">Аккаунт активирован</h2><p class="me-hint">Менеджер поставит вас в группу, и здесь откроются уроки, презентации и задания. Обычно это занимает день.</p>
       <a class="action secondary" href="${waLink(me + ' Аккаунт активирован, жду группу.')}" target="_blank" rel="noopener">Написать менеджеру</a>`;
     return;

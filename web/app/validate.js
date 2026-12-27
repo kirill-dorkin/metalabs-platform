@@ -88,6 +88,8 @@ export function pointsError(v, max) {
 
 // Номер WhatsApp → только цифры с кодом страны (как в wa.me) или ошибка.
 // Местные записи: 0555 12 34 56 и 555 123 456 — Кыргызстан; 8 9xx … — Россия.
+// номер, скопированный из WhatsApp или контактов: невидимые знаки направления текста и неразрывный дефис (27.12)
+const plain = (raw) => String(raw ?? '').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').trim();
 // Запись номера → цифры с кодом страны, без проверок: с «+» или 00 — как есть, местные — Кыргызстан или Россия
 function toDigits(s) {
   let d = s.replace(/\D/g, '');
@@ -102,7 +104,7 @@ function toDigits(s) {
 // Номер для входа и сравнения (логин ученика и родителя, номер из CRM): полный номер цифрами или null, если это не номер.
 // 26.12, Кирилл: «Есть ученики, которые учиться из-за рубежа или просто номер использовали иностранный»
 export function phoneDigits(raw) {
-  const s = String(raw ?? '').trim();
+  const s = plain(raw);
   if (!/^[\d\s()+\-.]+$/.test(s)) return null;
   const d = toDigits(s);
   return d.length >= 9 && d.length <= 15 ? d : null;
@@ -112,7 +114,7 @@ export function phoneDigits(raw) {
 export const samePhone = (a, b) => !!a && !!b && (a === b || (a.length !== b.length && (a.endsWith(b) || b.endsWith(a))));
 
 export function normalizePhone(raw) {
-  const s = String(raw ?? '').trim();
+  const s = plain(raw);
   if (!s) return { error: 'Введите номер WhatsApp.' };
   if (/[^\d\s()+\-.]/.test(s)) return { error: 'В номере только цифры, пробелы и «+».' };
   const d = toDigits(s);

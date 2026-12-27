@@ -15,7 +15,7 @@ import { phoneDigits, samePhone } from '../../web/app/validate.js';
 
 const newToken = () => crypto.randomBytes(24).toString('base64url');
 
-const withKids = async (db) => (await db.all("SELECT id, full_name, parent_phone FROM students WHERE archived = 0 AND parent_phone IS NOT NULL AND parent_phone <> '' ORDER BY full_name"))
+const withKids = async (db, archived = 0) => (await db.all("SELECT id, full_name, parent_phone, left_reason FROM students WHERE archived = ? AND parent_phone IS NOT NULL AND parent_phone <> '' ORDER BY full_name", [archived]))
   .map((s) => ({ ...s, num: phoneDigits(s.parent_phone) }));
 // номер аккаунта родителя. До 26.12 любой номер хранился как '996' + последние 9 цифр: если такого кыргызского номера
 // в анкетах нет, настоящий — тот иностранный с этими 9 цифрами, если он один
@@ -71,7 +71,9 @@ export async function state(p) {
   const db = await getDb(), phone = await realPhone(db, r.phone);
   if (Number(r.pass_default)) return { phone, newPassword: true, children: [] };
   const list = await kids(db, phone);
-  return { phone, newPassword: false, children: list.map((s) => ({ id: s.id, name: s.full_name })) };
+  // убран из группы (27.12): страница говорит об этом прямо, а не «проверьте номер в анкете»
+  const away = pick(await withKids(db, 1), phone, (s) => s.num).filter((s) => !['mistake', 'moved'].includes(s.left_reason) && !list.some((k) => k.full_name === s.full_name));
+  return { phone, newPassword: false, children: list.map((s) => ({ id: s.id, name: s.full_name })), away: away.map((s) => ({ name: s.full_name, frozen: s.left_reason === 'freeze' })) };
 }
 
 // свой пароль вместо 0000, как у ученика (accounts.setPassword): новый ключ закрывает входы, сделанные с 0000
@@ -95,11 +97,12 @@ export async function child(p, id, now = Date.now()) {
   const out = { name: st.full_name, payment, group: null, progress: null, grades: [], lessons: [] };
   if (!groupId) return out;
   const cab = await cabinet((await reportLink(st.id)).token, now, { visit: false }); // visit: false — вход родителя не считается днём ученика
+  const before = new Set(cab.blocks.flatMap((b) => b.lessons).filter((l) => l.before).map((l) => l.id)); // прошли до прихода ребёнка
   return {
     ...out, group: cab.student.group,
     progress: { attendance: cab.progress.attendance, passed: cab.progress.passed, lessons: cab.progress.lessons, passPercent: cab.progress.passPercent },
     grades: cab.grades.modules.map((m) => ({ title: m.title, mark: m.mark, done: m.done, due: m.due, allDone: m.allDone })),
-    lessons: cab.lessons.map((l) => ({ lessonId: l.lessonId, name: l.name, title: l.title, date: l.date, live: !!l.live, att: l.att, work: l.work,
+    lessons: cab.lessons.map((l) => ({ lessonId: l.lessonId, name: l.name, title: l.title, date: l.date, live: !!l.live, before: before.has(l.lessonId), att: l.att, work: l.work,
       homework: l.homework ? { done: l.homework.done, total: l.homework.total } : null })),
   };
 }

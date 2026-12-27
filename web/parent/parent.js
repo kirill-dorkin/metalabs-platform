@@ -74,17 +74,17 @@ function studyHtml(c) {
       ${c.grades.length ? `<ul class="pa-mods">${c.grades.map((m) => `<li><span>${esc(m.title)}</span><b>${m.mark !== null ? m.mark : 'пока нет'}</b></li>`).join('')}</ul><p class="me-hint">Оценка блока курса: средняя по урокам (тест, практика, домашнее задание).</p>` : ''}
     </section>
     <section class="me-card"><h2>Посещения и задания</h2>
-      ${lessons.length ? `<ul class="pa-ls">${lessons.map((l) => `<li><b>${esc(day(l.date))} · ${esc(l.name)}</b>${l.title ? `<small>${esc(l.title)}</small>` : ''}<div class="pa-row">${attCell(l.att, l.live)}${test(l.work)}${hw(l)}</div></li>`).join('')}</ul>` : '<p class="me-hint">Уроков ещё не было.</p>'}
+      ${lessons.length ? `<ul class="pa-ls">${lessons.map((l) => `<li><b>${esc(day(l.date))} · ${esc(l.name)}</b>${l.title ? `<small>${esc(l.title)}</small>` : ''}<div class="pa-row">${l.before && !l.att ? '<small>до прихода в группу</small>' : attCell(l.att, l.live)}${test(l.work)}${hw(l)}</div></li>`).join('')}</ul>` : '<p class="me-hint">Уроков ещё не было.</p>'}
     </section>`;
 }
 
-let kids = [], asked = '';
+let kids = [], away = '', asked = '';
 async function child(id) {
   asked = id;
   ls.set('mlp_par_kid', id);
   const name = kids.find((k) => k.id === id)?.name || '';
   const pick = kids.length > 1 ? `<div class="pa-kids" role="group" aria-label="Ребёнок">${kids.map((k) => `<button type="button" class="action sm${k.id === id ? '' : ' secondary'}" data-kid="${esc(k.id)}" aria-pressed="${k.id === id}">${esc(k.name)}</button>`).join('')}</div>` : '';
-  const head = `<section class="me-card"><h1 class="me-h1">${esc(name)}</h1>${pick}</section>`;
+  const head = `<section class="me-card"><h1 class="me-h1">${esc(name)}</h1>${pick}${away}</section>`;
   show(head + '<p class="me-hint" role="status">Загружаю…</p>');
   bind(); // и пока загружается, можно выбрать другого ребёнка
   let c;
@@ -103,9 +103,10 @@ async function load() {
   try { s = await post('/api/parent/state', {}); } catch (x) { if (x.status) show(`<div class="callout red" role="alert">${esc(x.message)}</div>`); else show('<div class="callout red" role="alert">Нет связи: обновите страницу.</div>'); return; }
   if (s.newPassword) return passwordForm();
   kids = s.children;
+  away = (s.away || []).map((k) => `<p class="me-hint">${esc(k.name)}: ${k.frozen ? 'обучение заморожено' : 'сейчас не в группе'}. Прогресс сохранён.</p>`).join('');
   if (!kids.length) {
-    return show(`<section class="me-card"><h1 class="me-h1">Кабинет родителя</h1><p class="me-hint">Учеников с вашим номером сейчас нет в группах. Если ребёнок учится, напишите менеджеру: он проверит номер родителя в анкете.</p>
-      <p><a class="action secondary" href="${wa('Здравствуйте! Я родитель, в кабинете родителя не видно моего ребёнка.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>`);
+    return show(`<section class="me-card"><h1 class="me-h1">Кабинет родителя</h1>${away || '<p class="me-hint">Учеников с вашим номером сейчас нет в группах. Если ребёнок учится, напишите менеджеру: он проверит номер родителя в анкете.</p>'}
+      <p><a class="action secondary" href="${wa(away ? 'Здравствуйте! Я родитель, вопрос о возвращении к учёбе.' : 'Здравствуйте! Я родитель, в кабинете родителя не видно моего ребёнка.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>`);
   }
   const saved = ls.get('mlp_par_kid');
   child(kids.some((k) => k.id === saved) ? saved : kids[0].id);

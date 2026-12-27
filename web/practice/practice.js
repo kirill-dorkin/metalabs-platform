@@ -22,6 +22,7 @@ const cap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0)
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } }, del(k) { try { localStorage.removeItem(k); } catch { /* */ } } };
 // черновик — свой у каждого ученика (26.12): на общем компьютере класса следующий ученик не видит чужой код. Ученик — отпечаток
 // (SHA-256) ключа личной ссылки кабинета mlp_me: сам ключ и его части в именах хранилища не остаются после «Выйти»; без входа — «anon»
+let ranAt = 0;
 let KEY = `ml-practice:anon:${LESSON}:${PART}`;
 async function owner() {
   const me = ls.get('mlp_me'), who = ls.get('mlp_who');
@@ -202,11 +203,12 @@ function run() {
     return;
   }
   $('pageName').textContent = page ? `Страница · ${page}` : 'Страница';
-  ls.set(KEY + ':run', '1');
+  ls.set(KEY + ':run', '1'); ranAt = Date.now();
   $('view').onload = () => ls.del(KEY + ':run');
   $('view').srcdoc = pageDoc(page);
 }
-addEventListener('pagehide', () => ls.del(KEY + ':run')); // ушли или обновили сами: страница не зависла
+// обновили, пока страница ещё грузилась: она не зависла. Дольше 5 секунд — похоже на цикл без конца, пометка остаётся (27.12)
+addEventListener('pagehide', () => { if (Date.now() - ranAt < 5000) ls.del(KEY + ':run'); });
 addEventListener('message', (e) => {
   const m = e.data;
   if (!m || !m.__mlp || e.source !== $('view').contentWindow) return;

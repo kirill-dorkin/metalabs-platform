@@ -44,10 +44,10 @@ export function absentTwice(meetings) {
   return out;
 }
 const MIN_MEETING_MIN = 15; // короткая трансляция (проверка, не тот урок) — не занятие; так же в crm.js и todo.js
-// занятия за 3 недели по каждому ученику группы: [{ s: { studentId, name }, groupId, list: [{ id, startedAt, status }] }] (по времени).
+// занятия за 3 недели (days) по каждому ученику группы: [{ s: { studentId, name }, groupId, list: [{ id, startedAt, status }] }] (по времени).
 // Общее для сигнала «не ходит» и списка «С кем связаться» (server/services/clients.js)
-export async function absentRuns(now = Date.now()) {
-  const ms = (await meetingsEndedSince(now - 21 * DAY, now)).filter((m) => m.groupId && (m.minutes ?? 0) >= MIN_MEETING_MIN);
+export async function absentRuns(now = Date.now(), days = 21) {
+  const ms = (await meetingsEndedSince(now - days * DAY, now)).filter((m) => m.groupId && (m.minutes ?? 0) >= MIN_MEETING_MIN);
   const per = new Map();
   for (const m of ms) for (const s of m.students) if (s.studentId && s.inRoster) {
     const k = s.studentId; // одна лента через все группы: перешёл и ходит — пропуски прежней группы уже не «не ходит» (27.12)
