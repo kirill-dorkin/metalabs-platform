@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCss } from '../../engine/graders/css.js';
+import { parseCss, sameValue } from '../../engine/graders/css.js';
+import { runMarkup, compareSteps } from '../../engine/markup-check.js';
 import { alignSteps } from '../../engine/js-check.js';
 import { runSandbox } from '../../engine/sandbox/index.js';
 import { readZip } from '../../server/zip.js';
@@ -49,4 +50,10 @@ test('архив: фото больше 2 МБ не мешает показат�
   const files = readZip(zip, { images: true });
   assert.match(String(files['joint/index.html']), /Кофе/);
   assert.equal(files['joint/img/photo.jpg'], '');
+});
+test('HTML: картинка, вставленная в src текстом, сверяется сразу', () => {
+  const files = { 'index.html': '<img src="data:image/png;base64,' + 'QUJD'.repeat(100_000) + '">' };
+  const { lines } = runMarkup(files, "log('картинка: ' + attr('img', 'src'))");
+  assert.ok(ms(() => assert.equal(compareSteps([{ step: 0, text: 'картинка: img/a.png' }], lines)[0].ok, false)) < 500);
+  assert.equal(sameValue('цвет: #fff'), sameValue('цвет: white'));
 });
