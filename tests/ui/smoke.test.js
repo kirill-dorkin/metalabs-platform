@@ -2796,6 +2796,38 @@ ui('батл группы: у ученика окно с вопросом, от�
   assert.deepEqual(errors(), []);
 });
 
+// 27.12: ученик обновил страницу посреди соревнования: вопрос и его ответ на месте, второй раз ответить нельзя, дальше идёт со всеми
+ui('соревнование: ученик обновил страницу после ответа — ответ засчитан один раз, следующий вопрос приходит', async () => {
+  const L = `/api/live/${seed.code}`;
+  await call('POST', L + '/go', { state: { slide: 0 } });
+  await open(`/js/14/?live=${seed.code}`, { teacher: false });
+  if (await waitFor("document.querySelector('#attMail')", 2500)) await bindByPin(seed.code, seed.pin);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
+  let v = await call('POST', L + '/battle', { action: 'start' });
+  const tell = () => call('PUT', L, { state: { seq: Date.now() + 1000, mode: 'live', slide: 0, st: {}, cb: { id: v.id, phase: v.phase, n: v.n } } });
+  assert.equal(v.phase, 'ask', JSON.stringify(v));
+  await tell();
+  const shown = "!document.getElementById('cbOverlay').hidden && document.querySelectorAll('.cb-opt').length >= 2";
+  assert.ok(await waitFor(shown), 'вопрос у ученика');
+  await evaluate("document.querySelector('.cb-opt').click()");
+  if (v.item.type === 'multi') await evaluate("document.querySelector('[data-cb=\"send\"]').click()");
+  assert.ok(await waitFor("/Ответ принят/.test(document.getElementById('cbOverlay').innerText)"), 'ответ принят');
+  await cdp('Page.reload');
+  assert.ok(await waitFor(shown + " && /Ответ принят/.test(document.getElementById('cbOverlay').innerText)", 10000), 'после F5 тот же вопрос и «Ответ принят»: ' + await evaluate("document.getElementById('cbOverlay')?.innerText"));
+  const was = v.n;
+  v = await call('POST', L + '/battle', { action: 'next', n: v.n, phase: v.phase }); // «Показать ответ»
+  assert.equal(v.answered, 1, 'ответ засчитан один раз');
+  await tell();
+  v = await call('POST', L + '/battle', { action: 'next', n: v.n, phase: v.phase }); // следующий вопрос
+  await tell();
+  assert.equal(v.n, was + 1);
+  assert.ok(await waitFor(shown + " && !/Ответ принят/.test(document.getElementById('cbOverlay').innerText)", 10000), 'следующий вопрос, на него ещё не отвечал');
+  await call('POST', L + '/battle', { action: 'stop' });
+  await call('PUT', L, { state: { seq: Date.now() + 1000, mode: 'live', slide: 0, st: {} } });
+  assert.ok(await waitFor("document.getElementById('cbOverlay').hidden"), 'закончили — окна нет');
+  assert.deepEqual(errors(), []);
+});
+
 // 29.11 (Кирилл: «чтобы у учеников во время трансляции был мой курсор… могли включить и выключить, как тему»; «конкретно, что отошёл»)
 ui('ученик на трансляции: курсор преподавателя включается и выключается; «Отойти» — экран с таймером и «Я здесь»', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } }); // занятие идёт (долгий прогон: пульт мог «замолчать»)
