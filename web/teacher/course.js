@@ -114,7 +114,7 @@ function planHtml() {
   // не помещается само обязательное: убирать нечего, остаток темы идёт на следующее занятие (26.11: раньше просило убрать
   // дополнительные, даже когда ни один не выбран)
   const fix = picked.size || auto.length ? 'Уберите часть дополнительных.' : `С этого навыка продолжите на следующем занятии.`;
-  return `<p class="note" id="plPlan">Занятие: объяснение ${minutes(p, 'presentation')} мин, тест ${minutes(p, 'test')}, перерыв ${minutes(p, 'break')}, практика ${minutes(p, 'practice')}.${auto.length ? ` Вместе с выбранным добавлено: ${auto.map(esc).join(', ')}.` : ''}${late ? ` <b>Не помещается:</b> объяснение дойдёт до навыка «${esc(late)}». ${fix}` : ''}</p>
+  return `<p class="note" id="plPlan">Занятие: объяснение ${minutes(p, 'presentation')} мин, перерыв ${minutes(p, 'break')}, практика ${minutes(p, 'practice')}.${auto.length ? ` Вместе с выбранным добавлено: ${auto.map(esc).join(', ')}.` : ''}${late ? ` <b>Не помещается:</b> объяснение дойдёт до навыка «${esc(late)}». ${fix}` : ''}</p>
     <p class="pl-go"><a class="action" id="plDeck" href="${deckUrl(picked.size ? '&extra=' + [...picked].join(',') : '')}" target="_blank" rel="noopener">Открыть презентацию</a></p>`;
 }
 // дополнительный навык: галочка «в занятие» слева от строки навыка. Без слайдов поставить нечего: галочка выключена и сказано почему

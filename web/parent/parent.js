@@ -65,7 +65,7 @@ function studyHtml(c) {
   const g = c.progress;
   const test = (w) => (!w?.test ? '' : w.test.taken ? `<span class="sm-pill ${w.test.ok ? 'good' : 'mid'}">тест ${w.test.best}%</span>` : '<span class="sm-pill bad">тест не сдан</span>');
   // как в кабинете ученика (web/me/me.js partWord): сдал исправленное — ждёт проверки, а не прежняя оценка (27.12)
-  const hwWord = (h) => (!h.sent ? ['bad', 'домашнее не сдано'] : h.pending ? ['mid', 'домашнее сдано, ждёт проверки' + (h.grade !== null ? ', прежняя оценка ' + h.grade : '')] : [h.grade >= 4 ? 'good' : h.grade === 3 ? 'mid' : 'bad', 'домашнее оценка ' + h.grade]);
+  const hwWord = (h) => (!h.sent ? ['bad', 'домашнее не сдано'] : h.pending ? ['mid', 'домашнее сдано, ждёт проверки' + (h.grade !== null ? ', прежняя оценка ' + h.grade : '')] : [h.grade >= 4 ? 'good' : h.grade === 3 ? 'mid' : 'bad', 'домашнее оценка ' + h.grade + (h.late ? ', сдано позже срока' : '')]);
   const hw = (l) => { if (!l.work?.homework) return ''; const [tone, text] = hwWord(l.work.homework); return `<span class="sm-pill ${tone}">${text}</span>`; };
   const lessons = c.lessons; // свежие сверху: так их уже отдаёт кабинет (cabinet.js), переворот ставил сверху самый старый
   return `<section class="me-card"><h2>Успеваемость</h2>

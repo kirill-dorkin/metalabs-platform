@@ -163,7 +163,8 @@ const LID = L.lid || L.track + '/' + String(L.n).padStart(2, '0');
 const KIT_PAGE = location.pathname.startsWith('/kit'); // страница собранной движком презентации учителя: /kit/?l=…
 const MAT = '/' + LID + '/materials/'; // файлы урока: шпаргалка, практика, домашнее задание
 // Домашнее задание и сдача работ — в кабинете ученика (22.12, SPEC.md §7.35; Кирилл: «чтобы не в презентациях это было, а с lms полностью
-// связано»): ДЗ открывается там после теста урока на все верные ответы; самостоятельное с урока сдаётся там же архивом или файлами
+// связано»): ДЗ открывается там после теста урока на все верные ответы; самостоятельное с урока сдаётся там же архивом или файлами.
+// Самого теста в презентации нет (27.12, Кирилл: «тест по уроку был не в презентации, а только для открытия дз»)
 const CABINET = '/me/lesson/' + LID;
 const cabinetBtn = (text, cls) => '<a class="' + (cls || 'secondary') + '" href="' + CABINET + '" target="_blank" rel="noopener">' + text + '</a>';
 // включается по ?self или у ученика на трансляции, когда преподаватель отпустил на практику (без перезагрузки)
@@ -202,7 +203,6 @@ const STUDENT_LINK = ACCESS ? ACCESS.role === 'student' && !!ACCESS.code : /^\d{
 // ученик следует за преподавателем, пока урок не начался или идёт объяснение; после — урок «сам»
 const FOLLOW = STUDENT_LINK && (!ACCESS || ACCESS.mode === 'ready' || ACCESS.mode === 'live');
 // тест урока: пришли по ссылке группы — код группы идёт дальше (ученик выбирает себя из списка группы)
-const QUIZ_URL = '/quiz/?lesson=' + LID + (STUDENT_LINK && LIVE ? '&g=' + encodeURIComponent(LIVE) : '');
 // на время объяснения сервер отдал урок без ответов — ответы приходят с нажатиями преподавателя, полный урок — на практике и после
 let STRIPPED = !!(ACCESS && ACCESS.role === 'student' && FOLLOW);
 if (ACCESS && ACCESS.role === 'student' && ACCESS.code) { try { localStorage.setItem(LINK_KEY, ACCESS.code); } catch (e) { /* */ } }
@@ -257,7 +257,7 @@ function selfPanel(s) {
   if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
   if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
-  if (s.type === 'end') links.push(['Пройти тест урока', QUIZ_URL], ['Домашнее задание в кабинете', CABINET]);
+  if (s.type === 'end') links.push(['Домашнее задание в кабинете', CABINET]);
   const text = (s.type === 'type' ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
@@ -582,7 +582,7 @@ function finish() {
         return '<li class="' + (i < k ? 'open' : 'wait') + (i === k - 1 ? ' now' : '') + '"><button type="button" class="fin-open" data-action="set-step" data-value="' + (i + 1) + '"' + (SELF ? ' disabled' : '') + '><span class="fin-n">' + (i + 1) + '</span><span class="fin-text"><b>' + esc(name) + '</b><span class="fin-gist">' + rich(g[2] || '') + '</span></span></button>'
           + (SELF && go >= 0 ? '<button class="secondary fin-go" data-action="goto" data-value="' + go + '">К слайду ' + (go + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
       + '<div class="fin-bar" data-fix="низ">' + (SELF ? '' : '<span class="key-hint' + (k < n ? '' : ' off') + '">Пробел: открыть следующий пункт</span>')
-      + (e.links === false ? '' : '<div class="buttons"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + cabinetBtn('Домашнее задание в кабинете ↗') + '</div>')
+      + (e.links === false ? '' : '<div class="buttons">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '</div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div></div>';
   }
   // Финал-эталон: те же цели, что на обложке, — «Проверьте себя». Не уверены — кнопка ведёт к слайду темы (goal[1] = id слайда).
@@ -590,11 +590,11 @@ function finish() {
     const at = (id) => slides.findIndex((x) => x.id === id);
     return '<div class="closing check"><span class="tag">' + (L.look === 'pill' ? esc(TR.name) + ' #' + NO + ' · итог' : esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ') + '</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
-      + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + cabinetBtn('Домашнее задание в кабинете ↗') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
+      + (e.links === false ? '' : '<div class="buttons" style="justify-content:center">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
   }
   return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
-    + (e.links === false ? '' : '<div class="buttons" style="justify-content:center"><a class="primary" href="' + QUIZ_URL + '" target="_blank" rel="noopener">Тест урока</a>' + cabinetBtn('Домашнее задание в кабинете ↗') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
+    + (e.links === false ? '' : '<div class="buttons" style="justify-content:center">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
 const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;

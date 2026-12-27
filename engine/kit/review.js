@@ -68,7 +68,7 @@ export function reviewPlan(pack, examId, { results = {}, items = {}, students = 
   let used = 0;
   for (const b of taken) {
     const it = pack.lessons[b.lesson].items.map((i) => pack.items[i]).find((x) => x.skill === b.skill && !shown.has(x.id) && strength(x.how) <= strength('build'));
-    if (it && used + it.minutes <= f.test) { test.push(it.id); used += it.minutes; }
+    if (it && used + it.minutes <= pack.lesson.test) { test.push(it.id); used += it.minutes; }
   }
 
   // практика: у каждого ученика свой набор по его ошибкам, сколько помещается во время практики
@@ -78,7 +78,7 @@ export function reviewPlan(pack, examId, { results = {}, items = {}, students = 
     let m = 0;
     for (const id of list) {
       const it = pack.skills[id] && pickItem(pack, id, 'write', { rand: () => 0 });
-      if (it && m + it.minutes <= tl.parts[3].minutes) { mine.push(it.id); m += it.minutes; }
+      if (it && m + it.minutes <= tl.parts.at(-1).minutes) { mine.push(it.id); m += it.minutes; }
     }
     personal[sid] = mine;
   }
@@ -99,7 +99,7 @@ export function reviewPlan(pack, examId, { results = {}, items = {}, students = 
     presentation: { minutes: round1(minutes), blocks: taken },
     later: later.map((b) => ({ skill: b.skill, title: b.title, percent: b.percent })),
     test: { minutes: round1(used), items: test },
-    practice: { minutes: tl.parts[3].minutes, personal },
+    practice: { minutes: tl.parts.at(-1).minutes, personal },
     reserve: hard.length ? { minutes: round1(sum(hard.map((b) => b.minutes))), skills: hard.map((b) => b.skill) } : null,
     why,
   };
@@ -135,7 +135,7 @@ export function reviewDeck(pack, plan) {
     }
   });
   // практика: у каждого свои упражнения по своим ошибкам (reviewPlan, practice.personal) в тренажёре
-  slides.push({ slide: { type: 'task', tag: 'практика · по своим ошибкам', section: 'Практика', minutes: plan.timeline.parts[3].minutes, title: 'Практика: <em>каждый по своим ошибкам</em>',
+  slides.push({ slide: { type: 'task', tag: 'практика · по своим ошибкам', section: 'Практика', minutes: plan.timeline.parts.at(-1).minutes, title: 'Практика: <em>каждый по своим ошибкам</em>',
     lead: 'Каждый сам, на телефоне или компьютере. Тренажёр даёт упражнения по навыкам, где вы ошибались.',
     list: ['Откройте тренажёр в кабинете', 'Сначала идут навыки, где вы ошибались: тренажёр выбирает их сам', 'Ошиблись: прочитайте объяснение, упражнение вернётся ещё раз'],
     checkTitle: 'Готово, когда', check: 'Тренажёр показал, что на сегодня всё', go: ['Открыть тренажёр', '/me/train'],

@@ -146,6 +146,10 @@ export function scheduledStart(schedule, at, changes = []) {
   }
   return best;
 }
+// с какого дня теста урока на занятии нет (27.12, Кирилл: «тест по уроку был не в презентации, а только для открытия дз»)
+let TEST_HOME_SINCE = Date.UTC(2026, 11, 28) - 6 * 3600_000; // 28.12.2026, полночь по Бишкеку
+export const setTestHomeSince = (t) => { TEST_HOME_SINCE = t; }; // для тестов
+
 // Пары по расписанию за период [from, to) — для «нет данных: трансляции не было»
 export function scheduledSlots(schedule, from, to) {
   if (!Array.isArray(schedule) || !schedule.length) return [];
@@ -542,8 +546,9 @@ export function statusOf(row, meeting, excuseRow, now = Date.now(), mode = 'clas
   const mainDur = pAt ? Math.max(60_000, pAt - Number(m.started_at) - Number(m.paused_ms || 0)) : 0;
   const check2 = Number(ctx.check2 || 0);
   // в классе ушёл раньше: не отметился во второй раз — или (у урока есть тест) не начал тест урока на занятии
-  // и последний раз был на связи больше чем за 20 минут до конца
-  const byTest = place === 'class' && !check2 && ctx.hasTest && !m.live && !ctx.tookTest && m.end - Number(row.last_seen) > 20 * 60_000;
+  // и последний раз был на связи больше чем за 20 минут до конца. С 28.12 тест проходят дома, перед домашним заданием: по нему
+  // не судим (иначе один прошёл его в классе, и остальные «ушли раньше»), прежние занятия считаются как раньше
+  const byTest = Number(m.started_at) < TEST_HOME_SINCE && place === 'class' && !check2 && ctx.hasTest && !m.live && !ctx.tookTest && m.end - Number(row.last_seen) > 20 * 60_000;
   const leftClass = (checked && check2 > 0 && !row.check2_at && arrived < check2) || byTest;
   // онлайн ушёл раньше — только если ушёл до конца обязательной части (после «Отпустить на практику» можно отключаться)
   const left = leftClass || (place === 'online' && (pAt ? pAt - Number(row.last_seen) > lateMs : !m.live && m.end - Number(row.last_seen) > lateMs));

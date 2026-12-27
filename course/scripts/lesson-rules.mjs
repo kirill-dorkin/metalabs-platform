@@ -233,7 +233,7 @@ export function check(id, L = loadLesson(id)) {
     ['разминка', has((s) => s.section === 'Разминка')],
     ['практика «вместе»', has((s) => s.type === 'practice' && s.practice === 'joint')],
     ['практика «сам»', has((s) => s.type === 'practice' && s.practice === 'solo')],
-    ['«Проверьте себя» и тест урока', has((s) => s.type === 'end')],
+    ['«Проверьте себя»', has((s) => s.type === 'end')],
     ['шпаргалка', has((s) => s.type === 'summary')],
   ];
   for (const [name, ok] of parts) if (!ok) add('error', 'parts', `нет обязательной части: ${name}`);

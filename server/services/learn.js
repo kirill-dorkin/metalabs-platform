@@ -18,6 +18,7 @@ import qrcode from 'qrcode-generator';
 import { events } from './skills.js';
 import { groupProfile } from './profile.js';
 import { studentOf } from './cabinet.js';
+import * as points from './points.js';
 import { lessonSource } from '../slides/index.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -162,15 +163,12 @@ function queue(c, answers, now, extra) {
 // навык первой недели, на который ученик ещё не ответил верно, ему показан как «знакомо», а не «не получается» (знакомство без давления)
 const skillView = (P, id, s, level = kit.gentle(P.skills[id], s) ? 'seen' : s.level) => ({ id, title: P.skills[id].title, level, label: kit.LEVELS[level], confirmed: s.confirmed, due: s.due, validUntil: s.validUntil });
 
-// Рейтинг недели в группе: усилие за неделю у каждого ученика группы
-export async function ratingOf(c, now) { // и для экрана «Батлы» (server/services/battles.js)
-  if (!c.P.rating) return { on: false };
-  const list = c.group.students;
-  const all = await answersOf(list.map((s) => s.id));
-  const db = await getDb();
-  const out = new Set((await db.all(`SELECT id FROM students WHERE rating_out = 1 AND group_id = ?`, [c.group.id])).map((r) => r.id));
-  const rows = list.map((s) => ({ id: s.id, name: groups.shortName(s.fullName), out: out.has(s.id), ...kit.weekScore(c.P, all.get(s.id) || [], { now, tz: TZ_HOURS }) }));
-  return kit.rating(rows, c.st.id);
+// Рейтинг недели в группе: очки за тесты, работы, тренажёр, печать и батлы (27.12, server/services/points.js)
+const ratingOf = (c, now) => (c.P.rating ? points.ratingOf(c, now) : { on: false });
+// страница «Рейтинг» кабинета: место, соседи, мои очки по видам, итог прошлой недели
+export async function groupRating(token, now = Date.now()) {
+  const st = await studentOf(token), group = await groups.get(st.group_id);
+  return (await pack()).rating ? points.ratingOf({ group, st }, now, { full: true }) : { on: false };
 }
 
 // Урок, в котором ученик уже отвечал в режиме урока, считается у него пройденным: его навыки сразу видны в «Навыках»

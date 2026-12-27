@@ -8,6 +8,7 @@ import * as groups from './groups.js';
 import { program, lessonName } from './program.js';
 import { loadBank, canon } from '../../engine/lessons.js';
 import { partsOf, hasTest, testsOf, stateOf, WORK_SINCE } from './work.js';
+import * as deadlines from './deadlines.js';
 
 const DAY = 864e5;
 export const DUE_DAYS = 7; // через неделю после урока несданное становится долгом (2): до этого урок «в работе»
@@ -55,13 +56,14 @@ export function moduleGrade(list) {
 const partOf = (x) => {
   if (!x || !x.current) return { missing: true };
   const mark = x.mark ? Number(x.mark.grade) : null;
-  return { id: x.current.id, mark, pending: x.current.status === 'sent', grade: mark, comment: x.mark?.comment || '', at: Number(x.current.created_at) };
+  return { id: x.current.id, mark, pending: x.current.status === 'sent', grade: mark, comment: x.mark?.comment || '', at: Number(x.current.created_at), late: !!Number((x.mark || x.current).late) };
 };
 
 // Все уроки ученика с оценками и модули. st — ученик (groups: studentView), group — его группа
 export async function forStudent(st, group, now = Date.now(), pre = {}) {
   const p = pre.p || await program(group.id, now);
   const [tests, work] = await Promise.all([testsOf(st, group), stateOf([st.id])]);
+  const till = pre.till || await deadlines.ofGroup(group, p, now); // сроки домашнего (27.12): до следующего урока группы
   const lessons = [], cur = new Set(p.current.map((l) => l.id));
   for (const b of p.blocks) for (const tid of b.tracks) for (const l of p.tracks.find((t) => t.id === tid).lessons) {
     const id = canon(l.id), parts = partsOf(id), t = tests[id];
@@ -81,8 +83,10 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
       joint: has.joint ? partOf(w('joint')) : null,
       homework: has.homework ? partOf(w('homework')) : null,
     };
-    const overdue = !!(l.date && now - l.date > DUE_DAYS * DAY);
-    lessons.push({ lessonId: id, name: lessonName(id), block: b.id, date: l.date || null, due, overdue, parts: ps, testWrong: t && !t.ok ? t.wrong : [], grade: lessonGrade(ps, { due, overdue }) });
+    // несданное становится долгом через неделю, но не раньше срока домашнего (каникулы, перенос)
+    const deadline = due && has.homework ? till.get(id) ?? null : null;
+    const overdue = !!(l.date && now - l.date > DUE_DAYS * DAY && !(deadline > now));
+    lessons.push({ lessonId: id, name: lessonName(id), block: b.id, date: l.date || null, due, overdue, deadline, parts: ps, testWrong: t && !t.ok ? t.wrong : [], grade: lessonGrade(ps, { due, overdue }) });
   }
   const modules = p.blocks.map((b) => ({ id: b.id, n: b.n, title: b.title, ...moduleGrade(lessons.filter((l) => l.block === b.id)) })).filter((m) => m.due || m.counted);
   return { lessons, modules };
@@ -129,7 +133,7 @@ export async function ofStudent(studentId, weak = [], now = Date.now()) {
 
 // Оценки группы: у каждого ученика оценки уроков и модулей (журнал учителя). Программа группы считается один раз
 export async function ofGroup(group, now = Date.now()) {
-  const p = await program(group.id, now);
-  const rows = await Promise.all(group.students.map(async (s) => ({ studentId: s.id, name: s.fullName, ...(await forStudent(s, group, now, { p })) })));
+  const p = await program(group.id, now), till = await deadlines.ofGroup(group, p, now);
+  const rows = await Promise.all(group.students.map(async (s) => ({ studentId: s.id, name: s.fullName, ...(await forStudent(s, group, now, { p, till })) })));
   return { rows };
 }

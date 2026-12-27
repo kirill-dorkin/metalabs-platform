@@ -11,7 +11,8 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
 import * as kit from '../../engine/kit/index.js';
-import { ctx, answersOf, ratingOf } from './learn.js';
+import { ctx, answersOf } from './learn.js';
+import { ratingOf } from './points.js';
 import { studentOf } from './cabinet.js';
 import { shortName as nameShort } from './groups.js';
 
@@ -117,7 +118,7 @@ export async function home(token, now = Date.now()) {
     // соревнование видно на одном экране (02.12): свой счёт за 7 дней и рейтинг недели группы (тот же, что в тренажёре:
     // первые трое и соседи, по желанию; ответы в батлах идут в его баллы как подтверждённые навыки)
     week: { played: duels.filter((d) => d.me?.finished).length, wins: duels.filter((d) => d.result === 'win').length },
-    rating: await ratingOf(c, now),
+    rating: c.P.rating ? await ratingOf(c, now) : { on: false },
   };
 }
 

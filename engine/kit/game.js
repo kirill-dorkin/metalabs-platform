@@ -124,30 +124,16 @@ export function weekStart(now = Date.now(), tz = 6) {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back) - tz * 3600e3;
 }
 
-// Усилие за неделю: сколько разных навыков ученик подтвердил ответом нужного вида и сколько шагов практики сдал.
-// Не способности и не весь курс: каждую неделю все начинают с нуля.
-export function weekScore(pack, answers, { now = Date.now(), tz = 6 } = {}) {
-  const from = weekStart(now, tz);
-  const skills = new Set();
-  let steps = 0, at = null;
-  for (const a of answers) {
-    if (a.at < from || a.at > now || !a.ok || a.retry || !pack.skills[a.skill]) continue;
-    if (a.how === 'make') { steps++; at = a.at; continue; }
-    if (strength(a.how) >= strength(pack.skills[a.skill].proof) && !skills.has(a.skill)) { skills.add(a.skill); at = a.at; }
-  }
-  return { score: skills.size + steps, skills: skills.size, steps, at };
-}
-
 // Рейтинг недели внутри группы. rows: [{ id, name, score, at, out: отказался участвовать }].
-// Ученик видит первых трёх и своё место с соседями, а не весь список. Меньше 4 участников: рейтинга нет
-// (small: в группе меньше четырёх неотказавшихся, рейтинг не появится и при баллах у всех).
-export function rating(rows, me, { enabled = true } = {}) {
+// Ученик видит первых трёх и своё место с соседями, а не весь список. Меньше min участников: рейтинга нет
+// (small: неотказавшихся в группе меньше min, рейтинг не появится и при баллах у всех). gap: сколько баллов до места выше.
+export function rating(rows, me, { enabled = true, min = 4 } = {}) {
   const mine = rows.find((r) => r.id === me);
   if (!enabled || mine?.out) return { on: false, out: !!mine?.out };
   const list = rows.filter((r) => !r.out && r.score > 0).sort((a, b) => b.score - a.score || (a.at ?? Infinity) - (b.at ?? Infinity));
-  if (list.length < 4) return { on: false, few: true, small: rows.filter((r) => !r.out).length < 4 };
+  if (list.length < min) return { on: false, few: true, small: rows.filter((r) => !r.out).length < min };
   const row = (r, i) => ({ place: i + 1, name: r.name, score: r.score, me: r.id === me });
   const i = list.findIndex((r) => r.id === me);
   const near = i < 0 ? [] : list.map(row).slice(Math.max(3, i - 1), i + 2).filter((r) => r.place > 3);
-  return { on: true, total: list.length, place: i < 0 ? null : i + 1, top: list.slice(0, 3).map(row), near };
+  return { on: true, total: list.length, place: i < 0 ? null : i + 1, top: list.slice(0, 3).map(row), near, ...(i > 0 ? { gap: list[i - 1].score - list[i].score } : {}) };
 }

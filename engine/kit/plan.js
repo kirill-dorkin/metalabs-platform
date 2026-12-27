@@ -1,11 +1,14 @@
 // Расклад урока и сборка презентации (docs/ENGINE-TZ.md, раздел 4).
 // Формула урока: презентация → тест → перерыв → самостоятельная практика. Все минуты берутся из паспорта курса.
+// testHome в паспорте (27.12, Кирилл: «тест по уроку был не в презентации, а только для открытия дз»): тест ученик проходит в кабинете
+// перед домашним заданием, на уроке его нет; test тогда говорит только, на сколько минут собирать сам тест
 import { EXPLAINS, OPTIONAL_ORDER, STEPS, sum, round1, rng, shuffle, strength } from './standard.js';
 
-// Рамка урока: из чисел паспорта следует, сколько остаётся на презентацию (90 − 10 − 10 − 30 = 40)
+// Рамка урока: из чисел паспорта следует, сколько остаётся на презентацию (90 − 10 − 10 − 30 = 40).
+// Тест в кабинете (testHome): презентация от этого не растёт, его минуты достаются практике
 export function frame(lesson) {
-  const { minutes, test, break: rest, practiceMin } = lesson;
-  return { minutes, test, break: rest, practiceMin, presentationMax: minutes - test - rest - practiceMin };
+  const { minutes, break: rest, practiceMin } = lesson, test = lesson.testHome ? 0 : lesson.test;
+  return { minutes, test, break: rest, practiceMin, presentationMax: minutes - lesson.test - rest - practiceMin };
 }
 
 // Расклад урока при презентации длиной presentation минут: практике достаётся всё, что осталось
@@ -15,7 +18,7 @@ export function timeline(lesson, presentation) {
   return {
     parts: [
       { kind: 'presentation', minutes: round1(presentation) },
-      { kind: 'test', minutes: f.test },
+      ...(f.test ? [{ kind: 'test', minutes: f.test }] : []),
       { kind: 'break', minutes: f.break },
       { kind: 'practice', minutes: Math.max(0, practice) },
     ],
@@ -141,8 +144,8 @@ export function lessonPlan(pack, lessonId, { budget, pace = 1, facts = {}, befor
   return {
     lesson: { id: lesson.id, name: lesson.name, title: lesson.title, legacy: !!lesson.legacy },
     budget: B, pace, timeline: tl, presentation,
-    test: lessonTest(pack, lesson, { minutes: f.test, seed: seed || lesson.id, skip: presentation.cut }),
-    practice: practicePlan(lesson, tl.parts[3].minutes),
+    test: lessonTest(pack, lesson, { minutes: pack.lesson.test, seed: seed || lesson.id, skip: presentation.cut }),
+    practice: practicePlan(lesson, tl.parts.at(-1).minutes),
     closing: lesson.scenes.filter((s) => s.role === 'sum'), // итог: показывается в конце практики
     why,
   };

@@ -2,6 +2,7 @@
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
 import { esc, highlight, detectLang, waiting, here, toApp } from '/app/core.js';
+import { teaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -193,14 +194,6 @@ function exercise(it) {
 }
 
 // ───────── когда упражнений нет: итог дня, ачивки, рейтинг недели
-function rating(r) {
-  if (!r || (!r.on && !r.out)) return '';
-  if (r.out) return `<div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">Вы не участвуете. Ваши баллы никто не видит.</p><button type="button" class="me-link" data-rate="on">Участвовать</button></div>`;
-  const row = (x) => `<li${x.me ? ' class="me"' : ''}><i>${x.place}</i><span>${esc(x.name)}${x.me ? ' (вы)' : ''}</span><b>${x.score}</b></li>`;
-  return `<div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">Баллы за эту неделю: навыки, подтверждённые в тренировке и в батлах, и сданные шаги практики. В понедельник все начинают с нуля.</p>
-    <ol>${r.top.map(row).join('')}${r.near.length ? `<li class="gap" aria-hidden="true">…</li>${r.near.map(row).join('')}` : ''}</ol>
-    <button type="button" class="me-link" data-rate="off">Не участвовать</button></div>`;
-}
 // строка над упражнением в режиме урока: какой урок и что идёт
 const stageLine = () => (D.battle ? `<p class="tr-mode"><b>Батл: ${esc(D.battle.name || 'одноклассник')}</b><span>вопрос ${D.battle.q ? D.battle.q.n : D.battle.of} из ${D.battle.of}</span></p>` : D.lesson ? `<p class="tr-mode"><b>${esc(D.lesson.name)}</b><span>${D.lesson.stage === 'test' ? 'Тест урока' : 'Практика урока'}</span></p>`
   : D.prep ? `<p class="tr-mode"><b>Подготовка: ${esc(D.prep.title.split('.')[0])}</b><span>${D.prep.ready} из ${D.prep.skills} ${plural(D.prep.skills, 'темы', 'тем', 'тем')}</span></p>` : '');
@@ -235,7 +228,7 @@ function finish() {
     ${t.more ? '<button type="button" class="action secondary" data-more>Потренироваться ещё</button>' : ''}
     ${s.total ? `<a class="tr-sum" href="#/skills"><b>${s.confirmed} из ${s.total}</b><span>навыков подтверждено${s.soon ? ` · у ${s.soon} срок истекает до следующего урока` : ''}</span><em>Мои навыки</em></a>` : ''}
     ${g.earned.length ? `<div class="tr-ach"><h3>Ачивки: ${g.earned.length} из ${g.catalog.length}</h3><ul>${g.earned.map((a) => `<li title="${esc(a.text)}">${esc(a.title)}</li>`).join('')}</ul></div>` : ''}
-    ${rating(g.rating)}</section>`;
+    ${teaser(g.rating)}</section>`;
 }
 
 // Подготовка к тестированию (28.11, SPEC.md §7.25 и §7.26): что будет в тестировании, сколько его тем уже подтверждено и вход
@@ -321,7 +314,6 @@ async function act(b) {
   const it = cur();
   if (b.dataset.challenge) { busy = true; fail = ''; const from = H(); let r = null, d = {}; try { r = await io.post('/battles', { opponent: b.dataset.challenge }); d = await r.json().catch(() => ({})); } catch (e) { d = { error: e.message }; } busy = false; if (!r?.ok) { fail = d.error || 'Не получилось'; io.render(); return; } if (H() !== from) return; /* ушёл в другой раздел: в игру не утаскиваем */ location.hash = '#/train/battle/' + d.id; return; }
   if (b.dataset.decline) { gone.add(b.dataset.decline); busy = true; await io.post('/battles/' + b.dataset.decline + '/decline', {}).catch(() => {}); busy = false; return load('train'); }
-  if (b.dataset.rate) { busy = true; await io.post('/learn/rating', { on: b.dataset.rate === 'on' }).catch(() => {}); busy = false; return load('train'); }
   if (b.hasAttribute('data-more')) return load('more');
   if (b.hasAttribute('data-again')) { made = 0; return load('more'); } // подготовка: следующая порция вопросов тестирования
   if (b.hasAttribute('data-start')) { gate = false; made = 0; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; }
@@ -411,6 +403,6 @@ function battlesHtml() {
         : `<p class="me-hint">${esc(h.why || 'Пока батлов нет')}</p>`}
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>
     ${h.waiting.length || h.done.length ? `<section class="tr-card"><h2 class="tr-task">Итоги</h2>${h.week && h.week.played ? `<p class="me-hint" id="trWeek">За 7 дней: сыграно ${h.week.played}, побед ${h.week.wins}.</p>` : ''}<ul class="tr-battle">${h.waiting.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>ждём соперника · у вас ${d.me.right} из ${d.questions}</em></li>`).join('')}${h.done.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>${res2(d)}</em></li>`).join('')}</ul></section>` : ''}
-    ${rating(h.rating) ? `<section class="tr-card">${rating(h.rating)}</section>` : h.rating && h.rating.few ? `<section class="tr-card"><div class="tr-rate"><h3>Рейтинг недели</h3><p class="me-hint">${h.rating.small ? 'Рейтинг бывает, когда в нём участвуют хотя бы четверо из группы, а в вашей группе их меньше.' : 'Появится, когда баллы за неделю наберут четверо из группы.'} Баллы дают навыки, подтверждённые в тренировке и в батлах, и сданные шаги практики.</p></div></section>` : ''}
+    ${teaser(h.rating)}
     `;
 }

@@ -11,6 +11,7 @@ import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
 import { stop, leftOf } from '/me/path.js';
 import * as learn from '/me/learn.js';
 import * as typing from '/me/typing.js';
+import * as rank from '/me/rating.js';
 import { zipOfPicked } from '/app/zip-make.js';
 
 const app = document.getElementById('app');
@@ -35,6 +36,8 @@ const when = (ms) => {
   const d = new Date(ms), in_ = (k) => { const x = new Date(); x.setDate(x.getDate() + k); return x.toDateString() === d.toDateString(); };
   return (in_(0) ? 'сегодня' : in_(1) ? 'завтра' : DAYS[d.getDay()] + ', ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })) + ' в\u00a0' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 };
+// срок домашнего (27.12, server/services/deadlines.js): до начала следующего урока группы; позже сдать можно, оценка на балл ниже
+const untilText = (t) => (t > Date.now() ? `сдайте до следующего урока: ${when(t)}` : 'срок прошёл: сдать можно, оценка будет на балл ниже');
 const absent = (a) => a && (a.status === 'absent' || a.status === 'excused');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const post = (path, body, type = 'application/json') => (LOOK ? Promise.resolve(new Response(JSON.stringify({ error: 'Это просмотр кабинета: сохраняет только сам ученик' }), { status: 403, headers: { 'Content-Type': 'application/json' } })) : fetch(api + path, { signal: type === 'application/json' ? AbortSignal.timeout?.(35_000) : undefined, method: 'POST', headers: { 'Content-Type': type }, body: type === 'application/json' ? JSON.stringify(body) : body }).catch(() => { throw new Error('Нет связи: попробуйте ещё раз'); }));
@@ -74,10 +77,10 @@ function tasksOf(c) {
     if (missed && see) out.push({ title: 'Урок без вас: ' + l.name, sub: 'Посмотрите и сдайте тест: урок засчитается', href: see, blank: !!l.recording[0], btn: l.recording[0] ? 'Смотреть запись' : 'Повторить урок' });
     // 22.12 (SPEC.md §7.35): тест урока обязателен и открывает домашнее задание, когда все ответы верные; работы сдаются в кабинете
     const w = l.work, locked = w?.homework?.locked, soon = i === 0 && c.next ? ' · до урока ' + when(c.next.at) : '';
-    if (l.test && (!passed || locked)) out.push({ title: 'Тест: ' + l.name, sub: locked ? (l.testResult ? `лучший результат ${l.testResult.best}%: ответьте верно на все вопросы, и откроется домашнее задание` : 'ответьте верно на все вопросы, и откроется домашнее задание') + soon : l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : i === 0 && c.next ? 'до урока ' + when(c.next.at) : '', href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
+    if (l.test && (!passed || locked)) out.push({ title: 'Тест: ' + l.name, sub: locked ? (l.testResult ? `лучший результат ${l.testResult.best}%: ответьте верно на все вопросы, и откроется домашнее задание` : 'ответьте верно на все вопросы, и откроется домашнее задание') + (w.homework.deadline ? ' · ' + untilText(w.homework.deadline) : soon) : l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : i === 0 && c.next ? 'до урока ' + when(c.next.at) : '', href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
     if (w) {
       if (w.joint && !w.joint.sent) out.push({ title: 'Самостоятельное задание: ' + l.name, sub: 'задание с урока: сдайте архивом или файлами', hw: l.lessonId, btn: 'Сдать самостоятельное', short: 'Сдать' });
-      if (w.homework && !locked && !w.homework.sent) out.push({ title: 'Домашнее задание: ' + l.name, sub: 'скачайте задание и сдайте архивом или файлами' + soon, hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
+      if (w.homework && !locked && !w.homework.sent) out.push({ title: 'Домашнее задание: ' + l.name, sub: w.homework.deadline ? untilText(w.homework.deadline) : 'скачайте задание и сдайте архивом или файлами' + soon, hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
       if (w.homework?.grade !== null && w.homework?.grade <= 3 && !w.homework.pending) out.push({ title: 'Исправить домашнее задание: ' + l.name, sub: `оценка ${w.homework.grade}: прочитайте комментарий и сдайте снова`, hw: l.lessonId, btn: 'Исправить', short: 'Исправить' });
     } else {
       const hw = l.homework; // уроки до сдачи в кабинете (до 22.12): шаги автопроверки, как раньше
@@ -105,13 +108,13 @@ document.addEventListener('click', (e) => { const a = e.target.closest('[data-mi
 const taskLi = (t, bright) => `<li class="me-task"><div><b>${esc(t.title)}</b>${t.sub ? `<span>${esc(t.sub)}</span>` : ''}</div>${act(t, bright ? '' : ' secondary todo', t.short || t.btn)}</li>`;
 
 // ───────── разделы кабинета (docs/UX.md §5б2): меню сверху, как в привычных учебных платформах. Адрес раздела — после «#/»: его можно открыть ссылкой и кнопкой «назад»
-const NAV = [['', 'Сегодня'], ['path', 'Путь'], ['train', 'Тренажёр'], ['tasks', 'Задания'], ['profile', 'Профиль']]; // разделы со своим адресом
+const NAV = [['', 'Сегодня'], ['path', 'Путь'], ['train', 'Тренажёр'], ['tasks', 'Задания'], ['rating', 'Рейтинг'], ['profile', 'Профиль']]; // разделы со своим адресом
 // Меню (02.12, Кирилл: «слева, как в LMS для учителя, что бы было меню у ученика… добавить батлы и тренажер печати, витрина проектов»;
 // docs/UX.md §5з46). На компьютере колонка слева с подписями групп. На телефоне панель снизу: в ней помещается не больше пяти
 // пунктов, поэтому «Батлов» и «Печати кода» там нет, а пункт «Тренажёр» подписан «Практика»: он открывает тренажёр, вверху которого
 // переключатель «Тренажёр · Батлы · Печать» (классы wide и narrow: что видно на компьютере и что на телефоне).
 // [адрес, название, подпись группы перед пунктом]
-const MENU = [['', 'Сегодня', 'Учёба'], ['path', 'Путь'], ['tasks', 'Задания'], ['train', 'Тренажёр', 'Практика'], ['train/battles', 'Батлы'], ['train/typing', 'Печать кода']];
+const MENU = [['', 'Сегодня', 'Учёба'], ['path', 'Путь'], ['tasks', 'Задания'], ['rating', 'Рейтинг'], ['train', 'Тренажёр', 'Практика'], ['train/battles', 'Батлы'], ['train/typing', 'Печать кода']];
 const section = (r) => (r === 'lesson' ? 'path' : r === 'skills' ? 'train' : r === 'train' && /^train\/battle/.test(hashPath()) ? 'train/battles' : r === 'train' && hashPath() === 'train/typing' ? 'train/typing' : r);
 const hashPath = () => here(); // раздел в пути адреса: /me/train/typing (с 03.12, web/app/core.js cleanUrls)
 // страница урока — #/lesson/js/14: раздел меню у неё «Путь»
@@ -127,6 +130,7 @@ const ICON = {
   '': '<path d="M3 9.5 10 3l7 6.5V17h-4.5v-4.5h-5V17H3z"/>',
   path: '<path d="M5 15V9.5a3 3 0 0 1 3-3h4a3 3 0 0 0 3-3V5"/><circle cx="5" cy="16.5" r="1.5"/><circle cx="15" cy="3.5" r="1.5"/>',
   tasks: '<rect x="3.5" y="3" width="13" height="14" rx="2.5"/><path d="m7 10.2 2 2 4-4.4"/>',
+  rating: '<path d="M3.5 17v-5h4v5M8 17V4.5h4V17M12.500 17V9h4v8M2.500 17h15"/>'.replaceAll('.500', '.5'),
   train: '<path d="M11 2.5 4.5 11H9l-1 6.5L15.500 9H11z"/>'.replace('15.500', '15.5'),
   'train/battles': '<path d="M4 3.5 12.5 12M16 3.5 7.5 12M5.5 13.5l2 2M12.5 15.5l2-2M3.5 17 6 14.5M16.5 17 14 14.5"/>',
   'train/typing': '<rect x="2.5" y="5" width="15" height="10" rx="2.5"/><path d="M6 8.5h.01M10 8.5h.01M14 8.5h.01M7 12h6"/>',
@@ -239,7 +243,7 @@ function homeHtml(S) {
           ${c.student.goal ? '' : '<button type="button" class="me-pill" data-goal-edit>Выбрать цель</button>'}
         </div>
       </section>
-      <div class="me-band">${progHtml(c)}</div>
+      <div class="me-band">${rank.teaser(S.rank)}${progHtml(c)}</div>
       ${goalDlg(c.student.goal)}
     </div>`;
 }
@@ -296,12 +300,12 @@ function lessonHtml(l) {
 
 // работы урока в кабинете (22.12): самостоятельное, домашнее, оценка за урок — строками на остановке пути
 const partWord = (p, locked) => (locked ? '<span class="muted">откроется после теста на все верные ответы</span>' : !p.sent ? '<span class="muted">не сдано</span>'
-  : p.pending ? `<span class="sm-pill mid">на проверке</span>${p.grade !== null ? ` <small>прежняя оценка ${p.grade}</small>` : ''}` : `<span class="sm-pill ${p.grade >= 4 ? 'good' : p.grade === 3 ? 'mid' : 'bad'}">оценка ${p.grade}</span>`);
+  : p.pending ? `<span class="sm-pill mid">на проверке</span>${p.grade !== null ? ` <small>прежняя оценка ${p.grade}</small>` : ''}` : `<span class="sm-pill ${p.grade >= 4 ? 'good' : p.grade === 3 ? 'mid' : 'bad'}">оценка ${p.grade}</span>${p.late ? ' <small>сдано позже срока</small>' : ''}`);
 function workRows(l, row) {
   const w = l.work, go = (text, todo) => `<button type="button" class="action secondary${todo ? ' todo' : ''}" data-hw="${esc(l.lessonId)}">${text}</button>`;
   const g = w.grade;
   return (w.joint ? row('Самостоятельное', partWord(w.joint), go(w.joint.sent ? 'Открыть' : 'Сдать', !w.joint.sent)) : '')
-    + (w.homework ? row('Домашнее задание', partWord(w.homework, w.homework.locked), go(w.homework.locked ? 'Открыть' : w.homework.sent ? 'Открыть' : 'Сдать', !w.homework.locked && !w.homework.sent)) : '')
+    + (w.homework ? row('Домашнее задание', partWord(w.homework, w.homework.locked) + (!w.homework.sent && w.homework.deadline ? ` <small>${esc(untilText(w.homework.deadline))}</small>` : ''), go(w.homework.locked ? 'Открыть' : w.homework.sent ? 'Открыть' : 'Сдать', !w.homework.locked && !w.homework.sent)) : '')
     + (g ? row('Оценка за урок', g.mark !== null ? `<b class="me-mark-n">${g.mark}</b>${g.state === 'debt' ? ' <small>несданное за неделю считается двойкой</small>' : ''}` : `<span class="muted">${g.state === 'wait' ? 'работы на проверке' : 'появится, когда всё будет сдано'}</span>`) : '');
 }
 
@@ -472,8 +476,9 @@ function markHtml(p) {
   const wait = p?.current?.status === 'sent' ? `<p class="me-job-note">Отправлено ${esc(day(p.current.at))}. Оценка появится здесь.</p>` : '';
   if (!m) return wait;
   const who = m.byRole === 'auto' ? `Автопроверка: сделано шагов ${m.auto?.done ?? 0} из ${m.auto?.total ?? 0}` : `${esc(m.by || 'Преподаватель')}, ${esc(day(m.gradedAt))}`;
+  const late = m.late ? ` · сдано позже срока${m.byRole === 'auto' ? ', на балл ниже' : ''}` : '';
   const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : m.auto?.done < m.auto?.total ? 'Код не запускается: исправьте ошибку' : 'Все шаги выполнены') : 'Без комментария';
-  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}</span></div></div>${p.current?.id === m.id && m.auto && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
+  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}${late}</span></div></div>${p.current?.id === m.id && m.auto && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
 }
 // ответ автопроверки (27.12, Кирилл: «оценка и проверка будут автоматическими полностью»): что исправить первым и что в этом шаге
 // не совпало. Решения нет. Исправил — сдаёт снова, оценка обновляется сразу. Общая заметка про типы сюда не идёт: первой строкой должно стоять, что исправить
@@ -552,7 +557,7 @@ function loadJobs(id, hwBox, partsBox) {
           ${markHtml(joint)}
           <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download>Скачать файлы</a>${inBrowser(parts.joint) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
           ${sendHtml('joint', !!joint.current)}${askHtml(id, 'joint', joint)}</li>` : '';
-      const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет.</p>${howTo(id, 'solo', inBrowser(solo), true)}</li>` : '';
+      const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет, но даёт до 15 очков в рейтинге группы.</p>${howTo(id, 'solo', inBrowser(solo), true)}</li>` : '';
       if (jointHtml || soloHtml) {
         partsBox.hidden = false;
         partsBox.innerHTML = `<h2>Задания с урока</h2><ul class="me-parts">${jointHtml}${soloHtml}</ul>`;
@@ -561,12 +566,14 @@ function loadJobs(id, hwBox, partsBox) {
         if (so) bindUpload(so.querySelector('input[type=file]'), so.querySelector('.me-hw-res'), id, 'solo');
       }
     }
+    // срок (27.12): пока не сдано — до какого времени; сдано вовремя — напоминать нечего
+    const due = w?.homework?.deadline, dueHtml = !due || w.homework.current ? '' : `<p class="me-due${due > Date.now() ? '' : ' past'}">${due > Date.now() ? `Сдайте до следующего урока: <b>${esc(when(due))}</b>. Позже оценка будет на балл ниже.` : 'Срок прошёл, но сдать можно: оценка будет на балл ниже.'}</p>`;
     if (!w) hwBox.innerHTML = '<h2>Домашнее задание</h2><p class="me-job-text">Не получилось загрузить задание: обновите страницу.</p>';
     else if (!w.homework) hwBox.innerHTML = '<h2>Домашнее задание</h2><p class="me-job-text">У этого урока нет домашнего задания.</p>';
     else if (w.homework.locked) {
       // 22.12 (Кирилл: «Пока ученик не ответит на всё правильно, что бы не мог дойти до дз»): задание закрыто и на сервере
       hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${chipOf(null, true)}</div>
-        <p class="me-job-text">Сначала тест урока: ответьте верно на все вопросы, и задание откроется. Ошиблись: посмотрите разбор и пройдите тест ещё раз.</p>
+        ${dueHtml}<p class="me-job-text">Сначала тест урока: ответьте верно на все вопросы, и задание откроется. Ошиблись: посмотрите разбор и пройдите тест ещё раз.</p>
         ${w.test.tries ? `<p class="me-job-note">Лучший результат: ${w.test.best}% верных.</p>` : ''}
         ${test ? `<div class="me-acts"><a class="action" href="${esc(test)}">${w.test.tries ? 'Пройти тест ещё раз' : 'Пройти тест'}</a></div>` : ''}`;
     } else {
@@ -579,7 +586,7 @@ function loadJobs(id, hwBox, partsBox) {
       const ok = new Set(sent ? sent.filter((x) => x.state === 'ok').map((x) => x.n) : got.homework?.okSteps || []);
       // первое предложение шапки: что сделать. Остальное в ней (Ctrl+S, F5, SUMMARY.md) про работу в редакторе
       const what = (head.text.match(/^[^]*?[.!?](?=\s)/) || [head.text])[0];
-      hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${chipOf(w.homework)}</div>
+      hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${chipOf(w.homework)}</div>${dueHtml}
         ${head.title ? `<p class="me-job-title">${esc(head.title)}</p>` : ''}${what ? `<p class="me-job-text">${esc(what)}</p>` : ''}
         ${hw ? `<ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : sent?.some((s) => s.n === x.n && s.state === 'skip') ? ' <span class="me-job-note">(сверьте сами)</span>' : ''}</li>`).join('')}</ol>` : ''}
         ${markHtml(w.homework)}
@@ -668,6 +675,7 @@ const io = { get: (path) => get(api + path), post, look: LOOK, render: () => { i
 // ответ сервера пришёл, когда ученик уже в другом разделе: чужую страницу он не перерисовывает (25.12: поздний ответ тренажёра стирал набор в «Печати кода»)
 const only = (mine) => ({ ...io, render: () => { if (S && mine(hashPath())) render(); } });
 learn.init(only((h) => /^(train|skills)/.test(h) && h !== 'train/typing')); typing.init(only((h) => h === 'train/typing'));
+rank.init({ ...only((h) => h === 'rating'), data: () => S?.rank, set: (r) => { if (S) S.rank = r; } });
 let tick = 0;     // таймер: с начала урока проверять, идёт ли он
 let S = null;       // данные кабинета и то, что из них посчитано один раз
 let wantHw = '';    // урок, у которого после перехода на страницу урока надо показать домашнее задание («Сдать» в «Заданиях»)
@@ -708,11 +716,11 @@ async function load(quiet = false) {
   const live = c.next?.live;
   if (live) c.lessons.forEach((l) => { if (l.lessonId === c.next.lessonId) l.live = true; }); // урок идёт — его тест и домашнее задание ещё впереди
   const tasks = tasksOf(c);
-  const duels = LOOK ? [] : await get(api + '/battles/incoming').catch(() => []); // вызовы на батл — в колокольчик
+  const [duels, rating] = await Promise.all([LOOK ? [] : get(api + '/battles/incoming').catch(() => []), get(api + '/rating').catch(() => null)]); // вызовы на батл — в колокольчик; рейтинг группы — на «Сегодня»
   if (n !== asked) return;
-  const now = raw + JSON.stringify(duels), away = !!S && from !== hashPath();
+  const now = raw + JSON.stringify(duels) + JSON.stringify(rating), away = !!S && from !== hashPath();
   if (quiet && now === drawn) return; // нового нет: страница, фокус и набранное остаются
-  S = { c, live, tasks, mine, seen, duels };
+  S = { c, live, tasks, mine, seen, duels, rank: rating || S?.rank };
   if (quiet === 'data') return;
   if ((quiet || away) && busy(live)) return; // свежие данные покажет следующий опрос или переход
   drawn = now;
@@ -747,6 +755,7 @@ function exitPage(c) {
   };
 }
 
+let from = null; // раздел, который был на экране до перерисовки
 // раздел рисуется из уже полученных данных: переход по меню не ходит на сервер
 function render() {
   const c = S.c, r = route(), out = outBox();
@@ -754,13 +763,15 @@ function render() {
   app.classList.add('me-in');
   app.dataset.view = r || 'home';
   app.innerHTML = `${LOOK ? `<div class="me-look" role="status"><b>Просмотр кабинета ученика</b><span>${esc(c.student.name)} видит у себя то же самое. Нажатия здесь не сохраняются, и этот телефон ученика не запоминает.</span></div>` : ''}
-    ${barHtml(S)}<div class="me-page">${segHtml(r)}${r === 'path' ? pathHtml(S) : r === 'lesson' ? lessonPageHtml(S) : r === 'train' ? (hashPath() === 'train/typing' ? typing.html() : learn.trainHtml(S.duels)) : r === 'skills' ? learn.skillsHtml() : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
+    ${barHtml(S)}<div class="me-page">${segHtml(r)}${r === 'path' ? pathHtml(S) : r === 'lesson' ? lessonPageHtml(S) : r === 'train' ? (hashPath() === 'train/typing' ? typing.html() : learn.trainHtml(S.duels)) : r === 'skills' ? learn.skillsHtml() : r === 'rating' ? rank.html() : r === 'tasks' ? tasksHtml(S) : r === 'profile' ? profileHtml(S) : homeHtml(S)}</div>`;
   const slot = document.getElementById('meOutSlot');
   if (out && slot) slot.append(out);
   clearInterval(ytTimer);
   if (r === 'lesson') bindLesson();
   if (r === 'train' && hashPath() === 'train/typing') typing.bind(app); // «Печать кода» (web/me/typing.js)
   else if (r === 'train' || r === 'skills') learn.bind(app, r); // тренажёр и навыки: данные движка-конструктора (web/me/learn.js)
+  if (r === 'rating' && from !== 'rating') rank.open(); // свежие очки: ученик мог прийти из тренажёра
+  from = r;
   if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
   if (r === 'path') app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); // «Путь» открывается на «вы здесь»
   // открыл «Профиль» — ответы на отзывы прочитаны: в колокольчике их больше нет (отметка «новый» у ответа видна, пока он на странице)
@@ -800,6 +811,7 @@ function render() {
   };
   app.onclick = (e) => {
     if (r === 'train' && hashPath() === 'train/typing') { if (typing.click(e)) return; } else if ((r === 'train' || r === 'skills') && learn.click(e)) return;
+    if (r === 'rating' && rank.click(e)) return;
     if (e.target.closest('[data-goal-edit]')) { document.getElementById('goalPick').innerHTML = pickHtml(kind); document.getElementById('goalDlg').showModal(); return; } // три готовые картинки рисуются, только когда окно открывают
     // смена темы: как в кабинете преподавателя (web/app/shell.js), выбор запоминается на устройстве
     if (e.target.closest('#themeBtn')) { if (!themeTurn()) return; /* пауза между сменами темы (web/app/core.js) */ const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark'; h.classList.remove('dark', 'light'); h.classList.add(next); ls.set('ml_theme', next); return; }
