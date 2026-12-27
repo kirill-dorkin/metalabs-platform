@@ -2,7 +2,7 @@
 const own = c.route('GET', '/books'), list = c.route('GET', '/books');
 step(1);
 need('параметры page и limit: DefaultValuePipe и ParseIntPipe', () => own.news('DefaultValuePipe').ok && own.uses('page', 'limit', 'ParseIntPipe'));
-need('limit по умолчанию 2', () => list.news('DefaultValuePipe', (x) => x.num(2)));
+need('limit по умолчанию 2', () => list.news('DefaultValuePipe', (x) => x.deep().num(2)));
 need('ответ с полями items, total, page, pages', () => list.uses('items', 'total', 'page', 'pages'));
 step(2);
 need('enum Sort: id, title, year, -year', () => c.type('Sort').says(/^id$/, /^title$/, /^year$/, /^-year$/));

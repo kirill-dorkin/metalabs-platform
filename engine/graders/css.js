@@ -182,7 +182,7 @@ export function expand(prop, value) {
   } else if (prop === 'inset') {
     const [t, r, b, l] = sides(parts);
     out.push(['top', t], ['right', r], ['bottom', b], ['left', l]);
-  } else if (prop === 'border') {
+  } else if (/^border(-(top|right|bottom|left))?$/.test(prop)) {
     let width = 'medium';
     let style = 'none';
     const color = [];
@@ -191,7 +191,7 @@ export function expand(prop, value) {
       else if (BORDER_WIDTHS.has(p) || /^\d*\.?\d+(px|em|rem)?$/.test(p)) width = p;
       else color.push(p);
     }
-    out.push(['border-width', width], ['border-style', style], ['border-color', color.join(' ') || 'currentcolor']);
+    out.push([prop + '-width', width], [prop + '-style', style], [prop + '-color', color.join(' ') || 'currentcolor']);
   } else if (prop === 'list-style') {
     const type = parts.find((p) => !/^(inside|outside)$|^url\(/.test(p));
     if (type) out.push(['list-style-type', type]);

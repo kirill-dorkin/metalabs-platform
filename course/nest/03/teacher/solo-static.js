@@ -4,7 +4,7 @@ step(1);
 need('StudentsModule: exports: [StudentsService]', () => c.modulesWith('StudentsModule', 'exports', 'StudentsService'));
 need('GradesModule: imports: [StudentsModule]', () => c.modulesWith('GradesModule', 'imports', 'StudentsModule'));
 need('GradesService получает StudentsService через конструктор', () => svc.injects('StudentsService'));
-need('add находит ученика: students.findOne(…)', () => svc.method('add').calls('findOne'));
+need('add находит ученика: students.findOne(…)', () => svc.method('add').deep().calls('findOne'));
 step(2);
 need('CommonModule с декоратором @Global()', () => c.withDec('Global').roots.some((k) => k.name?.text === 'CommonModule'));
 need('провайдер { provide: SCHOOL_CONFIG, useValue: config } и exports', () => c.provides('SCHOOL_CONFIG', 'useValue') && c.moduleHas('exports', 'SCHOOL_CONFIG'));

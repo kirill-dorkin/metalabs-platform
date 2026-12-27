@@ -113,6 +113,12 @@ function match(want, got) {
 }
 export function alignSteps(want, got) {
   got = got.flatMap((l) => String(l).split('\n')); // names.join("\n") одной командой — на экране то же самое
+  // и наоборот: console.log(a, b) там, где в «Проверке» две строки
+  got = got.flatMap((l) => {
+    if (want.some((w) => same(w.text, l))) return [l];
+    for (let i = 0; i < want.length; i++) for (let c = 2; c <= 6 && i + c <= want.length; c++) { const run = want.slice(i, i + c).map((w) => w.text); if (same(run.join(' '), l)) return run; }
+    return [l];
+  });
   // «вывести A и B» двумя console.log вместо одного (27.12): строки подряд, которые вместе равны строке «Проверки»; берём, если так совпало больше
   const glued = [];
   for (let j = 0; j < got.length; j++) {

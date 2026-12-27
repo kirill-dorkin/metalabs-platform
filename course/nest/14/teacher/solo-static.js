@@ -10,7 +10,7 @@ need('api.addBook: запрос POST', () => c.uses('addBook') && c.says(/^POST$
 need('форма: поля title, author и select rating, кнопка «Добавить»', () => c.tag('form').ok && c.tag('input').ok && c.tag('select').ok && c.tag('button').says('Добавить'));
 need('rating отправляется числом: Number(…)', () => c.uses('rating') && (c.page('App').calls(/^(Number|parseInt)$/).ok || c.uses('valueAsNumber') || c.page('App').has('PrefixUnaryExpression')));
 need('useMutation, потом список обновляется (invalidateQueries)', () => c.calls('useMutation', (x) => x.deep().uses('addBook')).ok && again());
-need('текст ошибки сервера на странице', () => c.tag(/./).uses('error') && c.uses('message'));
+need('текст ошибки сервера на странице', () => (c.tag(/./).uses('error') || c.tag(/./).says(/\berror\b/)) && c.uses('message'));
 step(3);
 need('форма поиска с кнопкой «Найти»', () => c.tag('button').says('Найти'));
 need('api.books: поиск в адресе, ?q= и encodeURIComponent', () => c.calls('encodeURIComponent').ok || c.news('URLSearchParams').ok);

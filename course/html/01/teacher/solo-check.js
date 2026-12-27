@@ -2,12 +2,13 @@
 step(1);
 log('заголовок: ' + text('h1'));
 step(2);
-log('жирным: ' + text('strong'));
+const clean = (t) => t.replace(/[.,]$/, ''); // точка или запятая внутри или снаружи — не ошибка
+log('жирным: ' + clean(text('strong')));
 step(3);
 log('переносов строки: ' + count('br'));
 step(4);
 log('линий: ' + count('hr'));
-log('курсивом: ' + text('em'));
+log('курсивом: ' + clean(text('em')));
 step(5);
 log('абзацев: ' + count('p'));
 tree('body').forEach((line) => log(line));

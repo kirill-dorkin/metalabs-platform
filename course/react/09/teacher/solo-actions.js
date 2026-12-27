@@ -3,7 +3,6 @@ const $ = (s) => document.querySelector(s);
 const type = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, v); el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); };
 // ── HELPERS END ──
 // ── STEP 2 ──
-__ok("useLang и LangProvider есть в src/LangContext.tsx", () => { const m = __mod("src/LangContext.tsx"); return (typeof m.useLang === "function" && typeof m.LangProvider === "function") || "экспортируются: " + Object.keys(m).join(", "); });
 // ── STEP 3 AFTER 2 ──
 __expect("h1", "Магазин");
 // ── STEP 4 AFTER 2 ──

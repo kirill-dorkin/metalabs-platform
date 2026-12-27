@@ -15,7 +15,8 @@ __count("li", 2);
 __expect("title", "Найдено: 2");
 // ── STEP 5 ──
 // ── WAIT 2000 ──
-__expect(".timer", "На странице: 2 с");
+// несделанные шаги выше ждут, и секунд набегает больше двух
+__ok("На странице: 2 с", () => { const t = document.querySelector(".timer")?.textContent || "не нашли таймер"; return (__has(t, "На странице:") && Number(t.replace(/\D/g, "")) >= 2) || t; });
 // ── STEP 6 AFTER 5 ──
 btn("Скрыть таймер").click();
 // ── WAIT ──

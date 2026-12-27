@@ -1,4 +1,4 @@
-const card = (t) => [...document.querySelectorAll("article")].find((a) => __starts(a.querySelector("h3").textContent, t));
+const card = (t) => [...document.querySelectorAll("article")].find((a) => a.querySelector("h3").textContent.trim().startsWith(t));
 // ── HELPERS END ──
 // ── STEP 1 ──
 __expect("header h1", "Кофейня «Утро»");

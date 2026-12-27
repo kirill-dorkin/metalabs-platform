@@ -54,7 +54,8 @@
 // ── ШАГ 5 · ПЕРЕИМЕНОВАТЬ: setQueryData ИЗ ОТВЕТА ─────────────
 // Что: кнопка «✎» показывает поле редактирования вместо текста
 //      (editingId и editText — в useState) и кнопку «Сохранить» →
-//      rename.mutate({ id, text }), onSuccess: setQueryData — заменить заметку ответом.
+//      rename.mutate({ id, text }), onSuccess: setQueryData — заменить заметку ответом
+//      и закрыть поле: setEditingId(null).
 // Действие: «✎» у «Купить подарок», текст «Купить торт», «Сохранить».
 // Проверка: Сервер: PATCH /notes/1
 

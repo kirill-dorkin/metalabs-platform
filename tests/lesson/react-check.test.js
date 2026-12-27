@@ -169,6 +169,8 @@ test('верная работа, написанная иначе, получае
     ['react/16', 'joint', (s) => all(s, (x) => x.replaceAll('✓', '✔').replaceAll('✕', '×'))],
     ['react/07', 'joint', (s) => all(s, li)],
     ['react/13', 'homework', (s) => all(s, cats)],
+    ['react/04', 'solo', (s) => all(s, (x) => x.replace(/<main>/, '<main><ul><li>Все</li><li>Готовые</li></ul>'))],
+    ['react/14', 'solo', (s) => all(s, (x) => x.replace(/(\w+)\.key === "Escape"/, '$1.code === "Escape"'))],
     ['react/11', 'homework', (s) => all(Object.fromEntries(Object.entries(s).map(([f, x]) => [f, named(f, x)])), (x) => x.replace(/import (\w+)(?:, \{([^}]*)\})? from "\.\/(products|cart|user)Slice";/g, (_, r, more, n) => `import { ${n}Slice${more ? ',' + more : ''} } from "./${n}Slice"; const ${r} = ${n}Slice.reducer;`))],
   ];
   for (const [id, part, fn] of list) {

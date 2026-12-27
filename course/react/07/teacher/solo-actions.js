@@ -11,7 +11,7 @@ link("Статьи").click();
 // ── WAIT ──
 // ── STEP 2 AFTER 1 ──
 __expect("h1", "Статьи");
-__count("li", 3);
+__count("li a", 3);
 // ── STEP 3 AFTER 2 ──
 link("Что такое JSX").click();
 // ── WAIT ──
@@ -30,7 +30,7 @@ __expect("h1", "Статьи");
 // ── STEP 6 AFTER 2 ──
 btn("react").click();
 // ── WAIT ──
-__count("li", 2);
+__count("li a", 2);
 __expect("button.active", "react");
 __ok("в адресе ?tag=react", () => location.search === "?tag=react" || "адрес: " + location.pathname + location.search);
 // ── STEP 7 AFTER 3 ──
@@ -44,5 +44,5 @@ __expect("h2", "Зачем нужны типы");
 // ── STEP 8 AFTER 6 7 ──
 link("#ts").click();
 // ── WAIT ──
-__count("li", 1);
+__count("li a", 1);
 __expect("button.active", "ts");

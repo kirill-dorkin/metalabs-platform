@@ -47,7 +47,7 @@ function pages(spec) {
 export function lenient(helpers) {
   const out = helpers
     .replace(/\bli\.textContent(?:\.trim\(\))?\.startsWith\((\w+)\)/g, '__has(li.textContent, $1)')
-    .replace(/\b(\w+)\.textContent(?:\.trim\(\))?\.startsWith\((\w+)\)/g, '__starts($1.textContent, $2)')
+    .replace(/\b(\w+(?:\.querySelector\([^)]*\))?)\.textContent(?:\.trim\(\))?\.startsWith\((\w+)\)/g, '__starts($1.textContent, $2)')
     .replace(/\b(\w+(?:\.querySelector\([^)]*\))?)\.textContent(?:\.trim\(\))?\s*===\s*(\w+)/g, '__same($1.textContent, $2)');
   if (/textContent(\.trim\(\))?(\.startsWith|\s*===)/.test(out)) throw new Error('помощник сравнивает текст строго: ' + out);
   return out;

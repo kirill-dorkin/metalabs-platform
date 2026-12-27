@@ -1,4 +1,5 @@
 const btn = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t);
+const starts = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(t)); // «Скрыть» или «Скрыть секундомер»
 // ── HELPERS END ──
 // ── STEP 1 ──
 __expect("h2", "Секундомер");
@@ -28,7 +29,7 @@ __count(".laps li", 0);
 // ── STEP 7 AFTER 2 ──
 btn("Старт").click();
 // ── WAIT ──
-btn("Скрыть").click();
+starts("Скрыть").click();
 // ── WAIT ──
 __count(".timer", 0);
 // ── STEP 8 ──

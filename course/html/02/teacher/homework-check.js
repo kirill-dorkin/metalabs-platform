@@ -1,6 +1,6 @@
 // Что видно на вкладке, на странице и в F12 → Elements — по шагам ТЗ
 step(1);
-log('doctype: ' + (doc.doctype ? doc.doctype.name : '—'));
+log('doctype: ' + (doc.doctype ? doc.doctype.name.toLowerCase() : '—'));
 log('язык страницы: ' + attr('html', 'lang'));
 step(2);
 log('кодировка: ' + attr('head > meta[charset]', 'charset').toUpperCase());

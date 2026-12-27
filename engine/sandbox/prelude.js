@@ -105,7 +105,7 @@
 
   const codeOf = (k) => (k === undefined ? undefined : k === ' ' ? 'Space' : /^[a-z]$/i.test(k) ? 'Key' + k.toUpperCase() : /^\d$/.test(k) ? 'Digit' + k : k);
   class Event {
-    constructor(type, init = {}) { this.type = type; this.bubbles = init.bubbles ?? true; this.defaultPrevented = false; this.target = null; this.currentTarget = null; this.key = init.key; this.code = init.code ?? codeOf(init.key); this._stop = false; }
+    constructor(type, init = {}) { this.type = type; this.bubbles = init.bubbles ?? true; this.defaultPrevented = false; this.target = null; this.currentTarget = null; this.key = init.key; this.code = init.code ?? codeOf(init.key); this.keyCode = this.which = init.keyCode ?? ({ Enter: 13, Escape: 27, ' ': 32 }[init.key] || 0); this._stop = false; }
     preventDefault() { this.defaultPrevented = true; }
     stopPropagation() { this._stop = true; }
     stopImmediatePropagation() { this._stop = this._now = true; }

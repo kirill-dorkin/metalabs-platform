@@ -1,6 +1,6 @@
 // Что видно на вкладке, на странице и в F12 → Elements — по шагам ТЗ
 step(1);
-log('doctype: ' + (doc.doctype ? doc.doctype.name : '—'));
+log('doctype: ' + (doc.doctype ? doc.doctype.name.toLowerCase() : '—'));
 step(2);
 log('язык страницы: ' + attr('html', 'lang'));
 step(3);
@@ -11,4 +11,5 @@ step(5);
 log('заголовок: ' + text('body > h1'));
 log('абзацев: ' + count('body > p'));
 step(6);
-tree('html').forEach((line) => log(line));
+const lines = tree('html'), from = lines.indexOf('· head') + 1, to = lines.indexOf('· body');
+[...lines.slice(0, from), ...lines.slice(from, to).sort(), ...lines.slice(to)].forEach((line) => log(line)); // порядок внутри head не важен

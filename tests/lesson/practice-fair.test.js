@@ -141,6 +141,8 @@ test('JavaScript: подпись у вывода, несколько строк 
   assert.deepEqual(ok(['1550', '3'], ['Сумма: 1550', 'штук = 3']), [true, true]);
   assert.deepEqual(ok(['1550'], ['Сумма: 1500']), [false], 'неверное число с подписью');
   assert.deepEqual(ok(['а', 'б', 'в'], ['а\nб\nв']), [true, true, true]);
+  assert.deepEqual(ok(['Чай', '80', 'да'], ['Чай 80', 'да']), [true, true, true], 'одна команда на две строки');
+  assert.deepEqual(ok(['Чай', '80', 'да'], ['Чай 90', 'да']), [false, false, true]);
   assert.deepEqual(ok(['Чай → 80'], ['Чай -> 80']), [true]);
   assert.deepEqual(ok(['4 true', 'true'], ['4', 'true', 'true']), [true, true], 'вторую половину строки не забирает соседний шаг');
   assert.deepEqual(ok(['4 true', 'true'], ['4', 'true']).filter(Boolean).length, 1, 'одного вывода на два шага не хватает');
@@ -152,4 +154,14 @@ test('страница: поле прямо у формы, select.options, кн�
   const t = solution('js/18', 'joint');
   const r = await grade('js/18', 'joint', swap(t, 'script.js', 'del.className = "del";', ''));
   assert.ok(r.done >= r.total - 1, `без класса del теряется не больше одного шага: ${r.done} из ${r.total}`);
+});
+
+test('HTML&CSS, самостоятельная: checkbox внутри label, рамка по частям, порядок в head, знак внутри strong', async () => {
+  const list = [
+    ['html/13', 'index.html', '<label for="remember">', '<label>'],
+    ['html/07', 'style.css', /border-left:\s*6px solid #2f6f57/, 'border-left-style: solid; border-left-width: 6px; border-left-color: #2f6f57'],
+    ['html/08', 'style.css', 'list-style: none', 'list-style-type: none'],
+    ['html/02', 'index.html', /(<meta name="viewport"[^>]*>)(\s*)(<title>[^<]*<\/title>)/, '$3$2$1'],
+  ];
+  for (const [id, file, a, b] of list) await full(id, 'solo', swap(solution(id, 'solo'), file, a, b), String(a));
 });

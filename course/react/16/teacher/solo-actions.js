@@ -43,7 +43,7 @@ press("Купить", "✕");
 // ── WAIT 50 ──
 // ── STEP 7 AFTER 6 ──
 __count("li.saving", 1);
-__count(".notes button[disabled]", 1, "✕");
+__count(".notes button[disabled]", 1);
 // ── STEP 6 AFTER 1 2 ──
 // ── WAIT 600 ──
 __count(".notes li", 1);

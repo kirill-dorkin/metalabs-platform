@@ -19,7 +19,7 @@ step(6);
 need('маршрут GET /feedback/:id', () => c.route('GET', '/feedback/:id'));
 need('id проверяет zod', () => { const r = c.route('GET', '/feedback/:id'); return r.uses(/^(coerce|safeParse|parse)$/); });
 step(7);
-need('rateLimit: не больше 5 за минуту', () => c.calls('rateLimit', (x) => x.deep().prop('limit', 'max').num(5)));
+need('rateLimit: не больше 5 за минуту', () => c.calls('rateLimit', (x) => x.deep().prop('limit', 'max').deep().num(5)));
 need('сообщение «Слишком много отзывов»', () => c.says('Слишком много отзывов'));
 need('ограничение стоит на POST /feedback', () => post.calls('rateLimit'));
 step(8);

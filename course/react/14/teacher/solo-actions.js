@@ -1,7 +1,7 @@
 const btn = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t);
 const $ = (s) => document.querySelector(s);
 const type = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, v); el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); };
-const key = (k) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+const key = (k) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: k, code: k, keyCode: k === "Escape" ? 27 : 0, bubbles: true }));
 // ── HELPERS END ──
 // ── STEP 1 ──
 btn("Тема").click();

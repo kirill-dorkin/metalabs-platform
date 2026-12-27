@@ -31,7 +31,7 @@ __expect("h2", "Вода 2,5 литра");
 __count("button[disabled]", 1, "+");
 btn("−").click();
 // ── WAIT 400 ──
-__expect(".target", "Цель: 6 в неделю");
+__see(".target", "Цель: 6 в неделю");
 // ── STEP 6 ──
 btn("Удалить привычку").click();
 // ── WAIT ──

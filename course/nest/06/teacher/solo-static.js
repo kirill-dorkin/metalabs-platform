@@ -5,7 +5,7 @@ need('подключение: app.use(helmet())', () => c.mw((a) => a.calls('hel
 need('маршрут POST /docs: FileInterceptor("file")', () => own.calls('FileInterceptor', (x) => x.deep().says(/^file$/)));
 need('только PDF: application/pdf', () => up.says('application/pdf') || up.says(/pdf/));
 need('размер до 2 МБ, «Файл больше 2 МБ»', () => up.says('Файл больше 2 МБ'));
-need('файл на диске под случайным именем: randomUUID()', () => up.calls(/^(randomUUID|uuid|v4|nanoid|randomBytes)$/).ok && up.calls(/^writeFile/).ok);
+need('файл на диске под случайным именем: randomUUID()', () => up.calls(/^(randomUUID|uuid|v4|nanoid|randomBytes)$/).ok && up.calls(/^(writeFile|createWriteStream|diskStorage)/).ok);
 step(2);
 need('маршрут GET /docs/:id/download', () => get);
 need('файл отдаётся потоком: StreamableFile и createReadStream', () => get.news('StreamableFile').ok && get.calls('createReadStream').ok);

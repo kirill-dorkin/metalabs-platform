@@ -101,7 +101,7 @@ export function showTour() {
     box.classList.remove('center', 'track');
     unlock(); el.scrollIntoView({ block: 'center', behavior: 'instant' }); lock(); // прокрутку к элементу делаем сами, ученику — нет
     layout();
-    if (window.ResizeObserver) { ro = new ResizeObserver(() => frame()); ro.observe(el); }
+    if (window.ResizeObserver) { ro = new ResizeObserver(() => frame()); ro.observe(el); ro.observe(document.body); } // body: страница догрузилась выше, элемент сдвинулся
   };
   let raf = 0;
   const frame = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { box?.classList.add('track'); layout(); }); };

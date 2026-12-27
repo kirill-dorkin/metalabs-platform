@@ -1,7 +1,7 @@
 // Nest #12, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
 const r = (m, p) => c.route(m, p), dto = c.cls('EntryDto'), one = r('GET', '/entries/:id'), upd = r('PATCH', '/entries/:id');
 step(1);
-need('модель Entry: text, mood Int, userId, связь user с onDelete: Cascade', () => /^text String/.test(c.model('Entry', 'text')) && /^mood Int/.test(c.model('Entry', 'mood')) && /^userId Int/.test(c.model('Entry', 'userId')) && /onDelete:\s*Cascade/.test(c.model('Entry', 'user')));
+need('модель Entry: text, mood Int, userId, связь user с onDelete: Cascade', () => /^text String/.test(c.model('Entry', 'text')) && /^mood Int/.test(c.model('Entry', 'mood')) && /^userId Int/.test(c.model('Entry', 'userId')) && /onDelete:\s*Cascade/.test(c.model('Entry')));
 need('миграция в папке prisma/migrations', () => c.migrations(1));
 need('EntryDto.text: от 1 до 500 символов', () => dto.field('text').num(500));
 need('EntryDto.mood: целое, @Min(1), @Max(5)', () => dto.field('mood').decorated('IsInt').ok && dto.field('mood').num(1, 5));

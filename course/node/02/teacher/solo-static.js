@@ -1,5 +1,5 @@
 // Node #2, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
-const byMethod = (m) => c.says(new RegExp('^' + m + '$', 'i'));
+const byMethod = (m) => c.says(new RegExp('^' + m + '(\\s|$)', 'i'));
 step(1);
 need('функция createAppServer создаёт сервер', () => c.fn('createAppServer').calls('createServer'));
 need('путь /notes', () => c.says(/\/notes/));

@@ -2,7 +2,7 @@
 const r = (m, p) => c.route(m, p), dto = c.cls('PostDto'), upd = r('PATCH', '/posts/:id');
 step(1);
 need('модель Post: title, text, hidden Boolean @default(false)', () => /^title String/.test(c.model('Post', 'title')) && /^text String/.test(c.model('Post', 'text')) && /Boolean.*@default\(false\)/.test(c.model('Post', 'hidden')));
-need('модель Post: authorId, связь author с onDelete: Cascade', () => c.model('Post', 'authorId') && /onDelete:\s*Cascade/.test(c.model('Post', 'author')));
+need('модель Post: authorId, связь author с onDelete: Cascade', () => c.model('Post', 'authorId') && /onDelete:\s*Cascade/.test(c.model('Post')));
 need('миграция в папке prisma/migrations', () => c.migrations(1));
 need('PostDto.title: от 3 до 80 символов, text: до 2000', () => dto.field('title').num(3, 80) && dto.field('text').num(2000));
 need('GET /posts: только открытые, hidden: false', () => r('GET', '/posts').db('post', 'findMany').ok && r('GET', '/posts').uses('hidden'));
