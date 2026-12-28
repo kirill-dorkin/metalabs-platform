@@ -24,7 +24,9 @@ fi
 # две чистые копии коммита, тесты и сборка одновременно (упаковка сервера идёт минуты на одном ядре). В чистую копию не попадут data/,
 # пароли и незаконченные правки; копии удаляются вместе с переменными, которые скачал vercel build
 TMP=$(mktemp -d) W=$TMP/site T=$TMP/tests LOG=${TMPDIR:-/tmp}/metalabs-deploy
-trap 'cd "$ROOT"; kill $PT $PB 2>/dev/null; git worktree remove --force "$W" 2>/dev/null; git worktree remove --force "$T" 2>/dev/null; rm -rf "$TMP"' EXIT
+setopt monitor # у тестов и сборки свои группы процессов: при сбое останавливаются целиком
+trap 'exit 130' INT TERM
+trap 'cd "$ROOT"; for p in $PT $PB; do kill -- -$p 2>/dev/null; done; wait 2>/dev/null; git worktree remove --force "$W" 2>/dev/null; git worktree remove --force "$T" 2>/dev/null; rm -rf "$TMP"' EXIT
 for d in "$W" "$T"; do git worktree add -q --detach "$d" "$SHA"; done
 mkdir "$W/.vercel" && cp .vercel/project.json "$W/.vercel/"
 echo "тесты и сборка ${SHA:0:8} одновременно, несколько минут…"
