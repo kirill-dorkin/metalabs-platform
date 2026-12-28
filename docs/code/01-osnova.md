@@ -82,6 +82,7 @@ Vercel это хостинг: он берёт код из GitHub, собирае
 | `buildCommand` | `env -u VERCEL -u DATABASE_URL -u EXAM_SOURCE_DATABASE_URL -u ABLY_API_KEY -u STUDENT_EVENTS_TOKEN node scripts/build-site.mjs` | сборка сайта. Выполняется на ноутбуке из `scripts/deploy.sh`, который рядом запускает `npm test`. Упали тесты: сайт не обновится |
 | `outputDirectory` | `dist` | готовые страницы лежат в `dist/` |
 | `functions["api/index.js"].includeFiles` | `{server/**,engine/**,web/app/**,course/*/*/lesson.js,course/*/*/HOMEWORK.md}` | какие файлы положить рядом с функцией сервера |
+| `functions["api/index.js"].excludeFiles` | `course/**/*.{ts,tsx}` | не компилировать учебные файлы TypeScript при упаковке (28.12: занимало минуты). Исходники заданий всё равно попадают на сервер через `includeFiles` |
 | `functions["api/index.js"].maxDuration` | `30` | один запрос к серверу живёт не дольше 30 секунд |
 
 Про `buildCommand` подробнее. `env -u ИМЯ` запускает команду **без** этой переменной окружения.
