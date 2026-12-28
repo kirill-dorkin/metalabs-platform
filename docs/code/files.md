@@ -343,7 +343,6 @@
 | Файл | Что это |
 |---|---|
 | `.claude/settings.json` | Хуки Claude Code: выжимка состояния в начале сессии и проверка перед отправкой в main |
-| `.github/workflows/test.yml` | Проверка каждого push и pull request: тесты платформы (SQLite), те же тесты на PostgreSQL (как на сайте: Neon) |
 | `engine/course.json` | Список уроков для сервера. Создаётся сборкой из пакета курса |
 | `engine/git-checks.json` | Эталоны автопроверки практик Git. Создаётся руками командой export-git.mjs |
 | `engine/react-checks.json` | Шаги, заготовки и сценарии автопроверки React. Создаётся командой export-react.mjs |
@@ -360,8 +359,8 @@
 | `scripts/export-prep.mjs` | Подготовка к уроку (SPEC.md, модуль 9): что ученику сделать ДО урока: из содержания курса → engine/prep.json |
 | `scripts/export-static.mjs` | Проверки практик Node и Nest: teacher/<часть>-static.js и шаги ТЗ → engine/static-checks.json |
 | `scripts/free-deck.mjs` | Пробный урок (28.11, docs/UX.md §5з22): презентация из репозитория ml-free → web/free/01/: обычная страница сайта платформы |
-| `scripts/guard-push.mjs` | Хук Claude Code (PreToolUse, Bash): перед выкладкой в main: три проверки. Не прошло: команда не выполняется, причина видна |
-| `scripts/preview.sh` | Проверка правок платформы на preview-выкладке Vercel: до того, как они попадут к ученикам |
+| `scripts/guard-push.mjs` | Хук Claude Code (PreToolUse, Bash): перед выкладкой в main: четыре проверки. Не прошло: команда не выполняется, причина видна |
+| `scripts/deploy.sh` | Выкладка сайта с ноутбука: тесты, сборка, отправка готового в Vercel, проверка сайта |
 | `scripts/scan-slides.mjs` | Проверка всех слайдов в браузере (SPEC.md, модуль 8): каждый урок × ширины 1440 / 1024 / 390: самопроверка движка ?scan |
 | `scripts/session-brief.mjs` | Хук Claude Code (SessionStart): в начало каждой сессии: docs/STATUS.md и текущая ветка/незакоммиченное |
 | `scripts/test-pg.mjs` | Тесты уроков, групп и посещаемости на PostgreSQL: каждый файл: на своей чистой базе (как требует tests/lesson/helpers.js) |

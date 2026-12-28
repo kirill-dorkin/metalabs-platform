@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Хук Claude Code (PreToolUse, Bash): перед выкладкой в main — четыре проверки. Не прошло — команда не выполняется, причина видна.
 //  1) не во время урока (docs/schedule.json; разрешение Кирилла — ALLOW_LESSON_DEPLOY=1 в начале команды);
-//  2) у выкладываемого коммита на GitHub статус success (preview Vercel собрался);
+//  2) выкладка идёт через ./scripts/deploy.sh: Vercel сам не собирает (28.12), простой push в main сайт не обновит;
 //  3) код поменялся — docs/STATUS.md обновлён в тех же коммитах;
 //  4) код поменялся — в тех же коммитах есть запись журнала работ docs/journal/ГГГГ-ММ-ДД-….md.
 // Запуск вручную: echo '{"tool_input":{"command":"git push origin main"}}' | node scripts/guard-push.mjs
@@ -46,14 +46,12 @@ if (!lessonOk) {
 
 // какие коммиты уйдут: main на GitHub .. то, что выкладываем (HEAD)
 sh('git', ['fetch', '-q', 'origin', 'main']);
-const head = sh('git', ['rev-parse', 'HEAD']);
 const range = 'origin/main..HEAD';
 const files = sh('git', ['diff', '--name-only', range]).split('\n').filter(Boolean);
 if (!files.length) process.exit(0);
 
-// 2) preview собрался
-const state = process.env.GUARD_STATE || sh('gh', ['api', `repos/kirill-dorkin/metalabs-platform/commits/${head}/status`, '--jq', '.state']);
-if (state !== 'success') deny(`У коммита ${head.slice(0, 8)} статус на GitHub «${state || 'нет'}», а нужен success: сначала push ветки и дождаться сборки preview (CLAUDE.md, «Выкладка»).`);
+// 2) через скрипт выкладки (он ставит GUARD_DEPLOY)
+if (process.env.GUARD_DEPLOY !== '1') deny('Vercel больше не собирает сайт сам: push в main его не обновит. Выкладка: ./scripts/deploy.sh (тесты и сборка на ноутбуке, push, отправка готового, проверка сайта).');
 
 // 3) STATUS.md
 const code = files.filter((f) => /^(server|web|engine|course\/engine|scripts)\//.test(f));
