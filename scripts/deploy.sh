@@ -27,7 +27,7 @@ fi
 # пароли и незаконченные правки; копии удаляются вместе с переменными, которые скачал vercel build
 TMP=$(mktemp -d) W=$TMP/site T=$TMP/tests LOG=${TMPDIR:-/tmp}/metalabs-deploy
 kids() { for c in $(pgrep -P $1); do kids $c; echo $c; done } # при сбое останавливаем и тесты, и сборку со всеми их процессами
-trap 'exit 130' INT TERM
+trap 'exit 130' INT TERM PIPE HUP
 trap 'cd "$ROOT"; for p in $PT $PB; do kill $(kids $p) $p 2>/dev/null || true; done; wait 2>/dev/null || true; git worktree remove --force "$W" 2>/dev/null || true; git worktree remove --force "$T" 2>/dev/null || true; rm -rf "$TMP"' EXIT
 for d in "$W" "$T"; do git worktree add -q --detach "$d" "$SHA"; done
 mkdir "$W/.vercel" && cp .vercel/project.json "$W/.vercel/"
