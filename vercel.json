@@ -7,6 +7,7 @@
   "functions": {
     "api/index.js": {
       "includeFiles": "{server/**,engine/**,web/app/**,course/*/*/lesson.js,course/*/*/HOMEWORK.md,course/*/*/meta.js,course/*/*/materials/homework.zip,course/*/*/materials/homework/**,course/*/*/materials/joint/**}",
+      "excludeFiles": "course/**/*.{ts,tsx}",
       "maxDuration": 30
     }
   },
