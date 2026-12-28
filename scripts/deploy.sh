@@ -21,16 +21,23 @@ if [ "$1" != --check ]; then
   git merge-base --is-ancestor origin/main HEAD || { echo "✗ в main на GitHub есть коммиты, которых здесь нет: git rebase origin/main"; exit 1; }
 fi
 
-# чистая копия коммита: в сборку не попадут data/, пароли и незаконченные правки; удаляется вместе с переменными, которые скачал vercel build
-TMP=$(mktemp -d) W=$TMP/site
-trap 'cd "$ROOT"; git worktree remove --force "$W" 2>/dev/null; rm -rf "$TMP"' EXIT
-git worktree add -q --detach "$W" "$SHA"
+# две чистые копии коммита, тесты и сборка одновременно (упаковка сервера идёт минуты на одном ядре). В чистую копию не попадут data/,
+# пароли и незаконченные правки; копии удаляются вместе с переменными, которые скачал vercel build
+TMP=$(mktemp -d) W=$TMP/site T=$TMP/tests LOG=${TMPDIR:-/tmp}/metalabs-deploy
+trap 'cd "$ROOT"; kill $PT $PB 2>/dev/null; git worktree remove --force "$W" 2>/dev/null; git worktree remove --force "$T" 2>/dev/null; rm -rf "$TMP"' EXIT
+for d in "$W" "$T"; do git worktree add -q --detach "$d" "$SHA"; done
 mkdir "$W/.vercel" && cp .vercel/project.json "$W/.vercel/"
+echo "тесты и сборка ${SHA:0:8} одновременно, несколько минут…"
+# адрес настоящей базы и ключи в тесты не передаём
+(cd "$T" && npm install --silent && env -u VERCEL -u DATABASE_URL -u EXAM_SOURCE_DATABASE_URL -u ABLY_API_KEY -u STUDENT_EVENTS_TOKEN npm test) >"$LOG-tests.log" 2>&1 & PT=$!
+(cd "$W" && vercel build --prod --yes) >"$LOG-build.log" 2>&1 & PB=$!
+BAD=0
+wait $PT || { BAD=1; echo "✗ тесты; весь вывод: $LOG-tests.log"; grep -E '^\s*✖' "$LOG-tests.log" | head -20; }
+grep -E '^ℹ (tests|pass|fail) ' "$LOG-tests.log" || true
+[ $BAD = 0 ] || exit 1
+wait $PB || { echo "✗ сборка; весь вывод: $LOG-build.log"; tail -5 "$LOG-build.log"; exit 1; }
 cd "$W"
-echo "тесты и сборка ${SHA:0:8} (npm test внутри, см. buildCommand в vercel.json)…"
-vercel build --prod --yes >"$TMP/build.log" 2>&1 || { cp "$TMP/build.log" "${TMPDIR:-/tmp}/metalabs-build.log"; grep -E '^(✖|not ok|Error|✗|ℹ fail)' "$TMP/build.log" | tail -30; echo "✗ тесты или сборка; весь вывод: ${TMPDIR:-/tmp}/metalabs-build.log"; exit 1; }
-grep -E '^ℹ (tests|pass|fail) ' "$TMP/build.log" || true
-[ "$1" != --check ] || { echo "✓ собирается, никуда не отправлено"; exit 0; }
+[ "$1" != --check ] || { rm -rf "$LOG-output"; cp -R .vercel/output "$LOG-output"; echo "✓ собирается, никуда не отправлено. Готовый сайт: $LOG-output"; exit 0; }
 
 (cd "$ROOT" && guard) # пока собиралось, мог начаться урок
 git push -q origin "$SHA:main"
