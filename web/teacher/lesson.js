@@ -194,7 +194,7 @@ function duringHtml() {
         </ol></details>` : ''}
 
     ${S.id.startsWith('review/') ? '' : '<div class="lp-sub" id="lpAtt"></div>'}
-    ${S.gid && /^(html|js|ts|git)\//.test(S.id) ? '<div class="lp-sub" id="lpPrac"></div>' : ''}
+    ${S.gid && !S.id.startsWith('review/') ? '<div class="lp-sub" id="lpPrac"></div>' : ''}
     ${S.gid && st && (st.state === 'next' || st.state === 'continue') ? '<div class="lp-sub" id="lpWarm"></div>' : ''}
     ${S.reviews.length ? `<p class="muted small lp-sub">Собранные раньше наборы «возврата»: ${S.reviews.slice(0, 4).map((x) => `<a class="text-btn" href="#/lessons/r/${x.rid}">${esc(when(x.createdAt))}</a>`).join(' · ')}</p>` : ''}
   </div></section>`;

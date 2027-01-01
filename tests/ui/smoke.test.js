@@ -1502,7 +1502,7 @@ ui('презентация: пропуски с живой формой — до
 // 26.12 (Кирилл на уроке: «был момент, где не работал следующий шаг»): репетиция — все презентации, каждый слайд с шагами до последнего.
 // Кнопка видна и не перекрыта, каждый шаг меняет слайд, на последнем кнопка выключена, ошибок JavaScript нет
 test('репетиция: во всех уроках «Следующий шаг» доходит до конца', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 480_000 }, async () => {
-  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id)); // REHEARSE=react/03 — только эти уроки
+  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|htmlx|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id)); // REHEARSE=react/03 — только эти уроки
   const bad = []; let steps = 0;
   const [n, v] = cookie.split('=');
   await cdp('Network.setCookie', { name: n, value: v, url: base });
@@ -1537,11 +1537,25 @@ test('репетиция: во всех уроках «Следующий шаг
   assert.deepEqual(bad, []);
 });
 
+// 02.01: страница урока показывала «Практика: автопроверка» только у HTML, Git, JavaScript и TypeScript. Во втором месяце HTML, React и NestJS
+// преподаватель не видел, кто сдал практику и где застрял
+ui('кабинет: «Практика: автопроверка» видна у уроков всех направлений', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI практика второго месяца', students: 'Асанова Айгерим', position: 'js/14' });
+  const db = await (await import('../../server/db.js')).getDb();
+  const sid = g.students[0].id;
+  for (const id of ['htmlx/15', 'react/03']) {
+    await db.run(`INSERT INTO practice_attempts (id, who, group_id, student_id, lesson_id, part, done, total, ok_steps, first_bad, notes, files_hash, at)
+      VALUES (?, ?, ?, ?, ?, 'joint', 2, 6, '[1,2]', 3, 0, 'x', ?)`, ['ui-' + id, sid, g.id, sid, id, Date.now()]);
+    await open('/teacher/l/' + id + '?g=' + g.id);
+    assert.ok(await waitFor(`/2 из 6.*шаг 3/.test(document.querySelector('#lpPrac')?.textContent || '')`), id + ': видно, кто сдал и где застрял: ' + await evaluate('location.href'));
+  }
+});
+
 // 27.12: тот же прогон глазами ученика: учитель проходит урок, телефон в трансляции получает каждое его нажатие.
 // Урок у ученика приходит без ответов (lesson-access.js), поэтому сломаться может только у него, а учитель этого не увидит.
 // REHEARSE=js/14 — один урок
 test('репетиция: во всех уроках телефон ученика показывает каждый шаг учителя', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 900_000 }, async () => {
-  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
+  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|htmlx|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
   const bad = []; let shown = 0;
   try {
     for (const id of ids) {
@@ -4769,8 +4783,8 @@ test('практика урока каждый делает сам, дополн
       out[caps.textContent.split(" · ")[0]] = { caps: caps.textContent, timer: !!s.querySelector("#timerDisplay"), extra: s.querySelector(".task-extra")?.textContent || "", tag: s.querySelector(".intro .tag")?.textContent.replace(/^\\d+\\s*\\/\\s*/, "").trim().toLowerCase() || "" };
     }
     return out; })()`);
-  // 12.12: первые 5 минут практики у «Печатаем код», остальное у практики урока
-  assert.match(r['Самостоятельное задание']?.caps || '', /^Самостоятельное задание · 3[5-9] минут/, 'практика урока со всем временем практики без «Печатаем код»');
+  // 02.01: первые 10 минут практики у проекта урока, остальное у практики урока
+  assert.match(r['Самостоятельное задание']?.caps || '', /^Самостоятельное задание · 2[5-9] минут/, 'практика урока со всем временем практики без проекта урока');
   assert.equal(r['Самостоятельное задание'].timer, true, 'у практики урока таймер');
   assert.equal(r['Самостоятельное задание'].tag, 'каждый сам');
   assert.equal(r['Дополнительно']?.caps, 'Дополнительно · по желанию');
