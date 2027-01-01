@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  Страница товара уже свёрстана — HTML и CSS не трогаем.
-  Код пишем в script.js. Смотрим И на страницу, И в консоль (F12).
+  Страница товара уже свёрстана: HTML и CSS не меняем, но смотрим в них id, классы и data-атрибуты.
+  Код пишем в script.js. Смотрим и на страницу, и в консоль (F12).
 -->
 <html lang="ru">
 <head>
@@ -17,15 +17,28 @@
     <div>
       <h1 id="title">Наушники X1</h1>
       <div id="badge"></div>
-      <p id="price" class="price" data-price="4990" data-old-price="5990">4990</p>
-      <p>Склад: <span id="stock" data-stock="0">в наличии</span></p>
-      <ul class="features">
+      <p id="price" class="price plain" data-price="4990" data-old-price="5990">4990</p>
+
+      <ul class="features" id="features">
         <li>Шумоподавление</li>
         <li>30 часов работы</li>
         <li>Быстрая зарядка</li>
       </ul>
-      <a id="more" href="#">Подробнее</a>
-      <p><button id="buy">Купить</button></p>
+      <p><a id="more" href="#">Что умеют</a></p>
+
+      <p>Цвет:
+        <button class="color" data-count="0">Чёрный</button>
+        <button class="color" data-count="3">Белый</button>
+        <button class="color" data-count="9">Зелёный</button>
+      </p>
+
+      <div>
+        Осталось на складе
+        <div class="track"><div id="bar" data-left="12" data-all="40"></div></div>
+      </div>
+
+      <p id="total">Сумма заказа</p>
+      <p><button id="buy">Купить</button> <button id="like">В избранное</button></p>
     </div>
   </section>
 </body>

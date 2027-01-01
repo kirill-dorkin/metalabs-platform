@@ -1,0 +1,369 @@
+{
+ "src": "f5d0d1bea55e",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айбек сыграл",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Айбек\", \"score\": 295 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /records\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Хакер прислал миллион",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Хакер\", \"score\": 1000000 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /records\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Рекорд с девизом",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Бегимай\", \"score\": 340, \"motto\": \"Ем и не врезаюсь\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /records\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Нурлан сыграл ещё раз",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 325 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Нурлан хитрит",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 9999 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Таблица рекордов",
+     "method": "GET",
+     "path": "/records",
+     "status": 200,
+     "text": "[\"1. Айдай: 310\",\"2. Тимур: 280\",\"3. Нурлан: 150\"]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +10ms\nLOG [RoutesResolver] RecordsController {/records}: +13ms\nLOG [RouterExplorer] Mapped {/records, GET} route +2ms\nLOG [NestApplication] Nest application successfully started +2ms\nТаблица рекордов: http://localhost:3000/records\nСтраница с кнопками: http://localhost:3000/docs"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек сыграл",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Айбек\", \"score\": 295 }",
+     "status": 201,
+     "text": "{\"id\":4,\"nick\":\"Айбек\",\"score\":295}"
+    },
+    {
+     "title": "Хакер прислал миллион",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Хакер\", \"score\": 1000000 }",
+     "status": 201,
+     "text": "{\"id\":5,\"nick\":\"Хакер\",\"score\":1000000}"
+    },
+    {
+     "title": "Рекорд с девизом",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Бегимай\", \"score\": 340, \"motto\": \"Ем и не врезаюсь\" }",
+     "status": 201,
+     "text": "{\"id\":6,\"nick\":\"Бегимай\",\"score\":340,\"motto\":\"Ем и не врезаюсь\"}"
+    },
+    {
+     "title": "Нурлан сыграл ещё раз",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 325 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Нурлан хитрит",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 9999 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Таблица рекордов",
+     "method": "GET",
+     "path": "/records",
+     "status": 200,
+     "text": "[\"1. Хакер: 1000000\",\"2. Бегимай: 340 «Ем и не врезаюсь»\",\"3. Айдай: 310\",\"4. Айбек: 295\",\"5. Тимур: 280\",\"6. Нурлан: 150\"]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +13ms\nLOG [RoutesResolver] RecordsController {/records}: +42ms\nLOG [RouterExplorer] Mapped {/records, GET} route +5ms\nLOG [RouterExplorer] Mapped {/records, POST} route +2ms\nLOG [NestApplication] Nest application successfully started +3ms\nТаблица рекордов: http://localhost:3000/records\nСтраница с кнопками: http://localhost:3000/docs"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек сыграл",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Айбек\", \"score\": 295 }",
+     "status": 400,
+     "text": "{\"message\":[\"property nick should not exist\",\"property score should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Хакер прислал миллион",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Хакер\", \"score\": 1000000 }",
+     "status": 400,
+     "text": "{\"message\":[\"property nick should not exist\",\"property score should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Рекорд с девизом",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Бегимай\", \"score\": 340, \"motto\": \"Ем и не врезаюсь\" }",
+     "status": 400,
+     "text": "{\"message\":[\"property nick should not exist\",\"property score should not exist\",\"property motto should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Нурлан сыграл ещё раз",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 325 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Нурлан хитрит",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 9999 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Таблица рекордов",
+     "method": "GET",
+     "path": "/records",
+     "status": 200,
+     "text": "[\"1. Айдай: 310\",\"2. Тимур: 280\",\"3. Нурлан: 150\"]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +46ms\nLOG [RoutesResolver] RecordsController {/records}: +859ms\nLOG [RouterExplorer] Mapped {/records, GET} route +3ms\nLOG [RouterExplorer] Mapped {/records, POST} route +1ms\nLOG [NestApplication] Nest application successfully started +1ms\nТаблица рекордов: http://localhost:3000/records\nСтраница с кнопками: http://localhost:3000/docs"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек сыграл",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Айбек\", \"score\": 295 }",
+     "status": 201,
+     "text": "{\"id\":4,\"nick\":\"Айбек\",\"score\":295}"
+    },
+    {
+     "title": "Хакер прислал миллион",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Хакер\", \"score\": 1000000 }",
+     "status": 400,
+     "text": "{\"message\":[\"score: не больше 500\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Рекорд с девизом",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Бегимай\", \"score\": 340, \"motto\": \"Ем и не врезаюсь\" }",
+     "status": 400,
+     "text": "{\"message\":[\"property motto should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Нурлан сыграл ещё раз",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 325 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Нурлан хитрит",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 9999 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Таблица рекордов",
+     "method": "GET",
+     "path": "/records",
+     "status": 200,
+     "text": "[\"1. Айдай: 310\",\"2. Айбек: 295\",\"3. Тимур: 280\",\"4. Нурлан: 150\"]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +11ms\nLOG [RoutesResolver] RecordsController {/records}: +30ms\nLOG [RouterExplorer] Mapped {/records, GET} route +6ms\nLOG [RouterExplorer] Mapped {/records, POST} route +0ms\nLOG [NestApplication] Nest application successfully started +8ms\nТаблица рекордов: http://localhost:3000/records\nСтраница с кнопками: http://localhost:3000/docs"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек сыграл",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Айбек\", \"score\": 295 }",
+     "status": 201,
+     "text": "{\"id\":4,\"nick\":\"Айбек\",\"score\":295}"
+    },
+    {
+     "title": "Хакер прислал миллион",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Хакер\", \"score\": 1000000 }",
+     "status": 400,
+     "text": "{\"message\":[\"score: не больше 500\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Рекорд с девизом",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Бегимай\", \"score\": 340, \"motto\": \"Ем и не врезаюсь\" }",
+     "status": 201,
+     "text": "{\"id\":5,\"nick\":\"Бегимай\",\"score\":340,\"motto\":\"Ем и не врезаюсь\"}"
+    },
+    {
+     "title": "Нурлан сыграл ещё раз",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 325 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Нурлан хитрит",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 9999 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /records/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Таблица рекордов",
+     "method": "GET",
+     "path": "/records",
+     "status": 200,
+     "text": "[\"1. Бегимай: 340 «Ем и не врезаюсь»\",\"2. Айдай: 310\",\"3. Айбек: 295\",\"4. Тимур: 280\",\"5. Нурлан: 150\"]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +56ms\nLOG [RoutesResolver] RecordsController {/records}: +70ms\nLOG [RouterExplorer] Mapped {/records, GET} route +3ms\nLOG [RouterExplorer] Mapped {/records, POST} route +1ms\nLOG [NestApplication] Nest application successfully started +6ms\nТаблица рекордов: http://localhost:3000/records\nСтраница с кнопками: http://localhost:3000/docs"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек сыграл",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Айбек\", \"score\": 295 }",
+     "status": 201,
+     "text": "{\"id\":4,\"nick\":\"Айбек\",\"score\":295}"
+    },
+    {
+     "title": "Хакер прислал миллион",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Хакер\", \"score\": 1000000 }",
+     "status": 400,
+     "text": "{\"message\":[\"score: не больше 500\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Рекорд с девизом",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Бегимай\", \"score\": 340, \"motto\": \"Ем и не врезаюсь\" }",
+     "status": 201,
+     "text": "{\"id\":5,\"nick\":\"Бегимай\",\"score\":340,\"motto\":\"Ем и не врезаюсь\"}"
+    },
+    {
+     "title": "Нурлан сыграл ещё раз",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 325 }",
+     "status": 400,
+     "text": "{\"message\":[\"property score should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Нурлан хитрит",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 9999 }",
+     "status": 400,
+     "text": "{\"message\":[\"property score should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Таблица рекордов",
+     "method": "GET",
+     "path": "/records",
+     "status": 200,
+     "text": "[\"1. Бегимай: 340 «Ем и не врезаюсь»\",\"2. Айдай: 310\",\"3. Айбек: 295\",\"4. Тимур: 280\",\"5. Нурлан: 150\"]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +44ms\nLOG [RoutesResolver] RecordsController {/records}: +56ms\nLOG [RouterExplorer] Mapped {/records, GET} route +20ms\nLOG [RouterExplorer] Mapped {/records, POST} route +0ms\nLOG [RouterExplorer] Mapped {/records/:id, PATCH} route +1ms\nLOG [NestApplication] Nest application successfully started +6ms\nТаблица рекордов: http://localhost:3000/records\nСтраница с кнопками: http://localhost:3000/docs"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек сыграл",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Айбек\", \"score\": 295 }",
+     "status": 201,
+     "text": "{\"id\":4,\"nick\":\"Айбек\",\"score\":295}"
+    },
+    {
+     "title": "Хакер прислал миллион",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Хакер\", \"score\": 1000000 }",
+     "status": 400,
+     "text": "{\"message\":[\"score: не больше 500\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Рекорд с девизом",
+     "method": "POST",
+     "path": "/records",
+     "body": "{ \"nick\": \"Бегимай\", \"score\": 340, \"motto\": \"Ем и не врезаюсь\" }",
+     "status": 201,
+     "text": "{\"id\":5,\"nick\":\"Бегимай\",\"score\":340,\"motto\":\"Ем и не врезаюсь\"}"
+    },
+    {
+     "title": "Нурлан сыграл ещё раз",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 325 }",
+     "status": 200,
+     "text": "{\"id\":3,\"nick\":\"Нурлан\",\"score\":325}"
+    },
+    {
+     "title": "Нурлан хитрит",
+     "method": "PATCH",
+     "path": "/records/3",
+     "body": "{ \"score\": 9999 }",
+     "status": 400,
+     "text": "{\"message\":[\"score: не больше 500\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Таблица рекордов",
+     "method": "GET",
+     "path": "/records",
+     "status": 200,
+     "text": "[\"1. Бегимай: 340 «Ем и не врезаюсь»\",\"2. Нурлан: 325\",\"3. Айдай: 310\",\"4. Айбек: 295\",\"5. Тимур: 280\"]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +14ms\nLOG [RoutesResolver] RecordsController {/records}: +21ms\nLOG [RouterExplorer] Mapped {/records, GET} route +3ms\nLOG [RouterExplorer] Mapped {/records, POST} route +1ms\nLOG [RouterExplorer] Mapped {/records/:id, PATCH} route +0ms\nLOG [NestApplication] Nest application successfully started +2ms\nТаблица рекордов: http://localhost:3000/records\nСтраница с кнопками: http://localhost:3000/docs"
+  }
+ ]
+}

@@ -20,7 +20,7 @@ console.log(avatar.alt);
 
 const link = document.querySelector("#link");
 link.href = "https://twitch.tv/nightfox";
-console.log(link.getAttribute("href"));
+console.log(link.href);
 
 document.querySelectorAll(".badge").forEach((b) => b.classList.toggle("earned"));
 console.log(document.querySelectorAll(".earned").length);

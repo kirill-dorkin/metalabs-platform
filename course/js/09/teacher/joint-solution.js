@@ -1,4 +1,4 @@
-// JavaScript #9 · Вместе · Плейлист — решение
+// JavaScript #9 · Практика урока · Плейлист — решение
 const playlist = ["Звёзды", "Ночной город", "Дождь"];
 console.log(playlist.length);
 

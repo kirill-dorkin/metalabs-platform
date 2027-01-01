@@ -1,0 +1,9 @@
+[
+  "return document.querySelector('#name').textContent === 'Айбек Муратов' && document.querySelector('#shirtNumber').textContent === '10' && document.body.classList.contains('alive')",
+  "return document.querySelector('#captain').textContent === 'Капитан' && document.querySelector('#health').textContent === 'Здоров' && getComputedStyle(document.querySelector('#band')).fill === 'rgb(255, 255, 255)'",
+  "return document.querySelector('#bigPower').textContent === '4542' && document.querySelector('#card').dataset.look === 'broken' && document.querySelector('#note').textContent === 'Плюс склеил строки'",
+  "return document.querySelector('#sensor').dataset.type === 'string'",
+  "return document.querySelector('#bigPower').textContent === '87' && document.querySelector('#card').dataset.look === 'gold' && document.querySelector('#sensor').dataset.type === 'number'",
+  "return document.querySelector('#screen').textContent === 'Под номером 10 играет Айбек Муратов!'",
+  "return document.querySelector('#message').textContent === 'Даём 174 млн сом за игрока номер 10'"
+]

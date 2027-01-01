@@ -1,0 +1,60 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 20px 20px 28px; font-family: "Avenir Next", "Segoe UI", Arial, sans-serif; background: #c9d8de; color: #1b2145; }
+main { max-width: 720px; margin: 0 auto; }
+
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 24px; margin-bottom: 16px; }
+h1 { margin: 0; font-size: 38px; line-height: 1; letter-spacing: -1px; }
+label { display: flex; align-items: baseline; gap: 8px; font-size: 16px; }
+input { width: 150px; padding: 2px 0 4px; border: 0; border-bottom: 2px solid #1b2145; border-radius: 0; background: none; color: #b3202c; font-family: inherit; font-size: 20px; font-weight: 700; }
+input::placeholder { color: #4d5878; font-weight: 400; }
+
+/* ковёр: тёмный войлок, по краям треугольники */
+#carpet { position: relative; padding: 26px 18px; border-radius: 4px; background: #1b2145; color: #fff; box-shadow: 0 10px 24px rgba(27, 33, 69, 0.3); }
+#carpet::before, #carpet::after { content: ""; position: absolute; left: 0; right: 0; height: 12px; background: conic-gradient(from 135deg at 50% 0, #1b2145 90deg, #f0b429 0) 50% 0 / 20px 12px; }
+#carpet::before { top: 0; }
+#carpet::after { bottom: 0; transform: scaleY(-1); }
+.row { display: grid; grid-template-columns: 112px repeat(7, 1fr); align-items: center; gap: 4px; margin-top: 4px; }
+.row b { font-size: 16px; }
+.days { margin: 0; }
+.days i { font-style: normal; font-size: 15px; text-align: center; color: #c8d0ee; }
+
+/* квадрат: пустой или с узором «бараний рог»; соседние цвета меняются местами, как на настоящем шырдаке */
+.tile { position: relative; aspect-ratio: 1; padding: 0; border: 2px dashed #56609a; border-radius: 3px; background: #262e5c; cursor: pointer; }
+.tile:hover { border-color: #fff; }
+.tile:focus-visible, .bar button:focus-visible, .memory button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 6px #b3202c; z-index: 1; }
+.tile.on { border: 0; background: var(--a); animation: stitch 0.25s ease-out; }
+.tile.on::before { content: ""; position: absolute; inset: 0; background: var(--b); -webkit-mask: var(--horn) center / 92% no-repeat; mask: var(--horn) center / 92% no-repeat; }
+.row .tile:nth-child(odd) { --a: var(--dark); --b: var(--light); }
+.row .tile:nth-child(even) { --a: var(--light); --b: var(--dark); }
+.row:nth-child(5n + 2) { --dark: #1467a8; --light: #bfe4f7; }
+.row:nth-child(5n + 3) { --dark: #c0242f; --light: #ffd9c2; }
+.row:nth-child(5n + 4) { --dark: #a85a00; --light: #ffcf57; }
+.row:nth-child(5n + 5) { --dark: #1d7a4f; --light: #c5eda6; }
+.row:nth-child(5n + 6) { --dark: #7a3a9a; --light: #ecd0f7; }
+#carpet { --horn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M24 24V15M24 15C24 6 8 4 7 13C6.5 20 16 20 15 14M24 15C24 6 40 4 41 13C41.5 20 32 20 33 14'/%3E%3Cpath d='M24 24V33M24 33C24 42 8 44 7 35C6.5 28 16 28 15 34M24 33C24 42 40 44 41 35C41.5 28 32 28 33 34'/%3E%3Cpath d='M24 19l5 5-5 5-5-5z' fill='%23000' stroke='none'/%3E%3C/svg%3E"); }
+@keyframes stitch { from { transform: scale(0.7); } }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin: 16px 0; }
+.bar p { margin: 0; font-size: 16px; }
+.bar b { margin-right: 4px; font-size: 26px; }
+button { font-family: inherit; }
+.bar button { margin-left: auto; padding: 12px 20px; border: 0; border-radius: 4px; background: #b3202c; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+
+.memory { padding: 14px 16px; border: 2px dashed #1b2145; border-radius: 4px; background: #e6eef1; }
+.memory div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+h2 { margin: 0; font-size: 17px; }
+.memory button { padding: 9px 14px; border: 2px solid #1b2145; border-radius: 4px; background: none; color: #1b2145; font-size: 15px; font-weight: 700; cursor: pointer; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 0; font: 14px/1.4 Consolas, Menlo, monospace; }
+dt { font-weight: 700; color: #b3202c; }
+dd { margin: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 520px) {
+  body { padding: 16px 12px 24px; }
+  h1 { font-size: 32px; }
+  #carpet { padding: 24px 12px 22px; }
+  .row { grid-template-columns: repeat(7, 1fr); }
+  .row b { grid-column: 1 / -1; margin-top: 6px; }
+  .days b { display: none; }
+  .bar button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .tile.on { animation: none; } }

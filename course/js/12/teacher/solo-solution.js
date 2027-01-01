@@ -1,4 +1,4 @@
-// JavaScript #12 · Самостоятельно · Магазин игрушек — решение
+// JavaScript #12 · Самостоятельно · Магазин игрушек: решение
 const products = [
   { title: "Мяч", price: 500, stock: 3 },
   { title: "Кукла", price: 1200, stock: 0 },

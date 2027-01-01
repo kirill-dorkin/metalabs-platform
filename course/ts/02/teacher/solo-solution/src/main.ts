@@ -22,7 +22,7 @@ const shelf: Book[] = [
 ];
 console.log(shelf.length);
 
-console.log(shelf.filter((b) => b.available === true).map((b) => b.title).join(", "));
+console.log(shelf.filter((b) => b.available === undefined).map((b) => b.title).join(", "));
 console.log(shelf.filter((b) => b.year < 1950).map((b) => b.title).join(", "));
 console.log(shelf.map((b) => b.available ?? true).join(", "));
 

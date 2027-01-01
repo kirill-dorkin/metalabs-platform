@@ -1,26 +1,30 @@
 <!DOCTYPE html>
 <!--
-  Блоки пустые — каталог и корзину рисуем из данных в script.js.
-  HTML и CSS не трогаем. Шаги 1–3 без кликов, затем «Действия».
+  Блоки пустые: вещи и рюкзак рисуем из данных в script.js.
+  HTML и CSS не трогаем.
 -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Магазин электроники</title>
+  <title>Рюкзак в поход</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
-  <h1>Магазин «Гаджет»</h1>
+  <h1>Рюкзак в поход</h1>
   <div class="layout">
-    <section id="catalog" class="grid"></section>
-    <aside class="side">
-      <h2>Корзина</h2>
-      <ul id="cart"></ul>
-      <p><input id="promo" placeholder="Промокод"> <button id="apply">Применить</button></p>
-      <p id="total">Итого: 0 сом</p>
-    </aside>
+    <section>
+      <h2>Что взять</h2>
+      <div id="things"></div>
+    </section>
+    <section class="side">
+      <h2>В рюкзаке</h2>
+      <ul id="bag"></ul>
+      <p id="total">Нести: 0 г</p>
+      <div class="row"><input id="limit" placeholder="Сколько граммов унесу" aria-label="Сколько граммов унесу"> <button id="check">Проверить</button></div>
+      <p id="answer"></p>
+    </section>
   </div>
 </body>
 </html>

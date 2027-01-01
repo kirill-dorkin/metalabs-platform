@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Профиль героя игры</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section class="scene" id="scene">
+      <svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Герой и дракон в горах на закате">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2d66"/><stop offset=".5" stop-color="#a84a75"/><stop offset=".85" stop-color="#ffab6b"/></linearGradient>
+          <linearGradient id="blade" x1="0" x2="1"><stop offset=".5" stop-color="#f4f8ff"/><stop offset=".5" stop-color="#b6c4da"/></linearGradient>
+          <linearGradient id="fireFill" x1="1" x2="0"><stop offset="0" stop-color="#fff3a8"/><stop offset=".45" stop-color="#ffb02e"/><stop offset="1" stop-color="#ff5a2b"/></linearGradient>
+        </defs>
+        <rect y="-300" width="640" height="301" fill="#2b2d66"/>
+        <rect width="640" height="300" fill="url(#sky)"/>
+        <g fill="#fff"><circle cx="40" cy="96" r="1.6"/><circle cx="250" cy="30" r="1.8"/><circle cx="330" cy="64" r="1.4"/><circle cx="392" cy="22" r="2"/><circle cx="560" cy="76" r="1.6"/><circle cx="612" cy="110" r="1.4"/><circle cx="290" cy="96" r="1.2"/></g>
+        <circle cx="330" cy="196" r="44" fill="#ffe2a0"/>
+        <path d="M0 220L70 142L120 186L206 104L286 202L352 150L420 206L508 112L584 184L640 136V300H0Z" fill="#743a6e"/>
+        <path d="M206 104L176 133L194 130L204 144L216 130L230 133ZM508 112L482 140L498 136L510 150L522 135L532 136ZM70 142L54 160L68 157L76 166L88 158Z" fill="#ffd9c9"/>
+        <path d="M0 246Q90 206 190 232T400 226T640 220V300H0Z" fill="#4a2c5e"/>
+        <path d="M0 262Q160 244 320 256T640 250V300H0Z" fill="#2d5a4c"/>
+        <path d="M0 276Q200 262 380 274T640 268V300H0Z" fill="#234a40"/>
+        <g stroke="#47836c" stroke-width="3" stroke-linecap="round"><path d="M44 284l-4-9M48 284l2-11M300 286l-4-9M304 286l2-11M372 292l-3-8M376 292l3-9M610 284l-4-9M614 284l2-11"/></g>
+
+        <g id="dragon" transform="translate(478 274)">
+          <ellipse cx="6" cy="2" rx="92" ry="11" fill="#12332b" opacity=".6"/>
+          <g class="beast">
+            <path d="M34 -10Q118 -4 126 -52Q128 -82 108 -92Q116 -66 98 -50Q80 -38 40 -52Z" fill="#b8323f"/>
+            <path d="M100 -84L112 -116L124 -80Q114 -92 100 -84Z" fill="#ffc64a"/>
+            <g class="wing"><path d="M18 -96Q40 -176 118 -184Q102 -160 112 -138Q90 -142 88 -116Q66 -124 56 -92Z" fill="#7c2140"/><path d="M26 -98Q52 -150 116 -182M34 -96Q64 -126 110 -138M44 -94Q62 -110 88 -116" fill="none" stroke="#b8323f" stroke-width="5" stroke-linecap="round"/></g>
+            <path d="M-34 -134Q-4 -128 2 -102Q60 -92 60 -44Q60 0 8 0H-10Q-50 0 -50 -42Q-50 -66 -38 -82Q-36 -98 -56 -102Z" fill="#dc4450"/>
+            <path d="M-38 -82Q-50 -66 -50 -42Q-50 -4 -14 -1Q12 -10 6 -44Q0 -74 -30 -88Z" fill="#ffc98a"/>
+            <path d="M-44 -59Q-22 -66 -3 -61M-46 -40Q-20 -48 3 -41M-42 -21Q-20 -28 0 -23" fill="none" stroke="#e99b5c" stroke-width="4" stroke-linecap="round"/>
+            <path d="M-5 -134L17 -138L2 -112ZM10 -101L32 -118L34 -92ZM40 -88L66 -96L57 -68Z" fill="#ffc64a"/>
+            <path d="M-40 -58L-66 -52M-66 -52l-9 -3M-66 -52l-7 5" fill="none" stroke="#b8323f" stroke-width="9" stroke-linecap="round"/>
+            <path d="M-34 0Q-36 -20 -18 -20Q-2 -20 -2 0ZM16 0Q12 -32 36 -32Q60 -30 54 0Z" fill="#b8323f"/>
+            <path d="M-32 0l6 -8l6 8l6 -8l6 8zM20 0l7 -8l7 8l7 -8l7 8z" fill="#fff0cf"/>
+            <path d="M-26 -160Q-18 -186 2 -190Q-4 -172 -8 -154ZM-44 -164Q-42 -186 -28 -194Q-28 -176 -28 -160Z" fill="#ffe3a3"/>
+            <path class="jaw" d="M-100 -124Q-84 -104 -50 -100Q-30 -100 -24 -116L-60 -126Z" fill="#b8323f"/>
+            <path d="M-108 -142Q-96 -154 -76 -152Q-64 -172 -34 -170Q-2 -166 -4 -138Q-6 -116 -36 -116Q-80 -116 -102 -124Q-114 -130 -108 -142Z" fill="#dc4450"/>
+            <path d="M-96 -123l5 9l5 -8l6 8l5 -7l6 7l5 -7z" fill="#fff"/>
+            <circle cx="-98" cy="-142" r="3.4" fill="#7c2140"/>
+            <ellipse cx="-48" cy="-148" rx="11" ry="12" fill="#fff3a8"/><ellipse cx="-51" cy="-147" rx="4" ry="9" fill="#2a1030"/>
+            <path d="M-66 -160L-38 -166" stroke="#7c2140" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <path class="fire" d="M-104 -128Q-150 -158 -196 -138Q-180 -128 -218 -112Q-188 -106 -226 -82Q-184 -84 -186 -68Q-140 -78 -104 -122Z" fill="url(#fireFill)"/>
+        </g>
+
+        <g transform="translate(178 276)">
+          <ellipse cy="2" rx="56" ry="9" fill="#12332b" opacity=".6"/>
+          <g class="person">
+            <path data-wear="Плащ" d="M-26 -96Q-62 -50 -58 -8Q-30 -18 0 -8Q30 -18 58 -8Q62 -50 26 -96Z" fill="#c9364b"/>
+            <path d="M-38 -128Q-50 -84 -36 -72H36Q50 -84 38 -128Z" fill="#33202b"/>
+            <path d="M-13 -38V-8M13 -38V-8" stroke="#3a3350" stroke-width="18"/>
+            <path d="M-26 0Q-26 -14 -12 -14H-3V0ZM26 0Q26 -14 12 -14H3V0Z" fill="#7b4427"/>
+            <path d="M-26 -88Q-46 -76 -45 -56M26 -88Q48 -80 52 -62" fill="none" stroke="#1d7f86" stroke-width="17" stroke-linecap="round"/>
+            <circle cx="-45" cy="-50" r="9" fill="#f3bd92"/>
+            <path d="M-28 -94Q0 -104 28 -94L36 -32Q0 -20 -36 -32Z" fill="#27a0a3"/>
+            <path d="M-35 -40Q0 -28 35 -40L36 -32Q0 -20 -36 -32Z" fill="#ffc64a"/>
+            <path d="M-12 -98Q0 -82 12 -98L8 -101H-8Z" fill="#ffc64a"/>
+            <path d="M-32 -60Q0 -50 32 -60L33 -51Q0 -41 -33 -51Z" fill="#7b4427"/><rect x="-7" y="-58" width="14" height="13" rx="3" fill="#ffe08a"/>
+            <circle cy="-130" r="36" fill="#f6c59c"/>
+            <path d="M-37 -126Q-42 -168 0 -170Q42 -168 37 -126Q32 -146 12 -150Q-18 -146 -28 -142Q-36 -136 -37 -126Z" fill="#33202b"/>
+            <g class="face"><ellipse cx="-12" cy="-125" rx="4.6" ry="6.4" fill="#2a1a2b"/><ellipse cx="15" cy="-125" rx="4.6" ry="6.4" fill="#2a1a2b"/><circle cx="-10.500" cy="-127.500" r="1.7" fill="#fff"/><circle cx="16.500" cy="-127.500" r="1.7" fill="#fff"/><circle cx="-22" cy="-114" r="5.500" fill="#f29a84" opacity=".75"/><circle cx="25" cy="-114" r="5.500" fill="#f29a84" opacity=".75"/><path d="M-5 -112Q2 -105 9 -112" fill="none" stroke="#9c4a3c" stroke-width="3" stroke-linecap="round"/></g>
+            <path class="band" d="M-37 -136Q0 -156 37 -136L36 -145Q0 -165 -36 -145Z" fill="#e4484f"/>
+            <g data-wear="Шлем"><path d="M-4 -176Q-20 -206 -46 -192Q-28 -190 -22 -172Q-10 -180 6 -176Z" fill="#e4484f"/><path d="M-41 -126Q-46 -176 0 -178Q46 -176 41 -126L31 -124Q32 -142 20 -145H-20Q-32 -142 -31 -124Z" fill="#c4d0e2"/><path d="M0 -178Q46 -176 41 -126L31 -124Q32 -142 20 -145H0Z" fill="#9dadc6"/><path d="M-40 -142Q0 -154 40 -142L40 -134Q0 -147 -40 -134Z" fill="#ffc64a"/></g>
+            <g data-wear="Корона"><path d="M-30 -152L-36 -186L-16 -170L0 -194L16 -170L36 -186L30 -152Q0 -162 -30 -152Z" fill="#ffc64a"/><circle cy="-170" r="5" fill="#e4484f"/></g>
+            <g data-wear="Меч" transform="translate(54 -56) rotate(24)"><path d="M-7 -14V-92L0 -106L7 -92V-14Z" fill="url(#blade)"/><rect x="-18" y="-16" width="36" height="8" rx="4" fill="#ffc64a"/><rect x="-4" y="-10" width="8" height="22" rx="3" fill="#7b4427"/><circle cy="15" r="6" fill="#ffc64a"/></g>
+            <circle cx="54" cy="-56" r="9" fill="#f3bd92"/>
+            <g data-wear="Щит" transform="translate(-46 -54)"><path d="M0 -36Q16 -26 30 -28Q32 18 0 36Q-32 18 -30 -28Q-16 -26 0 -36Z" fill="#ffc64a"/><path d="M0 -28Q13 -20 23 -21Q24 13 0 28Q-24 13 -23 -21Q-13 -20 0 -28Z" fill="#3659b8"/><path d="M0 -14L4 -4L14 -4L6 3L9 13L0 7L-9 13L-6 3L-14 -4L-4 -4Z" fill="#fff"/></g>
+          </g>
+        </g>
+      </svg>
+      <div class="plate"><h1 id="name">Героя пока нет</h1><p id="level"></p></div>
+      <div class="coins" id="coins" aria-live="polite"><i aria-hidden="true"></i><b></b></div>
+      <div class="confetti" id="confetti" aria-hidden="true"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Силы</h2>
+      <div id="stats"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Лавка</h2>
+      <div id="goods"></div>
+    </section>
+
+    <section class="battle" id="battle">
+      <p><span>Сила героя</span><b id="power"></b></p>
+      <button id="fight">В бой</button>
+      <p class="foe"><span>Сила дракона</span><b id="foe"></b></p>
+      <div id="news" aria-live="polite">Победит тот, у кого сила больше</div>
+    </section>
+  </main>
+
+  <script src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

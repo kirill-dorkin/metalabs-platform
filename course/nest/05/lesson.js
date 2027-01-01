@@ -4,7 +4,8 @@
    Свои виды «пять мест» и «конвейер» оставлены в первой теме; свои декораторы вошли в тему guard. Задания прежние.
    23.12 (Кирилл: «чтобы темы понятно разбирались даже для новичка»): пять тем с кодом из практики урока, у каждой вопрос до
    и действие после; первая тема показывает, где в коде стоит каждый этап; «без кода» на одном табло (аэропорт → запрос);
-   @Public, «куда положить проверку» и конвейер стали необязательными: в 40 минут объяснения не помещаются. */
+   @Public, «куда положить проверку» и конвейер стали необязательными: в 40 минут объяснения не помещаются.
+   01.01: вместо набора кода проект «Закрытый клуб» (project/), домашнее по программе docs/PRACTICE.md. */
 (() => {
   // код темы 1 «Путь запроса в коде»: конвейер подсвечивает в нём строку этапа
   const CODE = '@Module({\n  providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],\n})\nexport class AppModule implements NestModule {\n  configure(consumer: MiddlewareConsumer) {\n    consumer.apply(RequestIdMiddleware).forRoutes("products");\n  }\n}\n// products.controller.ts\n@UseGuards(ApiKeyGuard)\n@UseInterceptors(TimingInterceptor)\n@Controller("products")\nexport class ProductsController {\n  @Get(":id") findOne(@Param("id", ParseIdPipe) id: number) {}\n}';
@@ -25,29 +26,32 @@
     materials: {
       joint: { title: 'Практика: магазин под охраной', files: ['src/TASK.ts', 'src/products/products.module.ts', 'src/common/trace.service.ts', 'src/app.module.ts', 'src/check.ts', 'package.json'] },
       solo: { title: 'Дополнительно: заметки', files: ['src/TASK.ts', 'src/notes/notes.module.ts', 'src/app.module.ts', 'src/check.ts', 'package.json'] },
-      homework: { title: 'Домашнее задание: фильтры и интерсепторы', files: ['src/TASK.ts', 'src/app.module.ts', 'src/common/errors.service.ts', 'src/check.ts', 'package.json'] },
+      homework: { title: 'Домашнее задание: фильтры и интерсепторы', files: ['src/TASK.ts', 'src/app.module.ts', 'src/common/keys.ts', 'src/common/errors.service.ts', 'src/check.ts', 'package.json'] },
     },
     platform: {
       homework: `«Фильтры и интерсепторы»
 
-Глобальная охрана и обработка ответов: guard с ключом API для всего приложения и декоратор @Public() через Reflector, interceptor-обёртка { data }, кэш на interceptor, фильтр @Catch() — единый формат ошибок, 500 без подробностей и журнал неожиданных ошибок.
+Магазин отдаёт заказы всем подряд, а ошибки у него разные. Вы ставите охрану на всё приложение, общий вид ответов и ошибок, свой формат номера заказа и журнал поломок.
 
 Как делать:
 1. Скачайте homework.zip и распакуйте. Откройте папку в VS Code.
 2. В терминале один раз: npm install
-3. Запуск: npm start — http://localhost:3000 (после изменений — Ctrl+C и снова npm start).
-4. Проверка: npm run check:api — сравните строки с «Проверка:» в src/TASK.ts.
-5. Проверка типов: npm run check — 0 ошибок.
+3. Запуск: npm start, адрес http://localhost:3000 (после изменений Ctrl+C и снова npm start).
+4. Проверка: npm run check:api. Сравните строки с «Проверка:» в src/TASK.ts.
+5. Проверка типов: npm run check, должно быть 0 ошибок.
 
-Что нужно сделать (5 шагов):
-• ApiKeyGuard через APP_GUARD и фильтр @Catch() через APP_FILTER;
-• WrapInterceptor: ответы → { data };
-• @Public() — SetMetadata + Reflector;
-• CacheInterceptor для /rates;
-• журнал неожиданных ошибок.
+Что нужно сделать (6 шагов):
+• WrapInterceptor: каждый ответ лежит в поле data;
+• ApiKeyGuard на всё приложение: ключ ищем в списке, 401 и 403;
+• декоратор @Public(): три адреса открыты без ключа;
+• OrderNumberPipe: из «ORD-2» получается номер 2;
+• ErrorsFilter: у всех ошибок один вид;
+• неожиданная ошибка: клиенту «Ошибка сервера», подробности в журнал.
+
+В шагах написано, какой нужен результат, а код вы пишете сами. В конце есть бонус по желанию: курс из памяти на interceptor.
 
 В конце TASK.ts письменно ответьте на 3 вопроса.
-Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
+Если что-то забыли: презентация урока или шпаргалка SUMMARY.md в архиве.`,
     },
 
     cover: {
@@ -150,7 +154,7 @@
         answer: 'canActivate(context: ExecutionContext): boolean {\n  const req = context.switchToHttp().getRequest();\n  if (!req.headers["x-user"])\n    throw new UnauthorizedException("Кто вы?");\n  return true;\n}',
         lines: [['getRequest()', 'достать запрос, тот же req, что в Express.'], ['UnauthorizedException', '401: человек не представился.'], ['true', 'пустить запрос дальше.']],
         notes: 'Доп. вопрос: «почему не ForbiddenException?» 403 для того, кого знаем, но не пускаем. Здесь человек вообще не назвался.' },
-      { self: 'Свой декоратор @Public() помечает маршрут «сюда можно без ключа». SetMetadata записывает на метод метку isPublic.\n\nМетка сама ничего не делает. Guard читает её через Reflector и, если она есть, пропускает запрос без ключа.\n\nЭто понадобится в домашнем задании: там guard работает для всего приложения, а список товаров открыт всем.',
+      { self: 'Свой декоратор @Public() помечает маршрут «сюда можно без ключа». SetMetadata записывает на метод метку isPublic.\n\nМетка сама ничего не делает. Guard читает её через Reflector и, если она есть, пропускает запрос без ключа.\n\nЭто понадобится в домашнем задании: там guard работает для всего приложения, а несколько адресов открыты всем.',
         id: 'public', focus: [[1, 2], [4, 6], [7, 14]], type: 'theory', tag: 'свой декоратор', section: 'Guard', title: 'Метка <em>@Public()</em>',
         lead: 'Маршрут без ключа.', minutes: 2, file: 'public.decorator.ts · api-key.guard.ts',
         code: '// public.decorator.ts\nexport const Public = () => SetMetadata("isPublic", true);\n\n@Public()\n@Get()\nfindAll() { return this.products.findAll(); }\n// api-key.guard.ts\nconstructor(private reflector: Reflector) {}\ncanActivate(context: ExecutionContext): boolean {\n  const isPublic = this.reflector.getAllAndOverride("isPublic",\n    [context.getHandler(), context.getClass()]);\n  if (isPublic) return true;\n  // дальше проверка ключа, как раньше\n}',
@@ -177,7 +181,7 @@
           ['next.handle()', 'Вызывает обработчик. `.pipe(…)` здесь не pipe параметров.', 'Observable — поток rxjs'],
           ['tap, map, of', '`tap` смотрит, `map` заменяет, `of` отвечает сам.', 'tap — подсмотреть'],
         ],
-        notes: 'tap, map и of из библиотеки rxjs, она уже есть в проекте Nest. Спросите: «если забыть return перед next.handle()?» Nest получит undefined вместо потока: обработчик не вызовется, клиент получит 500. Кэш через of(cached) будет в домашнем задании.' },
+        notes: 'tap, map и of из библиотеки rxjs, она уже есть в проекте Nest. Спросите: «если забыть return перед next.handle()?» Nest получит undefined вместо потока: обработчик не вызовется, клиент получит 500. Кэш через of(cached) ждёт в бонусе домашнего задания.' },
       { self: 'Попробуйте сами: оберните каждый ответ в { data }.', type: 'try', tag: 'пропуски', section: 'Interceptor', title: 'Оберните <em>ответ</em>',
         lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// ответ обработчика:\n//   [1, 2, 3]\n// клиент получает:\n//   { data: [1, 2, 3] }']], file: 'wrap.interceptor.ts',
@@ -238,10 +242,10 @@
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала смотрим, на каком этапе остановился запрос.', minutes: 3,
         notes: 'Каждый раз спрашивайте: «на каком этапе остановился запрос? кто ответил?»' },
-      { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
-      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run start:dev. Во втором терминале npm run check:api.',
+      { type: 'type', project: 'Закрытый клуб', tag: 'проект урока', section: 'Практика', title: 'Проект <em>«Закрытый клуб»</em>', lead: 'Клуб, куда сова пускает по паролю, а в VIP-комнату только по списку.', minutes: 15, self: 'Нажмите «Собрать проект»: код печатают поверх бледного образца, а ответы сервера видны рядом после каждого шага. Ответы записаны с настоящего запуска. В конце проект можно скачать: на http://localhost:3000 откроется дверь клуба с совой, и друзья смогут угадывать ваш пароль.', notes: 'Каждый печатает в своём темпе. На слайде видно, сколько собрал каждый. Ждать всех не нужно: не успели, продолжат дома с того же места. После третьего шага спросите: «почему того, кто пришёл без пароля, счётчик не посчитал?» Guard остановил запрос раньше, до interceptor дело не дошло. После последнего: «мы не трогали ни один guard, почему ответ изменился?» Исключения отовсюду ловит filter.' },
+      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm start. Во втором терминале npm run check:api.\n\nГлавное: шаги с 1 по 5. Шаг 6 делайте, если успели.',
         type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>магазин под охраной</em>',
-        lead: 'Middleware, guard, interceptor, свой pipe, фильтр и журнал порядка.', minutes: 32, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
+        lead: 'Middleware, guard, interceptor, свой pipe и журнал порядка. Успели: фильтр.', minutes: 22, notes: 'Главное: шаги с 1 по 5, фильтр для тех, кто успел. Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
       { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nДальше самостоятельная работа. Домашнее задание ждёт в кабинете.',
         type: 'end', section: 'Итог', minutes: 3, notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное.' },
       { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).',
@@ -253,7 +257,7 @@
     ],
 
     bugs: [
-      { title: 'Запрос повис', file: 'request-id.middleware.ts', problem: 'Подключили middleware с заголовком, и все запросы повисли.', ask: 'Чего не хватает middleware?', bad: 'use(req, res, next) {\n  res.setHeader("X-Request-Id", id);\n}', good: 'use(req, res, next) {\n  res.setHeader("X-Request-Id", id);\n  next();\n}', why: 'Без next() запрос не идёт дальше: клиент ждёт, пока не кончится время ожидания.' },
+      { title: 'Запрос повис', file: 'request-id.middleware.ts', problem: 'Подключили middleware с заголовком, и все запросы повисли.', ask: 'Чего не хватает middleware?', bad: 'use(req: any, res: any, next: () => void) {\n  res.setHeader("X-Request-Id", id);\n}', good: 'use(req: any, res: any, next: () => void) {\n  res.setHeader("X-Request-Id", id);\n  next();\n}', why: 'Без next() запрос не идёт дальше: клиент ждёт, пока не кончится время ожидания.' },
       { title: 'Guard вернул false', file: 'api-key.guard.ts', problem: 'Без ключа клиент получает непонятный 403 «Forbidden resource».', ask: 'Как вернуть понятную ошибку?', bad: 'if (!key) return false;\n// 403 «Forbidden resource», без объяснений', good: 'if (!key)\n  throw new UnauthorizedException("Нужен ключ API");', why: 'false даёт общий 403. Исключение даёт нужный код и понятный текст.' },
       { title: 'Ответ 500', file: 'wrap.interceptor.ts', problem: 'Подключили interceptor-обёртку { data }, и каждый запрос отвечает 500.', ask: 'Что interceptor должен вернуть?', bad: 'intercept(ctx, next) {\n  next.handle().pipe(map((d) => ({ data: d })));\n}', good: 'intercept(ctx, next) {\n  return next.handle().pipe(\n    map((d) => ({ data: d })));\n}', why: 'Interceptor обязан вернуть поток. Без return Nest получает undefined: обработчик не вызывается, клиент получает 500.' },
       { title: '@Public не работает', file: 'api-key.guard.ts', problem: 'Пометили маршрут @Public, а guard всё равно требует ключ.', ask: 'Кто читает эту метку?', bad: 'export const Public = () => SetMetadata("isPublic", true);\n// guard не смотрит на метку', good: 'const isPublic = this.reflector\n  .getAllAndOverride("isPublic",\n    [context.getHandler(), context.getClass()]);\nif (isPublic) return true;', why: 'Метка это только данные. Читает её guard через Reflector.' },
@@ -270,7 +274,7 @@
           ['Interceptor', 'время', 'tap'],
           ['Pipe', 'ParseIdPipe', '400'],
           ['Порядок', '/trace', 'смотрим'],
-          ['Filter', '{ error }', 'APP_FILTER'],
+          ['Filter', 'APP_FILTER', 'если успели'],
           ['Проверка', 'POST без ключа', 'формат'],
           ['Итог', 'check:api', '11 строк'],
         ],

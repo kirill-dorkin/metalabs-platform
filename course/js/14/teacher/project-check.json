@@ -1,0 +1,7 @@
+[
+  "return document.querySelector('#voice').textContent === 'Ближайший рейс: Стамбул'",
+  "const rows = [...document.querySelectorAll('.flight')]; return rows.length === 7 && rows.every((r) => r.classList.contains('lit')) && rows[0].style.getPropertyValue('--on') === colors.yellow",
+  "const on = (id) => document.querySelector('#' + id).style.getPropertyValue('--on'); return ['FZ754', 'HY778', 'SU183'].every((id) => on(id) === colors.red) && ['TK347', 'KC110', 'YH161', 'QH512'].every((id) => on(id) === colors.yellow)",
+  "return document.querySelector('#delay').textContent === '145'",
+  "const on = (id) => document.querySelector('#' + id).style.getPropertyValue('--on'); const press = (n) => document.querySelector('[data-number=' + n + ']').click(); const voice = () => document.querySelector('#voice').textContent; press('SU183'); if (on('SU183') !== colors.green || on('TK347') !== colors.yellow) return false; press('ZZ900'); if (voice() !== 'Рейса ZZ900 сегодня нет' || on('SU183') !== colors.red) return false; press('TK347'); return on('TK347') === colors.green && voice() === 'Ближайший рейс: Стамбул'"
+]

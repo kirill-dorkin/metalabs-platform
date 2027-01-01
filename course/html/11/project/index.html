@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Погружение</title>
+  <link rel="stylesheet" href="ocean.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="sky">
+    <h1>Погружение</h1>
+    <p>Прокрутите до самого дна</p>
+    <svg class="boat" viewBox="0 0 150 90" width="150" height="90" role="img" aria-label="Корабль">
+      <path fill="#e4572e" d="M78 8l26 7-26 7z"/>
+      <path stroke="#5b4636" stroke-width="3" d="M77 6v34"/>
+      <path fill="#fff" d="M44 36h52v20H44z"/>
+      <path fill="#24506b" d="M50 41h10v8H50zM65 41h10v8H65zM80 41h10v8H80z"/>
+      <path fill="#d8432b" d="M6 54h138l-20 30H28z"/>
+      <path fill="#fff" d="M10 60h130l-4 6H14z"/>
+    </svg>
+  </header>
+
+  <main class="ocean">
+    <svg class="sub" viewBox="0 0 150 100" width="150" height="100" role="img" aria-label="Подводная лодка">
+      <defs>
+        <linearGradient id="beam"><stop offset="0" stop-color="#fff3b0" stop-opacity=".6"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></linearGradient>
+      </defs>
+      <g class="swim">
+        <path fill="url(#beam)" d="M140 58L300 14v104L140 68z"/>
+        <path fill="#e09a12" d="M58 34V18h32v16zM66 18V6h16v6h-9v6z"/>
+        <path fill="#e09a12" d="M26 62L4 42v42z"/>
+        <ellipse cx="82" cy="62" rx="62" ry="32" fill="#ffc53a"/>
+        <path fill="#e09a12" d="M24 74a62 32 0 0 0 116 0q-58 14-116 0z"/>
+        <g fill="#bfeaf5" stroke="#8a5a06" stroke-width="5"><circle cx="58" cy="56" r="10"/><circle cx="88" cy="56" r="10"/><circle cx="117" cy="57" r="9"/></g>
+        <circle cx="143" cy="63" r="6" fill="#fff3b0"/>
+      </g>
+    </svg>
+
+    <section class="zone">
+      <h2 class="depth">0–200 м, светло</h2>
+      <svg class="turtle" viewBox="0 0 180 130" width="180" height="130" role="img" aria-label="Черепаха">
+        <g class="swim">
+          <path fill="#8fd18a" d="M62 84c-22 8-34 26-30 40 20 2 42-10 50-30zM66 44C48 30 40 12 48 2c18 2 34 18 38 36zM128 86c8 16 24 24 38 20-2-14-14-26-28-30z"/>
+          <ellipse cx="34" cy="60" rx="24" ry="17" fill="#8fd18a"/>
+          <ellipse cx="100" cy="64" rx="52" ry="36" fill="#2f7d5b"/>
+          <path fill="#5aae7c" d="M84 48h30l12 16-12 17H84L72 64zM66 42l12 2-12 16-14-2zM66 86l12-2-12-16-14 2zM132 42l-12 2 12 16 14-2zM132 86l-12-2 12-16 14 2z"/>
+          <circle cx="24" cy="55" r="4" fill="#12303a"/>
+        </g>
+      </svg>
+    </section>
+
+    <section class="zone">
+      <h2 class="depth">1000 м, сумерки</h2>
+      <svg class="whale" viewBox="0 0 320 150" width="320" height="150" role="img" aria-label="Кашалот">
+        <g class="swim"><g transform="matrix(-1 0 0 1 320 0)">
+          <path fill="#6f92b3" d="M316 54c-4-18 2-34 2-46-16 2-30 12-36 28-16-8-34-6-46 2 12 14 32 22 48 20-10 16-40 20-74 8C160 46 96 30 42 36 14 39 4 56 6 76c2 24 22 36 52 38 70 6 130 4 186-20 34-14 58-22 72-40z"/>
+          <path fill="#a9c3d8" d="M12 92c14 18 30 21 46 22 50 4 96 4 138-6-60-4-116-2-184-16z"/>
+          <path fill="#557897" d="M118 108c0 18 12 32 30 36 4-16 2-30-4-38z"/>
+          <path fill="none" stroke="#3d5b78" stroke-width="3" stroke-linecap="round" d="M14 92c24 8 48 8 70 2"/>
+          <circle cx="92" cy="82" r="5" fill="#10243a"/>
+        </g></g>
+      </svg>
+    </section>
+
+    <section class="zone">
+      <h2 class="depth">3000 м, темнота</h2>
+      <svg class="angler" viewBox="0 0 200 170" width="200" height="170" role="img" aria-label="Рыба-удильщик">
+        <defs><radialGradient id="lamp"><stop offset="0" stop-color="#d8fff2"/><stop offset=".3" stop-color="#6ff2cf" stop-opacity=".6"/><stop offset="1" stop-color="#6ff2cf" stop-opacity="0"/></radialGradient></defs>
+        <g class="swim">
+          <path fill="none" stroke="#8d6a9c" stroke-width="5" stroke-linecap="round" d="M104 62C98 24 62 12 38 34"/>
+          <circle cx="34" cy="40" r="34" fill="url(#lamp)"/>
+          <path fill="#8d6a9c" d="M158 104l38-34v76zM110 56l34-14 4 30zM112 152l34 14 0-28z"/>
+          <ellipse cx="110" cy="106" rx="62" ry="48" fill="#6c4a7e"/>
+          <path fill="#1b0f26" d="M48 108c22-14 46-12 64 2-10 26-40 34-58 18-5-6-6-12-6-20z"/>
+          <path fill="#f3ecd8" d="M54 104l6 14 6-17 7 15 7-16 7 15 7-13 6 12 5-8-4-3c-16-8-34-7-47 1zM60 132l6-13 7 17 7-15 8 13 6-14 6 8c-10 9-28 12-40 4z"/>
+          <circle cx="112" cy="84" r="10" fill="#f6f2d0"/><circle cx="110" cy="84" r="5" fill="#1b0f26"/>
+        </g>
+      </svg>
+    </section>
+
+    <section class="zone bottom">
+      <h2 class="depth">4000 м, дно</h2>
+      <svg class="octopus" viewBox="0 0 170 150" width="170" height="150" role="img" aria-label="Осьминог">
+        <g fill="none" stroke="#e8637e" stroke-width="15" stroke-linecap="round">
+          <path d="M58 84c-8 28-22 44-44 40M70 92c-4 26-14 46-32 50M85 94v46M100 92c4 26 14 46 32 50M112 84c8 28 22 44 44 40"/>
+        </g>
+        <path fill="#f27d93" d="M85 6c34 0 50 24 48 50-1 20-10 32-18 42H55c-8-10-17-22-18-42C35 30 51 6 85 6z"/>
+        <circle cx="68" cy="60" r="11" fill="#fff"/><circle cx="102" cy="60" r="11" fill="#fff"/>
+        <circle cx="66" cy="62" r="5" fill="#2a1020"/><circle cx="100" cy="62" r="5" fill="#2a1020"/>
+        <path fill="none" stroke="#a83a55" stroke-width="4" stroke-linecap="round" d="M76 80q9 7 18 0"/>
+      </svg>
+    </section>
+  </main>
+
+  <div class="camera">REC</div>
+
+</body>
+</html>

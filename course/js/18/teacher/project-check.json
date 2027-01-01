@@ -1,0 +1,7 @@
+[
+  "const li = document.querySelector('#board li'); return !!li && li.className === 'yellow' && li.textContent.includes('Пишите друг другу здесь!')",
+  "const all = [...document.querySelectorAll('#board li')]; return all.map((li) => li.className).join() === 'yellow,pink,green,blue' && all[3].textContent.includes('Кот уже ел')",
+  "const all = document.querySelectorAll('#board li'), b = all[1].querySelector('button'); if (!b || b.textContent !== 'Снять') return false; b.click(); return document.querySelectorAll('#board li').length === 3 && !document.querySelector('#board .pink')",
+  "const last = [...document.querySelectorAll('#board li')].at(-1), b = last.querySelectorAll('button')[1]; if (!b || b.textContent !== 'Наверх') return false; b.click(); return document.querySelector('#board li') === last && document.querySelectorAll('#board li').length === 4",
+  "const t = document.querySelector('#text'); t.value = 'Ура, каникулы!'; document.querySelector('[value=pink]').click(); document.querySelector('#form').dispatchEvent(new Event('submit', { cancelable: true })); const all = document.querySelectorAll('#board li'); return all.length === 5 && notes.length === 4 && all[4].className === 'pink' && all[4].textContent.includes('Ура, каникулы!') && t.value === '' && document.querySelector('[name=color]:checked').value === 'yellow'"
+]

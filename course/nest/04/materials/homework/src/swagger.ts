@@ -1,6 +1,6 @@
-// Документация API — пишем на шаге 6 (src/TASK.ts). Пока функция ничего не делает.
+// Документация API: её пишут в бонусе (src/TASK.ts). Пока функция ничего не делает.
 import { INestApplication } from "@nestjs/common";
 
 export function setupSwagger(app: INestApplication) {
-  // ШАГ 6
+  // здесь код бонуса
 }

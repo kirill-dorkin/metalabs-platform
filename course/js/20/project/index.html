@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конструктор коктейля</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="bar.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main>
+    <div class="stand" aria-hidden="true">
+      <i class="straw"></i>
+      <span id="topping"></span>
+      <div class="glass"><div id="layers"></div></div>
+    </div>
+
+    <section class="card">
+      <h1 id="title">Ваш коктейль</h1>
+      <p id="text" aria-live="polite">Стакан пока пустой</p>
+      <div class="check">
+        <h2>Чек</h2>
+        <ol id="list"></ol>
+        <p class="total">Итого <b id="total">0 сом</b></p>
+      </div>
+    </section>
+
+    <section class="shelf" aria-label="Продукты">
+      <div id="products"></div>
+      <div class="actions">
+        <button id="sip" disabled>Отпить</button>
+        <button id="berries" disabled>Ягодный взрыв</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

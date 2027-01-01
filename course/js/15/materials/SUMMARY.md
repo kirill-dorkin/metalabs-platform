@@ -23,7 +23,7 @@
 ## Атрибуты (attributes)
 - `img.src`, `img.alt`, `link.href`.
 - `btn.disabled = true`, `box.hidden = true`.
-- Редкие: `setAttribute(имя, значение)`.
+- `getAttribute("href")` читает, как в HTML, `setAttribute(имя, значение)` записывает.
 
 ## Данные в HTML (dataset)
 - `data-price="180"` → `card.dataset.price`.

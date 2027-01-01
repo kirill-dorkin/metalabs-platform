@@ -1,19 +1,20 @@
-# NestJS #5 · Сценарий совместной практики «Магазин под охраной» (35 мин)
+# NestJS #5 · Сценарий практики «Магазин под охраной» (22 мин)
 
 **Как идёт практика (с 27.11):** каждый делает её сам по шагам ТЗ и проверяет кнопкой «Проверить работу»; вы ходите по классу и помогаете. Таблица шагов — ориентир по времени, «Живые демонстрации» показывайте на экране, когда многие застряли на одном шаге. Кто закончил раньше, берёт дополнительное задание (solo).
 
 **До старта:** `npm install`. Запуск: `npm start`. Проверка: `npm run check:api`.
 ТЗ — `src/TASK.ts`, решение — `teacher/joint-solution/src`.
-Готовы: склад, TraceService и GET /trace — журнал последнего запроса к /products. Обработчики уже пишут «handler».
+**Главное: шаги с 1 по 5.** Шаг 6 для тех, кто успел: фильтр разобран на слайде темы 5 и нужен в домашнем задании.
+Готовы: модуль товаров, TraceService и GET /trace, журнал последнего запроса к /products. Обработчики уже пишут «handler».
 
 | Шаг | Что | Новое | Мин |
 |---|---|---|---|
-| 1 | Middleware | NestMiddleware, MiddlewareConsumer, forRoutes | 6 |
-| 2 | Guard | CanActivate, ExecutionContext, 401 / 403 | 8 |
-| 3 | Interceptor | next.handle(), tap | 6 |
-| 4 | Свой pipe | PipeTransform | 4 |
-| 5 | Порядок | смотрим /trace | 4 |
-| 6 | Filter | @Catch, ArgumentsHost, APP_FILTER | 7 |
+| 1 | Middleware | NestMiddleware, MiddlewareConsumer, forRoutes | 4 |
+| 2 | Guard | CanActivate, ExecutionContext, 401 / 403 | 5 |
+| 3 | Interceptor | next.handle(), tap | 4 |
+| 4 | Свой pipe | PipeTransform | 3 |
+| 5 | Порядок | смотрим /trace | 2 |
+| 6, если успели | Filter | @Catch, ArgumentsHost, APP_FILTER | 4 |
 
 ## Живые ошибки
 - **1.** Уберите `next()` — GET /products висит. Сравните с Express.
@@ -26,6 +27,7 @@
 | Ошибка | Что увидят |
 |---|---|
 | нет next() | запрос висит |
+| use(req, res, next) без типов | сборка стоит: TS7006, implicitly has an 'any' type |
 | return false в guard | 403 без понятного текста |
 | нет return у interceptor | пустой ответ / ошибка |
 | фильтр без APP_FILTER или @UseFilters | старый формат ошибок |

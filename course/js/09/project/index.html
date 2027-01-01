@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Колесо призов</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Колесо призов</h1>
+    <p id="signLine"></p>
+  </header>
+
+  <main>
+    <div class="wheel">
+      <svg viewBox="-200 -200 400 400" role="img" aria-label="Колесо с призами">
+        <circle r="198" fill="#241a4d"/>
+        <g id="disk"></g>
+        <g id="bulbs"></g>
+      </svg>
+      <i class="arrow"></i>
+      <button id="spinButton" disabled>Крутить</button>
+    </div>
+
+    <p class="result" id="result" aria-live="polite"></p>
+
+    <div class="lists">
+      <section>
+        <h2>Очередь</h2>
+        <ol id="playerList"></ol>
+      </section>
+      <section>
+        <h2>Победители</h2>
+        <ul id="winnerList"></ul>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

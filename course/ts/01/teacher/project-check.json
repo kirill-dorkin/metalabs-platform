@@ -1,0 +1,9 @@
+[
+  "const $ = (id) => document.getElementById(id), n = (id) => $(id).textContent.replace(/\\D/g, ''); return $('cafe').textContent === 'Кафе Ош' && $('bill').value === '1200' && $('bill').checkVisibility()",
+  "const $ = (id) => document.getElementById(id), n = (id) => $(id).textContent.replace(/\\D/g, ''); const b = [...document.querySelectorAll('#tips button')]; return b.map((x) => x.textContent).join() === '5%,10%,15%' && b[1].getAttribute('aria-pressed') === 'true' && b[0].getAttribute('aria-pressed') === 'false'",
+  "const $ = (id) => document.getElementById(id), n = (id) => $(id).textContent.replace(/\\D/g, ''); return n('tip') === '120'",
+  "const $ = (id) => document.getElementById(id), n = (id) => $(id).textContent.replace(/\\D/g, ''); return n('total') === '1320' && n('share') === '440' && $('cups').children.length === 3",
+  "const $ = (id) => document.getElementById(id), n = (id) => $(id).textContent.replace(/\\D/g, ''); document.querySelectorAll('#tips button')[2].click(); const tip = n('tip') === '180'; $('more').click(); const four = n('share') === '345' && $('cups').children.length === 4; for (let i = 0; i < 9; i++) $('less').click(); return tip && four && n('share') === '1380' && $('cups').children.length === 1 && document.querySelectorAll('#tips button')[2].getAttribute('aria-pressed') === 'true'",
+  "const $ = (id) => document.getElementById(id), n = (id) => $(id).textContent.replace(/\\D/g, ''); const i = $('bill'); i.value = '5000'; i.dispatchEvent(new Event('input')); return n('tip') === '500' && n('total') === '5500' && n('share') === '1834'",
+  "const $ = (id) => document.getElementById(id), n = (id) => $(id).textContent.replace(/\\D/g, ''); $('codeBill').click(); const ok = $('bill').value === '1850' && n('total') === '2035' && $('note').textContent === ''; $('codeMenu').click(); return ok && $('bill').value === '1850' && n('total') === '2035' && $('note').textContent === 'Это не счёт'"
+]

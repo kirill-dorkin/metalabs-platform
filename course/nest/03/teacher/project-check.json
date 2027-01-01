@@ -1,0 +1,7 @@
+[
+  "const all = ask(1); return all.status === 200 && all.body.length === 4 && all.body[0].code === 'USD'",
+  null,
+  "const ok = ask(2), no = ask(5); return ok.status === 200 && ok.body.answer.includes('8750') && ok.body.answer.includes('35') && no.status === 404 && no.body.message === 'Не меняем валюту ABC'",
+  "const up = ask(3), again = ask(4); return up.status === 200 && up.body.rate === 90 && again.body.answer.includes('9000')",
+  "const list = ask(6); return list.status === 200 && list.body.length === 3 && list.body[1].dollars === 300"
+]

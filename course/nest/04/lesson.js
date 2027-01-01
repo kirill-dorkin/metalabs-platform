@@ -3,7 +3,8 @@
    23.12 (Кирилл: «минимум 5 нужных кусков кода на 3 минуты… чтобы темы понятно разбирались даже для новичка»): пять тем
    с кодом вместо четырёх. Строка запроса стала своей темой (её ждут практика и домашнее задание), у каждой темы «Как думаете»
    до и действие после; «без кода» рассказывает про бланк с правилами и окно, где его проверяют. Код тем проверен компиляцией
-   и прогоном ValidationPipe в памяти (без сервера). Задания практики и домашнее задание прежние. */
+   и прогоном ValidationPipe в памяти (без сервера). Задания практики прежние.
+   01.01: вместо набора кода проект «Таблица рекордов» (project/), домашнее по программе docs/PRACTICE.md. */
 (() => {
   const CODE = 'export class CreateProductDto {\n  @IsString() @Length(2, 40)\n  title: string;\n\n  @IsInt() @Min(1)\n  price: number;\n\n  @IsEnum(Category)\n  category: Category;\n\n  @IsOptional() @IsInt() @Min(0)\n  stock?: number;\n}\n// AppModule → APP_PIPE:\nnew ValidationPipe({ whitelist: true,\n  forbidNonWhitelisted: true, transform: true })';
   // stages: [превращение, лишние поля, проверки]: 1 ✓, 0 ✗, null не дошли. Тексты ответов как в практике урока ($property: …)
@@ -25,29 +26,32 @@
     materials: {
       joint: { title: 'Практика: склад с DTO', files: ['src/TASK.ts', 'src/products/products.module.ts', 'src/products/products.service.ts', 'src/swagger.ts', 'src/check.ts', 'package.json'] },
       solo: { title: 'Дополнительно: регистрация', files: ['src/TASK.ts', 'src/users/users.module.ts', 'src/swagger.ts', 'src/check.ts', 'package.json'] },
-      homework: { title: 'Домашнее задание: DTO заказа', files: ['src/TASK.ts', 'src/orders/orders.module.ts', 'src/swagger.ts', 'src/check.ts', 'package.json'] },
+      homework: { title: 'Домашнее задание: DTO заказа', files: ['src/TASK.ts', 'src/orders/orders.module.ts', 'src/orders/dto/update-status.dto.ts', 'src/app.module.ts', 'src/swagger.ts', 'src/check.ts', 'package.json'] },
     },
     platform: {
       homework: `«DTO заказа»
 
-Проверка заказа через DTO: покупатель, телефон в формате +996, способ доставки, адрес только для курьера (ValidateIf), список позиций с проверкой каждой (ValidateNested + Type), запрет лишних полей, DTO статуса и фильтра, документация Swagger. Логика заказов уже готова — пишем только DTO и подключение проверки.
+Магазин принимает заказы без проверки: можно прислать любой телефон, любую доставку и пустой список товаров. Логика заказов уже готова, вы пишете правила: DTO заказа, адрес только для курьера, проверка каждой позиции, фильтр списка и правка заказа.
 
 Как делать:
 1. Скачайте homework.zip и распакуйте. Откройте папку в VS Code.
 2. В терминале один раз: npm install
-3. Запуск: npm start — http://localhost:3000, документация — http://localhost:3000/docs
-4. Проверка: npm run check:api — сравните строки с «Проверка:» в src/TASK.ts.
-5. Проверка типов: npm run check — 0 ошибок.
+3. Запуск: npm start, адрес http://localhost:3000 (после изменений Ctrl+C и снова npm start).
+4. Проверка: npm run check:api. Сравните строки с «Проверка:» в src/TASK.ts.
+5. Проверка типов: npm run check, должно быть 0 ошибок.
 
 Что нужно сделать (6 шагов):
-• CreateOrderDto и ValidationPipe через APP_PIPE;
-• address через ValidateIf;
-• OrderItemDto: ValidateNested + Type;
-• UpdateStatusDto и OrdersQueryDto;
-• Swagger: заголовок, @ApiTags, @ApiProperty.
+• включить ValidationPipe для всего приложения через APP_PIPE;
+• CreateOrderDto: покупатель, телефон, доставка, список товаров;
+• адрес обязателен только для курьера (ValidateIf);
+• OrderItemDto: проверка каждой позиции (ValidateNested и Type);
+• OrdersQueryDto: фильтр заказов по сумме и статусу;
+• правка заказа: PickType, PartialType и ответ 409 для отправленного.
+
+В шагах написано, какой нужен результат, а код вы пишете сами. В конце есть бонус по желанию: документация Swagger.
 
 В конце TASK.ts письменно ответьте на 3 вопроса.
-Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
+Если что-то забыли: презентация урока или шпаргалка SUMMARY.md в архиве.`,
     },
 
     cover: {
@@ -152,10 +156,10 @@
         question: 'Что ответит сервер?', choices: ['201: товар сохранится с ценой «дорого»', 'Ответ 400: price не целое число', 'Ответ 500: тип не совпал', 'Nest не запустится'],
         correct: 0, explain: 'Декораторы только описывают правила. Сверяет их ValidationPipe: без него тело дойдёт до метода как есть.',
         notes: 'Голосование до объяснения. Напомните: в NestJS #2 ParseIntPipe тоже работал, только когда его поставили у параметра.' },
-      { self: 'В NestJS #2 pipe (обработчик параметра) ParseIntPipe стоял у одного параметра. ValidationPipe проверяет каждый `@Body()` и `@Query()` по его DTO. Включают его один раз для всего приложения.\n\nAPP_PIPE это токен, как свои токены из NestJS #3, только его дал Nest: pipe под ним работает для всех запросов. Второй способ: `app.useGlobalPipes(…)` в main.ts.\n\n`whitelist` выбрасывает поля без правил, `forbidNonWhitelisted` вместо этого отвечает 400. `transform` отдаёт в метод объект класса DTO. Он же нужен, чтобы строки из адреса стали числами: это следующая тема.',
-        id: 'pipe', focus: [[4, 5], [6, 7], [8, 8]], type: 'theory', tag: 'тема 2 из 5', section: 'ValidationPipe', title: 'ValidationPipe <em>для всех запросов</em>',
+      { self: 'В NestJS #2 pipe (обработчик параметра) ParseIntPipe стоял у одного параметра. ValidationPipe проверяет каждый `@Body()` и `@Query()` по его DTO. Включают его один раз для всего приложения.\n\nAPP_PIPE это токен, как свои токены из NestJS #3, только его дал Nest (импорт из `@nestjs/core`, а ValidationPipe из `@nestjs/common`): pipe под ним работает для всех запросов. Второй способ: `app.useGlobalPipes(…)` в main.ts.\n\n`whitelist` выбрасывает поля без правил, `forbidNonWhitelisted` вместо этого отвечает 400. `transform` отдаёт в метод объект класса DTO. Он же нужен, чтобы строки из адреса стали числами: это следующая тема.',
+        id: 'pipe', focus: [[5, 6], [7, 8], [9, 9]], type: 'theory', tag: 'тема 2 из 5', section: 'ValidationPipe', title: 'ValidationPipe <em>для всех запросов</em>',
         lead: 'Одна настройка в AppModule.', minutes: 3, file: 'app.module.ts',
-        code: '@Module({\n  imports: [ProductsModule],\n  providers: [{\n    provide: APP_PIPE,                // pipe для всех запросов\n    useValue: new ValidationPipe({\n      whitelist: true,                // поля без правил выбросить\n      forbidNonWhitelisted: true,     // за лишнее поле ответ 400\n      transform: true,                // в метод придёт объект класса\n    }),\n  }],\n})\nexport class AppModule {}\n\n// или в main.ts: app.useGlobalPipes(new ValidationPipe({ … }))',
+        code: 'import { APP_PIPE } from "@nestjs/core";\n@Module({\n  imports: [ProductsModule],\n  providers: [{\n    provide: APP_PIPE,                // pipe для всех запросов\n    useValue: new ValidationPipe({\n      whitelist: true,                // поля без правил выбросить\n      forbidNonWhitelisted: true,     // за лишнее поле ответ 400\n      transform: true,                // в метод придёт объект класса\n    }),\n  }],\n})\nexport class AppModule {}\n// или в main.ts: app.useGlobalPipes(new ValidationPipe({ … }))',
         items: [['APP_PIPE', 'Pipe под этим токеном проверяет каждый запрос.', 'global pipe — общий pipe'], ['whitelist', 'Лишнее поле выбросить или 400.', 'whitelist — белый список'], ['transform', 'В метод приходит объект класса DTO.', 'transform — превращение']],
         notes: 'Ошибка проверки это ответ 400 со списком полей: { message: ["price: целое число"] }. Метод контроллера при ошибке не вызывается.' },
       { optional: true, self: 'Пройдите по шагам ворота ValidationPipe: JSON становится объектом DTO, лишние поля отсеиваются, правила проверяются. Смотрите, где запрос остановится с ответом 400.', type: 'pipe', tag: 'ворота', section: 'ValidationPipe', title: 'Ворота <em>ValidationPipe</em>', lead: 'Нажимайте «Следующий шаг»: что пришло и где остановилось.', minutes: 3, steps: V.length, notes: 'Главное: до контроллера доходят только проверенные данные. На каждом шаге спрашивайте: «пройдёт?» Ошибка это 400 со списком полей.' },
@@ -190,12 +194,12 @@
         question: 'Как сделать DTO для PATCH?', choices: ['PartialType(CreateProductDto)', 'Скопировать класс и поставить ? у полей', 'Написать Partial<CreateProductDto>', 'Обойтись без DTO: PATCH присылает мало полей'],
         correct: 0, explain: 'Копия разойдётся с оригиналом при первой правке. `Partial<…>` из TypeScript #4 это тип: после сборки его нет, правил тоже. `PartialType` создаёт настоящий класс с теми же правилами.',
         notes: 'Голосование до объяснения. Самый частый ответ «Partial<…>»: похоже на TypeScript #4, но это тип, а не класс.' },
-      { self: 'DTO собирают из других DTO двумя способами.\n\nНаследовать: `PartialType(CreateProductDto)` даёт те же поля и правила, но все необязательные. Так пишут DTO для PATCH. Похожие помощники: `OmitType` убирает поля, `PickType` оставляет только нужные.\n\nВложить: в заказе список позиций, и у каждой позиции свой DTO. `@ValidateNested({ each: true })` проверяет каждый элемент, а `@Type(() => OrderItemDto)` говорит, какого он класса. Без `@Type` элементы останутся простыми объектами, и их правила не сработают.\n\nДля домашнего задания: `@ValidateIf((o) => o.delivery === "courier")` проверяет поле только при условии. Здесь адрес нужен только при доставке курьером.',
+      { self: 'DTO собирают из других DTO двумя способами.\n\nНаследовать: `PartialType(CreateProductDto)` даёт те же поля и правила, но все необязательные. Так пишут DTO для PATCH. Похожие помощники: `OmitType` убирает поля, `PickType` оставляет только нужные. Имена полей дают массивом, а один помощник можно вложить в другой: `PartialType(PickType(CreateProductDto, ["title", "price"]))` это только название и цена, и обе можно не присылать.\n\nВложить: в заказе список позиций, и у каждой позиции свой DTO. `@ValidateNested({ each: true })` проверяет каждый элемент, а `@Type(() => OrderItemDto)` говорит, какого он класса. Без `@Type` элементы останутся простыми объектами, и их правила не сработают.\n\nДля домашнего задания: `@ValidateIf((o) => o.delivery === "courier")` проверяет поле только при условии. Здесь адрес нужен только при доставке курьером.',
         id: 'mapped', focus: [[2, 3], [5, 8], [11, 12]], type: 'theory', tag: 'тема 4 из 5', section: 'DTO из DTO', title: 'DTO <em>из других DTO</em>',
         lead: 'PATCH и список позиций.', minutes: 3, file: 'update-product.dto.ts · create-order.dto.ts',
         code: '// PATCH: те же правила, всё необязательно\nexport class UpdateProductDto\n  extends PartialType(CreateProductDto) {}\n\nexport class OrderItemDto {\n  @IsInt() productId: number;\n  @IsInt() @Min(1) @Max(10) qty: number;\n}\nexport class CreateOrderDto {\n  @IsArray() @ArrayMinSize(1)\n  @ValidateNested({ each: true })\n  @Type(() => OrderItemDto)\n  items: OrderItemDto[];\n}',
         items: [['PartialType', 'Те же правила, всё необязательное.', 'mapped type — производный DTO'], ['Вложенный DTO', 'Свои правила у каждой позиции.', 'nested — вложенный'], ['ValidateNested', '`each`: каждый элемент, `@Type`: его класс.', 'nested validation — вложенная проверка']],
-        notes: 'PartialType импортируйте из @nestjs/swagger: тогда и документация увидит поля. Для домашнего задания: @ValidateIf((o) => o.delivery === "courier") проверяет адрес только при доставке курьером.' },
+        notes: 'PartialType импортируйте из @nestjs/swagger: тогда и документация увидит поля. Для домашнего задания: PartialType(PickType(CreateProductDto, ["title", "price"])) берёт только два поля и делает их необязательными, @ValidateIf((o) => o.delivery === "courier") проверяет адрес только при доставке курьером.' },
       { self: 'Попробуйте сами: DTO для изменения задачи и проверка списка позиций заказа. Скажите, что вписать вместо каждого ___, потом откройте решение.', type: 'try', tag: 'пропуски', section: 'DTO из DTO',
         title: 'Соберите <em>DTO</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// UpdateTaskDto: поля CreateTaskDto,\n//   но все необязательные\n// в заказе список OrderItemDto:\n//   проверить каждый элемент']],
@@ -210,11 +214,11 @@
         tag: 'как думаете', section: 'Swagger', title: 'Список <em>для фронтенда</em>', lead: 'Все маршруты и поля, всегда как в коде.', minutes: 2,
         question: 'Как сделать документацию API?', choices: ['Swagger соберёт её из кода', 'Описать маршруты в README руками', 'Отправить фронтенду файлы DTO', 'Пусть фронтенд сам пробует в Postman'], correct: 0,
         explain: 'Маршруты и DTO уже описаны в коде. Swagger читает их и строит страницу. Изменили DTO, страница изменилась тоже, а README пришлось бы править руками.', notes: 'Голосование до объяснения. Спросите: «что будет с README через месяц?» Он отстанет от кода.' },
-      { self: 'Swagger строит страницу документации из кода. В main.ts её подключают один раз: на странице /docs видны все маршруты, у каждого кнопка «Try it out», чтобы отправить запрос прямо из браузера.\n\n`@ApiTags` собирает маршруты контроллера в группу, `@ApiProperty` добавляет к полю DTO пример и тип.\n\nТо же описание в формате OpenAPI лежит на /docs-json: по нему фронтенд может собрать код для запросов.',
+      { self: 'Swagger строит страницу документации из кода. В main.ts её подключают один раз: на странице /docs видны все маршруты, у каждого кнопка «Try it out», чтобы отправить запрос прямо из браузера.\n\n`@ApiTags` собирает маршруты контроллера в группу, `@ApiProperty` добавляет к полю DTO пример и тип. Для необязательного поля то же делает `@ApiPropertyOptional()`.\n\nТо же описание в формате OpenAPI лежит на /docs-json: по нему фронтенд может собрать код для запросов.',
         id: 'swagger', focus: [[2, 5], [7, 9], [11, 13]], type: 'theory', tag: 'тема 5 из 5', section: 'Swagger', title: 'Документация <em>Swagger</em>',
         lead: 'Страница /docs строится из кода.', minutes: 3, file: 'main.ts · products.controller.ts · dto',
         code: '// main.ts, до app.listen(3000)\nconst config = new DocumentBuilder()\n  .setTitle("Склад API").setVersion("1.0").build();\nconst document = SwaggerModule.createDocument(app, config);\nSwaggerModule.setup("docs", app, document);\n\n@ApiTags("products")               // группа на странице\n@Controller("products")\nexport class ProductsController {}\n\nexport class CreateProductDto {\n  @ApiProperty({ example: "Вафли" })\n  title: string;\n}',
-        items: [['/docs', 'Все маршруты и кнопка «Try it out».', 'Swagger UI — страница документации'], ['@ApiTags', 'Маршруты контроллера одной группой.', 'tags — группы'], ['@ApiProperty', 'Пример и тип поля DTO.', 'OpenAPI — формат описания API']],
+        items: [['/docs', 'Все маршруты и кнопка «Try it out».', 'Swagger UI — страница документации'], ['@ApiTags', 'Маршруты контроллера одной группой.', 'tags — группы'], ['@ApiProperty', 'Пример и тип поля. Необязательное: `@ApiPropertyOptional`.', 'OpenAPI — формат описания API']],
         notes: 'Покажите /docs вживую: Try it out, отправьте POST с ценой «дорого» и посмотрите ответ 400 со списком полей.' },
       { optional: true, self: 'Проверьте себя: Swagger подключён через setup("docs", …). Где открыть документацию?', type: 'quiz', vote: true, tag: 'проверка',
         section: 'Swagger', title: 'Где <em>документация</em>?', lead: 'SwaggerModule.setup("docs", app, document)', minutes: 2, question: 'Где открыть документацию?',
@@ -223,10 +227,10 @@
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала читаем ответ 400 по полям.', minutes: 3,
         notes: 'Каждый раз спрашивайте: «ValidationPipe включён? у поля есть декоратор? из адреса пришла строка?»' },
-      { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
-      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run start:dev. Во втором терминале npm run check:api.',
+      { type: 'type', project: 'Таблица рекордов', tag: 'проект урока', section: 'Практика', title: 'Проект <em>«Таблица рекордов»</em>', lead: 'Печатаете правила, и хакер с миллионом очков получает 400.', minutes: 13, self: 'Нажмите «Собрать проект»: код печатают поверх бледного образца, а ответы сервера видны рядом после каждого шага. Ответы записаны с настоящего запуска. В конце проект можно скачать, вписать рекорды своих друзей и отправить рекорд со страницы /docs.', notes: 'Каждый печатает в своём темпе. На слайде видно, сколько собрал каждый. Ждать всех не нужно: не успели, продолжат дома с того же места. После второго шага спросите: «почему не проходит даже честный рекорд Айбека?» Проверка включена, а в бланке ещё нет ни одного поля. После последнего: «откуда у правки правило про 500 очков?» Его взял PartialType из CreateRecordDto.' },
+      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm start. Во втором терминале npm run check:api.',
         type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>склад с DTO</em>',
-        lead: 'CreateDto, ValidationPipe, whitelist, PartialType, DTO строки запроса, Swagger.', minutes: 35, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
+        lead: 'CreateDto, ValidationPipe, whitelist, PartialType, DTO строки запроса, Swagger.', minutes: 27, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
       { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nДальше самостоятельная работа. Домашнее задание ждёт в кабинете.',
         type: 'end', section: 'Итог', minutes: 3, notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное.' },
       { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).',
@@ -298,8 +302,8 @@
       ['Правила', 'validators', ['`@IsString` `@IsInt` `@IsEnum` `@IsEmail`.', '`@Length` `@Min` `@Max` `@Matches`.', '`@IsOptional`: поле можно не присылать.']],
       ['ValidationPipe', 'pipe', ['`APP_PIPE` или `app.useGlobalPipes`: для всех запросов.', '`whitelist` выбросит лишнее, `forbidNonWhitelisted` ответит 400.', '`transform`: объект класса и числа из адреса.']],
       ['Строка запроса', 'query', ['`@Query() query: ListQueryDto`.', '`@Type(() => Number)` перед `@IsInt()`.', '`page: number = 1`: значение по умолчанию.']],
-      ['DTO из DTO', 'mapped · nested', ['`PartialType(Create)` для PATCH, `OmitType`, `PickType`.', '`@ValidateNested({ each: true })` + `@Type`.', '`@ValidateIf((o) => …)`: проверка при условии.']],
-      ['Swagger', 'docs', ['`DocumentBuilder` → `SwaggerModule.setup("docs")`.', '`@ApiTags`, `@ApiProperty({ example })`.', '`/docs` с формами, `/docs-json` описание OpenAPI.']],
+      ['DTO из DTO', 'mapped · nested', ['`PartialType(Create)` для PATCH, `OmitType` убирает поля.', '`PartialType(PickType(Create, ["title"]))`: только эти поля.', '`@ValidateNested({ each: true })` + `@Type`.', '`@ValidateIf((o) => …)`: проверка при условии.']],
+      ['Swagger', 'docs', ['`DocumentBuilder` → `SwaggerModule.setup("docs")`.', '`@ApiTags`, `@ApiProperty({ example })`, `@ApiPropertyOptional()`.', '`/docs` с формами, `/docs-json` описание OpenAPI.']],
     ],
     exceptions: [
       'Без ValidationPipe декораторы ничего не проверяют.',

@@ -1,64 +1,74 @@
-// JavaScript #17 · Домашнее задание · Форма заказа — решение
+// JavaScript #17 · Домашнее задание · Форма заказа: решение
 const form = document.querySelector("#order");
 console.log(form.querySelectorAll("input").length);
 
-const nameInput = document.querySelector("#name");
 const phoneInput = document.querySelector("#phone");
-const qtyInput = document.querySelector("#qty");
-const deliverySelect = document.querySelector("#delivery");
-const addressInput = document.querySelector("#address");
-const giftBox = document.querySelector("#gift");
 const error = document.querySelector("#error");
-const result = document.querySelector("#result");
 
 function isPhoneOk(phone) {
   return phone.startsWith("+996") && phone.length === 13;
 }
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  console.log("Оформляем заказ");
-
-  const name = nameInput.value.trim();
-  const phone = phoneInput.value.trim();
-  const qty = Number(qtyInput.value);
-  const delivery = deliverySelect.value;
-  const address = addressInput.value.trim();
-  const checkedPay = form.querySelector("[name=pay]:checked");
-  const pay = checkedPay ? checkedPay.value : "";
-  const gift = giftBox.checked;
-
-  if (name.length < 2) {
-    error.textContent = "Введите имя";
-    console.log("Ошибка: имя");
-    return;
+phoneInput.addEventListener("input", () => {
+  if (isPhoneOk(phoneInput.value.trim())) {
+    console.log("Телефон верный");
+    phoneInput.classList.remove("error");
+    error.textContent = "";
   }
-  if (!isPhoneOk(phone)) {
-    error.textContent = "Телефон в формате +996XXXXXXXXX";
-    console.log("Ошибка: телефон");
-    return;
-  }
-  if (qty < 1 || qty > 10) {
-    error.textContent = "Количество от 1 до 10";
-    console.log("Ошибка: количество");
-    return;
-  }
-  if (delivery === "courier" && address === "") {
-    error.textContent = "Укажите адрес";
-    console.log("Ошибка: адрес");
-    return;
-  }
-
-  console.log(name + " · " + phone + " · " + qty + " · " + pay + " · " + gift);
-  error.textContent = "";
-  result.textContent = "К оплате: " + (qty * 450 + (gift ? 100 : 0)) + " сом";
 });
 
-phoneInput.addEventListener("input", () => {
-  phoneInput.classList.toggle("error", !isPhoneOk(phoneInput.value.trim()));
+const deliverySelect = document.querySelector("#delivery");
+const addressInput = document.querySelector("#address");
+
+function showError(text) {
+  error.textContent = text;
+  console.log("Ошибка: " + text);
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const pay = document.querySelector("[name=pay]:checked");
+  if (pay === null) {
+    showError("выберите оплату");
+    return;
+  }
+
+  const phone = phoneInput.value.trim();
+  if (!isPhoneOk(phone)) {
+    showError("проверьте телефон");
+    phoneInput.classList.add("error");
+    return;
+  }
+
+  const qty = Number(document.querySelector("#qty").value);
+  if (qty < 1 || qty > 10) {
+    showError("количество от 1 до 10");
+    return;
+  }
+
+  const address = addressInput.value.trim();
+  if (deliverySelect.value === "courier" && address === "") {
+    showError("укажите адрес");
+    return;
+  }
+
+  const box = document.querySelector("#gift").checked ? 100 : 0;
+  const text = "К оплате: " + (qty * 450 + box) + " сом, " + pay.value;
+  document.querySelector("#result").textContent = text;
+  console.log(text);
+  error.textContent = "";
+  form.reset();
 });
 
 // ОТВЕТЫ
-// 1) Иначе браузер отправит форму по-старому и перезагрузит страницу — данные и лог пропадут.
-// 2) value всегда строка, даже у числового поля; без Number() "2" + 1 → "21".
-// 3) Чтобы код не пошёл дальше и не оформил заказ с неверными данными.
+// 1) Иначе браузер отправит форму по-старому и перезагрузит страницу: данные и консоль пропадут.
+// 2) value всегда строка, даже у числового поля: "2" + 1 даст "21".
+// 3) Ошибка на миг появится, но код пойдёт дальше и примет заказ с неверным номером.
+
+// ── БОНУС ──
+function updateAddress() {
+  addressInput.disabled = deliverySelect.value === "pickup";
+}
+deliverySelect.addEventListener("input", updateAddress);
+form.addEventListener("submit", updateAddress);

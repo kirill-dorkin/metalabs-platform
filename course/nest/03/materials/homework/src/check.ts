@@ -14,8 +14,8 @@ const plain: Pick = (d) =>
   : d?.title ?? d?.name ?? JSON.stringify(d);
 
 
-// массив строк — через запятую
-const list: Pick = (d) => (Array.isArray(d) && typeof d[0] === "string" ? d.join(", ") : plain(d, undefined as any));
+// массив печатаем как есть: ["Кофе","Орехи"]. Строка вместо массива будет без скобок
+const list: Pick = (d) => (Array.isArray(d) ? JSON.stringify(d) : plain(d, undefined as any));
 
 let base = "";
 async function show(method: string, path: string, body?: unknown, pick: Pick = plain, headers: Record<string, string> = {}) {
@@ -35,18 +35,21 @@ async function show(method: string, path: string, body?: unknown, pick: Pick = p
 }
 
 async function main() {
-  const app = await NestFactory.create(AppModule, { logger: false });
+  const app = await NestFactory.create(AppModule, { logger: ["error"] });
   await app.listen(0);
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
 
+  await show("GET", "/orders");
   await show("GET", "/stats");
-  await show("GET", "/stats/top");
-  await show("GET", "/");
   await show("GET", "/stats/low-stock", undefined, list);
   await show("GET", "/stats/revenue");
+  await show("GET", "/stats/unsold", undefined, list);
   await show("POST", "/orders", { productId: 2, qty: 2 }, (d) => "заказ #" + d.id);
+  await show("GET", "/stats/unsold", undefined, list);
   await show("GET", "/stats");
   await show("GET", "/stats/revenue");
+  // бонус: самый популярный товар
+  await show("GET", "/stats/top");
 
   await app.close();
 }

@@ -13,7 +13,7 @@ console.log(sessions.findIndex((s) => s.film === "Мстители"));
 
 console.log(sessions.some((s) => s.seats === 0));
 
-console.log(sessions.every((s) => s.seats < 50));
+console.log(sessions.every((s) => s.seats < 20));
 
 console.log(sessions.map((s) => s.film).includes("Дюна"));
 

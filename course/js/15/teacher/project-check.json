@@ -1,0 +1,8 @@
+[
+  "return document.querySelector('#hero').textContent === 'Кот Барсик'",
+  "return document.querySelector('#story b')?.textContent === 'три самсы'",
+  "const p = document.querySelector('#poster'); return !p.classList.contains('secret') && p.classList.contains('stamped') && getComputedStyle(document.querySelector('.mark')).opacity === '0'",
+  "const s = getComputedStyle(document.querySelector('#hero')); return s.fontSize === '50px' && s.color === 'rgb(139, 0, 0)'",
+  "const p = document.querySelector('#poster'), b = [...document.querySelectorAll('.papers button')]; return b.length === 4 && b.every((x) => { x.click(); return p.style.backgroundColor === getComputedStyle(x).backgroundColor; })",
+  "const p = document.querySelector('#poster'), b = [...document.querySelectorAll('.things button')]; return b.length === 3 && b.every((x) => { x.click(); const on = p.classList.contains(x.dataset.thing) && x.getAttribute('aria-pressed') === 'true'; x.click(); return on && !p.classList.contains(x.dataset.thing); })"
+]

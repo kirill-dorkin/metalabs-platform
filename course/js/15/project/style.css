@@ -1,0 +1,64 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 22px 16px; color: #241c15; font-family: "Helvetica Neue", Arial, sans-serif; background: #1f4a45; }
+main { display: grid; grid-template-columns: minmax(0, 390px) 150px; align-items: center; justify-content: center; gap: 30px; width: 100%; }
+
+/* Плакат */
+#poster { position: relative; padding: 24px 24px 20px; text-align: center; background: #dcdcd6; box-shadow: 0 2px 0 #0003, 0 18px 40px #0007; rotate: -1.2deg; transition: background-color 0.4s; }
+#poster::before, #poster::after { content: ""; position: absolute; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #7c8588 60%); box-shadow: 1px 3px 3px #0006; }
+#poster::before { left: 9px; }
+#poster::after { right: 9px; }
+h1 { margin: 0 0 12px; }
+h1 svg { display: block; width: 100%; }
+h1 text { font: 900 52px Impact, "Arial Narrow", "Roboto Condensed", Arial, sans-serif; fill: #241c15; }
+.photo { position: relative; border: 4px solid #241c15; }
+.photo svg { display: block; width: 100%; }
+#hero { margin: 12px 0 2px; font: 900 32px/1.1 Impact, "Arial Narrow", "Roboto Condensed", Arial, sans-serif; overflow-wrap: anywhere; transition: font-size 0.4s, color 0.4s; }
+#story { margin: 0; font-size: 18px; line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere; }
+#story b { padding: 0 5px; background: #241c15; color: #fff; }
+.reward { position: relative; margin: 12px 0 0; padding-top: 10px; border-top: 3px double #241c15; font-size: 18px; line-height: 32px; text-align: left; }
+.reward b { font-size: 25px; }
+
+/* Классы плаката: их включает и выключает JavaScript */
+.cat { transition: filter 0.6s; }
+.secret .cat { filter: brightness(0) opacity(0.8); }
+.mark { opacity: 0; }
+.secret .mark { opacity: 1; }
+.stamp { position: absolute; right: -8px; bottom: -6px; padding: 5px 9px; border: 4px solid #a3160f; border-radius: 8px; color: #a3160f; font-size: 17px; line-height: 1.05; font-weight: 900; text-align: center; text-transform: uppercase; rotate: -9deg; opacity: 0; scale: 2; }
+.stamped .stamp { opacity: 1; scale: 1; transition: opacity 0.2s, scale 0.25s ease-in; }
+.thing { opacity: 0; transform: translateY(-40px); transition: opacity 0.2s, transform 0.3s; }
+.hat .thing.hat, .glasses .thing.glasses, .mustache .thing.mustache { opacity: 1; transform: none; }
+
+/* Кнопки */
+.panel { color: #fff; }
+h2 { margin: 0 0 10px; font-size: 18px; }
+.papers { display: grid; grid-template-columns: repeat(2, 52px); gap: 12px; margin-bottom: 26px; }
+.papers button { width: 52px; height: 52px; border: 3px solid #fff; border-radius: 50%; }
+.papers [data-paper="#f4cf73"] { background: #f4cf73; }
+.papers [data-paper="#b5dfae"] { background: #b5dfae; }
+.papers [data-paper="#a9d6ee"] { background: #a9d6ee; }
+.papers [data-paper="#f5b5bd"] { background: #f5b5bd; }
+.things { display: grid; gap: 10px; }
+.things button { min-height: 46px; padding: 0 14px; border: 2px solid #fff; border-radius: 10px; background: none; color: #fff; font: 700 17px "Helvetica Neue", Arial, sans-serif; }
+.things [aria-pressed="true"] { background: #fff; color: #1f4a45; }
+button { cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible { outline: 3px solid #ffd35c; outline-offset: 3px; }
+
+@media (max-width: 590px) {
+  body { padding: 18px 14px; }
+  main { grid-template-columns: minmax(0, 390px); gap: 22px; }
+  #poster { padding: 22px 18px 16px; }
+  .panel { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px 14px; }
+  h2 { margin: 0; font-size: 16px; }
+  .papers { grid-template-columns: repeat(4, 44px); gap: 10px; margin: 0; }
+  .papers button { width: 44px; height: 44px; }
+  .things { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .things button { padding: 0 4px; font-size: 15px; }
+}
+@media (max-width: 400px) { 
+  .panel { grid-template-columns: 1fr; gap: 8px; }
+  .reward { font-size: 16px; }
+  .reward b { font-size: 21px; }
+  .stamp { padding: 4px 7px; border-width: 3px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

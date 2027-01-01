@@ -6,6 +6,7 @@
 //
 //  Готово: модуль users без проверок — сохраняет что угодно и отдаёт пароль.
 //  Пишем: users/dto/*.ts, правки users.module.ts, app.module.ts, swagger.ts.
+//  Нет import? Поставьте курсор на красное имя и нажмите Ctrl и точку.
 // ═══════════════════════════════════════════════════════════════
 
 
@@ -40,6 +41,7 @@
 // Что: dto/update-profile.dto.ts —
 //        export class UpdateProfileDto extends PartialType(OmitType(RegisterDto, ["email", "password"] as const)) {}
 //      PATCH /users/:id — @Body() dto: UpdateProfileDto.
+//      Метод update тоже возвращает пользователя без пароля, как register в шаге 1.
 // Проверка: PATCH /users/1 → 200 · #1 Айпери И. · aiperi@mail.kg · 16 лет
 //           PATCH /users/1 → 400 · property email should not exist
 

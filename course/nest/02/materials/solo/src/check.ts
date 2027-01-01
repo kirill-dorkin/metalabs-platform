@@ -20,6 +20,8 @@ const page: Pick = (d) =>
   : plain(d, undefined as any);
 // книга: «Джамиля — Айтматов, 1958 · есть»
 const book: Pick = (d) => (d?.author ? d.title + " — " + d.author + ", " + d.year + " · " + (d.available ? "есть" : "выдана") : plain(d, undefined as any));
+// массив книг: «Белый пароход, Джамиля»
+const titles: Pick = (d) => (Array.isArray(d) ? d.map((x) => x.title).join(", ") : plain(d, undefined as any));
 
 let base = "";
 async function show(method: string, path: string, body?: unknown, pick: Pick = plain, headers: Record<string, string> = {}) {
@@ -44,14 +46,16 @@ async function main() {
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
 
   await show("GET", "/books", undefined, page);
-  await show("GET", "/books?page=3", undefined, page);
-  await show("GET", "/books?sort=-year&limit=3", undefined, page);
-  await show("GET", "/books?sort=year&limit=1", undefined, page);
-  await show("GET", "/books?sort=pages", undefined, page);
-  await show("GET", "/books?author=айтматов", undefined, page);
+  await show("GET", "/books?sort=title", undefined, page);
+  await show("GET", "/books?author=айтм", undefined, page);
   await show("GET", "/books?available=false", undefined, page);
   await show("GET", "/books/3", undefined, book);
   await show("GET", "/books/0", undefined, book);
+  await show("GET", "/authors/Айтматов/books", undefined, titles);
+  await show("GET", "/authors/Толстой/books", undefined, titles);
+  await show("POST", "/books/3/loans", undefined, book);
+  await show("POST", "/books/3/loans", undefined, book);
+  await show("POST", "/books/9/loans", undefined, book);
   await show("POST", "/books", { title: "Пегий пёс", author: "Айтматов", year: 1977 }, book);
   await show("POST", "/books", { title: "Книга будущего", author: "Кто-то", year: 3000 }, book);
   await show("PUT", "/books/6", { title: "Пегий пёс, бегущий краем моря", author: "Айтматов", year: 1977, available: false }, book);

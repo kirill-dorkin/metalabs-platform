@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кодовый замок</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Кодовый замок</h1>
+    <button id="time" aria-label="Который час, нажмите и поменяйте">14:00</button>
+  </header>
+
+  <main>
+    <section class="room">
+      <div class="sign" id="plate" aria-live="polite"></div>
+      <div class="safe">
+        <i class="beacon"></i>
+        <div class="inside">
+          <div class="shelf">
+            <svg viewBox="0 0 60 34" aria-hidden="true"><path d="M6 32 12 10H42L48 32Z" fill="#ffc933"/><path d="M12 10H42L45 21H9Z" fill="#ffe08a"/><path d="M48 32 42 10 50 14 57 32Z" fill="#d99a10"/></svg>
+            <svg viewBox="0 0 40 34" aria-hidden="true"><path d="M8 4H32L39 14 20 33 1 14Z" fill="#35c9d6"/><path d="M8 4 14 14 20 4 26 14 32 4M1 14H39M14 14 20 33 26 14" fill="none" stroke="#d6fbff" stroke-width="2"/></svg>
+          </div>
+          <div class="coins" id="coins"></div>
+        </div>
+        <div class="door">
+          <svg viewBox="0 0 220 220" aria-hidden="true">
+            <rect width="220" height="220" rx="14" fill="#2b4c9b"/>
+            <rect x="12" y="12" width="196" height="196" rx="10" fill="none" stroke="#5f84db" stroke-width="4"/>
+            <g fill="#ffc933"><circle cx="26" cy="26" r="5"/><circle cx="194" cy="26" r="5"/><circle cx="26" cy="194" r="5"/><circle cx="194" cy="194" r="5"/></g>
+            <circle cx="110" cy="110" r="62" fill="#1d3470"/>
+            <g class="wheel"><g stroke="#ffc933" stroke-width="10" stroke-linecap="round"><path d="M110 58V162M65 84 155 136M65 136 155 84"/></g><circle cx="110" cy="110" r="38" fill="none" stroke="#ffc933" stroke-width="10"/><circle cx="110" cy="110" r="15" fill="#fff0c2"/></g>
+          </svg>
+          <b class="tape">Заблокировано</b>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="display"><output id="digits" aria-label="Набранный код"></output><small id="left"></small></div>
+      <div class="keys" id="keys"></div>
+      <button id="card" aria-pressed="false">Карта директора</button>
+      <input id="visitor" aria-label="Ваше имя" placeholder="Ваше имя" maxlength="12" autocomplete="off">
+    </section>
+
+    <dl class="answers" id="answers"></dl>
+  </main>
+
+  <script src="safe.js"></script>
+  <script id="brain" src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

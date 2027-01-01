@@ -1,6 +1,6 @@
 /*
   ═══════════════════════════════════════════════════════
-  HTML&CSS #12 · Практика вместе · Адаптивная сетка услуг
+  HTML&CSS #12 · Практика · Адаптивная сетка услуг
   ═══════════════════════════════════════════════════════
   Mobile-first: сначала стили для телефона (без @media),
   потом @media (min-width: …) для экранов шире.
@@ -75,8 +75,9 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Что: .card — transition: transform 0.2s, box-shadow 0.2s.
        .card__button — transition: background-color 0.2s.
   Проверьте: внешне пока без изменений — плавность заметна
-             в шаге 5. В F12 → Computed у .card:
-             transition: transform 0.2s, box-shadow 0.2s.
+             в шаге 5. В F12 → Styles у .card есть строка
+             transition: transform 0.2s, box-shadow 0.2s,
+             и она не зачёркнута.
 */
 .card {
   transition: transform 0.2s, box-shadow 0.2s;
@@ -93,9 +94,11 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Что: .card:hover — transform: translateY(-4px)
        и тень box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12).
        .card__button:hover — фон #0f2540.
-  Проверьте: наведите мышку на карточку — она плавно
-             приподнимается на 4px и получает тень. Кнопка
-             при наведении темнеет до #0f2540.
+  Проверьте: закройте F12. В режиме телефона мышь работает
+             как палец, наведения нет. Теперь наведите мышку
+             на карточку — она плавно приподнимается
+             на 4px и получает тень. Кнопка при наведении
+             темнеет до #0f2540.
 */
 .card:hover {
   transform: translateY(-4px);

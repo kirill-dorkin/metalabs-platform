@@ -1,65 +1,90 @@
-// JavaScript #22 · Домашнее задание · Имитация загрузки — решение
+// JavaScript #22 · Домашнее задание · Имитация загрузки: решение
 console.log("Загрузка страницы…");
 setTimeout(() => console.log("Баннер показан"), 1000);
 
-console.log("A");
-setTimeout(() => console.log("B"), 0);
-console.log("C");
+let text = "Фото загружены";
+const hint = setTimeout(() => (text = "Проверьте интернет"), 1200);
+setTimeout(() => clearTimeout(hint), 900);
+setTimeout(() => console.log(text), 1300);
 
 let percent = 0;
-const timer = setInterval(() => {
+const progress = setInterval(() => {
   percent += 25;
   console.log("Загружено " + percent + "%");
-  if (percent === 100) clearInterval(timer);
-}, 300);
+  if (percent === 100) clearInterval(progress);
+}, 200);
+setTimeout(() => console.log("Полоска на " + percent + "%"), 1100);
 
-function loadUser() {
-  return new Promise((resolve) => setTimeout(() => resolve({ name: "Айдай" }), 1500));
+function load(data, ms) {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(data), ms);
+  });
 }
-loadUser().then((user) => console.log("Пользователь: " + user.name));
+load("Фотоклуб", 1500).then((name) => console.log("Сайт: " + name));
 
-function loadPosts(ms) {
-  return new Promise((resolve, reject) => setTimeout(() => reject(new Error("Сервер недоступен")), ms));
+function sendPhoto(name, size, ms) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (size > 5) reject(new Error(name + " больше 5 МБ"));
+      else resolve("Отправлено: " + name);
+    }, ms);
+  });
 }
-loadPosts(1700).catch((error) => console.log("Ошибка: " + error.message));
+sendPhoto("озеро", 8, 1700).catch((error) => console.log("Ошибка: " + error.message));
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function showProfile() {
-  await wait(500);
-  const user = await loadUser();
+  console.log("Загружаем профиль…");
+  const user = await load({ name: "Айдай" }, 2000);
   console.log(`Привет, ${user.name}!`);
 }
 showProfile();
 
-async function loadFeed() {
+async function publish(name, size, ms) {
   try {
-    await loadPosts(2200);
+    const answer = await sendPhoto(name, size, ms);
+    console.log(answer);
   } catch (error) {
-    console.log("Лента: " + error.message);
+    console.log("Не вышло: " + error.message);
   } finally {
     console.log("Спиннер скрыт");
   }
 }
-loadFeed();
+publish("закат", 5, 2200);
+publish("видео", 6, 2400);
 
-async function loadAll() {
-  const [user, posts] = await Promise.all([loadUser(), wait(2500).then(() => ["пост 1", "пост 2"])]);
-  console.log(user.name + ": " + posts.length + " поста");
+async function showPage() {
+  const [friends, posts] = await Promise.all([
+    load(3, 2600),
+    load(2, 2800),
+  ]);
+  console.log("Друзей: " + friends + ", постов: " + posts);
 }
-loadAll();
+showPage();
 
-async function steps() {
-  await wait(3000);
-  for (const step of ["HTML", "CSS", "JS"]) {
-    await wait(500);
-    console.log(step + " ✓");
+async function showLikes() {
+  const likes = await load([12, 9, 10], 4000);
+  const popular = likes.filter((count) => count >= 10);
+  console.log("Популярных фото: " + popular.length + " из " + likes.length);
+}
+showLikes();
+
+// БОНУС
+async function sendAlbum() {
+  const sizes = [2, 9, 5];
+  let sent = 0;
+  for (const size of sizes) {
+    try {
+      await sendPhoto("фото", size, 1500);
+      sent++;
+    } catch (error) {
+      // большое фото пропускаем, цикл идёт дальше
+    }
   }
+  console.log("Альбом: отправлено " + sent + " из " + sizes.length);
 }
-steps();
-
-setTimeout(() => console.log("Готово ✓"), 5000);
+sendAlbum();
 
 // ОТВЕТЫ
-// 1) Функция из таймера встаёт в очередь и выполняется только когда весь текущий код закончился (стек пуст).
-// 2) Promise в состоянии pending, а не объект пользователя — user.name будет undefined.
-// 3) finally выполнится и при успехе, и при ошибке — например, спрятать спиннер.
+// 1) Функция из таймера встаёт в очередь и выполняется, только когда весь обычный код закончился.
+// 2) Обещание, а не пользователь: user.name будет undefined.
+// 3) finally выполнится и при успехе, и при ошибке: например, чтобы убрать спиннер.

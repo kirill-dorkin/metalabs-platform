@@ -1,0 +1,7 @@
+[
+  "return document.body.style.getPropertyValue('--body') === 'royalblue' && document.body.style.getPropertyValue('--stripe') === 'gold'",
+  "return document.querySelector('#name').textContent === 'Ветер' && /№ 1 · 6.900 сом/.test(document.querySelector('#price').textContent) && document.querySelector('#sticker').textContent === 'Хит'",
+  "const [, lava] = document.querySelectorAll('#shelf button'), s = document.querySelector('#sticker'); const before = s.textContent === 'Хит'; lava.click(); return before && document.querySelector('#name').textContent === 'Лава' && s.textContent === '' && document.body.style.getPropertyValue('--body') === 'tomato' && lava.getAttribute('aria-pressed') === 'true'",
+  "const [, none, last] = document.querySelectorAll('#sizes button'), m = document.querySelector('#message'); last.click(); const five = m.textContent === 'Осталось пар: 5'; none.click(); return five && none.textContent === '40' && none.className === 'none' && m.textContent === 'Осталось пар: 0'",
+  "const [wind, , comet] = document.querySelectorAll('#shelf button'), m = document.querySelector('#message'), n = document.querySelector('#name'); comet.click(); const rare = n.textContent === 'Комета' && m.textContent === 'Таких пар в мире: 7' && document.querySelector('#sticker').textContent === 'Редкая'; wind.click(); return rare && n.textContent === 'Ветер' && m.textContent === ''"
+]

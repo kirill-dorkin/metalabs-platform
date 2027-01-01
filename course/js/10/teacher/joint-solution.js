@@ -1,9 +1,9 @@
-// JavaScript #10 · Вместе · Отчёт по продажам — решение
-for (let i = 1; i <= 3; i++) {
+// JavaScript #10 · Практика урока · Отчёт по продажам — решение
+for (let i = 5; i <= 8; i++) {
   console.log("Чек №" + i);
 }
 
-const sales = [1200, 850, -200, 3400, 990, 1500];
+const sales = [1200, 850, -200, 3400, 1000, 1500];
 let total = 0;
 for (const s of sales) {
   total += s;

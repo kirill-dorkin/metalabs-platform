@@ -1,4 +1,4 @@
-// JavaScript #20 · Вместе · Карточка заказа — решение
+// JavaScript #20 · Практика · Карточка заказа — решение
 const order = { id: 17, client: "Айдай", items: ["Плов", "Чай"], total: 410 };
 
 const { client, total } = order;

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ковёр привычек</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="memory.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Ковёр привычек</h1>
+      <label>Мастер <input id="user" maxlength="14" autocomplete="off" placeholder="Ваше имя"></label>
+    </header>
+
+    <section id="carpet" aria-label="Привычки за неделю"></section>
+
+    <div class="bar">
+      <p><b><span id="count">0</span> из <span id="total">28</span></b> готово</p>
+      <p><b id="record">0</b> рекорд недели</p>
+      <button id="next" type="button">Новая неделя</button>
+    </div>
+
+    <section class="memory" aria-label="Память браузера">
+      <div>
+        <h2>Память браузера</h2>
+        <button id="reload" type="button">Обновить страницу</button>
+      </div>
+      <dl>
+        <dt>marks</dt><dd data-key="marks"></dd>
+        <dt>name</dt><dd data-key="name"></dd>
+        <dt>record</dt><dd data-key="record"></dd>
+      </dl>
+    </section>
+  </main>
+</body>
+</html>

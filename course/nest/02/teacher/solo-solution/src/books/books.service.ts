@@ -1,9 +1,8 @@
 // Сервис библиотеки: книги, страницы, сортировка, правила
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 
 export type Book = { id: number; title: string; author: string; year: number; available: boolean };
 export enum Sort { Id = "id", Title = "title", Year = "year", YearDesc = "-year" }
-export type ListQuery = { page: number; limit: number; sort: Sort; author?: string; available?: boolean };
 
 const THIS_YEAR = new Date().getFullYear();
 
@@ -17,17 +16,22 @@ export class BooksService {
     { id: 5, title: "Чистый код", author: "Мартин", year: 2008, available: false },
   ];
 
-  findAll(q: ListQuery) {
+  findAll(page: number, limit: number, sort: Sort, author?: string, available?: boolean) {
     let list = this.books;
-    if (q.author) list = list.filter((b) => b.author.toLowerCase().includes(q.author!.toLowerCase()));
-    if (q.available !== undefined) list = list.filter((b) => b.available === q.available);
+    if (author) list = list.filter((b) => b.author.toLowerCase().includes(author.toLowerCase()));
+    if (available !== undefined) list = list.filter((b) => b.available === available);
     const sorted = [...list].sort((a, b) =>
-      q.sort === Sort.Title ? a.title.localeCompare(b.title)
-      : q.sort === Sort.Year ? a.year - b.year
-      : q.sort === Sort.YearDesc ? b.year - a.year
+      sort === Sort.Title ? a.title.localeCompare(b.title)
+      : sort === Sort.Year ? a.year - b.year
+      : sort === Sort.YearDesc ? b.year - a.year
       : a.id - b.id);
-    const start = (q.page - 1) * q.limit;
-    return { items: sorted.slice(start, start + q.limit), total: sorted.length, page: q.page, pages: Math.max(1, Math.ceil(sorted.length / q.limit)) };
+    const start = (page - 1) * limit;
+    return {
+      items: sorted.slice(start, start + limit),
+      total: sorted.length,
+      page,
+      pages: Math.max(1, Math.ceil(sorted.length / limit)),
+    };
   }
 
   findOne(id: number) {
@@ -36,24 +40,43 @@ export class BooksService {
     return book;
   }
 
+  byAuthor(name: string) {
+    const list = this.books.filter((b) => b.author === name);
+    if (list.length === 0) throw new NotFoundException("Нет автора " + name);
+    return list;
+  }
+
+  lend(id: number) {
+    const book = this.findOne(id);
+    if (!book.available) throw new ConflictException("Книга " + id + " уже выдана");
+    book.available = false;
+    return book;
+  }
+
+  // проверяет и возвращает поля: после этого TypeScript знает, что они есть
   private check(body: Partial<Book>) {
-    if (!body.title || !body.author || !body.year || body.year > THIS_YEAR) {
+    const { title, author, year } = body;
+    if (!title || !author || !year || year > THIS_YEAR) {
       throw new BadRequestException("Нужны title, author и год не из будущего");
     }
+    return { title, author, year };
   }
 
   create(body: Partial<Book>) {
-    this.check(body);
-    const book: Book = { id: Math.max(0, ...this.books.map((b) => b.id)) + 1, title: body.title!, author: body.author!, year: body.year!, available: body.available ?? true };
+    const data = this.check(body);
+    const book: Book = {
+      id: Math.max(0, ...this.books.map((b) => b.id)) + 1,
+      title: data.title, author: data.author, year: data.year, available: body.available ?? true,
+    };
     this.books.push(book);
     return book;
   }
 
   replace(id: number, body: Partial<Book>) {
     const book = this.findOne(id);
-    this.check(body);
+    const data = this.check(body);
     if (body.available === undefined) throw new BadRequestException("PUT заменяет целиком: нужен и available");
-    Object.assign(book, { title: body.title, author: body.author, year: body.year, available: body.available });
+    Object.assign(book, { title: data.title, author: data.author, year: data.year, available: body.available });
     return book;
   }
 

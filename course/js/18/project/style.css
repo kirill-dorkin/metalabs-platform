@@ -1,0 +1,48 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; justify-content: center; padding: 20px; font-family: "Avenir Next", "Segoe UI", Arial, sans-serif; color: #2b2622; background: linear-gradient(#f3d9b8 78%, #b9814f 78%); }
+
+/* дверь холодильника с ручкой слева */
+.fridge { position: relative; width: 100%; max-width: 820px; padding: 24px 24px 32px 56px; border: 3px solid #1f5f5b; border-radius: 36px; background: linear-gradient(105deg, #2f8580, #3b948d 30%, #2f8580 75%); box-shadow: 0 16px 0 -4px #1f4a47, inset 0 0 0 4px rgba(255, 255, 255, 0.16); }
+.fridge::before { content: ""; position: absolute; left: 20px; top: 32px; width: 14px; height: 190px; border-radius: 99px; background: linear-gradient(90deg, #fdfdfb, #b9c4c3); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.22); }
+h1 { margin: 0 0 16px; color: #fff; font-size: 34px; line-height: 1.1; letter-spacing: -0.5px; }
+
+form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#text { flex: 1 1 100%; min-width: 0; height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: #fff; color: #2b2622; font: inherit; font-size: 17px; }
+.colors { display: flex; gap: 8px; }
+.colors label { position: relative; cursor: pointer; }
+.colors input { position: absolute; opacity: 0; }
+.colors span { display: block; width: 40px; height: 40px; border-radius: 8px; }
+.colors input:checked + span { box-shadow: 0 0 0 3px #2f8580, 0 0 0 6px #fff; }
+form button { flex: 1; max-width: 240px; margin-left: auto; height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: #2b2622; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+input:focus-visible, button:focus-visible, .colors input:focus-visible + span { outline: 3px solid #ffd84d; outline-offset: 3px; }
+
+#board { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 18px; margin: 34px 0 0; padding: 0; list-style: none; }
+#board:empty::before { content: "Здесь пока пусто"; grid-column: 1 / -1; padding: 56px 16px; border: 3px dashed rgba(255, 255, 255, 0.6); border-radius: 16px; color: #fff; font-size: 20px; text-align: center; }
+
+/* стикер: цвет бумаги, наклон и магнит сверху */
+li { position: relative; aspect-ratio: 1; padding: 30px 14px 62px; background: var(--paper); box-shadow: 3px 8px 14px rgba(0, 0, 0, 0.28); font-size: 19px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; transform: rotate(var(--tilt)); animation: stick 0.3s ease-out; }
+li::before { content: ""; position: absolute; top: -11px; left: calc(50% - 13px); width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 8%, var(--magnet) 32%); box-shadow: 2px 4px 5px rgba(0, 0, 0, 0.35); }
+li button { position: absolute; bottom: 12px; left: 8px; height: 38px; padding: 0 8px; border: 0; border-radius: 9px; background: rgba(43, 38, 34, 0.12); color: #2b2622; font: inherit; font-size: 15px; cursor: pointer; }
+li button:hover { background: rgba(43, 38, 34, 0.22); }
+li button + button { left: auto; right: 8px; }
+.yellow { --paper: #ffe066; --magnet: #d62839; --tilt: -2deg; }
+.pink { --paper: #ffb3c7; --magnet: #2456c9; --tilt: 1.5deg; }
+.blue { --paper: #a9dcf7; --magnet: #e0701a; --tilt: -1deg; }
+.green { --paper: #c6e97b; --magnet: #7a35b8; --tilt: 2deg; }
+.colors span { background: var(--paper); }
+
+@keyframes stick { from { transform: rotate(var(--tilt)) scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { li { animation: none; } }
+@media (max-width: 520px) {
+  body { padding: 12px 10px 24px; }
+  .fridge { padding: 20px 14px 28px 32px; border-radius: 26px; }
+  .fridge::before { left: 11px; top: 28px; width: 9px; }
+  h1 { font-size: 28px; }
+  .colors { gap: 6px; }
+  .colors span { width: 36px; }
+  form button { padding: 0 12px; }
+  #board { grid-template-columns: 1fr 1fr; gap: 24px 12px; }
+  li { padding: 24px 10px 56px; font-size: 17px; }
+  li button { bottom: 9px; left: 6px; padding: 0 6px; font-size: 14px; }
+  li button + button { right: 6px; }
+}

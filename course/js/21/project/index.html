@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кубики против робота</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+  <script src="map.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Кубики против робота</h1>
+
+    <div class="table">
+      <section class="side you">
+        <h2>Вы</h2>
+        <p class="points" id="you-points">0</p>
+        <div class="dice" id="you-dice"><i class="die">?</i><i class="die">?</i><i class="die">?</i></div>
+      </section>
+      <section class="side bot">
+        <h2>Робот</h2>
+        <p class="points" id="bot-points">0</p>
+        <div class="dice" id="bot-dice"><i class="die">?</i><i class="die">?</i><i class="die">?</i></div>
+      </section>
+    </div>
+
+    <p id="text" aria-live="polite">У кого больше очков?</p>
+    <button id="throw">Бросить</button>
+
+    <section class="files">
+      <h2>Файлы проекта</h2>
+      <ul id="map"></ul>
+    </section>
+  </main>
+</body>
+</html>

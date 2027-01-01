@@ -1,0 +1,7 @@
+[
+  "const $ = (s) => document.querySelector(s); return $('#title').textContent === 'Розовый закат' && $('#topping').textContent === '🌿' && $('#text').textContent.includes('мята')",
+  "const $ = (s) => document.querySelector(s); const rows = [...document.querySelectorAll('#list li')].map((x) => x.textContent).join(); return document.querySelectorAll('.layer').length === 3 && rows === 'Сливки: 40,Клубника: 60,Манго: 90' && $('#total').textContent === '190 сом'",
+  "const $ = (s) => document.querySelector(s); const b = document.querySelectorAll('#products button'); b[4].click(); b[5].click(); return document.querySelectorAll('.layer').length === 5 && $('#list li').textContent === 'Банан: 50' && $('#total').textContent === '310 сом' && recipe.layers.length === 3",
+  "const $ = (s) => document.querySelector(s); const sip = $('#sip'); sip.click(); const one = document.querySelectorAll('.layer').length === 2 && $('#text').textContent === 'Вы выпили: Сливки'; sip.click(); sip.click(); sip.click(); return one && sip.disabled && $('#total').textContent === '0 сом'",
+  "const $ = (s) => document.querySelector(s); $('#berries').click(); const rows = [...document.querySelectorAll('#list li')].map((x) => x.textContent.split(':')[0]).join(); return rows === 'Клубника,Вишня,Голубика,Сливки,Клубника,Манго'"
+]

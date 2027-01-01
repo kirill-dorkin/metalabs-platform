@@ -1,0 +1,7 @@
+[
+  "return document.querySelector('#movie').textContent === questions[0].emoji",
+  "const t = [...document.querySelectorAll('#tickets li')]; renderTickets(); return t.length === 7 && t.every((li) => li.textContent === '') && document.querySelectorAll('#tickets li').length === 7",
+  "return typeof choose === 'function'",
+  "const press = (name) => [...document.querySelectorAll('#answers button')].find((b) => b.textContent === name).click(); press('Кунг-фу Панда'); press('Вверх'); const t = document.querySelectorAll('#tickets li'); const ok = t[0].className === 'good' && t[1].className === 'bad' && t[1].textContent === 'Рататуй' && document.querySelector('#score').textContent === 'Угадано: 1' && document.querySelectorAll('#answers button').length === 4; for (let i = 0; i < 4; i++) document.querySelector('#answers button').click(); return ok && document.querySelector('#movie').textContent === '🏆' && document.querySelectorAll('#answers button').length === 0",
+  "const first = document.querySelector('#answers button'); first.click(); document.querySelector('#restart').click(); return document.querySelector('#movie').textContent === questions[0].emoji && document.querySelectorAll('#tickets li:empty').length === 7 && document.querySelector('#score').textContent === 'Угадано: 0'"
+]

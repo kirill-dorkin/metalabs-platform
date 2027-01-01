@@ -34,7 +34,7 @@ async function show(method: string, path: string, body?: unknown, pick: Pick = p
 }
 
 async function main() {
-  const app = await NestFactory.create(AppModule, { logger: false });
+  const app = await NestFactory.create(AppModule, { logger: ["error"] });
   await app.listen(0);
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
 

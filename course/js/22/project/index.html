@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Игра на реакцию</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Игра на реакцию</h1>
+    <p>Рекорд: <b id="best">пока нет</b></p>
+  </header>
+
+  <main class="track">
+    <div class="lamps" aria-hidden="true">
+      <i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i><i class="lamp"></i>
+    </div>
+    <div class="road">
+      <svg id="car" viewBox="0 0 220 74" aria-hidden="true">
+        <path d="M4 14h12v34H4z" fill="#22262e"/>
+        <path d="M0 8h34v8H0z" fill="#e0342b"/>
+        <path d="M10 46c0-14 12-20 34-20h26l14-10h22l10 12 52 6c26 3 44 8 48 18v6H10z" fill="#e0342b"/>
+        <path d="M84 28l8-8h12l6 8z" fill="#22262e"/>
+        <circle cx="98" cy="17" r="10" fill="#ffd23f"/>
+        <path d="M98 12h10v8H98z" fill="#22262e"/>
+        <path d="M182 54h38v6h-38z" fill="#22262e"/>
+        <path d="M74 40h62l10 8H74z" fill="#fff"/>
+        <g class="wheel"><circle cx="44" cy="54" r="20" fill="#22262e"/><circle cx="44" cy="54" r="8" fill="#c9ced6"/><path d="M36 54h16" stroke="#22262e" stroke-width="3"/></g>
+        <g class="wheel"><circle cx="166" cy="54" r="20" fill="#22262e"/><circle cx="166" cy="54" r="8" fill="#c9ced6"/><path d="M158 54h16" stroke="#22262e" stroke-width="3"/></g>
+      </svg>
+    </div>
+  </main>
+
+  <footer>
+    <p id="clock">0 мс</p>
+    <p id="text" role="status">Огни погаснут, и сразу жмите «Газ!»</p>
+    <button id="start">Старт</button>
+    <button id="gas" disabled>Газ!</button>
+  </footer>
+</body>
+</html>

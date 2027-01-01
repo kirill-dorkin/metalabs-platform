@@ -1,15 +1,11 @@
 import { Global, Module } from "@nestjs/common";
-import { config, CONFIG, Config } from "../config";
-
-// Форматтер денег — его создаёт фабрика из настроек
-export const MONEY = "MONEY";
-export type Money = (n: number) => string;
+import { config, CONFIG, Config, MONEY } from "../config";
 
 @Global()
 @Module({
   providers: [
     { provide: CONFIG, useValue: config },
-    { provide: MONEY, useFactory: (cfg: Config): Money => (n) => n + " " + cfg.currency, inject: [CONFIG] },
+    { provide: MONEY, inject: [CONFIG], useFactory: (cfg: Config) => (n: number) => n + " " + cfg.currency },
   ],
   exports: [CONFIG, MONEY],
 })

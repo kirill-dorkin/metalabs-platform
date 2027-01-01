@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кто съел торт?</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Кто съел торт?</h1>
+      <p>Ночью на кухне пропал кусок торта. Рядом нашли серую шерсть.</p>
+    </div>
+    <svg class="cake" viewBox="0 0 150 110" aria-hidden="true">
+      <path d="M64 96h22l7 13H57z" fill="#e9dcc3"/>
+      <ellipse cx="75" cy="92" rx="70" ry="10" fill="#fffdf8"/><ellipse cx="75" cy="91" rx="58" ry="6.5" fill="#eadfca"/>
+      <path d="M20 44v42c2 6 22 9 47 10V60l8-16z" fill="#e0a65c"/><path d="M20 63c10 5 27 7 47 8v10c-20-1-37-3-47-8z" fill="#d9485f"/>
+      <path d="M84 29L67 61v35l17-11z" fill="#c98f4c"/><path d="M84 50L67 75v9l17-22z" fill="#a93449"/><path d="M84 29L67 61v6l17-29z" fill="#eadfca"/>
+      <path d="M75 44L84 29C50 26 20 33 20 44v9c4 8 10 8 13 3 4 9 12 9 15 3 5 9 15 10 19 2z" fill="#fff6ea"/>
+      <circle cx="38" cy="33" r="8.5" fill="#d9485f"/><circle cx="62" cy="29" r="8.5" fill="#d9485f"/><path d="M38 25c0-7 4-11 9-13M62 21c0-7 3-10 8-12" fill="none" stroke="#20503f" stroke-width="2.4" stroke-linecap="round"/>
+      <g fill="#c98f4c"><circle cx="94" cy="90" r="4"/><circle cx="108" cy="87" r="3"/><circle cx="118" cy="92" r="2.5"/></g>
+    </svg>
+  </header>
+
+  <nav id="clues" aria-label="Какого кота ищем">
+    <button data-color="серый">серый</button>
+    <button data-color="рыжий">рыжий</button>
+    <button data-color="чёрный">чёрный</button>
+    <button data-color="белый">белый</button>
+  </nav>
+
+  <main id="row"></main>
+  <p id="news" aria-live="polite">Кого ищем? Выберите цвет шерсти.</p>
+
+  <section class="desk">
+    <dl>
+      <div><dt>Найден</dt><dd id="found"></dd></div>
+      <div><dt>Номер в ряду</dt><dd id="place"></dd></div>
+      <div><dt>Хоть один спит?</dt><dd id="sleeping"></dd></div>
+      <div><dt>Все чистые?</dt><dd id="clean"></dd></div>
+    </dl>
+    <figure>
+      <figcaption>Фоторобот</figcaption>
+      <div id="poster"></div>
+      <b id="alias"></b>
+    </figure>
+  </section>
+
+  <script src="cats.js"></script>
+  <script src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

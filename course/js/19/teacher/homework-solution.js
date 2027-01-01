@@ -1,90 +1,78 @@
-// JavaScript #19 · Домашнее задание · Магазин с количеством — решение
-const products = [
-  { id: 1, name: "Наушники", price: 1990 },
-  { id: 2, name: "Чехол", price: 490 },
-  { id: 3, name: "Зарядка", price: 890 },
+// JavaScript #19 · Домашнее задание · Рюкзак в поход: решение
+// Шаг 1
+const things = [
+  { id: 1, name: "Вода", weight: 1500 },
+  { id: 2, name: "Перекус", weight: 350 },
+  { id: 3, name: "Палатка", weight: 3150 },
 ];
-let cart = [];
-let discount = 0;
-const catalog = document.querySelector("#catalog");
-const cartList = document.querySelector("#cart");
-const totalEl = document.querySelector("#total");
-console.log(products.length);
+let bag = [];
+console.log(things.length);
 
-const getTotal = () => {
-  let sum = 0;
-  cart.forEach((item) => {
-    sum += item.price * item.qty;
-  });
-  return Math.round(sum - sum * discount / 100);
-};
-
-const renderCatalog = () => {
-  catalog.innerHTML = "";
-  products.forEach((p) => {
-    const card = document.createElement("article");
-    card.className = "card";
-    card.innerHTML = "<h3>" + p.name + "</h3><p>" + p.price + " сом</p>";
+// Шаг 2
+const thingsEl = document.querySelector("#things");
+const renderThings = () => {
+  thingsEl.innerHTML = "";
+  things.forEach((t) => {
     const btn = document.createElement("button");
-    btn.textContent = "В корзину";
-    btn.addEventListener("click", () => addToCart(p));
-    card.append(btn);
-    catalog.append(card);
+    btn.textContent = t.name + ", " + t.weight + " г";
+    btn.addEventListener("click", () => put(t)); // шаг 4
+    thingsEl.append(btn);
   });
 };
+renderThings();
+renderThings();
+console.log(thingsEl.children.length);
 
-const renderCart = () => {
-  cartList.innerHTML = "";
-  cart.forEach((item) => {
+// Шаг 3, условие и округление из шага 6
+const bagEl = document.querySelector("#bag");
+const totalEl = document.querySelector("#total");
+const getWeight = () => {
+  const sum = bag.reduce((acc, item) => acc + item.weight * item.qty, 0);
+  return sum >= 5000 ? Math.round((sum * 2) / 3) : sum;
+};
+const renderBag = () => {
+  bagEl.innerHTML = "";
+  bag.forEach((item) => {
     const li = document.createElement("li");
-    li.textContent = item.name + " ×" + item.qty;
+    li.textContent = item.name + " ×" + item.qty + ", " + item.weight * item.qty + " г";
     const minus = document.createElement("button");
     minus.textContent = "−";
-    minus.addEventListener("click", () => decrease(item));
+    minus.addEventListener("click", () => takeOut(item)); // шаг 5
     li.append(minus);
-    cartList.append(li);
+    bagEl.append(li);
   });
-  totalEl.textContent = "Итого: " + getTotal() + " сом";
-  console.log(totalEl.textContent);
+  totalEl.textContent = "Нести: " + getWeight() + " г";
+  console.log("Строк: " + bagEl.children.length + ". " + totalEl.textContent);
+};
+renderBag();
+
+// Шаг 4
+const put = (t) => {
+  const item = bag.find((x) => x.id === t.id);
+  if (item) item.qty++;
+  else bag.push({ ...t, qty: 1 });
+  renderBag();
 };
 
-const addToCart = (product) => {
-  const found = cart.find((item) => item.id === product.id);
-  if (found) {
-    found.qty++;
-    console.log(found.name + " ×" + found.qty);
-  } else {
-    cart.push({ ...product, qty: 1 });
-    console.log(product.name + " ×1");
-  }
-  renderCart();
-};
-
-const decrease = (item) => {
+// Шаг 5
+const takeOut = (item) => {
   item.qty--;
-  if (item.qty === 0) {
-    cart = cart.filter((x) => x.id !== item.id);
-  }
-  console.log(item.name + " ×" + item.qty);
-  renderCart();
+  bag = bag.filter((x) => x.qty > 0);
+  renderBag();
 };
-
-document.querySelector("#apply").addEventListener("click", () => {
-  const code = document.querySelector("#promo").value.trim();
-  if (code === "SALE10") {
-    discount = 10;
-    console.log("Промокод применён");
-  } else {
-    console.log("Неверный промокод");
-  }
-  renderCart();
-});
-
-renderCatalog();
-console.log(document.querySelectorAll(".card").length);
-renderCart();
 
 // ОТВЕТЫ
-// 1) Страница не знает об изменении массива; render рисует новое состояние.
-// 2) Иначе старые пункты останутся и всё задвоится.
-// 3) Массив — источник правды: при следующем render удалённый li вернётся, если запись осталась в данных.
+// 1) Страница не знает, что массив изменился. renderBag рисует её заново из новых данных.
+// 2) Новые строки допишутся под старыми, и вещи задвоятся.
+// 3) Рюкзак на странице рисуется из массива. Если убрать только строку, при следующей отрисовке вещь вернётся.
+
+// ── БОНУС ──
+const answer = document.querySelector("#answer");
+document.querySelector("#check").addEventListener("click", () => {
+  const limit = Number(document.querySelector("#limit").value);
+  const extra = getWeight() - limit;
+  if (!limit) answer.textContent = "Введите вес в граммах";
+  else if (extra > 0) answer.textContent = "Лишнее: " + extra + " г";
+  else answer.textContent = "Донесу";
+  console.log(answer.textContent);
+});

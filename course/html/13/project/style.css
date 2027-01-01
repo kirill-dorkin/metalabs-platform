@@ -1,0 +1,8 @@
+/* Поле, в котором стоит курсор */
+/* ▸ 6 */
+input:focus, select:focus {
+  outline: none;
+  background: #fff3d1;
+  box-shadow: 0 0 0 4px #ff5a33;
+}
+/* ◂ */

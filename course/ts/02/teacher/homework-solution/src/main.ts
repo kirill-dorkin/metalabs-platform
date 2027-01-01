@@ -1,52 +1,72 @@
-// TypeScript #2 · Домашнее задание · Типы интернет-магазина — решение
-import type { Admin, Category, Order, Product, ProductId, User } from "./types";
+// TypeScript #2 · Домашнее задание · Рейсы автовокзала: решение
+import type { City, NightTrip, Ticket, Trip } from "./types";
 
-const electronics: Category = { id: 1, name: "Электроника" };
-const home: Category = { id: 2, name: "Дом" };
-console.log(electronics.name);
+// Шаг 1
+const bishkek: City = { name: "Бишкек", region: "Чуйская" };
+const osh: City = { name: "Ош", region: "Ошская" };
+const naryn: City = { name: "Нарын", region: "Нарынская" };
+console.log(naryn.region);
 
-const products: Product[] = [
-  { id: 1, title: "Наушники", price: 2500, category: electronics, tags: ["звук"], discount: 10 },
-  { id: 2, title: "Чайник", price: 1800, category: home, tags: ["кухня"] },
-  { id: 3, title: "Колонка", price: 3200, category: electronics, tags: ["звук", "bluetooth"], discount: 20 },
-  { id: 4, title: "Лампа", price: 900, category: home, tags: ["свет"] },
+// Шаг 2
+const first: Trip = { id: 1, from: bishkek, to: osh, price: 1500, stop: "Токтогул" };
+console.log(first.from.name, first.to.name);
+
+// Шаг 3
+const trips: Trip[] = [
+  first,
+  { id: 2, from: bishkek, to: naryn, price: 600 },
+  { id: 3, from: bishkek, to: osh, price: 1200 },
 ];
-console.log(products.length);
-console.log(products.map((p) => p.title).join(", "));
-console.log(products.filter((p) => p.category.name === "Электроника").length);
+console.log(trips.length);
 
-function finalPrice(p: Product): number {
-  return p.price - (p.price * (p.discount ?? 0)) / 100;
+// Шаг 4
+function describe(t: Trip): string {
+  const stop = t.stop ? "остановка: " + t.stop : "без остановок";
+  return t.from.name + " - " + t.to.name + ", " + stop;
 }
-console.log(finalPrice(products[0]), finalPrice(products[2]));
+console.log(describe(trips[0]));
+console.log(describe(trips[1]));
 
-const user: User = { id: 1, name: "Эмир", email: "emir@mail.kg" };
-console.log(user.name, user.phone ?? "без телефона");
-
-const order: Order = {
-  id: 1,
-  user,
-  items: [
-    { product: products[0], qty: 2 },
-    { product: products[3], qty: 1 },
-  ],
-  status: "new",
-};
-console.log(order.items.reduce((sum, i) => sum + finalPrice(i.product) * i.qty, 0));
-
-const stock: Record<ProductId, number> = { 1: 5, 2: 0, 3: 2, 4: 10 };
-function writeOff(stock: Record<ProductId, number>, id: ProductId, qty: number): Record<ProductId, number> {
-  return { ...stock, [id]: Math.max(0, (stock[id] ?? 0) - qty) };
+// Шаг 5
+function findTrips(city: string, money: number): Trip[] {
+  return trips.filter((t) => t.to.name === city && t.price <= money);
 }
-const after = writeOff(stock, 3, 5);
-console.log(after[3], stock[3]);
+console.log(findTrips("Ош", 1200).map((t) => t.id).join(", "));
 
-const admin: Admin = { id: 2, name: "Айгуль", email: "aigul@mail.kg", role: "Управляющий" };
-console.log(admin.name + ": " + admin.role);
+// Шаг 6
+const night: NightTrip = { id: 4, from: bishkek, to: osh, price: 1900, beds: 20 };
+console.log(describe(night));
+console.log(night.beds);
 
-console.log(order.items.map((i) => i.product.title + " × " + i.qty).join(", "));
+// Шаг 7
+const free: Record<number, number> = { 1: 3, 2: 0 };
+console.log(trips.map((t) => t.id + ": " + (free[t.id] ?? 0)).join(", "));
+
+// БОНУС
+function sell(places: Record<number, number>, id: number, count: number): Record<number, number> {
+  if (places[id] < count) return places;
+  const next = { ...places };
+  next[id] = next[id] - count;
+  return next;
+}
+const after = sell(free, 1, 3);
+console.log(after[1], free[1]);
+console.log(sell(free, 2, 1)[2]);
+
+const tickets: Ticket[] = [
+  { passenger: "Айдай", trip: first, count: 2 },
+  { passenger: "Эмир", trip: night, count: 1 },
+];
+console.log(tickets.reduce((sum, t) => sum + t.trip.price * t.count, 0));
+console.log(tickets.map((t) => t.passenger + ": " + t.trip.to.name + " (" + t.count + ")").join(", "));
+
+const counts: Record<string, number> = {};
+trips.forEach((t) => {
+  counts[t.to.name] = (counts[t.to.name] ?? 0) + 1;
+});
+console.log(counts["Ош"], counts["Нарын"]);
 
 // ОТВЕТЫ
-// 1) phone?: string — поле может отсутствовать (тип string | undefined); phone: string — обязательно.
-// 2) readonly запрещает менять поле в TS-коде; после компиляции в JS защиты нет — это проверка редактора.
-// 3) interface — когда поля известны заранее; Record — словарь с любыми ключами одного типа (остатки, оценки).
+// 1) stop?: string может отсутствовать (тип string | undefined), stop: string обязательно.
+// 2) readonly запрещает менять поле в коде TypeScript. В JS защиты нет: это проверка до запуска.
+// 3) interface, когда поля известны заранее. Record, когда ключи любые, но одного типа: места, остатки, оценки.

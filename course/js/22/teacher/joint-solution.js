@@ -1,4 +1,4 @@
-// JavaScript #22 · Вместе · Заказ в кафе с ожиданием — решение
+// JavaScript #22 · Практика урока · Заказ в кафе с ожиданием: решение
 console.log("Заказ принят");
 setTimeout(() => console.log("Кофе готов"), 1000);
 console.log("Ждём кофе…");
@@ -32,9 +32,9 @@ pay(200).catch((error) => console.log("Ошибка: " + error.message));
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function serve() {
-  console.log("Готовим…");
+  console.log("Несём заказ…");
   await wait(2500);
-  console.log("Подано!");
+  console.log("Приятного аппетита!");
 }
 serve();
 

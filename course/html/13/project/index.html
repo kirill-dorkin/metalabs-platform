@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Билет на концерт «Громче гор»</title>
+  <link rel="stylesheet" href="concert.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+
+    <section class="ticket" aria-label="Ваш билет">
+      <svg class="art" viewBox="0 0 240 150" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <circle class="sun" cx="123" cy="62" r="30"/>
+        <path class="bar" d="M5 158V134M35 158V88M65 158V47M95 158V58M125 158V107M155 158V80M185 158V71M215 158V106"/>
+        <path class="bar" d="M15 158V115M45 158V84M75 158V32M105 158V84M135 158V103M165 158V78M195 158V77M225 158V130"/>
+        <path class="bar" d="M25 158V112M55 158V56M85 158V52M115 158V86M145 158V102M175 158V58M205 158V102M235 158V130"/>
+        <path class="bar" d="M-5 158V116M-15 158V124M-25 158V110M-35 158V120M-45 158V128M-55 158V114M-65 158V122M-75 158V132M-85 158V120M-95 158V126M-105 158V116M-115 158V130M-125 158V116M-135 158V124M-145 158V110M-155 158V120M-165 158V128M-175 158V114M-185 158V122M-195 158V132M-205 158V120M-215 158V126M-225 158V116M-235 158V130M-245 158V116M245 158V126M255 158V114M265 158V122M275 158V108M285 158V120M295 158V128M305 158V112M315 158V124M325 158V118M335 158V130M345 158V120M355 158V126M365 158V126M375 158V114M385 158V122M395 158V108M405 158V120M415 158V128M425 158V112M435 158V124M445 158V118M455 158V130M465 158V120M475 158V126M485 158V126"/>
+        <path class="snow" d="M55 62V56M65 53V47M75 46V32M85 58V52M95 64V58M175 72V58M185 77V71"/>
+      </svg>
+      <h1>Громче гор</h1>
+      <p class="when">15 августа, 19:00<br>Бишкек, летняя сцена</p>
+      <dl>
+        <div><dt>Гость</dt><dd data-from="guest"></dd></div>
+        <div><dt>Почта</dt><dd data-from="mail"></dd></div>
+        <div><dt>Место</dt><dd data-from="zone"></dd></div>
+        <div><dt>Билетов</dt><dd data-from="count"></dd></div>
+        <div><dt>Подарок</dt><dd data-from="shirt"></dd></div>
+      </dl>
+      <p class="price">0 сом</p>
+      <div class="code" aria-hidden="true"></div>
+      <p class="stamp" role="status"></p>
+    </section>
+
+    <form action="#">
+      <h2>Купить билет</h2>
+<!-- ▸ 1 -->
+      <label for="guest">Кто идёт</label>
+      <input type="text" id="guest" name="guest" required>
+<!-- ◂ -->
+<!-- ▸ 2 -->
+      <label for="mail">Почта</label>
+      <input type="email" id="mail" name="mail" required>
+<!-- ◂ -->
+      <fieldset>
+        <legend>Место</legend>
+<!-- ▸ 3 -->
+        <label>
+          <input type="radio" name="zone" value="dance" checked> Танцпол
+        </label>
+        <label>
+          <input type="radio" name="zone" value="balcony"> Балкон
+        </label>
+<!-- ◂ -->
+      </fieldset>
+<!-- ▸ 4 -->
+      <label for="count">Билеты</label>
+      <select id="count" name="count">
+        <option value="1">Один</option>
+        <option value="2">Два</option>
+      </select>
+<!-- ◂ -->
+<!-- ▸ 5 -->
+      <label><input type="checkbox" name="shirt"> Футболка тура</label>
+<!-- ◂ -->
+<!-- ▸ 7 -->
+      <button type="submit">Купить</button>
+<!-- ◂ -->
+    </form>
+
+  </main>
+  <script src="ticket.js"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
-// Запуск приложения — готовый файл, НЕ трогаем.
-// npm start — собрать (tsc) и запустить: http://localhost:3000, документация — /docs
+// Запуск приложения: готовый файл, НЕ трогаем.
+// npm start собирает (tsc) и запускает: http://localhost:3000, документация после бонуса: /docs
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module";

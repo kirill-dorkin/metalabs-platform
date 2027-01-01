@@ -17,6 +17,8 @@ const plain: Pick = (d) =>
 
 // пользователь: «#1 Айпери · aiperi@mail.kg»; пароль в ответе — ошибка
 const user: Pick = (d) => (d?.email ? "#" + d.id + " " + d.name + " · " + d.email + (d.age ? " · " + d.age + " лет" : "") + (d.password !== undefined ? " · ПАРОЛЬ В ОТВЕТЕ!" : "") : plain(d, undefined as any));
+// список: «1 шт.», пароль хотя бы у одного это ошибка
+const users: Pick = (d) => plain(d, undefined as any) + (Array.isArray(d) && d.some((u) => u.password !== undefined) ? " · ПАРОЛЬ В ОТВЕТЕ!" : "");
 const docs: Pick = (d) => (d?.openapi ? "OpenAPI: " + d.info.title + " · " + Object.keys(d.paths).join(", ") : plain(d, undefined as any));
 
 let base = "";
@@ -49,8 +51,8 @@ async function main() {
   await show("POST", "/users", { name: "Бекзат", email: "bek@mail.kg", password: "qwerty789", age: 15 }, user);
   await show("PATCH", "/users/1", { name: "Айпери И.", age: 16 }, user);
   await show("PATCH", "/users/1", { email: "new@mail.kg" }, user);
-  await show("GET", "/users?minAge=16");
-  await show("GET", "/users?minAge=abc");
+  await show("GET", "/users?minAge=16", undefined, users);
+  await show("GET", "/users?minAge=abc", undefined, users);
   await show("GET", "/docs-json", undefined, docs);
 
   await app.close();

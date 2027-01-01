@@ -21,13 +21,14 @@
 - `page: number = 1`: значение по умолчанию.
 
 ## DTO из DTO (mapped · nested)
-- `PartialType(Create)` для PATCH, `OmitType`, `PickType`.
+- `PartialType(Create)` для PATCH, `OmitType` убирает поля.
+- `PartialType(PickType(Create, ["title"]))`: только эти поля.
 - `@ValidateNested({ each: true })` + `@Type`.
 - `@ValidateIf((o) => …)`: проверка при условии.
 
 ## Swagger (docs)
 - `DocumentBuilder` → `SwaggerModule.setup("docs")`.
-- `@ApiTags`, `@ApiProperty({ example })`.
+- `@ApiTags`, `@ApiProperty({ example })`, `@ApiPropertyOptional()`.
 - `/docs` с формами, `/docs-json` описание OpenAPI.
 
 ## Исключения и ловушки

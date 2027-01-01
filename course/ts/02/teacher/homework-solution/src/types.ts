@@ -1,38 +1,20 @@
-export type ProductId = number;
+export type City = { name: string; region: string };
 
-export interface Category {
-  id: number;
-  name: string;
-}
-
-export interface Product {
-  readonly id: ProductId;
-  title: string;
-  price: number;
-  category: Category;
-  tags: string[];
-  discount?: number;
-}
-
-export interface User {
+export interface Trip {
   readonly id: number;
-  name: string;
-  email: string;
-  phone?: string;
+  from: City;
+  to: City;
+  price: number;
+  stop?: string;
 }
 
-export interface Admin extends User {
-  role: string;
+export interface NightTrip extends Trip {
+  beds: number;
 }
 
-export interface CartItem {
-  product: Product;
-  qty: number;
-}
-
-export interface Order {
-  id: number;
-  user: User;
-  items: CartItem[];
-  status: string;
+// БОНУС
+export interface Ticket {
+  passenger: string;
+  trip: Trip;
+  count: number;
 }

@@ -1,0 +1,72 @@
+* { box-sizing: border-box; }
+body { --cell: 15px; margin: 0; min-height: 100vh; background: #23272f; color: #f4f1e8; font-family: "Helvetica Neue", Arial, sans-serif; }
+small { color: #b4bac6; font-size: 14px; }
+
+header { display: flex; align-items: center; gap: 14px; padding: 14px 20px; background: #ffc81f; color: #15181d; }
+header svg { width: 48px; height: 48px; }
+h1 { margin: 0; font-size: 38px; line-height: 1; letter-spacing: -1px; }
+header p { margin: 0 0 0 auto; font-size: 16px; font-weight: 700; text-align: right; }
+
+main { display: grid; gap: 14px; max-width: 760px; margin: 0 auto; padding: 16px 20px 20px; }
+
+/* Табло: моноширинные буквы, у каждой своя дощечка */
+.board { display: grid; gap: 5px; margin: 0; padding: 12px 14px 14px; list-style: none; border-radius: 14px; background: #0e1014; box-shadow: inset 0 0 0 2px #343a45; }
+.board li { display: grid; grid-template-columns: 66px minmax(0, 1fr) 66px 46px 158px; align-items: center; gap: 12px; }
+.head { color: #b4bac6; font-size: 13px; }
+.flight { --on: #8a919e; min-height: 38px; color: var(--on); perspective: 400px; }
+.flight span { display: block; height: 34px; font: 700 18px/34px ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; white-space: nowrap; }
+.flight .city { width: round(down, 100% - 2px, var(--cell)); padding-left: 2px; overflow: hidden; border-radius: 4px; font-size: 20px; text-transform: uppercase; letter-spacing: calc(var(--cell) - 1ch);
+  background: linear-gradient(#0e1014, #0e1014) 0 50% / 100% 1px no-repeat, repeating-linear-gradient(90deg, #0e1014 0 2px, #242932 2px var(--cell)); }
+.flight .time, .flight .gate { border-radius: 4px; text-align: center; background: linear-gradient(#0e1014, #0e1014) 0 50% / 100% 1px no-repeat, #242932; }
+.flight .number { font-size: 16px; }
+.flight .state { font: 400 15px/34px "Helvetica Neue", Arial, sans-serif; }
+
+.lit span { animation: flip 0.5s backwards; }
+.lit .city { animation-delay: 0.06s; }
+.lit .number { animation-delay: 0.12s; }
+.lit .gate { animation-delay: 0.18s; }
+.lit .state { animation-delay: 0.24s; }
+@keyframes flip { from { transform: rotateX(-90deg); } 60% { transform: rotateX(18deg); } }
+
+.info { display: grid; grid-template-columns: 1fr auto; gap: 14px; }
+.voice, .delay { padding: 12px 16px; border-radius: 14px; background: #333945; }
+.voice p { min-height: 32px; margin: 6px 0 0; font-size: 22px; line-height: 32px; font-weight: 700; }
+.voice p:empty::before { content: ""; display: block; width: 56px; height: 6px; transform: translateY(13px); border-radius: 3px; background: #596170; }
+.delay p { display: flex; justify-content: center; gap: 4px; margin: 6px 0 0; }
+.delay i { width: 26px; height: 32px; border-radius: 4px; background: linear-gradient(#333945, #333945) 0 50% / 100% 1px no-repeat, #0e1014; color: #8a919e; text-align: center; font: 700 22px/32px ui-monospace, Menlo, Consolas, monospace; }
+.delay.lit i { color: #ff7b6b; animation: flip 0.5s backwards; }
+
+/* Билеты */
+.tickets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 12px; }
+.tickets h2 { grid-column: 1 / -1; margin: 0; font-size: 17px; }
+.tickets button { position: relative; padding: 10px 12px 10px 24px; border: 0; border-radius: 10px; background: #f4f1e8; color: #15181d; text-align: left; font: 700 20px/1.2 ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+.tickets button::before { content: ""; position: absolute; left: 12px; top: 8px; bottom: 8px; border-left: 3px dotted #b9b3a2; }
+.tickets small { display: block; color: #56524a; font: 400 14px "Helvetica Neue", Arial, sans-serif; }
+.tickets button:disabled { background: #474e5b; color: #cfd4dd; cursor: default; }
+.tickets button:disabled small { color: #cfd4dd; }
+.tickets button:disabled::before { border-color: #6a7283; }
+.tickets .chosen { background: #ffc81f; }
+.tickets button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 560px) {
+  body { --cell: 14px; }
+  header { padding: 10px 14px; }
+  header svg { width: 36px; height: 36px; }
+  h1 { font-size: 28px; }
+  header p { max-width: 130px; font-size: 14px; }
+  main { padding: 12px 10px 16px; }
+  .board { padding: 10px; }
+  .head { display: none !important; }
+  .board li { grid-template-columns: 62px minmax(0, 1fr) 40px; gap: 0 8px; }
+  .flight .state { grid-column: 2 / -1; grid-row: 2; }
+  .flight .number { grid-row: 2; font-size: 14px; text-align: center; }
+  .flight .number, .flight .state { height: 24px; line-height: 24px; }
+  .info { grid-template-columns: 1fr; }
+  .delay { display: flex; align-items: center; justify-content: space-between; }
+  .delay p { margin: 0; }
+  .voice p { font-size: 19px; }
+  .tickets { gap: 8px; }
+  .tickets button { padding: 10px 6px 10px 18px; font-size: 17px; }
+  .tickets button::before { left: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .lit span, .delay.lit i { animation: none; } }

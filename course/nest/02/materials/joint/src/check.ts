@@ -50,18 +50,18 @@ async function main() {
   await show("GET", "/products?sort=price&limit=2", undefined, page);
   await show("GET", "/products?sort=-price&limit=2", undefined, page);
   await show("GET", "/products?sort=color", undefined, page);
-  await show("GET", "/products?category=snacks", undefined, page);
-  await show("GET", "/products?inStock=true", undefined, page);
-  await show("GET", "/products?inStock=да", undefined, page);
   await show("GET", "/products/4", undefined, product);
   await show("GET", "/products/99");
   await show("POST", "/products", { title: "Вафли", category: "snacks", price: 95, stock: 20 }, product);
-  await show("POST", "/products", { title: "Вафли" });
   await show("PUT", "/products/7", { title: "Вафли шоколадные", category: "desserts", price: 110, stock: 15 }, product);
   await show("PUT", "/products/7", { price: 120 });
   await show("PATCH", "/products/7", { stock: 0 }, product);
   await show("DELETE", "/products/7");
   await show("GET", "/products/7");
+  await show("GET", "/products?category=snacks", undefined, page);
+  await show("GET", "/products?inStock=true", undefined, page);
+  await show("GET", "/products?inStock=да", undefined, page);
+  await show("POST", "/products", { title: "Вафли" });
 
   await app.close();
 }

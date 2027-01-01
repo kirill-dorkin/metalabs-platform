@@ -3,6 +3,8 @@
 //
 //  Запуск: «npm install» один раз, потом «npm start».
 //  Проверка: «npm run check:api». Проверка типов: «npm run check».
+//  Видите «can't resolve dependencies»? Сервер не запустился:
+//  прочитайте в этой строке, какой сервис не найден.
 //
 //  Готово: students (ученики), заготовка grades (оценки), config.ts,
 //  grades/grading.ts (две шкалы), common/logger.service.ts.
@@ -44,6 +46,8 @@
 
 
 // ── ШАГ 4 · ЖУРНАЛ ─────────────────────────────────────────────
-// Что: CommonModule — LoggerService в providers и exports, LogsController GET /logs.
+// Что: CommonModule: LoggerService добавьте в providers и exports.
+//      Там же, в common.module.ts, создайте LogsController: @Get("logs")
+//      возвращает logger.all(). Добавьте его в controllers модуля.
 //      add пишет "оценка: Айпери Иванова 85".
 // Проверка: GET /logs → 200 · оценка: Айпери Иванова 85; оценка: Айпери Иванова 55

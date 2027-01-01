@@ -7,7 +7,7 @@ export class ProductsService {
   private products: Product[] = [
     { id: 1, title: "Чай", price: 60, stock: 40 },
     { id: 2, title: "Кофе", price: 120, stock: 3 },
-    { id: 3, title: "Сок", price: 90, stock: 12 },
+    { id: 3, title: "Сок", price: 90, stock: 5 },
     { id: 4, title: "Чипсы", price: 80, stock: 2 },
     { id: 5, title: "Орехи", price: 150, stock: 0 },
   ];

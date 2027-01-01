@@ -3,16 +3,18 @@
   style.css · форма входа
   ═══════════════════════════════════════════════════════
 */
-/* готово: форма в столбик */
+/* готово: форма в столбик и обводка галочки */
 * { box-sizing: border-box; }
 .login { display: grid; gap: 10px; max-width: 360px; margin: 40px auto; font-family: Arial, sans-serif; }
 input { padding: 10px 12px; border: 1px solid #cfcac0; border-radius: 10px; }
+input[type="checkbox"]:focus { outline: 2px solid #7b45d6; }
 
 /*
   ── ШАГ 4 · ФОКУС ──
   Что: input:focus — рамка #7b45d6 и outline: none.
   Проверьте: кликните в поле — рамка фиолетовая #7b45d6,
-             синей обводки браузера нет.
+             синей обводки браузера нет. У галочки обводка
+             уже готова.
 */
 input:focus {
   border-color: #7b45d6;

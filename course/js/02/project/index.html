@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Карточка игрока</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <svg class="stands" preserveAspectRatio="xMidYMax slice" viewBox="0 0 640 150" aria-hidden="true">
+      <defs>
+        <pattern id="crowd" width="120" height="44" patternUnits="userSpaceOnUse">
+          <g fill="#2f6b5c"><circle cx="15" cy="8" r="6"/><path d="M4 23Q15 7 26 23Z"/></g>
+          <g fill="#c8453c"><circle cx="45" cy="8" r="6"/><path d="M34 23Q45 7 56 23Z"/></g>
+          <g fill="#2f6b5c"><circle cx="75" cy="8" r="6"/><path d="M64 23Q75 7 86 23Z"/></g>
+          <g fill="#3f8270"><circle cx="105" cy="8" r="6"/><path d="M94 23Q105 7 116 23Z"/></g>
+          <g fill="#3f8270"><circle cx="0" cy="29" r="6"/><path d="M-11 44Q0 28 11 44Z"/></g>
+          <g fill="#2f6b5c"><circle cx="30" cy="29" r="6"/><path d="M19 44Q30 28 41 44Z"/></g>
+          <g fill="#e0b64a"><circle cx="60" cy="29" r="6"/><path d="M49 44Q60 28 71 44Z"/></g>
+          <g fill="#3f8270"><circle cx="90" cy="29" r="6"/><path d="M79 44Q90 28 101 44Z"/></g>
+          <g fill="#3f8270"><circle cx="120" cy="29" r="6"/><path d="M109 44Q120 28 131 44Z"/></g>
+        </pattern>
+      </defs>
+      <rect width="640" height="150" fill="#123b34"/>
+      <rect width="640" height="132" fill="url(#crowd)"/>
+      <rect y="132" width="640" height="18" fill="#f3f0e4"/>
+    </svg>
+    <p class="screen" id="screen" aria-live="polite"></p>
+  </header>
+
+  <main>
+    <section class="card" id="card" aria-label="Карточка игрока">
+      <div class="face">
+        <div class="power"><b id="bigPower"></b><small>сила из 100</small></div>
+        <svg class="player" viewBox="0 0 260 226" role="img" aria-label="Футболист с мячом">
+          <g class="ball"><circle cx="199" cy="186" r="33" fill="#fff" stroke="#1d2a2a" stroke-width="3"/><path d="M199 170l15 11-6 17h-18l-6-17Z" fill="#1d2a2a"/><path d="M199 170V154M214 181l16-6M208 198l10 15M190 198l-10 15M184 181l-16-6" stroke="#1d2a2a" stroke-width="3"/></g>
+          <path class="skin" d="M50 158L46 226H72L78 164Z"/>
+          <path class="skin" d="M113 78H147V112Q130 126 113 112Z"/>
+          <path class="neck" d="M113 88Q130 104 147 88V97Q130 112 113 97Z"/>
+          <path class="shirt" d="M108 101Q130 124 152 101L190 113Q206 118 212 136L222 170L190 180L182 156L183 226H77L78 156L74 180L42 172L50 136Q55 118 70 113Z"/>
+          <path class="fold" d="M78 156L84 132M182 156L176 132" fill="none"/>
+          <path class="trim" d="M108 101Q130 124 152 101" fill="none"/>
+          <path class="trim" d="M43 168L74 176M191 176L221 166" fill="none"/>
+          <path class="skin" d="M194 178L219 170Q232 194 226 211Q219 224 196 223Q186 221 189 212Q205 211 207 203Q206 192 194 178Z"/>
+          <path class="band" id="band" d="M49 143L78 150L76 167L45.5 160Z"/>
+          <text class="number" id="shirtNumber" x="130" y="190" text-anchor="middle"></text>
+          <ellipse class="skin" cx="98" cy="58" rx="6" ry="9"/><ellipse class="skin" cx="162" cy="58" rx="6" ry="9"/>
+          <path class="skin" d="M99 44Q99 18 130 18T161 44V62Q160 82 146 92Q130 101 114 92Q100 82 99 62Z"/>
+          <path class="hair" d="M96 54Q90 12 126 8Q150 2 162 18Q172 30 164 54Q160 44 156 37Q138 40 120 32Q106 38 102 44Z"/>
+          <g class="look"><path d="M109 50Q116 45 123 49M137 49Q144 45 151 50" fill="none" stroke-width="3.5"/><circle cx="117" cy="58" r="3.4"/><circle cx="143" cy="58" r="3.4"/><path d="M130 60L127 70H132M118 80Q130 88 142 80" fill="none" stroke-width="2.6"/></g>
+        </svg>
+        <h1 id="name"></h1>
+        <p class="tags"><span id="captain"></span><span id="health"></span></p>
+        <dl>
+          <div><dt>Атака</dt><dd><i id="attackBar"></i></dd></div>
+          <div><dt>Защита</dt><dd><i id="defenseBar"></i></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="sum" id="sum">
+        <h2>Как посчитали силу</h2>
+        <p class="parts"><b id="left"></b><i>+</i><b id="right"></b></p>
+        <p class="total" id="total"></p>
+        <p class="note" id="note"></p>
+      </section>
+      <section class="sensor" id="sensor">
+        <h2>Датчик типа</h2>
+        <p><b data-type="string">string</b><b data-type="number">number</b></p>
+      </section>
+      <section class="mail" id="mail">
+        <h2>Клуб «Барс»</h2>
+        <p id="message"></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

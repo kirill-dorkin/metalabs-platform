@@ -1,50 +1,33 @@
-// ── ШАГ 1
-const coffeePriceText = "180";
-const coffeeCountText = "2";
-const croissantPriceText = "120";
-const croissantCountText = "1";
-const tipText = "10";
-const cafeName = "Утро";
+// JavaScript #2 · Домашнее задание · Чек в кафе: решение
+const cafe = "Утро";
 let isPaid = false;
-let promoCode = null;
-console.log(coffeePriceText, coffeeCountText, croissantPriceText, croissantCountText, tipText);
-console.log(cafeName, isPaid, promoCode);
+console.log(cafe, isPaid);
 
-// ── ШАГ 2
-console.log(typeof coffeePriceText, typeof coffeeCountText, typeof croissantPriceText, typeof croissantCountText, typeof tipText);
-console.log(typeof cafeName, typeof isPaid, typeof promoCode);
+const coffeeText = "180";
+const cakeText = "120";
+console.log(typeof coffeeText, typeof cakeText, typeof isPaid);
 
-// ── ШАГ 3
-console.log(coffeePriceText + croissantPriceText);
-// получилось "180120": обе цены — строки, а + со строками склеивает
+console.log(coffeeText + cakeText);
 
-// ── ШАГ 4
-const coffeePrice = Number(coffeePriceText);
-const coffeeCount = Number(coffeeCountText);
-const croissantPrice = Number(croissantPriceText);
-const croissantCount = Number(croissantCountText);
-const tipPercent = Number(tipText);
-console.log(typeof coffeePrice);
+const coffee = Number(coffeeText);
+const cake = Number(cakeText);
+console.log(coffee + cake);
 
-// ── ШАГ 5
-const subtotal = coffeePrice * coffeeCount + croissantPrice * croissantCount;
-console.log(subtotal);
-
-// ── ШАГ 6
-const tip = subtotal * tipPercent / 100;
-const total = subtotal + tip;
-console.log(tip);
+const total = coffee * 2 + cake;
 console.log(total);
 
-// ── ШАГ 7
-console.log("Кафе «" + cafeName + "»");
-console.log("Заказ: " + subtotal + " сом, чаевые: " + tip + " сом");
-console.log("Итого: " + total + " сом");
+const comment = "";
+console.log(Boolean(comment), Boolean(cafe));
 
-// ── ШАГ 8
-console.log(Boolean(isPaid), Boolean(promoCode), Boolean(cafeName), Boolean(tip));
+console.log("<p>" + cafe + ": " + total + " сом</p>");
 
-// ── ОТВЕТЫ
-// 1) Это строки, а + со строками склеивает: "180" + "120" = "180120".
-// 2) NaN: Number превращает строку, только если она целиком число, а тут есть « сом».
-// 3) Это старая ошибка языка, её не исправили ради совместимости. На самом деле null — отдельный простой тип null.
+// ОТВЕТЫ
+// 1) Обе цены в кавычках, это строки, а плюс строки склеивает: получается "180120".
+// 2) NaN, «не число»: Number превращает строку, только если в ней одно число, а тут есть ещё « сом».
+// 3) "" это пустая строка, она даёт false. В "0" есть символ, строка не пустая, поэтому true.
+
+// ── БОНУС ──
+console.log(Number("50 сом"));
+const tip = Number("50");
+const totalWithTip = total + tip;
+console.log("С чаевыми: " + totalWithTip + " сом");

@@ -1,14 +1,14 @@
 /*
   ═══════════════════════════════════════════════════════
-  HTML&CSS #11 · Практика вместе · Плашки и липкое меню
+  HTML&CSS #11 · Практика · Плашки и липкая шапка
   ═══════════════════════════════════════════════════════
-  HTML готов. Прокручивайте страницу после шагов 1 и 5.
+  HTML готов. Прокручивайте страницу после шагов 1, 4 и 5.
 */
 /* готово: сетка и вид карточек (уроки 7–10) */
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Arial, sans-serif; }
 .header { display: flex; justify-content: space-between; padding: 16px 24px; background: #ffffff; }
-.catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px; min-height: 150vh; }
+.catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px 24px 100px; min-height: 150vh; }
 .card { padding: 48px 20px 20px; background: #fffaf3; border-radius: 16px; }
 .card__badge { padding: 4px 10px; background: #c8f25a; border-radius: 999px; font-size: 13px; }
 
@@ -62,8 +62,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
   ── ШАГ 4 · СЕРДЕЧКО В ПРАВОМ НИЖНЕМ УГЛУ ──
   Что: .card__like — position: absolute,
        right 12px, bottom 12px.
-  Проверьте: сердечко в правом нижнем углу каждой
-             карточки, 12px от краёв.
+  Проверьте: прокрутите вниз: сердечко в правом нижнем
+             углу каждой карточки, 12px от краёв.
 */
 .card__like {
   position: absolute;

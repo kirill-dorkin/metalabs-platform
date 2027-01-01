@@ -1,4 +1,4 @@
-# NestJS #4 · Сценарий совместной практики «Склад с DTO» (35 мин)
+# NestJS #4 · Сценарий совместной практики «Склад с DTO» (27 мин)
 
 **Как идёт практика (с 27.11):** каждый делает её сам по шагам ТЗ и проверяет кнопкой «Проверить работу»; вы ходите по классу и помогаете. Таблица шагов — ориентир по времени, «Живые демонстрации» показывайте на экране, когда многие застряли на одном шаге. Кто закончил раньше, берёт дополнительное задание (solo).
 
@@ -10,11 +10,11 @@
 
 | Шаг | Что | Новое | Мин |
 |---|---|---|---|
-| 1 | DTO + pipe | class-validator, APP_PIPE, $property | 9 |
-| 2 | Строка вместо числа | @IsInt проверяет тип | 2 |
-| 3 | Лишние поля | whitelist, forbidNonWhitelisted, transform | 4 |
-| 4 | PATCH | PartialType | 4 |
-| 5 | Строка запроса | Query DTO, @Type(() => Number), значения по умолчанию | 7 |
+| 1 | DTO + pipe | class-validator, APP_PIPE, $property | 7 |
+| 2 | Строка вместо числа | @IsInt проверяет тип | 1 |
+| 3 | Лишние поля | whitelist, forbidNonWhitelisted, transform | 3 |
+| 4 | PATCH | PartialType | 3 |
+| 5 | Строка запроса | Query DTO, @Type(() => Number), значения по умолчанию | 6 |
 | 6 | Swagger | DocumentBuilder, @ApiTags, @ApiProperty | 7 |
 
 ## Живые ошибки
@@ -28,6 +28,7 @@
 | Ошибка | Что увидят |
 |---|---|
 | нет APP_PIPE | любые данные проходят |
+| APP_PIPE импортируют из @nestjs/common | красное имя: его даёт @nestjs/core |
 | PartialType из @nestjs/mapped-types | в /docs у PATCH пустое тело |
 | забыли transform | ?page=2 → 400 |
 | забыли npm install после распаковки | Cannot find module 'class-validator' |

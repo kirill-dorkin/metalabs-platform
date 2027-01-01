@@ -1,0 +1,52 @@
+/* Открытка нарисована в scene.css. Здесь движение: его пишете вы */
+/* ▸ 1 */
+.card:hover .sun {
+  transform: translateY(240px);
+}
+/* ◂ */
+
+/* ▸ 2 */
+.sun {
+  transition: transform 2s;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.night {
+  transition: opacity 2s;
+}
+.card:hover .night {
+  opacity: 1;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.moon {
+  transition: transform 2s, box-shadow 4s;
+}
+.card:hover .moon {
+  transform: translateY(-250px);
+  box-shadow: 0 0 40px #fff6d8;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.wish {
+  transition: transform 1s;
+}
+.card:hover .wish {
+  transform: scale(1);
+}
+/* ◂ */
+
+/* ▸ 6 */
+@media (min-width: 540px) {
+  .card {
+    width: 500px;
+    height: 380px;
+  }
+  .title {
+    font-size: 34px;
+  }
+}
+/* ◂ */

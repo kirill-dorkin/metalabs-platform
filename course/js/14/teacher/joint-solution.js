@@ -1,4 +1,4 @@
-// JavaScript #14 · Вместе · Ревизия витрины — решение
+// JavaScript #14 · Практика урока · Ревизия витрины: решение
 
 // ШАГ 1
 const title = document.querySelector("h1");
@@ -9,16 +9,16 @@ const count = document.querySelector("#count");
 console.log(count.textContent, typeof count.textContent);
 
 // ШАГ 3
-const firstPrice = document.querySelector(".card .price");
-console.log(firstPrice.textContent);
+const price = document.querySelector(".card .price");
+console.log(price.textContent);
 
 // ШАГ 4
 const cards = document.querySelectorAll(".card");
 console.log(cards.length);
 
 // ШАГ 5
-const titles = document.querySelectorAll(".card h2");
-titles.forEach((t) => console.log(t.textContent));
+const names = document.querySelectorAll(".card h2");
+names.forEach((n) => console.log(n.textContent));
 
 // ШАГ 6
 const prices = document.querySelectorAll(".price");

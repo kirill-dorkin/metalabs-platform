@@ -2,7 +2,7 @@
 const weight = 12;
 const maxWeight = 20;
 const distance = 35;
-const city = "Бишкек";
+const city = "Ош";
 const isPaid = false;
 const promo = "";
 

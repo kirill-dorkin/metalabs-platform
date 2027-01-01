@@ -1,4 +1,4 @@
-// Документация API: http://localhost:3000/docs (JSON — /docs-json)
+// БОНУС · документация API: http://localhost:3000/docs
 import { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 

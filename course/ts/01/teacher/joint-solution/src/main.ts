@@ -1,4 +1,4 @@
-// TypeScript #1 · Вместе · Корзина находит свои ошибки — решение
+// TypeScript #1 · Практика урока · Корзина находит свои ошибки: решение
 import { products, getTotal, productTitle } from "./cart";
 
 let price: number = 250;

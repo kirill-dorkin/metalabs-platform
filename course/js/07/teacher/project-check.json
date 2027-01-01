@@ -1,0 +1,8 @@
+[
+  "const q = (s) => document.querySelector(s); const n = () => q('#stepsText').textContent.replace(/\\s/g, ''); if (n() !== '0') return false; q('#walkButton').click(); if (n() !== '1000' || q('main').dataset.scene !== 'walk') return false; q('#walkButton').click(); return n() === '2000'",
+  "const q = (s) => document.querySelector(s); if (q('#km').textContent !== '0' || q('#kcal').textContent !== '0') return false; q('#walkButton').click(); return q('#km').textContent === '0,7' && q('#kcal').textContent === '50'",
+  "const q = (s) => document.querySelector(s); if (q('#goalText').textContent.replace(/\\s/g, '') !== 'Цель5000') return false; const part = () => q('#ring').style.strokeDasharray.split(/[ ,]/)[0]; q('#walkButton').click(); if (part() !== '20') return false; for (let i = 0; i < 4; i++) q('#walkButton').click(); return part() === '100' && q('#confetti').children.length > 0",
+  "const q = (s) => document.querySelector(s); q('#walkButton').click(); return q('#note').textContent === 'Уже 20%, супер!' && q('#note').dataset.mood === 'kind'",
+  "const q = (s) => document.querySelector(s); q('#walkButton').click(); q('#restButton').click(); return q('#note').textContent === 'Всего 20%? Подъём!' && q('#note').dataset.mood === 'strict' && q('main').dataset.scene === 'rest'",
+  "const q = (s) => document.querySelector(s); const t = (s) => q(s).textContent.replace(/\\s/g, ''); const walk = (k) => { for (let i = 0; i < k; i++) q('#walkButton').click(); }; walk(3); q('#sleepButton').click(); if (t('#stepsText') !== '0' || t('#bestText') !== '3000' || t('#day') !== 'День2' || q('main').dataset.scene !== 'night') return false; walk(1); q('#sleepButton').click(); return t('#bestText') === '3000' && t('#day') === 'День3'"
+]

@@ -1,0 +1,20 @@
+### Все курсы
+GET http://localhost:3000/rates
+
+### Обменять 100 долларов
+GET http://localhost:3000/exchange/USD?amount=100
+
+### Доллар подорожал
+PATCH http://localhost:3000/rates/USD
+Content-Type: application/json
+
+{ "rate": 90 }
+
+### Обменять 100 долларов ещё раз
+GET http://localhost:3000/exchange/USD?amount=100
+
+### Валюта, которой нет
+GET http://localhost:3000/exchange/ABC?amount=100
+
+### Мечты в долларах
+GET http://localhost:3000/dreams

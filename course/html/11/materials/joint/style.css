@@ -1,9 +1,9 @@
 /*
   ═══════════════════════════════════════════════════════
-  HTML&CSS #11 · Практика вместе · Плашки и липкое меню
+  HTML&CSS #11 · Практика · Плашки и липкая шапка
   ═══════════════════════════════════════════════════════
-  В классе пишет преподаватель, вы подсказываете: что писать
-  и где окажется элемент. Проходите сами — пишите под шагами.
+  Каждый пишет сам, шаг за шагом. Преподаватель ходит по
+  классу и помогает. Перед шагом решите, где окажется элемент.
   HTML готов, все шаги — в этом файле.
   «Как:» — заготовка: вместо ___ впишите своё.
   После шага: Ctrl+S → F5 → прокрутите страницу → «Проверьте:».
@@ -12,7 +12,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: Arial, sans-serif; }
 .header { display: flex; justify-content: space-between; padding: 16px 24px; background: #ffffff; }
-.catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px; min-height: 150vh; }
+.catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px 24px 100px; min-height: 150vh; }
 .card { padding: 48px 20px 20px; background: #fffaf3; border-radius: 16px; }
 .card__badge { padding: 4px 10px; background: #c8f25a; border-radius: 999px; font-size: 13px; }
 
@@ -72,8 +72,8 @@ body { margin: 0; font-family: Arial, sans-serif; }
          ___: 12px;
          ___: 12px;
        }
-  Проверьте: сердечко в правом нижнем углу каждой
-             карточки, 12px от краёв.
+  Проверьте: прокрутите вниз: сердечко в правом нижнем
+             углу каждой карточки, 12px от краёв.
 */
 
 

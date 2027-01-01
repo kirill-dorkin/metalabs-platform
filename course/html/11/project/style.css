@@ -1,0 +1,69 @@
+/* Вода, рисунки и цвета готовы в ocean.css. Здесь решаем, кто где стоит */
+/* ▸ 1 */
+.boat {
+  position: relative;
+  top: 52px;
+  left: 60px;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.sub {
+  position: fixed;
+  left: 24px;
+  bottom: 90px;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.depth {
+  position: sticky;
+  top: 28px;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.zone {
+  position: relative;
+}
+.turtle {
+  position: absolute;
+  top: 110px;
+  right: 30px;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.whale {
+  position: absolute;
+  bottom: 140px;
+  left: -50px;
+}
+.angler {
+  position: absolute;
+  top: 150px;
+  right: 20px;
+}
+.octopus {
+  position: absolute;
+  right: 40px;
+  bottom: 30px;
+}
+/* ◂ */
+
+/* ▸ 6 */
+.sub {
+  z-index: 10;
+}
+.depth {
+  z-index: 20;
+}
+/* ◂ */
+
+/* ▸ 7 */
+.camera {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+/* ◂ */

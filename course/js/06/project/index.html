@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пульт робота</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Робот Чип</h1>
+    <div class="battery" id="battery"><i id="level"></i><b id="charge">нет данных</b></div>
+  </header>
+
+  <main>
+    <section class="room" id="room">
+      <svg class="window" viewBox="0 0 180 130" aria-hidden="true">
+        <rect width="180" height="130" rx="10" fill="#fff8ec"/>
+        <rect x="9" y="9" width="162" height="112" rx="4" fill="#8fd0ea"/>
+        <circle cx="134" cy="38" r="15" fill="#ffe08a"/>
+        <path d="M9 96 48 48 74 78 104 40 171 104V121H9Z" fill="#6c8fc4"/>
+        <path d="M48 48 36 63 47 66 54 61 62 64ZM104 40 90 58 103 63 112 57 122 58Z" fill="#fff"/>
+        <path d="M9 104Q60 88 110 102T171 98V121H9Z" fill="#5cab74"/>
+        <path d="M90 9V121" stroke="#fff8ec" stroke-width="7"/>
+      </svg>
+      <div class="shelf" id="shelf" aria-hidden="true"><span>🪴</span></div>
+      <svg class="stand" viewBox="0 0 90 110" aria-hidden="true">
+        <g id="gift"><rect x="17" y="12" width="56" height="46" rx="5" fill="#e5446d"/><rect x="12" y="8" width="66" height="14" rx="4" fill="#f2668a"/><path d="M39 8h12v50H39z" fill="#ffd75e"/><path d="M45 8C30-6 20 2 27 8ZM45 8C60-6 70 2 63 8Z" fill="#ffd75e"/></g>
+        <path d="M6 58h78v9H6z" fill="#8a4f2d"/><path d="M14 67h9l-3 43h-7zM67 67h9l1 43h-7z" fill="#723f22"/>
+      </svg>
+
+      <div class="robot" id="robot" role="img" aria-label="Робот Чип">
+        <i class="shadow"></i>
+        <svg viewBox="0 0 160 200" aria-hidden="true">
+          <g class="body">
+            <path d="M80 30V14" stroke="#14566b" stroke-width="5"/><circle class="lamp" cx="80" cy="10" r="8"/>
+            <g class="arm left"><path d="M42 112Q20 122 22 146" fill="none" stroke="#14566b" stroke-width="11" stroke-linecap="round"/><circle cx="22" cy="148" r="9" fill="#ffb84d"/></g>
+            <g class="arm right"><path d="M118 112Q140 122 138 146" fill="none" stroke="#14566b" stroke-width="11" stroke-linecap="round"/><circle cx="138" cy="148" r="9" fill="#ffb84d"/></g>
+            <rect x="44" y="98" width="72" height="70" rx="18" fill="#1b9aa8"/>
+            <rect x="58" y="114" width="44" height="28" rx="8" fill="#d9f5f2"/><path class="heart" d="M80 136 69 126Q66 118 73 118 78 118 80 123 82 118 87 118 94 118 91 126Z" fill="#e5446d"/>
+            <rect x="19" y="50" width="12" height="28" rx="6" fill="#ffb84d"/><rect x="129" y="50" width="12" height="28" rx="6" fill="#ffb84d"/>
+            <rect x="26" y="28" width="108" height="74" rx="24" fill="#23b5bf"/>
+            <rect x="37" y="39" width="86" height="52" rx="16" fill="#10243f"/>
+            <g class="eyes" fill="#7ff5ff"><rect x="53" y="50" width="14" height="20" rx="7"/><rect x="93" y="50" width="14" height="20" rx="7"/></g>
+            <path class="asleep" d="M51 63Q60 69 69 63M91 63Q100 69 109 63" fill="none" stroke="#7ff5ff" stroke-width="4" stroke-linecap="round"/>
+            <path class="smile" d="M70 77Q80 86 90 77" fill="none" stroke="#7ff5ff" stroke-width="4" stroke-linecap="round"/>
+            <rect x="36" y="164" width="88" height="30" rx="15" fill="#10243f"/><g fill="#5d7390"><circle cx="53" cy="179" r="8"/><circle cx="80" cy="179" r="8"/><circle cx="107" cy="179" r="8"/></g>
+            <g class="box"><rect x="50" y="116" width="60" height="42" rx="5" fill="#e5446d"/><rect x="45" y="112" width="70" height="13" rx="4" fill="#f2668a"/><path d="M74 112h12v46H74z" fill="#ffd75e"/></g>
+          </g>
+        </svg>
+      </div>
+      <p class="bubble" id="bubble" aria-live="polite"></p>
+    </section>
+
+    <section class="remote" aria-label="Пульт">
+      <div class="screen"><code id="call">Пульт включён</code><code id="result">Команд пока нет</code></div>
+      <div class="keys">
+        <button data-run="hello">Привет</button>
+        <button data-run="walk" data-args='["влево", 1]'>◀ 1 шаг</button>
+        <button data-run="walk" data-args='["вправо", 3]'>3 шага ▶</button>
+        <button data-run="jump">Прыжок</button>
+        <button data-run="jump" data-args="[3]">Выше!</button>
+        <button data-run="getCharge" data-args="[0]" id="power">Зарядить</button>
+        <input id="friend" placeholder="Имя друга" aria-label="Имя друга" maxlength="14" autocomplete="off">
+        <button data-run="bringGift" class="hot">Подарок</button>
+        <button data-run="party" class="hot">Праздник</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="robot.js"></script>
+  <script src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

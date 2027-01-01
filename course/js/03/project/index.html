@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Копилка на мечту</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section class="shop">
+      <h1>Копилка на мечту</h1>
+      <div class="awning" aria-hidden="true"></div>
+      <div class="window">
+        <p class="empty" id="empty">Здесь будет ваша мечта</p>
+        <div class="art" id="art" role="img" aria-label="Витрина пустая">
+          <div class="gray"></div>
+          <div class="color"></div>
+        </div>
+        <b class="percent" id="percent-text"></b>
+        <div class="tag" id="tag"><span id="dream-text"></span><b id="price-text"></b></div>
+        <div class="party" id="party" aria-hidden="true"></div>
+      </div>
+      <div class="sill" aria-hidden="true"></div>
+    </section>
+
+    <section class="bank">
+      <svg viewBox="0 0 150 150" aria-hidden="true">
+        <rect x="34" y="4" width="82" height="17" rx="5" fill="#e4572e"/>
+        <rect x="58" y="9" width="34" height="6" rx="3" fill="#7a2411"/>
+        <path d="M38 21H112V29Q138 35 138 56V126Q138 146 118 146H32Q12 146 12 126V56Q12 35 38 29Z" fill="#d8f0ec" opacity=".2"/>
+        <g id="coins"></g>
+        <path d="M38 21H112V29Q138 35 138 56V126Q138 146 118 146H32Q12 146 12 126V56Q12 35 38 29Z" fill="none" stroke="#d8f0ec" stroke-width="3"/>
+        <path d="M24 58V112" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+      </svg>
+      <p><span>В копилке</span><b id="saved-text"></b></p>
+    </section>
+
+    <section class="wait" aria-live="polite">
+      <p><span>Осталось ждать</span><b id="days-text"></b><em id="weeks-text"></em></p>
+      <svg id="calendar" preserveAspectRatio="xMinYMin meet" aria-hidden="true"></svg>
+    </section>
+
+    <section class="controls">
+      <div><span>Скидка</span><button data-of="sale" data-add="-10" aria-label="Меньше скидка">−</button><output id="sale"></output><button data-of="sale" data-add="10" aria-label="Больше скидка">+</button></div>
+      <div><span>Подарили</span><button data-of="gift" data-add="-1500" aria-label="Меньше подарили">−</button><output id="gift"></output><button data-of="gift" data-add="1500" aria-label="Больше подарили">+</button></div>
+      <div><span>Потратили</span><button data-of="spent" data-add="-300" aria-label="Меньше потратили">−</button><output id="spent"></output><button data-of="spent" data-add="300" aria-label="Больше потратили">+</button></div>
+      <div><span>В день</span><button data-of="perDay" data-add="-50" aria-label="Меньше откладывать в день">−</button><output id="perDay"></output><button data-of="perDay" data-add="50" aria-label="Больше откладывать в день">+</button></div>
+    </section>
+  </main>
+
+  <template id="bike">
+    <svg viewBox="0 0 320 196">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g class="wheel"><circle cx="72" cy="130" r="56" stroke="#22303a" stroke-width="9"/><circle cx="72" cy="130" r="48" stroke="#f2b134" stroke-width="3"/><path d="M72 84V176M26 130H118M39 97L105 163M105 97L39 163" stroke="#8fa3ad" stroke-width="2"/></g>
+        <g class="wheel"><circle cx="248" cy="130" r="56" stroke="#22303a" stroke-width="9"/><circle cx="248" cy="130" r="48" stroke="#f2b134" stroke-width="3"/><path d="M248 84V176M202 130H294M215 97L281 163M281 97L215 163" stroke="#8fa3ad" stroke-width="2"/></g>
+        <path d="M72 130H146" stroke="#22303a" stroke-width="4"/>
+        <path d="M72 130L118 62L146 132ZM118 62H216L146 132" stroke="#e4572e" stroke-width="10"/>
+        <path d="M206 30L248 130" stroke="#e4572e" stroke-width="9"/>
+        <path d="M118 62L110 40" stroke="#22303a" stroke-width="7"/>
+        <path d="M90 37H130" stroke="#22303a" stroke-width="13"/>
+        <path d="M206 30L200 18H232Q246 20 242 34" stroke="#22303a" stroke-width="8"/>
+        <circle cx="146" cy="132" r="15" fill="#f2b134" stroke="#22303a" stroke-width="5"/>
+        <path d="M146 132L160 162M150 164H172" stroke="#22303a" stroke-width="6"/>
+        <circle cx="72" cy="130" r="8" fill="#22303a"/><circle cx="248" cy="130" r="8" fill="#22303a"/>
+      </g>
+      <g><path d="M222 44H268L262 76H228Z" fill="#2b9c8f"/><path d="M220 42H270" stroke="#1d6f66" stroke-width="6" stroke-linecap="round"/><circle cx="234" cy="33" r="9" fill="#f2b134"/><circle cx="252" cy="31" r="10" fill="#ff8fa3"/><circle cx="243" cy="24" r="8" fill="#fff"/></g>
+    </svg>
+  </template>
+
+  <script src="bank.js"></script>
+  <script id="brain" src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Угадай фильм по эмодзи</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="questions.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <h1>Угадай фильм по эмодзи</h1>
+  <main>
+    <div class="stage">
+      <p id="movie">🎬</p>
+    </div>
+    <div id="answers"><p>Здесь появятся ответы</p></div>
+    <ul id="tickets"><li class="soon">Здесь появятся билеты</li></ul>
+  </main>
+  <footer>
+    <p id="score" aria-live="polite">Угадано: 0</p>
+    <button id="restart">Сыграть ещё раз</button>
+  </footer>
+</body>
+</html>

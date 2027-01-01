@@ -1,16 +1,13 @@
-// Карточка товара на JavaScript. Переименуйте в product.ts —
-// TypeScript найдёт 3 ошибки (шаг 8 в main.ts).
+// Оценки покупателей на JavaScript. Запустится, но ответ неверный.
+// Переименуйте файл в product.ts (шаг 6 в main.ts):
+// TypeScript покажет, что исправить.
 
-export const product = { title: "Наушники", price: 2500, discount: "10" };
+export const ratings = [5, 4, "3"];
 
-export function getFinalPrice(p) {
-  return p.price - (p.price * p.discount) / 100;
-}
-
-export function getCardText(p) {
-  return p.titel + " — " + getFinalPrice(p) + " сом";
-}
-
-export function shout(p) {
-  return p.title.toUppercase();
+export function getRating(list) {
+  let sum = 0;
+  for (const mark of list) {
+    sum += mark;
+  }
+  return sum / list.lenght;
 }

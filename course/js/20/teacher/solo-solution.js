@@ -31,7 +31,8 @@ let right = "щит";
 [left, right] = [right, left];
 console.log(left, right);
 
-function totalDamage(...hits) {
-  return hits.reduce((s, h) => s + h, 0);
+const hits = [10, 25, 15];
+function strongestHit(...damages) {
+  return Math.max(...damages);
 }
-console.log(totalDamage(10, 25, 15));
+console.log(strongestHit(...hits));

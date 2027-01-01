@@ -5,92 +5,180 @@
 */
 /* готово: сетка и вид карточек */
 * { box-sizing: border-box; }
-body { margin: 0; font-family: Arial, sans-serif; }
-.nav { display: flex; gap: 20px; padding: 16px 24px; background: #111111; }
-.nav a { color: #ffffff; }
-.products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px; min-height: 160vh; }
-.product { padding: 56px 20px 20px; border: 1px solid #dddddd; border-radius: 14px; }
-.product__label { padding: 4px 10px; border-radius: 6px; background: #111111; color: #ffffff; font-size: 13px; }
+body { margin: 0; color: #1d1f24; background: #ffffff; font-family: Arial, sans-serif; line-height: 1.4; }
+a { color: #1d1f24; }
+h2, p { margin: 0; }
+.nav { display: flex; gap: 20px; padding: 16px 24px; }
+.products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 24px; }
+.product { padding: 16px; border: 1px solid #dddddd; border-radius: 14px; }
+.product__photo { display: flex; justify-content: center; align-items: center; height: 260px; margin-bottom: 12px; border-radius: 8px; background: #e9eef2; }
+.product__sold { border-radius: 14px; }
+.cart__button { padding: 10px 16px; border-radius: 8px; background: #c8f25a; }
 
 /*
   ── ШАГ 1 · ЛИПКОЕ МЕНЮ ──
-  Что: .nav — sticky, top 0, z-index 10.
-  Проверьте: прокрутите вниз — меню «прилипает» к верху
-             окна и не уезжает.
+  Что: меню .nav при прокрутке прилипает к верху окна.
+       Фон #ffffff. Снизу линия 1px solid #dddddd: рамка
+       только с одной стороны (HTML&CSS #7).
+  Проверьте: прокрутите вниз: меню осталось у верха окна,
+             фото под белым фоном не просвечивают.
 */
 .nav {
   position: sticky;
   top: 0;
-  z-index: 10;
+  background: #ffffff;
+  border-bottom: 1px solid #dddddd;
 }
-
 
 
 /*
   ── ШАГ 2 · ПЛАШКА «ХИТ» ──
-  Что: .product — relative.
-       .product__label — absolute, top 16px, left 16px.
-  Проверьте: плашка «Хит» стоит в левом верхнем углу своей
-             карточки, 16px от краёв.
+  Что: .product__hit стоит в левом верхнем углу своей
+       карточки .product, 24px от верхнего и левого края.
+       Вид: внутренний отступ 4px 10px, фон #1d1f24,
+       текст #ffffff, скругление 6px.
+  Проверьте: у Runner и у City своя плашка «Хит», она лежит
+             на фото. Если обе плашки оказались в углу
+             страницы, карточка ещё не точка отсчёта.
 */
 .product {
   position: relative;
 }
 
-.product__label {
+.product__hit {
   position: absolute;
-  top: 16px;
-  left: 16px;
+  top: 24px;
+  left: 24px;
+  padding: 4px 10px;
+  background: #1d1f24;
+  color: #ffffff;
+  border-radius: 6px;
 }
 
 
-
 /*
-  ── ШАГ 3 · СКИДКА — В ДРУГОМ УГЛУ ──
-  Что: .product__label--sale — справа: left: auto,
-       right 16px, фон #d64553.
-  Проверьте: плашка скидки — красная #d64553, в правом
-             верхнем углу карточки.
+  ── ШАГ 3 · СКИДКА В ДРУГОМ УГЛУ ──
+  Что: .product__sale стоит в правом верхнем углу карточки,
+       24px от верхнего и правого края. Отступы, цвет текста
+       и скругление как у «Хита», а фон #b3261e.
+  Проверьте: у Runner две плашки: «Хит» слева, красная «−20%»
+             справа, на одной высоте. У Kids только красная.
 */
-.product__label--sale {
-  left: auto;
-  right: 16px;
-  background-color: #d64553;
+.product__sale {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  padding: 4px 10px;
+  background: #b3261e;
+  color: #ffffff;
+  border-radius: 6px;
 }
 
 
+/*
+  ── ШАГ 4 · ЦЕНА НА ФОТО ──
+  Что: .product__price лежит в правом нижнем углу фото
+       .product__photo, 12px от правого и нижнего края фото.
+       Отступ внутри 6px 12px, фон #ffffff, жирный текст
+       (HTML&CSS #5).
+  Проверьте: цена в углу серого фото, а не в углу карточки:
+             название кроссовок под фото открыто.
+*/
+.product__photo {
+  position: relative;
+}
+
+.product__price {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 6px 12px;
+  background: #ffffff;
+  font-weight: bold;
+}
+
 
 /*
-  ── ШАГ 4 · КНОПКА «НАВЕРХ» ──
-  Что: .to-top — fixed, right 20px, bottom 20px,
-       z-index 20, padding 12px 16px, фон #111111,
-       белый текст.
-  Проверьте: кнопка «Наверх» — чёрная с белым текстом в
-             правом нижнем углу окна. При прокрутке стоит
-             на месте.
+  ── ШАГ 5 · РАСПРОДАНО ──
+  Что: .product__sold закрывает карточку целиком, от края
+       до края. Фон #ffffffcc (белый, немного прозрачный),
+       размер текста 24px. Надпись посередине по ширине и
+       по высоте (HTML&CSS #9).
+  Проверьте: вся карточка Court побледнела, крупная надпись
+             «Распродано» в её центре. Остальные карточки
+             прежние.
+*/
+.product__sold {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffffcc;
+  font-size: 24px;
+}
+
+
+/*
+  ── ШАГ 6 · КНОПКА «НАВЕРХ» ──
+  Что: .to-top всегда видна в окне: 20px от правого края,
+       90px от нижнего (ниже встанет корзина). Отступ внутри
+       12px 16px, фон #1d1f24, текст #ffffff.
+  Проверьте: прокрутите страницу: тёмная кнопка стоит на
+             месте. Нажмите её: страница вернулась к началу.
 */
 .to-top {
   position: fixed;
   right: 20px;
-  bottom: 20px;
-  z-index: 20;
+  bottom: 90px;
   padding: 12px 16px;
-  background-color: #111111;
+  background: #1d1f24;
   color: #ffffff;
 }
 
 
+/*
+  ── ШАГ 7 · КТО СВЕРХУ ──
+  Что: при прокрутке плашки и цены проезжают поверх меню.
+       Поднимите слои: меню .nav выше карточек, кнопка .to-top
+       выше меню. Номера слоёв выберите сами и оставьте между
+       ними запас: вдруг позже понадобится ещё один слой.
+  Проверьте: прокрутите вниз: плашки, цены и «Распродано»
+             уходят под меню. В F12 → Computed у .to-top
+             z-index больше, чем у .nav.
+*/
+.nav {
+  z-index: 10;
+}
+
+.to-top {
+  z-index: 20;
+}
+
 
 /*
-  ── ШАГ 5 · МЕНЮ НАД ПЛАШКАМИ ──
-  Что: прокрутите — плашки (absolute) не должны
-       налезать на меню. У меню z-index 10 из шага 1;
-       плашкам задайте z-index 1.
-  Проверьте: при прокрутке плашки уходят под меню, а
-             «Наверх» лежит поверх всего.
+  ── ШАГ 8 · КОРЗИНА ВНИЗУ ОКНА ──
+  Что: строка .cart прилипает к нижнему краю окна, но своё
+       место на странице, под карточками, не теряет. Текст
+       у левого края, кнопка «Оформить» у правого, обе
+       посередине по высоте (HTML&CSS #9). Отступ внутри
+       12px 24px, фон #1d1f24, текст #ffffff.
+  Проверьте: откройте начало страницы: тёмная строка корзины
+             уже видна внизу окна. При прокрутке она на
+             месте и не закрывает кнопку «Наверх». Прокрутите
+             до самого конца: корзина стоит под карточками,
+             нижние рамки последних карточек видны. Кнопка
+             «Наверх» лежит на последней карточке, так и надо.
 */
-.product__label {
-  z-index: 1;
+.cart {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: #1d1f24;
+  color: #ffffff;
 }
 
 
@@ -104,3 +192,20 @@ body { margin: 0; font-family: Arial, sans-serif; }
   Ответы:
 
 */
+
+/*
+  ── БОНУС · НОВИНКА ── (по желанию)
+  Что: у карточки Winter плашка .product__new «Новинка».
+       Поставьте её так, чтобы она наполовину выходила за
+       верхний край карточки. Место и цвет выберите сами.
+  Проверьте: верхняя половина плашки над рамкой карточки,
+             нижняя внутри. Плашка уходит под меню.
+*/
+.product__new {
+  position: absolute;
+  top: -14px;
+  left: 24px;
+  padding: 4px 10px;
+  background: #c8f25a;
+  border-radius: 6px;
+}

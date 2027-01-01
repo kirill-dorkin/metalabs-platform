@@ -1,0 +1,41 @@
+* { box-sizing: border-box; }
+body { min-height: 100vh; display: flex; flex-direction: column; gap: 14px; max-width: 760px; margin: 0 auto; padding: 18px 20px; background: #3a0d18; color: #fff3dc; font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; }
+html { background: #3a0d18; }
+h1 { margin: 0; text-align: center; font-size: 30px; line-height: 1.15; }
+main { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+
+/* Экран и занавес */
+.stage { flex: 1; display: flex; min-height: 210px; padding: 16px 58px 20px; border-radius: 18px 18px 8px 8px; background: repeating-linear-gradient(90deg, #8f1629 0 10px, #b32238 10px 20px, #a11b30 20px 26px); }
+#movie { flex: 1; display: grid; place-items: center; margin: 0; border-radius: 6px; background: #fff3dc; color: #3a0d18; font-size: 100px; line-height: 1; white-space: nowrap; box-shadow: 0 0 36px rgba(255, 243, 220, 0.4); }
+
+/* Ответы */
+#answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; min-height: 126px; }
+#answers button { min-height: 58px; padding: 8px 12px; border: 0; border-radius: 12px; background: #ffc94a; color: #3a0d18; font: inherit; font-size: 20px; line-height: 1.2; font-weight: 700; cursor: pointer; transition: background 0.15s, transform 0.15s; }
+#answers button:active { transform: scale(0.97); }
+#answers p, #answers:empty::before { content: "Фильмы закончились. Посмотрите на свои билеты!"; grid-column: 1 / -1; align-self: center; margin: 0; text-align: center; font-size: 18px; }
+
+/* Билеты */
+#tickets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+#tickets li { display: grid; place-items: center; min-height: 54px; padding: 6px; border: 2px dashed #a8606f; border-radius: 8px; color: #f0c9c9; text-align: center; font-size: 14px; line-height: 1.2; font-weight: 700; }
+#tickets li:empty::before { content: "?"; font-size: 22px; }
+#tickets li:last-child { grid-column: span 2; }
+#tickets li:last-child:empty::before { content: "Финал"; font-size: 15px; }
+#tickets .soon:last-child { grid-column: 1 / -1; min-height: 116px; font-weight: 400; font-size: 18px; }
+#tickets .good { border: 0; background: #b9e58a; color: #1d3a0c; }
+#tickets .bad { border: 0; background: #6b3340; color: #ffe3e0; text-decoration: line-through; }
+
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#score { margin: 0; font-size: 22px; font-weight: 700; }
+#restart { padding: 12px 18px; border: 2px solid #ffc94a; border-radius: 12px; background: none; color: #ffc94a; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (hover: hover) { #answers button:hover { background: #ffdb85; } #restart:hover { background: #5a1a28; } }
+
+@media (max-width: 520px) {
+  body { padding: 14px 12px; }
+  h1 { font-size: 24px; }
+  .stage { padding: 12px 26px 16px; }
+  #movie { font-size: 60px; }
+  #answers button { font-size: 17px; }
+  #tickets { grid-template-columns: repeat(3, 1fr); }
+  #tickets li:last-child { grid-column: 1 / -1; min-height: 38px; }
+}

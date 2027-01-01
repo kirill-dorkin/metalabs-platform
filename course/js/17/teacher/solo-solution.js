@@ -1,8 +1,8 @@
 // JavaScript #17 · Самостоятельно · Обратная связь — решение
 const form = document.querySelector("#feedback");
-const email = document.querySelector("#email");
-const rating = document.querySelector("#rating");
-const message = document.querySelector("#message");
+const emailInput = document.querySelector("#email");
+const ratingSelect = document.querySelector("#rating");
+const messageInput = document.querySelector("#message");
 const error = document.querySelector("#error");
 const counter = document.querySelector("#counter");
 const status = document.querySelector("#status");
@@ -12,26 +12,28 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   console.log("Проверяем отзыв");
 
-  const mail = email.value.trim();
-  const text = message.value.trim();
+  const email = emailInput.value.trim();
+  const rating = ratingSelect.value;
+  const message = messageInput.value.trim();
 
-  if (!mail.includes("@")) {
+  if (!email.includes("@")) {
     error.textContent = "Неверный email";
     console.log("Ошибка: email");
     return;
   }
-  if (text.length < 10) {
+  if (message.length < 10) {
     error.textContent = "Слишком коротко";
     console.log("Ошибка: слишком коротко");
     return;
   }
 
-  console.log(mail + " | " + rating.value + " | " + text.length);
-  status.textContent = Number(rating.value) <= 2 ? "Нам жаль. Мы свяжемся с вами" : "Спасибо!";
+  console.log(email + " | " + rating + " | " + message.length);
+  status.textContent = Number(rating) <= 2 ? "Нам жаль. Мы свяжемся с вами" : "Спасибо!";
   error.textContent = "";
   form.reset();
+  counter.textContent = "0/200"; // при сбросе событие input не срабатывает
 });
 
-message.addEventListener("input", () => {
-  counter.textContent = message.value.length + "/200";
+messageInput.addEventListener("input", () => {
+  counter.textContent = messageInput.value.length + "/200";
 });

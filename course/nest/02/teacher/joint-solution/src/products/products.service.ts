@@ -2,7 +2,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 
 export type Product = { id: number; title: string; category: string; price: number; stock: number };
-export enum Sort { Id = "id", Price = "price", PriceDesc = "-price", Title = "title" }
+export enum Sort { Id = "id", Price = "price", PriceDesc = "-price" }
 export type ListQuery = { page: number; limit: number; sort: Sort; category?: string; inStock?: boolean };
 
 @Injectable()
@@ -23,7 +23,6 @@ export class ProductsService {
     const sorted = [...list].sort((a, b) =>
       q.sort === Sort.Price ? a.price - b.price
       : q.sort === Sort.PriceDesc ? b.price - a.price
-      : q.sort === Sort.Title ? a.title.localeCompare(b.title)
       : a.id - b.id);
     const start = (q.page - 1) * q.limit;
     return {

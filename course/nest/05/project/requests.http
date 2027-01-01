@@ -1,0 +1,17 @@
+### Стучусь без пароля
+GET http://localhost:3000/club
+
+### Говорю пароль «самса»
+GET http://localhost:3000/club?word=самса
+
+### Сажусь за стол 2
+GET http://localhost:3000/club/tables/2?word=самса
+
+### Сажусь за стол 99
+GET http://localhost:3000/club/tables/99?word=самса
+
+### Айбек идёт в VIP
+GET http://localhost:3000/vip?name=Айбек
+
+### Бегимай идёт в VIP
+GET http://localhost:3000/vip?name=Бегимай

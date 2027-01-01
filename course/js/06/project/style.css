@@ -1,0 +1,82 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: "Trebuchet MS", Arial, sans-serif; background: #f9d9b8; color: #2a1f33; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; }
+h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; }
+main { flex: 1; display: flex; flex-direction: column; background: #b8714a; }
+
+.battery { position: relative; width: 132px; height: 40px; border: 3px solid #2a1f33; border-radius: 10px; background: #fff8ec; }
+.battery::after { content: ""; position: absolute; right: -10px; top: 9px; width: 6px; height: 16px; border-radius: 0 4px 4px 0; background: #2a1f33; }
+.battery i { position: absolute; inset: 3px auto 3px 3px; width: 0; max-width: calc(100% - 6px); border-radius: 5px; background: #58c77d; transition: width 0.3s, background 0.3s; }
+.battery[data-low="true"] i { background: #ffa24a; }
+.battery b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; }
+
+.room { --part: 0.1667; --robot: clamp(132px, 30vw, 190px); position: relative; flex: 1 0 330px; overflow: hidden; background: linear-gradient(#f9d9b8 0 76%, #fff1dc 76% 78%, #b8714a 78% 100%); }
+.room::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 3%; height: 13%; border-radius: 50%; background: #e7697f; box-shadow: inset 0 0 0 8px #f4a3a8; }
+.window { position: absolute; right: 7%; top: 7%; width: clamp(110px, 26vw, 200px); }
+.shelf { position: absolute; left: 6%; top: 1%; min-width: 40%; height: 46px; padding: 0 12px; border-bottom: 9px solid #8a4f2d; display: flex; align-items: flex-end; gap: 8px; font-size: 30px; line-height: 37px; }
+.stand { position: absolute; z-index: 1; right: 2%; bottom: 15%; width: calc(var(--robot) * 0.5); overflow: visible; }
+
+.robot { position: absolute; z-index: 2; bottom: 8%; left: calc(var(--part) * 100%); width: var(--robot); transform: translateX(calc(var(--part) * -100%)); transition: left 0.2s linear, transform 0.2s linear; }
+.robot svg { position: relative; display: block; width: 100%; overflow: visible; }
+.shadow { position: absolute; left: 20%; right: 20%; bottom: -3%; height: 9%; border-radius: 50%; background: rgba(60, 20, 30, 0.35); }
+.lamp { fill: #8b97a5; }
+[data-awake] .lamp { fill: #ffb84d; }
+.eyes, .smile, .heart, .box { opacity: 0; }
+[data-awake] :is(.eyes, .smile, .heart) { opacity: 1; }
+[data-awake] .asleep { opacity: 0; }
+.eyes { transform-origin: 80px 60px; animation: blink 4s infinite; }
+.arm { transition: transform 0.25s; }
+.arm.left { transform-origin: 44px 112px; }
+.arm.right { transform-origin: 116px 112px; }
+.carry .box { opacity: 1; }
+.carry .arm.left { transform: rotate(-52deg); }
+.carry .arm.right { transform: rotate(52deg); }
+.wave .arm.right { animation: wave 0.6s 2; }
+.hop svg { animation: hop 0.6s cubic-bezier(0.3, 0, 0.4, 1); }
+.hop .shadow { animation: shrink 0.6s; }
+.spin svg { animation: spin 0.45s 2 linear; }
+.ride .body { animation: ride 0.2s infinite; }
+
+.bubble { position: absolute; z-index: 3; left: calc(14px + var(--part) * (100% - 28px)); transform: translateX(calc(var(--part) * -100%)); bottom: calc(8% + var(--robot) * 1.3); max-width: min(300px, 80%); width: max-content; margin: 0; padding: 11px 17px; border-radius: 16px; background: #fff; color: #2a1f33; font-size: 19px; font-weight: 700; line-height: 1.25; box-shadow: 0 5px 0 rgba(42, 31, 51, 0.14); transition: left 0.2s linear, transform 0.2s linear; }
+.bubble:empty { display: none; }
+
+.bit { position: absolute; z-index: 4; top: -14px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2.6s ease-in both; }
+
+.remote { padding: 14px 16px 18px; background: #2a2350; border-radius: 26px 26px 0 0; }
+.screen { display: grid; gap: 2px; min-height: 62px; align-content: center; padding: 9px 16px; border-radius: 12px; background: #c9e8b4; color: #1c3315; }
+.screen code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 17px/1.3 Menlo, Consolas, monospace; }
+.screen code + code { font-weight: 400; font-size: 15px; }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.keys button, .keys input { min-width: 0; min-height: 50px; border: 0; border-radius: 13px; font: 700 17px/1.1 "Trebuchet MS", Arial, sans-serif; }
+.keys button { background: #fff8ec; color: #2a1f33; box-shadow: 0 4px 0 #b9a9c9; cursor: pointer; touch-action: manipulation; }
+.keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9a9c9; }
+.keys .hot { background: #ffb84d; box-shadow: 0 4px 0 #c07a1c; }
+.keys button[aria-disabled="true"] { background: #3d3568; color: #c3bbe2; box-shadow: none; }
+.keys input { padding: 0 14px; background: #181335; color: #fff; font-size: 16px; }
+.keys input::placeholder { color: #b9b0dc; opacity: 1; }
+:is(button, input):focus-visible { outline: 3px solid #7ff5ff; outline-offset: 2px; }
+
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes wave { 0%, 100% { transform: rotate(-120deg); } 50% { transform: rotate(-155deg); } }
+@keyframes hop { 20% { transform: scaleY(0.92) translateY(4%); } 55% { transform: translateY(var(--high)); } }
+@keyframes shrink { 55% { transform: scaleX(0.6); opacity: 0.5; } }
+@keyframes spin { to { transform: rotateY(360deg); } }
+@keyframes ride { 50% { transform: translateY(-2px); } }
+@keyframes fall { to { transform: translate(var(--side), 560px) rotate(540deg); } }
+
+@media (max-width: 420px) {
+  header { padding: 12px 14px; }
+  h1 { font-size: 24px; }
+  .remote { padding: 12px 12px 14px; }
+  .keys { gap: 8px; }
+  .keys button, .keys input { font-size: 15px; }
+  .keys input { padding: 0 10px; }
+}
+@media (min-width: 900px) {
+  main { display: grid; grid-template-columns: 1fr 400px; }
+  .room { --robot: 230px; }
+  .remote { border-radius: 26px 0 0 0; padding: 24px; display: flex; flex-direction: column; }
+  .keys { flex: 1; max-height: 420px; gap: 14px; margin-top: 18px; }
+  .keys button, .keys input { min-height: 64px; }
+}
+@media (prefers-reduced-motion: reduce) { .robot, .robot *, .bubble { animation: none !important; transition: none !important; } .bit { display: none; } .hop svg { transform: translateY(var(--high)); } .wave .arm.right { transform: rotate(-130deg); } }

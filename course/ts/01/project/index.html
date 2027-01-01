@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Чаевые без ошибок</title>
+</head>
+<body>
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="cup" viewBox="0 0 64 64">
+      <ellipse cx="32" cy="54" rx="24" ry="5" fill="#06323a" opacity=".35" />
+      <path class="steam" d="M24 16q-5-5 0-10M33 14q-5-5 0-11M42 16q-5-5 0-10" />
+      <path d="M6 24h52q0 18-14 27H20Q6 42 6 24z" fill="#fff" />
+      <path d="M8 32q2 8 8 14 7-8 8-14 2 10 8 15 6-5 8-15 1 6 8 14 6-6 8-14z" class="ornament" />
+      <ellipse cx="32" cy="24" rx="26" ry="7" fill="#fff" /><ellipse cx="32" cy="24.5" rx="22" ry="5" fill="#c8741d" />
+      <path d="M20 51h24v3q0 2-2 2H22q-2 0-2-2z" fill="#dfe9e8" />
+    </symbol>
+  </svg>
+
+  <main>
+    <div class="shadow">
+      <section class="receipt" aria-label="Чек">
+        <svg class="pot" viewBox="0 0 120 76" aria-hidden="true">
+          <path d="M88 32q24-6 22 12-2 15-25 14" fill="none" stroke="#0d6c78" stroke-width="6" />
+          <path d="M36 36Q20 36 12 18l-7 3q5 32 30 38z" fill="#0d6c78" />
+          <path d="M30 42q0-22 31-22t31 22q0 28-16 30H46Q30 70 30 42z" fill="#0d6c78" />
+          <path d="M42 21q4-10 19-10t19 10z" fill="#f2b632" /><circle cx="61" cy="8" r="5" fill="#f2b632" />
+          <path d="M33 46l9-9 9 9 10-10 10 10 9-9 9 9-9 9-9-9-10 10-10-10-9 9z" fill="#f2b632" />
+        </svg>
+        <h1 id="cafe">Новый чек</h1>
+        <div class="row"><label for="bill">Сумма счёта</label><span class="field" hidden><input id="bill" type="text" inputmode="numeric" maxlength="6" placeholder="0" autocomplete="off" readonly> сом</span></div>
+        <div id="tips" role="group" aria-label="Процент чаевых"></div>
+        <div class="row"><span>Чаевые</span><b id="tip"></b></div>
+        <div class="row total"><span>Вместе</span><b id="total"></b></div>
+      </section>
+    </div>
+
+    <section id="party" aria-label="Делим на всех">
+      <div class="guests">
+        <button id="less" type="button" aria-label="Гостей меньше">−</button>
+        <div id="cups" role="img" aria-label="За столом пока никого"></div>
+        <button id="more" type="button" aria-label="Гостей больше">+</button>
+      </div>
+      <p>С каждого <strong id="share"></strong></p>
+    </section>
+
+    <section id="codes" aria-label="QR-коды на столе">
+      <button id="codeBill" type="button"><svg viewBox="0 0 21 21" aria-hidden="true"><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM9 0h2v3H9zM12 3h1v4h-2V5h1zM9 5h1v4H7V8h2zM0 9h3v2h2v1H0zM12 9h4v2h-2v2h-2zM18 8h3v3h-2v2h-1zM8 12h2v3H8zM12 14h3v3h-2v4h-2v-5h1zM17 14h4v2h-3v2h-1zM16 19h2v2h-2zM20 18h1v3h-1zM8 17h2v4H8z" /><path class="hole" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z" /><path d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2z" /></svg>QR на чеке</button>
+      <button id="codeMenu" type="button"><svg viewBox="0 0 21 21" aria-hidden="true"><path d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0zM8 1h3v2H9v2H8zM12 0h1v5h-2V4h1zM8 7h3v1h2v2H8zM1 8h4v2H3v2H0v-2h1zM15 8h2v2h3v2h-5zM6 11h3v2H6zM11 12h3v3h-2v2h-2v-4h1zM16 14h2v3h-2zM19 13h2v4h-1v-2h-1zM8 15h1v4h3v2H8zM14 18h3v1h2v2h-5zM20 19h1v2h-1z" /><path class="hole" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z" /><path d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2z" /></svg>QR в меню</button>
+    </section>
+    <p id="note" role="status"></p>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

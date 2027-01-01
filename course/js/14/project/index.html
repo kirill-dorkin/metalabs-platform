@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Табло аэропорта</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="board.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 40H43" stroke="#15181d" stroke-width="3.5" stroke-linecap="round"/><path d="M6 24L10 22L16 25L26 20L15 9L20 7L36 15.5L42 12.5Q47 11 48 14Q48 17 44 19L14 33Q11 34 9 31Z" fill="#15181d"/></svg>
+    <h1>Вылет</h1>
+    <p>Аэропорт Манас, Бишкек</p>
+  </header>
+
+  <main>
+    <ul class="board">
+      <li class="head" aria-hidden="true"><span>Время</span><span>Куда</span><span>Рейс</span><span>Выход</span><span>Статус</span></li>
+      <li class="flight" id="TK347">
+        <span class="time">14:45</span>
+        <span class="city">Стамбул</span>
+        <span class="number">TK347</span>
+        <span class="gate">A3</span>
+        <span class="state">По плану</span>
+      </li>
+      <li class="flight late" id="FZ754">
+        <span class="time">15:10</span>
+        <span class="city">Дубай</span>
+        <span class="number">FZ754</span>
+        <span class="gate">B2</span>
+        <span class="state">Опоздает на <b class="wait">40</b> мин</span>
+      </li>
+      <li class="flight" id="KC110">
+        <span class="time">15:25</span>
+        <span class="city">Алматы</span>
+        <span class="number">KC110</span>
+        <span class="gate">A1</span>
+        <span class="state">По плану</span>
+      </li>
+      <li class="flight late" id="HY778">
+        <span class="time">16:00</span>
+        <span class="city">Ташкент</span>
+        <span class="number">HY778</span>
+        <span class="gate">B4</span>
+        <span class="state">Опоздает на <b class="wait">25</b> мин</span>
+      </li>
+      <li class="flight" id="YH161">
+        <span class="time">16:30</span>
+        <span class="city">Ош</span>
+        <span class="number">YH161</span>
+        <span class="gate">C1</span>
+        <span class="state">По плану</span>
+      </li>
+      <li class="flight late" id="SU183">
+        <span class="time">17:15</span>
+        <span class="city">Москва</span>
+        <span class="number">SU183</span>
+        <span class="gate">A5</span>
+        <span class="state">Опоздает на <b class="wait">80</b> мин</span>
+      </li>
+      <li class="flight" id="QH512">
+        <span class="time">18:05</span>
+        <span class="city">Сеул</span>
+        <span class="number">QH512</span>
+        <span class="gate">B1</span>
+        <span class="state">По плану</span>
+      </li>
+    </ul>
+
+    <section class="info">
+      <div class="voice">
+        <small>Диктор объявляет</small>
+        <p id="voice" aria-live="polite"></p>
+      </div>
+      <div class="delay">
+        <small>Опоздания, минут</small>
+        <p id="delay"><i>0</i><i>0</i><i>0</i></p>
+      </div>
+    </section>
+
+    <section class="tickets">
+      <h2>Найти рейс по билету</h2>
+      <button data-number="TK347"><small>Стамбул</small>TK347</button>
+      <button data-number="SU183"><small>Москва</small>SU183</button>
+      <button data-number="ZZ900"><small>Париж</small>ZZ900</button>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+### Айбек сыграл
+POST http://localhost:3000/records
+Content-Type: application/json
+
+{ "nick": "Айбек", "score": 295 }
+
+### Хакер прислал миллион
+POST http://localhost:3000/records
+Content-Type: application/json
+
+{ "nick": "Хакер", "score": 1000000 }
+
+### Рекорд с девизом
+POST http://localhost:3000/records
+Content-Type: application/json
+
+{ "nick": "Бегимай", "score": 340, "motto": "Ем и не врезаюсь" }
+
+### Нурлан сыграл ещё раз
+PATCH http://localhost:3000/records/3
+Content-Type: application/json
+
+{ "score": 325 }
+
+### Нурлан хитрит
+PATCH http://localhost:3000/records/3
+Content-Type: application/json
+
+{ "score": 9999 }
+
+### Таблица рекордов
+GET http://localhost:3000/records

@@ -1,12 +1,13 @@
-// JavaScript #22 · Самостоятельно · Запуск ракеты — решение
+// JavaScript #22 · Самостоятельно · Запуск ракеты: решение
 console.log("Подготовка");
 setTimeout(() => console.log("Старт!"), 2000);
 
-let count = 3;
+const crew = ["Айбек", "Бегимай", "Тимур"];
+let i = 0;
 const timer = setInterval(() => {
-  console.log(count);
-  count--;
-  if (count === 0) clearInterval(timer);
+  console.log("На борту: " + crew[i]);
+  i++;
+  if (i === crew.length) clearInterval(timer);
 }, 500);
 
 function checkFuel() {
@@ -37,8 +38,9 @@ async function safeLaunch() {
 }
 safeLaunch();
 
+const ready = (name, ms) => wait(ms).then(() => name);
 async function systems() {
-  const parts = await Promise.all([wait(1000).then(() => "двигатель"), wait(1800).then(() => "связь")]);
+  const parts = await Promise.all([ready("двигатель", 1000), ready("связь", 1800)]);
   console.log("Готово: " + parts.join(", "));
 }
 systems();

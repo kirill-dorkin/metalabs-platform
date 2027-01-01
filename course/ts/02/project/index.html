@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Витрина кроссовок</title>
+</head>
+<body>
+  <svg class="store" aria-hidden="true">
+    <symbol id="shoe" viewBox="0 0 430 250">
+      <path class="ink" d="M58 200h334q8 0 6 10-4 24-30 24H86q-26 0-28-34z" />
+      <path class="part sole" d="M150 84l14-50q5-12 18-9 9 2 14 11l26 44-24 22z" />
+      <path class="part stripe" d="M60 92q-10-32 4-40 13-4 28 32z" />
+      <path class="part body" d="M58 192c-10-32-8-72 4-104 5-11 18-13 28-8 20 11 46 9 62-7l18-19c6-7 18-5 24 3 22 35 64 62 112 74 46 11 82 25 86 61z" />
+      <path class="part dark" d="M318 134c40 9 70 24 74 58h-70c-14-18-14-40-4-58z" />
+      <path class="part dark" d="M58 192c-8-26-8-54-3-80 24 6 42 34 44 80z" />
+      <path class="part stripe" d="M190 110l-54 50 33 2-15 30 68-48-36-3 20-28z" />
+      <path class="lace" d="M196 62l-26 22M214 84l-26 24M238 104l-20 28M264 120l-14 30M292 131l-8 30" />
+      <path class="lace top" d="M196 62l-26 22M214 84l-26 24M238 104l-20 28M264 120l-14 30M292 131l-8 30" />
+      <path class="part sole" d="M50 180h344q10 1 9 14-3 24-32 24H84q-32 0-38-28-1-9 4-10z" />
+      <path class="line" d="M74 200h302" />
+    </symbol>
+  </svg>
+
+  <h1>Витрина кроссовок</h1>
+  <section id="stage">
+    <p id="name"></p>
+    <p id="sticker"></p>
+    <svg id="big" viewBox="0 0 430 250" role="img" aria-label="Кроссовок"><use href="#shoe" /></svg>
+    <p id="price"></p>
+  </section>
+  <div id="shelf"></div>
+  <div id="sizes"></div>
+  <p id="message" role="status"></p>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

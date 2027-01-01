@@ -1,0 +1,7 @@
+[
+  null,
+  "const hard = ask(1), no = ask(2); return hard.status === 200 && hard.body.map((c) => c.points).join() === '50,40,30,20' && no.status === 400",
+  "const all = ask(3), one = ask(4); return all.status === 200 && all.body.id === 2 && all.body.points === 60 && all.body.done === false && one.status === 400 && one.body.message === 'PUT: нужны title, points и done'",
+  "const run = ask(5); return run.status === 200 && run.body.id === 3 && run.body.done === true && run.body.points === 40 && run.body.title === 'Пробежать 5 км'",
+  "const score = ask(6); return score.status === 200 && score.body.player === 'Айдай' && score.body.points === 60 && score.body.challenges.length === 2"
+]

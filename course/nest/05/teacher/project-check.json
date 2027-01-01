@@ -1,0 +1,7 @@
+[
+  "const no = ask(1), yes = ask(2); return no.status === 401 && no.body.message === 'Назовите пароль. Его едят!' && yes.status === 200 && yes.body.tonight === 'Мафия при свечах'",
+  "const no = ask(5), yes = ask(6); return no.status === 403 && no.body.message === 'Вас нет в списке гостей' && yes.status === 200 && yes.body.room === 'VIP-комната'",
+  "const first = ask(2), second = ask(3); return first.body.guest === 1 && second.body.guest === 2 && second.body.table === 2",
+  "const no = ask(4), yes = ask(3); return no.status === 400 && no.body.message === 'Столов пять: от 1 до 5' && yes.status === 200",
+  "return [[1, 401], [4, 400], [5, 403]].every(([n, code]) => { const a = ask(n); return a.status === code && a.body.code === code && a.body.owl.startsWith('Уху! ') }) && ask(6).status === 200"
+]

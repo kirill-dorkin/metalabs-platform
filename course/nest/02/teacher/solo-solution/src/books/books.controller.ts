@@ -17,7 +17,7 @@ export class BooksController {
     @Query("author") author?: string,
     @Query("available", new ParseBoolPipe({ optional: true })) available?: boolean,
   ) {
-    return this.booksService.findAll({ page, limit, sort, author, available });
+    return this.booksService.findAll(page, limit, sort, author, available);
   }
 
   @Get(":id")
@@ -28,6 +28,11 @@ export class BooksController {
   @Post()
   create(@Body() body: Partial<Book>) {
     return this.booksService.create(body);
+  }
+
+  @Post(":id/loans")
+  lend(@Param("id", ParseIntPipe) id: number) {
+    return this.booksService.lend(id);
   }
 
   @Put(":id")

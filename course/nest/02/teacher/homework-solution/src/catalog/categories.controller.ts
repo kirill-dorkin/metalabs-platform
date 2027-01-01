@@ -10,11 +10,14 @@ export class CategoriesController {
   constructor(private readonly catalog: CatalogService) {}
 
   @Get()
-  findAll(@Query("sort", new DefaultValuePipe(Sort.Id), new ParseEnumPipe(Sort)) sort: Sort) {
+  findAll(
+    @Query("sort", new DefaultValuePipe(Sort.Id), new ParseEnumPipe(Sort))
+    sort: Sort,
+  ) {
     return this.catalog.findCategories(sort);
   }
 
-  // «слово» — выше :id
+  // бонус по желанию: маршрут-слово стоит выше :id
   @Get("stats")
   stats() {
     return this.catalog.stats();
@@ -40,12 +43,6 @@ export class CategoriesController {
     return this.catalog.updateCategory(id, body);
   }
 
-  @Delete(":id")
-  @HttpCode(204)
-  remove(@Param("id", ParseIntPipe) id: number) {
-    this.catalog.removeCategory(id);
-  }
-
   @Get(":id/products")
   products(
     @Param("id", ParseIntPipe) id: number,
@@ -58,5 +55,11 @@ export class CategoriesController {
   @Post(":id/products")
   addProduct(@Param("id", ParseIntPipe) id: number, @Body() body: Partial<Product>) {
     return this.catalog.addProduct(id, body);
+  }
+
+  @Delete(":id")
+  @HttpCode(204)
+  remove(@Param("id", ParseIntPipe) id: number) {
+    this.catalog.removeCategory(id);
   }
 }

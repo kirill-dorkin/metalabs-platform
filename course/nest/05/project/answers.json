@@ -1,0 +1,287 @@
+{
+ "src": "5e96ddca7b52",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Стучусь без пароля",
+     "method": "GET",
+     "path": "/club",
+     "status": 200,
+     "text": "{\"tonight\":\"Мафия при свечах\",\"snack\":\"Самса и чай с чабрецом\",\"secret\":\"Второй выход за книжным шкафом\"}"
+    },
+    {
+     "title": "Говорю пароль «самса»",
+     "method": "GET",
+     "path": "/club?word=самса",
+     "status": 200,
+     "text": "{\"tonight\":\"Мафия при свечах\",\"snack\":\"Самса и чай с чабрецом\",\"secret\":\"Второй выход за книжным шкафом\"}"
+    },
+    {
+     "title": "Сажусь за стол 2",
+     "method": "GET",
+     "path": "/club/tables/2?word=самса",
+     "status": 200,
+     "text": "{\"table\":2,\"near\":\"Айдай, она знает все анекдоты\"}"
+    },
+    {
+     "title": "Сажусь за стол 99",
+     "method": "GET",
+     "path": "/club/tables/99?word=самса",
+     "status": 200,
+     "text": "{\"table\":99,\"near\":\"пусто: такого стола в клубе нет\"}"
+    },
+    {
+     "title": "Айбек идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Айбек",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    },
+    {
+     "title": "Бегимай идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Бегимай",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +13ms\nLOG [RoutesResolver] DoorController {/}: +5ms\nLOG [RouterExplorer] Mapped {/, GET} route +2ms\nLOG [RoutesResolver] ClubController {/club}: +1ms\nLOG [RouterExplorer] Mapped {/club, GET} route +1ms\nLOG [RouterExplorer] Mapped {/club/tables/:id, GET} route +0ms\nLOG [RoutesResolver] VipController {/vip}: +1ms\nLOG [RouterExplorer] Mapped {/vip, GET} route +0ms\nLOG [NestApplication] Nest application successfully started +1ms\nДверь клуба: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Стучусь без пароля",
+     "method": "GET",
+     "path": "/club",
+     "status": 401,
+     "text": "{\"message\":\"Назовите пароль. Его едят!\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Говорю пароль «самса»",
+     "method": "GET",
+     "path": "/club?word=самса",
+     "status": 200,
+     "text": "{\"tonight\":\"Мафия при свечах\",\"snack\":\"Самса и чай с чабрецом\",\"secret\":\"Второй выход за книжным шкафом\"}"
+    },
+    {
+     "title": "Сажусь за стол 2",
+     "method": "GET",
+     "path": "/club/tables/2?word=самса",
+     "status": 200,
+     "text": "{\"table\":2,\"near\":\"Айдай, она знает все анекдоты\"}"
+    },
+    {
+     "title": "Сажусь за стол 99",
+     "method": "GET",
+     "path": "/club/tables/99?word=самса",
+     "status": 200,
+     "text": "{\"table\":99,\"near\":\"пусто: такого стола в клубе нет\"}"
+    },
+    {
+     "title": "Айбек идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Айбек",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    },
+    {
+     "title": "Бегимай идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Бегимай",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +18ms\nLOG [RoutesResolver] DoorController {/}: +10ms\nLOG [RouterExplorer] Mapped {/, GET} route +9ms\nLOG [RoutesResolver] ClubController {/club}: +4ms\nLOG [RouterExplorer] Mapped {/club, GET} route +13ms\nLOG [RouterExplorer] Mapped {/club/tables/:id, GET} route +96ms\nLOG [RoutesResolver] VipController {/vip}: +2ms\nLOG [RouterExplorer] Mapped {/vip, GET} route +5ms\nLOG [NestApplication] Nest application successfully started +3ms\nДверь клуба: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Стучусь без пароля",
+     "method": "GET",
+     "path": "/club",
+     "status": 401,
+     "text": "{\"message\":\"Назовите пароль. Его едят!\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Говорю пароль «самса»",
+     "method": "GET",
+     "path": "/club?word=самса",
+     "status": 200,
+     "text": "{\"tonight\":\"Мафия при свечах\",\"snack\":\"Самса и чай с чабрецом\",\"secret\":\"Второй выход за книжным шкафом\"}"
+    },
+    {
+     "title": "Сажусь за стол 2",
+     "method": "GET",
+     "path": "/club/tables/2?word=самса",
+     "status": 200,
+     "text": "{\"table\":2,\"near\":\"Айдай, она знает все анекдоты\"}"
+    },
+    {
+     "title": "Сажусь за стол 99",
+     "method": "GET",
+     "path": "/club/tables/99?word=самса",
+     "status": 200,
+     "text": "{\"table\":99,\"near\":\"пусто: такого стола в клубе нет\"}"
+    },
+    {
+     "title": "Айбек идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Айбек",
+     "status": 403,
+     "text": "{\"message\":\"Вас нет в списке гостей\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Бегимай идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Бегимай",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +56ms\nLOG [RoutesResolver] DoorController {/}: +5ms\nLOG [RouterExplorer] Mapped {/, GET} route +3ms\nLOG [RoutesResolver] ClubController {/club}: +0ms\nLOG [RouterExplorer] Mapped {/club, GET} route +2ms\nLOG [RouterExplorer] Mapped {/club/tables/:id, GET} route +1ms\nLOG [RoutesResolver] VipController {/vip}: +0ms\nLOG [RouterExplorer] Mapped {/vip, GET} route +1ms\nLOG [NestApplication] Nest application successfully started +1ms\nДверь клуба: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Стучусь без пароля",
+     "method": "GET",
+     "path": "/club",
+     "status": 401,
+     "text": "{\"message\":\"Назовите пароль. Его едят!\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Говорю пароль «самса»",
+     "method": "GET",
+     "path": "/club?word=самса",
+     "status": 200,
+     "text": "{\"tonight\":\"Мафия при свечах\",\"snack\":\"Самса и чай с чабрецом\",\"secret\":\"Второй выход за книжным шкафом\",\"guest\":1}"
+    },
+    {
+     "title": "Сажусь за стол 2",
+     "method": "GET",
+     "path": "/club/tables/2?word=самса",
+     "status": 200,
+     "text": "{\"table\":2,\"near\":\"Айдай, она знает все анекдоты\",\"guest\":2}"
+    },
+    {
+     "title": "Сажусь за стол 99",
+     "method": "GET",
+     "path": "/club/tables/99?word=самса",
+     "status": 200,
+     "text": "{\"table\":99,\"near\":\"пусто: такого стола в клубе нет\",\"guest\":3}"
+    },
+    {
+     "title": "Айбек идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Айбек",
+     "status": 403,
+     "text": "{\"message\":\"Вас нет в списке гостей\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Бегимай идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Бегимай",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +17ms\nLOG [RoutesResolver] DoorController {/}: +6ms\nLOG [RouterExplorer] Mapped {/, GET} route +3ms\nLOG [RoutesResolver] ClubController {/club}: +9ms\nLOG [RouterExplorer] Mapped {/club, GET} route +0ms\nLOG [RouterExplorer] Mapped {/club/tables/:id, GET} route +2ms\nLOG [RoutesResolver] VipController {/vip}: +0ms\nLOG [RouterExplorer] Mapped {/vip, GET} route +1ms\nLOG [NestApplication] Nest application successfully started +5ms\nДверь клуба: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Стучусь без пароля",
+     "method": "GET",
+     "path": "/club",
+     "status": 401,
+     "text": "{\"message\":\"Назовите пароль. Его едят!\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Говорю пароль «самса»",
+     "method": "GET",
+     "path": "/club?word=самса",
+     "status": 200,
+     "text": "{\"tonight\":\"Мафия при свечах\",\"snack\":\"Самса и чай с чабрецом\",\"secret\":\"Второй выход за книжным шкафом\",\"guest\":1}"
+    },
+    {
+     "title": "Сажусь за стол 2",
+     "method": "GET",
+     "path": "/club/tables/2?word=самса",
+     "status": 200,
+     "text": "{\"table\":2,\"near\":\"Айдай, она знает все анекдоты\",\"guest\":2}"
+    },
+    {
+     "title": "Сажусь за стол 99",
+     "method": "GET",
+     "path": "/club/tables/99?word=самса",
+     "status": 400,
+     "text": "{\"message\":\"Столов пять: от 1 до 5\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Айбек идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Айбек",
+     "status": 403,
+     "text": "{\"message\":\"Вас нет в списке гостей\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Бегимай идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Бегимай",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +72ms\nLOG [RoutesResolver] DoorController {/}: +6ms\nLOG [RouterExplorer] Mapped {/, GET} route +6ms\nLOG [RoutesResolver] ClubController {/club}: +0ms\nLOG [RouterExplorer] Mapped {/club, GET} route +1ms\nLOG [RouterExplorer] Mapped {/club/tables/:id, GET} route +3ms\nLOG [RoutesResolver] VipController {/vip}: +0ms\nLOG [RouterExplorer] Mapped {/vip, GET} route +0ms\nLOG [NestApplication] Nest application successfully started +3ms\nДверь клуба: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Стучусь без пароля",
+     "method": "GET",
+     "path": "/club",
+     "status": 401,
+     "text": "{\"owl\":\"Уху! Назовите пароль. Его едят!\",\"code\":401}"
+    },
+    {
+     "title": "Говорю пароль «самса»",
+     "method": "GET",
+     "path": "/club?word=самса",
+     "status": 200,
+     "text": "{\"tonight\":\"Мафия при свечах\",\"snack\":\"Самса и чай с чабрецом\",\"secret\":\"Второй выход за книжным шкафом\",\"guest\":1}"
+    },
+    {
+     "title": "Сажусь за стол 2",
+     "method": "GET",
+     "path": "/club/tables/2?word=самса",
+     "status": 200,
+     "text": "{\"table\":2,\"near\":\"Айдай, она знает все анекдоты\",\"guest\":2}"
+    },
+    {
+     "title": "Сажусь за стол 99",
+     "method": "GET",
+     "path": "/club/tables/99?word=самса",
+     "status": 400,
+     "text": "{\"owl\":\"Уху! Столов пять: от 1 до 5\",\"code\":400}"
+    },
+    {
+     "title": "Айбек идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Айбек",
+     "status": 403,
+     "text": "{\"owl\":\"Уху! Вас нет в списке гостей\",\"code\":403}"
+    },
+    {
+     "title": "Бегимай идёт в VIP",
+     "method": "GET",
+     "path": "/vip?name=Бегимай",
+     "status": 200,
+     "text": "{\"room\":\"VIP-комната\",\"tonight\":\"Ночное кино и мороженое\",\"secret\":\"Фильм выбирает тот, кто пришёл первым\"}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +29ms\nLOG [RoutesResolver] DoorController {/}: +6ms\nLOG [RouterExplorer] Mapped {/, GET} route +4ms\nLOG [RoutesResolver] ClubController {/club}: +14ms\nLOG [RouterExplorer] Mapped {/club, GET} route +2ms\nLOG [RouterExplorer] Mapped {/club/tables/:id, GET} route +11ms\nLOG [RoutesResolver] VipController {/vip}: +0ms\nLOG [RouterExplorer] Mapped {/vip, GET} route +1ms\nLOG [NestApplication] Nest application successfully started +8ms\nДверь клуба: http://localhost:3000"
+  }
+ ]
+}

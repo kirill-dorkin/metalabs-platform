@@ -1,0 +1,53 @@
+* { box-sizing: border-box; }
+body { --body: #e3e5ea; --sole: #f4f5f7; --stripe: #cdd1d9; --ink: #1a1a22;
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 18px 16px 20px;
+  font-family: "Trebuchet MS", Verdana, system-ui, sans-serif; color: var(--ink);
+  background: color-mix(in srgb, var(--body) 42%, white); transition: background 0.4s; }
+p { margin: 0; }
+h1 { margin: 0; font-size: 20px; line-height: 1.2; }
+.store { position: absolute; width: 0; height: 0; }
+
+/* витрина */
+#stage { position: relative; container-type: inline-size; width: 100%; max-width: 560px; padding: 18px 16px 16px; border: 4px solid var(--ink); border-radius: 28px; overflow: hidden; text-align: center;
+  background: radial-gradient(circle at 50% 50%, #fff 0 18%, transparent 70%), color-mix(in srgb, var(--body) 24%, white); }
+#stage::after { content: ""; position: absolute; inset: auto 0 0; height: 31%; background: color-mix(in srgb, var(--body) 62%, white); border-top: 4px solid var(--ink); }
+#name { min-height: 84px; font-family: "Arial Black", Impact, system-ui, sans-serif; font-weight: 900; font-size: clamp(26px, calc(112cqw / var(--letters, 6)), 112px); line-height: 1; text-transform: uppercase; letter-spacing: -0.02em; white-space: nowrap; display: flex; align-items: flex-end; justify-content: center;
+  color: color-mix(in srgb, var(--body) 55%, black); }
+#big { position: relative; z-index: 1; display: block; width: min(100%, 420px); height: auto; margin: -6px auto 6px; transform: rotate(-7deg); filter: drop-shadow(0 16px 0 rgb(0 0 0 / 0.16)); }
+#price { position: relative; z-index: 1; display: inline-block; min-height: 44px; padding: 8px 20px; border-radius: 22px; background: var(--ink); color: #fff; font-size: 20px; line-height: 28px; font-weight: 700; }
+#price:empty { visibility: hidden; }
+#sticker { position: absolute; z-index: 2; right: 14px; top: 33%; padding: 8px 18px; border: 4px solid var(--ink); border-radius: 26px; background: #ffe14d; font-size: 20px; line-height: 26px; font-weight: 700; transform: rotate(8deg); }
+#sticker:empty { display: none; }
+
+/* полка */
+#shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 560px; border-bottom: 10px solid var(--ink); border-radius: 0 0 6px 6px; padding: 0 8px; }
+#shelf button { width: 96px; padding: 8px 6px 6px; border: 0; border-radius: 16px 16px 0 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+#shelf button svg { display: block; width: 100%; height: auto; margin-bottom: 2px; }
+#shelf button[aria-pressed="true"] { background: #fff; }
+
+/* размеры */
+#sizes { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#sizes button { min-width: 60px; min-height: 48px; border: 3px solid var(--ink); border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+#sizes button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+#sizes .none { text-decoration: line-through 3px; border-style: dashed; }
+#message { min-height: 26px; font-size: 18px; line-height: 26px; font-weight: 700; text-align: center; }
+#shelf:empty, #sizes:empty, #sizes:empty + #message:empty { display: none; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* кроссовок: цвета приходят из main.ts */
+.part, .ink { stroke: var(--ink); stroke-width: 6; stroke-linejoin: round; transition: fill 0.4s; }
+.ink { fill: var(--ink); }
+.body { fill: var(--body); }
+.dark { fill: color-mix(in srgb, var(--body) 78%, black); }
+.sole { fill: var(--sole); }
+.stripe { fill: var(--stripe); }
+.line { fill: none; stroke: var(--stripe); stroke-width: 6; stroke-linecap: round; }
+.lace { fill: none; stroke: var(--ink); stroke-width: 15; stroke-linecap: round; }
+.lace.top { stroke: #fff; stroke-width: 7; }
+
+@media (hover: hover) { #shelf button:hover svg { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: no-preference) {
+  #shelf button svg { transition: transform 0.2s; }
+  [data-ready] #big { animation: land 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+}
+@keyframes land { from { transform: translateY(-40px) rotate(-16deg); } }

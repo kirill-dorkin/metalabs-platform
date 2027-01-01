@@ -1,6 +1,6 @@
-// JavaScript #8 · Вместе · Поиск по меню — решение
+// JavaScript #8 · Практика урока · Поиск по меню: решение
 const menu = "Капучино, Латте, Американо, Раф, Какао";
-const query = "  ЛАТ  ";
+const query = "  АМЕР  ";
 console.log(menu.length);
 
 console.log(menu[0], menu.at(-1));
@@ -13,7 +13,7 @@ console.log(menu.toLowerCase().includes(clean));
 const pos = menu.toLowerCase().indexOf(clean);
 console.log(pos);
 
-const word = menu.slice(pos, pos + 5);
+const word = menu.slice(pos, pos + 9);
 console.log(word);
 
 console.log(menu.replace("Раф", "Флэт уайт"));

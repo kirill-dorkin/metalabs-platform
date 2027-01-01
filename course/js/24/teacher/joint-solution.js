@@ -1,9 +1,6 @@
-// JavaScript #24 · Вместе · Список задач, который помнит — решение
+// JavaScript #24 · Практика урока · Список задач, который помнит — решение
 function load() {
   return JSON.parse(localStorage.getItem("tasks")) || [];
-}
-function save() {
-  localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
 let tasks = load();
@@ -37,6 +34,9 @@ function render() {
 render();
 console.log(counter.textContent);
 
+function save() {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   const title = input.value.trim();

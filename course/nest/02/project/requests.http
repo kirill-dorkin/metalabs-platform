@@ -1,0 +1,26 @@
+### Сначала трудные
+GET http://localhost:3000/challenges?sort=-points
+
+### Сортировка, которой нет
+GET http://localhost:3000/challenges?sort=color
+
+### Новое условие Тимуру
+PUT http://localhost:3000/challenges/2
+Content-Type: application/json
+
+{ "title": "Вставать в 5:30 неделю", "points": 60, "done": false }
+
+### PUT с одним полем
+PUT http://localhost:3000/challenges/2
+Content-Type: application/json
+
+{ "points": 90 }
+
+### Айдай пробежала 5 км
+PATCH http://localhost:3000/challenges/3
+Content-Type: application/json
+
+{ "done": true }
+
+### Счёт Айдай
+GET http://localhost:3000/players/2/challenges

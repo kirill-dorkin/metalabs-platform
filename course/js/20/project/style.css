@@ -1,0 +1,57 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: "Avenir Next", "Segoe UI", Arial, sans-serif; background: #0f4a47; color: #fff4e0; }
+main { max-width: 760px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
+
+/* стакан */
+.stand { position: relative; height: 450px; padding-top: 56px; }
+.stand::before { content: ""; position: absolute; inset: 30px 0 0; border-radius: 28px; background: radial-gradient(circle at 50% 45%, #2c8b7f, #17605a 70%); }
+.glass { position: relative; width: 200px; height: 370px; margin: 0 auto; padding: 0 7px 12px; background: rgba(255, 255, 255, 0.34); clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%); }
+.glass::after { content: ""; position: absolute; left: 32px; top: 14px; width: 12px; height: 315px; border-radius: 9px; background: rgba(255, 255, 255, 0.4); transform: rotate(-4.5deg); }
+#layers { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-top: 22px; background: rgba(15, 74, 71, 0.62); clip-path: polygon(0 0, 100% 0, 87% 100%, 13% 100%); }
+.layer { flex: 1 1 0; min-height: 0; max-height: 80px; display: grid; place-items: center; overflow: hidden; font-size: 30px; line-height: 1; }
+.layer.new { animation: pour 0.45s ease-out; }
+@keyframes pour { from { max-height: 0; } }
+.straw { position: absolute; left: calc(50% + 20px); top: 0; width: 14px; height: 330px; border-radius: 7px; background: repeating-linear-gradient(#fff 0 12px, #f0476a 12px 24px); transform: rotate(12deg); }
+#topping { position: absolute; z-index: 1; left: calc(50% - 112px); top: 26px; font-size: 52px; line-height: 1; transform: rotate(-18deg); }
+
+/* название и чек */
+.card { display: flex; flex-direction: column; min-width: 0; }
+h1 { margin: 24px 0 6px; font-size: 36px; line-height: 1.05; letter-spacing: -0.5px; }
+#text { margin: 0 0 16px; font-size: 17px; }
+.check { flex: 1; display: flex; flex-direction: column; padding: 16px 18px 24px; background: #fff; color: #1d2b2a; font-size: 17px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 95% 100%, 90% calc(100% - 9px), 85% 100%, 80% calc(100% - 9px), 75% 100%, 70% calc(100% - 9px), 65% 100%, 60% calc(100% - 9px), 55% 100%, 50% calc(100% - 9px), 45% 100%, 40% calc(100% - 9px), 35% 100%, 30% calc(100% - 9px), 25% 100%, 20% calc(100% - 9px), 15% 100%, 10% calc(100% - 9px), 5% 100%, 0 calc(100% - 9px)); }
+h2 { margin: 0 0 8px; font-size: 17px; }
+#list { flex: 1 1 0; min-height: 120px; margin: 0; padding: 0; overflow-y: auto; list-style: none; line-height: 1.55; }
+.total { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0 0; padding-top: 10px; border-top: 2px dashed #b9c6c4; }
+.total b { font-size: 24px; }
+
+/* полка с продуктами */
+.shelf { grid-column: 1 / -1; }
+#products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+button { border: 0; border-radius: 14px; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: transform 0.12s; }
+button:active { transform: scale(0.96); }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button:disabled { cursor: default; opacity: 0.55; }
+#products button { display: flex; align-items: center; gap: 8px; padding: 10px; background: #1b6761; color: #fff4e0; border-bottom: 5px solid var(--color); }
+#products span { font-size: 24px; line-height: 1; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.actions button { padding: 15px; background: #ffd24a; color: #2b1a00; font-size: 18px; }
+
+@media (max-width: 560px) {
+  main { padding: 14px; gap: 14px; grid-template-columns: 150px 1fr; }
+  .stand { height: 330px; }
+  .glass { width: 136px; height: 250px; }
+  .glass::after { left: 24px; height: 205px; }
+  .layer { max-height: 56px; }
+  #topping { left: 0; font-size: 42px; top: 30px; }
+  .straw { left: calc(50% + 12px); height: 240px; }
+  h1 { margin-top: 16px; font-size: 27px; }
+  #text { margin-bottom: 12px; font-size: 16px; }
+  .check { padding: 12px 14px 20px; font-size: 16px; }
+  #list { min-height: 96px; }
+  .total { gap: 6px; }
+  .total b { font-size: 19px; white-space: nowrap; }
+  #products { gap: 8px; }
+  #products button { flex-direction: column; gap: 4px; padding: 9px 2px; font-size: 14px; }
+  .actions button { padding: 14px 8px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .layer.new { animation: none; } button { transition: none; } }

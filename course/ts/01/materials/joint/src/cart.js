@@ -1,5 +1,5 @@
 // Корзина из курса JavaScript. В ней 3 ошибки, которые JS не замечает.
-// Задание — в main.ts (шаг 5): переименуйте файл в cart.ts.
+// Задание в main.ts (шаг 5): переименуйте файл в cart.ts.
 
 export const products = [
   { id: 1, title: "Чай", price: 180 },

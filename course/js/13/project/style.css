@@ -1,0 +1,57 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; padding: 18px clamp(12px, 4vw, 32px) 24px; font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; color: #fff8e6; background: #2f6b5e; }
+body > * { max-width: 900px; margin-inline: auto; }
+button { font: inherit; }
+
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+h1 { margin: 0 0 4px; font-size: clamp(27px, 7vw, 44px); line-height: 1.05; letter-spacing: -0.5px; }
+header p { margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.35; }
+.cake { flex: none; width: clamp(104px, 24vw, 168px); }
+
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+nav button { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 14px 6px 9px; border: 2px solid transparent; border-radius: 20px; background: #20503f; color: #fff8e6; font-size: 16px; cursor: pointer; }
+nav button::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: #a9b4c2; }
+nav [data-color="рыжий"]::before { background: #f2954b; }
+nav [data-color="чёрный"]::before { background: #24212d; }
+nav [data-color="белый"]::before { background: #fffaf2; }
+nav [aria-pressed="true"] { background: #ffe9a8; color: #2b2420; border-color: #fff8e6; }
+
+/* Кухонная стена из плитки, коты сидят на полках */
+main { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; overflow: hidden; border-radius: 14px; background-color: #3b7f70; background-image: linear-gradient(#ffffff14 2px, transparent 2px), linear-gradient(90deg, #ffffff14 2px, transparent 2px); background-size: 38px 38px; }
+.cat { position: relative; display: flex; flex-direction: column; align-items: center; padding: 10px 2px 0; border: 0; background: none; color: #fff8e6; cursor: pointer; }
+.cat:disabled { cursor: default; }
+.cat svg { position: relative; display: block; width: min(84%, 124px); overflow: visible; }
+.cat span { position: relative; width: calc(100% + 4px); padding: 5px 2px 6px; background: #8a5430; border-top: 4px solid #b97a48; font-size: 15px; line-height: 1.2; }
+.cat svg { transition: filter 0.3s; }
+.searching .cat:not(.lit, .thief) svg { filter: brightness(0.78) saturate(0.85); }
+.lit::before { content: ""; position: absolute; inset: 0 2% 28px; background: linear-gradient(#ffe9a8d9, #ffe9a84d); clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%); }
+.lit span { background: #ffe9a8; color: #2b2420; border-color: #fff8e6; font-weight: bold; }
+.thief::before { content: ""; position: absolute; inset: 0 2% 28px; background: linear-gradient(#f5788acc, #f5788a40); clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%); }
+.thief span { background: #d9485f; color: #fff; border-color: #f7b3bd; font-weight: bold; }
+.empty i { flex: 1; width: 66%; background: radial-gradient(ellipse 50% 13px at 50% calc(100% - 12px), #d9485f 97%, transparent); }
+.empty:not(:disabled) span { background: #d9485f; border-color: #f08a98; font-weight: bold; }
+.breath { transform-origin: 50px 108px; animation: breath 3s ease-in-out infinite; }
+.zzz { animation: zzz 3s ease-in-out infinite; }
+@keyframes breath { 50% { transform: scaleY(1.05); } }
+@keyframes zzz { 50% { transform: translateY(-5px); } }
+
+#news { margin-block: 10px; min-height: 42px; display: flex; align-items: center; font-size: 16px; line-height: 1.3; }
+#news.caught { padding: 6px 12px; border-radius: 10px; background: #d9485f; color: #fff; font-weight: bold; }
+
+/* Стол детектива: блокнот и фоторобот */
+.desk { display: grid; grid-template-columns: 1.55fr 1fr; gap: 12px; color: #2b2420; }
+dl { display: grid; margin: 0; padding: 8px 14px 8px 26px; border-radius: 6px; background: #fff8e6; background-image: linear-gradient(90deg, transparent 16px, #e8a2ab 16px 18px, transparent 18px); }
+dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid #d8cbb0; }
+dl div:last-child { border: 0; }
+dt { font-size: 15px; }
+dd { margin: 0; min-height: 22px; font: bold 17px Menlo, Consolas, monospace; color: #b3263f; }
+figure { margin: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 8px; border-radius: 6px; background: #f1dcae; text-align: center; }
+figcaption { font-size: 15px; }
+#poster { flex: 1; display: grid; place-items: center; width: 100%; min-height: 118px; }
+#poster svg { width: min(100%, 124px); max-height: 150px; }
+#poster em { font: bold 64px Georgia, serif; color: #a88a4f; }
+#alias { min-height: 20px; font-size: 17px; }
+
+@media (min-width: 560px) { main { grid-template-columns: repeat(6, 1fr); } .cat { padding-top: 14px; } .cat svg { width: min(114%, 136px); } }
+@media (max-width: 420px) { body { padding-top: 12px; } header p { font-size: 15px; } nav { display: grid; grid-template-columns: repeat(4, auto); gap: 5px; } nav button { justify-content: center; padding: 6px 4px; font-size: 15px; gap: 4px; } nav button::before { width: 14px; height: 14px; } dl { padding: 4px 8px 4px 24px; } dl div { padding: 5px 0; } dt { font-size: 14px; } dd { font-size: 15px; } .desk { gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .breath, .zzz { animation: none; } }

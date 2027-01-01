@@ -1,0 +1,9 @@
+[
+  "const t = [...document.querySelectorAll('#disk text')].map((x) => x.textContent); return t.length === 3 && t.join() === 'Кружка,Пицца,Билет в кино'",
+  "const t = [...document.querySelectorAll('#disk text')].map((x) => x.textContent); return t.length === 5 && t[0] === 'Стикеры' && t[4] === 'Наушники'",
+  "const t = [...document.querySelectorAll('#disk text')].map((x) => x.textContent); return t.length === 5 && t.includes('Футболка') && !t.includes('Кружка')",
+  "return document.querySelector('#signLine').textContent === 'Сегодня: Стикеры, Футболка, Пицца, Билет в кино, Наушники'",
+  "const b = document.querySelector('#spinButton'); if (b.disabled) return false; b.click(); if (!b.disabled) return false; await new Promise((r) => setTimeout(r, 2800)); const d = document.querySelector('#disk'); const name = document.querySelector('#result b').textContent; const i = prizes.indexOf(name); const turn = Number(d.style.transform.match(/[\\d.]+/)[0]); return i >= 0 && !b.disabled && Math.round((turn + i * 72) % 360) % 360 === 0",
+  "const q = [...document.querySelectorAll('#playerList li')].map((x) => x.textContent); return q.join() === 'Айбек,Алина,Данияр,Сезим' && document.querySelector('#result').textContent === 'Крутит Айбек'",
+  "document.querySelector('#spinButton').click(); await new Promise((r) => setTimeout(r, 2800)); const q = [...document.querySelectorAll('#playerList li')].map((x) => x.textContent); const w = [...document.querySelectorAll('#winnerList li')].map((x) => x.textContent); if (q.join() !== 'Алина,Данияр,Сезим,Айбек' || w.length !== 1 || !/^Айбек: ./.test(w[0]) || document.querySelector('#result').textContent !== w[0]) return false; for (let i = 0; i < 6; i++) award('Пицца'); return winners.length === 5 && winners[4] === 'Данияр: Пицца'"
+]

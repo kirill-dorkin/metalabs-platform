@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Доска стикеров</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="fridge">
+    <h1>Доска стикеров</h1>
+    <form id="form">
+      <input id="text" aria-label="Текст стикера" placeholder="Что написать?" maxlength="45" required pattern=".*\S.*" autocomplete="off">
+      <div class="colors" role="radiogroup" aria-label="Цвет стикера">
+        <label><input type="radio" name="color" value="yellow" aria-label="Жёлтый" checked><span class="yellow"></span></label>
+        <label><input type="radio" name="color" value="pink" aria-label="Розовый"><span class="pink"></span></label>
+        <label><input type="radio" name="color" value="blue" aria-label="Голубой"><span class="blue"></span></label>
+        <label><input type="radio" name="color" value="green" aria-label="Зелёный"><span class="green"></span></label>
+      </div>
+      <button>Повесить</button>
+    </form>
+    <ul id="board"></ul>
+  </main>
+</body>
+</html>

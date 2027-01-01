@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>График недели</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="night">
+    <div class="sky" id="sky" aria-hidden="true"></div>
+    <header>
+      <h1>Моя неделя в телефоне</h1>
+      <p>Дом это день, этаж это час в телефоне.</p>
+      <p><i class="ok"></i>норма <i class="over"></i>больше нормы</p>
+    </header>
+
+    <section class="facts" aria-live="polite">
+      <div><small>Всего</small><b id="sumText"></b></div>
+      <div><small>В среднем</small><b id="middleText"></b></div>
+      <div><small>Подряд в норме</small><b id="rowText"></b></div>
+    </section>
+
+    <div class="city">
+      <svg class="far" viewBox="0 0 700 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120V70H40V44H84V82H120V30H150V18H156V30H186V74H230V52H280V88H322V40H366V64H410V26H452V80H498V48H540V72H584V34H590V22H594V34H626V66H662V50H700V120Z"/></svg>
+      <div class="columns" id="columns"></div>
+      <div class="middle" id="middleLine"><span></span></div>
+    </div>
+  </div>
+
+  <div class="columns panel" id="panel"></div>
+
+  <section class="plan" aria-live="polite">
+    <h2 id="planTitle">План на новую неделю</h2>
+    <div class="columns" id="planDays"></div>
+  </section>
+
+  <script src="week.js"></script>
+  <script id="brain" src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// JavaScript #6 · Вместе · Касса кофейни — решение
+// JavaScript #6 · Практика урока · Касса кофейни: решение
 function greet(name) {
   return "Добро пожаловать, " + name + "!";
 }
@@ -27,7 +27,7 @@ function chooseCoffee(age) {
   }
   return "Любой кофе";
 }
-console.log(chooseCoffee(15), chooseCoffee(30));
+console.log(chooseCoffee(17), chooseCoffee(18));
 
 function printPrice(p) {
   console.log(p + " сом");

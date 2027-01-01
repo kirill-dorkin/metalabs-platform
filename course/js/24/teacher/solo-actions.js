@@ -4,5 +4,6 @@ $("#theme").click();
 $("#plus").click(); $("#plus").click(); $("#plus").click();
 $("#minus").click();
 // ── RELOAD ──
+$("#plus").click();
 $("#reset").click();
 // ── RELOAD ──

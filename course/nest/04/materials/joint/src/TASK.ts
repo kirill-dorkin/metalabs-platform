@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  NestJS #4 · Практика вместе · ТЗ: склад с DTO
+//  NestJS #4 · Практика · ТЗ: склад с DTO
 //
 //  Запуск: один раз «npm install», потом «npm start» — http://localhost:3000
 //  Документация (после шага 6): http://localhost:3000/docs
@@ -7,6 +7,7 @@
 //
 //  Готово: модуль склада. Сейчас POST сохраняет ЧТО УГОДНО — даже { "price": "дорого" }.
 //  Пишем: src/products/dto/*.ts, правки модулей, src/swagger.ts.
+//  Нет import? Поставьте курсор на красное имя и нажмите Ctrl и точку.
 // ═══════════════════════════════════════════════════════════════
 
 
@@ -25,7 +26,8 @@
 //      AppModule — providers: [{ provide: APP_PIPE, useValue: new ValidationPipe() }].
 // Проверка: POST /products → 201 · Вафли · 95 сом · snacks
 //           POST /products → 400 · title: от 2 до 40 символов; price: больше 0; category: drinks, snacks или desserts
-// Подсказка: $property в тексте заменится на имя поля. APP_PIPE — токен из урока 3.
+// Подсказка: $property в тексте заменится на имя поля. Свои токены были в NestJS #3,
+//      а APP_PIPE готовый, его даёт Nest: import { APP_PIPE } from "@nestjs/core".
 
 
 

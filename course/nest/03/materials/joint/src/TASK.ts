@@ -1,9 +1,11 @@
 // ═══════════════════════════════════════════════════════════════
-//  NestJS #3 · Практика вместе · ТЗ: магазин из модулей
+//  NestJS #3 · Практика · ТЗ: магазин из модулей
 //
 //  Запуск: один раз «npm install», потом «npm start» — http://localhost:3000
 //  (изменили код — Ctrl+C и снова npm start).
 //  Проверка: «npm run check:api». Проверка типов: «npm run check».
+//  Видите «can't resolve dependencies»? Сервер не запустился:
+//  прочитайте в этой строке, какой сервис не найден.
 //
 //  Готово: модуль склада (products), модуль заказов (orders) без логики,
 //  config.ts (настройки), orders/pricing.ts (два способа считать сумму),
@@ -50,13 +52,15 @@
 //        BadRequestException("Не больше 5 шт. в заказе").
 // Проверка: GET / → 200 · Магазин «Утро» · валюта сом
 //           POST /orders → 400 · Не больше 5 шт. в заказе
-// Подсказка: у строки-токена нет типа — поэтому @Inject(APP_CONFIG) пишем явно.
+// Подсказка: AppConfig это тип, после сборки его нет.
+//      Поэтому говорим Nest имя: @Inject(APP_CONFIG).
 
 
 
 // ── ШАГ 5 · ОБЩИЙ ЖУРНАЛ ───────────────────────────────────────
-// Что: CommonModule — добавьте LoggerService в providers и exports
-//      и LogsController: @Get("logs") → logger.all().
+// Что: CommonModule: LoggerService добавьте в providers и exports.
+//      Там же, в common.module.ts, создайте LogsController: @Get("logs")
+//      возвращает logger.all(). Добавьте его в controllers модуля.
 //      ProductsService.take пишет "склад: Чай −2", OrdersService.create — "заказ #1".
 // Проверка: GET /logs → 200 · склад: Чай −2; заказ #1
 // Подсказка: CommonModule глобальный — импортировать его в products и orders не нужно.

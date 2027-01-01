@@ -3,6 +3,6 @@ import { CatalogService } from "./catalog.service";
 import { CategoriesController } from "./categories.controller";
 import { ProductsController } from "./products.controller";
 
-// Два контроллера — один общий сервис
+// Два контроллера, один общий сервис
 @Module({ controllers: [CategoriesController, ProductsController], providers: [CatalogService] })
 export class CatalogModule {}

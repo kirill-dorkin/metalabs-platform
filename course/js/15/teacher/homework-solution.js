@@ -1,43 +1,71 @@
-// JavaScript #15 · Домашнее задание · Карточка товара — решение
+// JavaScript #15 · Домашнее задание · Карточка товара: решение
 const title = document.querySelector("#title");
 title.textContent = "Наушники X1 Pro";
 console.log(title.textContent);
 
 const price = document.querySelector("#price");
-const newPrice = Number(price.dataset.price);
-const oldPrice = Number(price.dataset.oldPrice);
-const discount = Math.round((oldPrice - newPrice) / oldPrice * 100);
+const now = Number(price.dataset.price);
+const old = Number(price.dataset.oldPrice);
+const discount = Math.round((old - now) / old * 100);
 console.log(discount);
 
 const badge = document.querySelector("#badge");
-badge.innerHTML = "<b>−17%</b> скидка";
+badge.innerHTML = "Скидка <b>" + discount + "%</b>";
 console.log(badge.textContent);
 
-price.classList.add("sale");
+price.classList.remove("plain");
+if (discount >= 20) {
+  price.classList.add("hot");
+} else {
+  price.classList.add("sale");
+}
 console.log(price.className);
 
 const photo = document.querySelector("#photo");
 photo.src = "img/x1.svg";
-photo.alt = "Наушники X1 Pro";
+photo.alt = title.textContent;
 console.log(photo.alt);
 
-const more = document.querySelector("#more");
-more.href = "specs.html";
-console.log(more.getAttribute("href"));
+document.querySelectorAll(".color").forEach((button) => {
+  button.disabled = Number(button.dataset.count) === 0;
+  console.log(button.textContent, button.disabled);
+});
 
-const stock = document.querySelector("#stock");
-stock.textContent = "нет на складе";
+const bar = document.querySelector("#bar");
+const left = Number(bar.dataset.left);
+const all = Number(bar.dataset.all);
+bar.style.width = left / all * 100 + "%";
+console.log(bar.style.width);
+
+const total = document.querySelector("#total");
 const buy = document.querySelector("#buy");
-buy.disabled = Number(stock.dataset.stock) === 0;
-console.log(buy.disabled);
-
-document.querySelectorAll(".features li").forEach((li) => li.classList.add("check"));
-console.log(document.querySelectorAll(".check").length);
-
-title.style.color = "#c2531d";
-console.log(title.style.color);
+function showTotal(count) {
+  total.textContent = "Сумма: " + now * count + " сом";
+  buy.disabled = count > left;
+  console.log(total.textContent, buy.disabled);
+}
+showTotal(13);
+showTotal(12);
+showTotal(2);
 
 // ОТВЕТЫ
 // 1) textContent показывает строку как текст, innerHTML разбирает теги. innerHTML опасен для текста от пользователя (XSS).
-// 2) className = заменяет все классы, и карточка теряет "card" со всеми стилями.
-// 3) dataset всегда возвращает строку, а для расчётов нужно число.
+// 2) className = заменяет все классы: цена потеряла бы класс price, а с ним крупный жирный шрифт и «сом».
+// 3) dataset всегда возвращает строку, а для расчётов и сравнения === нужно число.
+
+// БОНУС
+document.querySelectorAll(".features li").forEach((item) => item.classList.add("check"));
+console.log(document.querySelectorAll(".check").length);
+
+const more = document.querySelector("#more");
+more.href = "#features";
+console.log(more.getAttribute("href"));
+
+const likeButton = document.querySelector("#like");
+function toggleLike() {
+  likeButton.classList.toggle("on");
+  likeButton.textContent = likeButton.classList.contains("on") ? "В избранном" : "В избранное";
+  console.log(likeButton.textContent);
+}
+toggleLike();
+toggleLike();

@@ -1,4 +1,4 @@
-// TypeScript #1 · Самостоятельно · Профиль игрока — решение
+// TypeScript #1 · Самостоятельно · Профиль игрока: решение
 const nick: string = "Shadow";
 console.log(nick);
 

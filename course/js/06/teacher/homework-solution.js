@@ -1,46 +1,54 @@
-// JavaScript #6 · Домашнее задание · Функции магазина — решение
+// JavaScript #6 · Домашнее задание · Прокат велосипедов: решение
 function formatPrice(n) {
   return n + " сом";
 }
-console.log(formatPrice(990));
+console.log(formatPrice(200));
 
-function getTotal(price, count = 1) {
-  return price * count;
+function getRent(price, hours = 1) {
+  return price * hours + 50;
 }
-console.log(getTotal(990), getTotal(990, 3));
+console.log(getRent(200), getRent(200, 3));
 
-function getDiscount(total) {
-  if (total >= 5000) return 15;
-  if (total >= 2000) return 10;
+function getPercent(hours) {
+  if (hours >= 6) {
+    return 20;
+  }
+  if (hours >= 3) {
+    return 10;
+  }
   return 0;
 }
-console.log(getDiscount(2970));
+console.log(getPercent(6), getPercent(3), getPercent(2));
 
-function applyDiscount(total) {
-  return total - total * getDiscount(total) / 100;
+function getSale(rent, hours) {
+  return rent - rent * getPercent(hours) / 100;
 }
-console.log(applyDiscount(2970));
+console.log(getSale(650, 3), getSale(250, 1));
 
-function getDelivery(total, isExpress = false) {
-  if (total >= 3000) return 0;
-  return isExpress ? 400 : 200;
+function getDeposit(hours) {
+  return hours >= 5 ? 1000 : 500;
 }
-console.log(getDelivery(2673), getDelivery(2673, true));
+console.log(getDeposit(4), getDeposit(5));
 
-function makeOrder(price, count, isExpress) {
-  const sum = applyDiscount(getTotal(price, count));
-  return sum + getDelivery(sum, isExpress);
+function getPayment(price, hours) {
+  const rent = getRent(price, hours);
+  const sale = getSale(rent, hours);
+  return sale + getDeposit(hours);
 }
-console.log(makeOrder(990, 3, false));
-
-console.log("Итого: " + formatPrice(makeOrder(990, 3, false)));
-
-function isValidCount(n) {
-  return n >= 1 && n <= 99;
-}
-console.log(isValidCount(0), isValidCount(5));
+console.log("К оплате: " + formatPrice(getPayment(200, 5)));
 
 // ОТВЕТЫ
-// 1) Параметр — имя в объявлении функции, аргумент — значение, которое передали при вызове.
-// 2) return отдаёт результат наружу (его можно сохранить и использовать), console.log только печатает, функция вернёт undefined.
-// 3) Маленькие функции легче читать, проверять и переиспользовать; ошибку исправляем в одном месте.
+// 1) Параметр это имя в объявлении функции, аргумент это значение, которое передали при вызове.
+// 2) return отдаёт результат наружу: его можно сохранить и считать с ним дальше. console.log только печатает, и такая функция вернёт undefined.
+// 3) Маленькие функции легче читать, проверять и использовать ещё раз. Ошибку исправляем в одном месте.
+
+// ── БОНУС ──
+function isValidHours(n) {
+  return n >= 1 && n <= 12;
+}
+console.log(isValidHours(0), isValidHours(1), isValidHours(12), isValidHours(13));
+
+function getClientDeposit(hours, isRegular = false) {
+  return isRegular ? getDeposit(hours) / 2 : getDeposit(hours);
+}
+console.log(getClientDeposit(4), getClientDeposit(4, true));

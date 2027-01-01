@@ -1,5 +1,10 @@
-document.querySelector("#tasks li span").click();
+const spans = document.querySelectorAll("#tasks li span");
+spans[0].click();
+spans[1].click();
 const input = document.querySelector("#taskInput");
-input.value = "Полить цветы"; document.querySelector("#addTask").click();
-document.querySelector("#addTask").click();
+const add = document.querySelector("#addTask");
+input.value = " Полить цветы "; add.click();
+add.click();
+input.value = "   "; add.click();
 document.querySelector("#clearDone").click();
+input.value = "! Оплатить интернет"; add.click();

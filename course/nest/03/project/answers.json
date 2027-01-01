@@ -1,0 +1,293 @@
+{
+ "src": "9d0c1b1d96e7",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Все курсы",
+     "method": "GET",
+     "path": "/rates",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /rates\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Обменять 100 долларов",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/USD?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Доллар подорожал",
+     "method": "PATCH",
+     "path": "/rates/USD",
+     "body": "{ \"rate\": 90 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /rates/USD\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Обменять 100 долларов ещё раз",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/USD?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Валюта, которой нет",
+     "method": "GET",
+     "path": "/exchange/ABC?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/ABC?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Мечты в долларах",
+     "method": "GET",
+     "path": "/dreams",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /dreams\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +100ms\nLOG [InstanceLoader] RatesModule dependencies initialized +1ms\nLOG [InstanceLoader] ExchangeModule dependencies initialized +0ms\nLOG [InstanceLoader] DreamsModule dependencies initialized +0ms\nLOG [NestApplication] Nest application successfully started +25ms\nОбменник: http://localhost:3000/rates"
+  },
+  {
+   "req": [
+    {
+     "title": "Все курсы",
+     "method": "GET",
+     "path": "/rates",
+     "status": 200,
+     "text": "[{\"code\":\"USD\",\"name\":\"Доллар\",\"rate\":87.5},{\"code\":\"EUR\",\"name\":\"Евро\",\"rate\":99},{\"code\":\"RUB\",\"name\":\"Рубль\",\"rate\":1.1},{\"code\":\"KZT\",\"name\":\"Тенге\",\"rate\":0.17}]"
+    },
+    {
+     "title": "Обменять 100 долларов",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/USD?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Доллар подорожал",
+     "method": "PATCH",
+     "path": "/rates/USD",
+     "body": "{ \"rate\": 90 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /rates/USD\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Обменять 100 долларов ещё раз",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/USD?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Валюта, которой нет",
+     "method": "GET",
+     "path": "/exchange/ABC?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/ABC?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Мечты в долларах",
+     "method": "GET",
+     "path": "/dreams",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /dreams\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +45ms\nLOG [InstanceLoader] ExchangeModule dependencies initialized +0ms\nLOG [InstanceLoader] DreamsModule dependencies initialized +0ms\nLOG [InstanceLoader] RatesModule dependencies initialized +1ms\nLOG [RoutesResolver] RatesController {/rates}: +10ms\nLOG [RouterExplorer] Mapped {/rates, GET} route +8ms\nLOG [NestApplication] Nest application successfully started +8ms\nОбменник: http://localhost:3000/rates"
+  },
+  {
+   "req": [
+    {
+     "title": "Все курсы",
+     "method": "GET",
+     "path": "/rates",
+     "status": 200,
+     "text": "[{\"code\":\"USD\",\"name\":\"Доллар\",\"rate\":87.5},{\"code\":\"EUR\",\"name\":\"Евро\",\"rate\":99},{\"code\":\"RUB\",\"name\":\"Рубль\",\"rate\":1.1},{\"code\":\"KZT\",\"name\":\"Тенге\",\"rate\":0.17}]"
+    },
+    {
+     "title": "Обменять 100 долларов",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/USD?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Доллар подорожал",
+     "method": "PATCH",
+     "path": "/rates/USD",
+     "body": "{ \"rate\": 90 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /rates/USD\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Обменять 100 долларов ещё раз",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/USD?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Валюта, которой нет",
+     "method": "GET",
+     "path": "/exchange/ABC?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /exchange/ABC?amount=100\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Мечты в долларах",
+     "method": "GET",
+     "path": "/dreams",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /dreams\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +21ms\nLOG [InstanceLoader] ExchangeModule dependencies initialized +0ms\nLOG [InstanceLoader] DreamsModule dependencies initialized +2ms\nLOG [InstanceLoader] RatesModule dependencies initialized +1ms\nLOG [RoutesResolver] RatesController {/rates}: +6ms\nLOG [RouterExplorer] Mapped {/rates, GET} route +28ms\nLOG [NestApplication] Nest application successfully started +3ms\nОбменник: http://localhost:3000/rates"
+  },
+  {
+   "req": [
+    {
+     "title": "Все курсы",
+     "method": "GET",
+     "path": "/rates",
+     "status": 200,
+     "text": "[{\"code\":\"USD\",\"name\":\"Доллар\",\"rate\":87.5},{\"code\":\"EUR\",\"name\":\"Евро\",\"rate\":99},{\"code\":\"RUB\",\"name\":\"Рубль\",\"rate\":1.1},{\"code\":\"KZT\",\"name\":\"Тенге\",\"rate\":0.17}]"
+    },
+    {
+     "title": "Обменять 100 долларов",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 200,
+     "text": "{\"answer\":\"Держите 8750 сом! Порций лагмана выйдет: 35\"}"
+    },
+    {
+     "title": "Доллар подорожал",
+     "method": "PATCH",
+     "path": "/rates/USD",
+     "body": "{ \"rate\": 90 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /rates/USD\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Обменять 100 долларов ещё раз",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 200,
+     "text": "{\"answer\":\"Держите 8750 сом! Порций лагмана выйдет: 35\"}"
+    },
+    {
+     "title": "Валюта, которой нет",
+     "method": "GET",
+     "path": "/exchange/ABC?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Не меняем валюту ABC\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Мечты в долларах",
+     "method": "GET",
+     "path": "/dreams",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /dreams\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +150ms\nLOG [InstanceLoader] DreamsModule dependencies initialized +2ms\nLOG [InstanceLoader] RatesModule dependencies initialized +3ms\nLOG [InstanceLoader] ExchangeModule dependencies initialized +0ms\nLOG [RoutesResolver] RatesController {/rates}: +6ms\nLOG [RouterExplorer] Mapped {/rates, GET} route +4ms\nLOG [RoutesResolver] ExchangeController {/exchange}: +0ms\nLOG [RouterExplorer] Mapped {/exchange/:code, GET} route +1ms\nLOG [NestApplication] Nest application successfully started +15ms\nОбменник: http://localhost:3000/rates"
+  },
+  {
+   "req": [
+    {
+     "title": "Все курсы",
+     "method": "GET",
+     "path": "/rates",
+     "status": 200,
+     "text": "[{\"code\":\"USD\",\"name\":\"Доллар\",\"rate\":87.5},{\"code\":\"EUR\",\"name\":\"Евро\",\"rate\":99},{\"code\":\"RUB\",\"name\":\"Рубль\",\"rate\":1.1},{\"code\":\"KZT\",\"name\":\"Тенге\",\"rate\":0.17}]"
+    },
+    {
+     "title": "Обменять 100 долларов",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 200,
+     "text": "{\"answer\":\"Держите 8750 сом! Порций лагмана выйдет: 35\"}"
+    },
+    {
+     "title": "Доллар подорожал",
+     "method": "PATCH",
+     "path": "/rates/USD",
+     "body": "{ \"rate\": 90 }",
+     "status": 200,
+     "text": "{\"code\":\"USD\",\"name\":\"Доллар\",\"rate\":90}"
+    },
+    {
+     "title": "Обменять 100 долларов ещё раз",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 200,
+     "text": "{\"answer\":\"Держите 9000 сом! Порций лагмана выйдет: 36\"}"
+    },
+    {
+     "title": "Валюта, которой нет",
+     "method": "GET",
+     "path": "/exchange/ABC?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Не меняем валюту ABC\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Мечты в долларах",
+     "method": "GET",
+     "path": "/dreams",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /dreams\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +25ms\nLOG [InstanceLoader] DreamsModule dependencies initialized +3ms\nLOG [InstanceLoader] RatesModule dependencies initialized +4ms\nLOG [InstanceLoader] ExchangeModule dependencies initialized +0ms\nLOG [RoutesResolver] RatesController {/rates}: +78ms\nLOG [RouterExplorer] Mapped {/rates, GET} route +14ms\nLOG [RouterExplorer] Mapped {/rates/:code, PATCH} route +2ms\nLOG [RoutesResolver] ExchangeController {/exchange}: +0ms\nLOG [RouterExplorer] Mapped {/exchange/:code, GET} route +6ms\nLOG [NestApplication] Nest application successfully started +16ms\nОбменник: http://localhost:3000/rates"
+  },
+  {
+   "req": [
+    {
+     "title": "Все курсы",
+     "method": "GET",
+     "path": "/rates",
+     "status": 200,
+     "text": "[{\"code\":\"USD\",\"name\":\"Доллар\",\"rate\":87.5},{\"code\":\"EUR\",\"name\":\"Евро\",\"rate\":99},{\"code\":\"RUB\",\"name\":\"Рубль\",\"rate\":1.1},{\"code\":\"KZT\",\"name\":\"Тенге\",\"rate\":0.17}]"
+    },
+    {
+     "title": "Обменять 100 долларов",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 200,
+     "text": "{\"answer\":\"Держите 8750 сом! Порций лагмана выйдет: 35\"}"
+    },
+    {
+     "title": "Доллар подорожал",
+     "method": "PATCH",
+     "path": "/rates/USD",
+     "body": "{ \"rate\": 90 }",
+     "status": 200,
+     "text": "{\"code\":\"USD\",\"name\":\"Доллар\",\"rate\":90}"
+    },
+    {
+     "title": "Обменять 100 долларов ещё раз",
+     "method": "GET",
+     "path": "/exchange/USD?amount=100",
+     "status": 200,
+     "text": "{\"answer\":\"Держите 9000 сом! Порций лагмана выйдет: 36\"}"
+    },
+    {
+     "title": "Валюта, которой нет",
+     "method": "GET",
+     "path": "/exchange/ABC?amount=100",
+     "status": 404,
+     "text": "{\"message\":\"Не меняем валюту ABC\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Мечты в долларах",
+     "method": "GET",
+     "path": "/dreams",
+     "status": 200,
+     "text": "[{\"title\":\"Наушники\",\"dollars\":73},{\"title\":\"Велосипед\",\"dollars\":300},{\"title\":\"Билет в Стамбул\",\"dollars\":356}]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +263ms\nLOG [InstanceLoader] RatesModule dependencies initialized +2ms\nLOG [InstanceLoader] DreamsModule dependencies initialized +13ms\nLOG [InstanceLoader] ExchangeModule dependencies initialized +3ms\nLOG [RoutesResolver] RatesController {/rates}: +27ms\nLOG [RouterExplorer] Mapped {/rates, GET} route +3ms\nLOG [RouterExplorer] Mapped {/rates/:code, PATCH} route +1ms\nLOG [RoutesResolver] ExchangeController {/exchange}: +0ms\nLOG [RouterExplorer] Mapped {/exchange/:code, GET} route +1ms\nLOG [RoutesResolver] DreamsController {/dreams}: +1ms\nLOG [RouterExplorer] Mapped {/dreams, GET} route +0ms\nLOG [NestApplication] Nest application successfully started +2ms\nОбменник: http://localhost:3000/rates"
+  }
+ ]
+}

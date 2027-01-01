@@ -1,0 +1,305 @@
+{
+ "src": "2fa0c571f2d2",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Сначала трудные",
+     "method": "GET",
+     "path": "/challenges?sort=-points",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /challenges?sort=-points\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Сортировка, которой нет",
+     "method": "GET",
+     "path": "/challenges?sort=color",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /challenges?sort=color\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Новое условие Тимуру",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"title\": \"Вставать в 5:30 неделю\", \"points\": 60, \"done\": false }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PUT /challenges/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "PUT с одним полем",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"points\": 90 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PUT /challenges/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айдай пробежала 5 км",
+     "method": "PATCH",
+     "path": "/challenges/3",
+     "body": "{ \"done\": true }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /challenges/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Счёт Айдай",
+     "method": "GET",
+     "path": "/players/2/challenges",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /players/2/challenges\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +22ms\nLOG [InstanceLoader] ChallengesModule dependencies initialized +1ms\nLOG [RoutesResolver] ChallengesController {/challenges}: +11ms\nLOG [RoutesResolver] PlayersController {/players}: +0ms\nLOG [NestApplication] Nest application successfully started +4ms\nЧелленджи друзей: http://localhost:3000/challenges"
+  },
+  {
+   "req": [
+    {
+     "title": "Сначала трудные",
+     "method": "GET",
+     "path": "/challenges?sort=-points",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /challenges?sort=-points\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Сортировка, которой нет",
+     "method": "GET",
+     "path": "/challenges?sort=color",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /challenges?sort=color\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Новое условие Тимуру",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"title\": \"Вставать в 5:30 неделю\", \"points\": 60, \"done\": false }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PUT /challenges/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "PUT с одним полем",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"points\": 90 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PUT /challenges/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айдай пробежала 5 км",
+     "method": "PATCH",
+     "path": "/challenges/3",
+     "body": "{ \"done\": true }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /challenges/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Счёт Айдай",
+     "method": "GET",
+     "path": "/players/2/challenges",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /players/2/challenges\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +35ms\nLOG [InstanceLoader] ChallengesModule dependencies initialized +0ms\nLOG [RoutesResolver] ChallengesController {/challenges}: +142ms\nLOG [RoutesResolver] PlayersController {/players}: +19ms\nLOG [NestApplication] Nest application successfully started +20ms\nЧелленджи друзей: http://localhost:3000/challenges"
+  },
+  {
+   "req": [
+    {
+     "title": "Сначала трудные",
+     "method": "GET",
+     "path": "/challenges?sort=-points",
+     "status": 200,
+     "text": "[{\"id\":1,\"title\":\"День без телефона\",\"points\":50,\"done\":false,\"playerId\":1},{\"id\":3,\"title\":\"Пробежать 5 км\",\"points\":40,\"done\":false,\"playerId\":2},{\"id\":2,\"title\":\"Вставать в 6:00 три дня\",\"points\":30,\"done\":true,\"playerId\":1},{\"id\":4,\"title\":\"Сварить плов самой\",\"points\":20,\"done\":true,\"playerId\":2}]"
+    },
+    {
+     "title": "Сортировка, которой нет",
+     "method": "GET",
+     "path": "/challenges?sort=color",
+     "status": 400,
+     "text": "{\"message\":\"Validation failed (enum string is expected)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Новое условие Тимуру",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"title\": \"Вставать в 5:30 неделю\", \"points\": 60, \"done\": false }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PUT /challenges/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "PUT с одним полем",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"points\": 90 }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PUT /challenges/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айдай пробежала 5 км",
+     "method": "PATCH",
+     "path": "/challenges/3",
+     "body": "{ \"done\": true }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /challenges/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Счёт Айдай",
+     "method": "GET",
+     "path": "/players/2/challenges",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /players/2/challenges\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +23ms\nLOG [InstanceLoader] ChallengesModule dependencies initialized +1ms\nLOG [RoutesResolver] ChallengesController {/challenges}: +6ms\nLOG [RouterExplorer] Mapped {/challenges, GET} route +4ms\nLOG [RoutesResolver] PlayersController {/players}: +0ms\nLOG [NestApplication] Nest application successfully started +1ms\nЧелленджи друзей: http://localhost:3000/challenges"
+  },
+  {
+   "req": [
+    {
+     "title": "Сначала трудные",
+     "method": "GET",
+     "path": "/challenges?sort=-points",
+     "status": 200,
+     "text": "[{\"id\":1,\"title\":\"День без телефона\",\"points\":50,\"done\":false,\"playerId\":1},{\"id\":3,\"title\":\"Пробежать 5 км\",\"points\":40,\"done\":false,\"playerId\":2},{\"id\":2,\"title\":\"Вставать в 6:00 три дня\",\"points\":30,\"done\":true,\"playerId\":1},{\"id\":4,\"title\":\"Сварить плов самой\",\"points\":20,\"done\":true,\"playerId\":2}]"
+    },
+    {
+     "title": "Сортировка, которой нет",
+     "method": "GET",
+     "path": "/challenges?sort=color",
+     "status": 400,
+     "text": "{\"message\":\"Validation failed (enum string is expected)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Новое условие Тимуру",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"title\": \"Вставать в 5:30 неделю\", \"points\": 60, \"done\": false }",
+     "status": 200,
+     "text": "{\"id\":2,\"title\":\"Вставать в 5:30 неделю\",\"points\":60,\"done\":false,\"playerId\":1}"
+    },
+    {
+     "title": "PUT с одним полем",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"points\": 90 }",
+     "status": 400,
+     "text": "{\"message\":\"PUT: нужны title, points и done\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Айдай пробежала 5 км",
+     "method": "PATCH",
+     "path": "/challenges/3",
+     "body": "{ \"done\": true }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot PATCH /challenges/3\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Счёт Айдай",
+     "method": "GET",
+     "path": "/players/2/challenges",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /players/2/challenges\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +21ms\nLOG [InstanceLoader] ChallengesModule dependencies initialized +2ms\nLOG [RoutesResolver] ChallengesController {/challenges}: +9ms\nLOG [RouterExplorer] Mapped {/challenges, GET} route +4ms\nLOG [RouterExplorer] Mapped {/challenges/:id, PUT} route +1ms\nLOG [RoutesResolver] PlayersController {/players}: +0ms\nLOG [NestApplication] Nest application successfully started +3ms\nЧелленджи друзей: http://localhost:3000/challenges"
+  },
+  {
+   "req": [
+    {
+     "title": "Сначала трудные",
+     "method": "GET",
+     "path": "/challenges?sort=-points",
+     "status": 200,
+     "text": "[{\"id\":1,\"title\":\"День без телефона\",\"points\":50,\"done\":false,\"playerId\":1},{\"id\":3,\"title\":\"Пробежать 5 км\",\"points\":40,\"done\":false,\"playerId\":2},{\"id\":2,\"title\":\"Вставать в 6:00 три дня\",\"points\":30,\"done\":true,\"playerId\":1},{\"id\":4,\"title\":\"Сварить плов самой\",\"points\":20,\"done\":true,\"playerId\":2}]"
+    },
+    {
+     "title": "Сортировка, которой нет",
+     "method": "GET",
+     "path": "/challenges?sort=color",
+     "status": 400,
+     "text": "{\"message\":\"Validation failed (enum string is expected)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Новое условие Тимуру",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"title\": \"Вставать в 5:30 неделю\", \"points\": 60, \"done\": false }",
+     "status": 200,
+     "text": "{\"id\":2,\"title\":\"Вставать в 5:30 неделю\",\"points\":60,\"done\":false,\"playerId\":1}"
+    },
+    {
+     "title": "PUT с одним полем",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"points\": 90 }",
+     "status": 400,
+     "text": "{\"message\":\"PUT: нужны title, points и done\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Айдай пробежала 5 км",
+     "method": "PATCH",
+     "path": "/challenges/3",
+     "body": "{ \"done\": true }",
+     "status": 200,
+     "text": "{\"id\":3,\"title\":\"Пробежать 5 км\",\"points\":40,\"done\":true,\"playerId\":2}"
+    },
+    {
+     "title": "Счёт Айдай",
+     "method": "GET",
+     "path": "/players/2/challenges",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /players/2/challenges\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +13ms\nLOG [InstanceLoader] ChallengesModule dependencies initialized +1ms\nLOG [RoutesResolver] ChallengesController {/challenges}: +6ms\nLOG [RouterExplorer] Mapped {/challenges, GET} route +3ms\nLOG [RouterExplorer] Mapped {/challenges/:id, PUT} route +1ms\nLOG [RouterExplorer] Mapped {/challenges/:id, PATCH} route +0ms\nLOG [RoutesResolver] PlayersController {/players}: +1ms\nLOG [NestApplication] Nest application successfully started +1ms\nЧелленджи друзей: http://localhost:3000/challenges"
+  },
+  {
+   "req": [
+    {
+     "title": "Сначала трудные",
+     "method": "GET",
+     "path": "/challenges?sort=-points",
+     "status": 200,
+     "text": "[{\"id\":1,\"title\":\"День без телефона\",\"points\":50,\"done\":false,\"playerId\":1},{\"id\":3,\"title\":\"Пробежать 5 км\",\"points\":40,\"done\":false,\"playerId\":2},{\"id\":2,\"title\":\"Вставать в 6:00 три дня\",\"points\":30,\"done\":true,\"playerId\":1},{\"id\":4,\"title\":\"Сварить плов самой\",\"points\":20,\"done\":true,\"playerId\":2}]"
+    },
+    {
+     "title": "Сортировка, которой нет",
+     "method": "GET",
+     "path": "/challenges?sort=color",
+     "status": 400,
+     "text": "{\"message\":\"Validation failed (enum string is expected)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Новое условие Тимуру",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"title\": \"Вставать в 5:30 неделю\", \"points\": 60, \"done\": false }",
+     "status": 200,
+     "text": "{\"id\":2,\"title\":\"Вставать в 5:30 неделю\",\"points\":60,\"done\":false,\"playerId\":1}"
+    },
+    {
+     "title": "PUT с одним полем",
+     "method": "PUT",
+     "path": "/challenges/2",
+     "body": "{ \"points\": 90 }",
+     "status": 400,
+     "text": "{\"message\":\"PUT: нужны title, points и done\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Айдай пробежала 5 км",
+     "method": "PATCH",
+     "path": "/challenges/3",
+     "body": "{ \"done\": true }",
+     "status": 200,
+     "text": "{\"id\":3,\"title\":\"Пробежать 5 км\",\"points\":40,\"done\":true,\"playerId\":2}"
+    },
+    {
+     "title": "Счёт Айдай",
+     "method": "GET",
+     "path": "/players/2/challenges",
+     "status": 200,
+     "text": "{\"player\":\"Айдай\",\"points\":60,\"challenges\":[{\"id\":3,\"title\":\"Пробежать 5 км\",\"points\":40,\"done\":true,\"playerId\":2},{\"id\":4,\"title\":\"Сварить плов самой\",\"points\":20,\"done\":true,\"playerId\":2}]}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +14ms\nLOG [InstanceLoader] ChallengesModule dependencies initialized +1ms\nLOG [RoutesResolver] ChallengesController {/challenges}: +5ms\nLOG [RouterExplorer] Mapped {/challenges, GET} route +3ms\nLOG [RouterExplorer] Mapped {/challenges/:id, PUT} route +0ms\nLOG [RouterExplorer] Mapped {/challenges/:id, PATCH} route +1ms\nLOG [RoutesResolver] PlayersController {/players}: +0ms\nLOG [RouterExplorer] Mapped {/players/:id/challenges, GET} route +0ms\nLOG [NestApplication] Nest application successfully started +4ms\nЧелленджи друзей: http://localhost:3000/challenges"
+  }
+ ]
+}

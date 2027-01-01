@@ -22,7 +22,7 @@ console.log(minutesToTime(135));
 function isHot(c) {
   return c >= 30;
 }
-console.log(isHot(32));
+console.log(isHot(30), isHot(29));
 
 function describeTemp(c) {
   if (c < 0) return "мороз";
@@ -30,14 +30,14 @@ function describeTemp(c) {
   if (c < 30) return "тепло";
   return "жара";
 }
-console.log(describeTemp(22));
+console.log(describeTemp(-1), describeTemp(0), describeTemp(15), describeTemp(30));
 
 function fahrenheitToC(f) {
   return Math.round((f - 32) * 5 / 9);
 }
-console.log(describeTemp(fahrenheitToC(95)));
+console.log(fahrenheitToC(95), describeTemp(fahrenheitToC(95)));
 
-function logOnly(x) {
-  console.log(x);
+function metersToFeet(m) {
+  return Math.round(m * 3.28);
 }
-console.log(logOnly("тест"));
+console.log(metersToFeet(10) + 5);

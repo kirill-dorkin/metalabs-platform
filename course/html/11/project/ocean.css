@@ -1,0 +1,79 @@
+/* Готово: небо, вода, дно и цвета. Кто где стоит, пишете вы в style.css */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #ffffff;
+  background: #040a18;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+}
+h1, h2, p { margin: 0; }
+svg { display: block; overflow: visible; }
+
+.sky {
+  height: 260px;
+  padding: 26px 28px 0;
+  color: #17384a;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='16'%3E%3Cpath fill='%23137a9c' d='M0 16V8q20-14 40 0t40 0v8z'/%3E%3C/svg%3E") 0 100% repeat-x,
+    radial-gradient(circle at 86% 56%, #ffffff 0 30px, rgba(255, 255, 255, 0.35) 31px 46px, transparent 47px),
+    linear-gradient(#8fd3ea, #fbe6c2);
+}
+.sky h1 { font-size: 36px; line-height: 1.2; letter-spacing: -1px; }
+.sky p { margin: 4px 0 14px; }
+
+.ocean {
+  overflow-x: clip;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='460' fill='none' stroke='white' stroke-width='2' opacity='.28'%3E%3Ccircle cx='300' cy='60' r='7'/%3E%3Ccircle cx='318' cy='38' r='4'/%3E%3Ccircle cx='308' cy='18' r='2.5'/%3E%3Ccircle cx='96' cy='210' r='5'/%3E%3Ccircle cx='108' cy='190' r='3'/%3E%3Ccircle cx='382' cy='300' r='9'/%3E%3Ccircle cx='366' cy='274' r='5'/%3E%3Ccircle cx='378' cy='254' r='3'/%3E%3Ccircle cx='190' cy='400' r='6'/%3E%3Ccircle cx='204' cy='378' r='3.5'/%3E%3C/svg%3E"),
+    linear-gradient(#137a9c, #0d5582 24%, #0a2f5c 46%, #07153a 70%, #040a18);
+}
+.zone { height: 600px; padding: 28px; }
+.depth {
+  width: fit-content;
+  margin-bottom: 20px;
+  padding: 6px 16px;
+  border-radius: 99px;
+  color: #06263b;
+  background: #ffffff;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.bottom {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='170'%3E%3Cg fill='none' stroke='%231f6f62' stroke-width='9' stroke-linecap='round'%3E%3Cpath d='M70 150q-16-28 0-52t0-50M96 150q14-24 0-44t2-36M500 150q-14-26 0-50t0-46M528 150q12-20 0-38'/%3E%3C/g%3E%3Cpath fill='%23a98e62' d='M0 170v-44q90-30 210-12t210 2 180 10v44z'/%3E%3Cpath fill='%238a7149' d='M0 170v-20q140-22 300-6t300 6v20z'/%3E%3C/svg%3E") 0 100% repeat-x;
+}
+
+/* рамка камеры: четыре уголка и красная точка */
+.camera {
+  --c: linear-gradient(#ffffff, #ffffff);
+  min-height: 72px;
+  padding: 24px 28px;
+  color: #ffffff;
+  text-align: right;
+  font-weight: bold;
+  background:
+    var(--c) 12px 12px / 34px 3px, var(--c) 12px 12px / 3px 34px,
+    var(--c) calc(100% - 12px) 12px / 34px 3px, var(--c) calc(100% - 12px) 12px / 3px 34px,
+    var(--c) 12px calc(100% - 12px) / 34px 3px, var(--c) 12px calc(100% - 12px) / 3px 34px,
+    var(--c) calc(100% - 12px) calc(100% - 12px) / 34px 3px, var(--c) calc(100% - 12px) calc(100% - 12px) / 3px 34px;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 0 90px rgba(0, 10, 30, 0.55);
+  text-shadow: 0 1px 4px rgba(0, 10, 30, 0.8);
+  pointer-events: none;
+}
+.camera::before {
+  content: "";
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #ff3b30;
+  animation: rec 1.4s infinite;
+}
+.swim { animation: swim 5s ease-in-out infinite; }
+@keyframes swim { 50% { transform: translateY(8px); } }
+@keyframes rec { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .swim, .camera::before { animation: none; } }

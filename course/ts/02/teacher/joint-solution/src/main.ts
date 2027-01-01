@@ -1,4 +1,4 @@
-// TypeScript #2 · Вместе · Типы интернет-магазина — решение
+// TypeScript #2 · Практика урока · Типы интернет-магазина — решение
 import type { Category, Product, CartItem } from "./types";
 
 const games: Category = { id: 1, name: "Игры" };

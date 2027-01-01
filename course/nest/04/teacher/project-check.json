@@ -1,0 +1,8 @@
+[
+  "const a = ask(1), h = ask(2), t = ask(6); return a.status === 201 && a.body.nick === 'Айбек' && h.status === 201 && t.body[0] === '1. Хакер: 1000000'",
+  "const a = ask(1), h = ask(2); return a.status === 400 && h.status === 400 && h.body.message.includes('property score should not exist') && ask(6).body.length === 3",
+  "const a = ask(1), h = ask(2); return a.status === 201 && a.body.score === 295 && h.status === 400 && h.body.message.join() === 'score: не больше 500' && !ask(6).body.join().includes('Хакер')",
+  "const m = ask(3), t = ask(6); return m.status === 201 && m.body.motto === 'Ем и не врезаюсь' && t.body[0] === '1. Бегимай: 340 «Ем и не врезаюсь»'",
+  "const n = ask(4); return n.status === 400 && n.body.message.join() === 'property score should not exist'",
+  "const n = ask(4), h = ask(5); return n.status === 200 && n.body.score === 325 && ask(6).body[1] === '2. Нурлан: 325' && h.status === 400 && h.body.message.join() === 'score: не больше 500'"
+]

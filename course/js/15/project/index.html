@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Конструктор плаката</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+  <script src="panel.js" defer></script>
+</head>
+<body>
+  <main>
+    <article id="poster" class="secret">
+      <h1>
+        <svg viewBox="0 0 340 50" role="img" aria-label="Разыскивается"><text x="0" y="46" textLength="340" lengthAdjust="spacingAndGlyphs">РАЗЫСКИВАЕТСЯ</text></svg>
+      </h1>
+
+      <div class="photo">
+        <svg viewBox="0 0 320 232" aria-hidden="true">
+          <rect width="320" height="232" fill="#cfdde0"/>
+          <path d="M0 38H320M0 86H320M0 134H320M0 182H320" stroke="#9fb6bb" stroke-width="2"/>
+          <g fill="#4a6268" font-family="Arial, sans-serif" font-size="13" font-weight="700"><text x="8" y="33">40 см</text><text x="8" y="81">30 см</text><text x="8" y="129">20 см</text><text x="8" y="177">10 см</text></g>
+
+          <g class="cat">
+            <path d="M58 232Q62 160 160 160T262 232Z" fill="#e5853a"/>
+            <path d="M76 200L100 206M70 218L96 222M244 200L220 206M250 218L224 222" stroke="#b85c1c" stroke-width="7" stroke-linecap="round"/>
+            <path d="M94 92L86 26Q88 15 98 21L146 54ZM226 92L234 26Q232 15 222 21L174 54Z" fill="#e5853a"/>
+            <path d="M102 72L98 36L126 54ZM218 72L222 36L194 54Z" fill="#f7b9a8"/>
+            <ellipse cx="160" cy="108" rx="78" ry="62" fill="#e5853a"/>
+            <path d="M160 50V72M142 53L146 71M178 53L174 71M84 104L102 108M86 122L103 122M236 104L218 108M234 122L217 122" stroke="#b85c1c" stroke-width="7" stroke-linecap="round"/>
+            <ellipse cx="144" cy="134" rx="23" ry="18" fill="#fff5e6"/><ellipse cx="176" cy="134" rx="23" ry="18" fill="#fff5e6"/><ellipse cx="160" cy="151" rx="15" ry="11" fill="#fff5e6"/>
+            <ellipse cx="128" cy="99" rx="17" ry="16" fill="#e9f5a9"/><ellipse cx="192" cy="99" rx="17" ry="16" fill="#e9f5a9"/>
+            <ellipse cx="132" cy="101" rx="7" ry="13" fill="#1f2421"/><ellipse cx="188" cy="101" rx="7" ry="13" fill="#1f2421"/>
+            <circle cx="134" cy="97" r="3" fill="#fff"/><circle cx="190" cy="97" r="3" fill="#fff"/>
+            <path d="M109 97Q111 80 128 81Q144 82 147 96ZM211 97Q209 80 192 81Q176 82 173 96Z" fill="#cf6f27"/>
+            <path d="M152 121H168L160 130Z" fill="#d9566a" stroke="#d9566a" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M160 131V139M144 137Q152 148 160 139Q168 148 180 133" stroke="#3a241a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <path d="M118 130L66 122M118 138L68 144M202 130L254 122M202 138L252 144" stroke="#fff5e6" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="92" y="184" width="136" height="42" rx="5" fill="#22302f"/>
+            <text x="160" y="213" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="22" font-weight="700">№ 0715</text>
+            <ellipse cx="92" cy="206" rx="17" ry="14" fill="#fff5e6"/><ellipse cx="228" cy="206" rx="17" ry="14" fill="#fff5e6"/>
+          </g>
+
+          <g class="thing glasses">
+            <path d="M84 92L106 96M236 92L214 96M148 96Q160 88 172 96" stroke="#15181d" stroke-width="6" fill="none"/>
+            <rect x="104" y="82" width="46" height="36" rx="14" fill="#15181d"/><rect x="170" y="82" width="46" height="36" rx="14" fill="#15181d"/>
+            <path d="M114 100L126 88M180 100L192 88" stroke="#7f8d9c" stroke-width="5" stroke-linecap="round"/>
+          </g>
+          <path class="thing mustache" d="M160 130Q148 122 134 130Q118 142 100 128Q104 152 130 150Q150 149 160 138Q170 149 190 150Q216 152 220 128Q202 142 186 130Q172 122 160 130Z" fill="#2b1a12"/>
+          <g class="thing hat">
+            <path d="M104 60Q104 8 134 8Q148 8 160 15Q172 8 186 8Q216 8 216 60Z" fill="#3d4a63"/>
+            <path d="M103 44H217V62H103Z" fill="#c0392b"/>
+            <ellipse cx="160" cy="64" rx="92" ry="12" fill="#3d4a63"/>
+          </g>
+          <text class="mark" x="160" y="140" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="90" font-weight="700">?</text>
+        </svg>
+      </div>
+
+      <p id="hero">Имя неизвестно</p>
+      <p id="story">Что натворил, пока не знаем</p>
+      <p class="reward">Награда <b>5000 сом</b> <span class="stamp">Особо<br>пушистый</span></p>
+    </article>
+
+    <section class="panel" aria-label="Кнопки конструктора">
+      <h2>Бумага</h2>
+      <div class="papers">
+        <button data-paper="#f4cf73" aria-label="Жёлтая бумага"></button>
+        <button data-paper="#b5dfae" aria-label="Зелёная бумага"></button>
+        <button data-paper="#a9d6ee" aria-label="Голубая бумага"></button>
+        <button data-paper="#f5b5bd" aria-label="Розовая бумага"></button>
+      </div>
+      <h2>Маскировка</h2>
+      <div class="things">
+        <button data-thing="hat">Шляпа</button>
+        <button data-thing="glasses">Очки</button>
+        <button data-thing="mustache">Усы</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

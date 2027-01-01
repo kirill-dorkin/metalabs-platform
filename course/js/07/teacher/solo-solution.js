@@ -1,6 +1,6 @@
 // JavaScript #7 · Самостоятельно · Игровой счёт — решение
-const addPoints = (score, points) => score + points;
-console.log(addPoints(10, 5));
+const withBonus = (score, extra) => score + extra;
+console.log(withBonus(40, 25));
 
 const isWinner = (score) => score >= 100;
 console.log(isWinner(120));
@@ -13,7 +13,7 @@ const levelName = (level) => {
   if (level >= 5) return "профи";
   return "новичок";
 };
-console.log(levelName(7));
+console.log(levelName(10), levelName(5), levelName(4));
 
 const applyTwice = (fn, x) => fn(fn(x));
 console.log(applyTwice((n) => n * 2, 3));

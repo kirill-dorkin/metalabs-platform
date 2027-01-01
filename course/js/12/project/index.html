@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Команда «Барс»: статистика сезона</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Команда «Барс»</h1>
+    <dl class="board">
+      <div><dt>На поле</dt><dd id="boardField"></dd></div>
+      <div><dt>Забивали</dt><dd id="boardScorers"></dd></div>
+      <div class="main"><dt>Голов за сезон</dt><dd id="boardGoals"></dd></div>
+    </dl>
+  </header>
+
+  <main id="stadium">
+    <div class="crowd" id="crowd" aria-hidden="true"></div>
+    <div class="goal" id="goal" aria-hidden="true"></div>
+    <svg class="lines" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M12 1H388V488H12ZM70 0V80H330V0M140 0V34H260V0M152 80Q200 120 248 80M132 488Q200 396 268 488"/>
+    </svg>
+    <div id="players"></div>
+    <b class="shout" id="shout" aria-hidden="true">ГОЛ!</b>
+  </main>
+  <p id="news" aria-live="polite"></p>
+
+  <script src="team.js"></script>
+  <script id="brain" src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>

@@ -1,33 +1,34 @@
-// JavaScript #11 · Вместе · Напиток в меню — решение
-const coffee = { name: "Латте", price: 250, size: "M", inStock: true };
-console.log(coffee.name, coffee.price);
+// JavaScript #11 · Практика урока · Заказ пиццы: решение
+const pizza = { name: "Пепперони", price: 590, size: 30, inStock: true };
+console.log(pizza.name, pizza.size);
 
-const key = "size";
-console.log(coffee[key]);
+const key = "price";
+console.log(pizza[key]);
 
-coffee.price = 270;
-coffee.sugar = false;
-console.log(coffee.price, coffee.sugar);
+pizza.price += 40;
+pizza.spicy = true;
+console.log(pizza.price, pizza.spicy);
 
-delete coffee.size;
-console.log(coffee.size, "size" in coffee);
+delete pizza.size;
+console.log(pizza.size, "size" in pizza);
 
-console.log(Object.keys(coffee).join(", "));
+console.log(Object.keys(pizza).join(", "));
 
-coffee.extras = { syrup: "карамель", milk: "овсяное" };
-console.log(coffee.extras.milk, coffee.discount?.percent);
+pizza.dough = { type: "тонкое", grams: 300 };
+console.log(pizza.dough.type, pizza.gift?.name);
 
-const menu = [
-  { name: "Чай", price: 180 },
-  { name: "Кофе", price: 250 },
-  { name: "Какао", price: 220 },
+const order = [
+  { name: "Маргарита", price: 450, count: 2 },
+  { name: "Грибная", price: 520, count: 1 },
+  { name: "Морс", price: 120, count: 3 },
 ];
 let total = 0;
-for (const item of menu) {
-  total += item.price;
+for (const item of order) {
+  total += item.price * item.count;
 }
 console.log(total);
 
-for (const item of menu) {
-  console.log(item.name + " — " + item.price + " сом");
+for (const item of order) {
+  const sum = item.price * item.count;
+  console.log(item.name + ": " + item.count + " шт., " + sum + " сом");
 }

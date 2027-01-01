@@ -33,7 +33,7 @@ steps += 6900;
 console.log(steps);
 
 // ШАГ 7
-console.log(Math.floor(steps / 1000), steps % 1000);
+console.log(Math.floor(steps / 1000) + " тыс. и ещё " + steps % 1000);
 
 // ШАГ 8
 const pulse = parseInt("72 bpm");

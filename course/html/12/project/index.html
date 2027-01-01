@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Закат на Иссык-Куле</title>
+  <link rel="stylesheet" href="scene.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+
+    <!-- ночное небо: пока прозрачное -->
+    <svg class="night" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#12163f"/>
+          <stop offset=".22" stop-color="#4a2a6e"/>
+          <stop offset=".35" stop-color="#b8486d"/>
+          <stop offset=".48" stop-color="#ff9a56"/>
+        </linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffc861" stop-opacity=".7"/><stop offset="1" stop-color="#ffc861" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path fill="url(#dusk)" d="M0 0h600v400H0z"/>
+      <g fill="#fff">
+        <circle cx="60" cy="40" r="1.6"/><circle cx="118" cy="82" r="1.2"/><circle cx="176" cy="30" r="1.8"/>
+        <circle cx="206" cy="92" r="1.3"/><circle cx="238" cy="50" r="1.5"/><circle cx="276" cy="20" r="1.2"/>
+        <circle cx="300" cy="76" r="1.9"/><circle cx="338" cy="36" r="1.3"/><circle cx="352" cy="104" r="1.2"/>
+        <circle cx="420" cy="112" r="1.3"/><circle cx="470" cy="24" r="1.6"/><circle cx="520" cy="70" r="1.8"/><circle cx="566" cy="34" r="1.3"/>
+      </g>
+    </svg>
+
+    <div class="sun"></div>
+    <div class="moon"></div>
+
+    <!-- горы, озеро и юрта днём -->
+    <svg class="land" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Горы, озеро и юрта на берегу">
+      <path fill="#8fa3c4" d="M0 196l60-42 46 30 62-58 58 52 44-30 66 48 56-66 62 54 50-36 96 62v60H0z"/>
+      <path fill="#fff" d="M168 126l-22 21 14 3 9-7 10 9 11-5zM392 130l-20 23 13-2 8-6 9 8 11-5z"/>
+      <path fill="#5f7aa0" d="M0 222l80-30 70 24 80-34 84 32 76-26 90 30 120-26v60H0z"/>
+      <path fill="#1f6f8f" d="M0 242h600v158H0z"/>
+      <g stroke="#7fc4d6" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M182 258h46M262 268h64M210 280h30M352 260h34M60 264h54M470 262h60"/></g>
+      <g transform="translate(-52 -4)"><path fill="#3f7a52" d="M660 262c-130-14-210-12-276 10-30 10-20 18 10 20 60 4 140 2 266 8z"/>
+      <path fill="#f6ead6" d="M384 272v-22c0-2 2-4 4-5l26-15c2-1 4-1 6 0l26 15c2 1 4 3 4 5v22z"/>
+      <path fill="#c8503c" d="M384 250h66v5h-66z"/><path fill="#8a5a3c" d="M409 256h16v16h-16z"/></g>
+    </svg>
+
+    <!-- то же ночью: пока прозрачное -->
+    <svg class="night" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <path fill="#4b3468" d="M0 196l60-42 46 30 62-58 58 52 44-30 66 48 56-66 62 54 50-36 96 62v60H0z"/>
+      <path fill="#e9a5a0" d="M168 126l-22 21 14 3 9-7 10 9 11-5zM392 130l-20 23 13-2 8-6 9 8 11-5z"/>
+      <path fill="#2c2350" d="M0 222l80-30 70 24 80-34 84 32 76-26 90 30 120-26v60H0z"/>
+      <path fill="#161a45" d="M0 242h600v158H0z"/>
+      <g stroke="#ff9a56" stroke-width="2" stroke-linecap="round" opacity=".8"><path d="M182 258h46M262 268h64M210 280h30M352 260h34M60 264h54M470 262h60"/></g>
+      <g transform="translate(-52 -4)"><path fill="#14263a" d="M660 262c-130-14-210-12-276 10-30 10-20 18 10 20 60 4 140 2 266 8z"/>
+      <path fill="#6b5876" d="M384 272v-22c0-2 2-4 4-5l26-15c2-1 4-1 6 0l26 15c2 1 4 3 4 5v22z"/>
+      <path fill="#7c2f43" d="M384 250h66v5h-66z"/>
+      <circle cx="417" cy="264" r="38" fill="url(#glow)"/><path fill="#ffd978" d="M409 256h16v16h-16z"/></g>
+    </svg>
+
+    <div class="text">
+      <h1 class="title">Закат на Иссык-Куле</h1>
+      <p class="wish">Пусть заботы уйдут за горы</p>
+    </div>
+
+  </main>
+  <p class="hint">Наведите мышь на открытку или коснитесь её</p>
+</body>
+</html>
