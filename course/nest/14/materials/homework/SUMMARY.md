@@ -26,9 +26,9 @@
 - `keepPreviousData`: без мигания.
 
 ## Адреса (URL)
-- `encodeURIComponent` или `URLSearchParams`.
+- `const params = new URLSearchParams({ page: String(page) })`.
+- `if (q) params.set("q", q)`, адрес: `"/products?" + params`.
 - Поиск сменился: снова страница 1.
-- Адрес API в `web/.env`, а не в коде.
 
 ## Исключения и ловушки
 1. Разные порты дают разный origin: без enableCors браузер прячет ответ.

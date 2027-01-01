@@ -10,7 +10,7 @@ export default function App() {
   const products = useQuery({
     queryKey: ["products", page, q],
     queryFn: () => api.products(page, q),
-    placeholderData: keepPreviousData, // пока грузится новая страница — показываем старую
+    placeholderData: keepPreviousData, // пока грузится новая страница, видна старая
   });
 
   const [name, setName] = useState("");
@@ -20,10 +20,10 @@ export default function App() {
   const remove = useMutation({ mutationFn: api.removeProduct, onSuccess: refresh });
 
   const data = products.data;
-  // удалили последний товар на странице — шагаем назад
+  // удалили последний товар на странице: шагаем назад. Номер из ответа: пока грузится новая страница, data ещё прежняя
   useEffect(() => {
-    if (data && data.items.length === 0 && data.page > 1 && !products.isPlaceholderData) setPage(data.page - 1);
-  }, [data, products.isPlaceholderData]);
+    if (data && data.items.length === 0 && data.page > 1) setPage(data.page - 1);
+  }, [data]);
 
   function find(e: FormEvent) { e.preventDefault(); setQ(search.trim()); setPage(1); }
   function submit(e: FormEvent) { e.preventDefault(); add.mutate({ name, price: Number(price) }); }
@@ -32,6 +32,7 @@ export default function App() {
   return (
     <main>
       <h1>Каталог</h1>
+      {data && <p className="total">Товаров: {data.total}</p>}
       <form onSubmit={find}>
         <input type="text" className="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Поиск по названию" />
         <button>Найти</button>
@@ -41,7 +42,7 @@ export default function App() {
       <ul className="products">
         {data?.items.map((p) => (
           <li key={p.id}>
-            <span>{p.name} — {p.price.toLocaleString("ru-RU")} сом</span>
+            <span>{p.name}, {p.price.toLocaleString("ru-RU")} сом</span>
             <button onClick={() => remove.mutate(p.id)}>Удалить</button>
           </li>
         ))}

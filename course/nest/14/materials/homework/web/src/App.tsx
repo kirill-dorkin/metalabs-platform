@@ -1,4 +1,4 @@
-// Каталог — пишем по ТЗ в TASK.ts (в корне проекта)
+// Каталог: пишите по ТЗ в TASK.ts (файл в корне проекта)
 export default function App() {
   return (
     <main>

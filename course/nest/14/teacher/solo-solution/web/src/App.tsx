@@ -33,7 +33,7 @@ export default function App() {
       <ul className="books">
         {list.map((b) => (
           <li key={b.id}>
-            <span>{b.title} — {b.author} · {"★".repeat(b.rating)}</span>
+            <span>{b.title}, {b.author} · {"★".repeat(b.rating)}</span>
             <button onClick={() => remove.mutate(b.id)}>Убрать</button>
           </li>
         ))}

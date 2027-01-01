@@ -1,4 +1,4 @@
-// Клиент API каталога: ошибки — свой класс ApiError со статусом и списком сообщений
+// Клиент API каталога. ApiError: статус и список сообщений сервера
 import type { NewProduct, Page, Product } from "./types";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";

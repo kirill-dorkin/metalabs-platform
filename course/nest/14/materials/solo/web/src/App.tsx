@@ -1,4 +1,4 @@
-// Книжная полка — пишем по ТЗ в TASK.ts (в корне проекта)
+// Книжная полка: пишите по ТЗ в TASK.ts (в корне проекта)
 export default function App() {
   return (
     <main>
