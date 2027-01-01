@@ -1,0 +1,48 @@
+/* Корпус, цвета и вид плиток готовы в car.css. Здесь раскладка: её пишете вы */
+/* ▸ 1 */
+.screen {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.map {
+  grid-column: span 3;
+  grid-row: span 2;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.status {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.music {
+  grid-column: span 2;
+}
+.trip {
+  grid-column: span 2;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.climate {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 2fr 1fr;
+}
+/* ◂ */
+
+/* ▸ 6 */
+.music {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* ◂ */

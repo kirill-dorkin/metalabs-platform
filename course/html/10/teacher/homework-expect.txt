@@ -1,5 +1,13 @@
 шапка: flex · space-between · center
-услуги: grid · repeat(3, 1fr) · gap 24px
-акция: 1 / -1 · #0f9c6a
-подвал: grid · gap 16px
-подвал: 2fr 1fr 1fr 1fr
+шапка: сверху и снизу 16px и 16px · по бокам 32px и 32px
+цены: grid · 280px 1fr 1fr · gap 24px
+отступ .main: 32px
+акция: 1 / -1 · фон #0b6b4b
+текст акции: #ffffff · 24px
+генеральная уборка: строк 3 · колонок 1
+после ремонта: строк 1 · колонок 2
+подвал: grid · колонок 4 · gap 16px
+подвал: padding 32px · фон #1d1f24 · текст #ffffff
+колонки подвала: 2fr 1fr 1fr 1fr
+карточка: flex · column
+цена: margin-top auto · 20px · bold

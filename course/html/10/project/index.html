@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Экран машины</title>
+  <link rel="stylesheet" href="car.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="screen">
+
+    <div class="status">
+      <div>18:42</div>
+      <div>На Иссык-Куль</div>
+      <div>−4°</div>
+    </div>
+
+    <section class="tile map">
+      <svg viewBox="0 0 440 250" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Карта: дорога от Бишкека до озера">
+        <path fill="#1d3a37" d="M0 0h440v250H0z"/>
+        <path fill="#25494a" d="M0 0h440v62c-40 18-70-8-112 6s-60 26-104 12-70-22-112-6S40 92 0 80z"/>
+        <path fill="#25494a" d="M0 250v-46c38-14 62 10 104 2s70-26 112-14 62 26 110 14 76-10 114-4v48z"/>
+        <path fill="#3f8fb0" d="M214 128c22-22 62-26 100-24s82-4 126 2v52c-44 10-92 6-134 2s-104-6-92-32z"/>
+        <g fill="none" stroke="#3d6462" stroke-width="4">
+          <path d="M0 150c40 0 70-20 110-16M110 134C98 90 124 40 112 0M150 126c6 40-20 80-10 124M262 92C250 60 280 30 270 0"/>
+          <path d="M190 158c40 36 150 30 250 26"/>
+        </g>
+        <path fill="none" stroke="#0f211f" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" d="M110 134c16-10 30-12 48-6s34-6 52-20 54-20 96-18"/>
+        <path fill="none" stroke="#ffb347" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M110 134c16-10 30-12 48-6s34-6 52-20 54-20 96-18"/>
+        <circle cx="306" cy="90" r="10" fill="#fff"/><circle cx="306" cy="90" r="5" fill="#e0562f"/>
+        <circle cx="158" cy="128" r="19" fill="#ffb347" opacity=".3"/>
+        <path fill="#fff" stroke="#0f211f" stroke-width="2" stroke-linejoin="round" d="M172 131l-25 9 6-12-4-13z"/>
+        <g fill="#fff" font-family="Arial, sans-serif" font-size="15" font-weight="700">
+          <text x="108" y="164">Бишкек</text>
+          <text x="252" y="70">Чолпон-Ата</text>
+          <text x="244" y="140" fill="#dff3fb" font-style="italic">Иссык-Куль</text>
+        </g>
+      </svg>
+    </section>
+
+    <section class="tile speed">
+      <div class="number">90</div>
+      <div class="note">км/ч</div>
+    </section>
+
+    <section class="tile battery">
+      <div class="number">82%</div>
+      <div class="battery__bar"></div>
+      <div class="note">заряд</div>
+    </section>
+
+    <section class="tile music">
+      <svg class="music__cover" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+        <path fill="#f2793f" d="M0 0h56v56H0z"/><circle cx="36" cy="20" r="9" fill="#ffdf9a"/>
+        <path fill="#7c2f3c" d="M0 42l16-18 11 12 9-8 20 20v8H0z"/>
+      </svg>
+      <div>
+        <div class="music__name">Горы</div>
+        <div class="note">Ночной эфир</div>
+      </div>
+    </section>
+
+    <section class="tile trip">
+      <div class="number">246 км</div>
+      <div class="trip__bar"></div>
+      <div class="note">Приедем в 21:50</div>
+    </section>
+
+    <section class="tile climate">
+      <div class="climate__seat">
+        <div class="number">22°</div>
+        <div class="note">водитель</div>
+      </div>
+      <div class="climate__fan">
+        <svg viewBox="0 0 120 34" width="120" height="34" aria-hidden="true"><path fill="#ffb347" d="M2 24h12v10H2zM23 19h12v15H23zM44 14h12v20H44zM65 9h12v25H65z"/><path fill="#45605f" d="M86 4h12v30H86zM107 0h12v34h-12z"/></svg>
+        <div class="note">обдув</div>
+      </div>
+      <div class="climate__seat">
+        <div class="number">24°</div>
+        <div class="note">пассажир</div>
+      </div>
+    </section>
+
+  </main>
+</body>
+</html>

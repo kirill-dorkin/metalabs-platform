@@ -1,0 +1,9 @@
+[
+  "const r = (s, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect(); return r('.main').left >= r('.menu').right - 1 && Math.abs(r('.main').right - document.documentElement.clientWidth) < 2",
+  "const r = (s, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect(); return r('.menu__link', 1).top > r('.menu__link').bottom && r('.menu').width < 90",
+  "const r = (s, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect(); const d = r('.disk'), p = r('.disk__play'); return Math.abs(d.left + d.width / 2 - p.left - p.width / 2) < 1 && Math.abs(d.top + d.height / 2 - p.top - p.height / 2) < 1",
+  "const r = (s, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect(); const d = r('.disk'), t = r('.hero__text'); return t.left > d.right && Math.abs(d.top + d.height / 2 - t.top - t.height / 2) < 1",
+  "const r = (s, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect(); const a = r('.wave__bar'), b = r('.wave__bar', 39), w = r('.wave'); return Math.abs(b.right - w.right) < 1 && Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 1",
+  "const r = (s, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect(); return r('.album', 1).left - r('.album').right === 12 && r('.album', 5).top > r('.album').bottom",
+  "const r = (s, i = 0) => document.querySelectorAll(s)[i].getBoundingClientRect(); const s = r('.player__song'), b = r('.player__buttons'), t = r('.player__time'), p = r('.player'); return b.left > s.right && t.left > b.right && p.right - t.right < 30"
+]

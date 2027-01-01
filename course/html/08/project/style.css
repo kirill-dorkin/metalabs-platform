@@ -1,0 +1,52 @@
+/* Корпус, обои и цвета готовы в phone.css. Здесь ваши правила */
+/* ▸ 1 */
+.lock {
+  display: none;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.apps {
+  list-style: none;
+  padding: 0;
+}
+.app {
+  display: inline-block;
+  width: 64px;
+  text-align: center;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.app__icon {
+  display: inline-block;
+  padding: 13px;
+  border-radius: 16px;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.app__name {
+  display: block;
+  margin: 6px 0 12px;
+  font-size: 13px;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.weather {
+  display: flex;
+  padding: 16px;
+  border-radius: 24px;
+  background-color: #2f6f8f;
+}
+/* ◂ */
+
+/* ▸ 6 */
+.dock {
+  display: flex;
+  padding: 12px 0;
+  border-radius: 32px;
+  background-color: #f0c9a4;
+}
+/* ◂ */

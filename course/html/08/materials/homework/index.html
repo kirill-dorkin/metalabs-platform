@@ -7,27 +7,34 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- HTML готов. Все шаги — в style.css -->
+  <!-- HTML готов. Все шаги в style.css -->
   <header class="header">
     <span class="header__logo">Сладко</span>
-    <nav class="nav">
-      <a class="nav__link" href="#">Торты</a>
-      <a class="nav__link" href="#">Пирожные</a>
-      <a class="nav__link nav__link--hidden" href="#">Админка</a>
+    <span class="header__note">Торты и пирожные на заказ</span>
+    <nav>
+      <ul class="menu">
+        <li class="menu__item"><a class="menu__link" href="#">Торты</a></li>
+        <li class="menu__item"><a class="menu__link" href="#">Пирожные</a></li>
+        <li class="menu__item menu__item--staff"><a class="menu__link" href="#">Админка</a></li>
+      </ul>
     </nav>
   </header>
   <main>
-    <h1>Пирожные <span class="badge">−15%</span></h1>
+    <h1>Пирожные</h1>
+    <h2><span class="badge">−15%</span> Эклер</h2>
+    <h2><span class="badge badge--empty">−15%</span> Корзинка</h2>
+    <p>Размер коробки:</p>
     <ul class="sizes">
       <li class="sizes__item">S</li>
       <li class="sizes__item">M</li>
       <li class="sizes__item">L</li>
     </ul>
     <a class="button" href="#">Заказать</a>
+    <span class="price">от 120 сом</span>
   </main>
   <footer class="footer">
-    <a class="footer__link" href="#">Доставка</a>
-    <a class="footer__link" href="#">Контакты</a>
+    <div class="footer__item"><a href="#">Доставка</a></div>
+    <div class="footer__item"><a href="#">Контакты</a></div>
   </footer>
 </body>
 </html>

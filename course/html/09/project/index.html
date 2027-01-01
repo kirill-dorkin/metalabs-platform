@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Волна, музыкальный сервис</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <nav class="menu">
+      <a class="menu__link menu__link--active" href="#" aria-label="Главная"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></a>
+      <a class="menu__link" href="#" aria-label="Поиск"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M16 16l5 5"/></svg></a>
+      <a class="menu__link" href="#" aria-label="Любимое"><svg viewBox="0 0 24 24"><path d="M12 20C5 15 3 12 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 3-2 6-9 11z"/></svg></a>
+      <a class="menu__link" href="#" aria-label="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/></svg></a>
+    </nav>
+    <main class="main">
+      <section class="hero">
+        <div class="disk">
+          <a class="disk__play" href="#" aria-label="Слушать"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z"/></svg></a>
+        </div>
+        <div class="hero__text">
+          <h1 class="hero__title">Ночной<br>Бишкек</h1>
+          <p class="hero__note">48 песен в дорогу</p>
+        </div>
+      </section>
+      <div class="wave" aria-hidden="true">
+        <div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div>
+        <div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div>
+        <div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div>
+        <div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div>
+        <div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div><div class="wave__bar"></div>
+      </div>
+      <section class="albums">
+        <a class="album" href="#">
+          <svg class="album__cover" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffb3c7" d="M0 0h48v48H0z"/><circle cx="34" cy="14" r="7" fill="#fff"/><path fill="#a3123f" d="M0 48l17-28 10 14 7-8 14 22z"/></svg>
+          Горы
+        </a>
+        <a class="album" href="#">
+          <svg class="album__cover" viewBox="0 0 48 48" aria-hidden="true"><path fill="#8fe3ff" d="M0 0h48v48H0z"/><path fill="none" stroke="#0b4a8f" stroke-width="4" stroke-linecap="round" d="M12 8l-4 12M26 8l-4 12M40 8l-4 12M14 28l-4 12M28 28l-4 12M42 28l-4 12"/></svg>
+          Дождь
+        </a>
+        <a class="album" href="#">
+          <svg class="album__cover" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffe04a" d="M0 0h48v48H0z"/><circle cx="24" cy="48" r="19" fill="#ff5a3c"/><path stroke="#ff5a3c" stroke-width="4" stroke-linecap="round" d="M24 21V9M9 26L3 17M39 26l6-9"/></svg>
+          Лето
+        </a>
+        <a class="album" href="#">
+          <svg class="album__cover" viewBox="0 0 48 48" aria-hidden="true"><path fill="#b9f2c0" d="M0 0h48v48H0z"/><path fill="#14532d" d="M19 10h10l15 38H4z"/><path fill="#ffe04a" d="M23 15h2v6h-2zM22 26h4v8h-4zM21 39h6v9h-6z"/></svg>
+          Дорога
+        </a>
+        <a class="album" href="#">
+          <svg class="album__cover" viewBox="0 0 48 48" aria-hidden="true"><path fill="#2b1a66" d="M0 0h48v48H0z"/><path fill="#ffe04a" d="M30 8a17 17 0 1 0 10 25A15 15 0 0 1 30 8z"/><circle cx="38" cy="14" r="2" fill="#fff"/><circle cx="42" cy="23" r="1.5" fill="#fff"/></svg>
+          Ночь
+        </a>
+        <a class="album" href="#">
+          <svg class="album__cover" viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffd2a6" d="M0 0h48v48H0z"/><path fill="#6b2f12" d="M9 20h25v10a11 11 0 0 1-11 11h-3A11 11 0 0 1 9 30z"/><path fill="none" stroke="#6b2f12" stroke-width="4" stroke-linecap="round" d="M34 24h3a4 4 0 0 1 0 9h-4M17 7v6M26 7v6"/></svg>
+          Кофе
+        </a>
+      </section>
+    </main>
+  </div>
+  <footer class="player">
+    <p class="player__song"><b>Огни проспекта</b><br>Айка и бэнд</p>
+    <div class="player__buttons">
+      <a href="#" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M19 5L9 12l10 7zM5 5h3v14H5z"/></svg></a>
+      <a href="#" aria-label="Слушать"><svg viewBox="0 0 24 24"><path d="M7 4l14 8-14 8z"/></svg></a>
+      <a href="#" aria-label="Вперёд"><svg viewBox="0 0 24 24"><path d="M5 5l10 7-10 7zM16 5h3v14h-3z"/></svg></a>
+    </div>
+    <p class="player__time">1:24</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,8 @@
+[
+  "const s = getComputedStyle(document.querySelector('.screen')); return s.display === 'grid' && s.gridTemplateColumns.split(' ').length === 4 && s.columnGap === '10px'",
+  "const w = (x) => document.querySelector(x).getBoundingClientRect(); return w('.map').width > w('.speed').width * 3 && Math.abs(w('.map').bottom - w('.speed').bottom) < 1 && w('.map').top < w('.speed').top",
+  "const w = (x) => document.querySelector(x).getBoundingClientRect(), d = [...document.querySelectorAll('.status div')].map((x) => x.getBoundingClientRect()); return w('.status').width > w('.map').width && d[0].top === d[2].top && Math.abs(d[2].right - w('.status').right) < 10 && w('.speed').left > w('.map').right",
+  "const w = (x) => document.querySelector(x).getBoundingClientRect(); return Math.abs(w('.music').width - w('.trip').width) < 1 && w('.music').top === w('.trip').top && w('.trip').width > w('.speed').width * 2",
+  "const c = document.querySelector('.climate').getBoundingClientRect(), d = [...document.querySelector('.climate').children].map((x) => x.getBoundingClientRect()); return d[0].top === d[2].top && Math.abs(d[1].width - d[0].width * 2) < 2 && Math.abs(c.width - document.querySelector('.status').offsetWidth) < 1",
+  "const w = (x) => document.querySelector(x).getBoundingClientRect(); return w('.music__name').left >= w('.music__cover').right + 11 && getComputedStyle(document.querySelector('.music')).alignItems === 'center'"
+]

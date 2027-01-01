@@ -1,0 +1,8 @@
+[
+  "return document.querySelector('.lock').offsetHeight === 0 && document.querySelector('.home').getBoundingClientRect().top < 60",
+  "const a = [...document.querySelectorAll('.app')].map((el) => Math.round(el.getBoundingClientRect().left)); return new Set(a).size === 4 && a[4] === a[0] && getComputedStyle(document.querySelector('.apps')).listStyleType === 'none'",
+  "const a = [...document.querySelectorAll('.app__icon')].map((el) => el.getBoundingClientRect()); return a.length === 12 && a.every((r) => r.width === 54 && r.height === 54)",
+  "return [...document.querySelectorAll('.app')].every((el) => el.querySelector('.app__name').getBoundingClientRect().top >= el.querySelector('.app__icon').getBoundingClientRect().bottom + 5) && getComputedStyle(document.querySelector('.app__name')).display === 'block'",
+  "const t = document.querySelector('.weather__temp').getBoundingClientRect(), x = document.querySelector('.weather__text').getBoundingClientRect(); return x.left >= t.right && Math.round(x.top) === Math.round(t.top)",
+  "const a = [...document.querySelectorAll('.dock__app')].map((el) => el.getBoundingClientRect()); return a.every((r) => r.top === a[0].top) && a[3].left > a[2].right"
+]

@@ -1,0 +1,175 @@
+/* Готово: цвета, размеры, обложки и анимация. Раскладки пока нет: её напишете вы */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #ffffff;
+  background-color: #2438c9;
+  font-family: Arial, sans-serif;
+}
+a { color: inherit; text-decoration: none; }
+p, h1 { margin: 0; }
+svg { display: block; }
+
+.app { min-height: calc(100vh - 72px); }
+.menu { padding: 20px 12px; background-color: #16248c; }
+.menu__link {
+  display: inline-block;
+  width: 44px;
+  padding: 10px;
+  border-radius: 14px;
+}
+.menu__link--active { color: #16248c; background-color: #ffe04a; }
+.menu__link svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.main { min-width: 0; padding: 24px; }
+
+/* Пластинка: дорожки и наклейка крутятся под кнопкой */
+.disk {
+  position: relative;
+  width: 208px;
+  height: 208px;
+}
+.disk::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, #ff5a3c 50%, transparent 51%),
+    conic-gradient(#ffffff00 8%, #ffffff55 13%, #ffffff00 18% 58%, #ffffff55 63%, #ffffff00 68%),
+    repeating-radial-gradient(circle, #11131f 0 4px, #2c3043 5px 6px);
+  animation: spin 6s linear infinite;
+}
+.disk__play {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  padding: 14px;
+  border-radius: 50%;
+  color: #16248c;
+  background-color: #ffe04a;
+  display: block;
+}
+.disk__play svg, .player__buttons svg { fill: currentColor; }
+.hero__title { font-size: 58px; line-height: 1; }
+.hero__note { margin-top: 14px; font-size: 20px; }
+
+/* Звуковая волна: у каждой полоски своя высота */
+.wave { height: 92px; margin: 24px 0; overflow: hidden; }
+.wave__bar {
+  width: 5px;
+  height: 33%;
+  border-radius: 4px;
+  background-color: #ffe04a;
+  animation: sound 0.9s ease-in-out infinite alternate;
+}
+.wave__bar:nth-child(3n) { height: 70%; animation-delay: -0.3s; }
+.wave__bar:nth-child(4n) { height: 50%; animation-delay: -0.6s; }
+.wave__bar:nth-child(5n) { height: 96%; animation-delay: -0.5s; }
+.wave__bar:nth-child(7n) { height: 20%; animation-delay: -0.2s; }
+
+.album {
+  display: block;
+  height: 56px;
+  padding: 4px;
+  border-radius: 14px;
+  background-color: #3d52e6;
+  font-weight: bold;
+  line-height: 48px;
+  white-space: nowrap;
+}
+.album__cover { display: inline-block; width: 48px; margin-right: 8px; border-radius: 10px; vertical-align: top; }
+
+.player { min-height: 72px; padding: 14px 24px; color: #10194f; background-color: #ffe04a; }
+.player__song { line-height: 1.4; }
+.player__buttons svg { display: inline-block; width: 32px; margin: 0 4px; vertical-align: middle; }
+.player__time { font-weight: bold; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes sound { to { transform: scaleY(0.55); } }
+@media (prefers-reduced-motion: reduce) { .disk::before, .wave__bar { animation: none; } }
+@media (max-width: 560px) {
+  .disk { width: 160px; height: 160px; }
+  .hero__title { font-size: 44px; }
+  .hero__note { font-size: 17px; }
+}
+@media (max-width: 440px) {
+  .menu { padding: 16px 6px; }
+  .main { padding: 20px 14px; }
+  .disk { width: 124px; height: 124px; }
+  .disk__play { width: 44px; height: 44px; padding: 10px; }
+  .hero__title { font-size: 34px; }
+  .hero__note { font-size: 15px; }
+  .player { padding: 14px; }
+}
+@media (min-width: 1000px) {
+  .main { padding: 32px; }
+  .disk { width: 300px; height: 300px; }
+  .disk__play { width: 88px; height: 88px; padding: 20px; }
+  .hero__title { font-size: 96px; }
+  .hero__note { font-size: 24px; }
+  .wave { height: 140px; margin: 28px 0; }
+}
+
+/* Дальше ваши правила */
+/* ▸ 1 */
+.app {
+  display: flex;
+}
+.main {
+  flex: 1;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.disk {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wave__bar {
+  flex: 1;
+}
+/* ◂ */
+
+/* ▸ 6 */
+.albums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.album {
+  flex: 1 1 130px;
+}
+/* ◂ */
+
+/* ▸ 7 */
+.player {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+/* ◂ */

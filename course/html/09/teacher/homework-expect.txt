@@ -1,7 +1,14 @@
-шапка: flex · center · gap 32px
-меню: flex · gap 20px
-телефон: margin-left auto
-услуги: flex · gap 24px
-услуга: grow 1 · basis 0%
-услуга: column
+страница: margin 0px 0px · arial, sans-serif
+цвета: фон #eef1f5 · текст #1c2733
+шапка: flex · gap 32px · align-items center
+шапка: padding 16px 32px 16px 32px · фон #ffffff
+меню: flex · gap 28px
+пункт меню: #1c2733 · подчёркивание none
+телефон: margin-left auto · меню на месте
+услуги: flex · gap 24px · padding 32px 32px 32px 32px
+услуга: доля 1 · начальная ширина 0px
+услуга: padding 24px 24px 24px 24px · фон #ffffff · скругление 12px
+карточка: flex column · дети во всю ширину
 кнопка: margin-top auto
+кнопка: padding 12px 12px 12px 12px · фон #b93815 · скругление 8px
+текст кнопки: #ffffff · center · подчёркивание none
