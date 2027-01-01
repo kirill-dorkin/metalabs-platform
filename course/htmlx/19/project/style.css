@@ -1,0 +1,52 @@
+/* Жители нарисованы в index.html, вода, песок и пузыри готовы в aquarium.css.
+   Кто где плавает, решаете вы */
+/* ▸ 1 */
+.tank {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-areas:
+    "shark shark jelly"
+    "weed turtle jelly"
+    "weed crab crab";
+}
+/* ◂ */
+
+/* ▸ 2 */
+.shark {
+  grid-area: shark;
+}
+.jelly {
+  grid-area: jelly;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.weed {
+  grid-area: weed;
+}
+.turtle {
+  grid-area: turtle;
+}
+.crab {
+  grid-area: crab;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.windows img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border: 6px solid #ffc04d;
+  border-radius: 50%;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.windows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 16px;
+  place-items: center;
+}
+/* ◂ */

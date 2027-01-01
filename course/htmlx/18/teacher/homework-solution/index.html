@@ -14,12 +14,13 @@
     ═══════════════════════════════════════════════════════
     HTML&CSS #18 · Домашнее задание · Мастерская «Глина»
     ═══════════════════════════════════════════════════════
-    Лендинг с урока 17: шапка на flex. Кнопка
-    «Записаться» в разметке уже есть. HTML не меняем:
-    все шаги в style.css.
+    Лендинг с урока 17: шапка на flex и для телефона,
+    ценники и ближайший мастер-класс строкой.
+    HTML не меняем, все шаги в style.css: написано, что
+    должно получиться, а чем это сделать, решаете вы.
     После шага: Ctrl+S → F5 → сверить по «Проверьте:».
   -->
-  <header>
+  <header id="up">
     <h1 class="logo">Мастерская Глина</h1>
     <a class="sign" href="#classes">Записаться</a>
     <nav>
@@ -32,7 +33,26 @@
   <main>
     <section id="about">
       <h2>О мастерской</h2>
-      <p>Лепим и обжигаем посуду в центре Бишкека.</p>
+      <p>Лепим и обжигаем посуду <strong>в центре Бишкека</strong>.</p>
+      <img src="img/wheel.svg" alt="Кувшин на гончарном круге" width="600" height="400">
+    </section>
+
+    <section id="shop">
+      <h2>Готовая посуда</h2>
+      <div class="goods">
+        <figure>
+          <img src="img/mug.svg" alt="Кружка" width="600" height="400">
+          <figcaption>Кружка · 1200 сом</figcaption>
+        </figure>
+        <figure>
+          <img src="img/bowl.svg" alt="Миска" width="600" height="400">
+          <figcaption>Миска · 900 сом</figcaption>
+        </figure>
+        <figure>
+          <img src="img/vase.svg" alt="Ваза" width="600" height="400">
+          <figcaption>Ваза · 2400 сом</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section id="classes">
@@ -50,14 +70,35 @@
       </article>
     </section>
 
+    <section id="schedule">
+      <h2>Расписание</h2>
+      <ul>
+        <li>Пн · выходной</li>
+        <li>Вт · 10:00, обжиг посуды</li>
+        <li>Ср · 10:00, выдача изделий</li>
+        <li>Чт · 10:00, обжиг посуды</li>
+        <li>Пт · 10:00, выдача изделий</li>
+        <li>Сб · 14:00, кружка за вечер</li>
+        <li>Вс · 12:00, гончарный круг</li>
+      </ul>
+    </section>
+
     <section id="faq">
       <h2>Вопросы</h2>
       <dl>
         <dt>Нужен опыт?</dt>
-        <dd>Нет, учим с нуля.</dd>
+        <dd>Нет, <a href="#classes">учим с нуля</a>.</dd>
         <dt>Когда забрать изделие?</dt>
         <dd>Через неделю, после обжига.</dd>
       </dl>
+    </section>
+
+    <section id="map">
+      <h2>Как нас найти</h2>
+      <figure>
+        <img src="img/map.svg" alt="Схема: мастерская у сквера" width="600" height="400">
+        <figcaption>Угол Киевской и Манаса</figcaption>
+      </figure>
     </section>
   </main>
 
@@ -65,5 +106,11 @@
     <h2>Ближайший мастер-класс</h2>
     <p>Суббота, 14:00.</p>
   </aside>
+
+  <footer>
+    <p><a href="tel:+996555123456">+996 555 12 34 56</a></p>
+    <p><a href="mailto:hi@glina.kg">hi@glina.kg</a></p>
+    <p><a href="#up">Наверх</a></p>
+  </footer>
 </body>
 </html>

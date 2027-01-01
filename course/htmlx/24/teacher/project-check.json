@@ -1,0 +1,9 @@
+[
+  "const d = document.querySelector('.day'); return d.children[0].textContent === 'июнь' && d.children[2].textContent === 'суббота' || d.textContent",
+  "const t = document.querySelector('.tab.on i'); return !!t && getComputedStyle(t).backgroundImage.includes('data:image/svg+xml')",
+  "const i = document.querySelector('.photo img'); await i.decode(); return i.naturalWidth === 600 && i.alt !== '' && i.getBoundingClientRect().height > 150",
+  "const p = document.querySelector('.letter h1 + p').textContent; return p === 'Высота > 2\\u00a0700\\u00a0м, зато рюкзак < 8\\u00a0кг.' || p",
+  "const l = [...document.querySelectorAll('.bag > li')]; return l.length === 3 && l[0].textContent === 'Вода > 1\\u00a0л' && getComputedStyle(l[0]).borderRadius === '999px'",
+  "const top = (s) => document.querySelector(s).getBoundingClientRect().top, end = (s) => document.querySelector(s).getBoundingClientRect().bottom; const a = Math.round(top('h1') - end('.photo')), b = Math.round(top('.bag') - end('h1 + p')); return a === 28 && b === 20 || a + ' ' + b",
+  "const t = document.querySelector('.ticket').firstChild, r = document.createRange(), y = (i) => { r.setStart(t, i); r.setEnd(t, i + 1); return Math.round(r.getBoundingClientRect().top); }; const n = t.data.indexOf('1'); return y(0) < y(n) && y(n) === y(n + 2) && document.querySelector('.bye').textContent.endsWith('<3')"
+]

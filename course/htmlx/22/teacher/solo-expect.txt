@@ -3,3 +3,5 @@
 кадры pulse: в середине transform
 колонка: pulse · 1s · 3
 кнопка: pulse · 2s · infinite
+кадры glow: в конце background-color
+метка: glow · 1s · infinite · alternate

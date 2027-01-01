@@ -1,0 +1,9 @@
+[
+  "const cs = (x) => getComputedStyle(document.querySelector(x)); return cs('.title').fontFamily.startsWith('Impact') && cs('.title').textTransform === 'uppercase' && Math.abs(parseFloat(cs('.title').lineHeight) / parseFloat(cs('.title').fontSize) - 1.1) < 0.01",
+  "const cs = (x) => getComputedStyle(document.querySelector(x)); return cs('.title').fontFamily.startsWith('Impact') && ['.club', '.band', '.price'].every((x) => cs(x).fontFamily.startsWith('Georgia'))",
+  "const cs = (x) => getComputedStyle(document.querySelector(x)); return cs('.info').backgroundColor === 'rgba(10, 12, 50, 0.75)' && cs('.band').color === 'rgb(255, 246, 220)'",
+  "const cs = (x) => getComputedStyle(document.querySelector(x)); return Math.round(parseFloat(cs('.band').lineHeight) * 10) === 289 && document.querySelector('.band').getBoundingClientRect().height > 95",
+  "const cs = (x) => getComputedStyle(document.querySelector(x)); return cs('.glow').backgroundColor === 'rgba(255, 224, 130, 0.25)'",
+  "const cs = (x) => getComputedStyle(document.querySelector(x)); return cs('.smoke').opacity === '0.2'",
+  "const add = []; for (const s of document.styleSheets) for (const r of s.cssRules) if ((r.selectorText || '').includes(':hover')) add.push(r.cssText.replaceAll(':hover', '.on')); const cs = (x) => getComputedStyle(document.querySelector(x)); const time = cs('.notes').transitionDuration, was = cs('.notes').opacity; const st = document.createElement('style'); st.textContent = add.join(' ') + ' * { transition: none !important }'; document.head.append(st); document.querySelector('.poster').classList.add('on'); return time === '1s, 1s' && was === '0' && cs('.notes').opacity === '1' && cs('.notes').transform === 'matrix(1, 0, 0, 1, 0, -16)'"
+]

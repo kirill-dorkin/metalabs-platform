@@ -41,16 +41,24 @@ aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius
 /*
   ── ШАГ 2 · ЦВЕТА ИЗ ПЕРЕМЕННЫХ ──
   Что: фон шапки header из --violet, фон страницы
-       body из --paper.
-  Проверьте: страница выглядит как раньше, цвета
-             теперь из переменных. Поменяйте --violet
-             на #2f6f4f: шапка зелёная. Верните.
+       body из --paper, рамка колонки aside 2px solid
+       из --violet. Колонку «Набор открыт» выделим:
+       внутри aside дайте --violet своё значение
+       #d9822b (оранжевый).
+  Проверьте: шапка и страница как раньше, рамка
+             колонки оранжевая. Поменяйте --violet
+             в :root на #2f6f4f: шапка зелёная, рамка
+             по-прежнему оранжевая. Верните.
 */
 header {
   background-color: var(--violet);
 }
 body {
   background-color: var(--paper);
+}
+aside {
+  --violet: #d9822b;
+  border: 2px solid var(--violet);
 }
 
 /*
@@ -69,10 +77,10 @@ section > p {
   Что: имена фиолетовые из-за !important ниже. Из-за
        него и имя Алии фиолетовое, а должно быть серым
        (правило #teacher .away h3 выше). Уберите
-       !important и напишите селектор весомее, чем
-       article h3.
+       !important, напишите селектор весомее, чем
+       article h3, а цвет возьмите из --violet.
   Проверьте: Тимур фиолетовый, Алия серая.
 */
 #teacher h3 {
-  color: #5b2a86;
+  color: var(--violet);
 }

@@ -1,0 +1,7 @@
+[
+  "const s = getComputedStyle(document.querySelector('.tank')), top = document.querySelector('.tank').getBoundingClientRect(), b = [...document.querySelectorAll('.tank svg')].map((x) => x.getBoundingClientRect()); return s.gridTemplateAreas === '\"shark shark jelly\" \"weed turtle jelly\" \"weed crab crab\"' && s.gridTemplateColumns.split(' ').length === 3 && b.every((x) => x.bottom <= top.bottom)",
+  "const w = (x) => document.querySelector(x).getBoundingClientRect(); return w('.shark').width > w('.crab').width * 1.9 && w('.shark').top < w('.crab').top && w('.jelly').height > w('.shark').height * 1.9 && w('.jelly').left > w('.shark').right",
+  "const w = (x) => document.querySelector(x).getBoundingClientRect(); return w('.weed').height > w('.turtle').height * 1.9 && w('.weed').right < w('.turtle').left && w('.turtle').top > w('.shark').bottom && w('.crab').top > w('.turtle').bottom && w('.crab').width > w('.turtle').width * 1.9",
+  "return [...document.querySelectorAll('.windows img')].every((x) => { const s = getComputedStyle(x); return x.offsetWidth === 120 && x.offsetHeight === 120 && s.objectFit === 'cover' && s.borderRadius === '50%' && s.borderTopWidth === '6px'; })",
+  "const f = [...document.querySelectorAll('.windows figure')].map((x) => x.getBoundingClientRect()), s = getComputedStyle(document.querySelector('.windows')); return s.display === 'grid' && s.gridTemplateColumns.split(' ').length === 4 && f[0].top === f[3].top && s.justifyItems === 'center' && f[0].width < 130"
+]

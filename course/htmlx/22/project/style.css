@@ -1,0 +1,56 @@
+/* Космодром нарисован в index.html, его вид готов в scene.css.
+   Всё пока неподвижно: движение пишете вы */
+/* ▸ 1 */
+@keyframes blink {
+  50% { opacity: 0.1; }
+}
+.star {
+  animation: blink 3s infinite;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.board {
+  animation: blink 1s 5;
+}
+/* ◂ */
+
+/* ▸ 3 */
+@keyframes fire {
+  from { transform: scale(0.6); }
+  to { transform: scale(1.1); }
+}
+.fire {
+  animation: fire 0.2s infinite alternate;
+}
+/* ◂ */
+
+/* ▸ 4 */
+@keyframes smoke {
+  from { opacity: 0.9; transform: scale(0.3); }
+  to { opacity: 0; transform: scale(2); }
+}
+.smoke {
+  animation: smoke 2s infinite;
+}
+/* ◂ */
+
+/* ▸ 5 */
+@keyframes fly {
+  40% { transform: translateY(0); }
+  70% { transform: translateY(-1000px); }
+}
+.rocket {
+  animation: fly 12s infinite;
+}
+/* ◂ */
+
+/* ▸ 6 */
+@keyframes swing {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(12deg); }
+}
+.ufo {
+  animation: swing 3s infinite alternate;
+}
+/* ◂ */

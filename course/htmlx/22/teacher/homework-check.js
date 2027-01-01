@@ -1,17 +1,34 @@
-// Кадры rise, spin, pulse, hop; заголовок, круг, колонка, метка
-const anim = (sel, ...keys) => ['name', 'duration', ...keys].map((k) => css(sel, 'animation-' + k)).join(' · ');
-// from и 0%, to и 100% — одно и то же; кадр с обычным видом писать не обязательно
+// Кадры и их запуск. Одно и то же пишут по-разному: from и 0%, 300ms и 0.3s, кадр с обычным видом можно не писать
+const sec = (v) => v.replace(/(^|[^\d.])(\d*\.?\d+)ms\b/g, (m, a, n) => a + n / 1000 + 's').replace(/(^|[^\d.])(\d*\.?\d+)s\b/g, (m, a, n) => a + Number(n) + 's');
+const anim = (sel, w = 1200) => { const v = (k) => css(sel, 'animation-' + k, w); return v('name') === '—' || v('name') === 'none' ? 'нет' : ['name', 'duration', 'iteration-count', 'direction'].map((k) => sec(v(k)).replace('—', { duration: '0s', 'iteration-count': '1', direction: 'normal' }[k])).join(' · '); };
 const frame = (name, at) => { const f = frames(name).split(' · ').find((x) => x.split(' (')[0].split(', ').some((s) => at.includes(s))); return f ? f.split(' (')[1].replace(/\)$/, '').split(', ').sort().join(', ') : '—'; };
+const START = ['from', '0%'], END = ['to', '100%'];
+// последний кадр с обычным видом писать не обязательно
+const usual = (name) => (['—', 'opacity, transform'].includes(frame(name, END)) ? 'обычный вид' : frame(name, END));
 step(1);
-log('кадры rise: в начале ' + frame('rise', ['from', '0%']) + ' · в конце ' + frame('rise', ['to', '100%']));
+log('кадры rise: в начале ' + frame('rise', START) + ' · в конце ' + usual('rise'));
+log('надпись на фото: ' + anim('.hero p'));
 step(2);
-log('заголовок: ' + anim('header h1'));
+log('кадры spin: в конце ' + frame('spin', END));
+log('круг: ' + anim('.wheel') + ' · ' + css('.wheel', 'animation-timing-function'));
 step(3);
-log('кадры spin: в конце ' + frame('spin', ['to', '100%']));
-log('круг: ' + anim('.wheel', 'iteration-count', 'timing-function'));
+log('цвет огня --fire: ' + [css('html', '--fire'), css('body', '--fire')].find((v) => v !== '—'));
+log('кадры heat: на середине ' + frame('heat', ['50%']));
+log('печь: ' + anim('.kiln') + ' · другие значки: ' + anim('.icons li'));
 step(4);
-log('кадры pulse: в середине ' + frame('pulse', ['50%']));
-log('колонка: ' + anim('aside', 'iteration-count'));
+log('кадры sway: на четверти ' + frame('sway', ['25%']) + ' · на трёх четвертях ' + frame('sway', ['75%']));
+log('колонка: ' + anim('aside'));
 step(5);
-log('кадры hop: в конце ' + frame('hop', ['to', '100%']));
-log('метка: ' + anim('.badge', 'iteration-count', 'direction'));
+log('кадры hop: в конце ' + frame('hop', END));
+log('счётчик: ' + anim('.sign .count'));
+step(6);
+log('кадры grow: в начале ' + frame('grow', START) + ' · в конце ' + usual('grow'));
+log('карточка окна: ' + anim('.modal-card'));
+step(7);
+const smooth = sec(css('article', 'transition')), plain = (v) => v.replace(/(^|[\s(])\./g, '$10.').replace(/(^|\s)0px/g, '$10');
+const has = (p) => (smooth.split(/, /).some((x) => /(^|\s)0\.2s/.test(x) && (x.includes(p) || !/transform|box-shadow/.test(x))) ? '0.2s' : 'рывком');
+log('карточка под курсором: ' + hover('article', 'transform') + ' · тень ' + plain(hover('article', 'box-shadow')));
+log('плавно в обе стороны: подъём ' + has('transform') + ' · тень ' + has('box-shadow'));
+step(8);
+log('кадры breathe: на середине ' + frame('breathe', ['50%']));
+log('кнопка на 700: ' + anim('.sign', 700) + ' · на 701: ' + anim('.sign', 701) + ' · счётчик на 700: ' + anim('.sign .count', 700));

@@ -1,0 +1,96 @@
+/* Готово: размеры, рисунок и места на афише. Шрифты и прозрачность пишутся в style.css */
+* { box-sizing: border-box; }
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 16px;
+  background: #0a0b26;
+  font-family: Arial, sans-serif;
+}
+
+.poster {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  height: 660px;
+  padding: 22px;
+  border-radius: 10px;
+  color: #fff6dc;
+  background: linear-gradient(#10123f, #3b1f6e 48%, #b4406f 74%);
+  box-shadow: 0 20px 50px #000000;
+}
+
+/* рисунок всегда 440 на 660: на телефоне края уходят за афишу */
+.scene {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 440px;
+  height: 660px;
+  margin-left: -220px;
+}
+
+.picture, .smoke, .notes {
+  position: absolute;
+  inset: 0;
+  width: 440px;
+  height: 660px;
+}
+
+/* круг вокруг луны: пока без цвета */
+.glow {
+  position: absolute;
+  top: 184px;
+  left: 140px;
+  width: 284px;
+  height: 284px;
+  border-radius: 50%;
+}
+
+/* ноты невидимы, пока на афишу не навели мышь */
+.notes { opacity: 0; }
+
+.club, .title, .info { position: relative; }
+
+.club {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.title {
+  margin: 0;
+  font-size: 58px;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+@media (min-width: 472px) {
+  .title { font-size: 88px; }
+}
+
+.info {
+  margin-top: auto;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 246, 220, 0.3);
+  border-radius: 10px;
+}
+
+.date, .band, .price { margin: 0; }
+
+.date, .price {
+  font-size: 21px;
+  font-weight: bold;
+}
+
+.band {
+  padding: 8px 0;
+  font-size: 17px;
+  line-height: 1;
+}

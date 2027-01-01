@@ -1,0 +1,92 @@
+/* Готово: вид страницы и рисунков. Цвета времён года пишутся в style.css */
+* { box-sizing: border-box; }
+
+body {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 12px;
+  background-color: #f3eee4;
+  color: #33302b;
+  font-family: Georgia, serif;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 28px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+h2 {
+  margin: 0;
+  padding: 6px;
+  font-size: 22px;
+  text-align: center;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#year {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.season {
+  position: relative;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.months {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  padding: 8px 6px 10px;
+  font-size: 14px;
+}
+
+/* температура: белая табличка на рисунке */
+.season p {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  margin: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+}
+#year p {
+  background-color: #ffffff;
+  color: #5d5a55;
+}
+
+/* рисунок один на всех. Второе значение в var() это цвет, пока переменной нет: серый эскиз */
+.picture { display: block; width: 100%; }
+.sky { fill: var(--sky, #e6e2d9); }
+.hill { fill: var(--hill, #cfcac0); }
+.leaf { fill: var(--leaf, #aaa59b); }
+.fall { fill: var(--fall, transparent); }
+
+.fall ellipse { animation: fall 7s linear infinite; }
+.fall ellipse:nth-child(3n) { animation-duration: 9s; }
+.fall ellipse:nth-child(3n + 1) { animation-duration: 11s; }
+@keyframes fall {
+  from { transform: translate(14px, -112px); }
+  to { transform: translate(-14px, 112px); }
+}
+@media (prefers-reduced-motion: reduce) { .fall ellipse { animation: none; } }
+
+@media (min-width: 560px) {
+  body { padding: 20px; }
+  h1 { font-size: 38px; }
+  h2 { font-size: 24px; }
+  #year { gap: 16px; }
+  .months { gap: 2px 14px; font-size: 16px; }
+}

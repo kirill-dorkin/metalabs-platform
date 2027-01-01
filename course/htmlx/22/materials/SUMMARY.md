@@ -25,6 +25,11 @@
 - С `infinite`: качание без рывка.
 - `4 alternate`: два прыжка, конец на месте.
 
+## Поворот (rotate · linear)
+- `transform: rotate(360deg)`: полный оборот.
+- Минус влево, плюс вправо: `rotate(-12deg)`.
+- `linear`: одна скорость, без торможения.
+
 ## Исключения и ловушки
 1. Кадры сами не запускаются: нужно `animation` у элемента.
 2. Имя в `animation` совпадает с `@keyframes` буква в букву.
@@ -46,4 +51,5 @@
 | Сколько раз | animation-iteration-count | «итерейшн каунт» | `3` |
 | Без конца | infinite | «инфинит» | `pulse 2s infinite` |
 | Туда и обратно | alternate | «олтернейт» | `float 3s infinite alternate` |
-| Одна скорость | linear | «линеар» | `spin 2s linear infinite` |
+| Одна скорость | linear | «линеар» | `turn 2s linear infinite` |
+| Поворот | rotate | «роутейт» | `transform: rotate(360deg)` |

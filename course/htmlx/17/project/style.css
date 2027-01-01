@@ -1,0 +1,54 @@
+/* Картинки нарисованы в index.html, их вид готов в scene.css.
+   Цвета они берут из переменных: их пишете вы */
+/* ▸ 1 */
+:root {
+  --sky: #6ec3f0;
+  --hill: #6fb544;
+  --leaf: #23804a;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.winter {
+  --sky: #b7cfe4;
+  --hill: #f4f8fc;
+  --leaf: #4a739c;
+  --fall: #ffffff;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.spring {
+  --sky: #bfe6ee;
+  --hill: #a5d66f;
+  --leaf: #c93a76;
+  --fall: #ff9fc3;
+}
+.autumn {
+  --sky: #f3d9a4;
+  --hill: #d9a441;
+  --leaf: #bf4519;
+  --fall: #e0702a;
+}
+/* ◂ */
+
+/* ▸ 4 */
+h2 {
+  background-color: var(--leaf);
+  color: #ffffff;
+}
+/* ◂ */
+
+/* ▸ 5 */
+#year > li {
+  border: 4px solid var(--leaf);
+  border-radius: 20px;
+}
+/* ◂ */
+
+/* ▸ 6 */
+#year .hot {
+  background-color: #d63a1a;
+  color: #ffffff;
+}
+/* ◂ */

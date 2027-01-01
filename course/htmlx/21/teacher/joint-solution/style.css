@@ -3,7 +3,8 @@
   style.css · стили лендинга
   ═══════════════════════════════════════════════════════
   Оформление уже готово. Сегодня пишем шаги 1–6
-  внизу файла, под комментарием каждого шага.
+  внизу файла: шаги 1 и 2 под своим комментарием,
+  шаги 3–6 в одном медиазапросе в самом конце.
 */
 
 /* готово: оформление уроков 14–20 */
@@ -11,7 +12,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; font-family: "Nunito", sans-serif; line-height: 1.6; color: #1f2d3a; background-color: var(--sand); display: grid; grid-template-columns: 1fr 280px; grid-template-areas: "head head" "main side" "foot foot"; }
-header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; color: #ffffff; padding: 24px 32px; min-height: 180px; background: #1d5c7a; background-image: url("img/night.svg"); background-size: cover; }
+header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; color: #ffffff; padding: 24px 32px; min-height: 180px; background: #1d5c7a; background-image: url("img/night.svg"); background-size: cover; }
 header h1 { margin: 0; font-size: 28px; }
 .logo { flex-basis: 240px; flex-shrink: 0; }
 nav { align-self: flex-end; }
@@ -42,10 +43,16 @@ figure .price { margin: 0; padding: 10px 14px 0; font-size: 20px; font-weight: b
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .gallery img { display: block; width: 100%; height: 180px; border-radius: 12px; object-fit: cover; }
 footer { grid-area: foot; padding: 16px 32px; background-color: var(--sea); color: #ffffff; }
+/* готово: шапка на телефоне из урока 18, теперь до 700px, как и остальные правила для телефона */
+@media (max-width: 700px) {
+  header { flex-wrap: wrap; padding: 16px; }
+  header .logo { flex-basis: 150px; font-size: 20px; }
+  nav { order: 1; flex-basis: 100%; }
+}
 
 /* готово: метки, иконка, фото с надписью и окно брони (разметка в index.html) */
 .badge { color: #1f2d3a; font-size: 14px; font-weight: bold; vertical-align: middle; }
-.fav { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; font-size: 22px; text-decoration: none; }
+.fav { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; font-size: 22px; text-decoration: none; }
 .fav .count { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: #e0525a; color: #ffffff; font-size: 12px; font-weight: bold; }
 .hero { display: flex; align-items: flex-end; min-height: 220px; padding: 24px; border-radius: 16px; overflow: hidden; background-image: url("img/lake.svg"); background-size: cover; }
 .hero p { margin: 0; color: #ffffff; font-size: 28px; font-weight: bold; }
@@ -71,8 +78,9 @@ footer { grid-area: foot; padding: 16px 32px; background-color: var(--sea); colo
        страницы 16px, значит 28px это 1.75rem.
   Как: два новых правила с теми же селекторами.
   Проверьте: на вид ничего не поменялось. Chrome →
-             Настройки → Размер шрифта «Крупный»:
-             логотип и подводки выросли.
+             Настройки → Внешний вид → Размер шрифта
+             «Крупный»: логотип и подводки выросли.
+             Верните «Средний».
 */
 header h1 {
   font-size: 1.75rem;
@@ -83,12 +91,13 @@ section > p {
 
 /*
   ── ШАГ 2 · КАРТОЧКА ОКНА В ПРОЦЕНТАХ ──
-  Что: карточка брони .modal-card шириной 360px не
-       помещается на телефоне. Ширина 90% экрана,
-       но не шире 360px (max-width).
-  Проверьте: F12 → значок телефона → 375, нажмите
-             «Забронировать»: карточка целиком на
-             экране, справа и слева поля.
+  Что: карточка брони .modal-card всегда 360px, на
+       маленьком телефоне она шире экрана. Ширина 90%
+       экрана, но не шире 360px (max-width).
+  Проверьте: на 1280 нажмите «Забронировать»: карточка
+             прежняя, 360px. На телефоне посмотрите
+             в шаге 3: пока сама страница шире экрана,
+             окно растягивается вместе с ней.
 */
 .modal-card {
   width: 90%;
@@ -96,22 +105,21 @@ section > p {
 }
 
 /*
+  ══ ПРАВИЛА ТЕЛЕФОНА: ШАГИ 3–6 ══
+  Медиазапрос для них один, в самом конце файла, под
+  шагом 6. Начните его в шаге 3, а правила шагов 4, 5
+  и 6 дописывайте внутрь, до его последней скобки }.
+
   ── ШАГ 3 · ОДНА КОЛОНКА ДО 700PX ──
   Что: на экранах до 700px у body одна колонка 1fr,
        области "head" "main" "side" "foot" друг под
        другом. Колонке aside отступы margin: 0 16px 24px.
   Проверьте: на 375 «Сегодня на озере» под
-             разделами, на 1280 снова справа.
+             разделами, на 1280 снова справа. На 375
+             нажмите «Забронировать»: карточка целиком
+             на экране, поля по краям примерно по 19px.
 */
-@media (max-width: 700px) {
-  body {
-    grid-template-columns: 1fr;
-    grid-template-areas: "head" "main" "side" "foot";
-  }
-  aside {
-    margin: 0 16px 24px;
-  }
-}
+
 
 /*
   ── ШАГ 4 · ГАЛЕРЕЯ ДО 700PX ──
@@ -120,11 +128,7 @@ section > p {
   Проверьте: на 375 фото по два в ряд, на 1280
              по три.
 */
-@media (max-width: 700px) {
-  .gallery {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
+
 
 /*
   ── ШАГ 5 · ШАПКА НЕ ЛИПКАЯ ДО 700PX ──
@@ -134,12 +138,7 @@ section > p {
   Проверьте: на 375 прокрутите: шапка уезжает
              вверх вместе со страницей.
 */
-@media (max-width: 700px) {
-  header {
-    position: static;
-    min-height: 0;
-  }
-}
+
 
 /*
   ── ШАГ 6 · КНОПКА БРОНИ И ТРИ ШИРИНЫ ──
@@ -151,6 +150,20 @@ section > p {
              кнопка во всю ширину, на 768 как раньше.
 */
 @media (max-width: 700px) {
+  body {
+    grid-template-columns: 1fr;
+    grid-template-areas: "head" "main" "side" "foot";
+  }
+  aside {
+    margin: 0 16px 24px;
+  }
+  .gallery {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  header {
+    position: static;
+    min-height: 0;
+  }
   .book {
     flex-basis: 100%;
     text-align: center;

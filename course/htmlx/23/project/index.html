@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Полёт на воздушном шаре</title>
+  <link rel="stylesheet" href="sky.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+
+    <section class="sky" aria-label="Воздушный шар над озером">
+      <svg class="puff puff--one" viewBox="0 0 120 44" aria-hidden="true"><path d="M18 44a16 16 0 0 1 2-32 26 26 0 0 1 48-4 20 20 0 0 1 30 12 12 12 0 0 1 4 24z"/></svg>
+      <svg class="puff puff--two" viewBox="0 0 120 44" aria-hidden="true"><path d="M18 44a16 16 0 0 1 2-32 26 26 0 0 1 48-4 20 20 0 0 1 30 12 12 12 0 0 1 4 24z"/></svg>
+
+      <svg class="land" viewBox="0 0 600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path fill="#7f93cf" d="M0 120l70-62 52 40 70-76 66 70 54-44 74 74 62-86 72 70 80-56v210H0z"/>
+        <path fill="#fff" d="M192 22l-30 33 16 4 12-10 14 12 18-7zM448 36l-24 33 15-2 11-9 11 11 19-5zM70 58L46 79l15 2 10-8 11 8 10-6z"/>
+        <path fill="#5470ae" d="M0 160l90-44 84 34 96-46 92 44 84-38 90 36 64-24v138H0z"/>
+        <path fill="#2f9fb8" d="M0 172h600v88H0z"/>
+        <g stroke="#a5e3ea" stroke-width="3" stroke-linecap="round"><path d="M60 184h54M210 188h70M390 183h60M500 192h46M130 198h40"/></g>
+        <path fill="#5fae5c" d="M0 214c120-22 220-20 330-10s190 8 270-6v62H0z"/>
+        <path fill="#468f4b" d="M0 238c140-16 300-10 600 2v20H0z"/>
+        <path fill="#fff6e4" d="M376 218v-20l32-20 32 20v20z"/><path fill="#d8432f" d="M376 198h64v6h-64z"/><path fill="#7a4a30" d="M401 204h14v14h-14z"/>
+      </svg>
+
+      <div class="balloon">
+        <svg viewBox="0 0 200 292" role="img" aria-label="Шар">
+          <path fill="#e3402f" d="M100 6C42 6 8 50 8 98c0 48 42 84 70 112h44c28-28 70-64 70-112C192 50 158 6 100 6z"/>
+          <path fill="#ffc42e" d="M100 6C62 6 36 50 36 98c0 48 30 84 50 112h28c20-28 50-64 50-112 0-48-26-92-64-92z"/>
+          <path fill="#1e9c93" d="M100 6C80 6 66 50 66 98c0 48 16 84 27 112h14c11-28 27-64 27-112 0-48-14-92-34-92z"/>
+          <path fill="#14213d" opacity=".12" d="M100 6c40 20 56 60 50 104-5 40-26 76-38 100h10c28-28 70-64 70-112C192 50 158 6 100 6z"/>
+          <path fill="#fff8ea" d="M9 84c50 16 132 16 182 0 2 12 1 24-2 36-50 16-128 16-178 0-3-12-4-24-2-36z"/>
+          <g class="pattern" fill="#e3402f"><path d="M34 99l9 9-9 9-9-9zM67 104l9 9-9 9-9-9zM100 106l9 9-9 9-9-9zM133 104l9 9-9 9-9-9zM166 99l9 9-9 9-9-9z"/></g>
+          <text class="names" x="100" y="121" text-anchor="middle"></text>
+          <path class="flame" fill="#ff8a1f" d="M100 198c10 14 12 22 8 30h-16c-4-8-2-16 8-30z"/>
+          <path class="flame" fill="#fff0a0" d="M100 210c5 8 6 13 4 18h-8c-2-5-1-10 4-18z"/>
+          <path stroke="#14213d" stroke-width="2" d="M80 210l-9 42M120 210l9 42" fill="none"/>
+          <path fill="#14213d" d="M88 228h24v5H88z"/>
+          <g class="head head--one"><circle cx="86" cy="247" r="10" fill="#f2c49b"/><path fill="#3a2318" d="M75 246c0-16 22-16 22 0-8-5-14-5-22 0z"/><path stroke="#f2c49b" stroke-width="5" stroke-linecap="round" d="M77 262L66 240"/></g>
+          <g class="head head--two"><circle cx="114" cy="247" r="10" fill="#e8b183"/><path fill="#1c5fb0" d="M103 245c0-16 22-16 22 0z"/><path stroke="#1c5fb0" stroke-width="4" stroke-linecap="round" d="M104 245h27"/></g>
+          <path fill="#a5692f" d="M68 254h64l-6 34H74z"/><path fill="#c98b48" d="M66 250h68v8H66z"/>
+          <path stroke="#7d4b1d" stroke-width="2" d="M71 267h58M73 277h54M84 258l2 30M100 258v30M116 258l-2 30" fill="none"/>
+          <g class="bags" fill="#f0dba8" stroke="#6b4a22" stroke-width="2"><path d="M58 254l-3 8c-9 8-11 18-7 24h20c4-6 2-16-7-24zM142 254l-3 8c-9 8-11 18-7 24h20c4-6 2-16-7-24z"/></g>
+        </svg>
+      </div>
+
+      <p class="cloud"></p>
+      <p class="meter">Высота <b>0</b> м</p>
+      <p class="address" role="status">Адрес: <b>/</b></p>
+    </section>
+
+    <section class="blank">
+      <h1>Полёт на воздушном шаре</h1>
+      <p class="hint">Заполните бланк, и шар взлетит</p>
+<!-- ▸ 6 -->
+      <form action="/fly" method="post">
+<!-- ◂ -->
+<!-- ▸ 1 -->
+        <fieldset>
+          <legend>Экипаж</legend>
+          <label>Капитан
+            <input name="captain" required minlength="2">
+          </label>
+          <label>Штурман
+            <input name="pilot" required minlength="2">
+          </label>
+        </fieldset>
+<!-- ◂ -->
+<!-- ▸ 2 -->
+        <fieldset>
+          <legend>Полёт</legend>
+          <label>Номер билета, 4 цифры
+            <input name="ticket" required pattern="[0-9]{4}">
+          </label>
+          <label>Высота, 3 цифры
+            <input name="height" required pattern="[0-9]{3}">
+          </label>
+        </fieldset>
+<!-- ◂ -->
+<!-- ▸ 3 -->
+        <label>Слова на облаке
+          <textarea name="words" rows="3" maxlength="60"></textarea>
+        </label>
+<!-- ◂ -->
+        <label>Парашют
+          <input name="parachute" value="не понадобится" disabled>
+        </label>
+        <button type="submit">Взлететь</button>
+      </form>
+    </section>
+
+  </main>
+  <script src="flight.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 const full = (sel) => (['top', 'right', 'bottom', 'left'].every((p) => css(sel, p) === '0') ? 'да' : 'нет');
-const badge = () => log('метка «' + text('.badge') + '»: ' + css('.badge', 'display') + ' · скругление: ' + css('.badge', 'border-radius') + ' · фон: ' + css('.badge', 'background-color'));
-const modal = () => log('окно: ' + css('.modal', 'position') + ' · на весь экран: ' + full('.modal') + ' · ' + css('.modal', 'display') + ' · по центру: ' + css('.modal', 'justify-content') + ' ' + css('.modal', 'align-items'));
+const badge = () => log('метка «' + text('.badge') + '»: блок ' + css('aside', 'position') + ' · метка ' + css('.badge', 'position') + ' · top ' + css('.badge', 'top') + ' · right ' + css('.badge', 'right') + ' · скругление: ' + css('.badge', 'border-radius') + ' · фон: ' + css('.badge', 'background-color'));
+const modal = () => log('окно: ' + css('.modal', 'position') + ' · на весь экран: ' + full('.modal') + ' · панель справа: ' + (/flex/.test(css('.modal', 'display')) && /^(flex-end|end|right)$/.test(css('.modal', 'justify-content')) ? 'да' : 'нет') + ' · от верха до низа: ' + (/^(—|normal|stretch)$/.test(css('.modal', 'align-items')) || /^100(%|vh|dvh)$/.test(css('.modal-card', 'height')) ? 'да' : 'нет'));
 const z = () => log('окно: z-index ' + css('.modal', 'z-index') + ' · шапка: z-index ' + css('header', 'z-index'));
 const counter = (btn) => log('кнопка: ' + css(btn, 'position') + ' · кружок: ' + css(btn + ' .count', 'position') + ' · top ' + css(btn + ' .count', 'top') + ' · right ' + css(btn + ' .count', 'right'));
 step(1);

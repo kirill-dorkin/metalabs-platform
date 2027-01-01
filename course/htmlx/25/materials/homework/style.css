@@ -2,113 +2,134 @@
   ═══════════════════════════════════════════════════════
   style.css · стили мастерской
   ═══════════════════════════════════════════════════════
-  Оформление уже готово. Сегодня пишем шаг 3
-  внизу файла, под его комментарием.
+  Письмо и список «готово, когда…» в начале index.html.
+  Оформление уроков 14–24 готово. Свои стили пишите
+  в конце файла, под строкой «ВАШ КОД».
 */
 
 /* готово: оформление уроков 14–20 */
-:root { --clay: #a65d36; --cream: #fbf7f2; }
+:root { --clay: #a65d36; --cream: #fbf7f2; --night: #4a2a1a; --radius: 20px; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; font-family: "Lora", serif; line-height: 1.7; color: #2b2233; background-color: var(--cream); display: grid; grid-template-columns: 1fr 260px; grid-template-areas: "head head" "main side"; }
-header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; color: #ffffff; padding: 20px 32px; min-height: 140px; background-color: var(--clay); }
+body { display: grid; grid-template-columns: 1fr 260px; grid-template-areas: "head head" "main side"; margin: 0; font-family: "Lora", serif; line-height: 1.7; color: #2b2233; background-color: var(--cream); }
+h1, h2, h3 { line-height: 1.2; }
+header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 140px; padding: 20px 32px; color: #ffffff; background-color: var(--clay); }
 header h1 { margin: 0; font-size: 26px; }
 .logo { flex-basis: 260px; flex-shrink: 0; }
-nav { align-self: flex-end; }
-nav a { color: #ffffff; margin-right: 16px; }
-.sign { order: 1; padding: 8px 16px; border-radius: 999px; background-color: #ffffff; color: var(--clay); font-weight: bold; text-decoration: none; }
-main { grid-area: main; max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+.sign { position: relative; order: 1; padding: 8px 16px; border-radius: 999px; background-color: #ffffff; color: var(--clay); font-weight: bold; text-decoration: none; transition: background-color 0.3s, color 0.3s; }
+.sign:hover { background-color: var(--night); color: #ffffff; }
+.sign .count { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: #c9363e; color: #ffffff; font-size: 12px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-end; }
+nav a { padding: 6px 14px; border-radius: 20px; background-color: rgba(255, 255, 255, 0.15); color: #ffffff; text-decoration: none; transition: background-color 0.3s; }
+nav a:hover { background-color: rgba(255, 255, 255, 0.35); }
+main { grid-area: main; width: 100%; max-width: 820px; margin: 0 auto; padding: 24px 32px; }
 section { padding: 20px 0; }
 section > p { font-size: 20px; }
-article { background: #ffffff; border-radius: 12px; padding: 16px; }
+h2 { padding-bottom: 8px; border-bottom: 2px solid var(--clay); color: var(--clay); }
+#about img { max-width: 100%; height: auto; }
+article { padding: 16px; border-left: 8px solid var(--clay); border-radius: var(--radius); background-color: #ffffff; box-shadow: 0 4px 14px rgba(138, 75, 42, 0.15); transition: box-shadow 0.3s; }
+article:hover { box-shadow: 0 10px 28px rgba(138, 75, 42, 0.3); }
 article h3 { margin: 0 0 4px; }
 article p { margin: 0; }
-dt { font-weight: bold; margin-top: 10px; }
-dd { margin: 2px 0 0 20px; }
-aside { grid-area: side; align-self: start; margin: 24px 32px 24px 0; padding: 16px 24px; border-radius: 12px; border: 2px solid #8a4b2a; background-color: rgba(138, 75, 42, 0.12); }
-.full { opacity: 0.5; }
-#classes p { color: #6b5d55; }
-.price { font-size: 20px; font-weight: bold; }
-#classes .price { color: var(--clay); }
-#classes .full .price { color: #a0948c; }
-.icons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); place-items: center; }
-.icons li { padding: 8px 16px; border-radius: 999px; background: #ffffff; border: 2px solid var(--clay); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.gallery img { display: block; width: 100%; height: 170px; border-radius: 12px; object-fit: cover; }
-
-/* готово: метка, счётчик, фото с надписью и окно записи (разметка в index.html) */
-.badge { font-size: 13px; color: #2b2233; vertical-align: middle; }
-.sign .count { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: #e0525a; color: #ffffff; font-size: 12px; }
-.hero { display: flex; align-items: flex-end; min-height: 200px; padding: 24px; border-radius: 16px; overflow: hidden; background-image: url("img/vase.svg"); background-size: cover; }
-.hero p { margin: 0; color: #ffffff; font-size: 28px; font-weight: bold; }
-.modal-card { position: relative; width: 380px; padding: 24px; border-radius: 16px; background: #ffffff; }
-.modal-card label { display: block; margin-bottom: 12px; }
-.modal-card input { display: block; width: 100%; padding: 8px; }
-.modal-card button { padding: 10px 18px; border: 0; border-radius: 999px; font-weight: bold; }
-.close { position: absolute; top: 8px; right: 14px; color: #2b2233; font-size: 26px; text-decoration: none; }
-.modal-card button { background-color: var(--clay); color: #ffffff; }
-/* готово: окно скрыто, пока не нажали «Записаться» (ссылка #signup); × закрывает */
-.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background-color: #f2b84b; }
-.sign { position: relative; }
-.sign .count { position: absolute; top: -8px; right: -8px; }
-.hero { position: relative; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+#classes .cards { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+#classes .cards article { display: grid; grid-template-columns: 1fr 130px; grid-template-areas: "name price" "time price"; }
+#classes .cards h3 { grid-area: name; }
+.time { grid-area: time; color: #6b5d55; }
+.price { grid-area: price; align-self: center; padding: 4px 14px; border-radius: 999px; background-color: #f3e0d3; color: var(--clay); font-size: 20px; font-weight: bold; text-align: center; }
+.full { --clay: #a0948c; opacity: 0.5; transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s; }
+.full:hover { opacity: 0.8; }
+.badge { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 999px; background-color: #f2b84b; color: #2b2233; font-size: 14px; }
+.icons { display: grid; grid-template-columns: repeat(4, 1fr); place-items: center; margin: 0; padding: 0; list-style: none; }
+.icons li { padding: 6px 12px; border: 2px solid var(--clay); border-radius: 999px; background-color: #ffffff; font-size: 16px; }
+.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.gallery img { display: block; width: 100%; height: 200px; border-radius: 12px; object-fit: cover; transition: opacity 0.3s; }
+.gallery img:hover { opacity: 0.8; }
+dl { padding: 8px 24px 24px; border-radius: var(--radius); background-color: #ffffff; }
+dt { margin-top: 24px; color: var(--night); font-size: 20px; font-weight: bold; }
+dd { margin: 2px 0 0; padding-left: 16px; border-left: 4px solid var(--clay); }
+aside { --clay: #f0b48a; grid-area: side; align-self: start; margin: 24px 32px 24px 0; padding: 16px 24px; border: 2px solid var(--clay); border-radius: var(--radius); background-color: var(--night); color: #ffffff; font-size: 1rem; }
+aside h2 { margin: 0 0 12px; font-size: 22px; }
+aside p { margin: 0; font-weight: bold; }
+.hero { position: relative; display: flex; align-items: flex-end; min-height: 240px; padding: 24px; border-radius: var(--radius); overflow: hidden; background-image: url("img/vase.svg"); background-size: cover; background-position: center; }
 .hero .shade { position: absolute; inset: 0; background-color: rgba(0, 0, 0, 0.4); }
-.hero p { position: relative; }
-.modal { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; background-color: rgba(0, 0, 0, 0.5); }
+.hero p { position: relative; margin: 0; color: #ffffff; font-size: 28px; font-weight: bold; line-height: 1.2; }
+@media (min-width: 600px) {
+  :root { --radius: 32px; }
+  body { font-size: 18px; }
+  section h2 { font-size: 30px; }
+}
+@media (min-width: 701px) {
+  html { scroll-padding-top: 150px; }
+}
+@media (min-width: 900px) {
+  aside { position: sticky; top: 164px; }
+}
+
+/* готово: окно записи. Оно скрыто, пока не нажали «Записаться» (ссылка #signup); × закрывает */
+.modal { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: flex-end; background-color: rgba(0, 0, 0, 0.5); }
 .modal:not(:target) { display: none; }
-
-/* готово: шрифты в rem, окно в процентах и узкие экраны (урок 21) */
-header h1 {
-  font-size: 1.625rem;
-}
-section > p {
-  font-size: 1.25rem;
-}
-
-.modal-card {
-  width: 90%;
-  max-width: 380px;
+.modal-card { position: relative; width: 380px; padding: 24px; border-radius: 20px; background-color: #ffffff; }
+.modal-card h2 { margin: 0 32px 16px 0; font-size: 24px; }
+.modal-card label { display: block; margin-bottom: 16px; }
+.modal-card input { width: 100%; padding: 10px 12px; border: 2px solid #cbb8ab; border-radius: 10px; font: inherit; }
+.modal-card button { padding: 10px 22px; border: none; border-radius: 999px; background-color: var(--clay); color: #ffffff; font: inherit; font-weight: bold; transition: background-color 0.3s; }
+.modal-card button:hover { background-color: var(--night); }
+.close { position: absolute; top: 10px; right: 16px; color: #2b2233; font-size: 30px; line-height: 1.2; text-decoration: none; }
+@media (min-width: 700px) {
+  .modal { align-items: center; }
 }
 
+/* готово: размеры в rem, окно на любом экране, поля из переменной (урок 21) */
+:root { --side: 32px; }
+header h1 { font-size: 1.625rem; }
+section > p { font-size: 1.25rem; }
+.hero p { font-size: 1.75rem; }
+.modal { padding: 16px; }
+.modal-card { width: 100%; max-width: 380px; }
+header { padding: 20px var(--side); }
+main { padding: 24px var(--side); }
+
+/* готово: большой экран (урок 21) */
+@media (min-width: 1000px) {
+  .hero { min-height: 320px; }
+  .hero p { font-size: 2.5rem; }
+  body { grid-template-columns: 1fr 320px; }
+  aside p { font-size: 1.125rem; }
+}
+
+/* готово: телефон (урок 21) */
 @media (max-width: 700px) {
-  body {
-    grid-template-columns: 1fr;
-    grid-template-areas: "head" "main" "side";
-  }
-}
-
-@media (max-width: 600px) {
-  .icons {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 700px) {
-  header {
-    position: static;
-  }
+  :root { --side: 16px; }
+  body { grid-template-columns: 1fr; grid-template-areas: "head" "side" "main"; }
+  aside { margin: 16px 16px 0; }
+  header { position: static; flex-wrap: wrap; min-height: 0; }
+  .logo { flex-basis: 100%; }
+  .icons { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .gallery { grid-template-columns: 1fr; }
+  .gallery img { height: 220px; }
+  .modal-card button { width: 100%; padding: 14px; }
+  .sign { position: fixed; left: 16px; right: 16px; bottom: 16px; background-color: var(--clay); color: #ffffff; text-align: center; }
+  main { padding-bottom: 96px; }
 }
 
 /* готово: гончарный круг на главном фото */
-.wheel { position: absolute; top: 16px; right: 16px; width: 40px; height: 40px; border-radius: 50%; border: 6px solid #e8c9a8; border-top-color: #ffffff; }
+.wheel { position: absolute; top: 20px; right: 20px; width: 64px; height: 64px; border-radius: 50%; border: 10px solid #e8c9a8; border-top-color: #ffffff; }
 
-/* готово: анимации (урок 22) */
+/* готово: движение (урок 22). */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(24px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
   }
 }
-
-header h1 {
+.hero p {
   animation: rise 1.2s;
 }
-
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -117,58 +138,160 @@ header h1 {
 .wheel {
   animation: spin 4s linear infinite;
 }
-
-@keyframes pulse {
+:root {
+  --fire: #f2b84b;
+}
+@keyframes heat {
   50% {
-    transform: scale(1.05);
+    background-color: var(--fire);
+    box-shadow: 0 0 20px var(--fire);
+  }
+}
+.kiln {
+  animation: heat 3s infinite;
+}
+@keyframes sway {
+  25% {
+    transform: rotate(-2deg);
+  }
+  75% {
+    transform: rotate(2deg);
   }
 }
 aside {
-  animation: pulse 0.8s 3;
+  animation: sway 0.6s 3;
 }
-
 @keyframes hop {
   from {
     transform: translateY(0);
   }
   to {
-    transform: translateY(-4px);
+    transform: translateY(-6px);
   }
 }
-.badge {
-  animation: hop 0.8s infinite alternate;
+.sign .count {
+  animation: hop 0.3s 6 alternate;
+}
+@keyframes grow {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.modal-card {
+  animation: grow 0.3s;
+}
+article {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+article:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.04);
+  }
+}
+@media (max-width: 700px) {
+  .sign {
+    animation: breathe 2s infinite;
+  }
 }
 
-/* готово: поля окна записи */
-.modal { overflow-y: auto; padding: 24px 0; }
+/* готово: поля и группы окна записи */
+.modal { overflow-y: auto; padding: 24px 16px; }
 .modal-card { margin: auto; }
-.modal-card input, .modal-card textarea { border: 2px solid #e0cdb8; border-radius: 8px; font: inherit; }
-.modal-card textarea { display: block; width: 100%; padding: 8px; }
+@media (max-width: 699px) {
+  .modal-card { margin-bottom: 0; }
+}
+.modal-card textarea { display: block; width: 100%; padding: 10px 12px; border: 2px solid #cbb8ab; border-radius: 10px; font: inherit; }
 .modal-card input[type="radio"] { display: inline; width: auto; }
-.modal-card fieldset { margin: 0 0 12px; padding: 8px 12px 0; border: 2px solid #e0cdb8; border-radius: 12px; }
+.modal-card input[type="radio"]:focus { outline: 2px solid var(--clay); }
+.modal-card fieldset { min-width: 0; margin: 0 0 12px; padding: 8px 12px 0; border: 2px solid #cbb8ab; border-radius: 12px; }
 .modal-card legend { padding: 0 6px; font-weight: bold; }
 
-/* готово: ошибка и запрет в поле (урок 23) */
-input:user-invalid {
+/* готово: на странице «Спасибо» нет шапки и колонки, карточка не шире 480px */
+.done { grid-template: none; }
+.done main { grid-area: auto; width: 90%; max-width: 480px; }
+
+/* готово: курсор и ошибка в поле, выключенное поле, страница «Спасибо», кнопка (урок 23) */
+.modal-card input:focus,
+.modal-card textarea:focus {
+  outline: none;
+  border-color: var(--clay);
+}
+.modal-card input:user-invalid,
+.modal-card textarea:user-invalid {
   border-color: #c0392b;
+  background-color: #fdecea;
 }
-input:disabled {
+
+.modal-card input:disabled {
   background-color: #eeeeee;
+  border: 2px dashed #d5d5d5;
 }
 
-/* готово: подвал */
-footer { grid-column: 1 / -1; padding: 16px 32px; background-color: var(--clay); color: #ffffff; }
-footer p { margin: 4px 0; }
-footer a { color: #ffffff; font-weight: bold; }
+/* готово: страница «Спасибо» во весь экран. С памяткой карточка бывает выше экрана, min-height даёт её прокрутить */
+.done {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}
+.thanks {
+  padding: 32px;
+  border-radius: 16px;
+  background-color: #ffffff;
+  text-align: center;
+  animation: rise 0.8s;
+}
 
-/*
-  ── ШАГ 3 · СТРАНИЦА НА ТЕЛЕФОНЕ ──
-  Что: F12 → значок телефона (Ctrl+Shift+M) → ширина 375.
-       Страница уезжает вбок. Найдите стрелкой F12 блок
-       шире экрана: шапка ставит всё в одну строку.
-       Под этим шагом: на экранах до 600px у header
-       перенос на новую строку (flex-wrap: wrap).
-  Проверьте: на 375 нет прокрутки вбок, кнопка записи
-             целиком на экране; на компьютере шапка
-             как была.
-*/
+.modal-card button {
+  transition: background-color 0.2s, transform 0.2s;
+}
+.modal-card button:hover {
+  background-color: var(--night);
+  transform: translateY(-2px);
+}
+.modal-card button:focus {
+  outline: 3px solid #f2b84b;
+}
+
+/* готово: записка на странице «Спасибо» (урок 24) */
+.memo {
+  padding: 16px;
+  border: 2px dashed var(--clay);
+  border-radius: 12px;
+  background-color: var(--cream);
+  text-align: left;
+}
+.memo h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+.memo ul {
+  margin-bottom: 0;
+  padding-left: 20px;
+}
+.memo strong {
+  color: var(--clay);
+}
+
+
+/* готово: шапка не закрывает раздел, к которому привела ссылка меню */
+@media (min-width: 701px) and (max-width: 999px) {
+  html { scroll-padding-top: 200px; }
+  nav a { padding: 4px 12px; font-size: 15px; }
+}
+@media (max-width: 700px) {
+  .sign { z-index: 5; }
+}
+
+/* готово: расписание, его добавила Айпери */
+.week { display: grid; grid-template-columns: 220px 220px 220px; gap: 12px; }
+
+/* ── ВАШ КОД ── */

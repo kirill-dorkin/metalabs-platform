@@ -1,4 +1,4 @@
 шапка: flex · space-between · center
 кнопка: последняя
-логотип: 260px · сжатие: 0
-меню: flex-end
+логотип: 300px · сжатие: 0
+меню: flex-end · кнопка: flex-start

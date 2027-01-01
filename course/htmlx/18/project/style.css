@@ -1,0 +1,54 @@
+/* Цвета и рисунки готовы в scene.css. Здесь вы расставляете всё по местам */
+/* ▸ 1 */
+.sign, .dish {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.photo {
+  flex-basis: 90px;
+  flex-shrink: 0;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.price {
+  order: 1;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.hit {
+  order: -1;
+  border: 4px solid #ffd166;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.pilot {
+  align-self: flex-start;
+}
+.robot {
+  align-self: center;
+}
+/* ◂ */
+
+/* ▸ 6 */
+.bill {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+/* ◂ */
+
+/* ▸ 7 */
+.thanks {
+  order: 1;
+  flex-basis: 100%;
+}
+/* ◂ */

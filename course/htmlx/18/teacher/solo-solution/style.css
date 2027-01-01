@@ -20,11 +20,11 @@ section { padding: 20px 0; }
 section > p { font-size: 18px; }
 article { background: #ffffff; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
 article h3 { margin: 0 0 4px; color: #2b2233; }
-#teacher h3 { color: #5b2a86; }
+#teacher h3 { color: var(--violet); }
 #teacher .away h3 { color: #8a8a8a; }
 dt { font-weight: bold; margin-top: 10px; }
 dd { margin: 2px 0 0 20px; }
-aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius: 12px; border: 2px solid #5b2a86; background-color: rgba(91, 42, 134, 0.15); }
+aside { max-width: 820px; margin: 0 auto 32px; padding: 16px 32px; border-radius: 12px; --violet: #d9822b; border: 2px solid var(--violet); background-color: rgba(91, 42, 134, 0.15); }
 .away { opacity: 0.5; }
 
 /*
@@ -52,20 +52,26 @@ header {
 
 /*
   ── ШАГ 3 · ЛОГОТИП НЕ СЖИМАЕТСЯ ──
-  Что: у логотипа .logo стартовая ширина 260px, и
+  Что: у логотипа .logo стартовая ширина 300px, и
        сжиматься ему нельзя.
-  Проверьте: сузьте окно: название в одну строку.
+  Проверьте: F12 → значок телефона → ширина 700:
+             название в одну строку, сжимается меню.
 */
 .logo {
-  flex-basis: 260px;
+  flex-basis: 300px;
   flex-shrink: 0;
 }
 
 /*
-  ── ШАГ 4 · МЕНЮ ВНИЗУ ──
-  Что: меню nav прижмите к нижнему краю шапки.
-  Проверьте: логотип и кнопка по центру, меню внизу.
+  ── ШАГ 4 · МЕНЮ ВНИЗУ, КНОПКА НАВЕРХУ ──
+  Что: меню nav прижмите к нижнему краю шапки, а кнопку
+       .call к верхнему. Логотип не трогайте.
+  Проверьте: кнопка в правом верхнем углу, логотип
+             по центру высоты, меню внизу.
 */
 nav {
   align-self: flex-end;
+}
+.call {
+  align-self: flex-start;
 }

@@ -7,10 +7,15 @@
   <!--
     ── ШАГ 1 · ШРИФТ LORA ──
     Что: подключите из Google Fonts шрифт Lora (с
-         засечками, есть кириллица): строки link над
-         строкой со style.css.
-    Проверьте: F12 → Network: есть запрос к
-               fonts.googleapis.com.
+         засечками, есть кириллица), толщины 400 и 700.
+         Строки link поставьте над строкой со style.css.
+         В адресе может стоять 400..700: это тоже
+         подходит, скачаются все толщины от 400 до 700.
+         Сайт не открывается: напишите строку сами, как
+         на слайде «Шрифт из Google Fonts», с именем Lora.
+    Проверьте: F12 → Network → F5: есть запрос к
+               fonts.googleapis.com. Сам текст пока
+               прежний: шрифт назовёте в шаге 2.
   -->
   <link rel="stylesheet" href="style.css">
 </head>
@@ -19,11 +24,12 @@
     ═══════════════════════════════════════════════════════
     HTML&CSS #16 · Домашнее задание · Мастерская «Глина»
     ═══════════════════════════════════════════════════════
-    Лендинг с урока 14: шрифт, строки и прозрачность.
-    Шаг 1 в head, шаги 2–5 в style.css.
+    Лендинг с урока 15: шрифт, строки и прозрачность.
+    Шаг 1 в head, шаги 2–7 в style.css. В шагах написано,
+    что должно получиться, код пишете сами.
     После шага: Ctrl+S → F5 → сверить по «Проверьте:».
   -->
-  <header>
+  <header id="up">
     <h1>Мастерская Глина</h1>
     <nav>
       <a href="#about">О мастерской</a>
@@ -35,7 +41,26 @@
   <main>
     <section id="about">
       <h2>О мастерской</h2>
-      <p>Лепим и обжигаем посуду в центре Бишкека.</p>
+      <p>Лепим и обжигаем посуду <strong>в центре Бишкека</strong>.</p>
+      <img src="img/wheel.svg" alt="Кувшин на гончарном круге" width="600" height="400">
+    </section>
+
+    <section id="shop">
+      <h2>Готовая посуда</h2>
+      <div class="goods">
+        <figure>
+          <img src="img/mug.svg" alt="Кружка" width="600" height="400">
+          <figcaption>Кружка · 1200 сом</figcaption>
+        </figure>
+        <figure>
+          <img src="img/bowl.svg" alt="Миска" width="600" height="400">
+          <figcaption>Миска · 900 сом</figcaption>
+        </figure>
+        <figure>
+          <img src="img/vase.svg" alt="Ваза" width="600" height="400">
+          <figcaption>Ваза · 2400 сом</figcaption>
+        </figure>
+      </div>
     </section>
 
     <section id="classes">
@@ -50,20 +75,48 @@
       </article>
     </section>
 
+    <section id="schedule">
+      <h2>Расписание</h2>
+      <ul>
+        <li>Пн · выходной</li>
+        <li>Вт · 10:00, обжиг посуды</li>
+        <li>Ср · 10:00, выдача изделий</li>
+        <li>Чт · 10:00, обжиг посуды</li>
+        <li>Пт · 10:00, выдача изделий</li>
+        <li>Сб · 14:00, кружка за вечер</li>
+        <li>Вс · 12:00, гончарный круг</li>
+      </ul>
+    </section>
+
     <section id="faq">
       <h2>Вопросы</h2>
       <dl>
         <dt>Нужен опыт?</dt>
-        <dd>Нет, учим с нуля.</dd>
+        <dd>Нет, <a href="#classes">учим с нуля</a>.</dd>
         <dt>Когда забрать изделие?</dt>
         <dd>Через неделю, после обжига.</dd>
       </dl>
+    </section>
+
+    <section id="map">
+      <h2>Как нас найти</h2>
+      <figure>
+        <img src="img/map.svg" alt="Схема: мастерская у сквера" width="600" height="400">
+        <figcaption>Угол Киевской и Манаса</figcaption>
+      </figure>
     </section>
   </main>
 
   <aside>
     <h2>Ближайший мастер-класс</h2>
     <p>Суббота, 14:00.</p>
+    <p><a href="#classes">Выбрать мастер-класс</a></p>
   </aside>
+
+  <footer>
+    <p><a href="tel:+996555123456">+996 555 12 34 56</a></p>
+    <p><a href="mailto:hi@glina.kg">hi@glina.kg</a></p>
+    <p><a href="#up">Наверх</a></p>
+  </footer>
 </body>
 </html>
