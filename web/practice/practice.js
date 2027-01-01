@@ -14,7 +14,7 @@ const FROM_CABINET = q.get('me') === '1'; // открыто из кабинет�
 const ME = FROM_CABINET ? (() => { try { return localStorage.getItem('mlp_me') || ''; } catch { return ''; } })() : '';
 const FILES = PART !== 'homework' ? `/${LESSON}/materials/${PART}/` : ME ? `/api/me/${encodeURIComponent(ME)}/homework/${LESSON}/` : `/api/teacher/homework/${LESSON}/`;
 const ZIP = PART !== 'homework' ? `/${LESSON}/materials/${PART}.zip` : FILES + 'homework.zip';
-const NAMES = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const NAMES = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 const PARTS = { joint: 'Практика урока', solo: 'Дополнительное задание', homework: 'Домашнее задание' };
 const TEXT = /\.(html?|css|m?js|ts|json|md|txt|svg)$/i;
 const WAIT = 30; // сервер проверяет не чаще раза в 30 секунд (server/services/practice.js, EVERY_MS)

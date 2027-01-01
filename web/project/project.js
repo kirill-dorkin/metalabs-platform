@@ -10,7 +10,7 @@ import { loadProject, pageAfter } from '/project/page.js';
 const q = new URLSearchParams(location.search);
 const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, ''), LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
 const RUN = 'project-' + LESSON.replace('/', '-'), ITEM = 20; // ITEM: последний номер набора, «Печатаем код» занимает 0–4
-const NAMES = { html: 'HTML&CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React' };
+const NAMES = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
 const $ = (id) => document.getElementById(id);
 const get = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const KEY = `ml-project:${get('mlp_who') || 'anon'}:${LESSON}`; // на общем компьютере у каждого ученика своё место
