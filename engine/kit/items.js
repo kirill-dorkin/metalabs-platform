@@ -20,6 +20,9 @@ export const normOut = (v) => String(v ?? '').split(/\r?\n/).map((s) => s.trim()
 // Телефон сам меняет два дефиса на тире: «<!—» и «—>» считаем записью комментария (в остальном тексте тире не трогаем).
 export const normCode = (v, strict = false) => {
   const s = String(v ?? '').replace(/[‘’‚′`'“”„″«»]/g, '"').replace(/<!—/g, '<!--').replace(/—>/g, '-->').replace(/ё/g, 'е').replace(/Ё/g, 'Е')
+    // тот же верный код другими словами (02.01): порядок атрибутов, background с одним цветом, Number.parseInt
+    .replace(/<([a-z]\w*)((?:\s+[\w-]+(?:\s*=\s*"[^"]*")?)+)(?=\s*\/?>)/gi, (_, tag, attrs) => `<${tag} ${attrs.replace(/\s*=\s*/g, '=').match(/[\w-]+(?:="[^"]*")?/g).sort().join(' ')}`)
+    .replace(/\bbackground(?=\s*:\s*[a-z]+\s*([;}]|$))/gi, 'background-color').replace(/\bNumber\.parse(?=(Int|Float)\()/g, 'parse')
     .replace(/(<(?:br|hr|img|input|meta|link)\b[^<>]*?)\s*\/>/g, '$1>').replace(/\s+/g, ' ').trim(); // <br/> и <br>: одно и то же
   return strict ? s : s.replace(/\s*([<>(){}[\]=:;,+*/!.|&?"-])\s*/g, '$1').replace(/;+(?=}|$)/g, '')
     // запятая после последнего элемента; function (n) { return … } и (n) => { return … } вместо (n) => …
@@ -28,6 +31,19 @@ export const normCode = (v, strict = false) => {
 // Пробел внутри того, что пишут слитно: «</ p>», «font - size», «> =», «. . .». Такой код в браузере не работает (27.12).
 // У ts нет «> =»: там это «Array<number> = …»
 const SPLIT = { html: /<\/?\s|<!\s|-\s+-|--\s+>/, css: /[a-z]\s+-\s*[a-z]|[a-z]-\s+[a-z]|(^|[\s,>+~}])\.\s+[a-z]|\b(repeat|minmax|var|calc|clamp|rgba?|url|scale|rotate|translate[xy]?)\s+\(/i, js: /[=!<>+]\s+=|=\s+>|&\s+&|\.\s+\./, ts: /[=!<+]\s+=|=\s+>|&\s+&|\.\s+\./ };
+
+// Ответ «напишите код» совпал с одним из верных. Верный ответ без точки с запятой в конце — выражение: в программе его показывают
+// или кладут в переменную, и это тоже верно (02.01: «console.log(total.toFixed(2))», «price = Math.round(price)»).
+// Поле type="text" подходит и с типом для почты или телефона: он точнее
+export function accepted(item, answer) {
+  const list = item.accept.map((w) => normCode(w, item.strict));
+  const got = normCode(answer, item.strict);
+  if (list.includes(got)) return true;
+  if (item.lang === 'html') return list.includes(got.replace(/type="(email|tel|search)"/, 'type="text"'));
+  if (item.lang !== 'js' && item.lang !== 'ts') return false;
+  const bare = got.match(/^console\.log\((.+)\)$/)?.[1] ?? got.replace(/^((const|let|var|type) )?[\w$.]+=(?![=>])/, '');
+  return bare !== got && item.accept.some((w, i) => !/;\s*$/.test(w) && list[i] === bare);
+}
 
 // Готовые куски для «напишите код»: текст из ответа, который уже назван в задании («Разметьте абзац: Свежий кофе каждый день.»).
 // На телефоне его вставляют нажатием, а не перепечатывают. Берётся только то, что и так видно в задании: теги сюда не попадают.
@@ -81,7 +97,7 @@ export function grade(item, answer) {
   else if (item.type === 'multi') ok = Array.isArray(answer) && uniq(answer) && answer.length === want[0].length && want[0].every((w) => answer.includes(w));
   else if (item.type === 'bug') ok = Number(answer) === item.line;
   else if (item.type === 'output') ok = normOut(answer) !== '' && want.map(normOut).includes(normOut(answer));
-  else if (item.type === 'write') ok = normCode(answer) !== '' && !SPLIT[item.lang]?.test(answer) && want.map((w) => normCode(w, item.strict)).includes(normCode(answer, item.strict));
+  else if (item.type === 'write') ok = normCode(answer) !== '' && !SPLIT[item.lang]?.test(answer) && accepted(item, answer);
   else ok = want.some((w) => same(answer, w));
   return { ok, right: item.type === 'indent' ? item.code : want[0], explain: item.explain }; // верные отступы показываем кодом, а не списком цифр
 }
@@ -130,7 +146,7 @@ export function shape(item) {
   }
   if (t === 'write') {
     if (!texts(item.accept, 1)) bad('нет ни одного верного ответа (accept)');
-    else for (const r of item.reject || []) if (item.accept.map((a) => normCode(a, item.strict)).includes(normCode(r, item.strict))) bad(`пример неверного ответа «${r}» проходит проверку: он отличается от верного только пробелами или кавычками`);
+    else for (const r of item.reject || []) if (accepted(item, r)) bad(`пример неверного ответа «${r}» проходит проверку: он отличается от верного только записью`);
   }
   if (t === 'indent') {
     const lines = String(item.code || '').split('\n');

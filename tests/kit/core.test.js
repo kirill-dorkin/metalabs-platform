@@ -175,6 +175,22 @@ test('«напишите код»: пробелы, кавычки и точка 
   assert.notEqual(normCode('returnx'), normCode('return x'), 'пробел между словами остаётся');
 });
 
+// 02.01: работающий код засчитывался как ошибка, потому что записан чуть иначе, чем ждал автор
+test('«напишите код»: выражение в console.log или в переменной, другой порядок атрибутов, background одним цветом засчитаны', () => {
+  const w = (lang, accept, strict) => ({ id: 'w', skill: 's', type: 'write', lang, text: 'Напишите', accept: [].concat(accept), explain: 'e', strict });
+  const fixed = w('js', 'total.toFixed(2)'), hover = w('css', '.button:hover { background-color: black; }', true);
+  for (const a of ['total.toFixed(2)', 'console.log(total.toFixed(2));', 'const text = total.toFixed(2);', 'total = total.toFixed(2)']) assert.equal(grade(fixed, a).ok, true, a);
+  for (const a of ['total == total.toFixed(2)', 'console.log(total)', 'total = toFixed(total)']) assert.equal(grade(fixed, a).ok, false, a);
+  assert.equal(grade(w('js', 'list.push("сок");'), 'list = list.push("сок");').ok, false, 'ответ с точкой с запятой это действие, а не значение: так массив потеряется');
+  assert.equal(grade(w('js', 'const price = 100;'), 'price = 100;').ok, false, 'const обязателен');
+  assert.equal(grade(w('js', 'parseInt(width)'), 'Number.parseInt(width)').ok, true);
+  assert.equal(grade(w('ts', 'Omit<User, "password">'), 'type Open = Omit<User, "password">;').ok, true);
+  assert.equal(grade(w('html', '<input type="tel" name="phone" required>'), '<input type="tel" required name=\'phone\' />').ok, true);
+  const email = w('html', ['<input name="email">', '<input type="text" name="email">']);
+  assert.deepEqual(['<input type="email" name="email">', '<input type="checkbox" name="email">'].map((a) => grade(email, a).ok), [true, false]);
+  assert.deepEqual(['.button:hover { background: black; }', '.button:hover{background:black}', '.button :hover { background: black; }', '.button:hover { background: white; }'].map((a) => grade(hover, a).ok), [true, false, false, false], 'строгость к пробелам осталась прежней');
+});
+
 // 25.11 (Кирилл: «ученикам должно быть удобно писать код на телефоне»): телефон сам меняет два дефиса на длинное тире,
 // и комментарий «<!-- -->» превращается в «<!— —>». Это не ошибка ученика: проверка считает такую запись комментарием.
 test('«напишите код» с телефона: комментарий, в котором телефон заменил два дефиса на тире, засчитан', () => {
