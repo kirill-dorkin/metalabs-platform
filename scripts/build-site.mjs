@@ -57,6 +57,19 @@ const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })
 walk(OUT);
 if (leaks.length) { console.error('✗ В dist/ попало лишнее:\n  ' + leaks.join('\n  ')); process.exit(1); }
 
+// проекты уроков на TypeScript и React (SPEC.md §7.40): браузер такой код не понимает, переводим здесь
+{
+  const { runOf } = await import('./project-pages.mjs');
+  let n = 0;
+  for (const track of fs.readdirSync(OUT)) for (const nn of fs.statSync(path.join(OUT, track)).isDirectory() ? fs.readdirSync(path.join(OUT, track)) : []) {
+    const dir = path.join(OUT, track, nn, 'project');
+    if (!fs.existsSync(path.join(dir, 'project.json'))) continue;
+    const run = await runOf(dir); n++;
+    if (run) fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify(run));
+  }
+  console.log(`✓ проекты уроков: ${n}`);
+}
+
 // страницы платформы: их папки не должны совпадать с папками курса
 // только папки: служебные файлы Finder (.DS_Store) — не страницы (18.11 сборка падала, когда папку web открыли в Finder)
 const WEB_DIRS = fs.readdirSync(WEB, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);

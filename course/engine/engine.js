@@ -258,7 +258,7 @@ function selfPanel(s) {
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
   if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
   if (s.type === 'end') links.push(['Домашнее задание в кабинете', CABINET]);
-  const text = (s.type === 'type' ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
+  const text = (s.type === 'type' && !s.project ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
   const hint = text || (steps > 0
@@ -992,6 +992,7 @@ const typeLead = () => TEACHER && !SELF; // преподаватель ведё�
 // элемент привычный для учеников редактора»): шапка — тема, откуда код; код — в окне редактора, как на слайде темы; ученик печатает
 // прямо поверх бледного кода (поле ввода невидимое и лежит поверх), внизу полоса как в VS Code. Вставка и подмена не проходят.
 function typeHead(s, st) {
+  if (s.project) return head(s);
   const items = typeItems(), it = items[Math.min(st.tyi || 0, Math.max(0, items.length - 1))];
   if (!it) return head(s);
   // у преподавателя подписи нет (02.12): что происходит, видно по самому слайду, а высота нужна плиткам учеников
@@ -1016,7 +1017,19 @@ function typeStatus(it, lead) {
   const rows = typeNorm(TYPE.text).split('\n');
   return '<span>Стр. ' + rows.length + ', стлб. ' + (rows[rows.length - 1].length + 1) + '</span><span>' + (TYPE.errors ? 'Ошибок: ' + TYPE.errors : 'Без ошибок') + '</span><span>' + TYPE_LANG[it.lang] + '</span>';
 }
+// Проект урока (01.01, SPEC.md §7.40; Кирилл: «то, что печатают, были реальными проектами… которые собираются»): у слайда type есть
+// project (название). Печатают на своей странице /project/, каждый в своём темпе; здесь у ученика вход, у преподавателя ход класса
+// на той же доске, что у «Печатаем код». Урок без проекта показывает прежний набор кода на время.
+const projectSt = (s) => ({ tyi: 20, tyRun: 'project-' + LID.replace('/', '-') }); // те же номера шлёт web/project/project.js
+const typeState = () => (slides[current].project ? projectSt(slides[current]) : state());
+function projectView(s) {
+  const go = '<a class="primary" href="/project/?l=' + LID + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">' + (typeLead() ? 'Посмотреть проект ↗' : 'Собрать проект ↗') + '</a>';
+  if (typeLead() && liveRoom) return '<div class="tp-wrap tp-lead"><div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(projectSt(s)) + '</div><div class="buttons tp-bar">' + go + '</div></div>';
+  return '<div class="pj-card"><ol class="flow"><li>Печатайте код по шагам поверх бледного</li><li>Закончили шаг: он сразу работает справа</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
+    + (typeLead() ? '<p class="tp-hint">Начните урок группы: здесь появится, сколько собрал каждый.</p>' : '') + '</div>';
+}
 function typeView(s, st) {
+  if (s.project) return projectView(s);
   const items = typeItems();
   if (!items.length) return '<p class="tp-none">В объяснениях этого урока нет кода для набора.</p>';
   const i = Math.min(st.tyi || 0, items.length - 1), it = items[i];
@@ -1154,6 +1167,7 @@ function typePaint(code, typed, lang) {
 const typeResText = (r) => !r.chars ? 'Время вышло' : '<b>' + r.cpm + ' знаков в минуту</b> · точность ' + Math.round((r.chars / (r.chars + r.errors)) * 100) + '%' + (r.errors ? ', ошибок ' + r.errors : ', без ошибок') + (r.done ? '' : ', не успели до конца') + (r.prev ? ' · в прошлый раз ' + r.prev + (r.cpm > r.prev ? ', быстрее на ' + (r.cpm - r.prev) : '') : '');
 function typeMount(s, st) {
   clearInterval(TYPE.tick);
+  if (s.project) { if (typeLead() && liveRoom) { typeGridFit(); typeBoardWatch(0); } return; }
   if (!typeItems().length) return;
   if (typeLead()) {
     const i = Math.min(st.tyi || 0, typeItems().length - 1);
@@ -1263,10 +1277,10 @@ function typeBoardWatch(delay) {
   TYPE.bw = setTimeout(async () => {
     if (slides[current].type !== 'type' || !liveRoom || !typeLead()) return;
     if (!awake()) { typeBoardWatch(5000); return; }
-    const st = state(), key = (st.tyi || 0) + ':' + (st.tyRun || '');
+    const st = typeState(), key = (st.tyi || 0) + ':' + (st.tyRun || '');
     try {
       const r = await liveFetch('/api/live/' + liveRoom + '/typing/board?item=' + (st.tyi || 0) + '&run=' + encodeURIComponent(st.tyRun || ''), 'GET');
-      if (r.ok) { TYPE.board = { key, data: await r.json() }; const el = document.getElementById('tpBoard'); if (el && key === (state().tyi || 0) + ':' + (state().tyRun || '')) typeBoardPut(el, typeBoardHtml(state())); }
+      if (r.ok) { TYPE.board = { key, data: await r.json() }; const el = document.getElementById('tpBoard'); if (el && key === (typeState().tyi || 0) + ':' + (typeState().tyRun || '')) typeBoardPut(el, typeBoardHtml(typeState())); }
     } catch (e) { /* нет сети */ }
     typeBoardWatch(2000);
   }, delay);

@@ -115,10 +115,16 @@ export async function prepare(lessonId, part, files) {
     if ((total += v.length) > LIMITS.total) throw new HttpError(413, 'Файлы слишком большие');
   }
 
+  return { spec, ...(await compile(all, t.spec.entry)) };
+}
+
+// Файлы проекта { путь: текст } → то, что понимает рамка: { js, css, public, errors }. Отдельно от prepare, потому что так же собираются
+// проекты уроков (scripts/project-pages.mjs)
+export async function compile(all, entry) {
   const ts = (await import('typescript')).default;
   const names = Object.keys(all), js = {}, css = {}, errors = [];
   // идём от главного файла по import: черновик, который никуда не подключён, не мешает (как в Vite)
-  const queue = [resolve('', '/' + t.spec.entry, names) || t.spec.entry], seen = new Set(queue);
+  const queue = [resolve('', '/' + entry, names) || entry], seen = new Set(queue);
   while (queue.length) {
     const name = queue.shift(), text = all[name];
     if (/\.css$/i.test(name)) { css[name] = text; continue; }
@@ -148,7 +154,7 @@ export async function prepare(lessonId, part, files) {
     });
   }
   const pub = Object.fromEntries(names.filter((k) => /^public\/.+\.json$/i.test(k)).map((k) => [k.slice('public'.length), all[k]]));
-  return { spec, js, css, public: pub, errors: errors.slice(0, 5) };
+  return { js, css, public: pub, errors: errors.slice(0, 5) };
 }
 
 const lib = new Map();

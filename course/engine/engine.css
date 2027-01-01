@@ -3956,3 +3956,7 @@ body.light .tp-warn{color:var(--bad)}
 @media (max-width:1180px){.dock .bar-section,.dock .bar-section:empty{display:none}}
 /* 27.12: iPhone 6s, 7 и первый SE (iOS 15) не знают color-mix: полупрозрачная подложка пропадала, и надписи ложились на текст слайда */
 @supports not (color: color-mix(in srgb, red, red)){.hud-menu,.me-corner .att-chip,body.clean .toast,.m-flow .kit-nav,.m-flow .theme-float{background:var(--surface)}.tb{background:var(--bg)}}
+
+/* Проект урока на слайде (01.01): три строки и одна кнопка, docs/UX.md §5з60 */
+.pj-card{display:flex;flex-direction:column;gap:34px;max-width:980px}
+.pj-card .flow{font-size:30px;gap:18px;color:var(--ink);padding-left:38px}

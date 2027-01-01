@@ -1,0 +1,427 @@
+{
+ "html/01": {
+  "project": "Открытка другу",
+  "level": 1,
+  "write": 250
+ },
+ "html/02": {
+  "project": "Афиша концерта",
+  "level": 1,
+  "write": 300
+ },
+ "html/03": {
+  "project": "Страница любимого артиста",
+  "level": 1,
+  "write": 400
+ },
+ "html/04": {
+  "project": "Путеводитель по Бишкеку",
+  "level": 2,
+  "write": 450
+ },
+ "html/05": {
+  "project": "Неоновая вывеска",
+  "level": 2,
+  "write": 500
+ },
+ "html/06": {
+  "project": "Карточки героев игры",
+  "level": 2,
+  "write": 550
+ },
+ "html/07": {
+  "project": "Билет в кино",
+  "level": 2,
+  "write": 600
+ },
+ "html/08": {
+  "project": "Экран телефона с приложениями",
+  "level": 3,
+  "write": 700
+ },
+ "html/09": {
+  "project": "Первый экран музыкального сервиса",
+  "level": 3,
+  "write": 750
+ },
+ "html/10": {
+  "project": "Фотолента",
+  "level": 3,
+  "write": 800
+ },
+ "html/11": {
+  "project": "Профиль в соцсети",
+  "level": 3,
+  "write": 900
+ },
+ "html/12": {
+  "project": "Закат: открытка с анимацией",
+  "level": 3,
+  "write": 950
+ },
+ "html/13": {
+  "project": "Покупка билета на концерт",
+  "level": 4,
+  "write": 1000
+ },
+ "js/01": {
+  "project": "Бейдж участника",
+  "level": 1,
+  "write": 400
+ },
+ "js/02": {
+  "project": "Карточка игрока",
+  "level": 1,
+  "write": 450
+ },
+ "js/03": {
+  "project": "Копилка на мечту",
+  "level": 1,
+  "write": 500
+ },
+ "js/04": {
+  "project": "Кодовый замок",
+  "level": 2,
+  "write": 550
+ },
+ "js/05": {
+  "project": "Умный светофор",
+  "level": 2,
+  "write": 600
+ },
+ "js/06": {
+  "project": "Пульт робота",
+  "level": 2,
+  "write": 650
+ },
+ "js/07": {
+  "project": "Фитнес-браслет",
+  "level": 2,
+  "write": 700
+ },
+ "js/08": {
+  "project": "Логотип из имени",
+  "level": 2,
+  "write": 750
+ },
+ "js/09": {
+  "project": "Колесо призов",
+  "level": 3,
+  "write": 800
+ },
+ "js/10": {
+  "project": "График недели",
+  "level": 3,
+  "write": 850
+ },
+ "js/11": {
+  "project": "Профиль героя игры",
+  "level": 3,
+  "write": 900
+ },
+ "js/12": {
+  "project": "Статистика футбольной команды",
+  "level": 3,
+  "write": 950
+ },
+ "js/13": {
+  "project": "Поиск фильма",
+  "level": 3,
+  "write": 950
+ },
+ "js/14": {
+  "project": "Табло аэропорта",
+  "level": 2,
+  "write": 1000
+ },
+ "js/15": {
+  "project": "Конструктор плаката",
+  "level": 2,
+  "write": 1050
+ },
+ "js/16": {
+  "project": "Игра «Поймай зерно»",
+  "level": 3,
+  "write": 1100
+ },
+ "js/17": {
+  "project": "Чат с ботом",
+  "level": 3,
+  "write": 1150
+ },
+ "js/18": {
+  "project": "Доска стикеров",
+  "level": 3,
+  "write": 1200
+ },
+ "js/19": {
+  "project": "Викторина",
+  "level": 4,
+  "write": 1250
+ },
+ "js/20": {
+  "project": "Конструктор коктейля",
+  "level": 3,
+  "write": 1300
+ },
+ "js/21": {
+  "project": "Кубики по модулям",
+  "level": 3,
+  "write": 1350
+ },
+ "js/22": {
+  "project": "Игра на реакцию",
+  "level": 2,
+  "write": 1400
+ },
+ "js/23": {
+  "project": "Афиша кино с сервера",
+  "level": 2,
+  "write": 1450
+ },
+ "js/24": {
+  "project": "Трекер привычек",
+  "level": 4,
+  "write": 1500
+ },
+ "ts/01": {
+  "project": "Чаевые без ошибок",
+  "level": 2,
+  "write": 900
+ },
+ "ts/02": {
+  "project": "Витрина кроссовок",
+  "level": 2,
+  "write": 1100
+ },
+ "ts/03": {
+  "project": "Где мой заказ",
+  "level": 3,
+  "write": 1300
+ },
+ "ts/04": {
+  "project": "Умный список",
+  "level": 3,
+  "write": 1500
+ },
+ "ts/05": {
+  "project": "Банковская карта",
+  "level": 3,
+  "write": 1700
+ },
+ "ts/06": {
+  "project": "Поиск по фильмам",
+  "level": 4,
+  "write": 1900
+ },
+ "react/01": {
+  "project": "Карточка артиста",
+  "level": 1,
+  "write": 900
+ },
+ "react/02": {
+  "project": "Лента постов",
+  "level": 2,
+  "write": 1050
+ },
+ "react/03": {
+  "project": "Кликер с улучшениями",
+  "level": 2,
+  "write": 1200
+ },
+ "react/04": {
+  "project": "Список покупок с фильтром",
+  "level": 2,
+  "write": 1350
+ },
+ "react/05": {
+  "project": "Афиша с загрузкой",
+  "level": 3,
+  "write": 1500
+ },
+ "react/06": {
+  "project": "Регистрация на турнир",
+  "level": 3,
+  "write": 1650
+ },
+ "react/07": {
+  "project": "Мини-сайт группы",
+  "level": 3,
+  "write": 1800
+ },
+ "react/09": {
+  "project": "Переключатель языка",
+  "level": 2,
+  "write": 1950
+ },
+ "react/10": {
+  "project": "Секундомер с кругами",
+  "level": 3,
+  "write": 2100
+ },
+ "react/11": {
+  "project": "Счёт матча на Redux",
+  "level": 2,
+  "write": 2250
+ },
+ "react/12": {
+  "project": "Лайки на Redux",
+  "level": 3,
+  "write": 2400
+ },
+ "react/13": {
+  "project": "Лента новостей",
+  "level": 3,
+  "write": 2550
+ },
+ "react/14": {
+  "project": "Галерея с окном",
+  "level": 3,
+  "write": 2700
+ },
+ "react/15": {
+  "project": "Каталог игр",
+  "level": 3,
+  "write": 2850
+ },
+ "react/16": {
+  "project": "Гостевая книга",
+  "level": 4,
+  "write": 3000
+ },
+ "node/01": {
+  "project": "Генератор чека в файл",
+  "level": 2,
+  "write": 1400
+ },
+ "node/02": {
+  "project": "Сервер предсказаний",
+  "level": 2,
+  "write": 1750
+ },
+ "node/03": {
+  "project": "API любимых фильмов",
+  "level": 3,
+  "write": 2100
+ },
+ "node/04": {
+  "project": "API плейлиста по слоям",
+  "level": 3,
+  "write": 2450
+ },
+ "node/05": {
+  "project": "Запись к барберу",
+  "level": 4,
+  "write": 2800
+ },
+ "nest/01": {
+  "project": "API цитат",
+  "level": 2,
+  "write": 2000
+ },
+ "nest/02": {
+  "project": "API задач",
+  "level": 2,
+  "write": 2100
+ },
+ "nest/03": {
+  "project": "Курсы валют",
+  "level": 3,
+  "write": 2250
+ },
+ "nest/04": {
+  "project": "Отзывы о фильмах",
+  "level": 3,
+  "write": 2350
+ },
+ "nest/05": {
+  "project": "Закрытый клуб",
+  "level": 3,
+  "write": 2500
+ },
+ "nest/06": {
+  "project": "Фото профиля",
+  "level": 3,
+  "write": 2600
+ },
+ "nest/08": {
+  "project": "Библиотека в базе",
+  "level": 2,
+  "write": 2750
+ },
+ "nest/09": {
+  "project": "Кинотека: данные с нуля",
+  "level": 3,
+  "write": 2850
+ },
+ "nest/10": {
+  "project": "Бронирование столика",
+  "level": 4,
+  "write": 3000
+ },
+ "nest/11": {
+  "project": "Регистрация",
+  "level": 2,
+  "write": 3100
+ },
+ "nest/12": {
+  "project": "Вход по токену",
+  "level": 3,
+  "write": 3250
+ },
+ "nest/13": {
+  "project": "Кабинет админа",
+  "level": 4,
+  "write": 3350
+ },
+ "nest/14": {
+  "project": "Заметки: страница и сервер",
+  "level": 3,
+  "write": 3500
+ },
+ "nest/15": {
+  "project": "Вход, который помнит",
+  "level": 4,
+  "write": 3600
+ },
+ "git/01": {
+  "project": "История одного сайта",
+  "level": 1,
+  "write": 0
+ },
+ "git/02": {
+  "project": "Сайт в интернете",
+  "level": 2,
+  "write": 0
+ },
+ "git/03": {
+  "project": "Ветки без страха",
+  "level": 3,
+  "write": 0
+ },
+ "git/04": {
+  "project": "Проект в паре",
+  "level": 4,
+  "write": 0
+ },
+ "react/08": {
+  "hackathon": true,
+  "level": 5
+ },
+ "react/17": {
+  "hackathon": true,
+  "level": 5
+ },
+ "react/18": {
+  "hackathon": true,
+  "level": 5
+ },
+ "nest/07": {
+  "hackathon": true,
+  "level": 5
+ },
+ "nest/16": {
+  "hackathon": true,
+  "level": 5
+ }
+}

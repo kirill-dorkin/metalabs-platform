@@ -1,0 +1,43 @@
+/* Проект урока (docs/UX.md §5з60): код слева, собранный из него проект справа. Цвета, шапка и кнопки те же, что у «Практики в браузере»
+   (/practice/practice.css). Место под подсказку и «Дальше» занято всегда: между шагами ничего не сдвигается */
+.pj-count { font: 600 14px "JetBrains Mono", monospace; color: var(--muted); white-space: nowrap; }
+.pj-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pj-main > section { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+.pj-code { border-right: 1px solid var(--line); }
+.pj-step { padding: 16px 20px; min-height: 104px; }
+.pj-step h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; line-height: 1.25; }
+.pj-step p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+.pj-step .pr-btn, .pj-step .pr-primary { display: inline-block; width: auto; margin: 14px 8px 0 0; }
+.pj-pad { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 20px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--code); overflow: hidden; }
+.pj-pad[hidden] { display: none; }
+.pj-pad:focus-within { border-color: var(--accent); }
+.pj-file { padding: 8px 14px; border-bottom: 1px solid var(--line); font: 600 13px "JetBrains Mono", monospace; color: var(--muted); }
+.pj-scroll { flex: 1; min-height: 0; overflow: auto; }
+.pj-scroll pre { margin: 0; padding: 16px 18px 40px; font: 500 16px/1.7 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; color: var(--text); }
+.pj-scroll .rest, .pj-scroll .cur { color: var(--muted); }
+.pj-scroll .was { opacity: .55; }
+.pj-scroll .cur { position: relative; box-shadow: -2px 0 0 var(--accent); }
+.pj-scroll .bad { border-radius: 4px; background: #c8364a; color: #fff; }
+.pj-scroll i { font-style: normal; opacity: .5; }
+/* невидимое поле поверх кода ловит клавиши; 16px: телефон не увеличивает страницу при касании */
+#in { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; cursor: text; }
+#in:disabled { display: none; }
+.pj-bar { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
+.pj-bar p { flex: 1; margin: 0; font-size: 15px; line-height: 1.4; color: var(--soft); }
+.pj-bar .pr-primary { width: auto; min-width: 140px; }
+.pj-bar .pr-primary[hidden] { display: block; visibility: hidden; }
+.pj-out iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
+.pj-main.pj-full .pj-out { position: fixed; inset: 0; z-index: 5; background: var(--bg); }
+
+@media (max-width: 900px) {
+  .pr-top { flex-direction: row; align-items: flex-end; }
+  .pr-tabs.pj-tabs { grid-template-columns: repeat(2, 1fr); }
+  .pj-main { grid-template-columns: 1fr; }
+  .pj-main > section { display: none; border-right: 0; }
+  .pj-main[data-tab="code"] .pj-code, .pj-main[data-tab="out"] .pj-out { display: flex; }
+  .pj-step { padding: 12px 14px; min-height: 92px; }
+  .pj-step h2 { font-size: 18px; }
+  .pj-pad { margin: 0 14px; }
+  .pj-scroll pre { padding: 12px 12px 32px; font-size: 15px; }
+  .pj-bar { padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); min-height: 64px; }
+}

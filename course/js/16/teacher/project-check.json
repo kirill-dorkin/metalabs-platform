@@ -1,0 +1,8 @@
+[
+  "return typeof bean === 'object' && typeof score === 'number'",
+  "document.querySelector('#bean').click(); document.querySelector('#bean').click(); return document.querySelector('#score').textContent === '2'",
+  "const b = document.querySelector('#bean'); b.click(); return b.style.left.endsWith('%') && b.style.top.endsWith('%')",
+  "const n = document.querySelector('#night'); n.click(); const on = document.body.classList.contains('night'); n.click(); return on && !document.body.classList.contains('night')",
+  "const s = document.querySelector('#score'); s.textContent = '7'; document.querySelector('#reset').click(); return s.textContent === '0'",
+  "const s = document.querySelector('#score'); s.textContent = '7'; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })); return s.textContent === '0'"
+]

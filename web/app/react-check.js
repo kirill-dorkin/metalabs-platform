@@ -37,6 +37,13 @@ function pageOf({ files, spec, lib, id, at = 0, state = null, live = false }) {
     + inline(`window.__C = ${json({ ...C, id, at, state })};`) + lib.map(inline).join('') + scripts.map((s) => inline(s.code)).join('') + '</body></html>';
 }
 
+// Живая страница без проверки (проект урока, web/project/project.js). read — как взять текст файла: по сети или с диска
+export async function livePage({ files, title, body, entry }, read = text) {
+  const all = Object.values(files.js).join('\n'), libs = ['core', ...(/react-router/.test(all) ? ['router'] : []), ...(/redux/.test(all) ? ['redux'] : []), ...(/tanstack/.test(all) ? ['query'] : [])];
+  const lib = await Promise.all([FRAME, ...libs.map((k) => LIBS[k])].map(read));
+  return pageOf({ files, spec: { title, body, entry, want: {}, ops: [], helpers: '' }, lib, id: '', live: true });
+}
+
 // Ошибка браузера или React → что проверить; исходный текст в скобках, как в консоли
 function explain(e) {
   let m, why = null;

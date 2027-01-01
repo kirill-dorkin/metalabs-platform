@@ -85,7 +85,7 @@ const TITLE = { cover: 'Обложка', end: 'Проверьте себя и т
 function partOf(s) {
   if (s.type === 'cover') return 'Начало';
   if (s.section === 'Разминка') return 'Разминка';
-  if (s.type === 'type') return 'Печатаем код'; // 29.11: первые минуты практики (с него и время практики, practice_at)
+  if (s.type === 'type') return s.project ? 'Проект урока' : 'Печатаем код'; // 29.11: первые минуты практики (с него и время практики, practice_at)
   if (s.type === 'practice') return s.practice === 'solo' ? 'Дополнительное задание' : s.practice === 'joint' ? 'Практика урока' : 'Практика';
   if (s.type === 'end' || s.type === 'summary' || s.type === 'glossary') return 'Итог и тест';
   return 'Тема: ' + (s.section || 'без раздела');

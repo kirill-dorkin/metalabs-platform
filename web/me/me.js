@@ -546,7 +546,8 @@ function bindSend(box, id, part) {
 }
 const inBrowser = (t) => !!t && ['markup', 'js'].includes(t.mode); // «Делать в браузере»: Git, React, Node и Nest делают у себя на компьютере
 function loadJobs(id, hwBox, partsBox) {
-  Promise.all([fetch('/api/practice/' + id, { signal: AbortSignal.timeout?.(35_000) }).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} })), get(api + '/work/' + id).catch(() => null)]).then(async ([{ parts = {} }, mine, w]) => {
+  Promise.all([fetch('/api/practice/' + id, { signal: AbortSignal.timeout?.(35_000) }).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} })), get(api + '/work/' + id).catch(() => null),
+    fetch(`/${id}/project/project.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(async ([{ parts = {} }, mine, w, project]) => {
     if (!hwBox.isConnected) return; // ученик уже ушёл со страницы
     const got = mine.parts || {}, hw = parts.homework, test = hwBox.dataset.test;
     // самостоятельное (с урока, в классе) и дополнительное (по желанию): первыми, в порядке урока
@@ -558,9 +559,11 @@ function loadJobs(id, hwBox, partsBox) {
           <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download>Скачать файлы</a>${inBrowser(parts.joint) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
           ${sendHtml('joint', !!joint.current)}${askHtml(id, 'joint', joint)}</li>` : '';
       const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет, но даёт до 15 очков в рейтинге группы.</p>${howTo(id, 'solo', inBrowser(solo), true)}</li>` : '';
-      if (jointHtml || soloHtml) {
+      // проект урока (01.01, SPEC.md §7.40): не успел собрать в классе или хочет скачать ещё раз
+      const projectHtml = project ? `<li class="me-part" data-part="project"><div class="me-part-head"><b>Проект урока: ${esc(project.title)}</b></div><p class="me-job-text">Напечатайте его по шагам и скачайте себе. Не успели на уроке: продолжите с того же места.</p><div class="me-acts"><a class="action secondary" href="/project/?l=${esc(id)}" target="_blank" rel="noopener">Открыть проект</a></div></li>` : '';
+      if (projectHtml || jointHtml || soloHtml) {
         partsBox.hidden = false;
-        partsBox.innerHTML = `<h2>Задания с урока</h2><ul class="me-parts">${jointHtml}${soloHtml}</ul>`;
+        partsBox.innerHTML = `<h2>Задания с урока</h2><ul class="me-parts">${projectHtml}${jointHtml}${soloHtml}</ul>`;
         const j = partsBox.querySelector('[data-part="joint"]'), so = partsBox.querySelector('[data-part="solo"]');
         if (j) { bindSend(j, id, 'joint'); bindAsk(j, id, 'joint'); }
         if (so) bindUpload(so.querySelector('input[type=file]'), so.querySelector('.me-hw-res'), id, 'solo');

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101115">
+  <meta name="robots" content="noindex">
+  <title>Проект урока · MetaLabs</title>
+  <link rel="icon" href="/app/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app/shell.css">
+  <link rel="stylesheet" href="/app/wait.css">
+  <link rel="stylesheet" href="/practice/practice.css">
+  <link rel="stylesheet" href="/project/project.css">
+</head>
+<body>
+  <!-- Проект урока (SPEC.md §7.40): /project/?l=js/16[&code=трансляция]. Слева код, который ученик печатает, справа проект, который из него собирается -->
+  <header class="pr-top">
+    <div class="pr-head">
+      <div class="pr-kicker" id="kicker">MetaLabs</div>
+      <h1 id="title">Проект урока</h1>
+    </div>
+    <div class="pj-count" id="count"></div>
+  </header>
+  <nav class="pr-tabs pj-tabs" aria-label="Части страницы">
+    <button type="button" data-tab="code" aria-pressed="true">Код</button>
+    <button type="button" data-tab="out" aria-pressed="false">Мой проект</button>
+  </nav>
+  <main class="pj-main" id="main" data-tab="code">
+    <section class="pj-code" aria-label="Код проекта">
+      <div class="pj-step" id="step"><p class="ml-wait ml-wait-s" role="status"><img src="/app/logo.svg" alt="" width="14" height="15">Загружаю проект…</p></div>
+      <div class="pj-pad" id="pad" hidden>
+        <div class="pj-file" id="file"></div>
+        <div class="pj-scroll" id="scroll"><pre id="code" aria-hidden="true"></pre></div>
+        <textarea id="in" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no" data-gramm="false"></textarea>
+      </div>
+      <div class="pj-bar"><p id="note" aria-live="polite"></p><button type="button" class="pr-primary" id="next" hidden>Дальше</button></div>
+    </section>
+    <section class="pj-out" aria-label="Мой проект">
+      <div class="pr-pane-head"><span>Мой проект</span><button type="button" class="pr-link" id="full" aria-pressed="false">На весь экран</button></div>
+      <iframe id="view" title="Ваш проект" sandbox="allow-scripts allow-modals allow-forms"></iframe>
+    </section>
+  </main>
+  <script src="/app/oops.js"></script>
+  <script type="module" src="/project/project.js"></script>
+</body>
+</html>
