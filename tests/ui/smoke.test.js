@@ -5795,6 +5795,7 @@ ui('домашняя работа: долг уходит сразу после �
   await open('/parent/', { teacher: false });
   assert.ok(await waitFor('document.querySelector(".pa-ls")'), 'кабинет родителя');
   assert.match(await evaluate('document.querySelector(".pa-ls").innerText'), /домашнее оценка 3/);
+  assert.match(await evaluate('document.querySelector(".pa-ls").innerText'), /самостоятельное (оценка|сдано)/, '02.01: видно всё, из чего складывается оценка');
   await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });

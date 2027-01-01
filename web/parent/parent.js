@@ -15,7 +15,7 @@ st.textContent = CSS + `.pa-kids{display:flex;flex-wrap:wrap;gap:8px}.pa-ls{list
 .pa-ls li{display:grid;gap:4px;padding-top:12px;border-top:1px solid var(--line)}.pa-ls li:first-child{border-top:0;padding-top:0}
 .pa-ls .pa-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pa-ls small{color:var(--muted);font-size:12px}
 .en-err{color:var(--bad);font-size:13px}.en-err:empty{display:none}
-.pa-mods{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pa-mods li{display:flex;justify-content:space-between;gap:12px}`;
+.pa-mods{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pa-mods li{display:flex;justify-content:space-between;align-items:center;gap:12px}`;
 document.head.append(st);
 
 // Менеджер MetaLabs (тот же номер, что в кабинете ученика: web/me/me.js)
@@ -56,7 +56,7 @@ function payHtml(c) {
   if (!p) return '<section class="me-card"><h2>Оплата</h2><p class="me-hint">Сведений об оплате пока нет: их присылает менеджер.</p></section>';
   const rem = p.reminders.map((r) => `<li>${esc(r.title)}: ${Number(r.amount).toLocaleString('ru-RU')} сом, срок ${esc(String(r.due).split('-').reverse().join('.'))}${r.overdue ? ' <span class="sm-pill bad">просрочено</span>' : ''}</li>`).join('');
   return `<section class="me-card"><h2>Оплата</h2>
-    ${p.blocked ? `<div class="callout red" role="status"><b>Доступ приостановлен</b>: ${esc(p.reason)}. Прогресс ребёнка сохранён, доступ вернётся после оплаты.</div>` : `<p><span class="sm-pill good">${esc(STAGE[p.stage] || 'доступ открыт')}</span></p>`}
+    ${p.blocked ? `<div class="callout red" role="status"><b>Доступ приостановлен</b>: ${esc(p.reason)}. Прогресс ребёнка сохранён, доступ вернётся после оплаты.</div>` : p.reminders.some((r) => r.overdue) ? '' : `<p><span class="sm-pill good">${esc(STAGE[p.stage] || 'доступ открыт')}</span></p>`}
     ${rem ? `<ul class="pa-mods">${rem}</ul>` : ''}</section>`;
 }
 
@@ -65,18 +65,19 @@ function studyHtml(c) {
   const g = c.progress;
   const test = (w) => (!w?.test ? '' : w.test.taken ? `<span class="sm-pill ${w.test.ok ? 'good' : 'mid'}">тест ${w.test.best}%</span>` : '<span class="sm-pill bad">тест не сдан</span>');
   // как в кабинете ученика (web/me/me.js partWord): сдал исправленное — ждёт проверки, а не прежняя оценка (27.12)
-  const hwWord = (h) => (!h.sent ? ['bad', 'домашнее не сдано'] : h.pending ? ['mid', 'домашнее сдано, ждёт проверки' + (h.grade !== null ? ', прежняя оценка ' + h.grade : '')] : [h.grade >= 4 ? 'good' : h.grade === 3 ? 'mid' : 'bad', 'домашнее оценка ' + h.grade + (h.late ? ', сдано позже срока' : '')]);
-  const hw = (l) => { if (!l.work?.homework) return ''; const [tone, text] = hwWord(l.work.homework); return `<span class="sm-pill ${tone}">${text}</span>`; };
+  // срок домашнего впереди: это ещё не долг (02.01). Практика видна рядом: она входит в оценку блока
+  const word = (name, h) => (!h.sent ? (h.deadline > Date.now() ? ['mid', `${name}: сдать до ${day(h.deadline)}`] : ['bad', name + ' не сдано']) : h.pending ? ['mid', name + ' сдано, ждёт проверки' + (h.grade !== null ? ', прежняя оценка ' + h.grade : '')] : [h.grade >= 4 ? 'good' : h.grade === 3 ? 'mid' : 'bad', name + ' оценка ' + h.grade + (h.late ? ', сдано позже срока' : '')]);
+  const part = (name, h) => { if (!h) return ''; const [tone, text] = word(name, h); return `<span class="sm-pill ${tone}">${text}</span>`; };
   const lessons = c.lessons; // свежие сверху: так их уже отдаёт кабинет (cabinet.js), переворот ставил сверху самый старый
   return `<section class="me-card"><h2>Успеваемость</h2>
       <div class="me-kpis">
         <div class="me-kpi"><b>${g.attendance !== null ? g.attendance + '%' : '—'}</b><span>посещаемость</span></div>
         <div class="me-kpi"><b>${g.lessons ? `${g.passed} из ${g.lessons}` : '—'}</b><span>тестов сдано: от ${g.passPercent}% верных</span></div>
       </div>
-      ${c.grades.length ? `<ul class="pa-mods">${c.grades.map((m) => `<li><span>${esc(m.title)}</span><b>${m.mark !== null ? m.mark : 'пока нет'}</b></li>`).join('')}</ul><p class="me-hint">Оценка блока курса: средняя по урокам (тест, практика, домашнее задание).</p>` : ''}
+      ${c.grades.length ? `<ul class="pa-mods">${c.grades.map((m) => `<li><span>${esc(m.title)}</span><b>${m.mark !== null ? m.mark : 'пока нет'}</b></li>`).join('')}</ul><p class="me-hint">Оценка блока курса: средняя по урокам (тест, самостоятельное, домашнее).</p>` : ''}
     </section>
     <section class="me-card"><h2>Посещения и задания</h2>
-      ${lessons.length ? `<ul class="pa-ls">${lessons.map((l) => `<li><b>${esc(day(l.date))} · ${esc(l.name)}</b>${l.title ? `<small>${esc(l.title)}</small>` : ''}<div class="pa-row">${l.before && !l.att ? '<small>до прихода в группу</small>' : attCell(l.att, l.live)}${test(l.work)}${hw(l)}</div></li>`).join('')}</ul>` : '<p class="me-hint">Уроков ещё не было.</p>'}
+      ${lessons.length ? `<ul class="pa-ls">${lessons.map((l) => `<li><b>${esc(day(l.date))} · ${esc(l.name)}</b>${l.title ? `<small>${esc(l.title)}</small>` : ''}<div class="pa-row">${l.before && !l.att ? '<small>до прихода в группу</small>' : l.live && l.att?.status === 'absent' ? '<span class="sm-pill mid">урок идёт, ещё не отмечен</span>' : attCell(l.att, l.live)}${test(l.work)}${part('самостоятельное', l.work?.joint)}${part('домашнее', l.work?.homework)}</div></li>`).join('')}</ul>` : '<p class="me-hint">Уроков ещё не было.</p>'}
     </section>`;
 }
 
