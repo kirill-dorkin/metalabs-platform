@@ -2415,6 +2415,7 @@ ui('проект урока на трансляции: у ученика кно�
   const slide = await evaluate('slides.findIndex((s) => s.project)'); // на странице слайдов больше, чем в файле урока
   await call('PUT', `/api/live/${room.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide, st: {} } });
   assert.ok(await waitFor(`document.querySelector('a[href="/project/?l=js/16&code=${room.code}"]')`, 12_000), 'на слайде у ученика «Собрать проект» с кодом трансляции');
+  assert.ok(await waitFor("document.querySelector('.pj-see iframe')?.srcdoc.includes('Поймай зерно')"), 'рядом живой готовый проект');
   await open(`/project/?l=js/16&code=${room.code}`, { teacher: false });
   assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"));
   const S = await steps16();
@@ -2425,7 +2426,12 @@ ui('проект урока на трансляции: у ученика кно�
   assert.ok(await evaluate("!document.getElementById('tpIn')"), 'поля набора у преподавателя нет');
   assert.deepEqual(errors(), []);
 });
-ui('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
+// прежний набор кода на время остался у хакатонов и запасным: уроки этих тестов получили проекты (01.01), здесь проект убираем до показа
+const uiTyping = (name, fn) => ui(name, async () => {
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window,'LESSON',{configurable:true,get(){return this.__l},set(v){v.slides.forEach((s)=>{delete s.project});this.__l=v}})" });
+  try { await fn(); } finally { await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); }
+});
+uiTyping('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); // тесты до этого меняют размер окна
   await open('/js/02/?self'); // 23.12: второй код урока с кавычкой и русским словом теперь у JS #2
   const n = await evaluate("slides.findIndex((s) => s.type === 'type') + 1");
@@ -2481,7 +2487,7 @@ ui('презентация: «Печатаем код» — ученик сам:
 // «Старт» → идёт время и «Закончить» → 00:00, «Ещё раз»; без трансляции — подсказка, где печатают ученики.
 // 02.12 (Кирилл: «зачем учителю код чтоб стоял пусть только прогресс учеников отображается»): кода у преподавателя тоже нет;
 // раскладка одна на все три состояния — время, точки кодов и кнопки при нажатии не сдвигаются
-ui('презентация: «Печатаем код» у преподавателя — без кода и поля, своё время, «Старт», «Закончить», ничего не сдвигается', async () => {
+uiTyping('презентация: «Печатаем код» у преподавателя — без кода и поля, своё время, «Старт», «Закончить», ничего не сдвигается', async () => {
   const n = await (async () => { await open('/js/04/'); return evaluate("slides.findIndex((s) => s.type === 'type') + 1"); })();
   await open('/js/04/#' + n);
   assert.ok(await waitFor("document.querySelector('.tp-lead #tpTime') && !document.querySelector('.tp-lead .code-window') && !document.getElementById('tpIn')"), 'у преподавателя нет ни кода, ни поля для набора');
@@ -2513,7 +2519,7 @@ ui('презентация: «Печатаем код» у преподават�
 
 // 30.11: трансляция идёт — преподаватель нажал «Старт» с 1:30 на код → у ученика на телефоне то же время, он печатает →
 // у преподавателя на доске его ход; преподаватель «Закончить» → у ученика итог
-ui('«Печатаем код» на трансляции: время от преподавателя, ход ученика на доске, «Закончить» — итог у ученика', async () => {
+uiTyping('«Печатаем код» на трансляции: время от преподавателя, ход ученика на доске, «Закончить» — итог у ученика', async () => {
   await call('POST', `/api/live/${seed.code}/go`, { state: { slide: 0 } });
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   if (await waitFor("document.querySelector('#attMail')", 2500)) await bindByPin(seed.code, seed.pin);

@@ -18,6 +18,9 @@ const OUT = path.join(ROOT, 'dist');
 const WEB = path.join(ROOT, 'web');
 const SKIP_NAMES = new Set(['lesson.js', 'teacher', 'quiz.json', 'scripts', 'node_modules', '.verify-tmp', 'HANDOFF.md', 'package.json', 'package-lock.json', '.vercelignore', 'vercel.json', '.gitignore', '.DS_Store', 'ml-quiz', 'ml-program-main']);
 
+// package.json нужен только проекту урока (course/<урок>/project/): без него скачанное на React и TypeScript не запустится
+const skip = (f) => SKIP_NAMES.has(path.basename(f)) && !/[\\/]project[\\/]package\.json$/.test(f);
+
 // слайды отдаёт сервер из course/<трек>/<NN>/lesson.js (server/slides): каждый урок должен разбираться,
 // иначе ученик во время объяснения не получит версию без ответов
 const { stripAnswers } = await import('../server/slides/strip-answers.js');
@@ -36,7 +39,7 @@ if (broken.length) { console.error('✗ уроки не разбираются (
 fs.rmSync(OUT, { recursive: true, force: true });
 // домашнее задание (папка и архив) — не на сайте: его отдаёт сервер ученику после теста урока на все верные ответы (22.12, SPEC.md §7.35)
 const HOMEWORK = /[\\/]materials[\\/]homework(\.zip)?$/;
-fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basename(f)) && !HOMEWORK.test(f) });
+fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !skip(f) && !HOMEWORK.test(f) });
 
 // страницы уроков, собранных движком из навыков (вводные «Старт», уроки второго месяца htmlx/14…, 27.11): своей папки в course/ у них нет. Та же страница урока,
 // слайды по адресу урока собирает сервер (server/api.js, /slides)
@@ -53,7 +56,7 @@ fs.cpSync(SRC, OUT, { recursive: true, filter: (f) => !SKIP_NAMES.has(path.basen
 
 // проверка: ни решений, ни ответов в dist/
 const leaks = [];
-const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (SKIP_NAMES.has(e.name) || HOMEWORK.test(p)) leaks.push(path.relative(OUT, p)); else if (e.isDirectory()) walk(p); } };
+const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (skip(p) || HOMEWORK.test(p)) leaks.push(path.relative(OUT, p)); else if (e.isDirectory()) walk(p); } };
 walk(OUT);
 if (leaks.length) { console.error('✗ В dist/ попало лишнее:\n  ' + leaks.join('\n  ')); process.exit(1); }
 

@@ -1022,11 +1022,17 @@ function typeStatus(it, lead) {
 // на той же доске, что у «Печатаем код». Урок без проекта показывает прежний набор кода на время.
 const projectSt = (s) => ({ tyi: 20, tyRun: 'project-' + LID.replace('/', '-') }); // те же номера шлёт web/project/project.js
 const typeState = () => (slides[current].project ? projectSt(slides[current]) : state());
+// щёлкнули по готовому проекту, и клавиши уходят ему: стрелки и пульт всё равно листают слайды (если проект сам их не занял)
+const PJ_KEYS = '<!doctype html><script>addEventListener("keydown",function(e){var t=e.target;if(!e.defaultPrevented&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&/^(ArrowLeft|ArrowRight|PageUp|PageDown)$/.test(e.key))parent.postMessage({pjKey:e.key},"*")})<\/script>';
+window.addEventListener('message', (e) => {
+  if (!e.data?.pjKey || e.source !== document.querySelector('.pj-see iframe')?.contentWindow) return;
+  go(current + (/Right|Down/.test(e.data.pjKey) ? 1 : -1));
+});
 function projectView(s) {
   const go = '<a class="primary" href="/project/?l=' + LID + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">' + (typeLead() ? 'Посмотреть проект ↗' : 'Собрать проект ↗') + '</a>';
   if (typeLead() && liveRoom) return '<div class="tp-wrap tp-lead"><div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(projectSt(s)) + '</div><div class="buttons tp-bar">' + go + '</div></div>';
-  return '<div class="pj-card"><ol class="flow"><li>Печатайте код по шагам поверх бледного</li><li>Закончили шаг: он сразу работает справа</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
-    + (typeLead() ? '<p class="tp-hint">Начните урок группы: здесь появится, сколько собрал каждый.</p>' : '') + '</div>';
+  return '<div class="pj-card"><div><ol class="flow"><li>Печатайте код по шагам поверх бледного</li><li>Закончили шаг: он сразу работает справа</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
+    + (typeLead() ? '<p class="tp-hint">Начните урок группы: здесь появится, сколько собрал каждый.</p>' : '') + '</div><div class="browser pj-see"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">что получится</span></div><iframe sandbox="allow-scripts allow-modals allow-forms" title="Готовый проект"></iframe></div></div>';
 }
 function typeView(s, st) {
   if (s.project) return projectView(s);
@@ -1167,7 +1173,12 @@ function typePaint(code, typed, lang) {
 const typeResText = (r) => !r.chars ? 'Время вышло' : '<b>' + r.cpm + ' знаков в минуту</b> · точность ' + Math.round((r.chars / (r.chars + r.errors)) * 100) + '%' + (r.errors ? ', ошибок ' + r.errors : ', без ошибок') + (r.done ? '' : ', не успели до конца') + (r.prev ? ' · в прошлый раз ' + r.prev + (r.cpm > r.prev ? ', быстрее на ' + (r.cpm - r.prev) : '') : '');
 function typeMount(s, st) {
   clearInterval(TYPE.tick);
-  if (s.project) { if (typeLead() && liveRoom) { typeGridFit(); typeBoardWatch(0); } return; }
+  if (s.project) {
+    if (typeLead() && liveRoom) { typeGridFit(); typeBoardWatch(0); return; }
+    const see = document.querySelector('.pj-see iframe'); // готовый проект рядом: видно, что сейчас соберут; не загрузился, слайд обойдётся без него
+    if (see && getComputedStyle(see.parentElement).display !== 'none') import('/project/page.js').then(async (m) => { see.srcdoc = PJ_KEYS + await m.pageAfter(await m.loadProject(LID)); }).catch(() => see.parentElement.remove());
+    return;
+  }
   if (!typeItems().length) return;
   if (typeLead()) {
     const i = Math.min(st.tyi || 0, typeItems().length - 1);

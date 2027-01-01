@@ -4,31 +4,28 @@
 // Код проекта открытый (/<урок>/project/), это не ответ к практике: практика и домашнее задание другие.
 // Страница собирается из файлов курса, а не из набранного текста, и всё равно живёт в рамке sandbox без доступа к сайту.
 import { esc, highlight } from '/app/core.js';
-import { pageDoc } from '/app/page-doc.js';
-import { parse, assemble, wanted, judge, shim } from '/project/parts.js';
+import { assemble, wanted, judge } from '/project/parts.js';
+import { loadProject, pageAfter } from '/project/page.js';
 
 const q = new URLSearchParams(location.search);
 const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, ''), LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
-const BASE = `/${LESSON}/project/`, RUN = 'project-' + LESSON.replace('/', '-'), ITEM = 20; // ITEM: последний номер набора, «Печатаем код» занимает 0–4
+const RUN = 'project-' + LESSON.replace('/', '-'), ITEM = 20; // ITEM: последний номер набора, «Печатаем код» занимает 0–4
 const NAMES = { html: 'HTML&CSS', js: 'JavaScript', ts: 'TypeScript', react: 'React' };
 const $ = (id) => document.getElementById(id);
 const get = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
 const KEY = `ml-project:${get('mlp_who') || 'anon'}:${LESSON}`; // на общем компьютере у каждого ученика своё место
 const lost = 'Не получилось загрузить проект: проверьте интернет и обновите страницу.';
 
-let P = null, run = null, parsed = {}, steps = []; // steps: { title, why, try, file, code, want }
+let pj = null, P = null, parsed = {}, steps = []; // steps: { title, why, try, file, code, want }
 let S = { n: 0, at: 0, errors: 0, ms: 0, sent: false }; // n — сколько шагов собрано, at — сколько знаков текущего набрано, ms — время набора
 let miss = false, last = 0, wait = false; // wait: шаг собран, ученик смотрит, что получилось
 
-const load = (f) => fetch(BASE + f, { signal: AbortSignal.timeout?.(35_000) }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.text(); });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* приватный режим */ } };
 
 async function start() {
   if (!/^[a-z]+\/\d{2}$/.test(LESSON)) return say('Не указан урок');
   try {
-    P = JSON.parse(await load('project.json'));
-    parsed = Object.fromEntries(await Promise.all(P.files.map(async (f) => [f, parse(await load(f))])));
-    if (P.files.some((f) => /\.tsx?$/.test(f))) run = JSON.parse(await load('run.json')); // TypeScript и React переводит сборка сайта
+    pj = await loadProject(LESSON); ({ P, parsed } = pj);
   } catch (e) { return say(e.message === '404' ? 'У этого урока проекта пока нет.' : lost); }
   const code = {};
   for (const [file, parts] of Object.entries(parsed)) for (const p of parts) if (p.step) code[p.step] = { file, code: p.text, want: wanted(p.text) };
@@ -128,8 +125,7 @@ $('next').addEventListener('click', () => { wait = false; tab('code'); draw(); i
 
 // ───────── проект справа, на весь экран, скачать
 async function show() {
-  const n = S.n, files = assemble(parsed, n);
-  const page = run ? await (await import('/app/react-check.js')).livePage(run[n]) : pageDoc({ files, name: 'index.html', base: location.origin + BASE }).replace(/<base [^>]*>/, (m) => m + shim(files));
+  const n = S.n, page = await pageAfter(pj, n);
   if (n === S.n) $('view').srcdoc = page;
 }
 $('full').addEventListener('click', () => { const on = $('main').classList.toggle('pj-full'); $('full').textContent = on ? 'Вернуться к коду' : 'На весь экран'; $('full').setAttribute('aria-pressed', String(on)); });
