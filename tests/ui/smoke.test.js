@@ -90,7 +90,7 @@ async function js02Room() {
 }
 before(async () => {
   if (!CHROME) return;
-  execFileSync('node', [path.join(ROOT, 'scripts', 'build-site.mjs')], { stdio: 'ignore' });
+  if (!process.env.UI_DIST_READY) execFileSync('node', [path.join(ROOT, 'scripts', 'build-site.mjs')], { stdio: 'ignore' }); // UI_DIST_READY=1: dist только что собран, несколько частей теста идут одновременно
   const { createPlatform } = await import('../../server/app.js');
   (await import('../../server/services/work.js')).setWorkSince(0); // работы в LMS (22.12): все уроки теста «свои», не зависит от сегодняшней даты
   await (await import('../../server/services/settings.js')).setHolidays([]); // 27.12: каникулы по умолчанию (31.12–03.01) убирают пары — тесты не зависят от даты прогона; сами каникулы: tests/lesson/group-dates.test.js
@@ -106,7 +106,7 @@ before(async () => {
   seed = { g, code: room.code, pin: g.students[0].pin, session: session.id, qrPath: new URL(qr.url).pathname + new URL(qr.url).search };
 
   const port = 9400 + Math.floor(Math.random() * 400);
-  chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(TMP, 'chrome')}`, 'about:blank'], { stdio: 'ignore', env: { ...process.env, TZ: 'Asia/Bishkek' } }); // часы как у ноутбуков школы: «Группы» считают пары по часам компьютера, на GitHub он по Гринвичу (03.12, тест падал после полуночи)
+  chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-features=IsolateSandboxedIframes', `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(TMP, 'chrome')}`, 'about:blank'], { stdio: 'ignore', env: { ...process.env, TZ: 'Asia/Bishkek' } }); // часы как у ноутбуков школы: «Группы» считают пары по часам компьютера, на GitHub он по Гринвичу (03.12, тест падал после полуночи)
   let page;
   // 01.12: на машине GitHub Chrome однажды не успел подняться за 12 секунд — и все 97 тестов упали разом с «Cannot read properties
   // of undefined (reading 'webSocketDebuggerUrl')». Ждём до минуты и говорим причину прямо
@@ -2348,6 +2348,83 @@ async function typeKeys(t) {
     await cdp('Input.dispatchKeyEvent', { type: ch === '\b' ? 'rawKeyDown' : 'keyDown', ...o }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: o.key });
   }
 }
+// 01.01 (Кирилл: «то, что печатают, были реальными проектами… которые собираются… в конце чтобы скачать и посмотреть могли»)
+const inFrame = async (expr) => { // страница ученика в рамке sandbox: спрашиваем её через отдельный мир DevTools
+  const find = (t) => (t.frame.name === 'view' || /srcdoc/.test(t.frame.url) ? t.frame : (t.childFrames || []).map(find).find(Boolean));
+  const f = find((await cdp('Page.getFrameTree')).frameTree); if (!f) return null;
+  const { executionContextId } = await cdp('Page.createIsolatedWorld', { frameId: f.id });
+  return (await cdp('Runtime.evaluate', { expression: expr, contextId: executionContextId, returnByValue: true })).result.value;
+};
+const steps16 = async () => { const { parse, wanted } = await import('../../web/project/parts.js'); return parse(fs.readFileSync(path.join(ROOT, 'course/js/16/project/script.js'), 'utf8')).filter((p) => p.step).sort((a, b) => a.step - b.step).map((p) => wanted(p.text)); };
+ui('проект урока: печатаю по шагам, собранное сразу работает, перезагрузка не теряет, в конце скачиваю', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await open('/project/?l=js/16', { teacher: false });
+  await evaluate("localStorage.clear()"); await cdp('Page.reload');
+  assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"), 'первый шаг');
+  const S = await steps16(), text = (id) => evaluate(`document.getElementById('${id}').textContent`);
+  await tap('#in');
+  await typeKeys(S[0].slice(0, 4) + '#');
+  assert.equal(await evaluate("document.querySelectorAll('#code .cur.bad').length"), 1, 'неверный знак красный и дальше не пускает');
+  await typeKeys('ы');
+  assert.match(await text('note'), /Русская раскладка/);
+  await cdp('Input.insertText', { text: S[0].slice(4, 20) });
+  assert.match(await text('note'), /Вставлять нельзя/);
+  await typeKeys(S[0].slice(4, 30));
+  await cdp('Page.reload');
+  assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"));
+  assert.equal(await evaluate(`JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('ml-project:')))).at`), 30, 'после перезагрузки продолжаю с того же знака');
+  await tap('#in');
+  await typeKeys(S[0].slice(30));
+  assert.ok(await waitFor("!document.getElementById('next').hidden"), 'шаг собран: «Дальше»');
+  await tap('#next');
+  await typeKeys(S[1]);
+  assert.ok(await waitFor("!document.getElementById('next').hidden"));
+  await sleep(500);
+  assert.equal(await inFrame("document.querySelector('#bean').click(), document.querySelector('#score').textContent"), '1', 'второй шаг напечатан: щелчок по зерну считает очки');
+  for (const code of S.slice(2)) { await tap('#next'); await typeKeys(code); assert.ok(await waitFor("!document.getElementById('next').hidden")); }
+  await tap('#next');
+  assert.ok(await waitFor("document.getElementById('zip')"), 'в конце «Скачать проект»');
+  assert.match(await text('step'), /Проект собран/);
+  // скачанное — настоящий архив с файлами проекта без меток
+  const zip = await evaluate(`(async () => { let b; const o = URL.createObjectURL; URL.createObjectURL = (x) => { b = x; return o(x); }; HTMLAnchorElement.prototype.click = function () { window.__name = this.download; }; document.getElementById('zip').click();
+    for (let i = 0; i < 40 && !b; i++) await new Promise((r) => setTimeout(r, 50)); const t = new TextDecoder().decode(await b.arrayBuffer()); return JSON.stringify({ name: window.__name, pk: t.slice(0, 2), files: ['index.html', 'style.css', 'script.js'].every((f) => t.includes('js-16-project/' + f)), marks: /[▸◂]/.test(t) }); })()`);
+  assert.deepEqual(JSON.parse(zip), { name: 'js-16-project.zip', pk: 'PK', files: true, marks: false });
+  assert.deepEqual(errors(), []);
+});
+ui('проект урока с телефона: код и проект вкладками, по ширине ничего не вылезает', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 740, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open('/project/?l=js/16', { teacher: false });
+    await evaluate("localStorage.clear()"); await cdp('Page.reload');
+    assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"));
+    const vis = (s) => evaluate(`document.querySelector('${s}').getBoundingClientRect().width > 0`);
+    assert.deepEqual([await vis('.pj-code'), await vis('.pj-out')], [true, false], 'сначала код');
+    await tap('[data-tab="out"][aria-pressed]');
+    assert.deepEqual([await vis('.pj-code'), await vis('.pj-out')], [false, true], '«Мой проект»');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'нет прокрутки вбок');
+    assert.ok(await evaluate("parseFloat(getComputedStyle(document.getElementById('in')).fontSize) >= 16"), 'айфон не приближает страницу при наборе');
+  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
+ui('проект урока на трансляции: у ученика кнопка, у преподавателя ход класса', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI проект', students: 'Токтосунова Айдана\nИсаев Бекзат', position: 'js/16' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/16', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  await open(`/js/16/?live=${room.code}`, { teacher: false });
+  await bindByPin(room.code, g.students[0].pin);
+  assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
+  const slide = await evaluate('slides.findIndex((s) => s.project)'); // на странице слайдов больше, чем в файле урока
+  await call('PUT', `/api/live/${room.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide, st: {} } });
+  assert.ok(await waitFor(`document.querySelector('a[href="/project/?l=js/16&code=${room.code}"]')`, 12_000), 'на слайде у ученика «Собрать проект» с кодом трансляции');
+  await open(`/project/?l=js/16&code=${room.code}`, { teacher: false });
+  assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"));
+  const S = await steps16();
+  await tap('#in'); await typeKeys(S[0]);
+  await sleep(1500);
+  await open(`/js/16/?live=${room.code}#${slide + 1}`);
+  assert.ok(await waitFor("/Исаев Бекзат\\s+24%/.test(document.getElementById('tpBoard')?.innerText || '')", 15_000), 'на доске преподавателя ученик и его ход: ' + await evaluate("document.querySelector('.slide, main')?.innerText.slice(0, 300)"));
+  assert.ok(await evaluate("!document.getElementById('tpIn')"), 'поля набора у преподавателя нет');
+  assert.deepEqual(errors(), []);
+});
 ui('презентация: «Печатаем код» — ученик сам: коды тем урока, таймер, цвета кода и подсветка набранного, результат', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); // тесты до этого меняют размер окна
   await open('/js/02/?self'); // 23.12: второй код урока с кавычкой и русским словом теперь у JS #2
