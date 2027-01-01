@@ -3374,7 +3374,7 @@
     {
      "n": 1,
      "title": "ПЕРВАЯ МИГРАЦИЯ",
-     "what": "в терминале: npm run db:migrate -- --name init Появится папка prisma/migrations/…_init/migration.sql — откройте: это SQL, который создал таблицы.",
+     "what": "выполните в терминале команду (npm run db:migrate -- --name init). Появится папка prisma/migrations/…_init/migration.sql — откройте: это SQL, который создал таблицы.",
      "how": "",
      "hint": "db push (урок 8) — для черновиков. migrate — когда база уже настоящая.",
      "see": "",
@@ -3760,7 +3760,7 @@
     {
      "n": 1,
      "title": "КОШЕЛЬКИ ИЗ БАЗЫ",
-     "what": "в схеме уже есть кошельки Wallet, счета Bill и доли друзей Share. Прочитайте их и создайте базу: npm run db:migrate -- --name init Подключите базу к WalletService. Метод wallets() отдаёт все кошельки по порядку id.",
+     "what": "в схеме уже есть кошельки Wallet, счета Bill и доли друзей Share. Прочитайте их и создайте базу (npm run db:migrate -- --name init). Подключите базу к WalletService. Метод wallets() отдаёт все кошельки по порядку id.",
      "how": "",
      "hint": "",
      "see": "GET /wallets → 200 · Айпери (500), Бек (300), Мира (120), Нурлан (50)",
@@ -4366,7 +4366,7 @@
     {
      "n": 1,
      "title": "КТО КОГДА ПРИШЁЛ",
-     "what": "создайте базу: npm run db:migrate -- --name init Админ хочет видеть в списке GET /admin/users, когда человек зарегистрировался: поле createdAt. Оно уже есть в базе. Дата нужна только админу: в ответе регистрации её нет.",
+     "what": "создайте базу (npm run db:migrate -- --name init). Админ хочет видеть в списке GET /admin/users, когда человек зарегистрировался: поле createdAt. Оно уже есть в базе. Дата нужна только админу: в ответе регистрации её нет.",
      "how": "",
      "hint": "",
      "see": "POST /auth/register → 201 · Айпери · user · POST /auth/register → 201 · Бекзат · user · POST /auth/login → 200 · в токене роль: admin · POST /auth/login → 200 · в токене роль: user · POST /auth/login → 200 · в токене роль: user · GET /admin/users → 200 · 3 шт. · admin, user, user · даты есть",
