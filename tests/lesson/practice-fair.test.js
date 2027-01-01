@@ -125,7 +125,7 @@ test('Бонус в практике JS по желанию: без него п�
 
 test('Вёрстка: другой законный способ засчитан, забытое не засчитано', async () => {
   const css = (id, part, a, b, why) => full(id, part, swap(solution(id, part), 'style.css', a, b), why);
-  await css('htmlx/18', 'joint', /order: 1\b/, 'order: 3', 'кнопка в конце через order: 3');
+  await css('htmlx/18', 'joint', /order: 1\b/g, 'order: 3', 'кнопка в конце, меню на телефоне после неё через order: 3'); // 02.01: order стоит и в шаге 6
   await css('html/10', 'solo', /grid-column: span 2/, 'grid-column: 1/3', 'две колонки через 1/3');
   await css('htmlx/22', 'joint', /\bfrom \{/, '0% {', 'кадр 0% вместо from');
   await css('html/10', 'homework', 'grid-template-columns: repeat(4, 1fr);', 'grid-template-columns: 2fr 1fr 1fr 1fr;', 'колонки подвала заменены на месте');

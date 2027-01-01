@@ -110,7 +110,7 @@ course/scripts/projects/shot.mjs           снимки страниц в Chrome
 
 1. `git checkout -b <ветка>` → правки → коммиты.
 2. `./scripts/deploy.sh --check`: тесты и сборка в чистой копии, никуда не отправляет (по желанию).
-3. `./scripts/deploy.sh`: то же, затем push в `main`, отправка готовой сборки (`vercel deploy --prebuilt`) и проверка сайта. Устройство: `docs/code/11-sborka-i-proverki.md` §11.4.
+3. `./scripts/deploy.sh`: то же, затем push в `main`, отправка готовой сборки (`vercel deploy --prebuilt`) и проверка сайта по адресу https://lms.metalabs.kg (02.01, Кирилл: «Проверяй по этому адресу, а не от vercel»). Устройство: `docs/code/11-sborka-i-proverki.md` §11.4.
 4. Сайт после выкладки ведёт себя не так: `vercel rollback` возвращает прежнюю версию.
 
 Настройки, которые нельзя возвращать: в проекте Vercel создание выкладок из GitHub выключено (`gitProviderOptions.createDeployments: disabled`), машина сборки `standard`, фиксированный тариф «Flat Rate CDN» выключен (с 17.01.2027 оплата запросов по факту; снова выгоден, если запросы и трафик по факту выходят дороже 20 $ в месяц). Расход: `vercel usage`. Предел расходов в Vercel только присылает письма: остановка по пределу гасит все сайты сразу, включать её нельзя без решения Кирилла.

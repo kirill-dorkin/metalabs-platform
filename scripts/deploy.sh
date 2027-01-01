@@ -7,7 +7,7 @@ set -e
 cd "$(dirname $0)/.."
 # версия закреплена: установленная 54 не знает Node 26, на котором работает сайт
 vercel() { npx -y vercel@69.10.0 "$@"; }
-ROOT=$PWD SITE=https://metalabs-platform.vercel.app
+ROOT=$PWD SITE=https://lms.metalabs.kg
 [ -z "$(git status --porcelain)" ] || { echo "✗ сначала закоммитьте правки:"; git status --short; exit 1; }
 [ -f .vercel/project.json ] || { echo "✗ нет .vercel/project.json: запускайте из основной папки или выполните vercel link"; exit 1; }
 SHA=$(git rev-parse HEAD)
