@@ -1,5 +1,5 @@
-// ═══ Проверка API — готовый файл, НЕ трогаем ═══
-// npm run check:api — ПЕРЕСОЗДАЁТ базу (миграции + сид), поднимает приложение на свободном порту,
+// ═══ Проверка API: готовый файл, НЕ трогаем ═══
+// npm run check:api ПЕРЕСОЗДАЁТ базу (миграции + сид), поднимает приложение на свободном порту,
 // отправляет запросы по шагам ТЗ и печатает ответы. Сравните с «Проверка:» в TASK.ts.
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
@@ -13,10 +13,16 @@ const plain: Pick = (d) =>
   : d?.statusCode ? (Array.isArray(d.message) ? d.message.join("; ") : d.message)
   : d?.title ?? d?.name ?? JSON.stringify(d);
 
-
-const stock: Pick = (d) => (Array.isArray(d) && d[0]?.stock !== undefined ? d.map((p: any) => p.title + " (" + p.stock + ")").join(", ") : plain(d, undefined as any));
-const cart: Pick = (d) => (d?.items !== undefined && d?.total !== undefined && !d.id ? "корзина: " + d.items + " поз. · " + d.total + " сом" : plain(d, undefined as any));
-const order: Pick = (d) => (d?.status ? "Заказ #" + d.id + " · " + (d.discount ? d.total + d.discount + " − " + d.discount + " = " : "") + d.total + " сом · " + d.status : plain(d, undefined as any));
+const wallets: Pick = (d, res) => (Array.isArray(d) && d[0]?.balance !== undefined ? d.map((w: any) => w.name + " (" + w.balance + ")").join(", ") : plain(d, res));
+const transfer: Pick = (d, res) => (d?.amount !== undefined ? "Перевод #" + d.id + " · " + d.amount + " сом" : plain(d, res));
+const bill: Pick = (d, res) => (d?.status ? "Счёт #" + d.id + " · " + d.title + " · " + d.total + " сом · " + d.status : plain(d, res));
+// новый счёт печатается вместе с долями
+const shares: Pick = (d, res) => bill(d, res) + (d?.status ? " · доли: " + (d.shares?.map((s: any) => s.amount).join(", ") ?? "нет") : "");
+// мои счета: «#2 Такси · refunded · Бек 50, Нурлан 50»
+const mine: Pick = (d, res) => (!Array.isArray(d) ? plain(d, res) : d.map((b: any) => {
+  const keys = Object.keys(b).sort().join(", ");
+  return keys !== "id, people, status, title" ? "поля: " + keys : "#" + b.id + " " + b.title + " · " + b.status + " · " + b.people.map((p: any) => p.name + " " + p.amount).join(", ");
+}).join("; ") || "пусто");
 
 let base = "";
 async function show(method: string, path: string, body?: unknown, pick: Pick = plain, headers: Record<string, string> = {}) {
@@ -36,27 +42,48 @@ async function show(method: string, path: string, body?: unknown, pick: Pick = p
 }
 
 async function main() {
-  const app = await NestFactory.create(AppModule, { logger: false });
+  // logger: причина ответа 500 видна в терминале
+  const app = await NestFactory.create(AppModule, { logger: ["error"] });
   await app.listen(0);
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
-  const as = (user: string) => ({ "x-user": user });
-  await show("POST", "/cart", { productId: 1, qty: 2 }, cart, as("aiperi"));
-  await show("POST", "/cart", { productId: 1, qty: 1 }, cart, as("aiperi"));
-  await show("POST", "/cart", { productId: 2, qty: 1 }, cart, as("aiperi"));
-  await show("POST", "/checkout", {}, order, as("bek"));
-  await show("POST", "/checkout", { promo: "WRONG" }, order, as("aiperi"));
-  await show("GET", "/products", undefined, stock);
-  await show("GET", "/cart", undefined, cart, as("aiperi"));
-  await show("POST", "/checkout", { promo: "SALE10" }, order, as("aiperi"));
-  await show("GET", "/cart", undefined, cart, as("aiperi"));
-  await show("GET", "/products", undefined, stock);
-  await show("POST", "/cart", { productId: 2, qty: 5 }, cart, as("bek"));
-  await show("POST", "/checkout", {}, order, as("bek"));
-  await show("PATCH", "/orders/1/status", { status: "paid" }, order);
-  await show("PATCH", "/orders/1/status", { status: "new" }, order);
-  await show("POST", "/cart", { productId: 3, qty: 1 }, cart, as("mira"));
-  await show("POST", "/checkout", { promo: "SALE10" }, order, as("mira"));
-  await show("GET", "/orders", undefined, plain, as("aiperi"));
+  const send = (fromId: number, toId: number, amount: number) => ({ fromId, toId, amount });
+  // шаг 1
+  await show("GET", "/wallets", undefined, wallets);
+  // шаг 2: Айпери переводит Беку 200. Кошельков 8 и 9 нет
+  await show("POST", "/transfers", send(1, 2, 200), transfer);
+  await show("GET", "/wallets", undefined, wallets);
+  await show("POST", "/transfers", send(2, 9, 100), transfer);
+  await show("POST", "/transfers", send(8, 2, 100), transfer);
+  await show("GET", "/wallets", undefined, wallets);
+  // шаг 3: у Миры 120 сомов, переводит 121, потом ровно 120
+  await show("POST", "/transfers", send(3, 2, 121), transfer);
+  await show("POST", "/transfers", send(3, 2, 120), transfer);
+  // у Бека 620, и он дважды сразу нажимает «перевести 400»
+  const both = await Promise.all([1, 2].map(() => fetch(base + "/transfers", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(send(2, 1, 400)) })));
+  console.log("2 перевода одновременно → " + both.map((r) => r.status).sort().join(" и "));
+  await show("GET", "/wallets", undefined, wallets);
+  // шаг 4: пицца на троих, такси на двоих, кино на одного
+  await show("POST", "/bills", { title: "Пицца", total: 305, ownerId: 1, friendIds: [2, 3, 4] }, shares);
+  await show("POST", "/bills", { title: "Такси", total: 99, ownerId: 1, friendIds: [2, 4] }, shares);
+  await show("POST", "/bills", { title: "Кино", total: 50, ownerId: 2, friendIds: [3] }, shares);
+  // шаг 5: за пиццу Бек может заплатить, а Мира нет
+  const status = (id: number, to: string) => show("PATCH", "/bills/" + id + "/status", { status: to }, bill);
+  await status(1, "paid");
+  await show("GET", "/wallets", undefined, wallets);
+  await status(2, "paid");
+  await show("GET", "/wallets", undefined, wallets);
+  await status(2, "new");
+  await status(2, "refunded");
+  await show("GET", "/wallets", undefined, wallets);
+  await status(1, "cancelled");
+  await status(1, "paid");
+  await status(9, "paid");
+  // шаг 6
+  await show("GET", "/wallets/1/bills", undefined, mine);
+  await show("GET", "/wallets/3/bills", undefined, mine);
+  // бонус
+  await show("POST", "/bills/2/repeat", undefined, shares);
+  await show("POST", "/bills/9/repeat", undefined, shares);
 
   await app.close();
 }

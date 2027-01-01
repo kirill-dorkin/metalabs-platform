@@ -1,4 +1,4 @@
-// Админка: только роль admin. Себя не трогаем — иначе можно остаться без админов
+// Админка: только роль admin. Себя не трогаем, иначе можно остаться без админов
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Injectable, Module, NotFoundException, Param, ParseIntPipe, Patch, Post } from "@nestjs/common";
 import { IsIn } from "class-validator";
 import { PUBLIC } from "../auth/auth.module";
@@ -10,7 +10,8 @@ export class RoleDto {
   @IsIn(["user", "admin"], { message: "$property: user или admin" }) role: "user" | "admin";
 }
 
-const VIEW = { ...PUBLIC, banned: true };
+// что видит только админ: когда пришёл и заблокирован ли
+const VIEW = { ...PUBLIC, createdAt: true, banned: true };
 
 @Injectable()
 export class AdminService {
@@ -18,25 +19,26 @@ export class AdminService {
 
   users() { return this.prisma.user.findMany({ select: VIEW, orderBy: { id: "asc" } }); }
 
-  private async other(me: TokenUser, id: number, what: string) {
-    if (id === me.sub) throw new BadRequestException("Нельзя " + what + " себя");
+  private async exists(id: number) {
     if (!(await this.prisma.user.findUnique({ where: { id } }))) throw new NotFoundException("Нет пользователя " + id);
   }
 
   async setRole(me: TokenUser, id: number, role: string) {
     if (id === me.sub) throw new BadRequestException("Нельзя менять свою роль");
-    await this.other(me, id, "менять");
-    return this.prisma.user.update({ where: { id }, data: { role }, select: VIEW });
+    await this.exists(id);
+    return this.prisma.user.update({ where: { id }, data: { role }, select: PUBLIC });
   }
 
   async setBanned(me: TokenUser, id: number, banned: boolean) {
-    await this.other(me, id, "заблокировать");
+    if (id === me.sub) throw new BadRequestException("Нельзя заблокировать себя");
+    await this.exists(id);
     await this.prisma.user.update({ where: { id }, data: { banned } });
   }
 
   async remove(me: TokenUser, id: number) {
-    await this.other(me, id, "удалить");
-    await this.prisma.user.delete({ where: { id } }); // заметки — каскадом
+    if (id === me.sub) throw new BadRequestException("Нельзя удалить себя");
+    await this.exists(id);
+    await this.prisma.user.delete({ where: { id } }); // заметки удалит база: onDelete Cascade
   }
 
   async stats() {
@@ -50,7 +52,7 @@ export class AdminService {
   }
 }
 
-@Roles("admin")
+@Roles("admin") // метка на классе действует на все пути
 @Controller("admin")
 export class AdminController {
   constructor(private readonly admin: AdminService) {}

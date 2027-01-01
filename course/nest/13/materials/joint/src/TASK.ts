@@ -1,9 +1,11 @@
 // ═══════════════════════════════════════════════════════════════
-//  NestJS #13 · Практика вместе · ТЗ: роли и админка
+//  NestJS #13 · Практика · ТЗ: роли и админка
 //
 //  Команды: db:migrate -- --name init (после правки схемы!), db:reset, studio, start, check:api.
-//  Готово: вход с токеном, JwtGuard для всех, @Public, @CurrentUser, заметки владельца (урок 12).
+//  Готово: вход с токеном, JwtGuard для всех, @Public, @CurrentUser, заметки владельца (урок 12),
+//  метка @Roles и RolesGuard (такой охранник вы печатали в проекте урока). RolesGuard ещё никто не включил.
 //  Сейчас все пользователи равны. Нужен админ, который видит всех и может удалить любую заметку.
+//  Шаги 1 и 2 делают все. Шаг 3: кто успел.
 // ═══════════════════════════════════════════════════════════════
 
 
@@ -23,15 +25,16 @@
 
 
 // ── ШАГ 2 · @Roles И ВТОРОЙ ОХРАННИК ───────────────────────────
-// Что: auth/roles.decorator.ts — export const Roles = (...roles: string[]) => SetMetadata(ROLES, roles).
-//      auth/roles.guard.ts — RolesGuard: читаем метку через Reflector; метки нет → пускаем;
-//        роли пользователя (req.user.role) нет в списке → ForbiddenException("Нужна роль: " + need.join(" или ")).
+// Что: auth/roles.decorator.ts и auth/roles.guard.ts готовы: прочитайте, что делает охранник, когда метки нет.
 //      AuthModule — второй APP_GUARD: RolesGuard ПОСЛЕ JwtGuard.
-//      admin/admin.module.ts — @Roles("admin") на классе AdminController ("admin/users"); GET → все пользователи (select: PUBLIC).
+//      auth.module.ts: к PUBLIC допишите export: он нужен в админке.
+//      admin/admin.module.ts (новый файл): @Roles("admin") на классе AdminController ("admin/users");
+//        GET → все пользователи по порядку id (select: PUBLIC). Добавьте AdminModule в imports в app.module.ts.
 // Проверка: GET /admin/users → 401 · Нужен токен
 //           GET /admin/users → 403 · Нужна роль: admin
 //           GET /admin/users → 200 · 3 шт. · admin, user, user
 // Подсказка: 401 — «кто вы?» (нет токена), 403 — «вы известны, но нельзя».
+//      Везде 404 «Cannot GET /admin/users»? AdminModule не подключён в app.module.ts.
 
 
 

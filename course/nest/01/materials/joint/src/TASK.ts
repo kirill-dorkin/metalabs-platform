@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  NestJS #1 · Практика вместе · ТЗ: меню на NestJS
+//  NestJS #1 · Практика урока · ТЗ: меню на NestJS
 //
 //  Запуск: в терминале VS Code один раз «npm install»,
 //  потом «npm start» — сборка и сервер на http://localhost:3000
@@ -11,17 +11,28 @@
 //  Этот файл — только ТЗ. Код — в новых файлах:
 //    src/app.module.ts, src/app.controller.ts,
 //    src/menu/menu.module.ts, menu.controller.ts, menu.service.ts
+//  Нет import? Поставьте курсор на красное имя и нажмите Ctrl и точку:
+//  VS Code допишет строку сам. Если предложит несколько, выберите
+//  "@nestjs/common". У Module первым в списке может стоять
+//  "node:module": он не подходит.
 // ═══════════════════════════════════════════════════════════════
 
 
 // ── ШАГ 1 · КОРНЕВОЙ МОДУЛЬ И ПЕРВЫЙ КОНТРОЛЛЕР ────────────────
 // Что: app.controller.ts —
+//        import { Controller, Get } from "@nestjs/common";
 //        @Controller()
 //        export class AppController {
 //          @Get()
 //          hello() { return "Привет из NestJS!"; }
 //        }
-//      app.module.ts — @Module({ controllers: [AppController] }) export class AppModule {}
+//      app.module.ts —
+//        import { Module } from "@nestjs/common";
+//        import { AppController } from "./app.controller";
+//        @Module({ controllers: [AppController] })
+//        export class AppModule {}
+//      Пометки со знаком @ берём из пакета @nestjs/common. В следующих шагах
+//      строк import в ТЗ нет: добавляйте их сами, как здесь.
 // Проверка: GET / → 200 · Привет из NestJS!
 // Подсказка: декоратор @Get() — это app.get("/") из Express, только над методом.
 
@@ -75,10 +86,14 @@
 
 // ── ШАГ 7 · СОЗДАТЬ ────────────────────────────────────────────
 // Что: @Post() create(@Body() body: { title?: string; price?: number }) → сервис create:
-//      нет title или price <= 0 → throw new BadRequestException("Нужны title и price").
+//      нет title, нет price или price <= 0 → throw new BadRequestException("Нужны title и price").
 //      Nest сам ответит 201 на POST.
+//      В первом неверном запросе пустой title, во втором цена 0.
 // Проверка: POST /menu → 201 · Флэт уайт
 //           POST /menu → 400 · Нужны title и price
+//           POST /menu → 400 · Нужны title и price
+// Подсказка: TypeScript пишет «possibly undefined»? Сначала проверьте,
+//      что цену прислали: !body.price.
 
 
 

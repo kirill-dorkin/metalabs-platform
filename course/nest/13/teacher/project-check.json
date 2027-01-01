@@ -1,0 +1,7 @@
+[
+  "const a = ask(1), b = ask(2); return a.status === 201 && a.body.role === 'sailor' && b.body.role === 'sailor' && a.body.token.split('.').length === 3",
+  "const a = ask(1), b = ask(2), data = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(a.body.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); return a.body.role === 'cook' && b.body.role === 'captain' && data.role === 'cook'",
+  "const cabin = ask(3); return cabin.status === 403 && cabin.body.message === 'Сюда пускают: captain'",
+  "const soup = ask(4), wheel = ask(5); return soup.status === 201 && soup.body.cook === 'Айпери' && wheel.status === 403 && wheel.body.message === 'Сюда пускают: captain'",
+  "const chest = ask(6); return chest.status === 403 && chest.body.message === 'Попугай кричит: чужой сундук!'"
+]

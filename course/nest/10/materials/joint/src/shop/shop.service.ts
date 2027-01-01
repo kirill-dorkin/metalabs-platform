@@ -1,5 +1,5 @@
-// Магазин В ПАМЯТИ — работает, но данные пропадают при перезапуске,
-// а заказ из двух позиций может списать половину. Переносим на базу по ТЗ (src/TASK.ts).
+// Магазин В ПАМЯТИ: работает, но данные пропадают при перезапуске, а заказ
+// из двух товаров может списать половину. Переносим на базу по ТЗ (src/TASK.ts).
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { CreateOrderDto } from "./dto";
 
@@ -25,7 +25,7 @@ export class ShopService {
       const product = this.stock.find((p) => p.id === item.productId);
       if (!product) throw new NotFoundException("Нет товара " + item.productId);
       if (product.stock < item.qty) throw new ConflictException("Мало на складе: " + product.title + ", есть " + product.stock);
-      product.stock -= item.qty; // ⚠ первая позиция уже списана, даже если вторая упадёт
+      product.stock -= item.qty; // ⚠ первый товар уже списан, даже если второго не хватит
       total += product.price * item.qty;
       items.push({ productId: product.id, qty: item.qty, price: product.price });
     }

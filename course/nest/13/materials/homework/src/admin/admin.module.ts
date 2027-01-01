@@ -21,7 +21,7 @@ export class AdminService {
   }
 }
 
-@Roles("admin") // метка на классе — действует на все маршруты
+@Roles("admin") // метка на классе действует на все маршруты
 @Controller("admin/users")
 export class AdminController {
   constructor(private readonly admin: AdminService) {}

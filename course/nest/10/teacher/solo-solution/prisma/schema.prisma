@@ -1,4 +1,4 @@
-// Схема записи на занятия. Изменили — npm run db:migrate -- --name что_изменили
+// Схема записи на занятия. Изменили: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -22,5 +22,5 @@ model Booking {
   event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
-  @@unique([eventId, user]) // один человек — одна запись на занятие
+  @@unique([eventId, user]) // один человек: одна запись на занятие
 }

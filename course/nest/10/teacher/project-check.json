@@ -1,0 +1,7 @@
+[
+  "const hall = ask(6); return hall.status === 200 && hall.body.length === 6 && hall.body[0].name === 'У телескопа' && hall.body.every((t) => t.free)",
+  "const first = ask(1), same = ask(2); return first.status === 201 && first.body.tableId === 1 && first.body.guests.map((g) => g.name).join() === 'Айдана,Бекзат' && same.status === 201",
+  "const same = ask(2), hall = ask(6).body; return same.status === 409 && same.body.message === 'Столик занят или мал' && hall[0].free === false && hall[2].free === false",
+  "const many = ask(3), hall = ask(6).body; return many.status === 409 && many.body.message === 'Столько тортов нет' && hall[0].free === false && hall[2].free === true",
+  "const small = ask(4), good = ask(5), hall = ask(6).body; return small.status === 409 && good.status === 200 && good.body.tableId === 2 && hall[0].free === true && hall[1].free === false"
+]

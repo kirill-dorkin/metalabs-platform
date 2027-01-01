@@ -26,6 +26,9 @@
 ## Частые ошибки
 | Ошибка | Что увидят |
 |---|---|
+| нет строки import | Cannot find name 'Controller': курсор на имя, Ctrl и точка |
+| у Module выбрали import из "node:module" | Value of type 'typeof Module' is not callable: в строке import поставить "@nestjs/common" |
+| не проверили, что price прислали | 'body.price' is possibly 'undefined': добавить `!body.price` |
 | нет в providers | Nest can't resolve dependencies of MenuController |
 | нет в imports | Cannot GET /menu |
 | забыли `npm start` после правки | старое поведение |

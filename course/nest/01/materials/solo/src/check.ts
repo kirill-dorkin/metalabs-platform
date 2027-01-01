@@ -37,13 +37,18 @@ async function main() {
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
   const todo: Pick = (d, res) => (d.statusCode ? plain(d, res) : d.text + (d.done ? " ✓" : ""));
   await show("GET", "/todos");
-  await show("GET", "/todos?done=true");
+  const texts: Pick = (d, res) => (Array.isArray(d) ? d.map((t) => t.text).join(", ") : plain(d, res));
+  await show("GET", "/todos?done=true", undefined, texts);
+  await show("GET", "/todos?done=false", undefined, texts);
   await show("GET", "/todos/1", undefined, todo);
   await show("GET", "/todos/7", undefined, todo);
   await show("POST", "/todos", { text: "Позвонить маме" }, todo);
   await show("POST", "/todos", {}, todo);
   await show("PATCH", "/todos/3", { done: true }, todo);
+  await show("PATCH", "/todos/7", { done: true }, todo);
   await show("DELETE", "/todos/2");
+  await show("DELETE", "/todos/7");
+  await show("POST", "/todos", { text: "Полить цветы" }, (d, res) => (d.statusCode ? plain(d, res) : d.id + ". " + d.text));
   await show("GET", "/todos");
 
   await app.close();

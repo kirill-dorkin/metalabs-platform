@@ -1,4 +1,4 @@
-// Схема магазина с корзиной и промокодами. Изменили — npm run db:migrate -- --name …
+// База кошельков. Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,4 +8,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ШАГ 1: модели Product, CartItem, Promo, Order, OrderItem
+// Готово: кошельки, счета и доли. ШАГ 2: добавьте в конец модель Transfer
+
+// balance: сколько сомов сейчас в кошельке
+model Wallet {
+  id      Int     @id @default(autoincrement())
+  name    String
+  balance Int
+  bills   Bill[]
+  shares  Share[]
+}
+
+// счёт: владелец заплатил за всех, друзья возвращают ему свои доли
+model Bill {
+  id      Int     @id @default(autoincrement())
+  title   String
+  total   Int
+  status  String  @default("new")
+  ownerId Int
+  owner   Wallet  @relation(fields: [ownerId], references: [id])
+  shares  Share[]
+}
+
+// доля одного друга в счёте
+model Share {
+  id       Int    @id @default(autoincrement())
+  billId   Int
+  bill     Bill   @relation(fields: [billId], references: [id], onDelete: Cascade)
+  walletId Int
+  wallet   Wallet @relation(fields: [walletId], references: [id])
+  amount   Int
+}

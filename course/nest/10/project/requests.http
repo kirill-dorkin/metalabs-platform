@@ -1,0 +1,32 @@
+### Айдана и Бекзат: столик 1
+POST http://localhost:3000/bookings
+Content-Type: application/json
+
+{ "tableId": 1, "guests": [{ "name": "Айдана" }, { "name": "Бекзат" }], "cakes": 1 }
+
+### Тимур: тоже столик 1
+POST http://localhost:3000/bookings
+Content-Type: application/json
+
+{ "tableId": 1, "guests": [{ "name": "Тимур" }], "cakes": 0 }
+
+### Нурай: столик 3 и девять тортов
+POST http://localhost:3000/bookings
+Content-Type: application/json
+
+{ "tableId": 3, "guests": [{ "name": "Нурай" }, { "name": "Азамат" }, { "name": "Мира" }], "cakes": 9 }
+
+### Айдана: пересесть в кресло 6
+PATCH http://localhost:3000/bookings/1/table
+Content-Type: application/json
+
+{ "tableId": 6 }
+
+### Айдана: пересесть за столик 2
+PATCH http://localhost:3000/bookings/1/table
+Content-Type: application/json
+
+{ "tableId": 2 }
+
+### Какие столики свободны
+GET http://localhost:3000/tables

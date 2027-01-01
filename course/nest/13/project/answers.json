@@ -1,0 +1,299 @@
+{
+ "src": "ea802657a62c",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айпери поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"name\":\"Айпери\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJpYXQiOjE3OTg4MTE0NjgsImV4cCI6MTc5ODgxODY2OH0.xwDMOC6kT9h45yW7zqb66SWvN4jmV8_bPvIP2rsCx6w\"}"
+    },
+    {
+     "title": "Барбос поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Барбос\" }",
+     "status": 201,
+     "text": "{\"name\":\"Барбос\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkdCw0YDQsdC-0YEiLCJpYXQiOjE3OTg4MTE0NjgsImV4cCI6MTc5ODgxODY2OH0.K28LpRxg--5sU5KIVKUH7U1ac8FWLx7ckTYmrcIak1Y\"}"
+    },
+    {
+     "title": "Айпери заглядывает в каюту капитана",
+     "method": "GET",
+     "path": "/cabin",
+     "status": 200,
+     "text": "{\"map\":\"Клад под третьей пальмой, копать у пня\"}"
+    },
+    {
+     "title": "Айпери варит суп",
+     "method": "POST",
+     "path": "/soup",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /soup\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери крутит штурвал",
+     "method": "POST",
+     "path": "/wheel",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /wheel\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери открывает сундук 1",
+     "method": "GET",
+     "path": "/chests/1",
+     "status": 200,
+     "text": "{\"chest\":1,\"loot\":\"два дублона и носок\"}"
+    }
+   ],
+   "log": "Корабль ждёт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"name\":\"Айпери\",\"role\":\"sailor\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJyb2xlIjoic2FpbG9yIiwiaWF0IjoxNzk4ODExNDcyLCJleHAiOjE3OTg4MTg2NzJ9.haP1lePQMaOhqafL_-oq0AYBo2p6AbfP4jqXg_DIFb8\"}"
+    },
+    {
+     "title": "Барбос поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Барбос\" }",
+     "status": 201,
+     "text": "{\"name\":\"Барбос\",\"role\":\"sailor\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkdCw0YDQsdC-0YEiLCJyb2xlIjoic2FpbG9yIiwiaWF0IjoxNzk4ODExNDcyLCJleHAiOjE3OTg4MTg2NzJ9.j3JWmjq9QYl5-u5kC2U2on19YJoQebzdfTTPNO0S4Hs\"}"
+    },
+    {
+     "title": "Айпери заглядывает в каюту капитана",
+     "method": "GET",
+     "path": "/cabin",
+     "status": 200,
+     "text": "{\"map\":\"Клад под третьей пальмой, копать у пня\"}"
+    },
+    {
+     "title": "Айпери варит суп",
+     "method": "POST",
+     "path": "/soup",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /soup\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери крутит штурвал",
+     "method": "POST",
+     "path": "/wheel",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /wheel\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери открывает сундук 1",
+     "method": "GET",
+     "path": "/chests/1",
+     "status": 200,
+     "text": "{\"chest\":1,\"loot\":\"два дублона и носок\"}"
+    }
+   ],
+   "log": "Корабль ждёт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"name\":\"Айпери\",\"role\":\"cook\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJyb2xlIjoiY29vayIsImlhdCI6MTc5ODgxMTQ3NiwiZXhwIjoxNzk4ODE4Njc2fQ.TfMogeqg6vzBVVfdjcpqgh4kck3ZzclXc04vEWOXRaE\"}"
+    },
+    {
+     "title": "Барбос поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Барбос\" }",
+     "status": 201,
+     "text": "{\"name\":\"Барбос\",\"role\":\"captain\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkdCw0YDQsdC-0YEiLCJyb2xlIjoiY2FwdGFpbiIsImlhdCI6MTc5ODgxMTQ3NiwiZXhwIjoxNzk4ODE4Njc2fQ.KEJiX4UcXZzk5gNnH_RzAXzWoMY1XWhF0F9qzRssWHE\"}"
+    },
+    {
+     "title": "Айпери заглядывает в каюту капитана",
+     "method": "GET",
+     "path": "/cabin",
+     "status": 200,
+     "text": "{\"map\":\"Клад под третьей пальмой, копать у пня\"}"
+    },
+    {
+     "title": "Айпери варит суп",
+     "method": "POST",
+     "path": "/soup",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /soup\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери крутит штурвал",
+     "method": "POST",
+     "path": "/wheel",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /wheel\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери открывает сундук 1",
+     "method": "GET",
+     "path": "/chests/1",
+     "status": 200,
+     "text": "{\"chest\":1,\"loot\":\"сахарная косточка и карта клада\"}"
+    }
+   ],
+   "log": "Корабль ждёт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"name\":\"Айпери\",\"role\":\"cook\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJyb2xlIjoiY29vayIsImlhdCI6MTc5ODgxMTQ4MCwiZXhwIjoxNzk4ODE4NjgwfQ.j55a5xwZe5zpMrWId0XaP83Te5xwsVfRCZrgCE4j65w\"}"
+    },
+    {
+     "title": "Барбос поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Барбос\" }",
+     "status": 201,
+     "text": "{\"name\":\"Барбос\",\"role\":\"captain\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkdCw0YDQsdC-0YEiLCJyb2xlIjoiY2FwdGFpbiIsImlhdCI6MTc5ODgxMTQ4MCwiZXhwIjoxNzk4ODE4NjgwfQ.e7rXe02NG5a7mmBn4-5dmxvw-0MfpSa13ECfcUmIqYE\"}"
+    },
+    {
+     "title": "Айпери заглядывает в каюту капитана",
+     "method": "GET",
+     "path": "/cabin",
+     "status": 403,
+     "text": "{\"message\":\"Сюда пускают: captain\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Айпери варит суп",
+     "method": "POST",
+     "path": "/soup",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /soup\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери крутит штурвал",
+     "method": "POST",
+     "path": "/wheel",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /wheel\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айпери открывает сундук 1",
+     "method": "GET",
+     "path": "/chests/1",
+     "status": 200,
+     "text": "{\"chest\":1,\"loot\":\"сахарная косточка и карта клада\"}"
+    }
+   ],
+   "log": "Корабль ждёт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"name\":\"Айпери\",\"role\":\"cook\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJyb2xlIjoiY29vayIsImlhdCI6MTc5ODgxMTQ4NCwiZXhwIjoxNzk4ODE4Njg0fQ.NJ2XeciOYrHWrPxDaUQvCMdmdRqc3nxWag_-pLyI9kg\"}"
+    },
+    {
+     "title": "Барбос поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Барбос\" }",
+     "status": 201,
+     "text": "{\"name\":\"Барбос\",\"role\":\"captain\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkdCw0YDQsdC-0YEiLCJyb2xlIjoiY2FwdGFpbiIsImlhdCI6MTc5ODgxMTQ4NCwiZXhwIjoxNzk4ODE4Njg0fQ.j6hcXjxuOakuAdoa5shJQ4SKhBF-dbfqgbFtxG-QdK0\"}"
+    },
+    {
+     "title": "Айпери заглядывает в каюту капитана",
+     "method": "GET",
+     "path": "/cabin",
+     "status": 403,
+     "text": "{\"message\":\"Сюда пускают: captain\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Айпери варит суп",
+     "method": "POST",
+     "path": "/soup",
+     "status": 201,
+     "text": "{\"cook\":\"Айпери\",\"soup\":\"Борщ с акульим плавником\"}"
+    },
+    {
+     "title": "Айпери крутит штурвал",
+     "method": "POST",
+     "path": "/wheel",
+     "status": 403,
+     "text": "{\"message\":\"Сюда пускают: captain\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Айпери открывает сундук 1",
+     "method": "GET",
+     "path": "/chests/1",
+     "status": 200,
+     "text": "{\"chest\":1,\"loot\":\"сахарная косточка и карта клада\"}"
+    }
+   ],
+   "log": "Корабль ждёт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"name\":\"Айпери\",\"role\":\"cook\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJyb2xlIjoiY29vayIsImlhdCI6MTc5ODgxMTQ4OCwiZXhwIjoxNzk4ODE4Njg4fQ.Yi_gyGvbGKy-CtqgLGUuXm4qNHVWYBPfwAplTJFKMBw\"}"
+    },
+    {
+     "title": "Барбос поднимается на борт",
+     "method": "POST",
+     "path": "/board",
+     "body": "{ \"name\": \"Барбос\" }",
+     "status": 201,
+     "text": "{\"name\":\"Барбос\",\"role\":\"captain\",\"token\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkdCw0YDQsdC-0YEiLCJyb2xlIjoiY2FwdGFpbiIsImlhdCI6MTc5ODgxMTQ4OCwiZXhwIjoxNzk4ODE4Njg4fQ.2zML1aRc4wqTmvkaIeS0PgSWtjoBMr-FtP7aehL7ky4\"}"
+    },
+    {
+     "title": "Айпери заглядывает в каюту капитана",
+     "method": "GET",
+     "path": "/cabin",
+     "status": 403,
+     "text": "{\"message\":\"Сюда пускают: captain\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Айпери варит суп",
+     "method": "POST",
+     "path": "/soup",
+     "status": 201,
+     "text": "{\"cook\":\"Айпери\",\"soup\":\"Борщ с акульим плавником\"}"
+    },
+    {
+     "title": "Айпери крутит штурвал",
+     "method": "POST",
+     "path": "/wheel",
+     "status": 403,
+     "text": "{\"message\":\"Сюда пускают: captain\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    },
+    {
+     "title": "Айпери открывает сундук 1",
+     "method": "GET",
+     "path": "/chests/1",
+     "status": 403,
+     "text": "{\"message\":\"Попугай кричит: чужой сундук!\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    }
+   ],
+   "log": "Корабль ждёт: http://localhost:3000"
+  }
+ ]
+}

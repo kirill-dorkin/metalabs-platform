@@ -1,4 +1,4 @@
-// Глобальный guard: без действительного токена — 401 (кроме @Public)
+// Глобальный guard: без действительного токена 401 (кроме @Public)
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService, TokenExpiredError } from "@nestjs/jwt";

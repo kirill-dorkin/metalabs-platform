@@ -1,0 +1,13 @@
+import "reflect-metadata";
+import { ValidationPipe } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { AppModule } from "./app.module";
+
+async function bootstrap() {
+  // logger: в терминале только предупреждения и ошибки, без строк о запуске
+  const app = await NestFactory.create(AppModule, { logger: ["warn", "error"] });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
+  await app.listen(3000);
+  console.log("Кафе открыто: http://localhost:3000");
+}
+bootstrap();

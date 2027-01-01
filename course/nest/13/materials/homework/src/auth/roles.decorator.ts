@@ -1,4 +1,4 @@
-// @Roles("admin") — кому можно. Без метки — любому, кто вошёл
+// @Roles("admin"): кому можно. Без метки любому, кто вошёл
 import { SetMetadata } from "@nestjs/common";
 
 export const ROLES = "roles";

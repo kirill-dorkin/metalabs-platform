@@ -42,7 +42,8 @@ async function main() {
   await show("GET", "/menu/abc");
   await show("GET", "/menu?max=250");
   await show("POST", "/menu", { title: "Флэт уайт", price: 260 });
-  await show("POST", "/menu", { title: "" });
+  await show("POST", "/menu", { title: "", price: 200 });
+  await show("POST", "/menu", { title: "Чай", price: 0 });
   await show("GET", "/nope");
 
   await app.close();

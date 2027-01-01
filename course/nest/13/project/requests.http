@@ -1,0 +1,28 @@
+### Айпери поднимается на борт
+# @name aiperi
+POST http://localhost:3000/board
+Content-Type: application/json
+
+{ "name": "Айпери" }
+
+### Барбос поднимается на борт
+POST http://localhost:3000/board
+Content-Type: application/json
+
+{ "name": "Барбос" }
+
+### Айпери заглядывает в каюту капитана
+GET http://localhost:3000/cabin
+Authorization: Bearer {{aiperi.response.body.token}}
+
+### Айпери варит суп
+POST http://localhost:3000/soup
+Authorization: Bearer {{aiperi.response.body.token}}
+
+### Айпери крутит штурвал
+POST http://localhost:3000/wheel
+Authorization: Bearer {{aiperi.response.body.token}}
+
+### Айпери открывает сундук 1
+GET http://localhost:3000/chests/1
+Authorization: Bearer {{aiperi.response.body.token}}

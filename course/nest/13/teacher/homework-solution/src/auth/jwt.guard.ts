@@ -1,5 +1,5 @@
 // Глобальный guard: токен проверен → берём СВЕЖИЕ данные пользователя из базы
-// (роль поменяли, аккаунт заблокировали или удалили — действует сразу, без нового входа)
+// (роль поменяли, аккаунт заблокировали или удалили: действует сразу, без нового входа)
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { JwtService, TokenExpiredError } from "@nestjs/jwt";

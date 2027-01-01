@@ -1,4 +1,4 @@
-// Пользователи с ролями и их заметки. Изменили — npm run db:migrate -- --name что_изменили
+// Пользователи с ролями и их заметки. Изменили: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }

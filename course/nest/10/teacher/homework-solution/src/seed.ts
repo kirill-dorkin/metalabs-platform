@@ -1,18 +1,20 @@
-// Товары и промокод. Повторный запуск — без дублей.
+// Начальные данные: npm run seed. Файл готов. Повторный запуск не создаёт дублей.
 import { PrismaClient } from "@prisma/client";
 
-const products = [
-  { title: "Чай", price: 60, stock: 40 },
-  { title: "Кофе", price: 120, stock: 5 },
-  { title: "Сок", price: 90, stock: 12 },
+const wallets = [
+  { name: "Айпери", balance: 500 },
+  { name: "Бек", balance: 300 },
+  { name: "Мира", balance: 120 },
+  { name: "Нурлан", balance: 50 },
 ];
 
 export async function seed(prisma: PrismaClient) {
-  for (const [i, p] of products.entries()) await prisma.product.upsert({ where: { id: i + 1 }, update: p, create: { id: i + 1, ...p } });
-  await prisma.promo.upsert({ where: { code: "SALE10" }, update: { percent: 10, usesLeft: 1 }, create: { code: "SALE10", percent: 10, usesLeft: 1 } });
+  for (const [i, w] of wallets.entries()) {
+    await prisma.wallet.upsert({ where: { id: i + 1 }, update: w, create: { id: i + 1, ...w } });
+  }
 }
 
 if (require.main === module) {
   const prisma = new PrismaClient();
-  seed(prisma).then(() => console.log("Сид: " + products.length + " товара, промокод SALE10")).finally(() => prisma.$disconnect());
+  seed(prisma).finally(() => prisma.$disconnect());
 }

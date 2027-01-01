@@ -1,0 +1,26 @@
+// База корабля: один файл prisma/ship.db
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./ship.db"
+}
+
+model Pirate {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  // ▸ 1
+  role  String @default("sailor")
+  // ◂
+  chest Chest?
+}
+
+// у каждого пирата один сундук
+model Chest {
+  id       Int    @id @default(autoincrement())
+  loot     String
+  pirateId Int    @unique
+  pirate   Pirate @relation(fields: [pirateId], references: [id])
+}

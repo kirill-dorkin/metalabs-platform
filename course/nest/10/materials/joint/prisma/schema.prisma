@@ -1,4 +1,4 @@
-// Схема магазина. Изменили — npm run db:migrate -- --name что_изменили
+// Схема магазина. Изменили: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,4 +8,31 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ШАГ 1: модели Product, Order, OrderItem
+// Готово. ШАГ 1: прочитайте модели и создайте миграцию
+model Product {
+  id    Int         @id @default(autoincrement())
+  title String
+  price Int
+  stock Int
+  items OrderItem[]
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  customer  String
+  total     Int
+  status    String      @default("new")
+  createdAt DateTime    @default(now())
+  items     OrderItem[]
+}
+
+// позиция заказа: какой товар, сколько и по какой цене (цена на момент покупки)
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  qty       Int
+  price     Int
+}

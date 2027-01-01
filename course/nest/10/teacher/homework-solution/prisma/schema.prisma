@@ -1,4 +1,4 @@
-// Схема магазина с корзиной и промокодами. Изменили — npm run db:migrate -- --name …
+// База кошельков. Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,48 +8,40 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Product {
-  id    Int         @id @default(autoincrement())
-  title String
-  price Int
-  stock Int
-  cart  CartItem[]
-  items OrderItem[]
+// balance: сколько сомов сейчас в кошельке
+model Wallet {
+  id      Int     @id @default(autoincrement())
+  name    String
+  balance Int
+  bills   Bill[]
+  shares  Share[]
 }
 
-model CartItem {
-  id        Int     @id @default(autoincrement())
-  user      String
-  productId Int
-  product   Product @relation(fields: [productId], references: [id])
-  qty       Int
-
-  @@unique([user, productId])
+// счёт: владелец заплатил за всех, друзья возвращают ему свои доли
+model Bill {
+  id      Int     @id @default(autoincrement())
+  title   String
+  total   Int
+  status  String  @default("new")
+  ownerId Int
+  owner   Wallet  @relation(fields: [ownerId], references: [id])
+  shares  Share[]
 }
 
-model Promo {
+// доля одного друга в счёте
+model Share {
   id       Int    @id @default(autoincrement())
-  code     String @unique
-  percent  Int
-  usesLeft Int
+  billId   Int
+  bill     Bill   @relation(fields: [billId], references: [id], onDelete: Cascade)
+  walletId Int
+  wallet   Wallet @relation(fields: [walletId], references: [id])
+  amount   Int
 }
 
-model Order {
-  id        Int         @id @default(autoincrement())
-  user      String
-  total     Int
-  discount  Int         @default(0)
-  status    String      @default("new")
-  createdAt DateTime    @default(now())
-  items     OrderItem[]
-}
-
-model OrderItem {
-  id        Int     @id @default(autoincrement())
-  orderId   Int
-  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  productId Int
-  product   Product @relation(fields: [productId], references: [id])
-  qty       Int
-  price     Int
+model Transfer {
+  id        Int      @id @default(autoincrement())
+  fromId    Int
+  toId      Int
+  amount    Int
+  createdAt DateTime @default(now())
 }

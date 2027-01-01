@@ -14,7 +14,7 @@ export class EventsService {
     return event;
   }
 
-  // занять место и записать — вместе или никак
+  // занять место и записать: вместе или никак
   book(eventId: number, user: string) {
     return this.prisma.$transaction(async (tx) => {
       const event = await tx.event.findUnique({ where: { id: eventId } });
@@ -24,7 +24,7 @@ export class EventsService {
       try {
         return await tx.booking.create({ data: { eventId, user }, include: { event: true } });
       } catch (e) {
-        // место уже списано — но исключение откатит транзакцию, и оно вернётся
+        // место уже списано, но исключение откатит транзакцию, и оно вернётся
         if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") throw new ConflictException("Вы уже записаны");
         throw e;
       }

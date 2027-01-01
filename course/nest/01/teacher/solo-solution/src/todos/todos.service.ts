@@ -27,13 +27,14 @@ export class TodosService {
     return todo;
   }
 
-  update(id: number, patch: Partial<Todo>) {
+  update(id: number, patch: { text?: string; done?: boolean }) {
     const updated = { ...this.findOne(id), ...patch, id };
     this.todos = this.todos.map((t) => (t.id === id ? updated : t));
     return updated;
   }
 
   remove(id: number) {
+    this.findOne(id); // нет задачи: 404
     this.todos = this.todos.filter((t) => t.id !== id);
   }
 }

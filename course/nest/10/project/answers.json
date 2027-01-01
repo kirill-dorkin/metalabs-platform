@@ -1,0 +1,317 @@
+{
+ "src": "c0cc13bc4dc5",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айдана и Бекзат: столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Айдана\" }, { \"name\": \"Бекзат\" }], \"cakes\": 1 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Тимур: тоже столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Тимур\" }], \"cakes\": 0 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Нурай: столик 3 и девять тортов",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 3, \"guests\": [{ \"name\": \"Нурай\" }, { \"name\": \"Азамат\" }, { \"name\": \"Мира\" }], \"cakes\": 9 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Айдана: пересесть в кресло 6",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 6 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Айдана: пересесть за столик 2",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 2 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Какие столики свободны",
+     "method": "GET",
+     "path": "/tables",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Кафе открыто: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана и Бекзат: столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Айдана\" }, { \"name\": \"Бекзат\" }], \"cakes\": 1 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Тимур: тоже столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Тимур\" }], \"cakes\": 0 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Нурай: столик 3 и девять тортов",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 3, \"guests\": [{ \"name\": \"Нурай\" }, { \"name\": \"Азамат\" }, { \"name\": \"Мира\" }], \"cakes\": 9 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Айдана: пересесть в кресло 6",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 6 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Айдана: пересесть за столик 2",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 2 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Какие столики свободны",
+     "method": "GET",
+     "path": "/tables",
+     "status": 200,
+     "text": "[{\"id\":1,\"name\":\"У телескопа\",\"seats\":2,\"free\":true},{\"id\":2,\"name\":\"Под гирляндой\",\"seats\":2,\"free\":true},{\"id\":3,\"name\":\"С видом на горы\",\"seats\":4,\"free\":true},{\"id\":4,\"name\":\"Большой у огня\",\"seats\":6,\"free\":true},{\"id\":5,\"name\":\"За плющом\",\"seats\":4,\"free\":true},{\"id\":6,\"name\":\"Кресло мечтателя\",\"seats\":1,\"free\":true}]"
+    }
+   ],
+   "log": "Кафе открыто: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана и Бекзат: столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Айдана\" }, { \"name\": \"Бекзат\" }], \"cakes\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"cakes\":1,\"tableId\":1,\"guests\":[{\"id\":1,\"name\":\"Айдана\",\"bookingId\":1},{\"id\":2,\"name\":\"Бекзат\",\"bookingId\":1}]}"
+    },
+    {
+     "title": "Тимур: тоже столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Тимур\" }], \"cakes\": 0 }",
+     "status": 201,
+     "text": "{\"id\":2,\"cakes\":0,\"tableId\":1,\"guests\":[{\"id\":3,\"name\":\"Тимур\",\"bookingId\":2}]}"
+    },
+    {
+     "title": "Нурай: столик 3 и девять тортов",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 3, \"guests\": [{ \"name\": \"Нурай\" }, { \"name\": \"Азамат\" }, { \"name\": \"Мира\" }], \"cakes\": 9 }",
+     "status": 201,
+     "text": "{\"id\":3,\"cakes\":9,\"tableId\":3,\"guests\":[{\"id\":4,\"name\":\"Нурай\",\"bookingId\":3},{\"id\":5,\"name\":\"Азамат\",\"bookingId\":3},{\"id\":6,\"name\":\"Мира\",\"bookingId\":3}]}"
+    },
+    {
+     "title": "Айдана: пересесть в кресло 6",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 6 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Айдана: пересесть за столик 2",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 2 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Какие столики свободны",
+     "method": "GET",
+     "path": "/tables",
+     "status": 200,
+     "text": "[{\"id\":1,\"name\":\"У телескопа\",\"seats\":2,\"free\":true},{\"id\":2,\"name\":\"Под гирляндой\",\"seats\":2,\"free\":true},{\"id\":3,\"name\":\"С видом на горы\",\"seats\":4,\"free\":true},{\"id\":4,\"name\":\"Большой у огня\",\"seats\":6,\"free\":true},{\"id\":5,\"name\":\"За плющом\",\"seats\":4,\"free\":true},{\"id\":6,\"name\":\"Кресло мечтателя\",\"seats\":1,\"free\":true}]"
+    }
+   ],
+   "log": "Кафе открыто: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана и Бекзат: столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Айдана\" }, { \"name\": \"Бекзат\" }], \"cakes\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"cakes\":1,\"tableId\":1,\"guests\":[{\"id\":1,\"name\":\"Айдана\",\"bookingId\":1},{\"id\":2,\"name\":\"Бекзат\",\"bookingId\":1}]}"
+    },
+    {
+     "title": "Тимур: тоже столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Тимур\" }], \"cakes\": 0 }",
+     "status": 409,
+     "text": "{\"message\":\"Столик занят или мал\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Нурай: столик 3 и девять тортов",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 3, \"guests\": [{ \"name\": \"Нурай\" }, { \"name\": \"Азамат\" }, { \"name\": \"Мира\" }], \"cakes\": 9 }",
+     "status": 201,
+     "text": "{\"id\":2,\"cakes\":9,\"tableId\":3,\"guests\":[{\"id\":3,\"name\":\"Нурай\",\"bookingId\":2},{\"id\":4,\"name\":\"Азамат\",\"bookingId\":2},{\"id\":5,\"name\":\"Мира\",\"bookingId\":2}]}"
+    },
+    {
+     "title": "Айдана: пересесть в кресло 6",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 6 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Айдана: пересесть за столик 2",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 2 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Какие столики свободны",
+     "method": "GET",
+     "path": "/tables",
+     "status": 200,
+     "text": "[{\"id\":1,\"name\":\"У телескопа\",\"seats\":2,\"free\":false},{\"id\":2,\"name\":\"Под гирляндой\",\"seats\":2,\"free\":true},{\"id\":3,\"name\":\"С видом на горы\",\"seats\":4,\"free\":false},{\"id\":4,\"name\":\"Большой у огня\",\"seats\":6,\"free\":true},{\"id\":5,\"name\":\"За плющом\",\"seats\":4,\"free\":true},{\"id\":6,\"name\":\"Кресло мечтателя\",\"seats\":1,\"free\":true}]"
+    }
+   ],
+   "log": "Кафе открыто: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана и Бекзат: столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Айдана\" }, { \"name\": \"Бекзат\" }], \"cakes\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"cakes\":1,\"tableId\":1,\"guests\":[{\"id\":1,\"name\":\"Айдана\",\"bookingId\":1},{\"id\":2,\"name\":\"Бекзат\",\"bookingId\":1}]}"
+    },
+    {
+     "title": "Тимур: тоже столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Тимур\" }], \"cakes\": 0 }",
+     "status": 409,
+     "text": "{\"message\":\"Столик занят или мал\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Нурай: столик 3 и девять тортов",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 3, \"guests\": [{ \"name\": \"Нурай\" }, { \"name\": \"Азамат\" }, { \"name\": \"Мира\" }], \"cakes\": 9 }",
+     "status": 409,
+     "text": "{\"message\":\"Столько тортов нет\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Айдана: пересесть в кресло 6",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 6 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Айдана: пересесть за столик 2",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 2 }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Какие столики свободны",
+     "method": "GET",
+     "path": "/tables",
+     "status": 200,
+     "text": "[{\"id\":1,\"name\":\"У телескопа\",\"seats\":2,\"free\":false},{\"id\":2,\"name\":\"Под гирляндой\",\"seats\":2,\"free\":true},{\"id\":3,\"name\":\"С видом на горы\",\"seats\":4,\"free\":true},{\"id\":4,\"name\":\"Большой у огня\",\"seats\":6,\"free\":true},{\"id\":5,\"name\":\"За плющом\",\"seats\":4,\"free\":true},{\"id\":6,\"name\":\"Кресло мечтателя\",\"seats\":1,\"free\":true}]"
+    }
+   ],
+   "log": "Кафе открыто: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана и Бекзат: столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Айдана\" }, { \"name\": \"Бекзат\" }], \"cakes\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"cakes\":1,\"tableId\":1,\"guests\":[{\"id\":1,\"name\":\"Айдана\",\"bookingId\":1},{\"id\":2,\"name\":\"Бекзат\",\"bookingId\":1}]}"
+    },
+    {
+     "title": "Тимур: тоже столик 1",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 1, \"guests\": [{ \"name\": \"Тимур\" }], \"cakes\": 0 }",
+     "status": 409,
+     "text": "{\"message\":\"Столик занят или мал\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Нурай: столик 3 и девять тортов",
+     "method": "POST",
+     "path": "/bookings",
+     "body": "{ \"tableId\": 3, \"guests\": [{ \"name\": \"Нурай\" }, { \"name\": \"Азамат\" }, { \"name\": \"Мира\" }], \"cakes\": 9 }",
+     "status": 409,
+     "text": "{\"message\":\"Столько тортов нет\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Айдана: пересесть в кресло 6",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 6 }",
+     "status": 409,
+     "text": "{\"message\":\"Столик занят или мал\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Айдана: пересесть за столик 2",
+     "method": "PATCH",
+     "path": "/bookings/1/table",
+     "body": "{ \"tableId\": 2 }",
+     "status": 200,
+     "text": "{\"id\":1,\"cakes\":1,\"tableId\":2}"
+    },
+    {
+     "title": "Какие столики свободны",
+     "method": "GET",
+     "path": "/tables",
+     "status": 200,
+     "text": "[{\"id\":1,\"name\":\"У телескопа\",\"seats\":2,\"free\":true},{\"id\":2,\"name\":\"Под гирляндой\",\"seats\":2,\"free\":false},{\"id\":3,\"name\":\"С видом на горы\",\"seats\":4,\"free\":true},{\"id\":4,\"name\":\"Большой у огня\",\"seats\":6,\"free\":true},{\"id\":5,\"name\":\"За плющом\",\"seats\":4,\"free\":true},{\"id\":6,\"name\":\"Кресло мечтателя\",\"seats\":1,\"free\":true}]"
+    }
+   ],
+   "log": "Кафе открыто: http://localhost:3000"
+  }
+ ]
+}

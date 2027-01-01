@@ -11,7 +11,7 @@ export class ShopService {
     return this.prisma.product.findMany({ orderBy: { id: "asc" } });
   }
 
-  // Всё или ничего: если хоть одной позиции не хватает — откатываем весь заказ
+  // Всё или ничего: не хватает хоть одного товара, откатываем весь заказ
   createOrder(dto: CreateOrderDto) {
     return this.prisma.$transaction(async (tx) => {
       let total = 0;
@@ -19,7 +19,7 @@ export class ShopService {
       for (const item of dto.items) {
         const product = await tx.product.findUnique({ where: { id: item.productId } });
         if (!product) throw new NotFoundException("Нет товара " + item.productId);
-        // списать, только если хватает: условие прямо в запросе — второй покупатель не уведёт в минус
+        // списать, только если хватает: условие прямо в запросе, и второй покупатель не уведёт в минус
         const { count } = await tx.product.updateMany({
           where: { id: product.id, stock: { gte: item.qty } },
           data: { stock: { decrement: item.qty } },
@@ -31,7 +31,7 @@ export class ShopService {
         total += product.price * item.qty;
         items.push({ productId: product.id, qty: item.qty, price: product.price });
       }
-      // заказ и позиции — одним запросом (вложенная запись)
+      // заказ и его товары одним запросом (вложенная запись)
       return tx.order.create({ data: { customer: dto.customer, total, items: { create: items } }, include: { items: true } });
     });
   }
@@ -46,7 +46,7 @@ export class ShopService {
     return order;
   }
 
-  // Отмена: вернуть товары на склад и сменить статус — тоже атомарно
+  // Отмена: вернуть товары на склад и сменить статус, тоже вместе
   cancel(id: number) {
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id }, include: { items: true } });

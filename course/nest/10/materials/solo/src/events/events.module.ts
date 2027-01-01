@@ -1,4 +1,4 @@
-// Запись на занятия — заготовка: пути готовы, сервис пишем по ТЗ (src/TASK.ts).
+// Запись на занятия. Пути готовы, сервис пишем по ТЗ (src/TASK.ts).
 import { Controller, Delete, Get, Headers, HttpCode, Injectable, Module, NotImplementedException, Param, ParseIntPipe, Post } from "@nestjs/common";
 
 @Injectable()
