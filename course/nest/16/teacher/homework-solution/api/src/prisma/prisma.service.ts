@@ -1,4 +1,4 @@
-// Подключение к базе — один на всё приложение
+// Подключение к базе: одно на всё приложение
 import { Global, Injectable, Module, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 

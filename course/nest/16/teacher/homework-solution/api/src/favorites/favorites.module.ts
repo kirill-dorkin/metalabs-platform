@@ -1,4 +1,4 @@
-// Избранное: у каждого своё. Пользователь — только из токена
+// Избранное: у каждого своё. Чьё оно, знает только токен
 import { ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, Param, ParseIntPipe, Post } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { CurrentUser, TokenUser } from "../auth/current-user.decorator";

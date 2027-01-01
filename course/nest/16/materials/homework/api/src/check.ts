@@ -1,5 +1,6 @@
-// ═══ Проверка API — готовый файл, НЕ трогаем ═══
-// npm run check:api — пересоздаёт базу (миграции + сид) и проверяет MVP: избранное, сводку, удаление фильма.
+// ═══ Проверка API: готовый файл, НЕ трогаем ═══
+// npm run check:api ПЕРЕСОЗДАЁТ базу (миграции и сид), отправляет запросы шагов 1–3 и печатает ответы.
+// Сравните их с «Проверка:» в TASK.ts. Последний аргумент show говорит, кто отправил: aiperi, admin или никто (без токена).
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import type { AddressInfo } from "node:net";
@@ -17,12 +18,8 @@ async function call(method: string, path: string, body?: unknown, token?: string
 const msg = (d: any) => [d?.message].flat().join("; ");
 // ответ → короткая строка
 function sum(d: any): string {
-  if (d?.items) return d.movie.title + " · " + d.items.length + " шт. · средняя " + (d.avg ?? "—");
-  if (d?.rating) return "★" + d.rating + " " + d.text;
   if (d?.count !== undefined) return "в избранном: " + d.count;
-  if (d?.users !== undefined) return "фильмов " + d.movies + " · отзывов " + d.reviews + " · пользователей " + d.users + " · лучший: " + (d.top ? d.top.title + " (" + d.top.avg + ")" : "—");
-  if (Array.isArray(d)) return d.map((m: any) => m.title).join(", ") || "пусто";
-  if (d?.title) return "#" + d.id + " " + d.title;
+  if (Array.isArray(d)) return d.map((m: any) => m.title + " (" + m.year + ")").join(", ") || "пусто";
   return msg(d);
 }
 async function show(method: string, path: string, body?: unknown, token?: string) {
@@ -40,23 +37,28 @@ async function main() {
   const token = async (email: string, password: string) => (await call("POST", "/auth/login", { email, password })).data?.accessToken as string;
   const aiperi = await token("aiperi@mail.kg", "secret123");
   const admin = await token("admin@kino.kg", "admin12345");
-  // ШАГ 1 · избранное
-  await show("POST", "/favorites/1");
-  await show("POST", "/favorites/1", undefined, aiperi);
-  await show("POST", "/favorites/1", undefined, aiperi);
-  await show("POST", "/favorites/42", undefined, aiperi);
-  await show("POST", "/favorites/3", undefined, aiperi);
-  await show("GET", "/favorites", undefined, aiperi);
-  await show("DELETE", "/favorites/3", undefined, aiperi);
-  // ШАГ 2 · сводка
+  // ШАГ 1 · удалить фильм (у фильма 5 уже есть отзыв)
   await call("POST", "/movies/5/reviews", { text: "Лучшая повесть о любви", rating: 5 }, aiperi);
-  await show("GET", "/stats", undefined, aiperi);
-  await show("GET", "/stats", undefined, admin);
-  // ШАГ 3 · удалить фильм
+  await show("DELETE", "/movies/5");
   await show("DELETE", "/movies/5", undefined, aiperi);
+  await show("DELETE", "/movies/42", undefined, admin);
   await show("DELETE", "/movies/5", undefined, admin);
-  await show("GET", "/movies/5");
-  await show("GET", "/stats", undefined, admin);
+  await show("GET", "/movies/5/reviews");
+  // ШАГ 2 · положить в избранное
+  await show("POST", "/favorites/3");
+  await show("POST", "/favorites/3", undefined, aiperi);
+  await show("POST", "/favorites/3", undefined, aiperi);
+  await show("POST", "/favorites/42", undefined, aiperi);
+  await show("POST", "/favorites/1", undefined, aiperi);
+  await show("POST", "/favorites/1", undefined, admin);
+  // ШАГ 3 · посмотреть и убрать
+  await show("GET", "/favorites", undefined, aiperi);
+  await show("DELETE", "/favorites/1", undefined, aiperi);
+  await show("DELETE", "/favorites/1", undefined, aiperi);
+  await show("GET", "/favorites", undefined, aiperi);
+  await show("GET", "/favorites", undefined, admin);
+  await show("DELETE", "/movies/3", undefined, admin);
+  await show("GET", "/favorites", undefined, aiperi);
   await app.close();
 }
 main();

@@ -1,4 +1,4 @@
-// Сводка — для admin. Остальным «Нет доступа» (а сервер ответит 403 — защита там)
+// БОНУС · Сводка для admin. Остальным «Нет доступа» (а защита на сервере: он ответит 403)
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api";
 import { useMe } from "../auth";
@@ -12,7 +12,9 @@ export default function StatsPage() {
   return (
     <>
       <h1>Сводка</h1>
-      {s && <p className="stats">Фильмов: {s.movies} · Отзывов: {s.reviews} · Пользователей: {s.users} · Лучший: {s.top ? s.top.title + " (" + s.top.avg + ")" : "—"}</p>}
+      {stats.isPending && <p className="loading">Загрузка…</p>}
+      {stats.isError && <p className="error">{stats.error.message}</p>}
+      {s && <p className="stats">Фильмов: {s.movies} · Отзывов: {s.reviews} · Пользователей: {s.users} · Лучший: {s.top ? s.top.title + " (" + s.top.avg + ")" : "нет"}</p>}
     </>
   );
 }

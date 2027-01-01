@@ -1,4 +1,4 @@
-// Фильмы: смотреть — всем (даже без входа), добавлять и удалять — только admin
+// Фильмы: смотрят все (даже без входа), добавляет и удаляет только admin
 import { Body, Controller, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe, Post } from "@nestjs/common";
 import { IsIn, IsInt, IsString, Length, Max, Min } from "class-validator";
 import { Public } from "../auth/public.decorator";

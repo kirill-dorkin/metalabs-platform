@@ -1,4 +1,4 @@
-// Кинотека: шапка на всех страницах, каталог — публичный, вход — /login
+// Кинотека: шапка на всех страницах, каталог открыт всем, вход на /login
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, RequireAuth, useAuth, useMe } from "./auth";
 import CatalogPage from "./pages/CatalogPage";
@@ -13,9 +13,9 @@ function Header() {
   return (
     <header>
       <Link to="/">Кинотека</Link>
+      <Link to="/favorites">Избранное</Link>
       {token ? (
         <span>
-          <Link to="/favorites">Избранное</Link>{" "}
           {me.data?.role === "admin" && <><Link to="/stats">Сводка</Link>{" "}</>}
           <span className="user">{me.data?.name}</span> <button onClick={() => logout()}>Выйти</button>
         </span>

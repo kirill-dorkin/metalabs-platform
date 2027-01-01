@@ -1,4 +1,4 @@
-// @CurrentUser() — данные из проверенного токена: { sub, email, role }
+// @CurrentUser(): данные из проверенного токена: { sub, email, role }
 import { createParamDecorator, ExecutionContext } from "@nestjs/common";
 
 export type Role = "user" | "admin";

@@ -1,4 +1,4 @@
-// Типы — как отвечает API «Кинотеки»
+// Типы: как отвечает API «Кинотеки»
 export type Role = "user" | "admin";
 export type User = { id: number; email: string; name: string; role: Role };
 export type Genre = "drama" | "comedy" | "cartoon" | "scifi";

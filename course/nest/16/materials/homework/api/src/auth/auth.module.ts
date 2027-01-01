@@ -25,7 +25,7 @@ export class AuthService {
     }
   }
 
-  // вход: токен И профиль сразу — фронтенду не нужен лишний запрос /auth/me
+  // вход: токен И профиль сразу, фронтенду не нужен лишний запрос /auth/me
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) throw new UnauthorizedException("Неверный email или пароль");
@@ -53,7 +53,7 @@ export class AuthController {
   imports: [
     JwtModule.register({
       global: true,
-      secret: process.env.JWT_SECRET ?? "dev-secret-change-me", // в проде — только из окружения
+      secret: process.env.JWT_SECRET ?? "dev-secret-change-me", // в проде только из окружения
       signOptions: { expiresIn: "15m" },
     }),
   ],

@@ -1,4 +1,4 @@
-// Страница фильма: средняя оценка, отзывы, форма — для тех, кто вошёл
+// Страница фильма: средняя оценка, отзывы, форма для тех, кто вошёл
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";

@@ -1,4 +1,4 @@
-// Кинотека: шапка на всех страницах, каталог — публичный, вход — /login
+// Кинотека: шапка на всех страницах, каталог открыт всем, вход на /login
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth, useMe } from "./auth";
 import CatalogPage from "./pages/CatalogPage";

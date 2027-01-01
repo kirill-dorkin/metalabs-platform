@@ -1,4 +1,4 @@
-// Каталог — публичный: виден без входа. Форма добавления — только для admin
+// Каталог публичный: виден без входа. Форма добавления только для admin
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -11,7 +11,7 @@ const GENRES: Genre[] = ["drama", "comedy", "cartoon", "scifi"];
 export default function CatalogPage() {
   const me = useMe();
   const queryClient = useQueryClient();
-  // каталог меняется редко — 30 с не перезапрашиваем при каждом переходе
+  // каталог меняется редко: 30 с не перезапрашиваем при каждом переходе
   const movies = useQuery({ queryKey: ["movies"], queryFn: api.movies, staleTime: 30_000 });
   const [title, setTitle] = useState("");
   const [year, setYear] = useState("");

@@ -1,4 +1,4 @@
-// Сводка для админа: счётчики и лучший фильм по средней оценке
+// БОНУС · Сводка для админа: счётчики и лучший фильм по средней оценке
 import { Controller, Get, Injectable, Module } from "@nestjs/common";
 import { Roles } from "../auth/roles.decorator";
 import { PrismaService } from "../prisma/prisma.service";
@@ -11,11 +11,12 @@ export class StatsService {
       this.prisma.movie.count(),
       this.prisma.review.count(),
       this.prisma.user.count(),
-      // средняя по каждому фильму — в базе (groupBy), берём самую высокую
+      // средняя по каждому фильму считает база (groupBy), берём самую высокую
       this.prisma.review.groupBy({ by: ["movieId"], _avg: { rating: true }, orderBy: { _avg: { rating: "desc" } }, take: 1 }),
     ]);
-    const top = best[0] ? { title: (await this.prisma.movie.findUnique({ where: { id: best[0].movieId } }))?.title, avg: best[0]._avg?.rating ?? null } : null;
-    return { movies, reviews, users, top };
+    if (!best[0]) return { movies, reviews, users, top: null };
+    const movie = await this.prisma.movie.findUniqueOrThrow({ where: { id: best[0].movieId } });
+    return { movies, reviews, users, top: { title: movie.title, avg: Math.round((best[0]._avg?.rating ?? 0) * 10) / 10 } };
   }
 }
 

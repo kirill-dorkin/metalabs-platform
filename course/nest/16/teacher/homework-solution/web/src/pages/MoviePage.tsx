@@ -1,9 +1,10 @@
-// Страница фильма: средняя оценка, отзывы, форма — для тех, кто вошёл
+// Страница фильма: средняя оценка, отзывы, форма для тех, кто вошёл
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { useAuth, useMe } from "../auth";
+import { useFavorites } from "../favorites";
 
 export default function MoviePage() {
   const id = Number(useParams().id);
@@ -17,20 +18,28 @@ export default function MoviePage() {
   const add = useMutation({ mutationFn: () => api.addReview(id, text, rating), onSuccess: () => { setText(""); refresh(); } });
   const remove = useMutation({ mutationFn: api.removeReview, onSuccess: refresh });
   const navigate = useNavigate();
-  const favorite = useMutation({ mutationFn: () => api.addFavorite(id), onSuccess: () => queryClient.invalidateQueries({ queryKey: ["favorites"] }) });
-  // admin удаляет фильм: каталог перезапросить и уйти в него
-  // (кэш страницы фильма не трогаем, пока она на экране — иначе React Query сразу запросит её снова)
+  const favorites = useFavorites();
+  const mine = favorites.data?.some((m) => m.id === id);
+  const refreshFavorites = () => queryClient.invalidateQueries({ queryKey: ["favorites"] });
+  const toggle = useMutation({
+    mutationFn: async () => { if (mine) await api.removeFavorite(id); else await api.addFavorite(id); },
+    onSuccess: refreshFavorites,
+  });
+  // фильм пропал и из избранного (каскад в базе), поэтому обновляем оба списка
+  // (кэш самой страницы не трогаем, пока она на экране: иначе React Query сразу запросит её снова)
   const removeMovie = useMutation({
     mutationFn: () => api.removeMovie(id),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await refreshFavorites();
       queryClient.invalidateQueries({ queryKey: ["movies"] });
       navigate("/", { replace: true });
     },
   });
+  const failed = toggle.error ?? removeMovie.error;
 
   if (page.isPending) return <p className="loading">Загрузка…</p>;
   if (page.isError) {
-    // нет такого фильма — понятная страница вместо текста ошибки
+    // нет такого фильма: понятная страница вместо текста ошибки
     if (page.error instanceof ApiError && page.error.status === 404)
       return <><h1>Фильм не найден</h1><p><Link to="/">В каталог</Link></p></>;
     return <p className="error">{page.error.message}</p>;
@@ -40,9 +49,9 @@ export default function MoviePage() {
   return (
     <div className="movie">
       <h1>{movie.title} <small>{movie.year}</small></h1>
-      {token && <button onClick={() => favorite.mutate()} disabled={favorite.isPending}>В избранное</button>}{" "}
-      {me.data?.role === "admin" && <button onClick={() => removeMovie.mutate()}>Удалить фильм</button>}
-      {favorite.isError && <p className="error">{favorite.error.message}</p>}
+      {token && <button onClick={() => toggle.mutate()} disabled={favorites.isPending || toggle.isPending}>{mine ? "Убрать из избранного" : "В избранное"}</button>}{" "}
+      {me.data?.role === "admin" && <button onClick={() => removeMovie.mutate()} disabled={removeMovie.isPending}>Удалить фильм</button>}
+      {failed && <p className="error">{failed.message}</p>}
       <p className="rating">{avg === null ? "Отзывов пока нет" : "★ " + avg.toFixed(1) + " · " + items.length + " отз."}</p>
       <ul className="reviews">
         {items.map((r) => (

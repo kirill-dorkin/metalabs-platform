@@ -1,4 +1,4 @@
-// Отзывы: читать — всем, писать — кто вошёл (один на фильм), удалить — автор или admin
+// Отзывы: читают все, пишет кто вошёл (один на фильм), удаляет автор или admin
 import { Body, ConflictException, Controller, Delete, ForbiddenException, Get, HttpCode, Injectable, Module, NotFoundException, Param, ParseIntPipe, Post } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { IsInt, IsString, Length, Max, Min } from "class-validator";
@@ -18,7 +18,7 @@ export class ReviewsService {
 
   // страница фильма одним запросом: фильм, средняя оценка и отзывы с именами
   async forMovie(movieId: number) {
-    const movie = await this.movies.one(movieId); // 404 «Нет фильма» — из MoviesService
+    const movie = await this.movies.one(movieId); // 404 «Нет фильма» из MoviesService
     const items = await this.prisma.review.findMany({
       where: { movieId }, orderBy: { id: "asc" },
       select: { id: true, text: true, rating: true, userId: true, user: { select: { name: true } } },

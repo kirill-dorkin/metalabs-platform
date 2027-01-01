@@ -1,11 +1,11 @@
-// Запуск API — готовый файл, НЕ трогаем.
-// npm start — миграции, сборка и запуск: http://localhost:3000 (адреса API начинаются с /api)
+// Запуск API: готовый файл, НЕ трогаем.
+// npm start: миграции, сборка и запуск: http://localhost:3000 (адреса API начинаются с /api)
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import type { AddressInfo } from "node:net";
 
-// секреты из файла .env (JWT_SECRET) — до загрузки модулей
-try { process.loadEnvFile?.(".env"); } catch { /* нет файла — берём из окружения */ }
+// секреты из файла .env (JWT_SECRET), до загрузки модулей
+try { process.loadEnvFile?.(".env"); } catch { /* нет файла, берём из окружения */ }
 
 async function bootstrap() {
   const { AppModule } = await import("./app.module");
