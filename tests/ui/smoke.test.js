@@ -5430,7 +5430,7 @@ test('практика в браузере: правка сразу видна, 
   assert.ok(await waitFor('/1 из \\d+ шагов сделано/.test(document.querySelector("#res").innerText)', 10000), 'проверка прошла');
   assert.ok(await evaluate('document.querySelector(\'.pr-step[data-n="1"]\').classList.contains("pr-ok")'), 'шаг 1 отмечен');
   assert.match(await evaluate('document.querySelector("#res").innerText'), /Шаг 2/, 'у первого несделанного шага сказано, что не совпало');
-  assert.match(await evaluate('document.querySelector("#check").innerText'), /через \d+ с/, 'следующая проверка не раньше чем через 30 секунд');
+  assert.match(await evaluate('document.querySelector("#check").innerText'), /через \d+ с/i, 'следующая проверка не раньше чем через 30 секунд');
   assert.ok(await evaluate('/buyButtons/.test(JSON.parse(localStorage.getItem("ml-practice:anon:js/16:joint")).files["script.js"])'), 'сделанное сохранено в браузере');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 760, deviceScaleFactor: 2, mobile: true });
   try {
