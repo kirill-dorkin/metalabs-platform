@@ -55,7 +55,7 @@ test('разбор голосования: исправился, понял ср
     // ученик видит только свои ответы — путь, верный ответ, объяснение; чужих нет
     const mine = (await call('GET', `/api/live/${code}/poll/my?device=${by['Асанова'].dev}`)).data;
     assert.equal(mine.items.length, 1);
-    assert.deepEqual(mine.items[0].path, [2, 0]); assert.equal(mine.items[0].verdict, 'исправился'); assert.equal(mine.items[0].correct, 0);
+    assert.deepEqual(mine.items[0].path, [2, 0]); assert.equal(mine.items[0].verdict, 'сначала нет, потом верно'); assert.equal(mine.items[0].correct, 0);
     assert.ok(!JSON.stringify(mine).includes('Беков'), 'чужих имён нет');
     assert.deepEqual((await call('GET', `/api/live/${code}/poll/my?device=stranger`)).data.items, [], 'незнакомое устройство — ничего');
 

@@ -46,6 +46,7 @@ const cdp = (method, params = {}) => new Promise((resolve, reject) => {
 });
 // настоящее нажатие мышью в центр элемента: .click() из JS обходит pointer-events и не ловит «кнопка не нажимается»
 async function tap(selector) {
+  await waitFor(`document.querySelector(${JSON.stringify(selector)})`); // занятый компьютер: страница ещё рисуется
   const r = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })()`);
   if (!r) throw new Error('нет элемента ' + selector);
   for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: r.x, y: r.y, button: 'left', clickCount: 1 });
@@ -683,6 +684,114 @@ ui('ученик, плохая связь на уроке: сбой сервер
     assert.ok(await waitFor("document.querySelector('#breakOverlay').hidden", 10000), 'урок закончен — экран перерыва ушёл');
     assert.deepEqual(errors(), []);
   } finally { await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
+});
+
+// 02.01 (проверка «глазами ученика»): практика на ноутбуке и на телефоне, свой ответ, обрыв связи, батл и клавиши
+const rects = (...q) => evaluate(`JSON.stringify(${JSON.stringify(q)}.map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [s, r.left, r.top, r.right, r.bottom]; }))`).then(JSON.parse);
+const apart = (list) => { for (const a of list) for (const b of list) if (a[0] < b[0]) assert.ok(a[3] <= b[1] + 1 || b[3] <= a[1] + 1 || a[4] <= b[2] + 1 || b[4] <= a[2] + 1, `не закрывают друг друга: ${a} и ${b}`); };
+const press = async (key, code = key, keyCode = 0) => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: keyCode }); await sleep(150); };
+
+ui('ученик на практике: плашка, «Дальше» и таблетка не закрывают друг друга, таймер учителя виден, стрелка листает шаги', async () => {
+  const { code, push } = await badRoom('UI практика ученик');
+  try {
+    const joint = await evaluate("slides.findIndex((s) => s.type === 'practice')");
+    await call('POST', `/api/live/${code}/mode`, { mode: 'free' });
+    await push({ mode: 'free', slide: joint, st: { remaining: 754, running: false } });
+    assert.ok(await waitFor(`document.body.classList.contains('self-mode') && !STRIPPED && slides[${joint}]?.type === 'practice'`, 20000), 'практика');
+    for (const [width, height] of [[1366, 768], [1920, 1080], [1024, 768]]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+      await evaluate(`go(${joint})`); await sleep(500);
+      apart(await rects('.self-nav', '.me-corner', '.dock'));
+    }
+    assert.equal(await evaluate("getComputedStyle(document.getElementById('timerDisplay')).display !== 'none' && document.getElementById('timerDisplay').textContent"), '12:34', 'время практики, которое пустил учитель');
+    const steps = await evaluate('slides.findIndex((s) => maxStep(s) > 0)');
+    assert.ok(steps > 0, 'в уроке есть слайд с шагами');
+    await evaluate(`go(${steps}); document.activeElement.blur()`);
+    await press('ArrowRight', 'ArrowRight', 39);
+    assert.deepEqual(JSON.parse(await evaluate('JSON.stringify([current, state().step])')), [steps, 1], 'стрелка: сначала шаг слайда, как «Дальше»');
+    for (const width of [320, 390]) { // короткий слайд: панель умещается в экран, кнопки всё равно над плашкой
+      await phone(width); await evaluate('go(0), scrollTo(0, 0)'); await sleep(500);
+      assert.equal(await evaluate("(() => { const b = document.querySelector('#selfNext').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.id; })()"), 'selfNext', width + ': «Дальше» нажимается без прокрутки');
+      assert.equal(await evaluate("getComputedStyle(document.querySelector('.self-tools')).display"), 'flex', '«Все слайды» есть и на телефоне');
+    }
+    assert.deepEqual(errors(), []);
+  } finally { await back(); await wide(); }
+});
+
+ui('ученик отвечает на вопрос: оценка по его ответу, буквы в «Моих ответах» как на слайде, обрыв виден и ответ можно повторить', async () => {
+  const { code, push } = await badRoom('UI свой ответ');
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: BAD });
+  try {
+    await open(`/js/14/?live=${code}`, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('.att-chip.on')", 9000));
+    const at = lessonSlides('js/14').findIndex((s) => s.type === 'quiz'), q = lessonSlides('js/14')[at], orders = { [at]: q.choices.map((_, i) => i).reverse() }, letter = (i) => 'ABCDEF'[q.choices.length - 1 - i];
+    const wrong = q.correct === 0 ? 1 : 0;
+    const p = await call('POST', `/api/live/${code}/poll/start`, { slide: at, correct: q.correct, seconds: 60 });
+    await push({ slide: at, orders, st: { poll: { round: 1, open: true, endsAt: p.endsAt } } });
+    assert.ok(await waitFor("document.querySelector('.poll-card.on')", 10000));
+    await evaluate("bad.push({ re: 'poll/answer', n: 1 })");
+    await tap(`.answer-option[data-value="${wrong}"]`);
+    assert.ok(await waitFor("/Ответ не дошёл/.test(document.querySelector('.poll-card').innerText) && !document.querySelector('.answer-option.mine')"), 'сорвалось: вариант не отмечен, сказано нажать ещё раз');
+    await evaluate("bad.push({ re: 'poll/answer', n: 1, wait: 1500 })");
+    await tap(`.answer-option[data-value="${wrong}"]`);
+    assert.ok(await waitFor("document.querySelector('.answer-option.mine') && /Отправляем/.test(document.querySelector('.poll-card').innerText)", 1200), 'нажатие видно сразу');
+    assert.ok(await waitFor("/Ответ принят/.test(document.querySelector('.poll-card').innerText)"));
+    
+    await push({ slide: at, orders, st: { answer: q.correct, poll: { round: 1, open: false, shown: true } }, ans: { correct: q.correct, explain: q.explain } });
+    assert.ok(await waitFor("document.querySelector('.quiz-after .fb-text')", 10000), 'разбор');
+    assert.match(await evaluate("document.querySelector('.quiz-after .fb-text').textContent"), /^Не совсем/, 'ответил неверно: «Верно» не пишем');
+    const html = await evaluate(`[mlLetter(${at}, ${wrong}), mlLetter(${at}, ${q.correct})].join()`);
+    assert.equal(html, [letter(wrong), letter(q.correct)].join(), 'буквы «Моих ответов» те же, что на слайде');
+    assert.equal(await evaluate(`[...document.querySelectorAll('.answer-option')].find((b) => b.dataset.value === '${wrong}').innerText.trim()[0]`), letter(wrong), 'и на самом слайде эта буква');
+    await evaluate(`bad.push({ re: '/api/live/${code}(\\\\?|$)', n: 3 })`);
+    assert.ok(await waitFor("/Нет связи/.test(document.querySelector('.att-chip.lost')?.innerText || '')", 9000), 'обрыв: видно в плашке');
+    assert.ok(await waitFor("!document.querySelector('.att-chip.lost')", 12000), 'связь вернулась');
+    assert.deepEqual(errors(), []);
+  } finally { await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
+});
+
+ui('батл у ученика: ответ не дошёл — вариант снова можно выбрать, после вопроса видно, верно ли ответил', async () => {
+  const { code } = await badRoom('UI батл ученик');
+  const L = `/api/live/${code}`;
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: BAD });
+  try {
+    await open(`/js/14/?live=${code}`, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('.att-chip.on')", 9000));
+    let v = await call('POST', L + '/battle', { action: 'start' });
+    const tell = () => call('PUT', L, { state: { seq: Date.now() + 1000, mode: 'live', slide: 0, st: {}, cb: { id: v.id, phase: v.phase, n: v.n } } });
+    await tell();
+    assert.ok(await waitFor("!document.getElementById('cbOverlay').hidden && document.querySelectorAll('.cb-opt').length >= 2"), 'вопрос');
+    const multi = v.item.type === 'multi', answer = async () => { await tap('.cb-opt'); if (multi) await tap('[data-cb="send"]'); };
+    await evaluate("bad.push({ re: 'battle/answer', n: 1 })");
+    await answer();
+    assert.ok(await waitFor("!document.querySelector('.cb-opt.on') && !document.querySelector('.cb-opt[disabled]') && !/Ответ принят/.test(document.getElementById('cbNote').textContent)"), 'не дошёл: выбор снят, кнопки работают');
+    await answer();
+    assert.ok(await waitFor("/Ответ принят/.test(document.getElementById('cbNote').textContent)"));
+    v = await call('POST', L + '/battle', { action: 'next', n: v.n, phase: v.phase });
+    await tell();
+    assert.ok(await waitFor("/^(Верно!|Не совсем) · верно у \\d+%/.test(document.getElementById('cbInfo').textContent)", 10000), 'свой итог: ' + await evaluate("document.getElementById('cbInfo').textContent"));
+    assert.deepEqual(errors(), []);
+  } finally { await call('POST', L + '/battle', { action: 'stop' }); await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
+});
+
+ui('урок не догрузился — «Урок не загрузился» и «Обновить страницу»; окно вопроса слушается клавиш', async () => {
+  const { code } = await badRoom('UI клавиши ученик');
+  try {
+    await cdp('Network.setBlockedURLs', { urls: ['*/api/slides/*'] });
+    await open(`/js/14/?live=${code}`, { teacher: false });
+    assert.ok(await waitFor("/Урок не загрузился/.test(document.body.innerText) && [...document.querySelectorAll('a')].some((a) => a.textContent === 'Обновить страницу')"), 'обрыв: не «нужна ссылка»');
+    await cdp('Network.setBlockedURLs', { urls: [] });
+    await open(`/js/14/?live=${code}`, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('.att-chip.on [data-a=q]')", 9000));
+    await sleep(1500); await evaluate('window.mlTour?.close()');
+    await tap('.att-chip [data-a=q]');
+    assert.ok(await waitFor("document.querySelector('.att-ov .att-card')?.contains(document.activeElement)"), 'курсор в окне');
+    await press('Escape', 'Escape', 27);
+    assert.ok(await waitFor("!document.querySelector('.att-ov')"), 'Esc закрывает');
+    await evaluate("document.querySelector('.att-chip [data-a=q]').focus()");
+    await press('Tab', 'Tab', 9);
+    assert.equal(await evaluate("document.activeElement === document.querySelector('.att-chip [data-a=q]')"), false, 'Tab ходит по кнопкам и во время трансляции');
+  } finally { await cdp('Network.setBlockedURLs', { urls: [] }); await back(); await wide(); }
 });
 
 ui('преподаватель, плохая связь: слайд доходит после обрыва, двойное «Показать ответ» — один шаг, «Закончить урок» без связи не говорит «закончен»', async () => {
@@ -1380,6 +1489,13 @@ ui('кабинет родителя: вход номером и 0000, свой �
     await evaluate(`${JSON.stringify(KEYS)}.forEach((k) => localStorage.removeItem(k))`);
     await cdp('Page.reload');
     assert.ok(await waitFor("document.querySelector('#enForm [name=login]')"), 'вход');
+    // 02.01: то же поле входа на тесте урока и по QR (accountBox): номер родителя назван, ключ ученика не портится
+    await evaluate("import('/app/core.js').then((m) => { document.body.innerHTML = m.accountBox(); m.wireAccountBox(() => {}); })");
+    await fill('#accMail', '0700 444 333'); await fill('#accPass', '0000'); await tap('#accGo');
+    assert.ok(await waitFor("/Это номер родителя/.test(document.querySelector('#accErr').textContent)"), 'сказано, что номер родителя');
+    assert.deepEqual(await evaluate("[localStorage.getItem('mlp_acc'), !!document.querySelector('.acc-box a[href*=\"wa.me\"]')]"), [null, true], 'и ссылка менеджеру рядом');
+    await cdp('Page.reload');
+    assert.ok(await waitFor("document.querySelector('#enForm [name=login]')"), 'вход');
     await fill('#enForm [name=login]', '0700 444 333'); await fill('#enForm [name=password]', '0000');
     await tap('#enForm .action');
     assert.ok(await waitFor("location.pathname === '/parent/' && document.querySelector('#paPass')", 10000), 'номер родителя — кабинет родителя, сначала свой пароль');
@@ -1803,8 +1919,8 @@ ui('голосования: у преподавателя — разбор «у�
   await open(`/js/02/?live=${code}`, { teacher: false });
   assert.ok(await waitFor('document.querySelector(".att-chip [data-a=my]")', 12000), 'кнопка «Мои ответы»');
   await tap('.att-chip [data-a=my]');
-  assert.ok(await waitFor('/Вы: B → A/.test(document.querySelector(".att-my")?.innerText || "")'), 'путь ответа');
-  assert.match(await evaluate('document.querySelector(".att-my").innerText'), /исправился/);
+  assert.ok(await waitFor(`document.querySelector(".att-my")?.innerText.includes("Вы: " + mlLetter(${q}, 1) + " → " + mlLetter(${q}, 0))`), 'путь ответа теми буквами, что на слайде');
+  assert.match(await evaluate('document.querySelector(".att-my").innerText'), /сначала нет, потом верно/);
   assert.deepEqual(errors(), []);
 });
 
@@ -2971,7 +3087,7 @@ ui('батл группы: у ученика окно с вопросом, от�
   const r = await call('POST', `/api/live/${seed.code}/battle`, { action: 'next' });
   assert.equal(r.answered, 1, 'ответ дошёл до сервера');
   await push({ id: v.id, phase: 'reveal', n: 1 });
-  assert.ok(await waitFor("document.querySelectorAll('.cb-opt.right').length >= 1 && /Верно|Не совсем/.test(document.getElementById('cbNote').textContent)"), 'показан верный вариант и итог ответа');
+  assert.ok(await waitFor("document.querySelectorAll('.cb-opt.right').length >= 1 && /^(Верно!|Не совсем) ·/.test(document.getElementById('cbInfo').textContent)"), 'показан верный вариант и итог ответа');
   await call('POST', `/api/live/${seed.code}/battle`, { action: 'stop' });
   await push(null);
   assert.ok(await waitFor("document.getElementById('cbOverlay').hidden"), 'батл закрыт — окна нет');

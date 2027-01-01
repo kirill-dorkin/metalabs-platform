@@ -18,7 +18,7 @@ import { meetingOf } from './attendance.js';
 
 const LETTER = (i) => (Number.isInteger(i) && i >= 0 ? String.fromCharCode(65 + i) : '—');
 const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-export const VERDICT = { sure: 'понял сразу', changed: 'верно, но сомневался', fixed: 'исправился', broke: 'сбился', wrong: 'ошибся', none: 'не ответил' };
+export const VERDICT = { sure: 'верно сразу', changed: 'верно, но с сомнением', fixed: 'сначала нет, потом верно', broke: 'сначала верно, потом нет', wrong: 'неверно', none: 'нет ответа' }; // видит сам ученик: без рода
 
 function verdict(first, final, correct, changes) {
   if (final === -1 || final === null || final === undefined) return 'none';

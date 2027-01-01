@@ -2256,7 +2256,7 @@ body.light .bug-card{background:#fff}
 .self-btn.main{background:var(--accent);color:var(--on-accent);border-color:transparent}
 .self-btn:disabled{opacity:.4;cursor:default}
 .self-mode #notesBtn{display:none}
-.self-mode .practice-layout .buttons,.self-mode .practice-layout .minutes{display:none}
+.self-mode .practice-layout .buttons,.self-mode:not(.live-free) .practice-layout .minutes{display:none} /* на практике урока время, которое пустил учитель, видно */
 @media (max-width:1000px),(max-aspect-ratio:4/3){
   .self-mode .self-panel{top:auto;left:0;width:auto;height:42vh;border-left:0;border-top:1px solid var(--line)}
   .self-mode .viewport{right:0;bottom:42vh}
@@ -2288,6 +2288,9 @@ body.light .bug-card{background:#fff}
 .live-follow .nav-btn,.live-follow #outlineBtn,.live-follow #notesBtn,.live-follow #liveBtn{visibility:hidden}
 .live-follow .hud{display:none}
 .live-follow .bug-hidden button,.live-follow .guess-bar,.live-follow [data-action="reset-answer"]{visibility:hidden}
+/* кнопки учителя у того, кто следует, не работают: шаги, таймер, «Начать урок». На телефоне и места не занимают */
+.live-follow .stage :is([data-action="prev-step"],[data-action="next-step"],[data-action="reset-step"],[data-action="timer"],[data-action="timer-reset"],[data-action="next-slide"],[data-action="outline"],.key-hint){visibility:hidden}
+.m-flow.live-follow .stage :is([data-action="prev-step"],[data-action="next-step"],[data-action="reset-step"],[data-action="timer"],[data-action="timer-reset"],[data-action="next-slide"],[data-action="outline"],.key-hint){display:none}
 .live-dot.free{background:#30a46c;box-shadow:0 0 0 4px #30a46c33;animation:none}
 .live-badge.free i{background:#30a46c}
 .live-badge.nudge{animation:live-nudge .5s ease}
@@ -2351,7 +2354,8 @@ body.m-flow{overflow-x:hidden;background:var(--bg);min-height:100vh;min-height:1
 .m-flow.self-mode .viewport{right:0;bottom:0}
 .m-flow .self-panel{position:static;width:auto;height:auto;border-left:0;border-top:1px solid var(--line)}
 .m-flow .self-scroll{overflow:visible;padding:18px 16px 8px}
-.m-flow .self-nav{position:sticky;bottom:0;background:var(--surface);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+/* закреплены у низа окна: «липкие» не поднимались выше начала своей панели, и на коротком слайде их закрывала плашка ученика */
+.m-flow .self-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);padding:10px 16px calc(10px + env(safe-area-inset-bottom) + var(--me-h,0px))}
 .m-flow .quiz-right{display:contents}
 .m-flow .quiz-grid>.quiz-left{order:1}
 .m-flow .quiz-grid .quiz-after{order:2}
@@ -2563,7 +2567,7 @@ body:not(.m-flow) .pair.try .pane.right .try-how{flex:1 1 0!important;min-height
 .self-tools button:hover{border-color:var(--accent)}
 .self-tools+.self-nav{border-top:0}
 @media (max-width:1000px),(max-aspect-ratio:4/3){.self-tools{padding:10px 16px 0}}
-.m-flow .self-tools{display:none}
+.m-flow #selfFull{display:none}.m-flow .self-tools{margin-bottom:12px}
 /* телефон: плашка трансляции прибита к верху — отступ под неё всегда, когда она есть (не только пока ученик следует за преподавателем) */
 .m-flow:has(#liveBadge:not([hidden])) .viewport{padding-top:52px}
 /* телефон: окна-браузеры на слайдах не схлопываются (у части видов flex-basis: 0) и не шире экрана */
@@ -2952,8 +2956,11 @@ body:not(.light) .me-corner .att-chip button{color:var(--accent-bright)}
 .m-flow .me-corner{left:12px;right:12px;bottom:12px;max-width:none}
 .m-flow .me-corner .att-chip{width:100%}
 /* 25.12: практика с телефона: плашка «Вы на уроке» лежала поверх «← Назад / Дальше →», листать было нечем. Кнопки встают над плашкой (--me-h: её высота, engine.js) */
-.m-flow.self-mode .self-nav{bottom:var(--me-h,0px)}
-.m-flow.self-mode .self-panel{padding-bottom:var(--me-h,0px)}
+.m-flow.self-mode .self-panel{padding-bottom:calc(76px + env(safe-area-inset-bottom) + var(--me-h,0px))}
+/* ноутбук, ученик листает сам: плашка стоит в панели справа под «Назад / Дальше», таблетка по центру слайда: друг друга не закрывают */
+.self-mode:not(.m-flow) .self-panel{padding-bottom:var(--me-h,0px)}
+.self-mode:not(.m-flow) .me-corner{right:12px;max-width:396px}
+.self-mode:not(.m-flow) .dock{left:calc(50% - 210px);max-width:calc(100vw - 444px)}
 .m-flow .prog{display:none}
 /* старые правила верхней панели больше не участвуют */
 .tb{display:none}
@@ -3025,6 +3032,7 @@ body.clean{--dock-space:76px}
 body.clean .viewport{bottom:var(--dock-space)}
 body.clean .dock{bottom:12px}
 body.clean .me-corner{bottom:16px}
+body:not(.is-teacher).clean .toast{z-index:320} /* над окном батла: «Нет связи», «Время вышло» */
 body.clean.is-full{--dock-space:0px}
 .m-flow.clean .viewport{bottom:auto}
 /* 15.11: фон вокруг слайда и полоса под «таблеткой» — того же цвета, что слайд (одно полотно), без рамки-шва */
@@ -3698,7 +3706,7 @@ body:not(.is-teacher) .break-pick,body:not(.is-teacher) .break-box .buttons{disp
 .fin-list{list-style:none;margin:30px 0 0;padding:0;display:flex;flex-direction:column;gap:14px;text-align:left}
 .fin-list li{display:flex;align-items:center;gap:12px;border-radius:20px;background:var(--surface);border:2px solid var(--line);transition:opacity .3s cubic-bezier(.23,1,.32,1)}
 .fin-open{flex:1;min-width:0;display:flex;align-items:center;gap:24px;padding:22px 30px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.fin-open:disabled{cursor:default}
+.fin-open:disabled{opacity:1;cursor:default}
 .fin-n{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font:800 22px var(--sans)}
 .fin-text{flex:1;display:grid;grid-template-columns:min(var(--fin-name,330px),46%) minmax(0,1fr);align-items:center;gap:36px;min-width:0}
 /* пять пунктов и больше: строки плотнее, чтобы итог с кнопками помещался в слайд (27.11, JavaScript #15; 23.12 HTML #1 в широком
@@ -3938,6 +3946,7 @@ body.light .tp-warn{color:var(--bad)}
 .cb-text .nw,.cb-text code.ic{white-space:normal;overflow-wrap:anywhere}
 .cb-opt:disabled{cursor:default;opacity:1}
 .cb-opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.cb-opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
 .cb-opt.right{border-color:var(--good);background:var(--good-soft)}
 .cb-k{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--surface-2);font:700 16px var(--mono)}
 .cb-note{min-height:3em;margin:0;font:500 clamp(16px,1.4vw,20px)/1.5 var(--sans);color:var(--soft)}

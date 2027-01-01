@@ -16,11 +16,16 @@ const LINK_KEY = 'ml-link:' + location.pathname.replace(/^\/|\/$/g, '');
 if (!window.LESSON || (ACCESS && ACCESS.denied)) {
   let saved = '';
   try { saved = localStorage.getItem(LINK_KEY) || ''; } catch (e) { /* без памяти */ }
+  const lost = !window.LESSON && !ACCESS; // файл урока не дошёл (обрыв): ссылка ни при чём
   const down = !!(ACCESS && ACCESS.down); // база сервера не отвечает (23.12): ссылка верная, просто сейчас её не проверить
-  if (!down && /^[a-z0-9]{4,12}$/.test(saved) && new URLSearchParams(location.search).get('live') !== saved) { location.replace(location.pathname + '?live=' + saved + location.hash); throw new Error('Переход по ссылке группы'); }
+  if (!down && !lost && /^[a-z0-9]{4,12}$/.test(saved) && new URLSearchParams(location.search).get('live') !== saved) { location.replace(location.pathname + '?live=' + saved + location.hash); throw new Error('Переход по ссылке группы'); }
+  if (lost) addEventListener('online', () => location.reload()); // связь вернулась: открываем сами
+  const own = location.pathname.match(/^\/[a-z]+\/\d+/);
+  const act = (href, text) => '<p style="margin:0 0 22px"><a href="' + href + '" style="display:inline-block;padding:12px 20px;border-radius:12px;background:var(--ml-brand,#101114);color:var(--ml-on-brand,#fff);font-weight:700;text-decoration:none">' + text + '</a></p>', again = act('', 'Обновить страницу');
   document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:24px;font:500 18px/1.5 Inter,system-ui,sans-serif;text-align:center;background:#f6f6f1;color:#101114">'
-    + (down ? '<div><h1 style="font-size:30px;margin:0 0 10px">Сервер временно недоступен</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылка правильная. Обновите страницу через минуту.</p>'
-      : '<div><h1 style="font-size:30px;margin:0 0 10px">Урок открывается по ссылке от преподавателя</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылку на урок присылает преподаватель — обычно она есть в материалах урока.</p>')
+    + (down ? '<div><h1 style="font-size:30px;margin:0 0 10px">Сервер временно недоступен</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылка правильная. Обновите страницу через минуту.</p>' + again
+      : lost ? '<div><h1 style="font-size:30px;margin:0 0 10px">Урок не загрузился</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылка правильная. Проверьте интернет и обновите страницу.</p>' + again
+      : '<div><h1 style="font-size:30px;margin:0 0 10px">Урок открывается по ссылке от преподавателя</h1><p style="margin:0 0 18px;color:#6b6f7b">Ссылку на урок присылает преподаватель — обычно она есть в материалах урока. Презентации своих уроков открываются и из кабинета.</p>' + act('/me/' + (own ? 'lesson' + own[0] : ''), 'Открыть в кабинете'))
     + '<a href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="color:#6b6f7b;font-size:13px;text-decoration:none">Разработано <b>MicroStudio</b></a></div></main>';
   throw new Error('Нет доступа к уроку');
 }
@@ -254,14 +259,15 @@ function selfPanel(s) {
   const el = document.getElementById('selfText');
   if (!el) return;
   const part = s.practice, links = [];
-  if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
+  if (s.type === 'practice' && liveOk(part)) links.push(['Делать в браузере', practiceUrl(part)]); // ZIP и ТЗ рядом, в карточке задания
+  else if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
   if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
-  if (s.type === 'end') links.push(['Домашнее задание в кабинете', CABINET]);
+  if (s.type === 'end' || current === slides.length - 1) links.push(['Домашнее задание в кабинете', CABINET]); // последний слайд бывает и шпаргалкой
   const text = (s.type === 'type' && !s.project ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Рядом со слайдом его пояснение. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
-  const hint = text || (steps > 0
+  const hint = (s.type === 'practice' && liveOk(part) ? text.replace('\n\nСкачайте ZIP,', '\n\nНажмите «Делать в браузере»: задание, код и результат на одной странице. Удобнее в VS Code: скачайте ZIP,') : text) || (steps > 0
     ? 'Этот слайд показывается по шагам. Нажимайте «Дальше» — код меняется по одной строке, а рядом сразу видно, что получилось. До нажатия попробуйте угадать результат.'
     : 'Рассмотрите слайд и нажмите «Дальше».');
   el.innerHTML = '<button type="button" class="self-help" aria-label="Подсказки: что здесь и зачем">?</button><small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + (steps > 0 ? ' · шаг ' + (step + 1) + ' из ' + (steps + 1) : '') + '</small>'
@@ -597,7 +603,7 @@ function finish() {
     + (e.links === false ? '' : '<div class="buttons" style="justify-content:center">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
-const viewUrl = (p) => '/view/?l=' + L.track + '/' + pad(L.n) + '&p=' + p;
+const viewUrl = (p) => '/view/?l=' + LID + '&p=' + p;
 
 // ───────── Квиз и теория
 // Порядок вариантов перемешивается заново при каждом открытии презентации,
@@ -611,6 +617,8 @@ function quizOrder(s) {
   }
   return QUIZ_ORDER.get(s);
 }
+const optLetter = (s, i) => String.fromCharCode(65 + quizOrder(s).indexOf(i));
+window.mlLetter = (slide, i) => (slides[slide]?.choices ? optLetter(slides[slide], i) : String.fromCharCode(65 + i)); // «Мои ответы» (web/app/attend.js): буквы те же, что на слайде
 function quiz(s, st) {
   const answered = Number.isInteger(st.answer);
   const again = st.poll ? '' : '<button class="small-btn" data-action="reset-answer">Ответить ещё раз ↺</button>';
@@ -624,13 +632,15 @@ function quiz(s, st) {
   // у вопроса с кодом поле разбора одной высоты до ответа и после, при верном и неверном ответе: высоту держит невидимый
   // самый длинный вариант текста в той же клетке (иначе блок по центру слайда сдвигается на строку)
   const ghost = '<span class="fb-ghost" aria-hidden="true">Не совсем. ' + rich(s.explain) + '</span>';
-  const after = '<div class="quiz-after" data-fix="разбор">' + (answered ? '<div class="feedback ' + (st.answer === s.correct ? '' : 'warn') + ' held">' + '<span class="fb-text">' + (st.answer === s.correct ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</span>' + ghost + '</div>' + again : idle) + '</div>';
-  const bar = pollBar(s, st);
   const my = pollMine(st);
+  // после голосования st.answer у всех — верный вариант: ученику оценку даём по его ответу, не отвечал — только разбор
+  const ok = TEACHER || !st.poll ? st.answer === s.correct : my === null ? null : my === s.correct;
+  const after = '<div class="quiz-after" data-fix="разбор">' + (answered ? '<div class="feedback ' + (ok === false ? 'warn' : '') + ' held">' + '<span class="fb-text">' + (ok === null ? '' : ok ? '✓ Верно. ' : 'Не совсем. ') + rich(s.explain) + '</span>' + ghost + '</div>' + again : idle) + '</div>';
+  const bar = pollBar(s, st);
   const n = s.choices.length, cols = n === 3 ? 3 : 2; // варианты без кода стоят плитками во всю ширину слайда: четыре это два ряда по два
   const options = '<div class="quiz-options" data-fix="варианты"' + (s.code ? '' : ' style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '"') + '>' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
     + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div>';
-  const question = '<h2 class="quiz-question">' + esc(s.question) + '</h2>';
+  const question = '<h2 class="quiz-question">' + (TEACHER ? esc : rich)(s.question) + '</h2>'; // вопрос разминки приходит с `кодом` (на проекторе пока как было)
   // Вопрос без кода: одна колонка. Справа показывать нечего, поэтому второй колонки нет: варианты во всю ширину,
   // разбор под ними на своём месте (место занято сразу: при ответе ничего не сдвигается)
   if (!s.code) return '<div class="quiz-grid plain">' + question + (bar || '') + options + after + '</div>';
@@ -642,7 +652,7 @@ function quiz(s, st) {
 function theoryView(s, st = {}) {
   const F = s.focus, k = F ? Math.min(st.step || 0, F.length - 1) : -1, range = F ? F[k] : null;
   const links = s.links ? '<div class="buttons site-links">' + s.links.map((l, i) => '<a class="' + (i ? 'secondary' : 'primary') + '" href="' + l[1] + '" target="_blank" rel="noopener">' + esc(l[0]) + '</a>').join('') + '</div>' : '';
-  const hint = F ? '<div class="focus-hint"><b>' + (k + 1) + ' / ' + F.length + '</b> ' + (k < F.length - 1 ? 'Пробел — следующая часть' : 'все части разобраны') + '</div>' : '';
+  const hint = F ? '<div class="focus-hint"><b>' + (k + 1) + ' / ' + F.length + '</b> ' + (following ? '' : k < F.length - 1 ? 'Пробел — следующая часть' : 'все части разобраны') + '</div>' : '';
   return '<div class="pair' + (F ? ' focusing' : '') + '"><div class="pane left"><div class="pane-heading">' + (s.codeTitle || (typeof s.code === 'string' && treeLines(s.code) ? 'ПАПКА' : TEXT_HEAD[textKind(s.code, s.lang || (L.track === 'git' ? 'sh' : ''))] || 'КОД')) + '</div>' + codeBlock(s.code, { lang: s.lang, caption: s.file, focus: range }) + links + hint + '</div><div class="pane right theory-pane"><div class="pane-heading">Главное</div>'
     + s.items.map((x, i) => '<div class="concept' + (F ? (i === k ? ' focus' : ' dim') : '') + '"><span>' + pad(i + 1) + '</span><div><h3>' + esc(x[0]) + '</h3><p>' + rich(x[1]) + '</p>' + term(x[2]) + '</div></div>').join('') + '</div></div>';
 }
@@ -1309,7 +1319,7 @@ function guessView(s, st) {
   // строкой-комментарием («// Что выведется?»), при открытии в ту же строку дописывается ответ, «почему» — полоской внизу
   const lang = (v) => (g.lang === 'css' || g.lang === 'sh' ? g.lang : /^<[a-zA-Z/!]/.test(v) ? 'html' : 'js'); // sh — терминал (уроки Git)
   const paintLine = (l, v) => (lang(v) === 'sh' ? hlSH(l) : lang(v) === 'css' ? hlCSS(l) : lang(v) === 'html' ? hlHTML(l) : hlJS(l));
-  const cmt = (v, t) => (lang(v) === 'sh' ? ['# ', ''] : lang(v) === 'css' ? ['/* ', ' */'] : lang(v) === 'html' ? ['&lt;!-- ', ' --&gt;'] : ['// ', '']).join(t);
+  const cmt = (v, t) => (lang(v) === 'sh' ? ['# ', ''] : lang(v) === 'css' ? ['/* ', ' */'] : lang(v) === 'html' ? ['&lt;!-- ', TEACHER ? ' --&gt;' : ' <span class="nw">--&gt;</span>'] : ['// ', '']).join(t);
   const fileCard = ([val, ans, cls, q, why], i) => {
     const lines = String(val).split('\n'), on = !!st.open[i];
     const qHtml = esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + ' <b class="gf-ans ty-' + (cls || 'number') + (on ? '' : ' gf-hide') + '"' + (on ? '' : ' aria-hidden="true"') + '>→ ' + esc(ans) + '</b>';
@@ -1390,7 +1400,7 @@ function practice(s, st) {
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">Шаг → что пишем → ' + (joint ? 'повторяем / новое' : 'подсказка') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row m-keep"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
-    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Каждый делает сам</b>, шаг за шагом по ТЗ. Сделали шаг: сверились с «Проверьте:» и нажали «Проверить работу». Преподаватель ходит по классу и помогает.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
+    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Каждый делает сам</b>, шаг за шагом по ТЗ. Сделали шаг: сверились с «Проверьте:»' + (TEACHER || !PCHECK || PCHECK[s.practice] ? ' и нажали «Проверить работу»' : '') + '. Преподаватель ходит по классу и помогает.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
     // Блок задания — одна карточка в порядке действий ученика (26.11, Кирилл: «как эту часть визуально лучше сделать?»; docs/STANDARD.md §2.6.4):
     // подпись словами («Самостоятельно · 12 минут», а не имя папки), шаги для своего направления (TypeScript запускают npm start, а не
     // index.html), ссылки на задание рядом с шагами, одна яркая кнопка — таймер учителя; код задания для расширения VS Code — сноской.
@@ -3282,8 +3292,8 @@ async function syncClock(force) {
 const secLeft = (endsAt) => Math.max(0, Math.ceil((endsAt - srvNow()) / 1000));
 const ADVICE = { next: 'Верно больше 70% — коротко объясните и дальше.', discuss: 'Верно 30–70% — обсудите с соседом 1 минуту и проголосуйте ещё раз.', reteach: 'Верно меньше 30% — объясните заново на примере.', done: 'Повторное голосование — для сравнения, в оценку не идёт.' };
 function pollMine(st) {
-  if (!following || !st.poll) return null;
-  const m = POLL.mine[current + ':' + st.poll.round];
+  if (TEACHER || !st.poll) return null;
+  const k = current + ':' + st.poll.round, m = POLL.sending?.k === k ? POLL.sending.choice : POLL.mine[k];
   return m === undefined ? null : m;
 }
 function pollDist(st, i) {
@@ -3323,12 +3333,12 @@ function pollBar(s, st) {
     if (p.open) {
       const mine = pollMine(st);
       return '<div class="poll-card on"><div class="poll-main"><span class="poll-cap">Голосование' + (p.round === 2 ? ' · ещё раз' : '') + '</span><span class="poll-text">'
-        + (mine === null ? 'Выберите вариант' : 'Ответ принят — можно поменять до конца') + '</span></div>' + pollTimer(p) + '</div>';
+        + (POLL.sending?.k === current + ':' + p.round ? 'Отправляем ответ…' : mine !== null ? 'Ответ принят — можно поменять до конца' : POLL.lost === current + ':' + p.round ? 'Ответ не дошёл — нажмите ещё раз' : 'Выберите вариант') + '</span></div>' + pollTimer(p) + '</div>';
     }
     const mine = POLL.mine[current + ':' + p.round];
     if (mine === undefined) return ghost;
     const ok = Number.isInteger(s.correct) ? mine === s.correct : null;
-    return '<div class="poll-card done ' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '"><div class="poll-main"><span class="poll-cap">Ваш ответ</span><span class="poll-text"><b>' + String.fromCharCode(65 + quizOrder(s).indexOf(mine)) + '</b>' + (ok === null ? '' : ok ? ' — верно' : ' — неверно') + '</span></div></div>';
+    return '<div class="poll-card done ' + (ok === true ? 'good' : ok === false ? 'bad' : '') + '"><div class="poll-main"><span class="poll-cap">Ваш ответ</span><span class="poll-text"><b>' + optLetter(s, mine) + '</b>' + (ok === null ? '' : ok ? ' — верно' : ' — неверно') + '</span></div></div>';
   }
   if (!pollable(s)) return s.type === 'quiz' && TEACHER && liveRoom && LIVE_NOGROUP && liveMode === 'live' ? '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование</span><span class="poll-text">Голосуют только ученики группы. Сейчас урок идёт без группы: меню → «Урок идёт» → «Вести для группы».</span></div></div>' : '';
   if (!p) { const m = (POLL.min || {})[current] || pollMinutes(); return '<div class="poll-card idle"><div class="poll-main"><span class="poll-cap">Голосование с устройств</span><span class="poll-text">Задайте вопрос классу и начните, когда все готовы</span></div>'
@@ -3420,17 +3430,21 @@ async function pollVote(st, choice) {
   if (!st.poll || !st.poll.open) { notify(st.poll ? 'Голосование закрыто' : 'Голосование начнёт преподаватель — тогда отвечайте'); return; }
   // 25.12: вопрос и номер нажатия запоминаем до запроса. Иначе при медленной связи ответ, пришедший после смены слайда,
   // отмечался на следующем вопросе («Ответ принят»), и ученик его пропускал; поздний ответ на прежний выбор не затирает новый
-  const at = current, round = st.poll.round, turn = POLL.turn = (POLL.turn || 0) + 1;
+  const at = current, round = st.poll.round, turn = POLL.turn = (POLL.turn || 0) + 1, k = at + ':' + round;
+  const sent = () => { if (turn === POLL.turn) POLL.sending = null; if (at === current) render(false); };
+  POLL.sending = { k, choice }; render(false); // нажатие видно сразу, а не когда ответит сервер
   try {
     const r = await fetch('/api/live/' + LIVE + '/poll/answer', { signal: AbortSignal.timeout?.(10_000), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ device: deviceId(), slide: at, choice }) });
     const d = await r.json().catch(() => ({}));
     // 26.12 (урок 25.12: 48 отказов одному телефону за 40 минут): не вошёл на урок — окно входа (attend.js), а не тот же отказ снова
-    if (r.status === 403 && d.reason === 'guest') { notify('Чтобы ответить, войдите на урок'); document.dispatchEvent(new CustomEvent('ml-need-login')); return; }
-    if (!r.ok) { notify(d.error || 'Ответ не принят'); return; }
-    if (turn < (POLL.got || 0)) return;
-    POLL.got = turn; POLL.mine[at + ':' + round] = choice;
-    if (at === current) render(false);
-  } catch (e) { notify('Нет связи — попробуйте ещё раз'); }
+    if (r.status === 403 && d.reason === 'guest') { sent(); notify('Чтобы ответить, войдите на урок'); document.dispatchEvent(new CustomEvent('ml-need-login')); return; }
+    if (!r.ok) { sent(); notify(d.error || 'Ответ не принят'); return; }
+    if (turn >= (POLL.got || 0)) { POLL.got = turn; POLL.mine[k] = choice; }
+    sent();
+  } catch (e) { // дошёл ли ответ, неизвестно: прежний не показываем, свой спрашиваем у сервера
+    if (turn === POLL.turn) { delete POLL.mine[k]; POLL.lost = k; }
+    sent(); notify('Нет связи — попробуйте ещё раз'); setTimeout(pollLoadMine, 1500);
+  }
 }
 async function pollLoadMine() {
   if (!following || !LIVE) return;
@@ -3489,11 +3503,12 @@ function sendAttempt(kind, item, text) {
 
 // ───────── Автопроверка практики по архиву (SPEC.md, модуль 12): ученик присылает ZIP или файлы — шаги ✓/✗ и подсказка.
 // Решение не показывается; по ссылке группы попытка записывается за учеником. Преподавателю на экране — только сводка без имён.
-let PCHECK = null; // { joint: { steps, files }, … } — какие практики урока проверяются автоматически
+let PCHECK = null, pcAsked = false; // { joint: { steps, files }, … } — какие практики урока проверяются автоматически
 function pcheckLoad() {
-  if (PCHECK !== null || !['html', 'js', 'ts', 'git'].includes(L.track)) return;
-  PCHECK = {};
-  fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => r.json()).then((d) => { PCHECK = d.parts || {}; if (Object.keys(PCHECK).length) render(false); }).catch(() => { /* без автопроверки */ });
+  if (pcAsked) return;
+  pcAsked = true;
+  if (!['html', 'js', 'ts', 'git'].includes(L.track)) { PCHECK = {}; return; }
+  fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => r.json()).then((d) => { PCHECK = d.parts || {}; if (!TEACHER || Object.keys(PCHECK).length) render(false); }).catch(() => { PCHECK = {}; });
 }
 const pcheckBtn = (part, cls) => (PCHECK && PCHECK[part] ? '<button type="button" class="' + (cls || 'secondary') + '" data-action="pcheck" data-value="' + part + '">Проверить работу</button>' : '');
 const pcCap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -3559,6 +3574,8 @@ function pcheckView(d) {
   const icon = { ok: '✓', bad: '✗', skip: '·' };
   const skips = d.steps.filter((s) => s.state === 'skip');
   let h = '<div class="pc-sum"><b>' + d.done + ' из ' + d.total + '</b> шагов сделано</div>'
+    // сначала причина («код не запустился: строка 2»), потом шаги: под ними её не видно
+    + (d.notes && d.notes.length ? '<div class="pc-notes"><b>Заметили в файлах</b><ul>' + d.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div>' : '')
     + '<ol class="pc-steps">' + d.steps.map((s) => '<li class="pc-' + s.state + '"><i>' + icon[s.state] + '</i><span>Шаг ' + s.n + ' · ' + esc(pcCap(s.title)) + '</span>' + (s.state === 'skip' ? '<small>сверьте в браузере сами</small>' : '') + '</li>').join('') + '</ol>';
   const f = d.first;
   if (f) {
@@ -3571,8 +3588,7 @@ function pcheckView(d) {
         : '<p class="pc-note">Не получится с трёх попыток — откроется подсказка подробнее.</p>')
       + '</div>';
   } else if (d.total && d.done === d.total) h += '<div class="pc-hint pc-good"><b>Все проверяемые шаги сделаны.</b>' + (skips.length ? '<p>Шаги «сверьте в браузере» проверьте сами по «Проверьте:» в ТЗ.</p>' : '') + '</div>';
-  if (d.notes && d.notes.length) h += '<div class="pc-notes"><b>Заметили в файлах</b><ul>' + d.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div>';
-  if (LIVE && !d.saved) h += '<p class="pc-note">Попытка не записана за вами: на странице урока войдите номером телефона и паролем.</p>';
+  if (LIVE && !d.saved && !d.student) h += '<p class="pc-note">Попытка не записана за вами: на странице урока войдите номером телефона и паролем.</p>';
   if (!(d.total && d.done === d.total)) h += '<p class="pc-note">Исправьте и пришлите снова — проверка не чаще раза в 30 секунд.</p>';
   return h;
 }
@@ -3696,6 +3712,13 @@ function breakFollow(b) {
   breakEl('breakOverlay').hidden = false; BREAK.left = Math.max(0, Number(b.left) || 0); BREAK.end = b.run && BREAK.left ? Date.now() + BREAK.left * 1000 : 0;
   clearInterval(BREAK.tick); BREAK.tick = BREAK.end ? setInterval(breakDraw, 250) : null; breakDraw();
 }
+// таймер практики у ученика — как у учителя: с поправкой на время, пока состояние доходило (или ученик открыл урок позже)
+function timerFrom(x) {
+  const t = x.st, i = Number(x.slide), late = Date.now() - Number(x.seq || 0);
+  if (!t || !Number.isFinite(t.remaining)) return;
+  if (t.running && late > 0 && late < 3600_000) t.remaining = Math.max(0, t.remaining - Math.round(late / 1000));
+  if (!following) { store[i] ||= {}; store[i].remaining = t.remaining; store[i].running = t.running; if (i === current) { const el = document.getElementById('timerDisplay'); if (el) el.textContent = formatTime(t.remaining); } }
+}
 // перерыв из состояния учителя: время уже шло, пока состояние доходило
 function breakFrom(x) {
   const late = Date.now() - Number(x.seq || 0), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
@@ -3735,22 +3758,23 @@ function cbDraw() {
   cbEl('cbCount').textContent = done ? 'Батл группы · итог' : 'Батл группы · вопрос ' + v.n + ' из ' + v.of;
   if (asking) syncClock();
   const left = asking && v.endsAt ? secLeft(v.endsAt) : 0; // по часам сервера, как у голосования
-  cbEl('cbInfo').textContent = asking ? (TEACHER ? 'Ответили ' + v.answered + ' из ' + v.present + ' · ' : '') + (left ? 'осталось ' + left + ' с' : 'время вышло') : reveal ? 'Верно ' + Math.round(v.share * 100) + '% ответивших' : '';
+  if (asking && !left && !CB.sent) CB.pick = []; // время вышло: неотправленный выбор не ответ
+  const me = v.me, mine = TEACHER || !reveal ? null : me ? me.ok : CB.sent ? CB.pick.length === [].concat(v.right).length && CB.pick.every((o) => [].concat(v.right).includes(o)) : null; // ответ гостя сервер не хранит: сверяем здесь
+  cbEl('cbInfo').textContent = asking ? (TEACHER ? 'Ответили ' + v.answered + ' из ' + v.present + ' · ' : '') + (left ? 'осталось ' + left + ' с' : 'время вышло') : reveal ? (mine === null ? 'Верно ' : (mine ? 'Верно!' : 'Не совсем') + ' · верно у ') + Math.round(v.share * 100) + '% ответивших' : '';
   const it = v.item;
   putHtml(cbEl('cbText'), done ? (v.result.reached ? 'Цель группы есть: ' : 'Группа: ') + Math.round(v.result.share * 100) + '% верных' + (v.result.reached ? '' : ' (цель ' + Math.round(v.goal * 100) + '%)') : it ? rich(it.text) : '');
-  cbEl('cbCode').hidden = !(it && it.code && !done); if (it && it.code) cbEl('cbCode').textContent = it.code;
+  cbEl('cbCode').hidden = !(it && it.code && !done); if (it && it.code) putHtml(cbEl('cbCode'), TEACHER ? esc(it.code) : it.code.split('\n').map((line) => hl(line, it.lang || TR.lang)).join('\n'));
   const right = reveal ? [].concat(v.right) : [];
   putHtml(cbEl('cbOpts'), done
     ? v.result.byQuestion.map((x, i) => '<div class="cb-bar"><span>Вопрос ' + (i + 1) + '</span><i style="--w:' + Math.round(x * 100) + '%"></i><b>' + Math.round(x * 100) + '%</b></div>').join('')
-    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' : '') + '" data-o="' + i + '"' + (TEACHER || !asking || CB.sent || (v.me && v.me.answered) ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join(''));
-  const me = v.me;
+    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' + (reveal && !right.includes(o) ? ' wrong' : '') : '') + '" data-o="' + i + '"' + (TEACHER || !asking || !left || CB.sent || (v.me && v.me.answered) ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join(''));
   cbEl('cbNote').textContent = TEACHER ? (reveal && v.explain ? v.explain : done ? 'Свои очки каждый видит у себя на телефоне.' : '')
     : done ? (me ? 'Ваши верные: ' + me.right + ' из ' + me.of + ' · ' + me.points + ' очков' : '')
-    : reveal ? (me && me.ok === true ? 'Верно! ' : me && me.ok === false ? 'Не совсем. ' : 'Ответа не было. ') + (v.explain || '')
-    : CB.sent || (me && me.answered) ? 'Ответ принят. Ждём остальных' : it && it.type === 'multi' ? 'Выберите все верные варианты' : 'Выберите вариант';
+    : reveal ? (mine === null && me ? 'Ответа не было. ' : '') + (v.explain || '')
+    : CB.sent || (me && me.answered) ? 'Ответ принят. Ждём остальных' : !left ? 'Время вышло. Ждём ответ' : it && it.type === 'multi' ? 'Выберите все верные варианты' : 'Выберите вариант';
   putHtml(cbEl('cbActs'), TEACHER
     ? '<button type="button" class="secondary" data-cb="stop">Закрыть</button><button type="button" class="primary" data-cb="next">' + (asking ? 'Показать ответ' : reveal ? (v.n < v.of ? 'Следующий вопрос' : 'Итог') : 'Готово') + '</button>'
-    : asking && it && it.type === 'multi' && !CB.sent && !(me && me.answered) ? '<button type="button" class="primary" data-cb="send"' + (CB.pick.length ? '' : ' disabled') + '>Ответить</button>' : '');
+    : asking && left && it && it.type === 'multi' && !CB.sent && !(me && me.answered) ? '<button type="button" class="primary" data-cb="send"' + (CB.pick.length ? '' : ' disabled') + '>Ответить</button>' : '');
 }
 function cbLoop(on) {
   clearInterval(CB.tick); CB.tick = null;
@@ -3768,13 +3792,14 @@ function cbSet(v) {
 function cbFollow(c) {
   if (TEACHER) return;
   if (!c) { CB.gen++; if (CB.v) { CB.v = null; CB.on = false; cbDraw(); } cbLoop(false); return; }
+  window.mlTour?.close(); // подсказки первого входа закрывали варианты, а время шло
   if (!CB.v || CB.v.id !== c.id || CB.v.phase !== c.phase || CB.v.n !== c.n) { const g = ++CB.gen; cbFetch('GET', '?device=' + encodeURIComponent(deviceId())).then((v) => { if (g === CB.gen) cbSet(v); }).catch(() => {}); }
   if (!CB.tick) cbLoop(true);
 }
 async function cbAnswer(a) {
   if (CB.sent || !CB.v || !CB.v.item) return;
   CB.sent = true; cbDraw();
-  try { await cbFetch('POST', '/answer', { device: deviceId(), item: CB.v.item.id, answer: a }); } catch (e) { CB.sent = false; notify(e.message); cbDraw(); }
+  try { await cbFetch('POST', '/answer', { device: deviceId(), item: CB.v.item.id, answer: a }); } catch (e) { CB.sent = false; CB.pick = []; notify(e.message); cbDraw(); } // не дошёл: вариант не остаётся отмеченным
 }
 cbEl('cbOpts').addEventListener('click', (e) => {
   const b = e.target.closest('.cb-opt'); if (!b || b.disabled || !CB.v || !CB.v.item) return;
@@ -3832,7 +3857,12 @@ window.addEventListener('keydown', (e) => {
   // ученик печатает в поле (фамилия и имя, код ученика, причина «не смогу быть»…) — клавиши не трогаем, даже во время трансляции
   const ed = e.target;
   if (ed && ((ed.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|reset|range|file|color)$/.test(ed.type)) || ed.tagName === 'TEXTAREA' || ed.tagName === 'SELECT' || ed.isContentEditable)) return;
-  if (following && !/^[ftpз]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); return; } // ученик следует: листает только преподаватель
+  if (!TEACHER) { // ученик: открыто окно (вход, вопрос, проверка) — клавиши ему; кнопка или ссылка в фокусе — Enter и пробел нажимают её
+    if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.att-ov, .try-modal')) return;
+    const b = /^(Enter| )$/.test(e.key) && e.target.closest?.('button, a[href], summary');
+    if (b && (!b.closest('.stage') || b.matches('[data-action="answer"], [data-action="pcheck"], a[href]'))) return;
+  }
+  if (following && !/^[ftpз]$/i.test(e.key)) { if (/^(Arrow|Page|Home|End|Enter$| $)/.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); } return; } // ученик следует: листает только преподаватель
   if (liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[lд]$/i.test(e.key)) { liveSetMode(liveMode === 'live' ? 'free' : 'live'); return; } // преподаватель: L — отпустить на практику / вернуть
   if (/^[mь]$/i.test(e.key) && !following) { toggleOverlay('menuOverlay'); return; } // M — меню
   if (['outlineOverlay', 'notesOverlay', 'liveOverlay', 'menuOverlay'].some((id) => !document.getElementById(id).hidden)) return;
@@ -3843,6 +3873,8 @@ window.addEventListener('keydown', (e) => {
   // «Как думаете»: пробел, Enter, ↓ — открыть активную карточку, следующая становится активной; ↑ — закрыть последнюю открытую
   if (slides[current].type === 'guess' && !attemptGate() && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); guessStep(e.key === 'ArrowUp' ? -1 : 1); return; }
   if (stepped && e.key === 'ArrowUp') { e.preventDefault(); stepBy(-1); return; }
+  // ученик листает сам: стрелки — то же, что «Назад» и «Дальше»: сначала шаги слайда
+  if (SELF && !TEACHER && /^(ArrowRight|PageDown|ArrowLeft|PageUp)$/.test(e.key)) { e.preventDefault(); document.getElementById(/Right|Down/.test(e.key) ? 'selfNext' : 'selfPrev').click(); return; }
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(current + 1); return; }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); return; }
   if (e.key === 'Home') { e.preventDefault(); go(0); } else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
@@ -3873,7 +3905,7 @@ function mobileFlow() {
   root.querySelectorAll('*').forEach((el) => {
     if (el.closest('pre, .code-pre, .code-line, code, .art-card, .gf-head, .m-keep')) return; // внутренности кода и блоки .m-keep (ось времени) не трогаем
     const cs = getComputedStyle(el);
-    const kids = [...el.children].filter((c) => getComputedStyle(c).display !== 'none');
+    const kids = [...el.children].filter((c) => { const k = getComputedStyle(c); return k.display !== 'none' && k.position !== 'absolute'; }); // доля ответов лежит поверх варианта и в ряд не встаёт
     if (kids.length < 2) return;
     if (cs.display === 'grid' || cs.display === 'inline-grid') {
       const cols = cs.gridTemplateColumns.split(' ').filter(Boolean).length;
@@ -4277,7 +4309,7 @@ async function liveStopAll() {
 }
 function liveBadge(text, kind) { const b = document.getElementById('liveBadge'); if (!b) return; b.className = 'live-badge ' + kind; b.querySelector('span').textContent = text; }
 // ученик пробует листать или нажимать во время объяснения — коротко говорим почему не выходит
-function liveNag() { if (Date.now() - lastNag < 1500) return; lastNag = Date.now(); if (window.__dockShow) window.__dockShow(); const b = document.getElementById('liveBadge'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
+function liveNag() { if (Date.now() - lastNag < 1500) return; lastNag = Date.now(); if (window.__dockShow) window.__dockShow(); const b = document.getElementById('liveBadge'); if (b && MOBILE) notify(b.textContent); /* панели с надписью на телефоне нет */ else if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } }
 // 01.12: выделенный текст и картинки слайда не перетаскиваются ни у кого (на проекторе и у учеников оставалась «тень»);
 // у ученика на трансляции выделение на слайде не начинается вовсе (поля ввода — как обычно)
 const typingField = (t) => t && t.closest && t.closest('input, textarea, [contenteditable]');
@@ -4297,7 +4329,6 @@ function setFollowing(on) {
 function liveApply(x) {
   if (Number(x.slide) !== current || !liveLast) setTimeout(pollLoadMine, 50); // !liveLast: страницу открыли сразу на этом слайде (#N в адресе)
   liveLast = x;
-  Object.entries(x.orders || {}).forEach(([i, o]) => { if (slides[i] && Array.isArray(o)) QUIZ_ORDER.set(slides[i], o); });
   const i = Math.max(0, Math.min(slides.length - 1, Number(x.slide) || 0));
   liveTakeAnswers(i, x.ans);
   store[i] = x.st && typeof x.st === 'object' ? x.st : {};
@@ -4320,6 +4351,9 @@ function liveHandle(snap, serverMode) {
   if (seq && seq <= liveSeq) return;
   if (seq) liveSeq = seq;
   const mode = serverMode === 'closed' || serverMode === 'ready' ? serverMode : snap.mode || serverMode || 'live';
+  Object.entries(snap.orders || {}).forEach(([i, o]) => { if (slides[i] && Array.isArray(o)) QUIZ_ORDER.set(slides[i], o); });
+  document.body.classList.toggle('live-free', mode === 'free'); // таймер практики виден, пока урок идёт (engine.css)
+  timerFrom(snap);
   // отметка ученика (web/app/attend.js) узнаёт о начале/конце урока сразу, а не через 30 секунд
   const late = mode === 'free' && !liveModeSeen && !OPENED_AT && current === 0; // открыл урок впервые, когда уже практика: к ней, а не на обложку (27.12)
   if (mode !== liveModeSeen) { liveModeSeen = mode; document.dispatchEvent(new CustomEvent('ml-live-mode', { detail: mode })); }
@@ -4357,7 +4391,7 @@ async function livePoll() {
     if (r.status === 404) { loadFull().then(() => setFollowing(false)); cbFollow(null); breakFollow(null); liveBadge('Урок закончился: листайте сами', 'off'); if (ablyCh && ablyCh.__ably) ablyCh.__ably.close(); return; }
     if (!r.ok) throw new Error('сервер ' + r.status); // ошибка сервера — не «другой урок»: раньше всех учеников уводило на /undefined/ (25.12)
     const d = await r.json();
-    if (liveLost) { liveBadge(...liveLost); liveLost = null; }
+    if (liveLost) { liveBadge(...liveLost); liveLost = null; document.dispatchEvent(new CustomEvent('ml-live-lost', { detail: false })); pollLoadMine(); }
     if (d.lesson !== LID) { location.replace('/' + d.lesson + '/?live=' + LIVE); return; }
     const snap = d.state || {};
     if (d.mode === 'closed' || d.mode === 'ready') { liveSeq = 0; wait = d.mode === 'closed' ? 6000 : wait; } // после конца — реже: вдруг преподаватель продолжит
@@ -4365,7 +4399,8 @@ async function livePoll() {
     if (d.mode !== 'closed' && !ablyCh && !ablyTried) { ablyTried = true; ablyConnect(LIVE, false); } // если Ably уже принёс более новое — опрос его не откатит (номер seq)
   } catch (e) {
     const b = document.getElementById('liveBadge');
-    if (!ablyCh && !liveLost && b) { liveLost = [b.querySelector('span').textContent, b.className.replace('live-badge ', '')]; liveBadge('Нет связи — переподключаемся…', 'wait'); }
+    const push = ablyCh && ablyCh.__ably?.connection?.state === 'connected' && navigator.onLine; // мгновенный канал жив: слайды идут и без опроса
+    if (!push && !liveLost && b) { document.dispatchEvent(new CustomEvent('ml-live-lost', { detail: true })); liveLost = [b.querySelector('span').textContent, b.className.replace('live-badge ', '')]; liveBadge('Нет связи — переподключаемся…', 'wait'); }
     wait = 2500;
   }
   setTimeout(livePoll, wait);
