@@ -1,0 +1,7 @@
+[
+  "const h = document.querySelectorAll('h1'); return h.length === 1 && h[0].innerText === 'Айка' && parseInt(getComputedStyle(h[0]).fontSize) > 60 && h[0].nextElementSibling.innerText === 'Певица из Бишкека'",
+  "const i = document.querySelector('img'); return i.getAttribute('src') === 'artist.svg' && i.alt === 'Айка поёт в наушниках' && i.width === 240",
+  "const l = document.querySelector('ol'); return l.previousElementSibling.innerText === 'Популярное' && l.children.length === 3 && getComputedStyle(l).listStyleType === 'decimal'",
+  "const h = [...document.querySelectorAll('h3')]; return h.length === 2 && h.every((x) => x.nextElementSibling.tagName === 'P' && getComputedStyle(x).backgroundColor === 'rgb(255, 227, 161)') && parseInt(getComputedStyle(h[0]).fontSize) > parseInt(getComputedStyle(h[0].nextElementSibling).fontSize)",
+  "const a = [...document.querySelectorAll('ul a')]; return a.length === 2 && a[0].href === 'https://soundcloud.com/' && a.every((x) => x.target === '_blank' && x.rel === 'noopener') && a[1].href === 'https://wa.me/996700112233' && a[0].offsetHeight > 40"
+]

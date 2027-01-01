@@ -1,0 +1,9 @@
+[
+  "const o = (s) => getComputedStyle(document.querySelector(s)).opacity; return document.documentElement.lang === 'ru' && o('.ray.left') === '0.8' && o('.ray.right') === '0'",
+  "const o = (s) => getComputedStyle(document.querySelector(s)).opacity; return o('.ray.left') === '0.8' && o('.ray.right') === '0.8' && getComputedStyle(document.querySelector('.snow')).stroke === 'rgb(244, 251, 251)'",
+  "const t = document.querySelector('title'); return document.title === 'Выше гор, концерт' && t.offsetHeight === 42 && !document.querySelector('main').innerText.includes('концерт')",
+  "const o = (s) => getComputedStyle(document.querySelector(s)).opacity; const h = document.querySelector('h1'); return h.innerText === 'Выше гор' && parseFloat(getComputedStyle(h).fontSize) >= 54 && o('.moon') === '1'",
+  "const p = document.querySelector('p[lang]'); return p.title === 'Выше гор' && p.innerText === 'Тоолордон бийик' && getComputedStyle(p, '::before').content === '\"ky\"'",
+  "const e = document.querySelector('p > em'); return e.title === 'за фонтаном' && e.parentElement.innerText === 'Суббота, 19:00, летняя сцена' && !e.parentElement.title",
+  "const o = (s) => getComputedStyle(document.querySelector(s)).opacity; const s = document.querySelector('strong'); return s.parentElement.innerText === 'Вход свободный' && !!document.querySelector('hr') && o('.sound') === '1' && getComputedStyle(document.documentElement).backgroundColor === 'rgb(217, 72, 43)'"
+]

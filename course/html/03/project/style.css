@@ -1,0 +1,83 @@
+/* Готово: оформление страницы. CSS начнём на уроке 5, сегодня здесь ничего менять не нужно. */
+* { box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  font: 19px/1.45 "Trebuchet MS", system-ui, sans-serif;
+  color: #f4efe2;
+  background-color: #0c3a44;
+  /* ночные горы внизу страницы, луна и звёзды вверху */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath fill='%23124f59' d='M0 210L140 90l90 70L400 20l150 140 110-70 170 120 150-130 220 150v80H0z'/%3E%3Cpath fill='%23082a33' d='M0 250l190-90 160 80 210-110 180 120 190-90 270 90v50H0z'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 86% 74px, var(--moon) 37px, transparent 38px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='360' fill='%23f4efe2'%3E%3Ccircle cx='28' cy='262' r='1.6'/%3E%3Ccircle cx='96' cy='20' r='1.2'/%3E%3Ccircle cx='150' cy='250' r='1.2'/%3E%3Ccircle cx='214' cy='18' r='2'/%3E%3Ccircle cx='262' cy='240' r='1.4'/%3E%3Ccircle cx='318' cy='12' r='1.2'/%3E%3Ccircle cx='334' cy='290' r='2'/%3E%3Ccircle cx='404' cy='246' r='1.5'/%3E%3Ccircle cx='60' cy='284' r='1.8'/%3E%3C/svg%3E");
+  background-position: bottom, top, top;
+  background-size: 100% 220px, auto, auto;
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  --moon: #ffe3a1;
+}
+/* Появилось фото: луна ушла с неба на картинку */
+body:has(img) { --moon: transparent; }
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 24px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 40px 24px 190px;
+}
+main > * { grid-column: 1 / -1; margin: 0; }
+
+/* Верх страницы: имя слева, фото справа */
+h1 {
+  grid-area: 1 / 1;
+  align-self: end;
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  color: #ffe3a1;
+}
+h1 + p { grid-area: 2 / 1; font-size: 22px; }
+img {
+  grid-area: 1 / 2 / 3;
+  height: auto;
+  border-radius: 28px;
+  box-shadow: 0 16px 36px rgb(0 0 0 / 0.35);
+}
+
+h2 { padding: 32px 0 10px; font-size: 27px; line-height: 1.2; }
+
+/* Песни: номера браузер ставит сам, здесь только цвет */
+ol { padding: 4px 20px 4px 52px; border-radius: 20px; background-color: #082a33; }
+ol li { padding: 11px 0 11px 6px; }
+ol li + li { border-top: 1px solid #1d4b55; }
+ol li::marker { font-weight: bold; color: #ff9277; }
+
+/* Концерты: заголовок h3 и абзац под ним это билет */
+h3, h3 + p { padding: 0 22px; color: #241a3d; background-color: #ffe3a1; }
+h3 { padding-top: 14px; border-radius: 18px 18px 0 0; font-size: 22px; line-height: 1.25; }
+h3 + p { padding-bottom: 14px; border-radius: 0 0 18px 18px; }
+h3 + p + h3 { margin-top: 12px; }
+
+/* Ссылки: каждый пункт списка это кнопка */
+ul { display: flex; flex-wrap: wrap; gap: 12px; padding: 0; list-style: none; }
+ul a {
+  display: block;
+  padding: 13px 22px;
+  border: 2px solid #ff9277;
+  border-radius: 999px;
+  font-weight: bold;
+  text-decoration: none;
+  color: #ffe3a1;
+  background-color: #0c3a44;
+}
+ul li:first-child a { color: #241a3d; background-color: #ff9277; }
+ul a:hover, ul a:focus-visible { outline: 3px solid #ffe3a1; outline-offset: 3px; }
+
+@media (max-width: 540px) {
+  main { padding: 32px 18px 180px; }
+  h1, h1 + p, img { grid-area: auto; grid-column: 1 / -1; }
+  h1 { font-size: 68px; }
+  img { margin-top: 20px; }
+}

@@ -1,76 +1,130 @@
 // ═══════════════════════════════════════════════════════════════
 //  NestJS #1 · Домашнее задание · ТЗ: модуль категорий
 //
-//  Запуск: «npm install», потом «npm start» — http://localhost:3000
-//  (изменили код — Ctrl+C и снова npm start).
-//  Проверка: «npm run check:api». Проверка типов: «npm run check».
-//  Шпаргалка — SUMMARY.md. Код — в src/app.module.ts, src/app.controller.ts,
-//  папке src/categories/.
+//  Запуск: «npm install» (один раз), потом «npm start»,
+//  адрес http://localhost:3000. Изменили код: Ctrl+C и снова npm start.
+//  Проверка: «npm run check:api» отправит запросы и напечатает ответы.
+//  Запись «Дом и сад /home» в проверке это name и slug из ответа.
+//  Проверка типов: «npm run check». Шпаргалка: SUMMARY.md.
+//
+//  Этот файл только ТЗ. Код пишите в файлах:
+//    src/app.controller.ts, src/app.module.ts и папка src/categories/.
+//  Готово: categories.service.ts с типом Category и тремя категориями.
+//  Нет import? Поставьте курсор на красное имя и нажмите Ctrl и точку:
+//  VS Code допишет строку сам.
+//
+//  Обязательные шаги: с 1 по 8. Бонус в конце: по желанию.
 // ═══════════════════════════════════════════════════════════════
-
-// Данные — в categories.service.ts:
-//   export type Category = { id: number; name: string; slug: string };
-//   [{ id: 1, name: "Звук", slug: "audio" }, { id: 2, name: "Дом", slug: "home" },
-//    { id: 3, name: "Подарки", slug: "gifts" }]
 
 
 // ── ШАГ 1 · ПРИВЕТСТВИЕ API ────────────────────────────────────
-// Что: AppController: @Get() → { name: "Магазин API", version: 1 } (объект — Nest сам сделает JSON).
+// Что: GET / отвечает объектом: name «Магазин API», version 1.
+//      Создайте app.controller.ts и app.module.ts.
+// Как: вместо ___ впишите своё.
+//      app.controller.ts:
+//        @Controller()
+//        export class AppController {
+//          @___()
+//          info() { return { name: "Магазин API", version: 1 }; }
+//        }
+//      app.module.ts:
+//        @Module({ controllers: [___] })
+//        export class AppModule {}
 // Проверка: GET / → 200 · Магазин API
 
 
 
 // ── ШАГ 2 · МОДУЛЬ КАТЕГОРИЙ ───────────────────────────────────
-// Что: categories.module.ts, categories.controller.ts (@Controller("categories")),
-//      categories.service.ts. GET /categories — все.
+// Что: GET /categories отдаёт все категории.
+//      В categories.service.ts допишите класс CategoriesService:
+//      список start лежит в его поле, метод findAll отдаёт список.
+//      Рядом создайте categories.controller.ts и categories.module.ts.
+// Как: контроллер и модуль, вместо ___ впишите своё.
+//        @Controller("___")
+//        export class CategoriesController {
+//          constructor(private readonly categories: ___) {}
+//          @Get()
+//          findAll() { return this.categories.findAll(); }
+//        }
+//        @Module({ controllers: [___], providers: [___] })
+//        export class CategoriesModule {}
+//      И подключите CategoriesModule в AppModule: imports: [___].
 // Проверка: GET /categories → 200 · 3 шт.
+// Подсказка: сервер не запустился и пишет «can't resolve
+//      dependencies»? Проверьте @Injectable() и providers.
 
 
 
-// ── ШАГ 3 · ПОИСК ──────────────────────────────────────────────
-// Что: @Query("q") — название содержит q (без учёта регистра).
-// Проверка: GET /categories?q=до → 200 · 1 шт.
-
-
-
-// ── ШАГ 4 · ОДНА КАТЕГОРИЯ ─────────────────────────────────────
-// Что: ParseIntPipe, NotFoundException("Нет категории N"). Ответ — «название /slug».
-// Проверка: GET /categories/2 → 200 · Дом /home
+// ── ШАГ 3 · ОДНА КАТЕГОРИЯ ─────────────────────────────────────
+// Что: GET /categories/2 отдаёт категорию с этим номером.
+//      Такой нет: ответ 404 с текстом «Нет категории 9».
+//      Ищет и бросает исключение сервис.
+// Как: метод контроллера, вместо ___ впишите своё.
+//        @Get("___")
+//        findOne(@Param("id", ___) id: number) {
+//          return this.categories.findOne(id);
+//        }
+// Проверка: GET /categories/2 → 200 · Дом и сад /home
+//           GET /categories/9 → 404 · Нет категории 9
 //           GET /categories/x → 400 · Validation failed (numeric string is expected)
 
 
 
+// ── ШАГ 4 · ПОИСК ──────────────────────────────────────────────
+// Что: GET /categories?q=до оставляет категории, в названии которых
+//      есть этот текст. Большие и маленькие буквы не важны
+//      (урок JavaScript #8). Без q приходят все, как раньше.
+// Проверка: GET /categories?q=до → 200 · 1 шт.
+//           GET /categories?q=ПОД → 200 · 1 шт.
+//           GET /categories?q=спорт → 200 · 0 шт.
+
+
+
 // ── ШАГ 5 · СОЗДАТЬ ────────────────────────────────────────────
+// Что: POST /categories принимает name и slug, добавляет категорию
+//      в список и возвращает её. Номер ставит сервис:
+//      на единицу больше самого большого id в списке
+//      (Math.max, урок JavaScript #20).
+//      Тип тела запроса: { name: string; slug: string }.
 // Проверка: POST /categories → 201 · Игры /games
+//           GET /categories/6 → 200 · Игры /games
 
 
 
 // ── ШАГ 6 · SLUG УНИКАЛЬНЫЙ ────────────────────────────────────
-// Что: такой slug уже есть → ConflictException("Slug games уже занят") (409).
+// Что: категория с таким slug уже есть: ответ 409 с текстом
+//      «Slug games уже занят». В список ничего не добавляется.
 // Проверка: POST /categories → 409 · Slug games уже занят
 
 
 
 // ── ШАГ 7 · ПРОВЕРКА ПОЛЕЙ ─────────────────────────────────────
-// Что: пустые name или slug → BadRequestException("Нужны name и slug").
+// Что: если пустое хотя бы одно поле, name или slug, ответ 400
+//      с текстом «Нужны name и slug». Эта проверка идёт первой.
+//      В первом запросе пустой name, во втором пустой slug.
 // Проверка: POST /categories → 400 · Нужны name и slug
+//           POST /categories → 400 · Нужны name и slug
 
 
 
-// ── ШАГ 8 · ИЗМЕНИТЬ ───────────────────────────────────────────
-// Проверка: PATCH /categories/4 → 200 · Настольные игры /games
+// ── ШАГ 8 · СТАТИСТИКА ─────────────────────────────────────────
+// Что: GET /categories/stats отвечает объектом: total это сколько
+//      всего категорий, longest это самое длинное название.
+//      Найдите через reduce: копилка хранит всю категорию, как лучшего
+//      ученика в домашнем JavaScript #12. В ответ положите её name.
+//      В контроллере поставьте этот метод выше @Get(":id"),
+//      иначе Nest примет слово stats за номер и ответит 400.
+// Проверка: GET /categories/stats → 200 · {"total":4,"longest":"Дом и сад"}
 
 
 
-// ── ШАГ 9 · СТАТИСТИКА — ВЫШЕ :id ──────────────────────────────
-// Что: @Get("stats") → { total: N, longest: самое длинное название }.
-//      Метод stats объявите в контроллере ДО @Get(":id").
-// Проверка: GET /categories/stats → 200 · {"total":4,"longest":"Настольные игры"}
-
-
-
-// ── ШАГ 10 · УДАЛИТЬ ───────────────────────────────────────────
-// Что: @Delete(":id") + @HttpCode(204); нет такой — 404.
+// ── БОНУС · ИЗМЕНИТЬ И УДАЛИТЬ (по желанию) ────────────────────
+// Что: PATCH /categories/6 меняет только те поля, которые прислали,
+//      остальные остаются. Возвращает категорию целиком.
+// Проверка: PATCH /categories/6 → 200 · Настольные игры /games
+// Что: DELETE /categories/1 удаляет категорию и отвечает кодом 204
+//      без тела. Код ставят пометкой @HttpCode(204) над методом.
+//      Такой категории нет: ответ 404, как в шаге 3.
 // Проверка: DELETE /categories/1 → 204
 //           DELETE /categories/1 → 404 · Нет категории 1
 //           GET /categories → 200 · 3 шт.

@@ -1,0 +1,8 @@
+[
+  "const lit = [...document.querySelectorAll('.fire path')].filter((x) => getComputedStyle(x).opacity === '1').length; return document.querySelector('h1').innerText === 'С днём рождения, Айдай!' && lit === 1",
+  "const s = document.querySelector('p > strong'), lit = [...document.querySelectorAll('.fire path')].filter((x) => getComputedStyle(x).opacity === '1').length; return s.innerText === 'твой день' && getComputedStyle(s).color === 'rgb(211, 25, 94)' && lit === 2",
+  "const p = [...document.querySelectorAll('p')].find((x) => x.querySelector('br')), lit = [...document.querySelectorAll('.fire path')].filter((x) => getComputedStyle(x).opacity === '1').length; return p.innerText.trim().split('\\n').length === 4 && lit === 3",
+  "const hr = document.querySelector('hr'), lit = [...document.querySelectorAll('.fire path')].filter((x) => getComputedStyle(x).opacity === '1').length; return hr.offsetHeight === 30 && hr.nextElementSibling.innerText.includes('в субботу в 18:00') && lit === 4",
+  "const t = document.querySelector('main').innerText, lit = [...document.querySelectorAll('.fire path')].filter((x) => getComputedStyle(x).opacity === '1').length; return t.includes('Подарок уже спрятан') && !t.includes('куртками') && document.querySelector('main').innerHTML.includes('за куртками') && lit === 5",
+  "const s = document.querySelector('em > strong'), lit = [...document.querySelectorAll('.fire path')].filter((x) => getComputedStyle(x).opacity === '1').length; return s.innerText === 'Тимур' && getComputedStyle(s).fontStyle === 'italic' && getComputedStyle(document.body).backgroundImage !== 'none' && lit === 6"
+]

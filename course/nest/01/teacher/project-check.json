@@ -1,0 +1,8 @@
+[
+  null,
+  "const all = ask(1), his = ask(2); return all.status === 200 && all.body.length === 4 && his.body.length === 2 && his.body.every((q) => q.author === 'Тимур')",
+  "const one = ask(3); return one.status === 201 && one.body.id === 2 && one.body.likes.includes('Айбек')",
+  "const no = ask(5); return no.status === 404 && no.body.message === 'Нет цитаты 99'",
+  "const twice = ask(4); return twice.status === 409 && twice.body.message === 'Айбек уже ставил лайк'",
+  "const top = ask(6); return top.status === 200 && top.body.author === 'Бабушка' && top.body.likes.length === 3"
+]

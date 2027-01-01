@@ -1,0 +1,9 @@
+[
+  "const s = [...document.querySelectorAll('#said li')].map((x) => x.textContent); return s[0] === 'Доброе утро!' && s[1] === 'Сегодня 25 рейсов' && document.querySelector('#said b').textContent.trim() === '25'",
+  "return document.querySelector('[data-show=passenger]').textContent === 'Айдай Асанова'",
+  "const t = (n) => document.querySelector('[data-show=' + n + ']').textContent, f = (n) => document.querySelector('[data-flaps=' + n + ']').textContent.trim(); return t('flightNumber') === 'ML 2027' && f('flightNumber') === 'ML 2027' && t('cityTo') === 'Токио' && f('cityTo') === 'ТОКИО'",
+  "return document.querySelector('[data-show=gate]').textContent === '7' && document.querySelector('[data-flaps=gate]').textContent.trim() === '7' && document.querySelector('#said').lastChild.textContent === 'Выход 7'",
+  "const s = [...document.querySelectorAll('#said li')].map((x) => x.textContent); return document.querySelector('[data-show=gate]').textContent === '12' && document.querySelector('[data-flaps=gate]').textContent.trim() === '12' && s.includes('Выход 7') && s.at(-1) === 'Новый выход 12'",
+  "return document.querySelector('[data-flaps=flightStatus]').textContent.trim() === 'ПОСАДКА' && getComputedStyle(document.querySelector('#stairs')).opacity === '1' && document.querySelector('#said').lastChild.textContent === 'Рейс ML 2027 в город Токио'",
+  "return document.querySelector('[data-flaps=flightStatus]').textContent.trim() === 'В ПОЛЁТЕ' && document.body.dataset.plane === 'fly' && document.querySelector('#said').lastChild.textContent === 'Айдай Асанова летит в город Токио'"
+]

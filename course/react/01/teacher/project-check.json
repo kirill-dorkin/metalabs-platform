@@ -1,0 +1,8 @@
+[
+  "const t = (s) => document.querySelector(s)?.textContent; return t('header h1') === 'Самал' && t('header p') === 'Инди-поп из Каракола'",
+  "return !!document.querySelector('.cover .spin') && document.querySelector('.cover p')?.textContent === 'Сейчас играет'",
+  "",
+  "const p = document.querySelector('.player'); return p.textContent === 'Огни над озером' && p.querySelectorAll('.sound').length === 2 && p.querySelectorAll('.sound i').length === 6",
+  "const b = [...document.querySelectorAll('.facts b')].map((x) => x.textContent); return b.join() === '14,42'",
+  "const b = document.querySelector('.ticket .bar'); return !!b && b.style.width === '76%' && document.querySelector('.ticket h2').textContent === 'Концерт 20 марта'"
+]

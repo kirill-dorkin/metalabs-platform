@@ -1,0 +1,7 @@
+[
+  "const r = ask(1); return r.status === 200 && r.body.name === 'Айбек' && r.body.films === 5",
+  "const r = ask(6); return r.status === 200 && r.body.length >= 5 && r.body[0].includes('Тайна Коко, лайков 12')",
+  "const yes = ask(2), no = ask(3); return yes.status === 200 && yes.body.title.includes('Король Лев') && no.status === 404 && no.body.error === 'Успеете только чай'",
+  "const r = ask(4), all = ask(6).body; return r.status === 201 && r.body.added.includes('Кунг-фу Панда') && all.length === 6",
+  "const r = ask(5), all = ask(6).body; return r.status === 201 && r.body.likes === 10 && all[1].endsWith('10')"
+]

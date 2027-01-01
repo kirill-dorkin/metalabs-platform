@@ -2,22 +2,23 @@
 __expect("h1", "Витрина");
 // ── STEP 2 ──
 __expect(".title", "Наушники");
-// ── STEP 3 ──
 __expect(".price", "2500 сом");
-// ── STEP 4 ──
-__expect(".sale", "Скидка 17%");
-// ── STEP 5 ──
+// ── STEP 3 ──
 __expect(".stock", "В наличии");
-// ── STEP 6 ──
+// ── STEP 4 ──
+__count("p", 1, "Подарков: 2");
+__count("p", 0, "Отзывов");
+__ok("лишнего нуля на странице нет", () => ![...document.querySelectorAll("main, main *")].some((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === "0")) || "на странице лишний 0");
+// ── STEP 5 ──
 __expect(".rating", "Хит продаж");
+// ── STEP 6 ──
+__count("main > p", 1, "Доставка по Бишкеку");
+__count("main > p", 1, "Привезём завтра");
 // ── STEP 7 ──
-__expect(".city", "Доставка по Бишкеку");
-__expect(".days", "1–2 дня");
+__expect(".left", "Осталось: 5 шт.");
 // ── STEP 8 ──
-__expect(".buy", "В корзину");
-__style(".buy", "backgroundColor", "#61dafb");
-__style(".buy", "color", "#0b1a33");
+__expect("button", "В корзину");
+__style("button", "backgroundColor", "#61dafb");
+__style("button", "color", "#0b1a33");
 // ── STEP 9 ──
-__count(".out", 0);
-// ── STEP 10 ──
-__expect("footer", "Обновлено: 2026");
+__expect(".sale", "Скидка 17%");

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Иссык-Куль</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="sky.css">
+</head>
+<body>
+  <div class="stars"></div>
+  <div class="sun"></div>
+
+  <svg class="land" viewBox="-600 0 2400 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <g id="far">
+        <!-- дальние горы со снегом -->
+        <path fill="#8d9cc9" d="M0 300 170 130 290 230 430 60 590 240 720 120 880 260 1020 90 1200 300V460H0Z"/>
+        <path fill="#f2f5ff" d="M170 130 110 190 150 178 172 200 200 172 232 182ZM430 60 352 155 402 138 432 170 466 136 514 155ZM720 120 660 178 702 166 724 188 752 164 782 174ZM1020 90 946 169 994 152 1022 182 1056 150 1092 174Z"/>
+      </g>
+      <g id="near">
+        <!-- ближние горы -->
+        <path fill="#4b5b96" d="M0 350 130 270 300 350 470 250 660 360 830 270 990 350 1110 290 1200 350V470H0Z"/>
+      </g>
+    </defs>
+    <use href="#far" x="-1195"/>
+    <use href="#far"/>
+    <use href="#far" x="1195"/>
+    <use href="#near" x="-1195"/>
+    <use href="#near"/>
+    <use href="#near" x="1195"/>
+    <!-- озеро -->
+    <path fill="#2f6f9f" d="M-1200 420H2400V640H-1200Z"/>
+    <path stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" d="M500 444H700M540 468H660M600 492H690M640 516H720M180 460H300M930 466H1040M240 500H330M860 506H960M-320 452H-180M-120 490H-20M1180 450H1290M1400 486H1540"/>
+    <!-- берег и юрта -->
+    <path fill="#10182f" d="M-1200 560Q100 470 620 540T2400 530V660H-1200Z"/>
+    <path fill="#f6ead2" d="M392 528V484Q396 448 450 436 504 448 508 484V528Z"/>
+    <path fill="#c8452f" d="M392 484H508V494H392Z"/>
+    <path fill="#8a2f22" d="M436 528V492H464V528Z"/>
+  </svg>
+
+  <main>
+    <h1>Иссык-Куль</h1>
+    <p>Одно озеро и три версии одного сайта. Каждую помнит Git.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,57 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: #e3e9ed; color: #16202b; font-family: "Avenir Next", "Segoe UI", Roboto, Arial, sans-serif; }
+p, h1, h2, ol { margin: 0; padding: 0; }
+small { display: block; font-size: 14px; }
+main { max-width: 680px; margin: -24px auto 0; padding: 0 16px 20px; display: grid; gap: 14px; position: relative; }
+
+/* аэропорт */
+.sky { display: block; width: 100%; height: 220px; }
+#stairs { opacity: 0; transform: translateX(-60px); }
+[data-plane="board"] #stairs { opacity: 1; transform: none; animation: drive 1.2s ease-out; }
+[data-plane="board"] .windows, [data-plane="fly"] .windows { stroke: #f4b942; }
+[data-plane="fly"] #plane { transform: translate(16px, -56px) rotate(-9deg); transform-origin: 310px 140px; animation: takeoff 2.6s cubic-bezier(0.5, 0, 0.3, 1); }
+[data-plane="fly"] .wheels { display: none; }
+@keyframes drive { from { opacity: 1; transform: translateX(-240px); } }
+@keyframes takeoff { from { transform: translate(-200px, 0); } 45% { transform: translate(-60px, 0); } }
+
+/* талон */
+.ticket { display: grid; grid-template-columns: 1fr 132px; filter: drop-shadow(0 8px 16px rgb(22 32 43 / 0.22)); }
+.pass, .stub { background: #fff; padding: 0 18px 16px; min-width: 0; }
+.pass { border-radius: 16px 0 0 16px; overflow: hidden; }
+.stub { border-radius: 0 16px 16px 0; border-left: 2px dashed #b8c3cd; display: grid; gap: 6px; align-content: start; padding: 12px 16px 14px; }
+.ticket h1 { margin: 0 -18px 12px; padding: 9px 18px; background: #c8401a; color: #fff; font-size: 17px; font-weight: 600; }
+.ticket small { color: #556370; }
+.ticket b { display: block; min-height: 28px; font-size: 21px; line-height: 28px; overflow-wrap: anywhere; }
+.ticket .who { min-height: 34px; font-size: 27px; line-height: 34px; }
+.ticket b:empty::before { content: ""; display: block; width: 70%; max-width: 150px; height: 10px; border-radius: 5px; background: #dfe5ea; transform: translateY(9px); }
+.route { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.ticket .gate { min-height: 36px; font-size: 32px; line-height: 36px; }
+.bars { height: 30px; background: repeating-linear-gradient(90deg, #16202b 0 3px, transparent 3px 5px, #16202b 5px 6px, transparent 6px 10px, #16202b 10px 12px, transparent 12px 14px); }
+
+/* табло */
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; padding: 14px 16px; border-radius: 14px; background: #10161d; }
+.board p { display: grid; grid-template-columns: 54px 1fr; align-items: center; min-width: 0; }
+.board small { color: #b4c0cc; }
+.board span { display: flex; gap: 2px; min-width: 0; }
+.board i { flex: 1; min-width: 0; height: 30px; border-radius: 3px; background: linear-gradient(#2b3540 49%, #10161d 49% 52%, #232c36 52%); color: #ffce54; font: 700 17px/30px Menlo, Consolas, monospace; text-align: center; white-space: pre; animation: flap 0.3s backwards; }
+@keyframes flap { from { transform: rotateX(-90deg); } }
+
+/* громкая связь */
+.radio { padding: 12px 18px 14px; border-radius: 14px; background: #fff; }
+.radio h2 { margin-bottom: 6px; color: #556370; font-size: 14px; font-weight: 400; }
+.radio ol { list-style: none; min-height: 26px; columns: 2; column-gap: 24px; }
+.radio ol:empty::before { content: "Пока тихо"; color: #556370; }
+.radio li { font-size: 16px; line-height: 26px; break-inside: avoid; }
+.radio b { color: #1a56c4; }
+
+@media (min-width: 700px) { .sky { max-width: 648px; margin: 16px auto 0; border-radius: 16px; } main { max-width: 648px; padding: 0 0 20px; } }
+@media (max-width: 560px) {
+  .sky { height: 190px; }
+  .ticket { grid-template-columns: 1fr 108px; }
+  .stub { padding-inline: 12px; }
+  .ticket .who { font-size: 23px; }
+  .ticket b { font-size: 19px; }
+  .board { grid-template-columns: 1fr; gap: 8px; }
+  .radio ol { columns: 1; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

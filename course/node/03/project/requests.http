@@ -1,0 +1,20 @@
+### Моя визитка
+GET http://localhost:3000/
+
+### Фильм на 100 минут
+GET http://localhost:3000/api/films/evening?time=100
+
+### Фильм на 30 минут
+GET http://localhost:3000/api/films/evening?time=30
+
+### Друг советует фильм
+POST http://localhost:3000/api/films
+Content-Type: application/json
+
+{ "title": "🐼 Кунг-фу Панда", "minutes": 92 }
+
+### Лайк фильму номер 2
+POST http://localhost:3000/api/films/2/likes
+
+### Все фильмы
+GET http://localhost:3000/api/films

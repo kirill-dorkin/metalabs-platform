@@ -1,4 +1,4 @@
-// Контроллер категорий — stats выше :id
+// Контроллер категорий: stats выше :id
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query } from "@nestjs/common";
 import { CategoriesService, type Category } from "./categories.service";
 
@@ -22,10 +22,11 @@ export class CategoriesController {
   }
 
   @Post()
-  create(@Body() body: { name?: string; slug?: string }) {
+  create(@Body() body: { name: string; slug: string }) {
     return this.categories.create(body);
   }
 
+  // БОНУС
   @Patch(":id")
   update(@Param("id", ParseIntPipe) id: number, @Body() body: Partial<Category>) {
     return this.categories.update(id, body);

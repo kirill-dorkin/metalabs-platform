@@ -1,0 +1,364 @@
+{
+ "src": "8c9889c6e154",
+ "steps": [
+  {
+   "cmd": [],
+   "graph": ""
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git status --short",
+     "out": "?? diary.txt\n?? index.html\n?? sky.css\n?? style.css"
+    }
+   ],
+   "graph": ""
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git status --short",
+     "out": "?? diary.txt\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "echo \"diary.txt\" > .gitignore",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": "?? .gitignore\n?? index.html\n?? sky.css\n?? style.css"
+    }
+   ],
+   "graph": ""
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git status --short",
+     "out": "?? diary.txt\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "echo \"diary.txt\" > .gitignore",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": "?? .gitignore\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Утро на озере\"",
+     "out": "[main (root-commit) 2bcc66a] Утро на озере\n 4 files changed, 134 insertions(+)\n create mode 100644 .gitignore\n create mode 100644 index.html\n create mode 100644 sky.css\n create mode 100644 style.css"
+    }
+   ],
+   "graph": "* 2bcc66a (HEAD -> main) Утро на озере"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git status --short",
+     "out": "?? diary.txt\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "echo \"diary.txt\" > .gitignore",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": "?? .gitignore\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Утро на озере\"",
+     "out": "[main (root-commit) 2bcc66a] Утро на озере\n 4 files changed, 134 insertions(+)\n create mode 100644 .gitignore\n create mode 100644 index.html\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "echo \"body { background: #f0803c; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".sun { top: 34%; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git diff",
+     "out": "diff --git a/sky.css b/sky.css\nindex 8b75e13..d7398e3 100644\n--- a/sky.css\n+++ b/sky.css\n@@ -2,3 +2,5 @@\n body { background: #9bdcf7; }\n .sun { top: 12%; background: #ffd23f; }\n .stars { opacity: 0; }\n+body { background: #f0803c; }\n+.sun { top: 34%; }"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Закат\"",
+     "out": "[main 72c8b55] Закат\n 1 file changed, 2 insertions(+)"
+    }
+   ],
+   "graph": "* 72c8b55 (HEAD -> main) Закат\n* 2bcc66a Утро на озере"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git status --short",
+     "out": "?? diary.txt\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "echo \"diary.txt\" > .gitignore",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": "?? .gitignore\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Утро на озере\"",
+     "out": "[main (root-commit) 2bcc66a] Утро на озере\n 4 files changed, 134 insertions(+)\n create mode 100644 .gitignore\n create mode 100644 index.html\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "echo \"body { background: #f0803c; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".sun { top: 34%; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git diff",
+     "out": "diff --git a/sky.css b/sky.css\nindex 8b75e13..d7398e3 100644\n--- a/sky.css\n+++ b/sky.css\n@@ -2,3 +2,5 @@\n body { background: #9bdcf7; }\n .sun { top: 12%; background: #ffd23f; }\n .stars { opacity: 0; }\n+body { background: #f0803c; }\n+.sun { top: 34%; }"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Закат\"",
+     "out": "[main 72c8b55] Закат\n 1 file changed, 2 insertions(+)"
+    },
+    {
+     "line": "echo \"body { background: #141b4d; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".sun { top: 9%; background: #f4f1de; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".stars { opacity: 1; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Ночь\"",
+     "out": "[main 1dd489b] Ночь\n 1 file changed, 3 insertions(+)"
+    }
+   ],
+   "graph": "* 1dd489b (HEAD -> main) Ночь\n* 72c8b55 Закат\n* 2bcc66a Утро на озере"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git status --short",
+     "out": "?? diary.txt\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "echo \"diary.txt\" > .gitignore",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": "?? .gitignore\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Утро на озере\"",
+     "out": "[main (root-commit) 2bcc66a] Утро на озере\n 4 files changed, 134 insertions(+)\n create mode 100644 .gitignore\n create mode 100644 index.html\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "echo \"body { background: #f0803c; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".sun { top: 34%; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git diff",
+     "out": "diff --git a/sky.css b/sky.css\nindex 8b75e13..d7398e3 100644\n--- a/sky.css\n+++ b/sky.css\n@@ -2,3 +2,5 @@\n body { background: #9bdcf7; }\n .sun { top: 12%; background: #ffd23f; }\n .stars { opacity: 0; }\n+body { background: #f0803c; }\n+.sun { top: 34%; }"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Закат\"",
+     "out": "[main 72c8b55] Закат\n 1 file changed, 2 insertions(+)"
+    },
+    {
+     "line": "echo \"body { background: #141b4d; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".sun { top: 9%; background: #f4f1de; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".stars { opacity: 1; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Ночь\"",
+     "out": "[main 1dd489b] Ночь\n 1 file changed, 3 insertions(+)"
+    },
+    {
+     "line": "echo \"body { display: none; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": " M sky.css"
+    },
+    {
+     "line": "git restore sky.css",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": ""
+    }
+   ],
+   "graph": "* 1dd489b (HEAD -> main) Ночь\n* 72c8b55 Закат\n* 2bcc66a Утро на озере"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git status --short",
+     "out": "?? diary.txt\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "echo \"diary.txt\" > .gitignore",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": "?? .gitignore\n?? index.html\n?? sky.css\n?? style.css"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Утро на озере\"",
+     "out": "[main (root-commit) 2bcc66a] Утро на озере\n 4 files changed, 134 insertions(+)\n create mode 100644 .gitignore\n create mode 100644 index.html\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "echo \"body { background: #f0803c; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".sun { top: 34%; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git diff",
+     "out": "diff --git a/sky.css b/sky.css\nindex 8b75e13..d7398e3 100644\n--- a/sky.css\n+++ b/sky.css\n@@ -2,3 +2,5 @@\n body { background: #9bdcf7; }\n .sun { top: 12%; background: #ffd23f; }\n .stars { opacity: 0; }\n+body { background: #f0803c; }\n+.sun { top: 34%; }"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Закат\"",
+     "out": "[main 72c8b55] Закат\n 1 file changed, 2 insertions(+)"
+    },
+    {
+     "line": "echo \"body { background: #141b4d; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".sun { top: 9%; background: #f4f1de; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".stars { opacity: 1; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Ночь\"",
+     "out": "[main 1dd489b] Ночь\n 1 file changed, 3 insertions(+)"
+    },
+    {
+     "line": "echo \"body { display: none; }\" >> sky.css",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": " M sky.css"
+    },
+    {
+     "line": "git restore sky.css",
+     "out": ""
+    },
+    {
+     "line": "git status --short",
+     "out": ""
+    },
+    {
+     "line": "git log",
+     "out": "commit 1dd489b31b60c5ca4ae8c30326709ddede29c7d5\nAuthor: Айбек <aibek@example.com>\nDate:   Fri Jan 1 12:00:00 2027 +0600\n\n    Ночь\n\ncommit 72c8b55b075cf692e1dc47e61ebd0073f35b55e7\nAuthor: Айбек <aibek@example.com>\nDate:   Fri Jan 1 12:00:00 2027 +0600\n\n    Закат\n\ncommit 2bcc66a8a59243571eb9af5fea9745f129c0f82d\nAuthor: Айбек <aibek@example.com>\nDate:   Fri Jan 1 12:00:00 2027 +0600\n\n    Утро на озере"
+    }
+   ],
+   "graph": "* 1dd489b (HEAD -> main) Ночь\n* 72c8b55 Закат\n* 2bcc66a Утро на озере"
+  }
+ ]
+}

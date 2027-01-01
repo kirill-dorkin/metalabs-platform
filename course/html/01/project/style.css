@@ -1,0 +1,54 @@
+/* Готово: оформление открытки. CSS начнём на уроке 5, сегодня здесь ничего менять не нужно. */
+* { box-sizing: border-box; }
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 16px;
+  font: 19px/1.45 "Trebuchet MS", system-ui, sans-serif;
+  color: #33325c;
+  background-color: #4453d6;
+}
+main {
+  width: 100%;
+  max-width: 500px;
+  padding-bottom: 22px;
+  overflow: hidden;
+  border-radius: 24px;
+  text-align: center;
+  background-color: #fff;
+  box-shadow: 0 18px 40px rgb(20 20 80 / 0.35);
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 190px;
+  padding: 6px 0 16px;
+  background-color: #ffd84d;
+}
+h1 { margin: 20px 16px 8px; font-size: 32px; line-height: 1.15; color: #2b2a6b; }
+p { margin: 10px 16px 0; text-wrap: balance; }
+strong { color: #d3195e; }
+
+/* hr это линия. Здесь она нарисована гирляндой из флажков */
+hr {
+  height: 30px;
+  margin: 16px 0 0;
+  border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='30'%3E%3Cpath d='M0 3h100' stroke='%232b2a6b' stroke-width='2'/%3E%3Cpath fill='%23ff4f8b' d='M4 3h17l-8.500 20z'/%3E%3Cpath fill='%23ffc400' d='M29 3h17l-8.500 20z'/%3E%3Cpath fill='%235b6cff' d='M54 3h17l-8.500 20z'/%3E%3Cpath fill='%2322b88a' d='M79 3h17l-8.500 20z'/%3E%3C/svg%3E") center / 100px 30px repeat-x;
+}
+
+/* Свечи: каждая загорается, когда на открытке появляется новый тег */
+.fire path { fill: #ff7a1a; stroke: #fff3b0; stroke-width: 2; opacity: 0; }
+main:has(h1) .fire path:nth-child(1),
+main:has(p > strong) .fire path:nth-child(2),
+main:has(br) .fire path:nth-child(3),
+main:has(hr) .fire path:nth-child(4),
+main:has(p > em) .fire path:nth-child(5),
+main:has(em > strong) .fire path:nth-child(6) { opacity: 1; }
+
+/* Все свечи горят: сыплется конфетти */
+body:has(em > strong) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg stroke-width='6' stroke-linecap='round'%3E%3Cpath stroke='%23ffd84d' d='M14 20l8 8M84 96l4-10'/%3E%3Cpath stroke='%23ff8db4' d='M62 12l10-3M24 84l9 5'/%3E%3Cpath stroke='%235fe3b8' d='M100 42l2 10M54 58l7-7'/%3E%3C/g%3E%3C/svg%3E");
+}

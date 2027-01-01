@@ -32,20 +32,26 @@ async function show(method: string, path: string, body?: unknown, pick: Pick = p
 }
 
 async function main() {
-  const app = await NestFactory.create(AppModule, { logger: false });
+  const app = await NestFactory.create(AppModule, { logger: ["error"] });
   await app.listen(0);
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
   const cat: Pick = (d, res) => (d.statusCode ? plain(d, res) : d.name + " /" + d.slug);
   await show("GET", "/");
   await show("GET", "/categories");
-  await show("GET", "/categories?q=до");
   await show("GET", "/categories/2", undefined, cat);
+  await show("GET", "/categories/9", undefined, cat);
   await show("GET", "/categories/x");
+  await show("GET", "/categories?q=до");
+  await show("GET", "/categories?q=ПОД");
+  await show("GET", "/categories?q=спорт");
   await show("POST", "/categories", { name: "Игры", slug: "games" }, cat);
+  await show("GET", "/categories/6", undefined, cat);
   await show("POST", "/categories", { name: "Ещё игры", slug: "games" }, cat);
-  await show("POST", "/categories", { name: "", slug: "" }, cat);
-  await show("PATCH", "/categories/4", { name: "Настольные игры" }, cat);
+  await show("POST", "/categories", { name: "", slug: "food" }, cat);
+  await show("POST", "/categories", { name: "Еда", slug: "" }, cat);
   await show("GET", "/categories/stats", undefined, (d) => JSON.stringify(d));
+  // бонус: PATCH и DELETE
+  await show("PATCH", "/categories/6", { name: "Настольные игры" }, cat);
   await show("DELETE", "/categories/1");
   await show("DELETE", "/categories/1");
   await show("GET", "/categories");

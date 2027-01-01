@@ -1,0 +1,4 @@
+/* Небо. Новые версии дописываем в конец этого файла */
+body { background: #9bdcf7; }
+.sun { top: 12%; background: #ffd23f; }
+.stars { opacity: 0; }

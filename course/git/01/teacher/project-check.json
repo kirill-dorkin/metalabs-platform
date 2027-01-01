@@ -1,0 +1,9 @@
+[
+  "return document.querySelector('.t').textContent.includes('?? index.html\\n') && document.querySelector('.t').textContent.includes('?? diary.txt')",
+  "const s = document.querySelector('.t').textContent.split('$ git status --short').pop(); return s.includes('?? .gitignore') && !s.includes('diary.txt')",
+  "return document.querySelectorAll('.t').length === 2 && document.querySelectorAll('.t')[1].textContent.includes('Утро на озере')",
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes('+body { background: #f0803c; }') && t.textContent.includes('+.sun { top: 34%; }') && h.textContent.includes('Закат')",
+  "return /Ночь[^]*Закат[^]*Утро на озере/.test(document.querySelectorAll('.t')[1].textContent)",
+  "const t = document.querySelector('.t').textContent.trim(); return t.includes(' M sky.css') && t.endsWith('$ git restore sky.css\\n$ git status --short')",
+  "const t = document.querySelector('.t').textContent.split('$ git log').pop(); return (t.match(/Author: /g) || []).length === 3 && t.includes('Ночь')"
+]

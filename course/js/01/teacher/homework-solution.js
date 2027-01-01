@@ -1,20 +1,20 @@
-// JavaScript #1 · Домашнее задание · Визитка в консоли — решение
-console.log("=== ВИЗИТКА ===");
+// JavaScript #1 · Домашнее задание · Визитка в консоли: решение
+console.log("*** ВИЗИТКА ***");
 
 const firstName = "Бекзат";
 console.log(firstName);
 
 const lastName = "Асанов";
-console.log(lastName);
+console.log(firstName, lastName);
 
-let age = 14;
-console.log("Возраст:", age);
+let followers = 120;
+console.log("У меня", followers, "подписчиков");
 
-age = 15;
-console.log("Возраст:", age);
+followers = 150;
+console.log("У меня", followers, "подписчиков");
 
-const city = "Бишкек";
-console.log("Город:", city);
+const homeCity = "Бишкек";
+console.log("Мой город:", homeCity);
 
 let hobby = "футбол";
 console.log("Хобби:", hobby);
@@ -22,12 +22,14 @@ console.log("Хобби:", hobby);
 hobby = "программирование";
 console.log("Хобби:", hobby);
 
-const school = "MetaLabs";
-console.log("Учусь в", school);
-
-console.log("=== КОНЕЦ ===");
+console.log("<h1>", firstName, lastName, "</h1>");
 
 // ОТВЕТЫ
-// 1) const — если значение не будет меняться (по умолчанию), let — если будем перезаписывать.
-// 2) В кавычках — просто текст «city», без кавычек — значение переменной city.
+// 1) const: если значение не будет меняться (так начинаем всегда), let: если будем перезаписывать.
+// 2) В кавычках это текст «hobby», без кавычек значение переменной hobby.
 // 3) Будет ошибка TypeError: Assignment to constant variable.
+
+// ── БОНУС ──
+const favoriteSubject = "Физика";
+console.log("Любимый предмет:", favoriteSubject);
+console.log("*** КОНЕЦ ***");

@@ -1,0 +1,355 @@
+{
+ "src": "8ad4f33e7bba",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Все цитаты",
+     "method": "GET",
+     "path": "/quotes",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /quotes\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитаты Тимура",
+     "method": "GET",
+     "path": "/quotes?author=Тимур",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /quotes?author=%D0%A2%D0%B8%D0%BC%D1%83%D1%80\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Лайк бабушке",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Тот же лайк ещё раз",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Лайк цитате, которой нет",
+     "method": "POST",
+     "path": "/likes/99",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/99\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитата-лидер",
+     "method": "GET",
+     "path": "/likes/top",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /likes/top\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +15ms\nLOG [InstanceLoader] QuotesModule dependencies initialized +0ms\nLOG [NestApplication] Nest application successfully started +11ms\nЦитатник: http://localhost:3000/quotes"
+  },
+  {
+   "req": [
+    {
+     "title": "Все цитаты",
+     "method": "GET",
+     "path": "/quotes",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /quotes\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитаты Тимура",
+     "method": "GET",
+     "path": "/quotes?author=Тимур",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /quotes?author=%D0%A2%D0%B8%D0%BC%D1%83%D1%80\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Лайк бабушке",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Тот же лайк ещё раз",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Лайк цитате, которой нет",
+     "method": "POST",
+     "path": "/likes/99",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/99\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитата-лидер",
+     "method": "GET",
+     "path": "/likes/top",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /likes/top\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +13ms\nLOG [InstanceLoader] QuotesModule dependencies initialized +0ms\nLOG [NestApplication] Nest application successfully started +8ms\nЦитатник: http://localhost:3000/quotes"
+  },
+  {
+   "req": [
+    {
+     "title": "Все цитаты",
+     "method": "GET",
+     "path": "/quotes",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]},{\"id\":4,\"text\":\"Сейчас допишу одну строчку и спать\",\"author\":\"Айдай\",\"likes\":[]}]"
+    },
+    {
+     "title": "Цитаты Тимура",
+     "method": "GET",
+     "path": "/quotes?author=Тимур",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]}]"
+    },
+    {
+     "title": "Лайк бабушке",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Тот же лайк ещё раз",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/2\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Лайк цитате, которой нет",
+     "method": "POST",
+     "path": "/likes/99",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Cannot POST /likes/99\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитата-лидер",
+     "method": "GET",
+     "path": "/likes/top",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /likes/top\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +13ms\nLOG [InstanceLoader] QuotesModule dependencies initialized +1ms\nLOG [RoutesResolver] QuotesController {/quotes}: +6ms\nLOG [RouterExplorer] Mapped {/quotes, GET} route +4ms\nLOG [RoutesResolver] LikesController {/likes}: +0ms\nLOG [NestApplication] Nest application successfully started +2ms\nЦитатник: http://localhost:3000/quotes"
+  },
+  {
+   "req": [
+    {
+     "title": "Все цитаты",
+     "method": "GET",
+     "path": "/quotes",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]},{\"id\":4,\"text\":\"Сейчас допишу одну строчку и спать\",\"author\":\"Айдай\",\"likes\":[]}]"
+    },
+    {
+     "title": "Цитаты Тимура",
+     "method": "GET",
+     "path": "/quotes?author=Тимур",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]}]"
+    },
+    {
+     "title": "Лайк бабушке",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\",\"Айбек\"]}"
+    },
+    {
+     "title": "Тот же лайк ещё раз",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\",\"Айбек\",\"Айбек\"]}"
+    },
+    {
+     "title": "Лайк цитате, которой нет",
+     "method": "POST",
+     "path": "/likes/99",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Цитата-лидер",
+     "method": "GET",
+     "path": "/likes/top",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /likes/top\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +12ms\nLOG [InstanceLoader] QuotesModule dependencies initialized +1ms\nLOG [RoutesResolver] QuotesController {/quotes}: +5ms\nLOG [RouterExplorer] Mapped {/quotes, GET} route +3ms\nLOG [RoutesResolver] LikesController {/likes}: +0ms\nLOG [RouterExplorer] Mapped {/likes/:id, POST} route +1ms\nLOG [NestApplication] Nest application successfully started +2ms\nЦитатник: http://localhost:3000/quotes"
+  },
+  {
+   "req": [
+    {
+     "title": "Все цитаты",
+     "method": "GET",
+     "path": "/quotes",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]},{\"id\":4,\"text\":\"Сейчас допишу одну строчку и спать\",\"author\":\"Айдай\",\"likes\":[]}]"
+    },
+    {
+     "title": "Цитаты Тимура",
+     "method": "GET",
+     "path": "/quotes?author=Тимур",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]}]"
+    },
+    {
+     "title": "Лайк бабушке",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\",\"Айбек\"]}"
+    },
+    {
+     "title": "Тот же лайк ещё раз",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\",\"Айбек\",\"Айбек\"]}"
+    },
+    {
+     "title": "Лайк цитате, которой нет",
+     "method": "POST",
+     "path": "/likes/99",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Нет цитаты 99\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитата-лидер",
+     "method": "GET",
+     "path": "/likes/top",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /likes/top\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +22ms\nLOG [InstanceLoader] QuotesModule dependencies initialized +4ms\nLOG [RoutesResolver] QuotesController {/quotes}: +10ms\nLOG [RouterExplorer] Mapped {/quotes, GET} route +4ms\nLOG [RoutesResolver] LikesController {/likes}: +1ms\nLOG [RouterExplorer] Mapped {/likes/:id, POST} route +1ms\nLOG [NestApplication] Nest application successfully started +2ms\nЦитатник: http://localhost:3000/quotes"
+  },
+  {
+   "req": [
+    {
+     "title": "Все цитаты",
+     "method": "GET",
+     "path": "/quotes",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]},{\"id\":4,\"text\":\"Сейчас допишу одну строчку и спать\",\"author\":\"Айдай\",\"likes\":[]}]"
+    },
+    {
+     "title": "Цитаты Тимура",
+     "method": "GET",
+     "path": "/quotes?author=Тимур",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]}]"
+    },
+    {
+     "title": "Лайк бабушке",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\",\"Айбек\"]}"
+    },
+    {
+     "title": "Тот же лайк ещё раз",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 409,
+     "text": "{\"message\":\"Айбек уже ставил лайк\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Лайк цитате, которой нет",
+     "method": "POST",
+     "path": "/likes/99",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Нет цитаты 99\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитата-лидер",
+     "method": "GET",
+     "path": "/likes/top",
+     "status": 404,
+     "text": "{\"message\":\"Cannot GET /likes/top\",\"error\":\"Not Found\",\"statusCode\":404}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +16ms\nLOG [InstanceLoader] QuotesModule dependencies initialized +1ms\nLOG [RoutesResolver] QuotesController {/quotes}: +5ms\nLOG [RouterExplorer] Mapped {/quotes, GET} route +3ms\nLOG [RoutesResolver] LikesController {/likes}: +0ms\nLOG [RouterExplorer] Mapped {/likes/:id, POST} route +0ms\nLOG [NestApplication] Nest application successfully started +2ms\nЦитатник: http://localhost:3000/quotes"
+  },
+  {
+   "req": [
+    {
+     "title": "Все цитаты",
+     "method": "GET",
+     "path": "/quotes",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]},{\"id\":4,\"text\":\"Сейчас допишу одну строчку и спать\",\"author\":\"Айдай\",\"likes\":[]}]"
+    },
+    {
+     "title": "Цитаты Тимура",
+     "method": "GET",
+     "path": "/quotes?author=Тимур",
+     "status": 200,
+     "text": "[{\"id\":1,\"text\":\"Я не опоздал, я загружался\",\"author\":\"Тимур\",\"likes\":[\"Айдай\",\"Нурлан\"]},{\"id\":3,\"text\":\"Ошибка 404: будильник не найден\",\"author\":\"Тимур\",\"likes\":[\"Нурлан\"]}]"
+    },
+    {
+     "title": "Лайк бабушке",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\",\"Айбек\"]}"
+    },
+    {
+     "title": "Тот же лайк ещё раз",
+     "method": "POST",
+     "path": "/likes/2",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 409,
+     "text": "{\"message\":\"Айбек уже ставил лайк\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Лайк цитате, которой нет",
+     "method": "POST",
+     "path": "/likes/99",
+     "body": "{ \"name\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"message\":\"Нет цитаты 99\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Цитата-лидер",
+     "method": "GET",
+     "path": "/likes/top",
+     "status": 200,
+     "text": "{\"id\":2,\"text\":\"Выключи компьютер, пусть он тоже поест\",\"author\":\"Бабушка\",\"likes\":[\"Тимур\",\"Айдай\",\"Айбек\"]}"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] AppModule dependencies initialized +16ms\nLOG [InstanceLoader] QuotesModule dependencies initialized +1ms\nLOG [RoutesResolver] QuotesController {/quotes}: +4ms\nLOG [RouterExplorer] Mapped {/quotes, GET} route +3ms\nLOG [RoutesResolver] LikesController {/likes}: +0ms\nLOG [RouterExplorer] Mapped {/likes/:id, POST} route +1ms\nLOG [RouterExplorer] Mapped {/likes/top, GET} route +0ms\nLOG [NestApplication] Nest application successfully started +2ms\nЦитатник: http://localhost:3000/quotes"
+  }
+ ]
+}

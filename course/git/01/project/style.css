@@ -1,0 +1,82 @@
+/* Готовая часть: озеро, горы и текст. Цвет неба живёт в sky.css */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+  background: #10182f;
+}
+
+body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+  font-family: system-ui, sans-serif;
+}
+
+.sun {
+  position: absolute;
+  left: 50%;
+  width: 120px;
+  height: 120px;
+  margin-left: -60px;
+  border-radius: 50%;
+  box-shadow: 0 0 90px rgba(255, 255, 255, 0.6);
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, #fff 1.5px, transparent 2px),
+    radial-gradient(circle, #fff 1px, transparent 1.5px),
+    radial-gradient(circle, #ffe9a8 2px, transparent 2.5px);
+  background-position: 20px 30px, 70px 90px, 130px 60px;
+  background-size: 150px 130px, 110px 170px, 290px 230px;
+}
+
+/* ночью вместе со звёздами темнеют горы и озеро */
+.stars::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 0;
+  z-index: 1;
+  background: linear-gradient(transparent, rgba(16, 24, 47, 0.55) 60%);
+}
+
+.land {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 50vh;
+  overflow: visible;
+}
+
+main {
+  position: relative;
+  z-index: 2;
+  padding: 4px 24px 40px;
+  background: #10182f;
+  color: #fff;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: clamp(40px, 9vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+p {
+  max-width: 34ch;
+  margin: 0 auto;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #cfd8f5;
+}

@@ -1,13 +1,30 @@
-// Что видно на готовой странице — по шагам ТЗ
-const outline = $$('h1, h2, h3, h4, h5, h6').map((h) => '· '.repeat(Number(h.tagName[1]) - 1) + h.tagName.toLowerCase() + ' ' + h.textContent.trim());
-log('h1: ' + text('h1'));
+// Что видно на готовой странице, по шагам ТЗ
+const clean = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '—');
+const level = (name) => $$('h1, h2, h3, h4, h5, h6').filter((h) => clean(h) === name).map((h) => h.tagName.toLowerCase()).join(' · ') || '—';
+const items = (sel) => $$(sel).map((li) => clean(li).replace(/[.;,]$/, '')).join(' · ') || '—'; // точка в конце пункта: не ошибка
+const link = (name) => $$('a').find((a) => clean(a) === name);
+const attrOf = (el, name) => (el && el.hasAttribute(name) ? el.getAttribute(name).trim() : '—');
+step(1);
+log('Сырники как у бабушки: ' + level('Сырники как у бабушки'));
+step(2);
+log('картинка: ' + attr('img', 'src').replace(/^\.\//, ''));
 log('alt: ' + attr('img', 'alt'));
-log('пунктов верхнего уровня: ' + $$('ul > li').filter((el) => !el.parentElement.closest('li')).length);
-log('вложенных пунктов: ' + count('li > ul > li'));
-log('шагов: ' + count('ol > li'));
-log('жирным: ' + text('ol strong'));
-log('h3: ' + text('h3'));
-log('ссылок: ' + count('a[href]'));
-log('письмо: ' + attr('a[href^="mailto:"]', 'href'));
-log('в новой вкладке: ' + $$('a[target="_blank"][rel~="noopener"]').map((a) => a.textContent.trim()).join(' · '));
-outline.forEach((line) => log(line));
+log('ширина: ' + attr('img', 'width').replace(/px$/, ''));
+step(3);
+log('Ингредиенты: ' + level('Ингредиенты'));
+const list = $$('ul').find((u) => clean(u).includes('Творог')); // у бонуса свой список
+log('ингредиенты: ' + (list ? [...list.children].map((li) => li.tagName.toLowerCase() + ' ' + clean(li).replace(/[.;,]$/, '')).join(' · ') : '—'));
+step(4);
+log('Приготовление: ' + level('Приготовление'));
+log('действия с номерами: ' + items('ol > li'));
+step(5);
+log('Совет: ' + level('Совет'));
+step(6);
+log('Ещё: ' + level('Ещё'));
+const video = link('Видео-рецепт');
+log('видео: ' + attrOf(video, 'href').replace(/\/$/, ''));
+log('вкладка: ' + attrOf(video, 'target') + ' · noopener ' + (attrOf(video, 'rel').split(' ').includes('noopener') ? 'есть' : 'нет'));
+step(7);
+const mail = link('Написать автору');
+log('письмо: ' + attrOf(mail, 'href'));
+log('подсказка: ' + attrOf(mail, 'title').replace(/\.$/, ''));

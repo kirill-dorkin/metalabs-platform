@@ -1,0 +1,26 @@
+### Все цитаты
+GET http://localhost:3000/quotes
+
+### Цитаты Тимура
+GET http://localhost:3000/quotes?author=Тимур
+
+### Лайк бабушке
+POST http://localhost:3000/likes/2
+Content-Type: application/json
+
+{ "name": "Айбек" }
+
+### Тот же лайк ещё раз
+POST http://localhost:3000/likes/2
+Content-Type: application/json
+
+{ "name": "Айбек" }
+
+### Лайк цитате, которой нет
+POST http://localhost:3000/likes/99
+Content-Type: application/json
+
+{ "name": "Айбек" }
+
+### Цитата-лидер
+GET http://localhost:3000/likes/top

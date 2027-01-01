@@ -1,0 +1,293 @@
+{
+ "src": "3907fd7b07d7",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Моя визитка",
+     "method": "GET",
+     "path": "/",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Фильм на 100 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=100",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Фильм на 30 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=30",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Друг советует фильм",
+     "method": "POST",
+     "path": "/api/films",
+     "body": "{ \"title\": \"🐼 Кунг-фу Панда\", \"minutes\": 92 }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Лайк фильму номер 2",
+     "method": "POST",
+     "path": "/api/films/2/likes",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Все фильмы",
+     "method": "GET",
+     "path": "/api/films",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Моя визитка",
+     "method": "GET",
+     "path": "/",
+     "status": 200,
+     "text": "{\"name\":\"Айбек\",\"films\":5}"
+    },
+    {
+     "title": "Фильм на 100 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=100",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Фильм на 30 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=30",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Друг советует фильм",
+     "method": "POST",
+     "path": "/api/films",
+     "body": "{ \"title\": \"🐼 Кунг-фу Панда\", \"minutes\": 92 }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Лайк фильму номер 2",
+     "method": "POST",
+     "path": "/api/films/2/likes",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Все фильмы",
+     "method": "GET",
+     "path": "/api/films",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Моя визитка",
+     "method": "GET",
+     "path": "/",
+     "status": 200,
+     "text": "{\"name\":\"Айбек\",\"films\":5}"
+    },
+    {
+     "title": "Фильм на 100 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=100",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Фильм на 30 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=30",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Друг советует фильм",
+     "method": "POST",
+     "path": "/api/films",
+     "body": "{ \"title\": \"🐼 Кунг-фу Панда\", \"minutes\": 92 }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Лайк фильму номер 2",
+     "method": "POST",
+     "path": "/api/films/2/likes",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Все фильмы",
+     "method": "GET",
+     "path": "/api/films",
+     "status": 200,
+     "text": "[\"🎸 Тайна Коко, лайков 12\",\"🦁 Король Лев, лайков 9\",\"🧠 Головоломка, лайков 8\",\"🧊 Ледниковый период, лайков 7\",\"🚀 Интерстеллар, лайков 5\"]"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Моя визитка",
+     "method": "GET",
+     "path": "/",
+     "status": 200,
+     "text": "{\"name\":\"Айбек\",\"films\":5}"
+    },
+    {
+     "title": "Фильм на 100 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=100",
+     "status": 200,
+     "text": "{\"id\":2,\"title\":\"🦁 Король Лев\",\"minutes\":88,\"likes\":9}"
+    },
+    {
+     "title": "Фильм на 30 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=30",
+     "status": 404,
+     "text": "{\"error\":\"Успеете только чай\"}"
+    },
+    {
+     "title": "Друг советует фильм",
+     "method": "POST",
+     "path": "/api/films",
+     "body": "{ \"title\": \"🐼 Кунг-фу Панда\", \"minutes\": 92 }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Лайк фильму номер 2",
+     "method": "POST",
+     "path": "/api/films/2/likes",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Все фильмы",
+     "method": "GET",
+     "path": "/api/films",
+     "status": 200,
+     "text": "[\"🎸 Тайна Коко, лайков 12\",\"🦁 Король Лев, лайков 9\",\"🧠 Головоломка, лайков 8\",\"🧊 Ледниковый период, лайков 7\",\"🚀 Интерстеллар, лайков 5\"]"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Моя визитка",
+     "method": "GET",
+     "path": "/",
+     "status": 200,
+     "text": "{\"name\":\"Айбек\",\"films\":5}"
+    },
+    {
+     "title": "Фильм на 100 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=100",
+     "status": 200,
+     "text": "{\"id\":2,\"title\":\"🦁 Король Лев\",\"minutes\":88,\"likes\":9}"
+    },
+    {
+     "title": "Фильм на 30 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=30",
+     "status": 404,
+     "text": "{\"error\":\"Успеете только чай\"}"
+    },
+    {
+     "title": "Друг советует фильм",
+     "method": "POST",
+     "path": "/api/films",
+     "body": "{ \"title\": \"🐼 Кунг-фу Панда\", \"minutes\": 92 }",
+     "status": 201,
+     "text": "{\"added\":\"🐼 Кунг-фу Панда\"}"
+    },
+    {
+     "title": "Лайк фильму номер 2",
+     "method": "POST",
+     "path": "/api/films/2/likes",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Все фильмы",
+     "method": "GET",
+     "path": "/api/films",
+     "status": 200,
+     "text": "[\"🎸 Тайна Коко, лайков 12\",\"🦁 Король Лев, лайков 9\",\"🧠 Головоломка, лайков 8\",\"🧊 Ледниковый период, лайков 7\",\"🚀 Интерстеллар, лайков 5\",\"🐼 Кунг-фу Панда, лайков 0\"]"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Моя визитка",
+     "method": "GET",
+     "path": "/",
+     "status": 200,
+     "text": "{\"name\":\"Айбек\",\"films\":5}"
+    },
+    {
+     "title": "Фильм на 100 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=100",
+     "status": 200,
+     "text": "{\"id\":2,\"title\":\"🦁 Король Лев\",\"minutes\":88,\"likes\":9}"
+    },
+    {
+     "title": "Фильм на 30 минут",
+     "method": "GET",
+     "path": "/api/films/evening?time=30",
+     "status": 404,
+     "text": "{\"error\":\"Успеете только чай\"}"
+    },
+    {
+     "title": "Друг советует фильм",
+     "method": "POST",
+     "path": "/api/films",
+     "body": "{ \"title\": \"🐼 Кунг-фу Панда\", \"minutes\": 92 }",
+     "status": 201,
+     "text": "{\"added\":\"🐼 Кунг-фу Панда\"}"
+    },
+    {
+     "title": "Лайк фильму номер 2",
+     "method": "POST",
+     "path": "/api/films/2/likes",
+     "status": 201,
+     "text": "{\"id\":2,\"title\":\"🦁 Король Лев\",\"minutes\":88,\"likes\":10}"
+    },
+    {
+     "title": "Все фильмы",
+     "method": "GET",
+     "path": "/api/films",
+     "status": 200,
+     "text": "[\"🎸 Тайна Коко, лайков 12\",\"🦁 Король Лев, лайков 10\",\"🧠 Головоломка, лайков 8\",\"🧊 Ледниковый период, лайков 7\",\"🚀 Интерстеллар, лайков 5\",\"🐼 Кунг-фу Панда, лайков 0\"]"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  }
+ ]
+}

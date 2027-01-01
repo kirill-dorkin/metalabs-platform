@@ -1,0 +1,75 @@
+/* Готово: оформление афиши. CSS начнём на уроке 5, сегодня здесь ничего менять не нужно. */
+* { box-sizing: border-box; }
+html { background-color: #0a1f27; }
+body { margin: 0; padding: 0 16px 24px; font: 20px/1.4 "Trebuchet MS", system-ui, sans-serif; color: #12303a; }
+main {
+  max-width: 460px;
+  margin: 0 auto;
+  padding-bottom: 20px;
+  overflow: hidden;
+  border-radius: 0 20px 20px;
+  text-align: center;
+  background: linear-gradient(#0f2f3a 60px, #fbf0d9 0);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
+}
+
+/* Вкладка. Обычно title видно только во вкладке браузера, здесь стили показывают её ещё и над афишей.
+   Пока title нет, браузер пишет во вкладке имя файла */
+head { display: block; max-width: 492px; height: 62px; margin: 0 auto; padding: 20px 16px 0; }
+title, head:not(:has(title))::before {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  height: 42px;
+  padding: 0 20px;
+  overflow: hidden;
+  border-radius: 14px 14px 0 0;
+  font: bold 17px/42px "Trebuchet MS", system-ui, sans-serif;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #12303a;
+  background-color: #fbf0d9;
+}
+head:not(:has(title))::before { content: "index.html"; font-weight: normal; color: #b9ccd1; background-color: #24505c; }
+
+h1 { margin: 16px 16px 2px; font: 400 clamp(54px, 15vw, 88px)/1.05 Impact, "Arial Narrow", system-ui, sans-serif; color: #c93a1e; }
+p { margin: 8px 16px 0; }
+p[lang] { margin-top: 0; font-size: 24px; }
+p[lang]::before { content: attr(lang); display: inline-block; margin-right: 10px; padding: 2px 9px; border-radius: 8px; font-size: 16px; line-height: 1.5; color: #fbf0d9; background-color: #12303a; vertical-align: 2px; }
+em { font-weight: bold; }
+strong { color: #c93a1e; }
+hr { width: 220px; height: 12px; margin: 16px auto 12px; border: 0; background: repeating-linear-gradient(90deg, #12303a 0 6px, transparent 6px 12px); }
+
+/* Подсказка: на компьютере её показывает мышь, на телефоне мыши нет, поэтому текст виден сразу */
+[title] { text-decoration: underline dotted 2px; text-underline-offset: 5px; cursor: help; }
+@media (hover: none) {
+  [title] { text-decoration: none; }
+  [title]::after { display: inline-block; white-space: pre; content: " (" attr(title) ")"; font-size: 17px; font-weight: normal; font-style: normal; color: #12303a; }
+}
+
+/* Сцена: темно, пока нет строк документа */
+svg { display: block; width: 100%; background-color: #0f2f3a; }
+.rock, .snow, .sound { fill: none; stroke-width: 13; }
+.rock { stroke: #1f5563; }
+.snow { stroke: #47808c; }
+.stars { fill: none; stroke: #47808c; stroke-width: 4; stroke-linecap: round; }
+.moon, .ray, .sound { opacity: 0; }
+.moon { fill: #ffb53d; }
+.ray { fill: url(#ray); }
+.sound { stroke: #ff6a45; }
+.lamp { fill: #47808c; }
+.crowd { fill: #06161c; }
+.crowd path { fill: none; stroke: #06161c; stroke-width: 8; stroke-linecap: round; }
+
+html[lang="ru"] .left, head:has(meta[charset]) + body .right { opacity: 1; }
+html[lang="ru"] .lamp.left, head:has(meta[charset]) + body .lamp.right { fill: #fff3bf; }
+html[lang="ru"] .ray.left, head:has(meta[charset]) + body .ray.right { opacity: 0.8; }
+html[lang="ru"]:has(meta[charset]) .rock { stroke: #2f8a94; }
+html[lang="ru"]:has(meta[charset]) .snow { stroke: #f4fbfb; }
+main:has(h1) .moon { opacity: 1; }
+
+/* Финал: звук поднялся выше гор */
+html:has(strong) { background-color: #d9482b; }
+main:has(strong) .sound { opacity: 1; animation: sound 0.9s ease-out; }
+@keyframes sound { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) { .sound { animation: none !important; } }
