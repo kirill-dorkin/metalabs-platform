@@ -96,6 +96,9 @@ async function gradeJs(t, rawFiles) {
     code[want] = rawFiles[main];
   }
   const run = await runJs(t, code);
+  // прислали не все файлы задания (02.01: один main.ts без types.ts стирал прежнюю пятёрку двойкой): это не оценка
+  const gone = /Не найден файл (\S+)/.exec(run.error || ''), lack = gone && t.files.find((f) => f === gone[1] || f.replace(/\.\w+$/, '') === gone[1]);
+  if (lack) return { steps: skipAll(), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: [`Не хватает файла ${lack}. Пришлите все файлы задания сразу (${t.files.join(', ')}) или сожмите папку задания в .zip`], empty: true };
   const al = Object.fromEntries(alignSteps(t.want, run.logs).map((x) => [x.n, x]));
   const steps = t.steps.map((s) => (!s.checked || !al[s.n] ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: al[s.n].ok ? 'ok' : 'bad' }));
   const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;
@@ -148,10 +151,11 @@ export function explainError(err, late = false, at = null) {
   const e = String(err || ''), where = at ? `${at.file}, строка ${at.line}: ` : '';
   const msg = e.replace(/^(Error|TypeError|ReferenceError|SyntaxError|RangeError):\s*/, '');
   let m, why = null;
-  if (/нет export|Не найден файл|^Путь в import/.test(msg)) return 'Ошибка в коде: ' + where + msg.replace(/^[\w.\/-]+:\s*SyntaxError:\s*/, '') + end;
+  if (/нет export|Не найден файл|^Путь в import/.test(msg)) return 'Ошибка в коде: ' + where + msg.replace(/^[\w.\/-]+:\s*SyntaxError:\s*/, '') + (/^Не найден файл/.test(msg) && !/полное имя/.test(msg) ? ': проверьте имя и папку или пришлите и этот файл' : '') + end;
   else if ((m = msg.match(/^(\S+) is not defined/))) why = `«${m[1]}» не объявлено: проверьте имя (большие и маленькие буквы) и import`;
   else if ((m = msg.match(/Cannot read propert(?:y|ies) of (undefined|null)(?: \(reading '(.+?)'\))?/))) why = `Код берёт ${m[2] ? '«.' + m[2] + '»' : 'свойство'} у ${m[1]}: значение не задано — проверьте, что переменная объявлена, получила значение${m[1] === 'null' ? ' и элемент нашёлся на странице (селектор)' : ' (и пришла через import)'}`;
   else if ((m = msg.match(/^(\S+) is not a function/))) why = `«${m[1]}» — не функция: проверьте имя, что функция объявлена и импортирована`;
+  else if ((m = msg.match(/Cannot access '(.+?)' before initialization/))) why = `«${m[1]}» используется раньше, чем объявлено: перенесите объявление (class, const или let) выше`;
   else if (/Assignment to constant variable/.test(msg)) why = 'Значение const нельзя заменить — объявите через let';
   else if ((m = msg.match(/Identifier '(.+?)' has already been declared/))) why = `«${m[1]}» объявлено дважды — оставьте одно объявление`;
   else if (/SyntaxError|Unexpected token|Unexpected end of input|missing \) after/.test(e)) why = 'Синтаксическая ошибка: пропущена или лишняя скобка, кавычка или запятая (бывает и строкой выше)' + (at ? '' : ((m = msg.match(/^([\w.\/-]+\.(?:m?js|ts)):/)) ? ` — в файле ${m[1]}` : ''));
@@ -166,7 +170,8 @@ export function onlyPart(files, part) {
 }
 
 // Какое домашнее прислали: новое или скачанное до переделки. Узнаём по названиям шагов, они стоят в файле ученика.
-// Не понять (комментарии стёрты): 'both' — проверим по обоим и возьмём лучшее
+// Не понять (комментарии стёрты, прислана часть файлов): 'both' — проверим по обоим. Прежняя версия, только если по ней сделано всё:
+// иначе ученик увидит шаги, которых нет в его задании (02.01)
 export function versionOf(now, before, files) {
   const text = Object.values(files).filter((x) => typeof x === 'string').join('\n');
   const hits = (t) => t.steps.filter((s) => text.includes(`ШАГ ${s.n} · ${s.title}`)).length / t.steps.length;
@@ -181,7 +186,7 @@ export async function grade(lessonId, part, rawFiles) {
   const v = versionOf(taskOf(lessonId, part), before, onlyPart(rawFiles, part));
   if (v !== 'both') return gradeAs(lessonId, v === 'now' ? part : BEFORE, rawFiles);
   const [a, b] = [await gradeAs(lessonId, part, rawFiles), await gradeAs(lessonId, BEFORE, rawFiles)];
-  return b.total && b.done / b.total > a.done / (a.total || 1) ? b : a;
+  return b.total && b.done === b.total && a.done < a.total ? b : a;
 }
 async function gradeAs(lessonId, part, rawFiles) {
   const t = taskOf(lessonId, part);

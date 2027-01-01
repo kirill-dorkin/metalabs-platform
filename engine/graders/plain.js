@@ -1,4 +1,5 @@
 // Текст без различий, которых ученик не видит или не может набрать (27.12): на клавиатуре нет «—», «×», «ёлочек» и «°», поэтому
 // «10 - 18», "Утро" и «24» засчитываются. Для сравнения вывода с «Проверкой»: HTML и CSS (css.js), JavaScript (engine/js-check.js)
-export const plain = (s) => String(s ?? '').replace(/[—–−‑·•]/g, '-').replace(/[×✕хХ]/g, 'x').replace(/[«»“”„]/g, '"').replace(/[’‘]/g, "'").replace(/…/g, '...').replace(/→/g, '->').replace(/°/g, '')
-  .replace(/ё/g, 'е').replace(/Ё/g, 'Е').replace(/\s+/g, ' ').trimEnd();
+// Пробел перед запятой, двоеточием и закрывающей скобкой ставит сам console.log("По 500: ", n, ", по 200: ", m): тоже не ошибка (02.01)
+export const plain = (s) => String(s ?? '').replace(/\s+/g, ' ').replace(/ (?=[»”)\],.:;!?%])/g, '').replace(/([«„([]) /g, '$1').replace(/[—–−‑·•]/g, '-').replace(/[×✕хХ]/g, 'x').replace(/[«»“”„]/g, '"').replace(/[’‘]/g, "'").replace(/…/g, '...').replace(/→/g, '->').replace(/°/g, '')
+  .replace(/ё/g, 'е').replace(/Ё/g, 'Е').trimEnd();

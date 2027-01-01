@@ -92,18 +92,29 @@ function transform(src, file, types = []) {
   return (types.length ? `Object.defineProperty(__exports, '__types', { value: ${JSON.stringify(types)} }); ` : '') + getters + ' ' + imports.join(' ') + '\n' + body;
 }
 
-// TypeScript → JavaScript: типы убирает Node (режим strip; transform — только для enum); типы не проверяются.
+// TypeScript → JavaScript: типы убирает Node (строки остаются на местах). enum и constructor(private …) так не убрать: их переводит
+// библиотека typescript, строки сдвигаются, и номер строки ученика находим по её карте (sourceLine, 02.01). Типы не проверяются.
 // Ошибка разбора — файл при загрузке бросит её с именем файла.
+function compiled(src) {
+  const ts = nodeModule.createRequire(import.meta.url)('typescript');
+  return ts.transpileModule(String(src), { compilerOptions: { target: 'ESNext', module: 'ESNext', sourceMap: true } });
+}
+const UNSUPPORTED = 'ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX';
+// строка выполненного кода → строка в файле ученика
+export function sourceLine(src, name, row) {
+  if (!/\.ts$/i.test(name) || !nodeModule.stripTypeScriptTypes) return row;
+  try { nodeModule.stripTypeScriptTypes(String(src)); return row; } catch (e) { if (e.code !== UNSUPPORTED) return row; }
+  const at = new nodeModule.SourceMap(JSON.parse(compiled(src).sourceMapText)).findEntry(row - 1, 1e6);
+  return at.originalLine === undefined ? row : at.originalLine + 1;
+}
 function fromTs(src, name) {
   if (!nodeModule.stripTypeScriptTypes) return `throw new Error(${JSON.stringify(name + ': TypeScript на сервере недоступен')});`;
-  // сначала «strip» (так же работает проверка TS в итоговых — проверено на сервере), «transform» — только если нужен (enum)
   try { return nodeModule.stripTypeScriptTypes(String(src)); }
   catch (e) {
-    try { return nodeModule.stripTypeScriptTypes(String(src), { mode: 'transform' }); }
-    catch { // номер строки — в начале стека («:12»); ошибка бросается с той же строки файла
-      const line = Number(String(e.stack).match(/^:(\d+)/)?.[1]) || 1;
-      return '\n'.repeat(line - 1) + `throw new SyntaxError(${JSON.stringify(String(e.message || e).split('\n')[0])});`;
-    }
+    if (e.code === UNSUPPORTED) return compiled(src).outputText.replace(/\n\/\/# sourceMappingURL=.*\s*$/, '');
+    // номер строки — в начале стека («:12»); ошибка бросается с той же строки файла
+    const line = Number(String(e.stack).match(/^:(\d+)/)?.[1]) || 1;
+    return '\n'.repeat(line - 1) + `throw new SyntaxError(${JSON.stringify(String(e.message || e).split('\n')[0])});`;
   }
 }
 

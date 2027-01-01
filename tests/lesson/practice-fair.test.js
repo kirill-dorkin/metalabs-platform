@@ -228,3 +228,42 @@ test('HTML&CSS: «Еще» через «е» и точка в конце alt н�
   await full('html/03', 'homework', swap(s, 'index.html', /alt="([^"]+)"/, 'alt="$1."'), 'точка в alt');
   assert.equal((await grade('html/03', 'homework', swap(s, 'index.html', /alt="([^"]+)"/, 'alt="Фото"'))).first.n, 2);
 });
+
+// 02.01: «вслепую» решены домашние JS и TS: вывод через запятую, подпись у каждого из двух ответов, пропущенный шаг в конце файла, document
+test('JavaScript: пробел перед запятой, подписи у нескольких ответов, шаг дописан в конце файла, document в задании без страницы', async () => {
+  const js = (id, ...list) => list.reduce((files, [a, b]) => swap(files, 'script.js', a, b), solution(id, 'homework'));
+  await full('js/10', 'homework', js('js/10', ['"По 500: " + big + ", по 200: " + small', '"По 500: ", big, ", по 200: ", small']), 'вывод через запятую');
+  await full('js/12', 'homework', js('js/12', [/console\.log\(`Учеников.*\);/, 'console.log("Учеников:", report.students, ", отличников:", report.excellent, ", пропущено часов:", report.hours);'], [/console\.log\(`\$\{i \+ 1\}.*\);/, 'console.log(i + 1, ". ", s.name, ": ", s.score);']), 'вывод через запятую');
+  await full('js/13', 'homework', js('js/13', ['console.log(soldOut, over25);', 'console.log("Закончился:", soldOut); console.log("Все дороже 25:", over25);'], ['console.log(pen.price, stock[0].price);', 'console.log("Со скидкой: " + pen.price); console.log("В stock: " + stock[0].price);']), 'подпись у каждого ответа');
+  const late = (id, line) => { const s = js(id, [line, '']); return { ...s, 'script.js': s['script.js'] + '\n' + line }; };
+  const index = 'console.log(stock.findIndex((p) => p.name === "Ластик"));', need = 'console.log("Нужна помощь: " + help);';
+  await full('js/13', 'homework', late('js/13', index), 'шаг 2 в конце файла');
+  await full('js/12', 'homework', late('js/12', need), 'шаг 4 в конце файла');
+  for (const x of ['document.title = "Чек";', 'document.addEventListener("DOMContentLoaded", () => {});', 'window.onload = () => {};']) await full('js/10', 'homework', js('js/10', ['const names', x + '\nconst names']), x);
+
+  const bad = async (id, files) => (await grade(id, 'homework', files)).steps.filter((s) => s.state === 'bad').map((s) => s.n);
+  assert.deepEqual(await bad('js/13', js('js/13', [index, ''])), [2], 'шаг 2 не сделан');
+  assert.deepEqual(await bad('js/13', js('js/13', [index, 'console.log(4);'], ['console.log(afterSale[2].qty', 'console.log(3); console.log(afterSale[2].qty'])), [2], 'неверный ответ на месте шага');
+  const { alignSteps } = await import('../../engine/js-check.js');
+  const ok = (want, got) => alignSteps(want.map((text, i) => ({ step: i + 1, text })), got).map((s) => s.ok);
+  assert.deepEqual(ok(['а', '3', '5'], ['а', '5', '3']), [true, true, true], 'два шага поменяны местами, оба ответа верны');
+  assert.ok(ok(['а', '3', 'б', '5', 'в'], ['а', '5', 'б', '3', 'в']).includes(false), 'ответы двух шагов перепутаны');
+  assert.deepEqual(ok(['а', '3', '5', 'б'], ['а', '3', 'б']), [true, true, false, true]);
+  assert.deepEqual(ok(['24 30'], ['Цена: 30', 'Было: 24']), [false], 'порядок ответов важен');
+  assert.deepEqual(ok(['Привет, Аня'], ['Привет,Аня']), [false], 'забытый пробел это ошибка');
+});
+
+test('TypeScript: строка ошибки из файла ученика и с полями в конструкторе, new раньше class объяснён, не прислан types.ts', async () => {
+  const s = solution('ts/05', 'homework'), name = 'src/main.ts', row = (text, part) => text.slice(0, text.indexOf(part)).split('\n').length;
+  const own = s[name] + '\nclass Extra {\n  // скидка\n\n  constructor(private discount = 0) {}\n\n  get left() {\n    return discount;\n  }\n}\n\nconsole.log(new Extra().left);\n';
+  let r = await grade('ts/05', 'homework', { ...s, [name]: own });
+  assert.ok(r.notes[0].includes(`${name}, строка ${row(own, 'return discount;')}: «discount» не объявлено`), r.notes[0]);
+  r = await grade('ts/05', 'homework', { ...s, [name]: 'const early = new Extra();\n' + own });
+  assert.match(r.notes[0], /строка 1: «Extra» используется раньше, чем объявлено: перенесите объявление/);
+  const two = solution('ts/02', 'homework');
+  const values = { ...two, [name]: two[name].replace(/import type/g, 'import') };
+  await full('ts/02', 'homework', values, 'import без type');
+  r = await grade('ts/02', 'homework', { [name]: values[name] });
+  assert.ok(r.empty, 'прислали один main.ts: не оценка');
+  assert.match(r.notes[0], /^Не хватает файла src\/types\.ts\. Пришлите все файлы/);
+});

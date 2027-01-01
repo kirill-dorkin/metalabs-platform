@@ -3,7 +3,7 @@
 // клики и ввод на странице), вывод консоли сравнивается со строками «Проверка:» шагов ТЗ.
 // Формат вывода — как в course/scripts/verify.mjs (массивы ["a", "b"], элементы <tag>), чтобы совпадать с ТЗ.
 import { runSandboxAsync } from './sandbox/index.js';
-import { bundle, sourcesOf, LINES } from './js-modules.js';
+import { bundle, sourcesOf, sourceLine, LINES } from './js-modules.js';
 import { plain } from './graders/plain.js';
 
 // Консоль как в проверке курса (список элементов как массив, объект с кругом внутри не роняет работу, 02.01) + события, которых нет в учебном DOM песочницы
@@ -94,23 +94,25 @@ export async function runJs(task, code) {
     src = SHIM + 'const __err = (e) => globalThis.__logs.push("\\u0000ERR " + __errText(e));\n'
       + code + '\n;globalThis.__main.catch(__err);\n' + timeline;
   } else src = SHIM + String(code || '') + '\n;\n__ready();\n{\n' + (task.actions || '') + '\n}\n';
-  const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page: task.page || null, fetch: task.fetch || null, checks: [], maxLogs: 500, sources });
+  // страница задания пустая (вывод только в консоль), но в браузере document и window у неё есть (02.01). TypeScript до #6 идёт в Node: там их нет
+  const page = task.page || (!modules && /\b(document|window)\b/.test(code) ? '' : null);
+  const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page, fetch: task.fetch || null, checks: [], maxLogs: 500, sources });
   const logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR '));
   const aerr = (out.logs || []).find((l) => String(l).startsWith('\u0000ERR '));
   // «\n@файл:строка» в конце ошибки — место в файле ученика
   const [error, at] = String(out.error || (aerr ? aerr.slice(5) : '')).split('\n@');
   const [file, line] = (out.syntaxAt || at || '').split(':');
   // сверху добавлено: у модуля LINES строк, у обычного файла одна (SHIM); место вне файла ученика (действия проверки) не называем
-  const row = line - (modules ? LINES : task.reload && !out.syntaxAt ? 0 : 1), own = modules ? code0[file] : code;
+  const own = modules ? code0[file] : code, ran = line - (modules ? LINES : task.reload && !out.syntaxAt ? 0 : 1);
+  const row = modules && own && ran >= 1 ? sourceLine(own, file, ran) : ran;
   return { logs, ...(row >= 1 && own && row <= String(own).split('\n').length ? { at: { file, line: row } } : {}), ...(out.late ? { late: true } : {}), ...(out.reloaded ? { reloaded: true } : {}), ...(out.crashed ? { crashed: true } : {}), error: error || null };
 }
 
 // Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.
 // → [{ n, ok, missing: [строки «Проверки», которых нет], got: [что вывелось на их месте] }]
 // лишний пробел ("Город: ", city), «-» вместо «—», "x" вместо «×» — не ошибка (27.12, graders/plain.js)
-const same = (a, b) => a === b || plain(a) === plain(b);
-// строки ученика, у которых подпись: «Сумма: 1550» вместо «1550»
-const labeled = (w, g) => !w.includes(':') && same(w, String(g).replace(/^[^:=]{1,40}[:=]\s*/, ''));
+// Подпись перед ответом тоже: «Сумма: 1550» вместо «1550», и несколько таких подряд: «Со скидкой: 24», «Осталось: 30» вместо «24 30»
+const bare = (g) => plain(String(g).replace(/^[^:=]{1,40}[:=]\s*/, ''));
 function match(want, got) {
   const n = want.length, m = got.length, W = want.map((w) => plain(w.text)), S = got.map(plain);
   const L = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
@@ -137,15 +139,27 @@ export function alignSteps(want, got) {
   const plainly = match(want, got), other = glued.length < got.length ? match(want, glued) : plainly;
   if (other.count > plainly.count) got = glued;
   const { matched } = other.count > plainly.count ? other : plainly, n = want.length, m = got.length;
+  const flat = got.map(plain), answers = got.map(bare);
   want.forEach((w, i) => {
-    if (matched[i] >= 0) return;
+    if (matched[i] >= 0 || w.text.includes(':')) return;
     const next = matched.slice(i + 1).find((x) => x >= 0) ?? m;
-    for (let a = Math.max(-1, ...matched.slice(0, i)) + 1; a < next; a++) if (labeled(w.text, got[a])) { matched[i] = a; return; }
+    for (let a = Math.max(-1, ...matched.slice(0, i)) + 1; a < next; a++) for (let c = 1; c <= 6 && a + c <= next; c++) if (answers.slice(a, a + c).join(' ') === plain(w.text)) { matched[i] = a + c - 1; return; }
   });
+  // шаг пропустили и дописали ниже: на его месте не выведено ничего, а его строки стоят дальше, там, где все соседние шаги сошлись (02.01)
+  const after = (i) => matched.slice(i + 1).find((x) => x >= 0) ?? m, moved = new Set();
+  let low = 0; // дописанные шаги идут в своём порядке: иначе перепутанные ответы двух шагов сошли бы за верные
+  for (const step of new Set(want.map((w) => w.step))) {
+    const own = want.flatMap((w, i) => (w.step === step ? [i] : [])), to = own.at(-1);
+    if (own.some((i) => matched[i] >= 0) || to - own[0] !== own.length - 1 || after(to) - Math.max(-1, ...matched.slice(0, own[0])) !== 1) continue;
+    for (let i = to + 1; i < n && !moved.has(own[0]); i++) {
+      if (matched[i] < 0 || (i + 1 < n && matched[i + 1] < 0)) continue;
+      for (let j = Math.max(low, matched[i] + 1); j + own.length <= after(i); j++) if (own.every((x, c) => plain(want[x].text) === flat[j + c])) { own.forEach((x) => moved.add(x)); low = j + own.length; break; }
+    }
+  }
   const byStep = new Map();
   want.forEach((w, i) => {
     const s = byStep.get(w.step) || { n: w.step, ok: true, missing: [], got: [] };
-    if (matched[i] < 0) {
+    if (matched[i] < 0 && !moved.has(i)) {
       s.ok = false; s.missing.push(w.text);
       // что вывелось на этом месте: между соседними совпавшими строками
       let a = -1, b = m;
