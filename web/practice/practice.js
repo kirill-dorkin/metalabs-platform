@@ -11,7 +11,8 @@ const PART = ['joint', 'solo', 'homework'].includes(q.get('p')) ? q.get('p') : '
 const LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
 const FROM_CABINET = q.get('me') === '1'; // открыто из кабинета ученика: попытка записывается за ним по его ссылке
 // файлы задания: домашнее задание на сайте не лежит, его отдаёт сервер (22.12, SPEC.md §7.35) — ученику после теста урока, сотруднику по входу
-const ME = FROM_CABINET ? (() => { try { return localStorage.getItem('mlp_me') || ''; } catch { return ''; } })() : '';
+// С трансляции ученик известен так же: вход на уроке запоминает и кабинет (web/app/attend.js), поэтому сдать работу можно и отсюда (02.01)
+const ME = FROM_CABINET || LIVE ? (() => { try { return localStorage.getItem('mlp_me') || ''; } catch { return ''; } })() : '';
 const FILES = PART !== 'homework' ? `/${LESSON}/materials/${PART}/` : ME ? `/api/me/${encodeURIComponent(ME)}/homework/${LESSON}/` : `/api/teacher/homework/${LESSON}/`;
 const ZIP = PART !== 'homework' ? `/${LESSON}/materials/${PART}.zip` : FILES + 'homework.zip';
 const NAMES = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
@@ -46,7 +47,7 @@ let files = {}, start = {}, current = '', page = 'index.html', steps = [], mode 
 // ───────── загрузка: открытые сведения урока, шаги проверки, файлы заготовки (или сохранённая работа)
 async function load() {
   if (!/^[a-z]+\/\d{2}$/.test(LESSON)) return fail('Не указан урок. Пример: /practice/?l=js/12&p=joint');
-  const meta = await new Promise((ok) => { const s = document.createElement('script'); s.src = `/${LESSON}/meta.js`; s.onload = () => ok(window.LESSON); s.onerror = () => ok(null); setTimeout(() => ok('late'), 35_000); document.head.append(s); });
+  const meta = await new Promise((ok) => { const s = document.createElement('script'); s.src = `/${LESSON}/meta.js`; s.onload = () => ok(window.LESSON); s.onerror = () => fetch(s.src).then((r) => ok(r.status === 404 ? null : 'late'), () => ok('late')); setTimeout(() => ok('late'), 35_000); document.head.append(s); });
   if (meta === 'late') return fail(LOST);
   const set = meta?.materials?.[PART];
   if (!set) return fail('Задание не найдено');
@@ -73,7 +74,7 @@ async function load() {
       if (no.blocked) return location.replace('/me/'); // доступ закрыт: причина и кнопка к менеджеру на экране кабинета
       return fail(no.error || 'Домашнее задание откроется после теста урока: ответьте верно на все вопросы.');
     }
-    if (r?.status === 401) return fail('Домашнее задание открывается из кабинета ученика.');
+    if (r?.status === 401) return fail('Домашнее задание открывается из кабинета: войдите номером телефона и паролем.');
   }
   let lost = false;
   start = Object.fromEntries(await Promise.all(names.map(async (f) => [f, await fetch(FILES + f, { signal: limit() }).then((r) => { if (r.status >= 500) lost = true; return r.ok ? r.text() : ''; }).catch(() => { lost = true; return ''; })])));
@@ -97,8 +98,9 @@ const limit = () => AbortSignal.timeout?.(35_000); // запрос завис: �
 const LOST = 'Не получилось загрузить задание: проверьте интернет и обновите страницу.';
 function fail(text, archive = false) {
   $('editor').disabled = true; $('reset').hidden = true; // файлов нет: набранное здесь сохранилось бы вместо задания
-  $('steps').innerHTML = `<li class="pr-wait">${esc(text)}</li>`;
-  if (archive) $('zip').classList.add('pr-primary');
+  $('steps').innerHTML = `<li class="pr-wait">${esc(text)}${archive || text === LOST ? '' : ' <a href="/me/">Открыть кабинет</a>'}</li>`;
+  $('zip').hidden = !archive; $('zip').classList.toggle('pr-primary', archive); // задания нет: и архива нет (02.01: скачивалась сама эта страница)
+  $('main').classList.add('pr-no-page', 'pr-no-console');
   $('check').hidden = true; $('send').hidden = $('sendRes').hidden = true;
 }
 // первым открывается файл, где ТЗ: главный файл практики (script.js, src/main.ts, index.html)
@@ -171,6 +173,15 @@ $('editor').addEventListener('keydown', (e) => {
   el.setRangeText('  ', a, b, 'end');
   el.dispatchEvent(new Event('input'));
 });
+// то же задание открыто в другой вкладке: показываем написанное там, иначе первая же правка здесь стёрла бы его.
+// В соседней вкладке вышли или вошёл другой ученик: страница открывается заново, за него и с его черновиком (02.01)
+addEventListener('storage', (e) => {
+  if (e.key === 'mlp_me') return location.reload();
+  if (e.key !== KEY || !e.newValue || !current) return;
+  files = JSON.parse(e.newValue).files;
+  if (files[current] === undefined) current = pick();
+  drawFiles(); clearTimeout(timer); timer = setTimeout(run, 700);
+});
 function save() { ls.set(KEY, JSON.stringify({ files, at: Date.now() })); }
 let sure = 0;
 $('reset').addEventListener('click', () => {
@@ -223,15 +234,14 @@ function device() {
 }
 $('check').addEventListener('click', async () => {
   if (wait > 0) return;
-  const me = FROM_CABINET && ls.get('mlp_me');
-  const url = me ? `/api/me/${encodeURIComponent(me)}/practice/${LESSON}/${PART}`
+  const url = FROM_CABINET && ME ? `/api/me/${encodeURIComponent(ME)}/practice/${LESSON}/${PART}`
     : `/api/practice/${LESSON}/${PART}/check?device=${encodeURIComponent(device())}${LIVE ? '&code=' + encodeURIComponent(LIVE) : ''}`;
   $('check').disabled = true;
   $('check').textContent = 'Проверяю…';
   try {
     const r = await fetch(url, { signal: limit(), method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ files }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) { $('res').innerHTML = `<p class="pr-err">${esc(d.error || 'Не получилось проверить: попробуйте ещё раз')}</p>`; cooldown(d.wait || (r.status === 429 ? WAIT : 0)); return; }
+    if (!r.ok) { $('res').innerHTML = `<p class="pr-err">${esc(d.error || 'Не получилось проверить: попробуйте ещё раз')}${r.status === 404 && ME ? ' <a href="/me/">Войти</a>' : ''}</p>`; cooldown(d.wait || (r.status === 429 ? WAIT : 0)); return; }
     show(d);
     cooldown(WAIT);
   } catch { $('res').innerHTML = '<p class="pr-err">Нет связи: попробуйте ещё раз</p>'; cooldown(0); }
@@ -262,6 +272,7 @@ function show(d) {
   } else if (d.total && d.done === d.total) h += '<div class="pr-hint pr-good"><b>Все проверяемые шаги сделаны.</b><p>Шаги без автопроверки сверьте сами по строке «Проверьте».</p></div>';
   if (d.notes?.length) h += `<ul class="pr-notes">${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
   if ((LIVE || FROM_CABINET) && !d.saved) h += '<p class="pr-note">Попытка не записана за вами: войдите номером телефона и паролем на странице урока.</p>';
+  else if (LIVE && !ME && PART !== 'solo') h += `<p class="pr-note">Проверка ещё не сдача: сдайте работу <a href="/me/lesson/${LESSON}">в кабинете</a>.</p>`;
   // проверка ещё не сдача (27.12: все шаги сделаны, а через неделю «не сдано»): сдать отсюда же, теми же файлами
   $('send').disabled = false;
   $('res').innerHTML = h;
@@ -276,7 +287,7 @@ async function send() {
     const { makeZip } = await import('/app/zip-make.js');
     const r = await fetch(`/api/me/${encodeURIComponent(ME)}/work/${LESSON}/${PART}`, { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: makeZip(files) });
     const x = await r.json().catch(() => ({}));
-    if (!r.ok) { out.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; b.disabled = false; return; }
+    if (!r.ok) { out.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; if (r.status === 404) out.insertAdjacentHTML('beforeend', ' <a href="/me/">Войти</a>'); b.disabled = false; return; }
     const cur = x[PART]?.current;
     out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}${cur.shift < 0 ? ': сдано позже срока, на балл ниже' : ''}.` : 'Отправлено. Оценка появится в кабинете.';
     if (cur) out.insertAdjacentHTML('beforeend', ` <a href="/me/lesson/${LESSON}">${cur.grade === 5 || cur.status !== 'graded' ? 'Вернуться к уроку' : 'Не получается? Задайте вопрос'}</a>`);

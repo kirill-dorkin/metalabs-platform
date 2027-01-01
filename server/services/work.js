@@ -67,7 +67,7 @@ export function homeworkFile(lessonId, file) {
 async function studentByToken(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
   const r = await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE report_token = ?', [String(token)]);
-  if (!r) throw new HttpError(404, 'Ссылка не найдена — попросите у преподавателя новую');
+  if (!r) throw new HttpError(404, 'Вход на этом устройстве больше не действует: войдите номером телефона и паролем');
   const group = await groups.get(r.group_id, { withArchived: true });
   const st = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
   return { st, group };

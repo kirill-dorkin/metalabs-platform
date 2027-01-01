@@ -1,8 +1,10 @@
 // Тест ученика: вопрос → ответ → следующий. В конце — разбор и «Пройти ещё раз».
 import { $, $$, api, esc, rich, codeInText, codeBlock, store, confirmDialog, toast } from '/app/core.js';
 
-let token = store.get('mlq_token');
-if (!token) location.replace('/quiz/');
+// тест у каждой вкладки свой (02.01: начали второй урок в соседней вкладке, и обновление первой открывало уже его)
+const mine = { get() { try { return sessionStorage.getItem('mlq_token'); } catch { return null; } }, set(v) { try { sessionStorage.setItem('mlq_token', v); } catch { /* приватный режим */ } } };
+let token = mine.get() || store.get('mlq_token');
+if (token) mine.set(token); else location.replace('/quiz/');
 
 let state = null;
 let index = 0;
@@ -16,7 +18,7 @@ async function load() {
   try {
     state = await api('/api/lesson/state', { token });
   } catch (e) {
-    if (e.status === 401) { store.del('mlq_token'); location.replace('/quiz/'); return; }
+    if (e.status === 401) { mine.set(''); store.del('mlq_token'); location.replace('/quiz/'); return; }
     $('#app').innerHTML = `<div class="center-wrap qz-center"><p class="error">${esc(e.message)}</p><button class="action" onclick="location.reload()">Обновить</button></div>`;
     return;
   }
@@ -28,6 +30,16 @@ async function load() {
   import('/app/tours.js').then((m) => m.tourFor('quiz-test', { delay: 900, ready: () => !!document.querySelector('.qz-options') })).catch(() => { /* */ });
 }
 
+const ELSEWHERE = 'Тест уже завершён в другой вкладке или на другом устройстве: ответы после этого не засчитываются.';
+// перед завершением сверяемся с сервером: часть ответов могла уйти из другой вкладки (02.01: «без ответа 7», а сохранены были 4)
+async function sync() {
+  const now = await api('/api/lesson/state', { token, timeout: 12_000 }).catch(() => null);
+  if (!now || state.status === 'done') return;
+  if (now.status === 'done') { state = now; renderReview(); scrollTo(0, 0); return toast(ELSEWHERE); }
+  let changed = false;
+  for (const q of now.questions) { const old = state.questions.find((x) => x.id === q.id); if (old && String(old.choice) !== String(q.choice)) { old.choice = q.choice; changed = true; } }
+  if (changed && index >= state.questions.length) renderFinish();
+}
 const answered = () => state.questions.filter((q) => q.choice.length).length;
 
 function header() {
@@ -101,7 +113,7 @@ async function save(q) {
     render();
   } catch (e) {
     saving = false;
-    if (e.finished) return load();
+    if (e.finished) { await load(); return toast(ELSEWHERE); }
     const here = state.questions[index] === q;
     toast(here ? e.message : `Ответ на вопрос ${state.questions.indexOf(q) + 1} не сохранён: ${e.message}`);
     if (index < state.questions.length) $('#answer').disabled = !draft.length;
@@ -147,6 +159,7 @@ function bindCommon() {
     if (i < 0 || i > state.questions.length) return;
     index = i;
     render();
+    if (i === state.questions.length) sync();
   }));
 }
 
@@ -206,7 +219,7 @@ async function retake() {
   try {
     const r = await api('/api/lesson/retake', { method: 'POST', token });
     token = r.token;
-    store.set('mlq_token', token);
+    store.set('mlq_token', token); mine.set(token);
     await load();
     scrollTo(0, 0);
   } catch (e) { toast(e.message); off(false); }

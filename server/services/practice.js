@@ -246,7 +246,7 @@ export async function check({ lessonId, part, files, code, device, ip, student =
   const last = await db.get('SELECT at FROM practice_attempts WHERE who = ? ORDER BY at DESC LIMIT 1', [who]);
   if (last && now - Number(last.at) < EVERY_MS) {
     const wait = Math.ceil((EVERY_MS - (now - Number(last.at))) / 1000);
-    throw new HttpError(429, `Следующая проверка — через ${wait} с. Пока сверьте шаг по «Проверьте:» в ТЗ.`, { reason: 'wait', wait });
+    throw new HttpError(429, `Следующая проверка — через ${wait} с. Пока сверьте шаг со строкой «Проверка» в ТЗ.`, { reason: 'wait', wait });
   }
   const r = await grade(id, part, files);
   // не тот архив (нет index.html / script.js) — не попытка: не записываем и не заставляем ждать 30 секунд

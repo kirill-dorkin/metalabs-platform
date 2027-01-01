@@ -267,6 +267,15 @@ ui('новый ученик из CRM сразу по ссылке урока: н
     await open(new URL(qr.url).pathname + new URL(qr.url).search, { teacher: false });
     assert.ok(await waitFor("document.querySelector('#accMail')"), 'QR: вход телефоном и паролем');
     assert.equal(await evaluate("!!document.querySelector('#pin')"), false, 'QR: поля кода нет');
+    // 02.01: верный вход, а отметки нет: сказать почему, а не показать ту же пустую форму
+    const enter = () => evaluate("(() => { document.querySelector('#accMail').value = '0555 702 003'; document.querySelector('#accPass').value = '0000'; document.querySelector('#accGo').click(); })()");
+    await open(seed.qrPath, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#accMail')")); await enter();
+    assert.ok(await waitFor("/другой группе/.test(document.querySelector('#err')?.innerText || '')"), 'QR чужой группы');
+    await evaluate('localStorage.clear()');
+    await open(`/att/?c=${room.code}&t=xxxxxxxxxxxx`, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#accMail')")); await enter();
+    assert.ok(await waitFor("/Вы вошли/.test(document.querySelector('#body').innerText) && /вводить больше ничего не нужно/.test(document.querySelector('#body').innerText)"), 'QR сменился, пока вводили пароль');
   }
   assert.deepEqual(errors(), []);
 });
@@ -2401,8 +2410,10 @@ ui('проект урока: печатаю по шагам, собранное 
   await open('/project/?l=js/16', { teacher: false });
   await evaluate("localStorage.clear()"); await cdp('Page.reload');
   assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"), 'первый шаг');
-  const S = await steps16(), text = (id) => evaluate(`document.getElementById('${id}').textContent`);
-  await tap('#in');
+  const S = await steps16(), text = (id) => evaluate(`document.getElementById('${id}').textContent`), focused = () => evaluate("document.activeElement.id || document.activeElement.tagName");
+  // 02.01: на ноутбуке печатать можно сразу; Tab из кода не уводит
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+  assert.equal(await focused(), 'in');
   await typeKeys(S[0].slice(0, 4) + '#');
   assert.equal(await evaluate("document.querySelectorAll('#code .cur.bad').length"), 1, 'неверный знак красный и дальше не пускает');
   await typeKeys('ы');
@@ -2413,9 +2424,14 @@ ui('проект урока: печатаю по шагам, собранное 
   await cdp('Page.reload');
   assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"));
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('ml-project:')))).at`), 30, 'после перезагрузки продолжаю с того же знака');
-  await tap('#in');
-  await typeKeys(S[0].slice(30));
+  // 02.01: тот же проект печатают в соседней вкладке: эта вкладка продолжает с того же места, а не затирает его
+  await evaluate(`(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('ml-project:')), v = JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), at: 32 }); localStorage.setItem(k, v); dispatchEvent(new StorageEvent('storage', { key: k, newValue: v })); })()`);
+  await typeKeys(S[0].slice(32));
   assert.ok(await waitFor("!document.getElementById('next').hidden"), 'шаг собран: «Дальше»');
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 });
+  await sleep(200);
+  assert.match(await text('count'), /Шаг 1/, '02.01: Enter по привычке после последней строки подсказку не пропускает');
+  assert.ok(await waitFor("document.activeElement.id === 'next'"), 'через секунду Enter нажимает «Дальше»');
   await tap('#next');
   await typeKeys(S[1]);
   assert.ok(await waitFor("!document.getElementById('next').hidden"));
@@ -2425,6 +2441,9 @@ ui('проект урока: печатаю по шагам, собранное 
   await tap('#next');
   assert.ok(await waitFor("document.getElementById('zip')"), 'в конце «Скачать проект»');
   assert.match(await text('step'), /Проект собран/);
+  assert.equal(await text('note'), '', '02.01: подсказки прошлого шага под собранным проектом нет');
+  await tap('#again');
+  assert.deepEqual([await text('again'), await text('count')], ['Точно? Всё сотрётся', 'Готово'], '02.01: одно нажатие собранное не стирает');
   // скачанное — настоящий архив с файлами проекта без меток
   const zip = await evaluate(`(async () => { let b; const o = URL.createObjectURL; URL.createObjectURL = (x) => { b = x; return o(x); }; HTMLAnchorElement.prototype.click = function () { window.__name = this.download; }; document.getElementById('zip').click();
     for (let i = 0; i < 40 && !b; i++) await new Promise((r) => setTimeout(r, 50)); const t = new TextDecoder().decode(await b.arrayBuffer()); return JSON.stringify({ name: window.__name, pk: t.slice(0, 2), files: ['index.html', 'style.css', 'script.js'].every((f) => t.includes('js-16-project/' + f)), marks: /[▸◂]/.test(t) }); })()`);
@@ -2432,7 +2451,8 @@ ui('проект урока: печатаю по шагам, собранное 
   assert.deepEqual(errors(), []);
 });
 ui('проект урока с телефона: код и проект вкладками, по ширине ничего не вылезает', async () => {
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 740, deviceScaleFactor: 2, mobile: true });
+  const phone = (height) => cdp('Emulation.setDeviceMetricsOverride', { width: 375, height, screenWidth: 375, screenHeight: 740, deviceScaleFactor: 2, mobile: true });
+  await phone(740); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
   try {
     await open('/project/?l=js/16', { teacher: false });
     await evaluate("localStorage.clear()"); await cdp('Page.reload');
@@ -2442,8 +2462,18 @@ ui('проект урока с телефона: код и проект вкла
     await tap('[data-tab="out"][aria-pressed]');
     assert.deepEqual([await vis('.pj-code'), await vis('.pj-out')], [false, true], '«Мой проект»');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'нет прокрутки вбок');
+    await tap('[data-tab="code"][aria-pressed]'); await tap('#code');
+    // 02.01: клавиатура закрыла низ экрана: печатаемый знак всё время над ней
+    await phone(330);
+    assert.ok(await waitFor("document.body.classList.contains('pj-kb')"));
+    const first = (await steps16())[0], seen = `(() => { const c = document.querySelector('#code .cur')?.getBoundingClientRect(), b = document.querySelector('#scroll').getBoundingClientRect(); return !c || c.top >= b.top && c.bottom <= b.bottom && b.bottom < innerHeight; })()`;
+    for (let i = 0; i < first.length; i += 9) { assert.ok(await evaluate(seen), 'виден знак ' + i); await typeKeys(first.slice(i, i + 9)); }
+    await phone(740);
+    assert.deepEqual([await vis('.pj-code'), await vis('.pj-out'), await vis('#next')], [false, true, true], '02.01: шаг закончен, на экране результат и «Дальше»');
+    await tap('#next');
+    assert.deepEqual([await vis('.pj-code'), await vis('.pj-out')], [true, false], '«Дальше» возвращает к коду');
     assert.ok(await evaluate("parseFloat(getComputedStyle(document.getElementById('in')).fontSize) >= 16"), 'айфон не приближает страницу при наборе');
-  } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  } finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
 ui('проект урока на трансляции: у ученика кнопка, у преподавателя ход класса', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI проект', students: 'Токтосунова Айдана\nИсаев Бекзат', position: 'js/16' });
@@ -2464,6 +2494,13 @@ ui('проект урока на трансляции: у ученика кно�
   await open(`/js/16/?live=${room.code}#${slide + 1}`);
   assert.ok(await waitFor("/Исаев Бекзат\\s+24%/.test(document.getElementById('tpBoard')?.innerText || '')", 15_000), 'на доске преподавателя ученик и его ход: ' + await evaluate("document.querySelector('.slide, main')?.innerText.slice(0, 300)"));
   assert.ok(await evaluate("!document.getElementById('tpIn')"), 'поля набора у преподавателя нет');
+  // 02.01: собрал проект дома, на уроке открыл готовый: для преподавателя закончил, а не «не начал»
+  await evaluate("(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('ml-project:')); localStorage.setItem(k, JSON.stringify({ n: 6, at: 0, errors: 3, ms: 600000, sent: true })); })()");
+  await open(`/project/?l=js/16&code=${room.code}`, { teacher: false });
+  assert.ok(await waitFor("document.getElementById('zip')"));
+  await sleep(700);
+  assert.deepEqual((await call('GET', `/api/live/${room.code}/typing/board?item=20&run=project-js-16`)).students.filter((x) => x.done).map((x) => x.name), ['Исаев Бекзат']);
+  await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });
 // прежний набор кода на время остался у хакатонов и запасным: уроки этих тестов получили проекты (01.01), здесь проект убираем до показа
@@ -5459,6 +5496,9 @@ test('практика в браузере: правка сразу видна, 
   assert.match(await evaluate('document.querySelector("#res").innerText'), /Шаг 2/, 'у первого несделанного шага сказано, что не совпало');
   assert.match(await evaluate('document.querySelector("#check").innerText'), /через \d+ с/i, 'следующая проверка не раньше чем через 30 секунд');
   assert.ok(await evaluate('/buyButtons/.test(JSON.parse(localStorage.getItem("ml-practice:anon:js/16:joint")).files["script.js"])'), 'сделанное сохранено в браузере');
+  // 02.01: то же задание дописали в соседней вкладке: здесь показан новый код, следующая правка его не сотрёт
+  await evaluate(`(() => { const k = 'ml-practice:anon:js/16:joint', d = JSON.parse(localStorage.getItem(k)); d.files['script.js'] += '// из соседней вкладки'; const v = JSON.stringify(d); localStorage.setItem(k, v); dispatchEvent(new StorageEvent('storage', { key: k, newValue: v })); })()`);
+  assert.ok(await evaluate('document.querySelector("#editor").value.endsWith("// из соседней вкладки")'), 'код из другой вкладки на месте');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 760, deviceScaleFactor: 2, mobile: true });
   try {
     assert.ok(await waitFor('innerWidth === 370'), 'узкое окно');
@@ -5497,6 +5537,45 @@ ui('код цветной: проект урока, поле практики, �
 
 // 26.12 (STATUS «Известные проблемы» 25.12): черновик практики свой у каждого ученика. Общий компьютер класса: ученица А набрала код
 // и вышла, вошёл ученик Б — у него заготовка, а не код А; А вернулась — её код на месте. Черновик в прежнем ключе (без ученика) переходит к первому
+// 02.01: у каждой вкладки свой тест; отставшая вкладка сверяет ответы с сервером и говорит, что тест завершён не в ней
+ui('тест урока в двух вкладках', async () => {
+  await open('/quiz/', { teacher: false });
+  const api = (method, path, body, token) => evaluate(`fetch('/api/lesson/${path}', { method: '${method}', headers: { 'Content-Type': 'application/json', 'X-Attempt-Token': ${JSON.stringify(token || '')} }, body: ${body ? JSON.stringify(JSON.stringify(body)) : 'undefined'} }).then((r) => r.json())`);
+  const start = async (lessonId) => (await api('POST', 'start', { lessonId, fullName: 'Вкладкина Айпери', device: 'two-tabs' })).token;
+  const a = await start('js/14'), b = await start('js/13'), toTab = (t) => evaluate(`localStorage.setItem('mlq_token', '${t}')`);
+  try {
+    await evaluate('sessionStorage.clear()'); await toTab(a);
+    await open('/quiz/test', { teacher: false });
+    assert.ok(await waitFor('/JavaScript #14/i.test(document.querySelector(".qz-title")?.innerText || "")'));
+    await toTab(b); await cdp('Page.reload');
+    assert.ok(await waitFor('document.querySelector(".qz-title")'));
+    assert.match(await evaluate('document.querySelector(".qz-title").innerText'), /JavaScript #14/i, 'после обновления тест этой вкладки');
+    const [q1] = (await api('GET', 'state', null, a)).questions;
+    await api('PUT', 'answer', { id: q1.id, choice: [0] }, a);
+    await tap('.qz-dot.fin');
+    assert.ok(await waitFor('/Отвечено 1 из/.test(document.querySelector(".qz-finish").innerText)'), 'ответ из другой вкладки посчитан');
+    await api('POST', 'finish', null, a);
+    await tap('.qz-dot[data-go="1"]'); await tap('.qz-opt'); await tap('#answer');
+    assert.ok(await waitFor('document.querySelector(".qz-review") && /завершён в другой вкладке/.test(document.body.innerText)'), 'разбор и причина');
+  } finally { await evaluate('sessionStorage.clear(); localStorage.clear()'); }
+});
+
+// 02.01: «Архив для VS Code» у несуществующего задания скачивал саму страницу; обрыв связи назывался «Задание не найдено»
+ui('практика и тест урока: задания нет или нет связи', async () => {
+  await open('/practice/?l=js/99&p=joint', { teacher: false });
+  assert.ok(await waitFor('/Задание не найдено/.test(document.querySelector("#steps").innerText)'));
+  assert.deepEqual(await evaluate('[document.querySelector("#zip").getBoundingClientRect().width, document.querySelector("#steps a")?.getAttribute("href")]'), [0, '/me/'], 'архива нет, есть дорога в кабинет');
+  await cdp('Network.setBlockedURLs', { urls: ['*/js/16/meta.js*', '*/api/lesson/lessons*'] });
+  try {
+    await open('/practice/?l=js/16&p=joint', { teacher: false });
+    assert.ok(await waitFor('/проверьте интернет/.test(document.querySelector("#steps").innerText)'), 'обрыв связи назван обрывом');
+    await open('/quiz/?lesson=js/14', { teacher: false });
+    assert.ok(await waitFor('/Не получилось загрузить тест/.test(document.querySelector("#join").innerText) && document.querySelector("#join button").innerText.trim().toLowerCase() === "обновить"'), 'тест: «Обновить», а не форма без урока');
+  } finally { await cdp('Network.setBlockedURLs', { urls: [] }); }
+  await open('/quiz/?lesson=js/14', { teacher: false });
+  assert.ok(await waitFor('/JavaScript #14/i.test(document.querySelector("#pickedTitle")?.innerText || "")'), 'связь вернулась: урок выбран');
+});
+
 ui('практика в браузере: на общем компьютере у каждого ученика свой черновик', async () => {
   await open('/practice/?l=js/16&p=joint', { teacher: false });
   await evaluate('localStorage.clear(); localStorage.setItem("ml-practice:js/16:joint", JSON.stringify({ files: { "index.html": "<p>прежний</p>" }, at: 1 })); localStorage.setItem("mlp_me", "AAAAAAAAAAAAAAAAAAAA")');
@@ -5506,7 +5585,9 @@ ui('практика в браузере: на общем компьютере �
   assert.ok(await waitFor(`localStorage.getItem(${JSON.stringify(keyA)}) !== null && localStorage.getItem("ml-practice:js/16:joint") === null`), 'прежний черновик перешёл к первой ученице');
   assert.equal(await evaluate('Object.keys(localStorage).some((k) => k.startsWith("ml-practice:") && k.includes("AAAA"))'), false, 'ключа ученика в именах хранилища нет');
   await evaluate(`localStorage.setItem(${JSON.stringify(keyA)}, JSON.stringify({ files: { "script.js": "// код ученицы А" }, at: 2 })); localStorage.setItem("mlp_me", "BBBBBBBBBBBBBBBBBBBB")`);
-  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  // 02.01: вошёл в соседней вкладке, а практика осталась открытой: она сама открывается за него, чужой код не сдаётся
+  await evaluate('window.__old = 1; dispatchEvent(new StorageEvent("storage", { key: "mlp_me", newValue: "BBBBBBBBBBBBBBBBBBBB" }))');
+  assert.ok(await waitFor('!window.__old && document.querySelector("#editor")?.value'), 'страница открылась заново');
   assert.ok(await waitFor('/ШАГ 1/.test(document.querySelector("#editor").value)'), 'у ученика Б заготовка задания');
   assert.equal(await evaluate('document.querySelector("#editor").value.includes("код ученицы А")'), false, 'чужого кода нет');
   await evaluate('localStorage.setItem("mlp_me", "AAAAAAAAAAAAAAAAAAAA")');

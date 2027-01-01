@@ -83,10 +83,16 @@ function renderMe(group, me) {
   }
 }
 
+// уроки не загрузились: без них кнопка «Начать тест» просила бы выбрать урок, которого на экране нет (02.01)
+function lost(e) {
+  $('#join').innerHTML = `<h2>Не получилось загрузить тест</h2><p class="sub">${esc(e.message)}. Проверьте интернет и нажмите «Обновить».</p><button class="action big" type="button" onclick="location.reload()" style="margin-top:16px">Обновить</button>`;
+}
+const broke = (e) => e.network || e.status >= 500;
+
 // из кабинета: «Это вы — ФИО»; «Не вы?» — обычный вход (телефон и пароль)
 async function fromCabinet(lesson) {
   let w;
-  try { w = await api('/api/me/' + encodeURIComponent(ME) + '/work/' + lesson.id); } catch (e) { if (e.status === 403) location.replace('/me/'); return; } // доступ закрыт: причина в кабинете; ключ устарел: обычный вход
+  try { w = await api('/api/me/' + encodeURIComponent(ME) + '/work/' + lesson.id); } catch (e) { if (e.status === 403) location.replace('/me/'); if (broke(e)) throw e; return; } // доступ закрыт: причина в кабинете; ключ устарел: обычный вход
   meName = w.who;
   $('#rosterBox').classList.remove('hidden');
   $('#nameField').classList.add('hidden');
@@ -102,16 +108,16 @@ async function fromCabinet(lesson) {
 async function load() {
   try {
     lessons = await api('/api/lesson/lessons');
-  } catch (e) { showError(e.message); return; }
+  } catch (e) { return lost(e); }
   const wanted = new URLSearchParams(location.search).get('lesson');
   let fromLink = lessons.find((l) => l.id === wanted);
   // набор «возврата» (review/…) в общем списке не показывается — берём его по ссылке; со ссылкой группы — ещё и список группы
   if (wanted && (!fromLink || G)) {
-    try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted) + (G ? '&g=' + encodeURIComponent(G) + '&device=' + encodeURIComponent(deviceId()) : '')); } catch { /* остаётся урок из списка */ }
+    try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted) + (G ? '&g=' + encodeURIComponent(G) + '&device=' + encodeURIComponent(deviceId()) : '')); } catch (e) { if (broke(e)) return lost(e); /* иначе остаётся урок из списка */ }
   }
   if (fromLink) { track = fromLink.track; pick(fromLink, true); }
   if (fromLink?.group?.needCode) renderMe(fromLink.group, fromLink.me);
-  if (ME && fromLink) await fromCabinet(fromLink);
+  if (ME && fromLink) try { await fromCabinet(fromLink); } catch (e) { return lost(e); }
   renderTracks();
   renderList();
 }
@@ -128,6 +134,7 @@ $('#join').addEventListener('submit', async (e) => {
     const r = await api('/api/lesson/start', { method: 'POST', body });
     if (!needCode && !meName) store.set('mlq_name', $('#fullName').value.trim());
     store.set('mlq_token', r.token);
+    try { sessionStorage.setItem('mlq_token', r.token); } catch { /* приватный режим */ }
     location.href = '/quiz/test';
   } catch (err) {
     if (err.field === 'pin') { known = ''; renderMe({ needCode: true, title: $('#groupName').textContent.replace('· ', '') }, null); showError('Войдите номером телефона и паролем.'); }

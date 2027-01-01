@@ -21,8 +21,8 @@ const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 export async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
-  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak, archived, exit_at, left_at FROM students WHERE report_token = ?', [String(token)]);
-  if (!r) throw new HttpError(404, 'Ссылка не найдена — попросите у преподавателя новую');
+  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak, archived, left_reason, exit_at, left_at FROM students WHERE report_token = ?', [String(token)]);
+  if (!r) throw new HttpError(404, 'Вход на этом устройстве больше не действует: войдите номером телефона и паролем');
   return r;
 }
 

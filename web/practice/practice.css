@@ -54,7 +54,7 @@ a.pr-primary { width: auto; }
 .pr-do .pr-primary { flex: 1; width: auto; white-space: nowrap; }
 .pr-do .pr-btn:disabled { color: var(--muted); cursor: default; border-color: var(--line); }
 .pr-sent { margin: 8px 0 0; min-height: 40px; font-size: 14px; line-height: 20px; color: var(--soft); }
-.pr-sent a { color: var(--accent-ink); font-weight: 600; }
+.pr-sent a, .pr-wait a, .pr-res a { color: var(--accent-ink); font-weight: 600; }
 .pr-from { padding: 0 4px; }
 .pr-from .pr-link { padding: 4px 0; color: var(--accent-ink); text-align: left; }
 .pr-res p { margin: 8px 0 0; }
