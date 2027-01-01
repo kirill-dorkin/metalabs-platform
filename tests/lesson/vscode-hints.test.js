@@ -74,12 +74,15 @@ test('ключ со слайда', () => {
   assert.deepEqual(parseKey('JS11-2'), { track: 'js', n: 11, part: 'solo' });
   assert.deepEqual(parseKey(' js11-3 '), { track: 'js', n: 11, part: 'homework' });
   assert.deepEqual(parseKey('html12'), { track: 'html', n: 12, part: null });
+  // 02.01: второй месяц HTML&CSS открывал задание Git; «Начать заново» спрашивает по имени папки курса
+  assert.deepEqual(parseKey('html14-1'), { track: 'htmlx', n: 14, part: 'joint' });
+  assert.deepEqual(parseKey('htmlx20'), { track: 'htmlx', n: 20, part: null });
 });
 
 // файл для скачивания собран из текущих исходников (иначе ученики скачают старое расширение)
 test('web/vscode/metalabs.vsix — из текущих файлов vscode/', async () => {
   const { execFileSync } = await import('node:child_process');
-  for (const f of ['package.json', 'extension.js', 'hints.js', 'README.md', 'LICENSE.md']) {
+  for (const f of ['package.json', 'extension.js', 'hints.js', 'zip.js', 'README.md', 'LICENSE.md']) {
     const inZip = execFileSync('unzip', ['-p', path.join(ROOT, 'web/vscode/metalabs.vsix'), 'extension/' + f]).toString('utf8');
     assert.equal(inZip, fs.readFileSync(path.join(ROOT, 'vscode', f), 'utf8'), f + ' в .vsix устарел — запустите node scripts/build-vscode.mjs');
   }

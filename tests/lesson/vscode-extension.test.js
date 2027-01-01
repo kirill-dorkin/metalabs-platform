@@ -13,13 +13,16 @@ const require = createRequire(import.meta.url);
 
 test('расширение: ключ → задание в папке → проверка по шагам; подсказки в коде', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ml-home-'));
-  const got = [];
+  const got = []; let gitSent = null;
   const srv = http.createServer((req, res) => {
-    let body = ''; req.on('data', (c) => { body += c; });
+    const chunks = []; req.on('data', (c) => chunks.push(c));
     req.on('end', () => {
+      const raw = Buffer.concat(chunks), body = raw.toString();
       got.push(req.method + ' ' + req.url.split('?')[0]);
       if (req.url === '/js/11/meta.js') return res.end('window.LESSON = ' + JSON.stringify({ title: 'Объекты', materials: { joint: { title: 'Вместе: напиток', files: ['script.js', 'index.html'] } } }) + ';\n');
-      if (req.url.startsWith('/js/11/materials/joint/')) return res.end('// файл ' + req.url.split('/').pop() + '\n');
+      if (req.url === '/js/11/materials/joint.zip') return res.end(zip({ 'joint/script.js': Buffer.from('// файл script.js\n'), 'joint/index.html': Buffer.from('<p></p>'), 'joint/img/latte.svg': Buffer.from('<svg/>') }));
+      if (req.url.startsWith('/git/01/')) return res.end(req.url.endsWith('meta.js') ? 'window.LESSON = ' + JSON.stringify({ title: 'Git', materials: { joint: { title: 'История' } } }) : zip({ 'joint/TASK.md': Buffer.from('# Шаги') }));
+      if (req.url.startsWith('/api/practice/git/01/joint/check')) { gitSent = raw; return res.end(JSON.stringify({ steps: [], done: 1, total: 1 })); }
       if (req.url.startsWith('/api/practice/js/11/joint/check')) {
         const files = JSON.parse(body).files;
         return res.end(JSON.stringify({ steps: [{ n: 1, title: 'НАПИТОК', state: 'ok' }, { n: 2, title: 'КЛЮЧ', state: 'bad' }], done: 1, total: 2, first: { n: 2, title: 'КЛЮЧ', labels: ['вывод'], mine: [Object.keys(files).sort().join(',')] }, notes: [] }));
@@ -79,7 +82,7 @@ test('расширение: ключ → задание в папке → про
     await commands['metalabs.check']();
     assert.match(html, /1 из 2 шагов/);
     assert.match(html, /✗ Шаг 2/);
-    assert.match(html, /index\.html,script\.js/, 'на проверку ушли файлы папки без .metalabs.json');
+    assert.match(html, /img\/latte\.svg,index\.html,script\.js/, 'на проверку ушли файлы папки без .metalabs.json');
     assert.ok(got.includes('POST /api/practice/js/11/joint/check'));
 
     // 18.11: левая панель «Задание» — ключ без части + «Сами» → папка js-11-solo открылась сразу, без окон
@@ -95,19 +98,35 @@ test('расширение: ключ → задание в папке → про
     assert.equal(folder, dir, 'уже скачанное — открывается сразу, без вопроса');
     provider.resolveWebviewView(wv);
     assert.match(wv.webview.html, /Сейчас открыто[\s\S]*Проверить задание/);
+    // 02.01: практика Git: история из .git уходит на проверку
+    await onMsg({ type: "open", key: "git1-1", part: "" });
+    fs.mkdirSync(path.join(folder, '.git')); fs.writeFileSync(path.join(folder, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+    await commands['metalabs.check']();
+    assert.deepEqual(Object.keys(unzip(gitSent)).sort(), ['.git/HEAD', 'TASK.md']);
   } finally {
     process.env.HOME = oldHome; Module._resolveFilename = resolve; delete require.cache.vscode; srv.close();
     fs.rmSync(home, { recursive: true, force: true });
   }
 });
 
-// проверка безопасности 18.11: имена файлов приходят с сервера — нельзя писать за пределы папки задания
-test('расширение: имя файла с ../ с сервера — ничего не записано вне папки', async () => {
-  const src = fs.readFileSync(path.join(ROOT, 'vscode/extension.js'), 'utf8');
-  assert.match(src, /странное имя файла/);
-  const re = /\^\[\\w\\-\.\/\]\+\\\.\(html\|css\|js\|json\|svg\|png\|jpe\?g\|gif\|webp\|md\|txt\)\$\/i/;
-  assert.match(src, re, 'список разрешённых имён на месте');
-  const ok = (f) => /^[\w\-./]+\.(html|css|js|json|svg|png|jpe?g|gif|webp|md|txt)$/i.test(f) && !f.split('/').some((x) => !x || x.startsWith('.'));
-  assert.equal(ok('script.js'), true); assert.equal(ok('pages/contacts.html'), true);
-  assert.equal(ok('../.ssh/authorized_keys'), false); assert.equal(ok('../evil.js'), false); assert.equal(ok('.vscode/settings.json'), false); assert.equal(ok('/etc/x.js'), false);
+// 02.01: задания TypeScript, React, Node и NestJS не открывались, у других не хватало файлов; проверка безопасности 18.11: имена
+// файлов приходят с сервера, писать за пределы папки задания нельзя
+const { safeName, unzip, zip } = require(path.join(ROOT, 'vscode/zip.js'));
+test('расширение: архив каждого задания курса раскрывается целиком, имена безопасные', () => {
+  let n = 0;
+  for (const t of ['html', 'htmlx', 'js', 'git', 'ts', 'react', 'node', 'nest']) for (const l of fs.readdirSync(path.join(ROOT, 'course', t)).filter((x) => /^\d\d$/.test(x))) for (const part of ['joint', 'solo']) {
+    const dir = path.join(ROOT, 'course', t, l, 'materials', part);
+    if (!fs.existsSync(dir + '.zip')) continue;
+    for (const [f, data] of Object.entries(unzip(fs.readFileSync(dir + '.zip')))) {
+      assert.ok(f.startsWith(part + '/') && safeName(f.slice(part.length + 1)), `${t}/${l} ${f}`);
+      assert.ok(data.equals(fs.readFileSync(path.join(dir, f.slice(part.length + 1)))), `${t}/${l} ${f}: содержимое`); n++;
+    }
+  }
+  assert.ok(n > 500, 'проверено файлов: ' + n);
+  for (const f of ['../.ssh/authorized_keys', '../evil.js', '.vscode/settings.json', '/etc/x.js', 'a//b.js', 'run.sh', '.git/config']) assert.equal(safeName(f), false, f);
+});
+test('расширение: практика Git уходит архивом с .git, сервер его читает', async () => {
+  const { readZip } = await import('../../server/zip.js');
+  const got = readZip(zip({ '.git/HEAD': Buffer.from('ref: refs/heads/main\n'), '.git/objects/ab/cd': Buffer.from([0, 255, 1]), 'TASK.md': Buffer.from('# Кофейня') }));
+  assert.equal(got['TASK.md'], '# Кофейня'); assert.deepEqual([...got['.git/objects/ab/cd']], [0, 255, 1]); assert.equal(String(got['.git/HEAD']), 'ref: refs/heads/main\n');
 });

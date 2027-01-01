@@ -8,6 +8,7 @@ const http = require('http');
 const https = require('https');
 const crypto = require('crypto');
 const { hintsFor, parseKey } = require('./hints');
+const { safeName, unzip, zip } = require('./zip');
 
 const PART_NAMES = { joint: 'Вместе', solo: 'Сами', homework: 'Домашка' };
 const LEVEL = { error: vscode.DiagnosticSeverity.Error, warn: vscode.DiagnosticSeverity.Warning, info: vscode.DiagnosticSeverity.Information };
@@ -17,7 +18,7 @@ const pad = (n) => String(n).padStart(2, '0');
 function request(url, { method = 'GET', body = null } = {}) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith('https:') ? https : http;
-    const req = lib.request(url, { method, headers: body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}, timeout: 20000 }, (res) => {
+    const req = lib.request(url, { method, headers: body ? { 'Content-Type': Buffer.isBuffer(body) ? 'application/zip' : 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}, timeout: 20000 }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) { res.resume(); return resolve(request(new URL(res.headers.location, url).href, { method, body })); }
       const chunks = []; res.on('data', (c) => chunks.push(c)); res.on('end', () => { const buf = Buffer.concat(chunks); resolve({ status: res.statusCode, buf, text: buf.toString('utf8') }); });
     });
@@ -78,7 +79,6 @@ async function openTask(ctx, given) {
     vscode.env.openExternal(vscode.Uri.parse(server() + '/me/lesson/' + k.track + '/' + pad(k.n)));
     return fail('Домашнее задание открывается в кабинете ученика после теста урока: ссылка открылась в браузере. Скачайте архив там и откройте папку в VS Code.');
   }
-  const files = meta.materials[part].files || [];
   const dir = path.join(os.homedir(), 'MetaLabs', k.track + '-' + pad(k.n) + '-' + part);
   if (fs.existsSync(path.join(dir, '.metalabs.json')) && !(given && given.fresh)) {
     // уже скачано: из панели — сразу открываем свой код; «начать заново» — отдельной кнопкой
@@ -91,14 +91,15 @@ async function openTask(ctx, given) {
   if (given) view.post({ type: 'busy', msg: 'Скачиваем «' + meta.materials[part].title + '»…' });
   try {
     await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Скачиваем задание…' }, async () => {
-      for (const f of files) {
-        // имена файлов приходят с сервера: только обычные файлы внутри папки задания (не ../, не скрытые, не абсолютные пути)
-        const target = path.resolve(dir, f);
-        if (!/^[\w\-./]+\.(html|css|js|json|svg|png|jpe?g|gif|webp|md|txt)$/i.test(f) || f.split('/').some((x) => !x || x.startsWith('.')) || !target.startsWith(path.resolve(dir) + path.sep)) throw new Error('странное имя файла ' + f);
-        const r = await request(base + '/materials/' + part + '/' + f.split('/').map(encodeURIComponent).join('/'));
-        if (r.status !== 200) throw new Error('нет файла ' + f);
+      // тот же архив, что «Скачать ZIP» на слайде: все файлы задания, с картинками и package.json (02.01: список из meta.js был неполным)
+      const r = await request(base + '/materials/' + part + '.zip');
+      if (r.status !== 200) throw new Error('нет архива задания');
+      const files = Object.entries(unzip(r.buf)).map(([f, data]) => [f.replace(part + '/', ''), data]);
+      const odd = files.find(([f]) => !safeName(f));
+      if (odd) throw new Error('странное имя файла ' + odd[0]);
+      for (const [f, data] of files) {
         fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
-        fs.writeFileSync(path.join(dir, f), r.buf); // как есть: картинки не портим
+        fs.writeFileSync(path.join(dir, f), data); // как есть: картинки не портим
       }
     });
   } catch (e) { return fail('Не получилось скачать: ' + e.message); }
@@ -162,7 +163,7 @@ async function welcome(ctx) {
   const t = taskHere();
   if (!t || ctx.globalState.get('metalabs.welcome') !== t.dir) return;
   await ctx.globalState.update('metalabs.welcome', null);
-  const first = ['script.js', 'index.html', 'style.css'].map((f) => path.join(t.dir, f)).find((f) => fs.existsSync(f));
+  const first = ['script.js', 'TASK.md', 'TASK.ts', 'src/TASK.ts', 'src/App.tsx', 'src/main.ts', 'index.html', 'style.css'].map((f) => path.join(t.dir, f)).find((f) => fs.existsSync(f));
   if (first) await vscode.window.showTextDocument(vscode.Uri.file(first));
   const page = path.join(t.dir, 'index.html');
   const a = await vscode.window.showInformationMessage(`${t.title}. Задание — в комментариях: «Что», «Как», «Проверка». Код пишите под каждым шагом. Ошибки подчеркнутся с подсказкой — наведите мышь. Готово — кнопка «Проверить» внизу.`, ...(fs.existsSync(page) ? ['Открыть страницу в браузере'] : []));
@@ -175,13 +176,14 @@ async function checkTask(ctx) {
   const t = taskHere();
   if (!t) return vscode.window.showWarningMessage('Сначала откройте задание: значок M слева → код задания со слайда, например html13-1.');
   await vscode.workspace.saveAll(false);
-  const files = {};
+  const files = {}, git = t.track === 'git' ? {} : null; // практику Git проверяют по истории: вся папка архивом, вместе с .git (02.01)
   const walk = (d, rel) => {
     for (const f of fs.readdirSync(d)) {
-      if (f.startsWith('.') || f === 'node_modules') continue;
+      if ((f.startsWith('.') && !(git && /^\.git(ignore)?$/.test(rel ? '' : f))) || f === 'node_modules') continue;
       const p = path.join(d, f), r = rel ? rel + '/' + f : f, st = fs.statSync(p);
       if (st.isDirectory()) walk(p, r);
-      else if (Object.keys(files).length < 200) files[r] = /\.(html?|css|svg|m?js|ts|json)$/i.test(f) && st.size < 2e6 ? fs.readFileSync(p, 'utf8') : '';
+      else if (git) git[r] = fs.readFileSync(p);
+      else if (Object.keys(files).length < 200) files[r] = /\.(html?|css|svg|m?js|jsx|tsx?|json|prisma)$/i.test(f) && st.size < 2e6 ? fs.readFileSync(p, 'utf8') : '';
     }
   };
   walk(t.dir, '');
@@ -190,7 +192,7 @@ async function checkTask(ctx) {
   let r;
   try {
     r = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: 'MetaLabs: проверяем…' }, () =>
-      request(server() + '/api/practice/' + t.track + '/' + pad(t.n) + '/' + t.part + '/check?device=' + device, { method: 'POST', body: JSON.stringify({ files }) }));
+      request(server() + '/api/practice/' + t.track + '/' + pad(t.n) + '/' + t.part + '/check?device=' + device, { method: 'POST', body: git ? zip(git) : JSON.stringify({ files }) }));
   } catch (e) { return vscode.window.showErrorMessage('Нет связи с платформой: ' + e.message); }
   let d = {}; try { d = JSON.parse(r.text); } catch { /* не JSON */ }
   if (r.status !== 200) return vscode.window.showWarningMessage(d.error || 'Не получилось проверить (' + r.status + '). Попробуйте ещё раз.');

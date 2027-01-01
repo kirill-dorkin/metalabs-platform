@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const SRC = path.join(ROOT, 'vscode');
-const FILES = ['package.json', 'extension.js', 'hints.js', 'README.md', 'LICENSE.md', 'icon.png', 'media/activity.svg'];
+const FILES = ['package.json', 'extension.js', 'hints.js', 'zip.js', 'README.md', 'LICENSE.md', 'icon.png', 'media/activity.svg'];
 const pkg = JSON.parse(fs.readFileSync(path.join(SRC, 'package.json'), 'utf8'));
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
