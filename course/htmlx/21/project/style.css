@@ -1,0 +1,56 @@
+/* Такса нарисована в index.html, её вид готов в dog.css. Здесь размеры: их пишете вы */
+/* ▸ 1 */
+h1 {
+  font-size: 3.5rem;
+}
+.lead {
+  font-size: 1.25rem;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.dog {
+  width: 90%;
+  max-width: 900px;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.puppy {
+  width: 50%;
+  max-width: 300px;
+}
+/* ◂ */
+
+/* ▸ 4 */
+.puppy {
+  transition: width 1s, max-width 1s;
+}
+.puppy:hover {
+  width: 90%;
+  max-width: 900px;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.pass h2 {
+  font-size: 2.5rem;
+}
+.facts b {
+  font-size: 1.75rem;
+}
+/* ◂ */
+
+/* ▸ 6 */
+@media (max-width: 1000px) {
+  h1 {
+    font-size: 2.25rem;
+  }
+  .room {
+    grid-template-columns: 1fr;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}
+/* ◂ */

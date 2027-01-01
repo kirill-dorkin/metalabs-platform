@@ -1,0 +1,47 @@
+/* Рисунок и места готовы в poster.css. Шрифты, строки и прозрачность пишете вы */
+/* ▸ 1 */
+.title {
+  font-family: Impact, sans-serif;
+  line-height: 1.1;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.poster {
+  font-family: Georgia, serif;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.info {
+  background-color: rgba(10, 12, 50, 0.75);
+}
+/* ◂ */
+
+/* ▸ 4 */
+.band {
+  line-height: 1.7;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.glow {
+  background-color: rgba(255, 224, 130, 0.25);
+}
+/* ◂ */
+
+/* ▸ 6 */
+.smoke {
+  opacity: 0.2;
+}
+/* ◂ */
+
+/* ▸ 7 */
+.notes {
+  transition: opacity 1s, transform 1s;
+}
+.poster:hover .notes {
+  opacity: 1;
+  transform: translateY(-16px);
+}
+/* ◂ */

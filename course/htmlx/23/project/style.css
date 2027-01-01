@@ -1,0 +1,14 @@
+/* Как выглядит поле с ошибкой и выключенное поле: это пишете вы */
+/* ▸ 4 */
+input:user-invalid {
+  border-color: #c8102e;
+  background-color: #ffe3e0;
+}
+/* ◂ */
+
+/* ▸ 5 */
+input:disabled {
+  color: #5d6784;
+  background-color: #dde2ee;
+}
+/* ◂ */

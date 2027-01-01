@@ -11,7 +11,7 @@
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; font-family: "Nunito", sans-serif; line-height: 1.6; color: #1f2d3a; background-color: var(--sand); }
-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; color: #ffffff; padding: 24px 32px; min-height: 180px; background: #1d5c7a; background-image: url("img/night.svg"); background-size: cover; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 20px; color: #ffffff; padding: 24px 32px; min-height: 180px; background: #1d5c7a; background-image: url("img/night.svg"); background-size: cover; }
 header h1 { margin: 0; font-size: 28px; }
 .logo { flex-basis: 240px; flex-shrink: 0; }
 nav { align-self: flex-end; }
@@ -41,8 +41,14 @@ figure .price { margin: 0; padding: 10px 14px 0; font-size: 20px; font-weight: b
 /* готово: удобства, галерея и подвал (разметка в index.html) */
 .perks { list-style: none; margin: 0; padding: 0; gap: 12px; }
 .perks li { padding: 10px 18px; border-radius: 999px; background: #ffffff; border: 2px solid var(--sky); font-weight: bold; }
-.gallery img { display: block; width: 100%; height: 180px; border-radius: 12px; }
+.gallery img { display: block; width: 100%; height: 240px; border-radius: 12px; }
 footer { padding: 16px 32px; background-color: var(--sea); color: #ffffff; }
+/* готово: шапка на телефоне (урок 18) */
+@media (max-width: 599px) {
+  header { flex-wrap: wrap; padding: 16px; }
+  header .logo { flex-basis: 150px; font-size: 20px; }
+  nav { order: 1; flex-basis: 100%; }
+}
 
 /*
   ── ШАГ 1 · СЕТКА СТРАНИЦЫ ──
@@ -100,8 +106,10 @@ footer {
   Что: в шаге 3 замените repeat(3, 1fr) на сетку,
        которая сама решает число колонок: колонка
        не уже 160px.
-  Проверьте: сужайте окно браузера: колонок
-             становится меньше, на телефоне одна-две.
+  Проверьте: F12 → значок телефона. На ширине 1000
+             три колонки, на 800 две, на 600 одна.
+             На телефоне страница пока шире экрана:
+             план для телефона напишете дома.
 */
 
 

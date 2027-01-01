@@ -1,0 +1,45 @@
+/* Готово: бумага, вкладка, листок календаря, список и билет. В двух местах здесь остались лишние отступы */
+* { box-sizing: border-box; }
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px 14px;
+  color: #21332b;
+  background-color: #1b4636;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='none' stroke='%23fff' stroke-opacity='.07' stroke-width='2'%3E%3Cpath d='M0 60c60-50 120 40 240 0M0 90c60-50 120 40 240 0M0 120c70-40 110 50 240 0M0 180c50 40 150-50 240 0M0 210c50 40 150-50 240 0'/%3E%3C/svg%3E");
+  font: 18px/1.5 "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+}
+p, h1 { margin: 0; }
+
+.tab { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 88%; padding: 8px 16px; border-radius: 12px 12px 0 0; background: #fff8e9; font-size: 14px; font-weight: bold; }
+.tab i { flex: none; width: 20px; height: 20px; border: 2px dashed #6d7b72; border-radius: 5px; background-size: cover; }
+.tab.on i { border: 0; }
+
+body { display: grid; grid-template-columns: minmax(0, 560px); justify-content: center; align-content: start; }
+main { position: relative; overflow: hidden; border-radius: 0 18px 18px 18px; background: #fff8e9; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
+.photo { display: grid; place-items: center; aspect-ratio: 600 / 340; background: #d5e3d8; }
+.photo:not(:has(img))::before { content: "место для фото"; padding: 10px 20px; border: 2px dashed #4f6b5c; border-radius: 10px; color: #3b5547; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.day { position: absolute; top: 16px; right: 16px; width: 116px; overflow: hidden; border-radius: 10px; background: #ffffff; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3); text-align: center; line-height: 1.2; transform: rotate(4deg); }
+.day b, .day strong, .day span { display: block; }
+.day b { padding: 5px 0; color: #ffffff; background: #c2401c; font-size: 15px; }
+.day strong { font-size: 46px; line-height: 1.1; }
+.day span { padding-bottom: 7px; font-size: 15px; }
+
+.letter { padding: 130px 28px 24px; text-align: center; }
+h1 { color: #b53a17; font-size: 32px; line-height: 1.15; }
+h1 + p { margin-top: 8px; }
+.bag { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 100px 0 0; padding: 0; list-style: none; }
+.bag li { padding: 6px 16px; border-radius: 999px; color: #ffffff; background: #2c6b52; }
+.ticket { width: calc(11ch + 44px); margin: 24px auto 0; padding: 10px 20px; border: 2px dashed #b57a10; border-radius: 12px; background: #ffe2a3; font: bold 20px/1.35 "Courier New", monospace; }
+.bye { margin-top: 16px; color: #b53a17; font-size: 24px; font-weight: bold; }
+.meet { padding: 12px 20px; color: #ffffff; background: #2c6b52; text-align: center; }
+
+@media (max-width: 420px) {
+  .letter { padding-left: 16px; padding-right: 16px; }
+  h1 { font-size: 27px; }
+  .day { top: 10px; right: 10px; width: 92px; }
+  .day strong { font-size: 32px; }
+  .day b, .day span { font-size: 13px; }
+}

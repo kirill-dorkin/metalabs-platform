@@ -1,0 +1,62 @@
+/* ▸ 1 */
+.tag {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background-color: #ffd23f;
+}
+/* ◂ */
+
+/* ▸ 2 */
+.map {
+  position: relative;
+}
+.ship {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+}
+.kraken {
+  position: absolute;
+  top: -14px;
+  right: -8px;
+}
+/* ◂ */
+
+/* ▸ 3 */
+.night {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(10, 18, 60, 0.7);
+}
+/* ◂ */
+
+/* ▸ 4 */
+.cross {
+  position: relative;
+  box-shadow: 0 0 40px #ffd23f;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.chest {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(10, 18, 60, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+}
+/* ◂ */
+
+/* ▸ 6 */
+.card {
+  position: relative;
+}
+.close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+/* ◂ */

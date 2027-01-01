@@ -1,0 +1,42 @@
+/* Готово: остров, море, список под картой и вид сундука. Кто поверх кого, вы напишете в style.css */
+* { box-sizing: border-box; }
+body { margin: 0; color: #14213d; background: #0b4a63; font: 18px/1.4 "Trebuchet MS", "Segoe UI", Arial, sans-serif; }
+header { position: sticky; top: 0; z-index: 5; padding: 12px 16px; background: #14213d; color: #ffd23f; text-align: center; }
+h1, h2, p, ul { margin: 0; }
+h1 { font-size: 26px; line-height: 1.2; }
+main { max-width: 640px; margin: 0 auto; padding: 22px 16px 28px; }
+
+/* лист карты: остров и .map лежат в одной клетке сетки, .map сверху */
+.sheet { display: grid; }
+.island, .map { grid-area: 1 / 1; width: 100%; height: 400px; border-radius: 20px; }
+.island { display: block; border: 6px solid #f8dc93; }
+.map { display: flex; justify-content: center; align-items: center; }
+@media (max-width: 560px) { .rose { display: none; } }
+@media (min-width: 561px) { .island, .map { height: 480px; } }
+.ship, .kraken { flex: none; width: 92px; height: 85px; }
+.cross { display: grid; place-items: center; width: 64px; height: 64px; padding-bottom: 8px; border-radius: 50%; background: #ffd23f; color: #c8311c; font: bold 68px/1 Arial, sans-serif; text-decoration: none; }
+
+/* луна и звёзды: появятся, когда у ночи будет размер */
+.night {
+  border-radius: 20px;
+  background-image:
+    radial-gradient(circle at 54px 54px, #fff3bf 21px, #0000 22px),
+    radial-gradient(circle at 24px 34px, #ffffff 1.5px, #0000 2.5px),
+    radial-gradient(circle at 96px 150px, #ffffff 1px, #0000 2px),
+    radial-gradient(circle at 150px 62px, #ffffff 1.5px, #0000 2.5px),
+    radial-gradient(circle at 198px 122px, #ffffff 1px, #0000 2px),
+    radial-gradient(circle at 62px 96px, #ffffff 1px, #0000 2px),
+    radial-gradient(circle at 214px 18px, #ffffff 1px, #0000 2px);
+  background-size: 100% 100%, 233px 187px, 233px 187px, 233px 187px, 281px 171px, 281px 171px, 281px 171px;
+}
+
+.legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 18px; padding: 16px 18px; border-radius: 16px; background: #fff3d3; list-style: none; font-weight: bold; }
+.tag { margin-left: 6px; }
+
+/* сундук спрятан, пока не нажали на крестик (ссылка #chest) */
+.chest:not(:target) { display: none; }
+.card { width: 320px; max-width: 90%; margin: 0 auto; padding: 22px; border-radius: 20px; background: #fff3d3; text-align: center; }
+.close { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #14213d; color: #ffffff; font: bold 28px/1 Arial, sans-serif; text-decoration: none; }
+.gold { display: block; width: 200px; margin: 0 auto 8px; }
+h2 { font-size: 30px; line-height: 1.2; }
+.cross:focus-visible, .close:focus-visible { outline: 4px solid #ffffff; outline-offset: 2px; }

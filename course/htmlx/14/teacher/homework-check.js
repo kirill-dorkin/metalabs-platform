@@ -1,12 +1,20 @@
+// Якоря: у ссылки решётка, а раздел с таким именем на странице ровно один
+const clean = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '—');
+const leads = (a) => { const h = (a && a.getAttribute('href')) || ''; return h.length > 1 && h[0] === '#' && $$('[id="' + h.slice(1) + '"]').length === 1; };
+const link = (sel, name) => $$(sel).find((a) => clean(a) === name);
 step(1);
-log('в шапке: ' + text('header h1') + ' · ссылок: ' + count('nav a'));
+log('в шапке: ' + text('header#up h1'));
+log('меню: ' + $$('header nav a').map((a) => clean(a) + ' ' + a.getAttribute('href')).join(', '));
 step(2);
-log('о мастерской: ' + text('#about h2'));
+log('о мастерской: ' + text('main > section#about h2') + ' · ' + text('main > section#about p') + ' · важное: ' + text('main > section#about p strong'));
 step(3);
-log('мастер-классы: ' + $$('#classes article h3').map((h) => h.textContent.trim()).join(', '));
+log('мастер-классы: ' + $$('main > section#classes article').map((a) => clean(a.querySelector('h3')) + ' · ' + clean(a.querySelector('p'))).join(', '));
 step(4);
-log('вопросов: ' + count('#faq dt') + ' · ответов: ' + count('#faq dd'));
+log('вопросы: ' + $$('main > section#faq dl > dt').map((dt) => clean(dt) + ' ' + (dt.nextElementSibling && dt.nextElementSibling.tagName === 'DD' ? clean(dt.nextElementSibling) : '—')).join(' '));
+log('ссылка в ответе: ' + (link('main > section#faq dl > dd a', 'учим с нуля') || { getAttribute: () => '—' }).getAttribute('href'));
 step(5);
-log('сбоку: ' + text('aside h2'));
-const missing = $$('nav a').filter((a) => !/^#./.test(a.getAttribute('href') || '') || !$(a.getAttribute('href'))).length;
-log('ссылок без раздела: ' + missing);
+log('сбоку: ' + text('main + aside h2') + ' · ссылка ' + (link('aside a', 'Выбрать мастер-класс') || { getAttribute: () => '—' }).getAttribute('href'));
+step(6);
+log('подвал: ' + $$('footer a').map((a) => (a.getAttribute('href') || '—').replace(/[\s()-]/g, '')).join(', '));
+log('внутри body: ' + [...doc.body.children].map((el) => el.tagName.toLowerCase()).join(', '));
+log('ссылок без раздела: ' + $$('nav a, dd a, aside a, footer a[href^="#"]').filter((a) => !leads(a)).length);

@@ -2,70 +2,96 @@
   ═══════════════════════════════════════════════════════
   style.css · стили мастерской
   ═══════════════════════════════════════════════════════
-  Оформление уже готово. Сегодня пишем шаги 1–5
-  внизу файла, под комментарием каждого шага.
+  Оформление уже готово. Сегодня пишем шаги 1–8
+  внизу файла: здесь написано, что должно получиться,
+  код пишете вы. Ширину экрана меняйте в F12 →
+  значок телефона.
 */
 
 /* готово: оформление уроков 14–20 */
-:root { --clay: #a65d36; --cream: #fbf7f2; }
+:root { --clay: #a65d36; --cream: #fbf7f2; --night: #4a2a1a; --radius: 20px; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; font-family: "Lora", serif; line-height: 1.7; color: #2b2233; background-color: var(--cream); display: grid; grid-template-columns: 1fr 260px; grid-template-areas: "head head" "main side"; }
-header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; color: #ffffff; padding: 20px 32px; min-height: 140px; background-color: var(--clay); }
+body { display: grid; grid-template-columns: 1fr 260px; grid-template-areas: "head head" "main side"; margin: 0; font-family: "Lora", serif; line-height: 1.7; color: #2b2233; background-color: var(--cream); }
+h1, h2, h3 { line-height: 1.2; }
+header { grid-area: head; position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 140px; padding: 20px 32px; color: #ffffff; background-color: var(--clay); }
 header h1 { margin: 0; font-size: 26px; }
 .logo { flex-basis: 260px; flex-shrink: 0; }
-nav { align-self: flex-end; }
-nav a { color: #ffffff; margin-right: 16px; }
-.sign { order: 1; padding: 8px 16px; border-radius: 999px; background-color: #ffffff; color: var(--clay); font-weight: bold; text-decoration: none; }
-main { grid-area: main; max-width: 820px; margin: 0 auto; padding: 24px 32px; }
+.sign { position: relative; order: 1; padding: 8px 16px; border-radius: 999px; background-color: #ffffff; color: var(--clay); font-weight: bold; text-decoration: none; transition: background-color 0.3s, color 0.3s; }
+.sign:hover { background-color: var(--night); color: #ffffff; }
+.sign .count { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: #c9363e; color: #ffffff; font-size: 12px; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; align-self: flex-end; }
+nav a { padding: 6px 14px; border-radius: 20px; background-color: rgba(255, 255, 255, 0.15); color: #ffffff; text-decoration: none; transition: background-color 0.3s; }
+nav a:hover { background-color: rgba(255, 255, 255, 0.35); }
+main { grid-area: main; width: 100%; max-width: 820px; margin: 0 auto; padding: 24px 32px; }
 section { padding: 20px 0; }
 section > p { font-size: 20px; }
-article { background: #ffffff; border-radius: 12px; padding: 16px; }
+h2 { padding-bottom: 8px; border-bottom: 2px solid var(--clay); color: var(--clay); }
+#about img { max-width: 100%; height: auto; }
+article { padding: 16px; border-left: 8px solid var(--clay); border-radius: var(--radius); background-color: #ffffff; box-shadow: 0 4px 14px rgba(138, 75, 42, 0.15); transition: box-shadow 0.3s; }
+article:hover { box-shadow: 0 10px 28px rgba(138, 75, 42, 0.3); }
 article h3 { margin: 0 0 4px; }
 article p { margin: 0; }
-dt { font-weight: bold; margin-top: 10px; }
-dd { margin: 2px 0 0 20px; }
-aside { grid-area: side; align-self: start; margin: 24px 32px 24px 0; padding: 16px 24px; border-radius: 12px; border: 2px solid #8a4b2a; background-color: rgba(138, 75, 42, 0.12); }
-.full { opacity: 0.5; }
-#classes p { color: #6b5d55; }
-.price { font-size: 20px; font-weight: bold; }
-#classes .price { color: var(--clay); }
-#classes .full .price { color: #a0948c; }
-.icons { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); place-items: center; }
-.icons li { padding: 8px 16px; border-radius: 999px; background: #ffffff; border: 2px solid var(--clay); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.gallery img { display: block; width: 100%; height: 170px; border-radius: 12px; object-fit: cover; }
-
-/* готово: метка, счётчик, фото с надписью и окно записи (разметка в index.html) */
-.badge { font-size: 13px; color: #2b2233; vertical-align: middle; }
-.sign .count { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background-color: #e0525a; color: #ffffff; font-size: 12px; }
-.hero { display: flex; align-items: flex-end; min-height: 200px; padding: 24px; border-radius: 16px; overflow: hidden; background-image: url("img/vase.svg"); background-size: cover; }
-.hero p { margin: 0; color: #ffffff; font-size: 28px; font-weight: bold; }
-.modal-card { position: relative; width: 380px; padding: 24px; border-radius: 16px; background: #ffffff; }
-.modal-card label { display: block; margin-bottom: 12px; }
-.modal-card input { display: block; width: 100%; padding: 8px; }
-.modal-card button { padding: 10px 18px; border: 0; border-radius: 999px; font-weight: bold; }
-.close { position: absolute; top: 8px; right: 14px; color: #2b2233; font-size: 26px; text-decoration: none; }
-.modal-card button { background-color: var(--clay); color: #ffffff; }
-/* готово: окно скрыто, пока не нажали «Записаться» (ссылка #signup); × закрывает */
-.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background-color: #f2b84b; }
-.sign { position: relative; }
-.sign .count { position: absolute; top: -8px; right: -8px; }
-.hero { position: relative; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+#classes .cards article { display: grid; grid-template-columns: 1fr 130px; grid-template-areas: "name price" "time price"; }
+#classes .cards h3 { grid-area: name; }
+.time { grid-area: time; color: #6b5d55; }
+.price { grid-area: price; align-self: center; padding: 4px 14px; border-radius: 999px; background-color: #f3e0d3; color: var(--clay); font-size: 20px; font-weight: bold; text-align: center; }
+.full { --clay: #a0948c; opacity: 0.5; transition: box-shadow 0.3s, opacity 0.3s; }
+.full:hover { opacity: 0.8; }
+.badge { display: inline-block; margin-top: 12px; padding: 4px 12px; border-radius: 999px; background-color: #f2b84b; color: #2b2233; font-size: 14px; }
+.icons { display: grid; grid-template-columns: repeat(4, 1fr); place-items: center; margin: 0; padding: 0; list-style: none; }
+.icons li { padding: 6px 12px; border: 2px solid var(--clay); border-radius: 999px; background-color: #ffffff; font-size: 16px; }
+.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.gallery img { display: block; width: 100%; height: 200px; border-radius: 12px; object-fit: cover; transition: opacity 0.3s; }
+.gallery img:hover { opacity: 0.8; }
+dl { padding: 8px 24px 24px; border-radius: var(--radius); background-color: #ffffff; }
+dt { margin-top: 24px; color: var(--night); font-size: 20px; font-weight: bold; }
+dd { margin: 2px 0 0; padding-left: 16px; border-left: 4px solid var(--clay); }
+aside { --clay: #f0b48a; grid-area: side; align-self: start; margin: 24px 32px 24px 0; padding: 16px 24px; border: 2px solid var(--clay); border-radius: var(--radius); background-color: var(--night); color: #ffffff; font-size: 1rem; }
+aside h2 { margin: 0 0 12px; font-size: 22px; }
+aside p { margin: 0; font-weight: bold; }
+.hero { position: relative; display: flex; align-items: flex-end; min-height: 240px; padding: 24px; border-radius: var(--radius); overflow: hidden; background-image: url("img/vase.svg"); background-size: cover; background-position: center; }
 .hero .shade { position: absolute; inset: 0; background-color: rgba(0, 0, 0, 0.4); }
-.hero p { position: relative; }
-.modal { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: center; background-color: rgba(0, 0, 0, 0.5); }
+.hero p { position: relative; margin: 0; color: #ffffff; font-size: 28px; font-weight: bold; line-height: 1.2; }
+@media (min-width: 600px) {
+  :root { --radius: 32px; }
+  body { font-size: 18px; }
+  section h2 { font-size: 30px; }
+}
+@media (min-width: 701px) {
+  html { scroll-padding-top: 150px; }
+}
+@media (min-width: 900px) {
+  aside { position: sticky; top: 164px; }
+}
+
+/* готово: окно записи. Оно скрыто, пока не нажали «Записаться» (ссылка #signup); × закрывает */
+.modal { position: fixed; inset: 0; z-index: 10; display: flex; justify-content: center; align-items: flex-end; background-color: rgba(0, 0, 0, 0.5); }
 .modal:not(:target) { display: none; }
+.modal-card { position: relative; width: 380px; padding: 24px; border-radius: 20px; background-color: #ffffff; }
+.modal-card h2 { margin: 0 32px 16px 0; font-size: 24px; }
+.modal-card label { display: block; margin-bottom: 16px; }
+.modal-card input { width: 100%; padding: 10px 12px; border: 2px solid #cbb8ab; border-radius: 10px; font: inherit; }
+.modal-card input:focus { outline: none; border-color: var(--clay); }
+.modal-card button { padding: 10px 22px; border: none; border-radius: 999px; background-color: var(--clay); color: #ffffff; font: inherit; font-weight: bold; transition: background-color 0.3s; }
+.modal-card button:hover { background-color: var(--night); }
+.close { position: absolute; top: 10px; right: 16px; color: #2b2233; font-size: 30px; line-height: 1.2; text-decoration: none; }
+@media (min-width: 700px) {
+  .modal { align-items: center; }
+}
 
 /*
-  ── ШАГ 1 · ШРИФТЫ В REM ──
-  Что: логотип header h1 сейчас 26px, подводки
-       section > p 20px. Задайте их в rem: шрифт
-       страницы 16px.
-  Проверьте: на вид ничего не поменялось, а с
-             крупным шрифтом в настройках Chrome
-             логотип и подводки растут.
+  ── ШАГ 1 · БУКВЫ РАСТУТ С НАСТРОЙКАМИ ──
+  Что: название в шапке сейчас 26px, подводки разделов
+       (section > p) 20px, надпись на фото (.hero p)
+       28px. Сделайте так, чтобы эти три размера росли,
+       когда человек выбрал в браузере крупный шрифт.
+       При обычных настройках размеры прежние.
+  Проверьте: на вид ничего не поменялось. Chrome →
+             Настройки → Внешний вид → Размер шрифта
+             «Очень крупный»: название, подводки и
+             надпись на фото выросли. Верните «Средний».
 */
 header h1 {
   font-size: 1.625rem;
@@ -73,53 +99,202 @@ header h1 {
 section > p {
   font-size: 1.25rem;
 }
+.hero p {
+  font-size: 1.75rem;
+}
 
 /*
-  ── ШАГ 2 · КАРТОЧКА ОКНА В ПРОЦЕНТАХ ──
-  Что: карточка .modal-card шириной 90% экрана, но не
-       шире 380px.
-  Проверьте: на 375 окно записи целиком на экране.
+  ── ШАГ 2 · ОКНО ЗАПИСИ ──
+  Что: на телефоне между карточкой окна (.modal-card) и
+       краями экрана ровно по 16px слева и справа. На
+       большом экране карточка прежняя, 380px.
+  Проверьте: на 1280 нажмите «Записаться» и наведите
+             курсор на form во вкладке Elements: ширина
+             карточки осталась 380. Тёмный фон закрывает
+             весь экран, до самых краёв. На телефоне
+             проверите в шаге 7: пока сама страница шире
+             экрана, окно растягивается вместе с ней.
 */
+.modal {
+  padding: 16px;
+}
 .modal-card {
-  width: 90%;
+  width: 100%;
   max-width: 380px;
 }
 
 /*
-  ── ШАГ 3 · ОДНА КОЛОНКА ДО 700PX ──
-  Что: до 700px у body одна колонка 1fr, области
-       "head" "main" "side" друг под другом.
-  Проверьте: на 375 «Ближайший мастер-класс» под
-             разделами, на 1280 справа.
+  ── ШАГ 3 · ПОЛЯ В ОДНОМ МЕСТЕ ──
+  Что: отступ по бокам 32px записан дважды: у header и
+       у main. Заведите для него переменную --side,
+       видную всей странице, и возьмите боковые отступы
+       обоих блоков из неё (HTML&CSS #17). Сверху и
+       снизу отступы прежние: 20px у header, 24px у main.
+  Проверьте: на вид ничего не поменялось. Поставьте
+             переменной 100px: шапка и разделы сдвинулись
+             вместе. Верните 32px.
+*/
+:root {
+  --side: 32px;
+}
+header {
+  padding: 20px var(--side);
+}
+main {
+  padding: 24px var(--side);
+}
+
+/*
+  ── ШАГ 4 · БОЛЬШОЙ ЭКРАН ──
+  Что: на экранах шириной 1000px и больше фото с
+       надписью (.hero) высотой не меньше 320px, а
+       надпись на нём 40px. Колонка «Ближайший
+       мастер-класс» шириной 320px вместо 260px, строка
+       «Суббота, 14:00» в ней 18px, заголовок колонки
+       прежний. Размеры букв тоже растут с настройками
+       браузера.
+  Проверьте: на ширине 999 всё прежнее. На 1000 фото
+             выше, надпись крупнее, колонка справа шире,
+             «Суббота, 14:00» крупнее, её заголовок
+             такой же, как на 999.
+*/
+@media (min-width: 1000px) {
+  .hero {
+    min-height: 320px;
+  }
+  .hero p {
+    font-size: 2.5rem;
+  }
+  body {
+    grid-template-columns: 1fr 320px;
+  }
+  aside p {
+    font-size: 1.125rem;
+  }
+}
+
+/*
+  ══ ПРАВИЛА ТЕЛЕФОНА: ШАГИ 5–8 ══
+  Они работают на экранах до 700px включительно.
+  Медиазапрос для них один, в самом конце файла, под
+  шагом 8. Начните его в шаге 5, а правила шагов 6, 7
+  и 8 дописывайте внутрь, до его последней скобки }.
+
+  ── ШАГ 5 · СТРАНИЦА В ОДНУ КОЛОНКУ ──
+  Что: блоки стоят друг под другом в таком порядке:
+       шапка, «Ближайший мастер-класс» (aside), разделы
+       (main). Отступы вокруг aside: 16px сверху и по
+       бокам, снизу 0. Поля шапки и разделов из шага 3
+       становятся 16px. В шаге 3 ничего не меняйте:
+       дайте переменной новое значение внутри
+       медиазапроса, для всей страницы (HTML&CSS #17).
+  Проверьте: на ширине 700 «Ближайший мастер-класс» сразу
+             под шапкой, во всю ширину. На 701 он снова
+             справа от разделов, а поля широкие.
+*/
+
+/*
+  ── ШАГ 6 · ШАПКА НА ТЕЛЕФОНЕ ──
+  Что: шапка при прокрутке уезжает вверх вместе со
+       страницей. Её высота по содержимому, без пустого
+       места. Название занимает целую строку, меню
+       переносится под него (HTML&CSS #18).
+  Проверьте: на 375 прокрутите страницу: шапка уехала.
+             Вернитесь наверх: под названием меню, всё
+             целиком на экране. На 768 шапка прежняя
+             и при прокрутке остаётся на месте.
+*/
+
+/*
+  ── ШАГ 7 · ЗНАЧКИ, РАБОТЫ И «ОТПРАВИТЬ» ──
+  Что: значки «Глина», «Круг», «Печь» и «Глазурь» по два
+       в ряд, между ними 12px. Фото в «Работах учеников»
+       друг под другом, каждое высотой 220px. Кнопка
+       «Отправить» в окне записи во всю ширину карточки,
+       отступ внутри 14px: палец не промахнётся.
+  Проверьте: на 375 два ряда значков и четыре крупных
+             фото в столбик, в окне записи широкая
+             кнопка. Ширина карточки окна (form) из шага
+             2 на 375 равна 343, на 320 она 288. На 768
+             четыре значка в ряд, фото по два, кнопка по
+             размеру слова.
+*/
+
+/*
+  ── ШАГ 8 · КНОПКА ПОД РУКОЙ ──
+  Что: шапка уехала, а записаться нужно в любой момент.
+       «Записаться» (.sign) всегда стоит у нижнего края
+       экрана, даже при прокрутке: по 16px слева, справа
+       и снизу, текст по центру (HTML&CSS #11). Фон у неё
+       var(--clay), текст белый. Под разделами, внизу
+       main, отступ 96px: кнопка ничего не закроет.
+  Проверьте: по очереди 375, 768 и 1280: прокрутки вбок
+             нет, всё целиком на экране. На 375 кнопка
+             стоит на месте, в самом низу страницы
+             вопросы видны целиком. Нажмите кнопку: окно
+             записи открылось поверх неё. На 768 кнопка
+             снова в шапке.
 */
 @media (max-width: 700px) {
+  :root {
+    --side: 16px;
+  }
   body {
     grid-template-columns: 1fr;
-    grid-template-areas: "head" "main" "side";
+    grid-template-areas: "head" "side" "main";
   }
-}
-
-/*
-  ── ШАГ 4 · ЗНАЧКИ ДО 600PX ──
-  Что: до 600px у .icons две колонки repeat(2, 1fr).
-  Проверьте: на 375 значки по два в ряд.
-*/
-@media (max-width: 600px) {
-  .icons {
-    grid-template-columns: repeat(2, 1fr);
+  aside {
+    margin: 16px 16px 0;
   }
-}
-
-/*
-  ── ШАГ 5 · ШАПКА НЕ ЛИПКАЯ И ТРИ ШИРИНЫ ──
-  Что: до 700px у header position: static.
-  Проверьте: F12 → значок телефона, по очереди
-             375, 768 и 1280: нет прокрутки вбок,
-             всё целиком на экране; на 375 шапка
-             уезжает при прокрутке.
-*/
-@media (max-width: 700px) {
   header {
     position: static;
+    flex-wrap: wrap;
+    min-height: 0;
+  }
+  .logo {
+    flex-basis: 100%;
+  }
+  .icons {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .gallery {
+    grid-template-columns: 1fr;
+  }
+  .gallery img {
+    height: 220px;
+  }
+  .modal-card button {
+    width: 100%;
+    padding: 14px;
+  }
+  .sign {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    background-color: var(--clay);
+    color: #ffffff;
+    text-align: center;
+  }
+  main {
+    padding-bottom: 96px;
+  }
+}
+
+/*
+  ── БОНУС · ГДЕ ЕЩЁ ТЕСНО ── (по желанию)
+  Что: в F12 медленно тяните ширину от 320 до 1280 и
+       найдите место, где на странице тесно или пусто.
+       Добавьте своё правило. До какой ширины или от
+       какой оно работает, решаете вы. Напишите над ним
+       комментарием, что было не так.
+  Проверьте: на вашей ширине стало лучше, на 375, 768 и
+             1280 ничего не сломалось.
+*/
+/* на 320px название в шапке занимает две строки */
+@media (max-width: 340px) {
+  header h1 {
+    font-size: 1.375rem;
   }
 }

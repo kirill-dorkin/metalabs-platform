@@ -3,6 +3,8 @@ step(1);
 log('переменные: ' + ['--violet', '--paper'].map(has).join(' · '));
 step(2);
 log('шапка: ' + css('header', 'background-color') + ' · страница: ' + css('body', 'background-color'));
+const side = (p) => { const v = css('aside', 'border-top-' + p); return v === '—' ? css('aside', 'border-' + p) : v; };
+log('рамка колонки: ' + ['width', 'style', 'color'].map(side).join(' ') + ' · своё --violet: ' + css('aside', '--violet').toLowerCase());
 step(3);
 log('подводка: ' + css('#teacher > p', 'font-size') + ' · текст карточки: ' + css('#teacher article p', 'font-size'));
 step(4);

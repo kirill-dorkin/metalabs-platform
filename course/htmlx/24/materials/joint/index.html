@@ -45,7 +45,11 @@
          по одной, начиная с первой, и проверяйте снова.
     Подсказка: ошибок три: про картинку, про id и про
                ссылку в меню. Знак < из шага 3 тоже ошибка.
-    Проверьте: валидатор пишет «Document checking
+               Сайт не открывается: найдите их в коде
+               через Ctrl+F. Ищите <img (у каждой ли есть
+               alt), id=" (нет ли двух одинаковых) и
+               ссылку меню, которая стоит не внутри li.
+    Проверьте: если сайт открылся, валидатор пишет «Document checking
                completed. No errors or warnings to show»,
                а ссылка меню «Отзывы» ведёт к отзывам.
   -->
@@ -179,7 +183,7 @@
   </footer>
 
   <div class="modal" id="book">
-    <form class="modal-card" action="thanks.html">
+    <form class="modal-card" action="thanks.html" method="post">
       <a class="close" href="#" aria-label="Закрыть">×</a>
       <h2>Бронь домика</h2>
       <label>Имя <input type="text" name="name" required minlength="2"></label>

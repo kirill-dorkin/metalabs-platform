@@ -84,11 +84,13 @@
   <div class="modal" id="signup">
     <!--
       ── ШАГ 1 · КУДА УХОДИТ ЗАПИСЬ ──
-      Что: форма ниже уходит на страницу thanks.html.
+      Что: форма ниже уходит на страницу thanks.html,
+           данных в адресе не видно.
       Проверьте: «Записаться» → имя → «Отправить»: откроется
-                 «Спасибо», в адресе видно ?name=…
+                 «Спасибо», адрес заканчивается на
+                 thanks.html, без ?name=…
     -->
-    <form class="modal-card" action="thanks.html">
+    <form class="modal-card" action="thanks.html" method="post">
       <a class="close" href="#" aria-label="Закрыть">×</a>
       <h2>Запись на пробное</h2>
       <label>Имя <input type="text" name="name" required></label>

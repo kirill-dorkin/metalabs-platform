@@ -1,0 +1,9 @@
+[
+  "const till = async (f) => { for (let i = 0; i < 40 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return !!f(); }; const f = document.querySelectorAll('.photos figure')[0], i = f.querySelector('img'); return f.querySelector('figcaption').textContent === 'Ваша посылка' && i.getAttribute('width') === '600' && i.getAttribute('height') === '400' && i.alt === 'Рыжий кот в коробке' && await till(() => i.naturalWidth === 600)",
+  "const till = async (f) => { for (let i = 0; i < 40 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return !!f(); }; const f = document.querySelectorAll('.photos figure')[1], i = f.querySelector('img'); return f.querySelector('figcaption').textContent === 'Мой любимый сериал' && i.getAttribute('width') === '600' && await till(() => i.naturalWidth === 600)",
+  "const s = getComputedStyle(document.querySelector('.cover')); return s.backgroundImage.startsWith('url(') && s.backgroundRepeat === 'repeat' && s.backgroundSize === 'auto'",
+  "const s = getComputedStyle(document.querySelector('.cover')); return s.backgroundImage.startsWith('url(') && s.backgroundSize === 'cover' && s.backgroundPosition === '50% 50%'",
+  "return getComputedStyle(document.querySelector('.portrait')).overflow === 'hidden'",
+  "const t = document.querySelector('.tape'), last = t.lastElementChild; if (document.documentElement.scrollWidth > innerWidth) return 'страница шире окна'; t.scrollLeft = 9999; return t.scrollLeft > 100 && last.getBoundingClientRect().right <= t.getBoundingClientRect().right",
+  "const s = getComputedStyle(document.body); return s.backgroundImage.startsWith('url(') && s.backgroundSize === 'auto' && s.backgroundRepeat === 'repeat'"
+]

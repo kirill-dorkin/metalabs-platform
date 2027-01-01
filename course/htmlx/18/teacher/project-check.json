@@ -1,0 +1,9 @@
+[
+  "const q = (s) => document.querySelector(s), b = (s) => q(s).getBoundingClientRect(), c = (s, p) => getComputedStyle(q(s))[p]; return b('.table').right > b('.sign').right - 2 && b('.table').left > b('h1').right && b('.photo').right < b('.price').left && b('.price').right < b('.about').left && b('.photo').width < 80",
+  "const q = (s) => document.querySelector(s), b = (s) => q(s).getBoundingClientRect(), c = (s, p) => getComputedStyle(q(s))[p]; return [...document.querySelectorAll('.photo')].every((x) => x.getBoundingClientRect().width === 90) && b('.photo').right < b('.about').left",
+  "const q = (s) => document.querySelector(s), b = (s) => q(s).getBoundingClientRect(), c = (s, p) => getComputedStyle(q(s))[p]; return b('.price').left > b('.about').right && b('.price').right > b('.dish').right - 20",
+  "const q = (s) => document.querySelector(s), b = (s) => q(s).getBoundingClientRect(), c = (s, p) => getComputedStyle(q(s))[p]; return b('.hit').bottom < b('.dish').top && c('.hit', 'borderTopColor') === 'rgb(255, 209, 102)'",
+  "const q = (s) => document.querySelector(s), b = (s) => q(s).getBoundingClientRect(), c = (s, p) => getComputedStyle(q(s))[p]; return b('.pilot').top < b('.robot').top - 10 && b('.robot').bottom < b('.alien').bottom - 10 && b('.pilot').top - b('.hall').top < 20",
+  "const q = (s) => document.querySelector(s), b = (s) => q(s).getBoundingClientRect(), c = (s, p) => getComputedStyle(q(s))[p]; return c('.bill', 'display') === 'flex' && c('.bill', 'flexWrap') === 'wrap' && b('.thanks').left > b('.label').right",
+  "const q = (s) => document.querySelector(s), b = (s) => q(s).getBoundingClientRect(), c = (s, p) => getComputedStyle(q(s))[p]; return Math.abs(b('.label').top - b('.sum').top) < 2 && b('.sum').right > b('.bill').right - 20 && b('.thanks').top > b('.sum').bottom && b('.thanks').width > b('.bill').width - 40"
+]

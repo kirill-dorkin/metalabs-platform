@@ -1,0 +1,63 @@
+/* Готово: цвета, рамки и места для фото. Ваши правила в style.css */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #17333a;
+  background-color: #cfe6e0;
+  font: 17px/1.4 "Trebuchet MS", system-ui, sans-serif;
+}
+main { max-width: 720px; margin: 0 auto; padding: 0 20px 28px; }
+img { display: block; max-width: 100%; height: auto; }
+figure { margin: 0; }
+
+/* обложка */
+.cover {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  min-height: 310px;
+  margin: 0 -20px;
+  padding: 24px;
+  color: #ffffff;
+  background-color: #17474e;
+}
+.portrait {
+  flex: none;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  outline: 5px solid #ffffff;
+}
+h1, h2, p { margin: 0; }
+h1 { padding-top: 18px; font-size: 48px; line-height: 1.1; text-shadow: 0 2px 8px #0f343a; }
+.cover p { font-size: 19px; text-shadow: 0 1px 6px #0f343a; }
+h2 { padding: 22px 0 12px; font-size: 26px; line-height: 1.2; }
+
+/* два места для фото; пока фото нет, на них пунктир */
+.photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.photos figure { padding: 10px 10px 0; background-color: #ffffff; box-shadow: 0 6px 16px rgb(23 51 58 / 0.22); transform: rotate(-1.5deg); }
+.photos figure:nth-of-type(2) { transform: rotate(1.5deg); }
+.photos figcaption { padding: 10px 4px 12px; font-weight: bold; text-align: center; }
+.photos:not(:has(figure:nth-of-type(2)))::after,
+.photos:not(:has(figure))::before {
+  content: "место для фото";
+  display: grid;
+  place-items: center;
+  min-height: 210px;
+  border: 3px dashed #6fa79b;
+  border-radius: 8px;
+  color: #2f6b60;
+}
+
+/* лента */
+.tape { display: flex; gap: 12px; padding: 14px; border-radius: 14px; color: #ffffff; background-color: #17333a; }
+.tape figure { flex: none; width: 230px; }
+.tape img { border-radius: 6px; }
+.tape figcaption { padding-top: 8px; font-size: 16px; }
+
+@media (max-width: 480px) {
+  .photos { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .portrait { width: 96px; height: 96px; }
+  h1 { padding-top: 10px; font-size: 36px; }
+  .cover p { font-size: 17px; }
+}

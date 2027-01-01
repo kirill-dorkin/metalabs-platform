@@ -1,5 +1,15 @@
-переменные: --clay есть · --cream есть
+переменные: --clay есть · --cream #fbf7f2 · --night #4a2a1a · --radius 20px
 шапка: var(--clay) · страница: var(--cream)
+углы карточки: var(--radius) · колонки: var(--radius)
 цвет глины: #a65d36
-подводка: 20px · текст карточки: —
+заголовок раздела: --clay = #a65d36 · линия 2px solid --clay = #a65d36 · до линии 8px
+колонка: фон --night = #4a2a1a · текст #ffffff · рамка 2px solid --clay = #f0b48a
+заголовок колонки: --clay = #f0b48a · заголовок раздела: --clay = #a65d36
+подводка: 20px · ширина вся сетка · текст карточки: —
 цена кружки: var(--clay) · мест нет: #a0948c
+полоса кружки: 8px solid --clay = #a65d36 · мест нет: 8px solid --clay = #a0948c
+карточка вопросов: фон #ffffff · углы var(--radius) · внутри 8px 24px 24px 24px
+вопрос: --night = #4a2a1a · 20px · сверху 24px
+ответ: линия 4px solid --clay = #a65d36 · до текста 16px · снаружи слева 0
+599px: --radius 20px · углы карточки var(--radius) · колонки var(--radius) · заголовок обычный
+600px: --radius 32px · углы карточки var(--radius) · колонки var(--radius) · заголовок 30px

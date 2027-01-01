@@ -1,6 +1,6 @@
 // Куда уходит заявка, правила полей, группа дат, большое поле, ошибка и запрет в поле (окно брони)
 step(1);
-log('заявка уходит: ' + attr('form', 'action'));
+log('заявка уходит: ' + attr('form', 'action') + ' · в адресе ' + (attr('form', 'method').toLowerCase() === 'post' ? 'данных нет' : 'видно всё, что ввели'));
 step(2);
 log('имя: не короче ' + attr('input[name="name"]', 'minlength') + ' · телефон: ' + attr('input[name="phone"]', 'pattern') + ' · обязательный: ' + (attr('input[name="phone"]', 'required') === '—' ? 'нет' : 'да'));
 step(3);

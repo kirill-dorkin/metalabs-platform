@@ -5,4 +5,4 @@ log('кнопка: ' + (Number(css('.call', 'order')) > 0 ? 'последняя'
 step(3);
 log('логотип: ' + css('.logo', 'flex-basis') + ' · сжатие: ' + css('.logo', 'flex-shrink'));
 step(4);
-log('меню: ' + css('nav', 'align-self'));
+log('меню: ' + css('nav', 'align-self') + ' · кнопка: ' + css('.call', 'align-self'));

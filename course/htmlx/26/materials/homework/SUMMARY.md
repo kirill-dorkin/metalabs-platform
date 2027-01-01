@@ -12,6 +12,7 @@
 
 ## Публикация (GitHub Pages)
 - Репозиторий → uploading an existing file.
+- Исправили файл: Add file → Upload files → Commit changes.
 - Settings → Pages → main → Save.
 - Главный файл `index.html`.
 

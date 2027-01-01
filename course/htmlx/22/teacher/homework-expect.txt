@@ -1,8 +1,17 @@
-кадры rise: в начале opacity, transform · в конце opacity, transform
-заголовок: rise · 1.2s
+кадры rise: в начале opacity, transform · в конце обычный вид
+надпись на фото: rise · 1.2s · 1 · normal
 кадры spin: в конце transform
-круг: spin · 4s · infinite · linear
-кадры pulse: в середине transform
-колонка: pulse · 0.8s · 3
+круг: spin · 4s · infinite · normal · linear
+цвет огня --fire: #f2b84b
+кадры heat: на середине background-color, box-shadow
+печь: heat · 3s · infinite · normal · другие значки: нет
+кадры sway: на четверти transform · на трёх четвертях transform
+колонка: sway · 0.6s · 3 · normal
 кадры hop: в конце transform
-метка: hop · 0.8s · infinite · alternate
+счётчик: hop · 0.3s · 6 · alternate
+кадры grow: в начале opacity, transform · в конце обычный вид
+карточка окна: grow · 0.3s · 1 · normal
+карточка под курсором: translatey(-6px) · тень 0 8px 20px rgba(0, 0, 0, 0.15)
+плавно в обе стороны: подъём 0.2s · тень 0.2s
+кадры breathe: на середине transform
+кнопка на 700: breathe · 2s · infinite · normal · на 701: нет · счётчик на 700: hop · 0.3s · 6 · alternate

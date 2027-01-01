@@ -1,0 +1,31 @@
+/* Обложка, лента и фон альбома: эти правила пишете вы */
+/* ▸ 3 */
+.cover {
+  background-image: url("img/sofa.svg");
+}
+/* ◂ */
+
+/* ▸ 4 */
+.cover {
+  background-size: cover;
+  background-position: center;
+}
+/* ◂ */
+
+/* ▸ 5 */
+.portrait {
+  overflow: hidden;
+}
+/* ◂ */
+
+/* ▸ 6 */
+.tape {
+  overflow: auto;
+}
+/* ◂ */
+
+/* ▸ 7 */
+body {
+  background-image: url("img/paw.svg");
+}
+/* ◂ */

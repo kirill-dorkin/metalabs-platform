@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Четыре времени года</title>
+  <link rel="stylesheet" href="scene.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Четыре времени года</h1>
+
+  <ul id="year">
+    <li class="season winter">
+      <svg class="picture" viewBox="0 0 300 200" aria-hidden="true"><use href="#place"/></svg>
+      <p>−4°</p>
+      <h2>Зима</h2>
+      <ul class="months">
+        <li>декабрь</li>
+        <li>январь</li>
+        <li>февраль</li>
+      </ul>
+    </li>
+
+    <li class="season spring">
+      <svg class="picture" viewBox="0 0 300 200" aria-hidden="true"><use href="#place"/></svg>
+      <p>+14°</p>
+      <h2>Весна</h2>
+      <ul class="months">
+        <li>март</li>
+        <li>апрель</li>
+        <li>май</li>
+      </ul>
+    </li>
+
+    <li class="season summer">
+      <svg class="picture" viewBox="0 0 300 200" aria-hidden="true"><use href="#place"/></svg>
+      <p class="hot">+32°</p>
+      <h2>Лето</h2>
+      <ul class="months">
+        <li>июнь</li>
+        <li>июль</li>
+        <li>август</li>
+      </ul>
+    </li>
+
+    <li class="season autumn">
+      <svg class="picture" viewBox="0 0 300 200" aria-hidden="true"><use href="#place"/></svg>
+      <p>+12°</p>
+      <h2>Осень</h2>
+      <ul class="months">
+        <li>сентябрь</li>
+        <li>октябрь</li>
+        <li>ноябрь</li>
+      </ul>
+    </li>
+  </ul>
+
+  <!-- готово: рисунок. Он один, страница показывает его четыре раза -->
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <symbol id="place" viewBox="0 0 300 200">
+      <path class="sky" d="M0 0h300v200H0z"/>
+      <circle cx="158" cy="38" r="26" fill="#fff" opacity=".3"/>
+      <circle cx="158" cy="38" r="17" fill="#fff3bf"/>
+      <path fill="#fff" opacity=".6" d="M0 132l44-46 24 20 46-56 40 44 26-22 40 42 30-26 50 44v40H0z"/>
+      <path fill="#3b5378" opacity=".2" d="M114 50l40 44-16-4-14 12-12-16zM44 86l24 20-14-2-10 8-6-12zM180 72l40 42-20-8-12 8z"/>
+      <path class="hill" d="M0 140c60-26 116-22 172-4 48 14 90 6 128-12v76H0z"/>
+      <path class="hill" d="M0 170c70-24 150-20 300-6v36H0z"/>
+      <path opacity=".1" d="M0 170c70-24 150-20 300-6v36H0z"/>
+      <g transform="translate(-122 2)" stroke="#6b4630" stroke-width="2">
+        <path fill="#fff8ea" d="M178 160v-24h56v24z"/>
+        <path fill="#eadbc2" d="M174 137c6-16 20-24 32-24s26 8 32 24z"/>
+        <path fill="#c8503c" stroke="none" d="M179 138h54v5h-54z"/>
+        <path fill="#8a4f35" d="M199 160v-15h14v15z"/>
+      </g>
+      <g transform="translate(308 0) scale(-1 1)">
+      <path fill="#6b4630" d="M70 178c5-22 4-40 3-58h10c0 20 0 38 7 58z"/>
+      <path stroke="#6b4630" stroke-width="5" stroke-linecap="round" d="M78 134l20-20M78 126l-18-18"/>
+      <g class="leaf">
+        <circle cx="78" cy="68" r="31"/><circle cx="51" cy="90" r="23"/><circle cx="105" cy="90" r="24"/><circle cx="78" cy="98" r="22"/>
+      </g>
+      <g fill="#fff" opacity=".3"><circle cx="68" cy="56" r="12"/><circle cx="46" cy="83" r="8"/><circle cx="103" cy="80" r="9"/></g>
+      </g>
+      <g class="fall">
+        <ellipse cx="6" cy="100" rx="4" ry="3.2" style="animation-delay: -0.3s"/><ellipse cx="21" cy="100" rx="4.6" ry="3.6" style="animation-delay: -2.8s"/><ellipse cx="37" cy="100" rx="3.2" ry="2.7" style="animation-delay: -6.9s"/>
+        <ellipse cx="46" cy="100" rx="4" ry="3.2" style="animation-delay: -2.0s"/><ellipse cx="62" cy="100" rx="4.6" ry="3.6" style="animation-delay: -3.7s"/><ellipse cx="82" cy="100" rx="3.2" ry="2.7" style="animation-delay: -8.3s"/>
+        <ellipse cx="95" cy="100" rx="4" ry="3.2" style="animation-delay: -3.4s"/><ellipse cx="107" cy="100" rx="4.6" ry="3.6" style="animation-delay: -4.7s"/><ellipse cx="121" cy="100" rx="3.2" ry="2.7" style="animation-delay: -0.8s"/>
+        <ellipse cx="134" cy="100" rx="4" ry="3.2" style="animation-delay: -5.1s"/><ellipse cx="149" cy="100" rx="4.6" ry="3.6" style="animation-delay: -5.7s"/><ellipse cx="164" cy="100" rx="3.2" ry="2.7" style="animation-delay: -1.9s"/>
+        <ellipse cx="174" cy="100" rx="4" ry="3.2" style="animation-delay: -6.3s"/><ellipse cx="193" cy="100" rx="4.6" ry="3.6" style="animation-delay: -6.8s"/><ellipse cx="206" cy="100" rx="3.2" ry="2.7" style="animation-delay: -3.3s"/>
+        <ellipse cx="220" cy="100" rx="4" ry="3.2" style="animation-delay: -8.3s"/><ellipse cx="231" cy="100" rx="4.6" ry="3.6" style="animation-delay: -0.9s"/><ellipse cx="246" cy="100" rx="3.2" ry="2.7" style="animation-delay: -4.6s"/>
+        <ellipse cx="263" cy="100" rx="4" ry="3.2" style="animation-delay: -9.5s"/><ellipse cx="271" cy="100" rx="4.6" ry="3.6" style="animation-delay: -1.7s"/><ellipse cx="292" cy="100" rx="3.2" ry="2.7" style="animation-delay: -5.7s"/>
+      </g>
+    </symbol>
+  </svg>
+</body>
+</html>

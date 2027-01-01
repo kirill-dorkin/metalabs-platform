@@ -1,4 +1,5 @@
 переменные: --violet есть · --paper есть
 шапка: var(--violet) · страница: var(--paper)
+рамка колонки: 2px solid var(--violet) · своё --violet: #d9822b
 подводка: 18px · текст карточки: —
-Тимур: #5b2a86 · Алия: #8a8a8a
+Тимур: var(--violet) · Алия: #8a8a8a
