@@ -291,13 +291,14 @@ const FILE_LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', 
 export const fileLang = (name) => FILE_LANG[String(name).split('.').pop().toLowerCase()] || 'text';
 
 // Код внутри русской фразы без кавычек-меток («Как: const a = 5; потом a + 1»): шаги заданий записаны так в комментариях файлов
-const CODE_RUN = /(?:"[^"\n]*"|`[^`\n]*`|[^а-яёА-ЯЁ«»"`—–→])+/g;
+const CODE_RUN = /(?:"[^"\n]*"|`[^`\n]*`|(?!\.\s+[a-z])[^а-яёА-ЯЁ«»"`—–→])+/gi; // «. hours»: новое предложение, а не тот же код
 const CODE_SIGN = /[<>{}=[\]]|\w\(|[a-z-]+:\s*\S|(?:^|\s)[.#@][a-z]|[a-z]\w*\.[a-z]/i, CODE_WORD = /\b(?:const|let|return|function|import|export|await) |\b[a-z]+[A-Z]\w*/; // const dishes, forEach
 export const codeInText = (t, lang) => {
   const s = String(t ?? '');
   let out = '', last = 0;
   for (const m of s.matchAll(CODE_RUN)) {
-    const [, a, code, b] = m[0].match(/^((?:[\s,:;(]|\.(?![a-z]))*)([\s\S]*?)([\s,.:(]*)$/i);
+    let [, a, code, b] = m[0].match(/^((?:[\s,:;(]|\.(?![a-z]))*)([\s\S]*?)([\s,.:(]*)$/i);
+    if (code.endsWith(')') && code.split(')').length > code.split('(').length) { code = code.slice(0, -1); b = ')' + b; } // скобка русской фразы
     if (!CODE_SIGN.test(code) && !CODE_WORD.test(code)) continue;
     const l = lang || detectLang(code);
     const html = highlight(code, l === 'mixed' ? 'html' : l !== 'text' ? l : /^(?:[.#@][a-z]|[\w-]+:\s)/i.test(code) ? 'css' : 'js');
@@ -549,7 +550,8 @@ export const accountBox = () => `<div class="acc-box" style="margin-top:10px">
   <input class="input" id="accMail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="tel" placeholder="Номер телефона" maxlength="200" aria-label="Номер телефона">
   <input class="input" id="accPass" type="password" autocomplete="current-password" placeholder="Пароль (первый раз 0000)" maxlength="200" style="margin-top:8px" aria-label="Пароль">
   <div class="error hidden" id="accErr" role="alert" style="margin-top:8px"></div>
-  <button class="action" type="button" id="accGo" style="margin-top:10px">Войти</button></div>`;
+  <button class="action" type="button" id="accGo" style="margin-top:10px">Войти</button>
+  <small class="field-hint" style="display:block;margin-top:10px">Не входит или забыли пароль? <a href="https://wa.me/996990311113?text=${encodeURIComponent('Здравствуйте! Не могу войти в MetaLabs.')}" target="_blank" rel="noopener" style="text-decoration:underline">Напишите менеджеру в WhatsApp</a></small></div>`;
 export function wireAccountBox(onReady) {
   const go = document.getElementById('accGo'), err = document.getElementById('accErr');
   if (!go) return;
@@ -566,7 +568,8 @@ export function wireAccountBox(onReady) {
     if (!mail.trim() || !pass) return say('Введите номер телефона и пароль.');
     go.disabled = true; say('');
     try {
-      const { a } = await post('login', { login: mail, password: pass });
+      const { a, p } = await post('login', { login: mail, password: pass });
+      if (!a) throw new Error(p ? 'Это номер родителя. Ученику — номер, который он оставил школе.' : 'Не получилось войти'); // как на уроке (attend.js)
       store.set('mlp_acc', a);
       const st = await post('state', { a, device: deviceId() });
       if (st.step === 'ready') { store.set('mlp_me', st.k); store.set('mlp_who', st.who || ''); go.disabled = false; return onReady(st); }

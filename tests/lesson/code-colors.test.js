@@ -59,6 +59,7 @@ test('код внутри фразы: окрашен только код, рус
   const codes = (h) => [...h.matchAll(/<code[^>]*>(.*?)<\/code>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
   assert.deepEqual(codes(codeInText('у .gallery две колонки repeat(2, 1fr).')), ['.gallery', 'repeat(2, 1fr)']);
   assert.deepEqual(codes(codeInText('const a = b ___ c; console.log(a);')), ['const a = b ___ c; console.log(a);']);
+  assert.deepEqual(codes(codeInText('(поможет gradeOf). hours: сколько часов пропустил весь класс')), ['gradeOf']); // скобка и точка фразы не код (js/12, шаг 7)
   assert.deepEqual(codes(codeInText('Откройте VS Code в 12:30 и нажмите Enter.')), []);
   assert.ok(!codeInText('<img src=x onerror=alert(1)>').includes('<img'), 'разметка из файла не исполняется');
   assert.match(rich('что вернёт `return 5`?'), /<code class="inline-code"><span class="tk-/);
