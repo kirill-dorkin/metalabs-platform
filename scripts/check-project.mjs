@@ -43,7 +43,7 @@ export function rules(id) {
 const run = promisify(execFile);
 async function chrome(html, tmp, name, args) {
   const f = path.join(tmp, name + '.html'); fs.writeFileSync(f, html);
-  const { stdout } = await run(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--hide-scrollbars', '--disable-features=IsolateSandboxedIframes', `--user-data-dir=${path.join(tmp, 'p-' + name)}`, '--virtual-time-budget=6000', ...args, 'file://' + f], { timeout: 40_000, maxBuffer: 20e6 });
+  const { stdout } = await run(CHROME, ['--headless=new', '--use-mock-keychain', '--disable-gpu', '--no-sandbox', '--no-first-run', '--hide-scrollbars', '--disable-features=IsolateSandboxedIframes', `--user-data-dir=${path.join(tmp, 'p-' + name)}`, '--virtual-time-budget=6000', ...args, 'file://' + f], { timeout: 40_000, maxBuffer: 20e6 });
   return stdout;
 }
 // Страница + сценарий шага. Все шаги открываются в одном Chrome, каждый в такой же рамке sandbox, как у ученика; ответы приходят сообщениями
