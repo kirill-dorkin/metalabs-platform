@@ -46,6 +46,7 @@ cd "$W"
 (cd "$ROOT" && guard) # пока собиралось, мог начаться урок
 git push -q origin "$SHA:main"
 URL=$(vercel deploy --prebuilt --prod --yes 2>"$TMP/deploy.log") || { tail -20 "$TMP/deploy.log"; echo "✗ Vercel не принял сборку; main уже обновлён, повторите ./scripts/deploy.sh"; exit 1; }
+URL=$(echo "$URL" | grep -oE 'https://metalabs-platform-[a-z0-9]+-[a-z0-9-]+\.vercel\.app' | head -1) # в Claude Code vercel отвечает не адресом, а JSON
 echo "отправлено: $URL"
 
 FAIL=0
@@ -53,7 +54,7 @@ check() { # check <ожидаемый код> <путь>
   local got=$(curl -s -m 30 -o /dev/null -w '%{http_code}' "$SITE$2")
   if [ "$got" = "$1" ]; then echo "  ✓ $got $2"; else echo "  ✗ $got $2 (ждали $1)"; FAIL=1; fi
 }
-vercel inspect "$SITE" 2>&1 | grep -qF "${URL#https://}" && echo "  ✓ на сайте эта сборка" || { echo "  ✗ сайт показывает другую сборку"; FAIL=1; }
+[ -n "$URL" ] && vercel inspect "$SITE" 2>&1 | grep -F "${URL#https://}" >/dev/null && echo "  ✓ на сайте эта сборка" || { echo "  ✗ сайт показывает другую сборку"; FAIL=1; }
 H=$(curl -s -m 30 "$SITE/api/health")
 if echo "$H" | grep -q '"ok":true' && echo "$H" | grep -q '"sandbox":"ok"' && echo "$H" | grep -q '"slides":"ok"'; then echo "  ✓ /api/health"; else echo "  ✗ /api/health $H"; FAIL=1; fi
 check 200 /
