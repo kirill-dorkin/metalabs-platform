@@ -182,4 +182,5 @@ course/scripts/projects/shot.mjs           снимки страниц в Chrome
 
 ### Новый урок
 
-- Если в объяснениях урока есть код: `node course/scripts/add-typing-slide.mjs <урок>` добавит слайд «Печатаем код» (29.11).
+- Проект урока и домашнее по ступени: `docs/PRACTICE.md`. Проверка: `node scripts/check-project.mjs <урок> --shots <папка>`, `node scripts/check-homework.mjs <урок>`; сервер и Git сначала записать: `node scripts/record-project.mjs <урок>`.
+- У урока без проекта `node course/scripts/add-typing-slide.mjs <урок>` добавит слайд «Печатаем код» (29.11).

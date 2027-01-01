@@ -1,4 +1,4 @@
-/* Проект урока (docs/UX.md §5з60): код слева, собранный из него проект справа. Цвета, шапка и кнопки те же, что у «Практики в браузере»
+/* Проект урока (docs/UX.md §5з76): код слева, собранный из него проект справа. Цвета, шапка и кнопки те же, что у «Практики в браузере»
    (/practice/practice.css). Место под подсказку и «Дальше» занято всегда: между шагами ничего не сдвигается */
 .pj-count { font: 600 14px "JetBrains Mono", monospace; color: var(--muted); white-space: nowrap; }
 .pj-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

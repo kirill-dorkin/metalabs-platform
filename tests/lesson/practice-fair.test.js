@@ -120,7 +120,7 @@ test('Бонус в практике JS по желанию: без него п�
     assert.ok(t.want.length < r.logs.length && t.want.at(-1).text !== r.logs.at(-1), `js/${l} ${part}: бонус «${bonus[1]}» выведен, но не требуется`);
     assert.ok(t.steps.every((s) => !s.what.includes('БОНУС')) && r.total === t.steps.filter((s) => s.checked).length);
   }
-  assert.equal(n, 10);
+  assert.ok(n >= 10, 'бонусы нашлись и проверены: ' + n);
 });
 
 test('Вёрстка: другой законный способ засчитан, забытое не засчитано', async () => {

@@ -65,6 +65,7 @@
 | [`README.md`](../README.md) | визитка: что это, как запустить, куда идти дальше |
 | [`docs/ARCHITECTURE.md`](ARCHITECTURE.md) | замысел устройства на 14.11.2026 и план переделки. Как устроено сейчас: `docs/code/` |
 | [`course/README.md`](../course/README.md) | папка уроков: как устроен урок и как добавить новый |
+| [`docs/PRACTICE.md`](PRACTICE.md) | практика курса: проект на уроке, ступени домашнего, объём по урокам |
 | [`mobile/README.md`](../mobile/README.md), [`mobile/AGENTS.md`](../mobile/AGENTS.md) | приложение: команды и правила для Expo |
 | [`docs/schedule.json`](schedule.json) | расписание уроков для хука выкладки |
 
