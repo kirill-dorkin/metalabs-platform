@@ -23,9 +23,7 @@ export function createPlatform({ staticDir } = {}) {
   if (staticDir) {
     // те же правила, что routes в vercel.json
     app.get(/^\/(quiz|exam)\/teacher\/?$/, (req, res) => res.redirect(301, '/teacher/' + (req.path.startsWith('/quiz') ? 'lessons' : 'exams')));
-    app.get(/^\/teacher$/, (req, res) => res.redirect(301, '/teacher/'));
-    app.get(/^\/manager$/, (req, res) => res.redirect(301, '/manager/'));
-    app.get(/^\/clients$/, (req, res) => res.redirect(301, '/clients/'));
+    app.get(/^\/(me|teacher|manager|clients)$/, (req, res) => res.redirect(301, req.path + '/' + req.url.slice(req.path.length)));
     app.get(/^\/(quiz|exam)\/test\/?$/, (req, res) => res.sendFile(req.path.split('/')[1] + '/test.html', { root: staticDir }));
     app.use(express.static(staticDir, { extensions: ['html'] }));
     // раздел кабинета в пути (/me/train/typing, /teacher/groups/7): та же страница кабинета, раздел она выберет сама (web/app/core.js cleanUrls)

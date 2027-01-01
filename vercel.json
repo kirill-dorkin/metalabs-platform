@@ -26,6 +26,13 @@
       "continue": true
     },
     {
+      "src": "^/(me|teacher|manager|clients)$",
+      "status": 301,
+      "headers": {
+        "Location": "/$1/"
+      }
+    },
+    {
       "handle": "filesystem"
     },
     {
@@ -83,27 +90,6 @@
       "status": 301,
       "headers": {
         "Location": "/teacher/exams"
-      }
-    },
-    {
-      "src": "^/manager$",
-      "status": 301,
-      "headers": {
-        "Location": "/manager/"
-      }
-    },
-    {
-      "src": "^/clients$",
-      "status": 301,
-      "headers": {
-        "Location": "/clients/"
-      }
-    },
-    {
-      "src": "^/teacher$",
-      "status": 301,
-      "headers": {
-        "Location": "/teacher/"
       }
     },
     {
