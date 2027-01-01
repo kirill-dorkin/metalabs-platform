@@ -2305,7 +2305,7 @@ ui('тренажёр: подготовка к тестированию — бл�
     assert.ok(await waitFor('document.querySelector("#trExam")', 10000), 'блок подготовки в тренажёре');
     assert.equal(await evaluate('document.querySelector("#trExam h2").innerText'), 'Тестирование 3. JavaScript, уроки 1–12');
     assert.match(await evaluate('document.querySelector("#trExam").innerText'), /80 минут: 30 вопросов и 2 задачи на код по пройденным урокам\. Вопросы — из тестов уроков и этого тренажёра\./);
-    assert.match(await evaluate('document.querySelector("#trExam .tr-sum").innerText.replace(/\\s+/g, " ")'), /^0 из \d+ тем тестирования подтверждено/, 'готовность по темам');
+    assert.match(await evaluate('document.querySelector("#trExam .tr-sum").innerText.replace(/\\s+/g, " ")'), /^0 из \d+ тем тестирования, где последний ответ верный/, 'готовность по темам');
     assert.equal(await evaluate('document.querySelectorAll("#trExam a[href*=\'/quiz/\']").length'), 0, 'не уводит на отдельные страницы тестов');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без прокрутки вбок');
     // режим подготовки: вопрос тестирования, ответ проверяется сразу
@@ -2317,6 +2317,9 @@ ui('тренажёр: подготовка к тестированию — бл�
     await tap('#trGo');
     assert.ok(await waitFor('document.querySelector(".tr-res")', 10000), 'ответ проверен');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'и в режиме подготовки без прокрутки вбок');
+    // 02.01: «Дальше» уходила под нижнее меню, а фокус с клавиатуры терялся; вариант с тегами внутри фразы разваливался на столбцы
+    assert.ok(await waitFor('document.activeElement.id === "trGo" && document.querySelector("#trGo").getBoundingClientRect().bottom <= document.querySelector(".me-nav").getBoundingClientRect().top'), '«Дальше» видна и в фокусе');
+    assert.ok(await evaluate('[...document.querySelectorAll(".tr-opt")].every((b) => b.childNodes.length === 1)'), 'вариант одной фразой');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
   assert.deepEqual(errors(), []);
 });
@@ -4527,7 +4530,7 @@ test('тренажёр ученика с телефона: упражнение,
     // 02.12 (docs/UX.md §5з46): небо только на «Сегодня» и «Пути»; на телефоне вверху тренажёра переключатель «Тренажёр · Батлы · Печать»
     assert.deepEqual(await evaluate('[getComputedStyle(document.getElementById("app")).backgroundImage, [...document.querySelectorAll(".me-switch a")].map((a) => a.textContent.trim() + (a.hasAttribute("aria-current") ? "*" : "")), document.querySelector(".me-switch a + a").getAttribute("href")]'), ['none', ['Тренажёр*', 'Батлы', 'Печать'], '/me/train/battles'], 'в тренажёре неба нет; переключатель из трёх частей ведёт в батлы и в печать');
     assert.ok(await evaluate('document.querySelector(".me-nav a[aria-current] span").textContent === "Тренажёр" && document.querySelector("#trGo").disabled && document.querySelector("#trGo").textContent === "Проверить"'), 'одна кнопка «Проверить», пока ответ не выбран, она выключена');
-    assert.ok(await evaluate('!!document.querySelector(".tr-skill b").textContent && !!document.querySelector(".tr-skill span").textContent && /осталось \\d+|последнее/.test(document.querySelector(".tr-top span").textContent)'), 'видно навык, причину и сколько осталось');
+    assert.ok(await evaluate('!!document.querySelector(".tr-skill b").textContent && !!document.querySelector(".tr-skill span").textContent && /осталось \\d+|последнее|сделано \\d+/.test(document.querySelector(".tr-top span").textContent)'), 'видно навык, причину и сколько осталось');
     await checks('упражнение');
 
     // неверный ответ: «Пока нет», объяснение, верный вариант отмечен

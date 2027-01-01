@@ -517,7 +517,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .tr-task code, .tr-res p code, .tr-skills code { padding: 1px 5px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); font-size: inherit; overflow-wrap: anywhere; }
 .me .tr-task code { font-size: 16px; font-weight: 400; letter-spacing: 0; }
 /* варианты ответа и строки кода: выбранное обведено цветом бренда */
-.tr-opts { display: grid; gap: 8px; }
+.tr-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .tr-lines { display: grid; gap: 4px; }
 .tr-opt, .tr-line, .tr-chip, .tr-gap { box-sizing: border-box; border: 0; background: var(--tr-opt); color: var(--text); cursor: pointer; touch-action: manipulation; box-shadow: inset 0 0 0 1px var(--tr-edge); transition: transform .12s cubic-bezier(.23, 1, .32, 1), box-shadow .15s, background-color .15s; }
 .tr-opt, .tr-line { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
@@ -525,8 +525,10 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .tr-line { min-height: 44px; padding: 6px 12px; border-radius: 10px; font-size: 14px; line-height: 1.5; }
 .tr-line i { flex: none; width: 18px; color: var(--muted); font: 500 12px/1 var(--font); text-align: right; }
 .tr-line code { min-width: 0; }
+.tr-opt span { min-width: 0; overflow-wrap: anywhere; } /* фраза с тегами внутри остаётся одной фразой, длинный код переносится */
 .tr-opt:active, .tr-line:active, .tr-chip:active, .tr-gap:active { transform: scale(.97); }
 .tr-opt[aria-checked="true"], .tr-line[aria-checked="true"] { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand); }
+.tr-opts.many .tr-opt.ok[aria-checked="false"] { background: none; box-shadow: none; outline: 2px dashed var(--ok); outline-offset: -2px; } /* верный, но не отмечен */
 .tr-opt:disabled, .tr-line:disabled, .tr-gap:disabled { cursor: default; color: var(--text); opacity: 1; }
 :is(.tr-opt, .tr-line):disabled:not(.ok, .bad, [aria-checked="true"]) { color: var(--muted); }
 :is(.tr-opt, .tr-line).ok { background: var(--ok-bg); box-shadow: inset 0 0 0 2px var(--ok); }
@@ -583,7 +585,8 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .tr-right .tr-code { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .tr-res .me-link { margin: 0; padding: 12px 0; text-decoration: none; white-space: normal; }
 .tr-fail { color: var(--bad); font-size: 13px; }
-.me .tr-go { width: 100%; }
+.me .tr-go { width: 100%; scroll-margin-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } /* на телефоне внизу висит меню */
+.tr-task:focus { outline: none; }
 .me .tr-go:disabled { opacity: 1; cursor: default; border-color: transparent; background: var(--tr-fill); color: var(--muted); box-shadow: inset 0 0 0 1px var(--tr-edge); }
 .me .tr-go:disabled:active { transform: none; }
 /* итог дня: сколько навыков подтверждено, ачивки */

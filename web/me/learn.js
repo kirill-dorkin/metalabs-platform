@@ -27,7 +27,10 @@ function markGiven(html, given) {
 const rich = (t, given = []) => String(t).split(IN_TEXT).map((p, i) => (i % 2 ? `<code>${hl(p[0] === '`' ? p.slice(1, -1) : p)}</code>` : markGiven(esc(p), given))).join('');
 // вариант ответа, который целиком код («<br>», «</h1>»), показан кодом; фраза с кодом внутри остаётся фразой
 const outside = (t) => t.replace(/"[^"]*"|'[^']*'|>[^<]*</g, '');
-const label = (t) => { const s = String(t).trim(); return !s.includes('`') && (/^<[\s\S]*>$/.test(s) || (isCode(s) && !/[а-яё]/i.test(outside(s)))) ? `<code>${hl(s)}</code>` : rich(s); };
+const wordy = (s) => /[а-яё]/i.test(outside(s));
+const label = (t, all = false) => { const s = String(t).trim(); return !s.includes('`') && (/^<[\s\S]*>$/.test(s) || ((all || isCode(s)) && !wordy(s))) ? `<code>${hl(s)}</code>` : rich(s); };
+// один вариант код и слов нет ни в одном: код они все («list.pop()» рядом с «list = ["сыр"]»), и выглядят одинаково (02.01)
+const allCode = (options) => options.some(isCode) && !options.some((o) => wordy(String(o)));
 // Клавиши кода над полем ввода (docs/UX.md §5з2): знаки, которых на телефонной клавиатуре нет под рукой («<» и «>» на третьем
 // экране знаков, клавиши Tab нет совсем), и готовый текст из задания. Какие знаки нужны, зависит от языка упражнения.
 const KEYS = { html: ['<', '>', '/', '"', '=', '!', '-'], css: ['{', '}', ':', ';', '.', '#', '-'], js: ['(', ')', '{', '}', '[', ']', '=', ';', '"', '.'], sh: ['-', '"', '/', '.', '~'],
@@ -125,8 +128,9 @@ function body(it) {
     const on = (i) => (t === 'multi' ? sel.includes(i) : sel === i);
     // после проверки: верный вариант отмечен зелёным, выбранный неверный жёлтым
     const mark = (o, i) => (!res ? '' : [].concat(res.right).includes(o) ? ' ok' : on(i) ? ' bad' : '');
-    return `${it.code ? code(it.code, it.lang) : ''}<div class="tr-opts" role="${t === 'multi' ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${it.options.map((o, i) =>
-      `<button type="button" class="tr-opt${mark(o, i)}" role="${t === 'multi' ? 'checkbox' : 'radio'}" aria-checked="${on(i)}" data-opt="${i}"${off}>${label(o)}</button>`).join('')}</div>`;
+    const all = allCode(it.options);
+    return `${it.code ? code(it.code, it.lang) : ''}<div class="tr-opts${t === 'multi' ? ' many' : ''}" role="${t === 'multi' ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${it.options.map((o, i) =>
+      `<button type="button" class="tr-opt${mark(o, i)}" role="${t === 'multi' ? 'checkbox' : 'radio'}" aria-checked="${on(i)}" data-opt="${i}"${off}><span>${label(o, all)}</span></button>`).join('')}</div>`;
   }
   if (t === 'bug') {
     return `<div class="tr-lines" role="radiogroup" aria-label="Строки кода">${lines(it.code, it.lang).map((line, i) =>
@@ -156,20 +160,22 @@ function body(it) {
   }
   // написать самому: телефон не должен «исправлять» код (заглавная буква, автозамена, проверка орфографии).
   // Код пишут в поле из нескольких строк с клавишами знаков над ним; текст «как на странице» в одну строку, Enter проверяет.
-  const hint = t === 'output' ? 'Текст, как на странице' : 'Ваш код';
+  const hint = t === 'write' ? 'Ваш код' : it.lang === 'js' || it.lang === 'ts' ? 'Что появится в консоли' : 'Текст, как на странице';
   const attrs = `id="trIn" placeholder="${hint}" aria-label="${hint}" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"${res ? ' readonly' : ''}`;
   const field = t === 'write' ? `<div class="tr-edit">${res ? '' : keys(it)}<textarea class="tr-input mono" rows="1" ${attrs}>${esc(sel)}</textarea></div>`
     : `<input class="tr-input" type="text" value="${esc(sel)}" enterkeyhint="done" ${attrs}>`;
   return `${it.code ? code(it.code, it.lang) : ''}${it.before ? code(it.before, it.lang) : ''}${field}${it.after ? code(it.after, it.lang) : ''}`;
 }
 
+const MISSED = '<p class="me-hint">Пунктиром обведены верные варианты, которые вы не отметили.</p>';
 const rightText = (r) => (Array.isArray(r) ? r.join('\n') : String(r));
 function feedback(it) {
   const s = res.skill || { confirmed: false, title: '', label: '' }; // в батле состояние навыка не показываем
-  if (!res.skill) return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain || '')}</p>${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right), ['order', 'gaps'].includes(it.type) ? it.lang : 'text')}</div>`}</div>`;
+  const missed = it.type === 'multi' && res.right.some((o) => !sel.includes(it.options.indexOf(o)));
+  if (!res.skill) return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain || '')}</p>${missed ? MISSED : ''}${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right), ['order', 'gaps'].includes(it.type) ? it.lang : 'text')}</div>`}</div>`;
   // «знакомо»: ответ верный, но навык подтверждается видом сложнее (собрать или написать самому): следующее упражнение будет таким
-  const state = s.confirmed ? `Навык «${esc(s.title)}»: ${esc(s.label)}${s.validUntil ? ', годен до ' + date(s.validUntil) : ''}.` : res.ok ? `Навык «${esc(s.title)}»: ${esc(s.label)}. До подтверждения остался шаг сложнее.` : '';
-  return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain)}</p>
+  const state = s.confirmed ? `Навык «${esc(s.title)}»: ${esc(s.label)}${s.validUntil ? ', годен до ' + date(s.validUntil) : ''}.` : res.ok ? `Навык «${esc(s.title)}»: ${esc(s.label)}. ${mode === 'testing' ? 'Подтверждают его в обычной тренировке: там шаг сложнее.' : 'До подтверждения остался шаг сложнее.'}` : '';
+  return `<div class="tr-res ${res.ok ? 'ok' : 'no'}" role="status"><b>${res.ok ? 'Верно' : 'Пока нет'}</b><p>${rich(res.explain)}</p>${missed ? MISSED : ''}
     ${res.ok || ['choice', 'multi', 'bug'].includes(it.type) ? '' : `<div class="tr-right"><span>Верный ответ</span>${code(rightText(res.right), ['order', 'gaps', 'write', 'indent'].includes(it.type) ? it.lang : 'text')}</div>` /* у выбора верный вариант уже отмечен в списке */}
     ${res.ok && res.retry ? '<p class="me-hint">Это упражнение сегодня уже было. Навык подтвердит другое упражнение или ответ в другой день.</p>' : state ? `<p class="me-hint">${state}</p>` : ''}
     ${res.where ? `<a class="me-link" href="${esc(res.where.path)}">Где это объясняли: ${esc(res.where.name)}</a>` : ''}</div>`;
@@ -181,11 +187,12 @@ function exercise(it) {
   const done = D.battle ? (D.battle.q ? D.battle.q.n - 1 : D.battle.of) : made;
   const all = D.battle ? D.battle.of : made + D.today.items.length, left = all - done;
   const multi = it.type === 'multi'; // как отвечать, сказано отдельной строкой, а не в хвосте вопроса
+  // сверх порции конца нет: «осталось 360» читалось бы как долг (docs/UX.md §5з2)
   return `${stageLine()}<section class="tr-card" aria-labelledby="trTask">
-    <div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${done}" aria-label="Сделано ${done} из ${all}"><i style="--p:${all ? done / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>
+    ${extra ? `<div class="tr-top"><span>Сверх дневной порции · сделано ${made}</span></div>` : `<div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${done}" aria-label="Сделано ${done} из ${all}"><i style="--p:${all ? done / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>`}
     <p class="tr-skill"><b>${esc(it.skillTitle)}</b><span>${esc(it.why)}</span></p>
-    <h2 class="tr-task" id="trTask">${rich(multi ? it.text.replace(ALL, '') : it.text, it.given)}</h2>
-    ${multi ? '<p class="tr-how">Выберите все верные варианты</p>' : ''}
+    <h2 class="tr-task" id="trTask" tabindex="-1">${rich(multi ? it.text.replace(ALL, '') : it.text, it.given)}</h2>
+    ${multi ? '<p class="tr-how">Выберите все верные варианты</p>' : it.type === 'output' && /\b(for|while|forEach)\b/.test(it.code) ? '<p class="tr-how">Если строк несколько, запишите их через пробел</p>' : ''}
     <div class="tr-body" data-type="${it.type}" data-item="${esc(it.id)}">${body(it)}</div>
     ${res ? feedback(it) : ''}
     ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}
@@ -195,8 +202,9 @@ function exercise(it) {
 
 // ───────── когда упражнений нет: итог дня, ачивки, рейтинг недели
 // строка над упражнением в режиме урока: какой урок и что идёт
-const stageLine = () => (D.battle ? `<p class="tr-mode"><b>Батл: ${esc(D.battle.name || 'одноклассник')}</b><span>вопрос ${D.battle.q ? D.battle.q.n : D.battle.of} из ${D.battle.of}</span></p>` : D.lesson ? `<p class="tr-mode"><b>${esc(D.lesson.name)}</b><span>${D.lesson.stage === 'test' ? 'Тест урока' : 'Практика урока'}</span></p>`
+const stageLine = () => (D.battle ? `<p class="tr-mode"><b>Батл: ${esc(D.battle.name || 'одноклассник')}</b><span>вопрос ${D.battle.q ? D.battle.q.n - (res ? 1 : 0) : D.battle.of} из ${D.battle.of}</span></p>` : D.lesson ? `<p class="tr-mode"><b>${esc(D.lesson.name)}</b><span>${D.lesson.stage === 'test' ? 'Тест урока' : 'Практика урока'}</span></p>`
   : D.prep ? `<p class="tr-mode"><b>Подготовка: ${esc(D.prep.title.split('.')[0])}</b><span>${D.prep.ready} из ${D.prep.skills} ${plural(D.prep.skills, 'темы', 'тем', 'тем')}</span></p>` : '');
+const READY = 'тем тестирования, где последний ответ верный';
 // тест урока сдан: итог и кнопка «Начать практику» (на уроке между ними перерыв)
 function gateCard() {
   const t = D.lesson.test, p = D.lesson.practice || { total: 0 };
@@ -205,14 +213,16 @@ function gateCard() {
     <p class="me-hint">${p.total ? `Дальше практика урока: ${p.total} ${plural(p.total, 'упражнение', 'упражнения', 'упражнений')}. Сначала собрать код, потом написать самому.` : 'У этого урока практика не в тренажёре.'}</p>
     ${p.total ? '<button type="button" class="action" data-start>Начать практику</button>' : ''}</section>`;
 }
+// по навыку не больше трёх упражнений в день (engine/kit/queue.js PER_DAY): не получилось сегодня, вернётся завтра
+const WAIT = 'По остальным навыкам сегодня хватит: три упражнения на навык в день. Они вернутся завтра.';
 function finish() {
   const t = D.today, s = D.summary, g = D.game;
   if (D.prep) {
     const x = D.prep;
     return `${stageLine()}<section class="tr-card tr-end"><h2 class="tr-task">${t.more ? 'Порция готова' : 'Все вопросы решены'}</h2>
-      <p class="me-hint">Это вопросы ${esc(x.title)}: в тестировании будут такие же. Темы с ошибками вернутся первыми.</p>
+      <p class="me-hint">Это вопросы из «${esc(x.title)}»: в тестировании будут такие же. Темы с ошибками вернутся первыми.</p>
       ${t.more ? '<button type="button" class="action" data-again>Ещё вопросы</button>' : ''}
-      <a class="tr-sum" href="#/skills"><b>${x.ready} из ${x.skills}</b><span>тем тестирования подтверждено</span><em>Мои навыки</em></a>
+      <a class="tr-sum" href="#/skills"><b>${x.ready} из ${x.skills}</b><span>${READY}</span><em>Мои навыки</em></a>
       <a class="action secondary" href="#/train">Обычная тренировка</a></section>`;
   }
   if (D.lesson) {
@@ -223,11 +233,12 @@ function finish() {
   }
   const head = !s.total ? ['Тренажёр откроется после первого урока', 'Здесь будут короткие упражнения по навыкам уроков: с телефона, на несколько минут в день.']
     : t.more ? ['Дневная порция готова', `На сегодня хватит. Навыков на следующие дни: ${t.more}. Они придут сами, по порядку.`]
+      : s.confirmed < s.total ? ['На сегодня всё', WAIT]
       : ['На сегодня всё', 'Все навыки, которым пора, подтверждены. Новые упражнения появятся, когда у навыка подойдёт срок или пройдёт следующий урок.'];
   return `<section class="tr-card tr-end"><h2 class="tr-task">${head[0]}</h2><p class="me-hint">${head[1]}</p>
     ${t.more ? '<button type="button" class="action secondary" data-more>Потренироваться ещё</button>' : ''}
     ${s.total ? `<a class="tr-sum" href="#/skills"><b>${s.confirmed} из ${s.total}</b><span>навыков подтверждено${s.soon ? ` · у ${s.soon} срок истекает до следующего урока` : ''}</span><em>Мои навыки</em></a>` : ''}
-    ${g.earned.length ? `<div class="tr-ach"><h3>Ачивки: ${g.earned.length} из ${g.catalog.length}</h3><ul>${g.earned.map((a) => `<li title="${esc(a.text)}">${esc(a.title)}</li>`).join('')}</ul></div>` : ''}
+    ${g.earned.length ? `<div class="tr-ach"><h3>Ачивки: ${g.earned.length}</h3><ul>${g.earned.map((a) => `<li title="${esc(a.text)}">${esc(a.title)}</li>`).join('')}</ul></div>` : ''}
     ${teaser(g.rating)}</section>`;
 }
 
@@ -239,7 +250,7 @@ function testingHtml(x) {
   return `<section class="tr-card tr-exam" id="trExam"><span class="me-cap">${x.left ? `Тестирование через ${x.left} ${plural(x.left, 'урок', 'урока', 'уроков')}` : 'Тестирование: уроки пройдены, оно может быть на любом занятии'}</span>
     <h2 class="tr-task">${esc(x.title)}</h2>
     <p class="me-hint">${x.minutes} минут: ${x.questions} ${plural(x.questions, 'вопрос', 'вопроса', 'вопросов')} и ${x.tasks} ${plural(x.tasks, 'задача', 'задачи', 'задач')} на код по пройденным урокам. Вопросы — из тестов уроков и этого тренажёра.</p>
-    <div class="tr-sum"><b>${x.ready} из ${x.skills}</b><span>тем тестирования подтверждено</span></div>
+    <div class="tr-sum"><b>${x.ready} из ${x.skills}</b><span>${READY}</span></div>
     <a class="action secondary" href="#/train/testing">Готовиться к тестированию</a></section>`; // одна яркая кнопка на экране — у упражнения
 }
 
@@ -260,7 +271,7 @@ export function skillsHtml() {
   return `<section class="tr-card tr-skills"><h1 class="tr-task">Мои навыки</h1>
     ${s.total ? `<p class="tr-count"><b>${s.confirmed} из ${s.total}</b> подтверждено${s.due ? ` · пора подтвердить: ${s.due}` : ''}</p>
       <p class="me-hint">У навыка есть срок годности. Подтвердили в срок: следующий срок длиннее. Не подтвердили: навык ждёт вас в тренажёре.</p>
-      <a class="action${s.due ? '' : ' secondary'}" href="#/train">${s.due ? 'Подтвердить в тренажёре' : 'Открыть тренажёр'}</a>` : '<p class="me-hint">Навыки появятся после первого урока.</p>'}
+      ${s.due && !SK.open ? `<p class="me-hint">${WAIT}</p>` : `<a class="action${s.due ? '' : ' secondary'}" href="#/train">${s.due ? 'Подтвердить в тренажёре' : 'Открыть тренажёр'}</a>`}` : '<p class="me-hint">Навыки появятся после первого урока.</p>'}
     ${SK.lessons.map((l) => `<div class="tr-les"><h2>${esc(l.name)}. ${esc(l.title)}</h2><ul>${[...l.skills].sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level)).map((k) =>
       `<li class="lv-${k.level}${k.due ? ' due' : ''}"><i aria-hidden="true"></i><span>${esc(k.title)}</span><em>${esc(k.label)}${note(k)}</em></li>`).join('')}</ul></div>`).join('')}</section>`;
 }
@@ -311,26 +322,33 @@ export function click(e) {
   if (!busy) act(b);
   return true;
 }
+// ответ проверен: видны и объяснение, и «Дальше» под ним (на телефоне её закрывало нижнее меню), и фокус уже на «Дальше» (02.01)
+function answered() {
+  const go = document.getElementById('trGo');
+  if (!res || !go) return;
+  go.focus({ preventScroll: true });
+  go.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 async function act(b) {
   const it = cur();
   if (b.dataset.challenge) { busy = true; fail = ''; const from = H(); let r = null, d = {}; try { r = await io.post('/battles', { opponent: b.dataset.challenge }); d = await r.json().catch(() => ({})); } catch (e) { d = { error: e.message }; } busy = false; if (!r?.ok) { fail = d.error || 'Не получилось'; io.render(); return; } if (H() !== from) return; /* ушёл в другой раздел: в игру не утаскиваем */ location.hash = '#/train/battle/' + d.id; return; }
   if (b.dataset.decline) { gone.add(b.dataset.decline); busy = true; await io.post('/battles/' + b.dataset.decline + '/decline', {}).catch(() => {}); busy = false; return load('train'); }
-  if (b.hasAttribute('data-more')) return load('more');
+  if (b.hasAttribute('data-more')) { made = 0; return load('more'); }
   if (b.hasAttribute('data-again')) { made = 0; return load('more'); } // подготовка: следующая порция вопросов тестирования
   if (b.hasAttribute('data-start')) { gate = false; made = 0; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; }
   if (!it) return;
   if (b.id === 'trGo') {
-    if (res) { shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; } // «Дальше»: следующее из очереди сервера
+    if (res) { shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); document.getElementById('trTask')?.focus({ preventScroll: true }); return; } // «Дальше»: следующее из очереди сервера; с клавиатуры путь идёт от задания, а не от логотипа
     busy = true; b.disabled = true; fail = '';
-    if (D.battle) { await battleAnswer(it); busy = false; io.render(); if (res) document.querySelector('.tr-res')?.scrollIntoView({ block: 'nearest' }); return; }
+    if (D.battle) { await battleAnswer(it); busy = false; io.render(); answered(); return; }
     try {
       const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode === 'testing' ? { testing: 1 } : mode ? { lesson: mode } : extra ? { more: 1 } : {}) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) fail = d.error || 'Не получилось проверить: попробуйте ещё раз';
-      else { res = d; shown = it; made++; if (!d.today.items.length && !d.lesson) toApp({ type: 'task-done' }); D.summary = d.summary; D.today = d.today; SK = null; if (d.prep) D.prep = d.prep; if (d.lesson) { gate = D.lesson?.stage === 'test' && d.lesson.stage === 'practice'; D.lesson = d.lesson; } }
+      else { res = d; shown = it; made++; if (!d.today.items.length && !d.lesson) toApp({ type: 'task-done' }); D.summary = d.summary; D.today = d.today; if (d.game) D.game = d.game; SK = null; if (d.prep) D.prep = d.prep; if (d.lesson) { gate = D.lesson?.stage === 'test' && d.lesson.stage === 'practice'; D.lesson = d.lesson; } }
     } catch { fail = 'Нет связи: попробуйте ещё раз'; }
     busy = false; io.render();
-    if (res) document.querySelector('.tr-res')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    answered();
     return;
   }
   if (res) return;

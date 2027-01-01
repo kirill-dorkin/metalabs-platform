@@ -105,6 +105,34 @@ test('тренажёр: подготовка к тестированию — р�
   } finally { server.close(); }
 });
 
+// 02.01: итог дня показывал очки и ачивки до тренировки; «все навыки подтверждены» при неподтверждённых; «Верно» и рядом «не получается»;
+// десять верных в подготовке не двигали счётчик тем: выбором ответа большинство навыков не подтвердить
+test('конец порции: ачивки вместе с последним ответом; попытки на сегодня кончились, и «Навыки» в тренажёр не зовут; верный ответ не «не получается»', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const P = testPack();
+    P.skills['js/14:all'].proof = 'build'; // подтверждается только сборкой, а упражнения у него с выбором
+    learn._setPack(P);
+    const post = async (item, answer, more = {}) => (await call('POST', `/api/me/${token}/learn/answer`, { item, answer, ...more }, stu)).data;
+    const learnOf = async (q = '') => (await call('GET', `/api/me/${token}/learn${q}`, undefined, stu)).data;
+    assert.equal((await learnOf('/skills')).open, true);
+    await post('js/14#q2', 'неверно', { testing: 1 });
+    assert.equal((await learnOf()).testing.ready, 0);
+    const up = await post('js/14#q3', 'верно', { testing: 1 });
+    assert.deepEqual([up.skill.confirmed, up.skill.label, up.prep.ready], [false, 'уже лучше', 1]);
+    assert.equal(up.game, undefined, 'счёт не кончен: лишнего не присылаем');
+    assert.equal((await learnOf()).testing.ready, 1, 'карточка подготовки считает так же');
+    await post('js/14#q2', 'неверно');
+    await post('js/13#c1', 'верно');
+    const last = await post('js/14#f2', 'верно');
+    assert.deepEqual([last.today.items.length, last.summary.confirmed, last.summary.due], [0, 2, 1]);
+    assert.deepEqual(last.game.earned, (await learnOf()).game.earned);
+    assert.ok(last.game.earned.length > 0);
+    assert.equal((await learnOf('/skills')).open, false, 'навык ждёт завтра: сегодня упражнений больше нет');
+  } finally { server.close(); }
+});
+
 test('ответ: ошибка → «не получается» и объяснение; повтор в тот же день не подтверждает; другое упражнение подтверждает', async () => {
   const { call, server } = await startServer();
   try {
