@@ -2,11 +2,11 @@
 import { PrismaClient } from "@prisma/client";
 
 const movies = [
-  { title: "Белый пароход", year: 1976, genre: "drama", description: "Мальчик и белый пароход" },
-  { title: "Мульти-пульти", year: 2015, genre: "cartoon", description: null },
-  { title: "Звёздный путь", year: 2009, genre: "scifi", description: null },
-  { title: "Бишкек, я люблю тебя", year: 2016, genre: "comedy", description: "Четыре истории" },
-  { title: "Джамиля", year: 1969, genre: "drama", description: null },
+  { id: 1, title: "Белый пароход", year: 1976, genre: "drama", description: "Мальчик и белый пароход" },
+  { id: 2, title: "Мульти-пульти", year: 2015, genre: "cartoon" },
+  { id: 3, title: "Звёздный путь", year: 2009, genre: "scifi" },
+  { id: 4, title: "Бишкек, я люблю тебя", year: 2016, genre: "comedy", description: "Четыре истории" },
+  { id: 5, title: "Джамиля", year: 1969, genre: "drama" },
 ];
 const reviews = [
   { id: 1, movieId: 1, author: "Айпери", rating: 5, text: "Классика!" },
@@ -15,13 +15,20 @@ const reviews = [
 ];
 
 export async function seed(prisma: PrismaClient) {
-  for (const [i, m] of movies.entries()) {
-    await prisma.movie.upsert({ where: { id: i + 1 }, update: { ...m, deletedAt: null }, create: { id: i + 1, ...m } });
+  for (const movie of movies) {
+    await prisma.movie.upsert({
+      where: { id: movie.id },
+      update: { ...movie, deletedAt: null }, // вернуть и то, что лежит в корзине
+      create: movie,
+    });
   }
-  for (const r of reviews) await prisma.review.upsert({ where: { id: r.id }, update: r, create: r });
+  for (const review of reviews) {
+    await prisma.review.upsert({ where: { id: review.id }, update: review, create: review });
+  }
 }
 
+// запуск файла напрямую: node dist/seed.js. Готово, НЕ трогаем
 if (require.main === module) {
   const prisma = new PrismaClient();
-  seed(prisma).then(() => console.log("Сид: " + movies.length + " фильмов, " + reviews.length + " отзыва")).finally(() => prisma.$disconnect());
+  seed(prisma).finally(() => prisma.$disconnect());
 }

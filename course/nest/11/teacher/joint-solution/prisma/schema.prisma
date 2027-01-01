@@ -1,4 +1,4 @@
-// Схема пользователей. Изменили — npm run db:migrate -- --name что_изменили
+// Читатели библиотеки. Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,10 +8,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  name         String
-  passwordHash String   // НЕ пароль — только хэш
-  createdAt    DateTime @default(now())
+model Reader {
+  id        Int      @id @default(autoincrement())
+  card      String   @unique
+  name      String
+  pinHash   String   // НЕ PIN, только хэш
+  createdAt DateTime @default(now())
 }

@@ -1,22 +1,22 @@
-// Nest #11, вместе: проверка по коду (engine/code-check.js), код не выполняется
-const r = (m, p) => c.route(m, p), reg = r('POST', '/auth/register'), login = r('POST', '/auth/login'), pass = r('PATCH', '/users/:id/password');
-const norm = (n) => { const d = c.cls(n).field('email').deep(); return d.calls('Transform').ok && d.calls('toLowerCase').ok && d.calls('trim').ok; };
+// Nest #11, практика: проверка по коду (engine/code-check.js), код не выполняется
+const r = (m, p) => c.route(m, p), reg = r('POST', '/auth/register'), login = r('POST', '/auth/login'), one = r('GET', '/readers/:id'), pin = r('PATCH', '/readers/:id/pin');
+const norm = (n) => { const d = c.cls(n).field('card').deep(); return d.calls('Transform').ok && d.calls(/^to(Locale)?UpperCase$/).ok && d.calls('trim').ok; };
 step(1);
-need('модель User: email с @unique, name, passwordHash', () => /@unique/.test(c.model('User', 'email')) && /^name String/.test(c.model('User', 'name')) && /^passwordHash String/.test(c.model('User', 'passwordHash')));
-need('модель User: createdAt DateTime @default(now())', () => /DateTime.*@default\(now\(\)\)/.test(c.model('User', 'createdAt')));
+need('модель Reader: card с @unique, name, pinHash', () => /@unique/.test(c.model('Reader', 'card')) && /^name String/.test(c.model('Reader', 'name')) && /^pinHash String/.test(c.model('Reader', 'pinHash')));
+need('модель Reader: createdAt DateTime @default(now())', () => /DateTime.*@default\(now\(\)\)/.test(c.model('Reader', 'createdAt')));
 need('миграция в папке prisma/migrations', () => c.migrations(1));
 step(2);
-need('POST /auth/register: пароль через bcrypt.hash', () => reg.calls(/^(hash|hashSync)$/));
-need('POST /auth/register: user.create с passwordHash и select', () => reg.db('user', 'create').ok && reg.uses('passwordHash', 'select'));
-need('код P2002: ConflictException("Email уже занят")', () => reg.says(/^P2002$/) && reg.news('ConflictException', (e) => e.deep().says('Email уже занят')).ok);
+need('POST /auth/register: PIN через bcrypt.hash', () => reg.calls(/^(hash|hashSync)$/));
+need('POST /auth/register: reader.create с pinHash и select', () => reg.db('reader', 'create').ok && reg.uses('pinHash', 'select'));
+need('код P2002: ConflictException("Билет уже записан")', () => reg.says(/^P2002$/) && reg.news('ConflictException', (e) => e.deep().says('Билет уже записан')).ok);
 step(3);
-need('RegisterDto.email: Transform, trim, toLowerCase', () => norm('RegisterDto'));
-need('LoginDto.email: Transform, trim, toLowerCase', () => norm('LoginDto'));
+need('RegisterDto.card: Transform, trim, toUpperCase', () => norm('RegisterDto'));
+need('LoginDto.card: Transform, trim, toUpperCase', () => norm('LoginDto'));
 step(4);
 need('POST /auth/login: bcrypt.compare', () => login.calls(/^(compare|compareSync)$/));
-need('UnauthorizedException("Неверный email или пароль")', () => login.news('UnauthorizedException', (e) => e.deep().says('Неверный email или пароль')));
-need('GET /users/:id: select без хэша, нет пользователя, ответ 404', () => r('GET', '/users/:id').db('user', /^find/).ok && r('GET', '/users/:id').uses('select') && r('GET', '/users/:id').code(404));
+need('UnauthorizedException("Неверный билет или PIN")', () => login.news('UnauthorizedException', (e) => e.deep().says('Неверный билет или PIN')));
+need('GET /readers/:id: select без хэша, нет читателя, ответ 404', () => one.db('reader', /^find/).ok && one.uses('select') && one.code(404));
 step(5);
-need('PATCH /users/:id/password: сверка старого пароля (compare)', () => pass.calls(/^(compare|compareSync)$/));
-need('UnauthorizedException("Старый пароль неверный")', () => pass.news('UnauthorizedException', (e) => e.deep().says('Старый пароль неверный')));
-need('новый пароль: hash и user.update', () => pass.calls(/^(hash|hashSync)$/).ok && pass.db('user', 'update').ok);
+need('PATCH /readers/:id/pin: сверка старого PIN (compare)', () => pin.calls(/^(compare|compareSync)$/));
+need('UnauthorizedException("Старый PIN неверный")', () => pin.news('UnauthorizedException', (e) => e.deep().says('Старый PIN неверный')));
+need('новый PIN: hash и reader.update', () => pin.calls(/^(hash|hashSync)$/).ok && pin.db('reader', 'update').ok);

@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText; return t.includes('ЧЕК ЗА ДРУЖБУ') && t.includes('Кому: Лучший друг') && t.includes('Кому: Айпери')",
+  "const [a, b] = document.body.innerText.split('npm start -- '); return a.includes('Совет в час ночи') && a.includes('Голосовое') && b.includes('Смешной мем') && b.includes('Половина самсы') && !b.includes('Совет')",
+  "const t = document.body.innerText; return /Итого .* 375 сом/.test(t) && /Скидка друга .* -85 сом/.test(t) && /К ОПЛАТЕ .* 0 сом/.test(t)",
+  "const t = document.body.innerText; return t.includes('Чек № 42') && t.includes('Чек № 43')",
+  "const t = document.body.innerText; return t.includes('Сохранено: Айпери.html') && t.split('cat Айпери.txt')[1].includes('Кому: Айпери')"
+]

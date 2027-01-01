@@ -1,0 +1,63 @@
+{
+  "id": "fish",
+  "hint": "Плывите над водорослями",
+  "title": "Рыбка",
+  "color": "#0f9d8a",
+  "speed": 1.6,
+  "sky": [
+    "#12a5b8",
+    "#0b5f86"
+  ],
+  "sun": "#7fe3e0",
+  "hills": "#0a4c6e",
+  "ground": "#e5c682",
+  "paint": {
+    "o": "#ff7a2f",
+    "y": "#ffd166",
+    "w": "#ffffff",
+    "e": "#111111",
+    "d": "#c9481a"
+  },
+  "hero": [
+    [
+      "........ddd.........",
+      "......dddddd........",
+      "oo...oooowooooo.....",
+      "ooo.oooowwooooooo...",
+      ".ooooooowwoooowewo..",
+      "..oooooowwoooowwwoo.",
+      ".ooooooowwoooooooo..",
+      "ooo.oooowwooooooo...",
+      "oo...oooowooooo.....",
+      ".......ddd.........."
+    ],
+    [
+      "........ddd.........",
+      "......dddddd........",
+      ".....oooowooooo.....",
+      "oo..oooowwooooooo...",
+      "ooooooooowoooowewo..",
+      "ooooooooowoooowwwoo.",
+      "oooooooowwoooooooo..",
+      "oo..oooowwooooooo...",
+      ".....oooowooooo.....",
+      "........ddd........."
+    ]
+  ],
+  "block": [
+    "..a.....a.",
+    "..a..a..a.",
+    ".aa..a.aa.",
+    ".a..aa.a..",
+    ".aa.a..aa.",
+    "..a.aa..a.",
+    ".aa..a.aa.",
+    ".a..aa.a..",
+    ".aa.a..aa.",
+    "..aaaaaa..",
+    ".aaaaaaaa."
+  ],
+  "blockPaint": {
+    "a": "#e0476b"
+  }
+}

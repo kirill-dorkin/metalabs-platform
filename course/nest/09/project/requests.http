@@ -1,0 +1,17 @@
+### Рекс сбежал
+DELETE http://localhost:3000/dinos/1
+
+### Шустрик тоже сбежал
+DELETE http://localhost:3000/dinos/4
+
+### Сбежал номер 99
+DELETE http://localhost:3000/dinos/99
+
+### Карта парка для посетителей
+GET http://localhost:3000/dinos
+
+### Розыск для охраны
+GET http://localhost:3000/dinos/wanted
+
+### Поймать всех
+POST http://localhost:3000/dinos/catch

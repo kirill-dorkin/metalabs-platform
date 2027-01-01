@@ -1,4 +1,4 @@
-// React #16 · Домашнее задание · Добавление и удаление — решение
+// React #16 · Домашнее задание · Добавление и удаление: решение
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { createProduct, deleteProduct, getProducts, getStats, updatePrice, type Product } from "./server";
@@ -7,9 +7,9 @@ export default function App() {
   const queryClient = useQueryClient();
   const products = useQuery({ queryKey: ["products"], queryFn: getProducts });
   const stats = useQuery({ queryKey: ["stats"], queryFn: getStats });
-  const savingCount = useIsMutating();
   const [title, setTitle] = useState("");
   const [priceText, setPriceText] = useState("");
+  const [removed, setRemoved] = useState<Product | null>(null);
 
   const invalidateAll = () => {
     queryClient.invalidateQueries({ queryKey: ["products"] });
@@ -34,8 +34,8 @@ export default function App() {
       queryClient.setQueryData<Product[]>(["products"], (old) => old?.filter((p) => p.id !== id));
       return { prev };
     },
-    onError: (error, _id, ctx) => {
-      queryClient.setQueryData(["products"], ctx?.prev);
+    onError: (error, _id, context) => {
+      queryClient.setQueryData(["products"], context?.prev);
       console.log("Откат: " + error.message);
     },
     onSettled: invalidateAll,
@@ -54,29 +54,37 @@ export default function App() {
     );
   }
 
+  function restore(product: Product) {
+    create.mutate({ title: product.title, price: product.price }, { onSuccess: () => setRemoved(null) });
+  }
+
   return (
     <main>
-      <header>
-        <span className="logo">Админка</span>
-        {savingCount > 0 && <span className="badge">сохраняем: {savingCount}</span>}
-      </header>
-      <h1>Админка</h1>
-      {stats.data && <p className="stats">Товаров: {stats.data.count} · на сумму {stats.data.total} сом</p>}
+      <h1>Админка <SavingBadge /></h1>
+      {removed && (
+        <p className="row">
+          Удалён товар: {removed.title}
+          <button disabled={create.isPending} onClick={() => restore(removed)}>Вернуть</button>
+        </p>
+      )}
+      {stats.data && <p>Товаров: {stats.data.count}, на сумму {stats.data.total} сом</p>}
       <form className="row" onSubmit={submit}>
         <input placeholder="Название" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input placeholder="Цена" type="number" value={priceText} onChange={(e) => setPriceText(e.target.value)} />
         <button disabled={create.isPending}>Добавить</button>
       </form>
       {create.isError && <p className="error">{create.error.message}</p>}
-      <ul className="products">
+      {remove.isError && <p className="error">{remove.error.message}</p>}
+      {products.isPending && <p>Загрузка…</p>}
+      <ul>
         {products.data?.map((p) => {
-          const saving = price.isPending && price.variables?.id === p.id;
+          const saving = price.isPending && price.variables.id === p.id;
           return (
             <li key={p.id} className={saving ? "saving" : ""}>
-              <span>{p.title} — {p.price} сом</span>
+              <span>{p.title}: {p.price} сом</span>
               <div className="row">
-                <button className="secondary" disabled={saving} onClick={() => price.mutate({ id: p.id, price: Math.round(p.price * 0.9) })}>−10%</button>
-                <button className="secondary" disabled={saving} onClick={() => remove.mutate(p.id)}>✕</button>
+                <button disabled={saving} onClick={() => price.mutate({ id: p.id, price: Math.round(p.price * 0.9) })}>−10%</button>
+                <button disabled={saving} onClick={() => remove.mutate(p.id, { onSuccess: () => setRemoved(p) })}>✕</button>
               </div>
             </li>
           );
@@ -84,4 +92,10 @@ export default function App() {
       </ul>
     </main>
   );
+}
+
+// ── БОНУС · ЗНАЧОК «СОХРАНЯЕМ» ──
+function SavingBadge() {
+  const count = useIsMutating();
+  return count > 0 ? <span className="badge">сохраняем: {count}</span> : null;
 }

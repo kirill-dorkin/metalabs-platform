@@ -1,5 +1,5 @@
-// ═══ Проверка API — готовый файл, НЕ трогаем ═══
-// npm run check:api — ПЕРЕСОЗДАЁТ базу (миграции + сид), поднимает приложение на свободном порту,
+// ═══ Проверка API: готовый файл, НЕ трогаем ═══
+// npm run check:api ПЕРЕСОЗДАЁТ базу (миграции + сид), поднимает приложение на свободном порту,
 // отправляет запросы по шагам ТЗ и печатает ответы. Сравните с «Проверка:» в TASK.ts.
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
@@ -15,9 +15,9 @@ const plain: Pick = (d) =>
   : d?.title ?? d?.name ?? JSON.stringify(d);
 
 
-// пользователь; если в ответе есть хэш — это ошибка
-const user: Pick = (d) => (d?.email ? "#" + d.id + " " + d.name + " · " + d.email + (d.passwordHash !== undefined || d.password !== undefined ? " · ⚠ ПАРОЛЬ В ОТВЕТЕ" : " · без пароля ✓") : plain(d, undefined as any));
-const login: Pick = (d) => (d?.email ? "вход: " + d.name : plain(d, undefined as any));
+// читатель; если в ответе есть PIN или хэш, это ошибка
+const reader: Pick = (d) => (d?.card ? "#" + d.id + " " + d.name + " · " + d.card + (d.pinHash !== undefined || d.pin !== undefined ? " · ⚠ PIN В ОТВЕТЕ" : " · без PIN ✓") : plain(d, undefined as any));
+const login: Pick = (d) => (d?.card ? "вход: " + d.name : plain(d, undefined as any));
 
 let base = "";
 async function show(method: string, path: string, body?: unknown, pick: Pick = plain, headers: Record<string, string> = {}) {
@@ -40,24 +40,32 @@ async function main() {
   const app = await NestFactory.create(AppModule, { logger: false });
   await app.listen(0);
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
-  await show("POST", "/auth/register", { email: " Aiperi@Mail.kg ", name: "Айпери", password: "secret123" }, user);
-  await show("POST", "/auth/register", { email: "aiperi@mail.kg", name: "Двойник", password: "another123" }, user);
-  await show("POST", "/auth/register", { email: "not-email", name: "Б", password: "123" }, user);
-  // что лежит в базе
   const prisma = app.get(PrismaService);
-  const row = await prisma.user.findUniqueOrThrow({ where: { email: "aiperi@mail.kg" } });
-  console.log("в базе: " + row.passwordHash.slice(0, 7) + "… (" + row.passwordHash.length + " символов), пароля нет ✓");
-  await show("POST", "/auth/register", { email: "bek@mail.kg", name: "Бекзат", password: "secret123" }, user);
-  const rows = await prisma.user.findMany({ orderBy: { id: "asc" } });
-  console.log("одинаковые пароли → хэши " + (rows[0].passwordHash !== rows[1].passwordHash ? "разные ✓" : "одинаковые ⚠"));
-  await show("POST", "/auth/login", { email: "AIPERI@mail.kg", password: "secret123" }, login);
-  await show("POST", "/auth/login", { email: "aiperi@mail.kg", password: "wrong-pass" }, login);
-  await show("POST", "/auth/login", { email: "nobody@mail.kg", password: "secret123" }, login);
-  await show("GET", "/users/1", undefined, user);
-  await show("PATCH", "/users/1/password", { oldPassword: "wrong-pass", newPassword: "newsecret456" });
-  await show("PATCH", "/users/1/password", { oldPassword: "secret123", newPassword: "newsecret456" });
-  await show("POST", "/auth/login", { email: "aiperi@mail.kg", password: "secret123" }, login);
-  await show("POST", "/auth/login", { email: "aiperi@mail.kg", password: "newsecret456" }, login);
+  // хэши прямо из базы; таблицы ещё нет или никто не записан: пустой список
+  const hashes = async () => (await prisma.$queryRaw<{ pinHash: string }[]>`SELECT pinHash FROM Reader ORDER BY id`.catch(() => [])).map((r) => r.pinHash);
+  const pin = "481516", newPin = "234242";
+
+  // шаг 2
+  await show("POST", "/auth/register", { card: "KG-1042", name: "Айпери", pin }, reader);
+  await show("POST", "/auth/register", { card: "KG-1042", name: "Двойник", pin: "777777" }, reader);
+  await show("POST", "/auth/register", { card: "1042", name: "Б", pin: "12" }, reader);
+  const [hash] = await hashes();
+  console.log("в базе: " + (!hash ? "читателя ещё нет" : hash.startsWith("$2") ? hash.slice(0, 7) + "… (" + hash.length + " символов), PIN нет ✓" : "не хэш ⚠ " + hash.slice(0, 20)));
+  // шаг 3
+  await show("POST", "/auth/register", { card: " kg-2077 ", name: "Бекзат", pin }, reader);
+  await show("POST", "/auth/register", { card: "kg-1042", name: "Двойник", pin }, reader);
+  const [first, second] = await hashes();
+  console.log("одинаковые PIN → " + (!second ? "второго читателя ещё нет" : "хэши " + (first !== second ? "разные ✓" : "одинаковые ⚠")));
+  // шаг 4
+  await show("POST", "/auth/login", { card: " kg-1042", pin }, login);
+  await show("POST", "/auth/login", { card: "KG-1042", pin: "000000" }, login);
+  await show("POST", "/auth/login", { card: "KG-9999", pin }, login);
+  await show("GET", "/readers/1", undefined, reader);
+  // шаг 5
+  await show("PATCH", "/readers/1/pin", { oldPin: "000000", newPin });
+  await show("PATCH", "/readers/1/pin", { oldPin: pin, newPin });
+  await show("POST", "/auth/login", { card: "KG-1042", pin }, login);
+  await show("POST", "/auth/login", { card: "KG-1042", pin: newPin }, login);
 
   await app.close();
 }

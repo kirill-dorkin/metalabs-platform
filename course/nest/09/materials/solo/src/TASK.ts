@@ -1,7 +1,7 @@
 // ═══════════════════════════════════════════════════════════════
 //  NestJS #9 · Самостоятельно · ТЗ: задачи — миграции и сид
 //
-//  Команды — как на складе: db:migrate -- --name …, db:reset, seed, studio, start, check:api.
+//  Команды как в практике урока (каталог): db:migrate -- --name …, db:reset, seed, studio, start, check:api.
 //  Готово: модель Task, PrismaService, AppModule с ValidationPipe, заготовка модуля задач.
 //  ВНИМАНИЕ: ничего не запустится без первой миграции — это шаг 1.
 // ═══════════════════════════════════════════════════════════════
@@ -22,7 +22,9 @@
 //      list — where по done; sort=priority → orderBy: [{ priority: "desc" }, { id: "asc" }].
 // Проверка: GET /tasks?done=false → 200 · 3 шт. · Купить хлеб, Сделать ДЗ, Убрать комнату
 //           GET /tasks?sort=priority → 200 · 4 шт. · Сделать ДЗ, Позвонить маме, Убрать комнату, Купить хлеб
-// Подсказка: @Transform(({ value }) => value === "true") — из адреса пришла строка, нужен boolean.
+// Подсказка: из адреса пришла строка, нужен boolean. Полный набор для done:
+//      @IsOptional() @Transform(({ value }) => value === "true") @IsBoolean()
+//      Transform импортируют из "class-transformer", как Type. Для sort: @IsOptional() и @IsIn.
 
 
 
@@ -39,9 +41,9 @@
 // ── ШАГ 4 · МНОГО СРАЗУ ────────────────────────────────────────
 // Что: DELETE /tasks/done — deleteMany({ where: { done: true } }) → { count }.
 //      POST /tasks/complete-all — updateMany({ where: { done: false }, data: { done: true } }) → { count }.
-//      Оба пути — ВЫШЕ @Patch(":id").
 // Проверка: DELETE /tasks/done → 200 · {"count":2}
 //           GET /tasks → 200 · 3 шт. · Купить хлеб, Сделать ДЗ, Убрать комнату
 //           POST /tasks/complete-all → 201 · {"count":3}
 //           GET /tasks?done=false → 200 · 0 шт.
 // Подсказка: …Many-запросы не бросают P2025 — просто вернут count: 0.
+//      Порядок важен только у путей с одним методом: появится @Delete(":id"), ставьте @Delete("done") выше него.

@@ -1,5 +1,5 @@
-// Node.js #1 · Вместе · Список дел в файле — решение
-import { readFile, writeFile } from "node:fs/promises";
+// Node.js #1 · Практика · Список дел в файле — решение
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 console.log(typeof window, typeof process);
@@ -19,7 +19,9 @@ async function readSafe(name: string): Promise<Todo[]> {
   }
 }
 
-const readTodos = () => readSafe("todos.json");
+async function readTodos(): Promise<Todo[]> {
+  return readSafe("todos.json");
+}
 
 async function saveTodos(list: Todo[]) {
   await writeFile("todos.json", JSON.stringify(list, null, 2));
@@ -55,6 +57,7 @@ const args = process.argv.slice(2);
 if (args.length) {
   await run(args);
 } else {
+  await copyFile("todos.start.json", "todos.json");
   await run(["add", "Позвонить", "маме"]);
   await run(["done", "1"]);
   await run(["list"]);

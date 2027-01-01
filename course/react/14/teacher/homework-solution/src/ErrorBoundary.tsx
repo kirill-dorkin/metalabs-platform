@@ -1,7 +1,7 @@
-// Ловушка ошибок рендера: показывает запасной экран вместо упавшей части
+// Ловушка ошибок отрисовки: fallback вместо упавшей части
 import { Component, type ReactNode } from "react";
 
-type Props = { children: ReactNode; fallback?: ReactNode };
+type Props = { fallback: ReactNode; children: ReactNode };
 type State = { hasError: boolean };
 
 export class ErrorBoundary extends Component<Props, State> {
@@ -16,7 +16,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   render() {
-    if (this.state.hasError) return this.props.fallback ?? <p className="fallback">Не удалось показать товар</p>;
+    if (this.state.hasError) return this.props.fallback;
     return this.props.children;
   }
 }

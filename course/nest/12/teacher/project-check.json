@@ -1,0 +1,7 @@
+[
+  "const a = ask(1), b = ask(2), data = (t) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)))); if (a.status !== 201 || !a.body.ticket) return false; const d = data(a.body.ticket); return a.body.ticket.split('.').length === 3 && d.sub === 1 && d.name === 'Айпери' && d.exp - d.iat === 900 && data(b.body.ticket).sub === 2",
+  "const no = ask(3), fake = ask(4); return no.status === 401 && no.body.message === 'Покажите билет' && fake.status === 201",
+  "const fake = ask(4), good = ask(5); return fake.status === 401 && fake.body.message === 'Билет поддельный или старый' && good.status === 201",
+  "const good = ask(5); return good.status === 201 && good.body.window === 3 && good.body.passenger === 'Айпери'",
+  "const other = ask(6); return other.status === 403 && other.body.message === 'Это не ваше окно' && ask(5).status === 201"
+]

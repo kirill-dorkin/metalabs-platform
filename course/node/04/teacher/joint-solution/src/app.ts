@@ -1,4 +1,4 @@
-// Node.js #4 · Вместе · Меню по слоям — решение (сборка приложения)
+// Node.js #4 · Практика · Меню по слоям — решение (сборка приложения)
 import express from "express";
 import { errorHandler, notFound } from "./middleware/errors";
 import { logger } from "./middleware/logger";

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>С днём рождения!</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="party.css">
+</head>
+<body>
+  <svg class="flags" aria-hidden="true">
+    <defs>
+      <pattern id="row" width="176" height="56" patternUnits="userSpaceOnUse">
+        <path fill="#f2557a" d="M2 6H42L22 50Z"/>
+        <path fill="#ffc23c" d="M46 6H86L66 50Z"/>
+        <path fill="#4fb3e8" d="M90 6H130L110 50Z"/>
+        <path fill="#66c99a" d="M134 6H174L154 50Z"/>
+        <path fill="#fff4e0" d="M0 3H176V7H0Z"/>
+      </pattern>
+    </defs>
+    <rect width="100%" height="56" fill="url(#row)"/>
+  </svg>
+
+  <main>
+    <h1>С днём рождения, Айдай!</h1>
+    <p>Загадай желание: торт уже на столе.</p>
+  </main>
+
+  <svg class="scene" viewBox="130 62 540 498" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Праздничный торт с пятью свечами">
+    <defs>
+      <radialGradient id="warm">
+        <stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/>
+        <stop offset=".45" stop-color="#ff9d4d" stop-opacity=".28"/>
+        <stop offset="1" stop-color="#ff9d4d" stop-opacity="0"/>
+      </radialGradient>
+      <g id="candle">
+        <rect x="-7" y="0" width="14" height="58" rx="3" fill="#fff4e0"/>
+        <path fill="#4fb3e8" d="M-7 12 7 4V14L-7 22ZM-7 32 7 24V34L-7 42ZM-7 52 7 44V54L-2 58H-7Z"/>
+        <path stroke="#3b2a24" stroke-width="3" stroke-linecap="round" d="M0 0V-9"/>
+      </g>
+      <g id="fire">
+        <path fill="#ffb02e" d="M0-46C9-30 14-22 14-13A14 14 0 0 1-14-13C-14-22-9-30 0-46Z"/>
+        <path fill="#fff6cf" d="M0-25C4-18 7-13 7-9A7 7 0 0 1-7-9C-7-13-4-18 0-25Z"/>
+      </g>
+      <g id="balloon">
+        <path fill="none" stroke="#fff4e0" stroke-opacity=".6" stroke-width="2" d="M0 50C14 84-12 112 4 150"/>
+        <path fill="currentColor" d="M0 44-8 55H8Z"/>
+        <ellipse fill="currentColor" rx="37" ry="46"/>
+        <ellipse fill="#fff" fill-opacity=".4" cx="-14" cy="-19" rx="7" ry="12" transform="rotate(28 -14 -19)"/>
+      </g>
+    </defs>
+
+    <!-- свет от свечей -->
+    <circle class="light" cx="400" cy="235" r="400" fill="url(#warm)"/>
+
+    <!-- шары и конфетти -->
+    <g class="balloons">
+      <use class="a" href="#balloon" x="218" y="150" color="#f2557a"/>
+      <use class="b" href="#balloon" x="590" y="130" color="#4fb3e8"/>
+      <use class="c" href="#balloon" x="196" y="318" color="#ffc23c"/>
+      <use class="a" href="#balloon" x="612" y="300" color="#66c99a"/>
+      <use class="b" href="#balloon" x="84" y="200" color="#66c99a"/>
+      <use class="c" href="#balloon" x="720" y="205" color="#f2557a"/>
+      <use class="a" href="#balloon" x="-50" y="120" color="#4fb3e8"/>
+      <use class="b" href="#balloon" x="850" y="110" color="#ffc23c"/>
+      <use class="c" href="#balloon" x="-170" y="250" color="#f2557a"/>
+      <use class="a" href="#balloon" x="970" y="260" color="#66c99a"/>
+      <path stroke="#ffc23c" stroke-width="9" d="M290 90l10 8M520 88l4 12M265 250l11 5M548 232l-9 8M140 90l9 9M770 70l-8 9M20 330l10 6M-120 110l9 8M930 90l-10 6"/>
+      <path stroke="#f2557a" stroke-width="9" d="M330 104l5 11M470 110l11 4M540 350l8 9M250 370l10-6M150 380l4 11M680 60l11 4M830 330l-9 7M-90 380l11 2"/>
+      <path stroke="#66c99a" stroke-width="9" d="M372 100l11 2M440 84l-8 8M280 190l4 11M518 180l10 6M40 90l11 3M660 400l5 10M900 400l9 7"/>
+    </g>
+
+    <!-- стол -->
+    <path fill="#c9452f" d="M-2000 508H2800V560H-2000Z"/>
+    <path fill="#fff4e0" d="M-2000 508H2800V518H-2000Z"/>
+
+    <!-- торт -->
+    <ellipse cx="400" cy="513" rx="196" ry="17" fill="#d8cbb0"/>
+    <ellipse cx="400" cy="508" rx="196" ry="16" fill="#fff4e0"/>
+    <rect x="252" y="392" width="296" height="116" rx="12" fill="#b06a3b"/>
+    <rect x="252" y="452" width="296" height="14" fill="#fff4e0"/>
+    <path fill="#ffb9c8" d="M244 402Q244 382 264 382H536Q556 382 556 402V424A14 14 0 0 1 528 424A12 12 0 0 0 504 424V438A14 14 0 0 1 476 438V424A12 12 0 0 0 452 424A14 14 0 0 1 424 424A12 12 0 0 0 400 424V444A14 14 0 0 1 372 444V424A12 12 0 0 0 348 424A14 14 0 0 1 320 424A12 12 0 0 0 296 424V436A14 14 0 0 1 268 436V424A12 12 0 0 0 244 424Z"/>
+    <rect x="308" y="302" width="184" height="82" rx="10" fill="#b06a3b"/>
+    <rect x="308" y="346" width="184" height="12" fill="#fff4e0"/>
+    <path fill="#ffb9c8" d="M300 310Q300 290 320 290H480Q500 290 500 310V326A12 12 0 0 1 476 326A10 10 0 0 0 456 326V338A12 12 0 0 1 432 338V326A10 10 0 0 0 412 326A12 12 0 0 1 388 326A10 10 0 0 0 368 326V342A12 12 0 0 1 344 342V326A10 10 0 0 0 324 326A12 12 0 0 1 300 326Z"/>
+    <g fill="#e0304f">
+      <circle cx="272" cy="374" r="13"/>
+      <circle cx="528" cy="374" r="13"/>
+    </g>
+    <path stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round" d="M267 369l3-3M523 369l3-3"/>
+
+    <!-- свечи -->
+    <use href="#candle" x="328" y="236"/>
+    <use href="#candle" x="364" y="236"/>
+    <use href="#candle" x="400" y="236"/>
+    <use href="#candle" x="436" y="236"/>
+    <use href="#candle" x="472" y="236"/>
+    <g class="flame">
+      <g transform="translate(328 226)"><use href="#fire"/></g>
+      <g transform="translate(364 226)"><use href="#fire"/></g>
+      <g transform="translate(400 226)"><use href="#fire"/></g>
+      <g transform="translate(436 226)"><use href="#fire"/></g>
+      <g transform="translate(472 226)"><use href="#fire"/></g>
+    </g>
+  </svg>
+</body>
+</html>

@@ -42,6 +42,7 @@ await show("POST", "/menu", { title: "  Флэт уайт ", price: 260 });
 await show("GET", "/menu?max=abc");
 await show("GET", "/menu?max=250");
 await show("GET", "/menu/abc");
+await show("GET", "/menu/9");
 await show("POST", "/menu", { title: "x".repeat(2000), price: 1 });
 await showHeaders("GET", "/menu", ["x-content-type-options", "x-powered-by"]);
 await show("POST", "/menu", { title: "Какао", price: 200 });

@@ -11,7 +11,8 @@ step(5);
 log('viewport: ' + attr('meta[name="viewport"]', 'content').replace(/\s*,\s*/g, ', ').replace(/=1$/, '=1.0'));
 step(6);
 log('заголовок: ' + text('body > h1'));
-log('подсказка у цены: ' + attr('p strong', 'title'));
+log('язык абзаца: ' + attr('body > p[title]', 'lang'));
+log('подсказка у абзаца: ' + attr('body > p[title]', 'title'));
 step(7);
 const lines = tree('html'), from = lines.indexOf('· head') + 1, to = lines.indexOf('· body');
 [...lines.slice(0, from), ...lines.slice(from, to).sort(), ...lines.slice(to)].forEach((line) => log(line)); // порядок внутри head не важен

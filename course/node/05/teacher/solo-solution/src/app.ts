@@ -49,8 +49,9 @@ export function createApp() {
   });
 
   app.get("/feedback/:id", validateParams(IdParams), (req, res) => {
-    const item = items.find((f) => f.id === res.locals.params.id);
-    if (!item) throw new HttpError(404, "Нет отзыва");
+    const { id } = res.locals.params;
+    const item = items.find((f) => f.id === id);
+    if (!item) throw new HttpError(404, "Нет отзыва " + id);
     res.json(toPublic(item));
   });
 

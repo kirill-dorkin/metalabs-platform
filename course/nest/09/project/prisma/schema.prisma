@@ -1,0 +1,19 @@
+// База парка: один файл prisma/park.db
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./park.db"
+}
+
+model Dino {
+  id        Int       @id @default(autoincrement())
+  icon      String
+  name      String
+  kind      String
+  gateCode  String
+  food      String?
+  escapedAt DateTime?
+}

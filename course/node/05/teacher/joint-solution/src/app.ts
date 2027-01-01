@@ -1,4 +1,4 @@
-// Node.js #5 · Вместе · Надёжное меню — решение
+// Node.js #5 · Практика · Надёжное меню — решение
 import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
@@ -26,12 +26,12 @@ export function createApp() {
   });
 
   app.get("/menu", validateQuery(MenuQuery), (req, res) => {
-    const { max } = res.locals.query as { max?: number };
+    const { max } = res.locals.query;
     res.json(max ? menu.filter((d) => d.price <= max) : menu);
   });
 
   app.get("/menu/:id", validateParams(IdParams), (req, res) => {
-    const { id } = res.locals.params as { id: number };
+    const { id } = res.locals.params;
     const drink = menu.find((d) => d.id === id);
     if (!drink) throw new HttpError(404, "Нет напитка " + id);
     res.json(drink);

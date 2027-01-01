@@ -14,11 +14,13 @@
     Что: ul → class="playlist", каждый li → "playlist__track",
          первый span в li → "playlist__name",
          второй span → "playlist__time".
-         Сейчас играет второй трек: его li получает
-         ещё и модификатор playlist__track--active.
+         Сейчас играет второй трек. Модификатор бывает и
+         у элемента: это вариант active элемента
+         playlist__track. Второй класс пишут через пробел:
+         class="playlist__track playlist__track--active".
     Проверьте: в F12 → Elements у 4 li есть
                class="playlist__track", у трека «Кофе на
-               крыше» — ещё и playlist__track--active.
+               крыше» ещё и playlist__track--active.
   -->
 </head>
 <body>

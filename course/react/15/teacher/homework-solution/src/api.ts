@@ -1,4 +1,4 @@
-// Функции запросов
+// Функции загрузки
 export type Category = { id: string; title: string };
 export type Product = { id: number; title: string; price: number };
 export type Details = { id: number; specs: string[] };

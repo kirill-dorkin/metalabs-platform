@@ -39,14 +39,25 @@
 
 
 /*
-  ── ШАГ 3 · КНОПКИ ──
+  ── ШАГ 3 · КНОПКИ ОДНОЙ ШИРИНЫ ──
   Что: .actions — flex, gap 12px, margin-top 20px.
-  Проверьте: кнопки в ряд с промежутком 12px, над ними
-             отступ 20px.
+       .actions__button — обе делят ширину ряда поровну
+       (flex: 1), текст по центру, padding 10px,
+       фон #c8f25a, скругление 20px.
+  Проверьте: две салатовые кнопки одной ширины, хотя слова
+             разной длины. Вместе они занимают весь ряд,
+             между ними 12px.
 */
 .actions {
   display: flex;
   gap: 12px;
   margin-top: 20px;
+}
+.actions__button {
+  flex: 1;
+  text-align: center;
+  padding: 10px;
+  background-color: #c8f25a;
+  border-radius: 20px;
 }
 

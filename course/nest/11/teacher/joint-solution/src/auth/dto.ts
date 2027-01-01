@@ -1,21 +1,21 @@
 import { Transform } from "class-transformer";
-import { IsEmail, IsString, Length, MinLength } from "class-validator";
+import { IsString, Length, Matches } from "class-validator";
 
-// email приводим к одному виду: « Aiperi@Mail.kg » → «aiperi@mail.kg»
-const normalize = () => Transform(({ value }) => (typeof value === "string" ? value.trim().toLowerCase() : value));
+// номер билета приводим к одному виду: « kg-2077 » → «KG-2077»
+const normalize = () => Transform(({ value }) => (typeof value === "string" ? value.trim().toUpperCase() : value));
 
 export class RegisterDto {
-  @normalize() @IsEmail({}, { message: "$property: неверный email" }) email: string;
+  @normalize() @Matches(/^[A-Z]{2}-\d{4}$/, { message: "$property: номер вида KG-1042" }) card: string;
   @IsString() @Length(2, 40, { message: "$property: от 2 до 40 символов" }) name: string;
-  @IsString() @MinLength(8, { message: "$property: минимум 8 символов" }) password: string;
+  @Matches(/^\d{6}$/, { message: "$property: 6 цифр" }) pin: string;
 }
 
 export class LoginDto {
-  @normalize() @IsEmail({}, { message: "$property: неверный email" }) email: string;
-  @IsString() password: string;
+  @normalize() @Matches(/^[A-Z]{2}-\d{4}$/, { message: "$property: номер вида KG-1042" }) card: string;
+  @IsString() pin: string;
 }
 
-export class ChangePasswordDto {
-  @IsString() oldPassword: string;
-  @IsString() @MinLength(8, { message: "$property: минимум 8 символов" }) newPassword: string;
+export class ChangePinDto {
+  @IsString() oldPin: string;
+  @Matches(/^\d{6}$/, { message: "$property: 6 цифр" }) newPin: string;
 }

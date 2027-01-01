@@ -5,7 +5,8 @@
    заказ в кофейне проходит посты (касса, оплата, бариста), один и тот же бланк на шагах. Исправлен факт: async-ошибка
    без обёртки в Express 4 на Node 15+ не «вешает запрос», а останавливает весь сервер (проверено на Node 24 и Express 4.21).
    «Путь запроса», фабрика validate и «Почему не так» стали необязательными: в 40 минут объяснения они не входят.
-   Практика, самостоятельная работа и домашнее задание прежние. */
+   Практика и самостоятельная работа прежние.
+   01.01: вместо «Печатаем код» проект урока «Хит-парад вечеринки», домашнее задание по ступени 3 (docs/PRACTICE.md). */
 (() => {
   const CODE = 'function logger(req, res, next) {\n  console.log("[лог] " + req.method + " " + req.originalUrl);\n  next();\n}\nfunction requireKey(req, res, next) {\n  if (req.get("x-api-key") !== "secret")\n    return next(new HttpError(401, "Нужен ключ API"));\n  next();\n}\nfunction errorHandler(err, req, res, next) {\n  if (err instanceof HttpError)\n    return res.status(err.status).json({ error: err.message });\n  console.log("[ошибка] " + err.message);\n  res.status(500).json({ error: "Ошибка сервера" });\n}\nconst asyncHandler = (fn) => (req, res, next) => fn(req, res).catch(next);';
   const STAGES = ['logger', 'express.json()', 'requireKey', 'controller', 'service', 'repository', 'errorHandler'];
@@ -33,29 +34,33 @@
     materials: {
       joint: { title: 'Практика: меню по слоям', files: ['src/app.ts', 'src/check.ts', 'src/main.ts', 'package.json'] },
       solo: { title: 'Дополнительно: задачи по слоям', files: ['src/app.ts', 'src/middleware/errors.ts', 'src/todos/todos.repository.ts', 'src/check.ts'] },
-      homework: { title: 'Домашнее задание: API по слоям', files: ['src/app.ts', 'src/products/products.repository.ts', 'src/middleware/errors.ts', 'src/check.ts'] },
+      homework: { title: 'Домашнее задание: API по слоям', files: ['src/app.ts', 'src/products/products.repository.ts', 'src/orders/orders.repository.ts', 'src/middleware/errors.ts', 'src/check.ts'] },
     },
     platform: {
       homework: `«API по слоям»
 
-API заказов на Express, разложенный по слоям: маршруты → контроллер → сервис → репозиторий. Асинхронный репозиторий товаров (как база данных), обёртка asyncHandler, middleware-фабрика проверки тела, ключ API для изменений, правила склада (409), отмена заказа с возвратом товара и общий обработчик ошибок.
+Сервер магазина на Express, разложенный по слоям: маршруты с контроллерами, сервисы с правилами, хранилища с данными. Заказ уменьшает остаток на складе, отмена возвращает товар, ошибка в async-маршруте не роняет сервер.
 
 Как делать:
 1. Скачайте homework.zip и распакуйте. Откройте папку в VS Code.
 2. В терминале один раз: npm install
-3. Запуск: npm run dev — http://localhost:3000
-4. Проверка: во втором терминале npm run check:api — сравните строки с «Проверка:».
-5. ТЗ — в src/app.ts. Проверка типов: npm run check.
+3. Задание лежит в src/app.ts. Сначала сделайте шаг 1: до него сервер не запустится, функции createApp ещё нет.
+4. Запуск: npm run dev, адрес http://localhost:3000
+5. Проверка: во втором терминале npm run check:api. Сравните строки с «Проверка».
+6. Проверка типов: npm run check, должно быть 0 ошибок.
 
-Что нужно сделать (10 шагов):
-• asyncHandler и validate(check);
-• товары: сервис, маршруты через asyncHandler;
-• заказы: репозиторий, сервис с правилами склада, маршруты с ключом;
-• отмена заказа возвращает товар;
-• ошибка в async — 500, а не зависший запрос; 404.
+Что нужно сделать (7 шагов). Файлы уже созданы, код в них пишете сами:
+• шаг 1: собрать приложение, подключить всё в верном порядке;
+• шаг 2: обёртка asyncHandler, ошибка async-маршрута даёт ответ 500;
+• шаг 3: маршруты товаров на готовом сервисе;
+• шаг 4: ключ и свой middleware, который проверяет тело заказа;
+• шаг 5: создать заказ, правила склада в сервисе;
+• шаг 6: список заказов и один заказ;
+• шаг 7: отмена заказа возвращает товар на склад.
+Бонус по желанию: фабрика validate и привоз товара.
 
 В конце app.ts письменно ответьте на 3 вопроса.
-Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
+Если что-то забыли, откройте презентацию урока или шпаргалку SUMMARY.md в архиве.`,
     },
 
     cover: {
@@ -138,12 +143,12 @@ API заказов на Express, разложенный по слоям: мар�
         notes: 'Без кода. Касса это logger (записала и пропустила), оплата это requireKey (может остановить), бариста это маршрут (готовит ответ). Спросите: «что будет, если кассир записал заказ и забыл передать дальше?» Гость стоит и ждёт. Так и забытый next().' },
 
       // ── Тема 1. Свой middleware
-      { self: 'express.json() из Node #3 это middleware, который написали за нас. Свой пишется так же: функция с тремя параметрами req, res и next. RequestHandler это тип из Express для такой функции.\n\nlogger пишет в терминал метод и путь запроса (req.originalUrl) и вызывает next(): «пустить дальше». requireKey проверяет заголовок x-api-key (req.get читает заголовок запроса). Ключа нет: отвечает 401 сам, и цепочка заканчивается.\n\napp.use подключает middleware для всех запросов. В маршруте его ставят между путём и обработчиком: тогда он работает только для этого маршрута.',
-        id: 'mw', focus: [[1, 4], [6, 10], [12, 13]], type: 'theory', tag: 'тема 1 из 5', section: 'Middleware', title: 'Свой <em>middleware</em>',
+      { self: 'express.json() из Node #3 это middleware, который написали за нас. Свой пишется так же: функция с тремя параметрами req, res и next. RequestHandler это тип из Express для такой функции, его берут через import type (TS #2).\n\nlogger пишет в терминал метод и путь запроса (req.originalUrl) и вызывает next(): «пустить дальше». requireKey проверяет заголовок x-api-key (req.get читает заголовок запроса). Ключа нет: отвечает 401 сам, и цепочка заканчивается.\n\napp.use подключает middleware для всех запросов. В маршруте его ставят между путём и обработчиком: тогда он работает только для этого маршрута.',
+        id: 'mw', focus: [[1, 5], [7, 11], [13, 14]], type: 'theory', tag: 'тема 1 из 5', section: 'Middleware', title: 'Свой <em>middleware</em>',
         lead: 'Пост на пути запроса.', minutes: 3, file: 'app.ts',
-        code: 'const logger: RequestHandler = (req, res, next) => {\n  console.log("[лог] " + req.method + " " + req.originalUrl);\n  next();   // пустить дальше\n};\n\nconst requireKey: RequestHandler = (req, res, next) => {\n  if (req.get("x-api-key") !== "secret")\n    return res.status(401).json({ error: "Нужен ключ API" });\n  next();\n};\n\napp.use(logger);                           // все запросы\nmenuRouter.post("/", requireKey, create);  // только POST',
+        code: 'import type { RequestHandler } from "express";\nconst logger: RequestHandler = (req, res, next) => {\n  console.log("[лог] " + req.method + " " + req.originalUrl);\n  next();   // пустить дальше\n};\n\nconst requireKey: RequestHandler = (req, res, next) => {\n  if (req.get("x-api-key") !== "secret")\n    return res.status(401).json({ error: "Нужен ключ API" });\n  next();\n};\n\napp.use(logger);                           // все запросы\nmenuRouter.post("/", requireKey, create);  // только POST',
         items: [['Пустить дальше', '`next()` передаёт запрос следующему.', 'next — следующий'], ['Пустить или ответить', 'Нет ключа: 401. Есть: `next()`.', 'middleware — промежуточный обработчик'], ['Где подключить', '`app.use`: все запросы. В маршруте: только он.', 'route middleware — для маршрута']],
-        notes: 'RequestHandler это тип из Express: функция (req, res, next). В ТЗ практики то же записано функцией с типами Request, Response, NextFunction. req.originalUrl это путь запроса целиком, вместе с ?. Спросите: «что будет без return перед res.status?» Ответ уйдёт, а код дойдёт до next(), и Express попробует ответить второй раз.' },
+        notes: 'RequestHandler это тип из Express: функция (req, res, next). В ТЗ практики то же записано функцией с типами Request, Response, NextFunction: их тоже берут через import type из express. req.originalUrl это путь запроса целиком, вместе с ?. Спросите: «что будет без return перед res.status?» Ответ уйдёт, а код дойдёт до next(), и Express попробует ответить второй раз.' },
       { self: 'Попробуйте сами: middleware не пускает к созданию напитка запрос без названия.\n\nВспомните код статуса из Node #3 для неверных данных.', type: 'try', tag: 'пропуски', section: 'Middleware',
         title: 'Проверка <em>названия</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// middleware requireTitle:\n//   в теле нет title: ответ 400 и стоп\n//   иначе пустить дальше\n// подключить только к POST /menu']],
@@ -225,31 +230,31 @@ API заказов на Express, разложенный по слоям: мар�
         lead: 'Обёртка ловит ошибку.', minutes: 3, file: 'asyncHandler.ts',
         code: 'type AsyncRoute = (req: Request, res: Response) => Promise<unknown>;\n\n// обёртка: возвращает middleware\nconst asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => {\n    fn(req, res).catch(next);   // ошибка → обработчик ошибок\n  };\n\n// маршрут заворачиваем в обёртку\nmenuRouter.get("/", asyncHandler(async (req, res) => {\n  res.json(await menuService.list());\n}));',
         items: [['Завернуть маршрут', 'Маршрут отдают в `asyncHandler(…)`.', 'async wrapper — обёртка'], ['Обёртка', 'Возвращает middleware, как в теме 1.', 'higher-order function — функция, которая возвращает функцию'], ['.catch(next)', 'Ошибка уходит в `next`, ответ 500.', 'catch — поймать ошибку']],
-        notes: 'В Express 5 такая обёртка уже встроена. В проектах практики и домашнего задания Express 4, поэтому пишем её сами (шаг 1 домашнего задания).' },
+        notes: 'В Express 5 такая обёртка уже встроена. В проектах практики и домашнего задания Express 4, поэтому пишем её сами (шаг 2 домашнего задания).' },
       { self: 'Попробуйте сами: оберните async-маршрут, чтобы ошибка дошла до обработчика ошибок, а сервер не остановился.', type: 'try', tag: 'пропуски', section: 'async',
         title: 'Оберните <em>async-маршрут</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
-        code: [['задача', '// маршрут GET /orders:\n//   async-функция\n//   ошибка должна дойти\n//   до обработчика ошибок']], file: 'orders.routes.ts',
+        code: [['задача', '// маршрут GET /reviews (отзывы):\n//   async-функция\n//   ошибка должна дойти\n//   до обработчика ошибок']], file: 'reviews.routes.ts',
         task: 'Что вписать вместо каждого ___?',
-        how: 'const asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => { fn(req, res).catch(___); };\n\nordersRouter.get("/", ___(async (req, res) => {\n  res.json(await ordersService.list());\n}));',
-        answer: 'const asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => { fn(req, res).catch(next); };\n\nordersRouter.get("/", asyncHandler(async (req, res) => {\n  res.json(await ordersService.list());\n}));',
+        how: 'const asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => { fn(req, res).catch(___); };\n\nreviewsRouter.get("/", ___(async (req, res) => {\n  res.json(await reviewsService.list());\n}));',
+        answer: 'const asyncHandler = (fn: AsyncRoute): RequestHandler =>\n  (req, res, next) => { fn(req, res).catch(next); };\n\nreviewsRouter.get("/", asyncHandler(async (req, res) => {\n  res.json(await reviewsService.list());\n}));',
         lines: [['.catch(next)', 'ошибка уходит в next.'], ['asyncHandler(…)', 'обернуть async-маршрут.']],
         notes: 'Доп. вопрос: «а что сделает next(err)?» Передаст ошибку в обработчик с четырьмя параметрами из темы 3.' },
 
       // ── Необязательные: движок покажет, если останется время; ученик, который проходит урок сам, видит всегда
-      { optional: true, self: 'Дополнительно (нужно в домашнем задании). requireTitle из темы 1 проверяет только название. validate делает такой middleware под любое правило.\n\nПравило это функция: получает тело запроса и возвращает текст ошибки или null. validate(правило) возвращает готовый middleware: текст есть, значит next(new HttpError(400, текст)), иначе next(). Запись req.body ?? {} значит: тела нет, берём пустой объект.\n\nФункция, которая создаёт middleware, называется фабрикой.',
+      { optional: true, self: 'Дополнительно (пригодится в бонусе домашнего задания). requireTitle из темы 1 проверяет только название. validate делает такой middleware под любое правило.\n\nПравило это функция: получает тело запроса и возвращает текст ошибки или null. validate(правило) возвращает готовый middleware: текст есть, значит next(new HttpError(400, текст)), иначе next(). Запись req.body ?? {} значит: тела нет, берём пустой объект.\n\nФункция, которая создаёт middleware, называется фабрикой.',
         type: 'theory', tag: 'дополнительно', section: 'async', title: 'Фабрика <em>validate</em>',
         lead: 'Одна функция делает проверку под любое правило.', minutes: 2, file: 'validate.ts', focus: [[1, 2], [4, 9], [11, 11]],
         code: '// правило: тело → текст ошибки или null\nconst needTitle = (b: any) => (b.title ? null : "Нужно название");\n\n// фабрика: получает правило, возвращает middleware\nconst validate = (check: (body: any) => string | null): RequestHandler =>\n  (req, res, next) => {\n    const msg = check(req.body ?? {});\n    msg ? next(new HttpError(400, msg)) : next();\n  };\n\nmenuRouter.post("/", validate(needTitle), asyncHandler(create));',
         items: [['Правило', 'Всё верно: `null`. Иначе текст ошибки.', 'check — проверка'], ['Фабрика', '`validate(правило)` возвращает middleware.', 'middleware factory — фабрика middleware'], ['В маршруте', 'Сначала проверка тела, потом обработчик.', 'pipeline — цепочка']],
-        notes: 'Это шаг 4 домашнего задания. В Node #5 вместо своих правил будет схема zod и validateBody(schema): та же фабрика.' },
+        notes: 'Это бонус домашнего задания. В Node #5 вместо своих правил будет схема zod и validateBody(schema): та же фабрика.' },
       { optional: true, self: 'Повторение всех тем: пройдите по шагам путь запроса через цепочку. logger, разбор тела, проверка ключа, слои и обработчик ошибок. Смотрите, где цепочка останавливается и куда прыгает ошибка.', type: 'layers', tag: 'повторение', section: 'async', title: 'Путь запроса: <em>всё вместе</em>', lead: 'Нажимайте «Следующий шаг»: через что проходит запрос и где ловится ошибка.', minutes: 2, steps: L.length, notes: 'Повторение тем 1–5 на одном экране. Главное: ошибка перепрыгивает всё до обработчика ошибок. Async-ошибка без обёртки останавливает сервер.' },
       { optional: true, self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала смотрим статус и терминал сервера.', minutes: 2,
         notes: 'Каждый раз спрашивайте: «в каком порядке подключено? вызван ли next?»' },
-      { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
+      { type: 'type', project: 'Хит-парад вечеринки', tag: 'проект урока', section: 'Практика', title: 'Хит-парад <em>вечеринки</em>', lead: 'Гости ставят песни и голосуют, а правила пишете вы.', minutes: 16, self: 'Нажмите «Собрать проект»: код печатают поверх бледного образца. После каждого шага отправьте запросы в окне «Мой проект» и посмотрите, что ответил сервер и что он записал в терминал. Ответы записаны с настоящего сервера. В конце проект можно скачать и запустить у себя: там есть страница с хит-парадом.', notes: 'Каждый печатает в своём темпе. На слайде видно, сколько собрал каждый. Ждать всех не нужно: не успели, продолжат дома с того же места. После шага «Песня от гостя» спросите: «Baby Shark попала в хит-парад. Куда поставить проверку, чтобы она не дошла до маршрута?» Выше роутера: запрос идёт по main.ts сверху вниз.' },
       { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. Во втором терминале npm run check:api.',
         type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>меню по слоям</em>',
-        lead: 'logger, хранилище, HttpError, сервис, контроллер, обработчик ошибок, ключ.', minutes: 35, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
+        lead: 'logger, хранилище, HttpError, сервис, контроллер, обработчик ошибок, ключ.', minutes: 24, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
       { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nДальше самостоятельная работа. Домашнее задание ждёт в кабинете.',
         type: 'end', section: 'Итог', minutes: 3, notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное.' },
       { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).',

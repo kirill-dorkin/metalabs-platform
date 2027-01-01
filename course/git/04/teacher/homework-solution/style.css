@@ -1,8 +1,9 @@
 /*
-  style.css — общие стили сайта «Мастер».
-  ТЗ — в index.html (шаги 1, 4, 6). Договоритесь,
-  кто какие правила пишет, чтобы не было конфликтов.
+  Стили сайта «Мастер». Один файл на двоих.
+  Задание в index.html: шаги 1, 3, 5.
 */
+
+/* ===== Общее: меняем только вдвоём ===== */
 * {
   box-sizing: border-box;
 }
@@ -31,21 +32,8 @@ body {
   gap: 20px;
 }
 
-.hero,
 .page {
   padding: 24px;
-}
-
-.services {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-.service {
-  padding: 24px;
-  background-color: #eef2f7;
-  border-radius: 12px;
 }
 
 .button {
@@ -66,6 +54,31 @@ body {
 .footer {
   padding: 24px;
   text-align: center;
+}
+
+/* ===== Главная и контакты: капитан ===== */
+.hero {
+  padding: 48px 24px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 320px;
+}
+
+/* ===== Услуги: напарник ===== */
+.services {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+.service {
+  padding: 24px;
+  background-color: #eef2f7;
+  border-radius: 12px;
 }
 
 @media (min-width: 600px) {

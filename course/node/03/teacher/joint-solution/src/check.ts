@@ -1,7 +1,7 @@
 // ═══ Проверка API — готовый файл, НЕ трогаем ═══
 // npm run check:api — поднимает ваше приложение на свободном порту, отправляет
 // запросы по шагам ТЗ и печатает ответы. Сравните строки с «Проверка:» в app.ts.
-// Пока шаг не сделан, его строка будет другой (обычно 404) — это нормально.
+// Пока шаг не сделан, в его строке будет «404 · такого маршрута пока нет»: это нормально.
 import type { AddressInfo } from "node:net";
 import { createApp } from "./app";
 
@@ -25,6 +25,8 @@ async function show(method: string, path: string, body?: unknown, pick: Pick = p
   if (type.includes("application/json")) {
     try { summary = pick(JSON.parse(text), res); } catch { summary = "не JSON: " + text; }
   }
+  // маршрута нет: Express отвечает целой HTML-страницей, печатаем её коротко
+  if (res.status === 404 && type.includes("text/html")) summary = "такого маршрута пока нет";
   console.log(method + " " + path + " → " + res.status + (summary ? " · " + summary : ""));
 }
 
@@ -36,8 +38,10 @@ await show("GET", "/menu/2");
 await show("GET", "/menu/9");
 await show("GET", "/menu?max=250");
 await show("POST", "/menu", { title: "Флэт уайт", price: 260 });
-await show("POST", "/menu", { title: "" });
+await show("POST", "/menu", { title: "", price: 200 });
+await show("POST", "/menu", { title: "Чай", price: -5 });
 await show("PATCH", "/menu/4", { price: 270 }, priced);
+await show("GET", "/menu/4", undefined, priced);
 await show("DELETE", "/menu/4");
 await show("GET", "/menu");
 await show("GET", "/nope");

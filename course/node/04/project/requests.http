@@ -1,0 +1,32 @@
+### Айбек ставит песню
+POST http://localhost:3000/songs
+Content-Type: application/json
+
+{ "song": "🎤 Поём хором", "guest": "Айбек" }
+
+### Шутник ставит Baby Shark
+POST http://localhost:3000/songs
+Content-Type: application/json
+
+{ "song": "🦈 Baby Shark", "guest": "Шутник" }
+
+### Бегимай голосует за песню 3
+POST http://localhost:3000/songs/3/votes
+Content-Type: application/json
+
+{ "guest": "Бегимай" }
+
+### Бегимай голосует ещё раз
+POST http://localhost:3000/songs/3/votes
+Content-Type: application/json
+
+{ "guest": "Бегимай" }
+
+### Голос за песню 99
+POST http://localhost:3000/songs/99/votes
+Content-Type: application/json
+
+{ "guest": "Бегимай" }
+
+### Хит-парад
+GET http://localhost:3000/songs

@@ -2,17 +2,17 @@
 import { PrismaClient } from "@prisma/client";
 
 const categories = [
-  { name: "Напитки", slug: "drinks" },
-  { name: "Снеки", slug: "snacks" },
-  { name: "Десерты", slug: "desserts" },
+  { id: 1, name: "Напитки", slug: "drinks" },
+  { id: 2, name: "Снеки", slug: "snacks" },
+  { id: 3, name: "Десерты", slug: "desserts" },
 ];
 const products = [
-  { title: "Чай", price: 60, slug: "drinks", description: "Чёрный, 100 пакетиков" },
-  { title: "Кофе", price: 120, slug: "drinks", description: "Молотый, 250 г" },
-  { title: "Какао", price: 90, slug: "drinks", description: null },
-  { title: "Чипсы", price: 80, slug: "snacks", description: null },
-  { title: "Орехи", price: 150, slug: "snacks", description: "Миндаль" },
-  { title: "Торт", price: 300, slug: "desserts", description: "Медовик" },
+  { id: 1, title: "Чай", price: 60, categoryId: 1, description: "Чёрный, 100 пакетиков" },
+  { id: 2, title: "Кофе", price: 120, categoryId: 1, description: "Молотый, 250 г" },
+  { id: 3, title: "Какао", price: 90, categoryId: 1 },
+  { id: 4, title: "Чипсы", price: 80, categoryId: 2 },
+  { id: 5, title: "Орехи", price: 150, categoryId: 2, description: "Миндаль" },
+  { id: 6, title: "Торт", price: 300, categoryId: 3, description: "Медовик" },
 ];
 
 export async function seed(prisma: PrismaClient) {
@@ -20,10 +20,8 @@ export async function seed(prisma: PrismaClient) {
     // есть — обновить, нет — создать
     await prisma.category.upsert({ where: { slug: c.slug }, update: { name: c.name }, create: c });
   }
-  for (const [i, p] of products.entries()) {
-    const category = await prisma.category.findUniqueOrThrow({ where: { slug: p.slug } });
-    const data = { title: p.title, price: p.price, description: p.description, categoryId: category.id };
-    await prisma.product.upsert({ where: { id: i + 1 }, update: data, create: { id: i + 1, ...data } });
+  for (const p of products) {
+    await prisma.product.upsert({ where: { id: p.id }, update: p, create: p });
   }
 }
 

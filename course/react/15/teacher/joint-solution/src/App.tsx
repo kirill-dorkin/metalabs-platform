@@ -1,4 +1,4 @@
-// React #15 · Вместе · Меню на React Query — решение
+// React #15 · Практика урока · Меню на React Query — решение
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { fetchMenu } from "./api";

@@ -1,5 +1,5 @@
-// Ошибки: HttpError, 404 и общий обработчик (+ ошибки express.json)
-import type { NextFunction, Request, Response } from "express";
+// Ошибки: HttpError с кодом, ответ 404 и общий обработчик (+ ошибки express.json)
+import type { ErrorRequestHandler, RequestHandler } from "express";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -7,15 +7,14 @@ export class HttpError extends Error {
   }
 }
 
-export function notFound(req: Request, res: Response, next: NextFunction) {
+export const notFound: RequestHandler = (req, res, next) => {
   next(new HttpError(404, "Не найдено"));
-}
+};
 
-export function errorHandler(err: Error, req: Request, res: Response, _next: NextFunction) {
-  const type = (err as { type?: string }).type;
-  if (type === "entity.parse.failed") return res.status(400).json({ error: "Неверный JSON" });
-  if (type === "entity.too.large") return res.status(413).json({ error: "Слишком большой запрос" });
+export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+  if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Неверный JSON" });
+  if (err.type === "entity.too.large") return res.status(413).json({ error: "Слишком большой запрос" });
   console.log("[ошибка] " + err.message);
   res.status(500).json({ error: "Ошибка сервера" });
-}
+};

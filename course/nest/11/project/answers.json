@@ -1,0 +1,317 @@
+{
+ "src": "2b404799c49e",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айдана рисует на стене",
+     "method": "POST",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Айдана была здесь\", \"color\": \"#ff6fb5\" }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Айдана перерисовывает с телефона",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \" Aidana \", \"word\": \"kok-tobe-77\", \"text\": \"Бишкек, люблю!\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник гадает: первая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"12345678\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник гадает: вторая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"aidana2011\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник угадал: третья попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Вся стена",
+     "method": "GET",
+     "path": "/tags",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Стена открыта: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана рисует на стене",
+     "method": "POST",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Айдана была здесь\", \"color\": \"#ff6fb5\" }",
+     "status": 201,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Айдана была здесь\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Айдана перерисовывает с телефона",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \" Aidana \", \"word\": \"kok-tobe-77\", \"text\": \"Бишкек, люблю!\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник гадает: первая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"12345678\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник гадает: вторая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"aidana2011\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник угадал: третья попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Вся стена",
+     "method": "GET",
+     "path": "/tags",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Стена открыта: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана рисует на стене",
+     "method": "POST",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Айдана была здесь\", \"color\": \"#ff6fb5\" }",
+     "status": 201,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Айдана была здесь\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Айдана перерисовывает с телефона",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \" Aidana \", \"word\": \"kok-tobe-77\", \"text\": \"Бишкек, люблю!\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник гадает: первая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"12345678\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник гадает: вторая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"aidana2011\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шутник угадал: третья попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Вся стена",
+     "method": "GET",
+     "path": "/tags",
+     "status": 200,
+     "text": "[{\"nick\":\"aidana\",\"text\":\"Айдана была здесь\",\"color\":\"#ff6fb5\"}]"
+    }
+   ],
+   "log": "Стена открыта: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана рисует на стене",
+     "method": "POST",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Айдана была здесь\", \"color\": \"#ff6fb5\" }",
+     "status": 201,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Айдана была здесь\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Айдана перерисовывает с телефона",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \" Aidana \", \"word\": \"kok-tobe-77\", \"text\": \"Бишкек, люблю!\" }",
+     "status": 401,
+     "text": "{\"message\":\"Не тот ник или слово\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Шутник гадает: первая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"12345678\", \"text\": \"Здесь был шутник\" }",
+     "status": 401,
+     "text": "{\"message\":\"Не тот ник или слово\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Шутник гадает: вторая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"aidana2011\", \"text\": \"Здесь был шутник\" }",
+     "status": 401,
+     "text": "{\"message\":\"Не тот ник или слово\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Шутник угадал: третья попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Здесь был шутник\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Вся стена",
+     "method": "GET",
+     "path": "/tags",
+     "status": 200,
+     "text": "[{\"nick\":\"aidana\",\"text\":\"Здесь был шутник\",\"color\":\"#ff6fb5\"}]"
+    }
+   ],
+   "log": "Стена открыта: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана рисует на стене",
+     "method": "POST",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Айдана была здесь\", \"color\": \"#ff6fb5\" }",
+     "status": 201,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Айдана была здесь\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Айдана перерисовывает с телефона",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \" Aidana \", \"word\": \"kok-tobe-77\", \"text\": \"Бишкек, люблю!\" }",
+     "status": 200,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Бишкек, люблю!\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Шутник гадает: первая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"12345678\", \"text\": \"Здесь был шутник\" }",
+     "status": 401,
+     "text": "{\"message\":\"Не тот ник или слово\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Шутник гадает: вторая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"aidana2011\", \"text\": \"Здесь был шутник\" }",
+     "status": 401,
+     "text": "{\"message\":\"Не тот ник или слово\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Шутник угадал: третья попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Здесь был шутник\" }",
+     "status": 200,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Здесь был шутник\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Вся стена",
+     "method": "GET",
+     "path": "/tags",
+     "status": 200,
+     "text": "[{\"nick\":\"aidana\",\"text\":\"Здесь был шутник\",\"color\":\"#ff6fb5\"}]"
+    }
+   ],
+   "log": "Стена открыта: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана рисует на стене",
+     "method": "POST",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Айдана была здесь\", \"color\": \"#ff6fb5\" }",
+     "status": 201,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Айдана была здесь\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Айдана перерисовывает с телефона",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \" Aidana \", \"word\": \"kok-tobe-77\", \"text\": \"Бишкек, люблю!\" }",
+     "status": 200,
+     "text": "{\"nick\":\"aidana\",\"text\":\"Бишкек, люблю!\",\"color\":\"#ff6fb5\"}"
+    },
+    {
+     "title": "Шутник гадает: первая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"12345678\", \"text\": \"Здесь был шутник\" }",
+     "status": 401,
+     "text": "{\"message\":\"Не тот ник или слово\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Шутник гадает: вторая попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"aidana2011\", \"text\": \"Здесь был шутник\" }",
+     "status": 401,
+     "text": "{\"message\":\"Не тот ник или слово\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Шутник угадал: третья попытка",
+     "method": "PATCH",
+     "path": "/tags",
+     "body": "{ \"nick\": \"aidana\", \"word\": \"kok-tobe-77\", \"text\": \"Здесь был шутник\" }",
+     "status": 429,
+     "text": "{\"statusCode\":429,\"message\":\"Хватит гадать\"}"
+    },
+    {
+     "title": "Вся стена",
+     "method": "GET",
+     "path": "/tags",
+     "status": 200,
+     "text": "[{\"nick\":\"aidana\",\"text\":\"Бишкек, люблю!\",\"color\":\"#ff6fb5\"}]"
+    }
+   ],
+   "log": "Стена открыта: http://localhost:3000"
+  }
+ ]
+}

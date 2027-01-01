@@ -1,106 +1,83 @@
-// Node.js #1 · Домашнее задание · Утилита для JSON-файлов — решение
+// Node.js #1 · Домашнее задание · Утилита для JSON-файлов: решение
 import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { line, scenario, type Product } from "./shop";
 
-type Product = { id: number; title: string; price: number };
-
-async function readJson<T>(file: string, fallback: T): Promise<T> {
+// шаг 1
+async function readJson<T>(file: string, empty: T): Promise<T> {
   try {
-    return JSON.parse(await readFile(file, "utf8"));
+    const text = await readFile(file, "utf8");
+    return JSON.parse(text);
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return empty;
     throw e;
   }
 }
 
+const catalog = await readJson<Product[]>("products.json", []);
+const archive = await readJson<Product[]>("archive.json", []);
+console.log("В каталоге: " + catalog.length + ", в архиве: " + archive.length);
+
+// шаг 4
 async function writeJson(file: string, data: unknown) {
   await writeFile(file, JSON.stringify(data, null, 2));
 }
 
-const FILE = "products.json";
-const line = (p: Product) => p.id + ". " + p.title + " — " + p.price + " сом";
-
-function fail(message: string) {
-  console.log(message);
+// шаг 3
+function fail(text: string) {
+  console.log(text);
   process.exitCode = 1;
 }
 
+// шаги 2, 4, 5 и 6
 async function run(args: string[]) {
-  const [command, ...rest] = args;
-  const list = await readJson<Product[]>(FILE, []);
-  const byId = (text: string) => list.find((p) => p.id === Number(text));
+  const [command, ...words] = args;
+  const list = await readJson<Product[]>("shop.json", []);
 
-  switch (command) {
-    case "help":
-      console.log("Команды: list, find, cheap, stats, add, price, remove, backup, csv");
-      break;
-    case "list":
-      list.forEach((p) => console.log(line(p)));
-      break;
-    case "stats": {
-      const avg = list.length ? Math.round(list.reduce((s, p) => s + p.price, 0) / list.length) : 0;
-      console.log("Товаров: " + list.length + ", средняя цена: " + avg);
-      break;
+  if (command === "list") {
+    list.forEach((p) => console.log(line(p)));
+  } else if (command === "price") {
+    const product = list.find((p) => p.id === Number(words[0]));
+    const price = Number(words[1]);
+    if (!product) {
+      fail("Нет товара " + words[0]);
+    } else if (!(price > 0)) {
+      fail("Цена должна быть больше 0");
+    } else {
+      console.log(product.title + ": было " + product.price + ", стало " + price);
+      product.price = price;
+      await writeJson("shop.json", list);
     }
-    case "find":
-      list.filter((p) => p.title.toLowerCase().includes((rest[0] ?? "").toLowerCase())).forEach((p) => console.log(line(p)));
-      break;
-    case "cheap":
-      list.filter((p) => p.price <= Number(rest[0])).forEach((p) => console.log(line(p)));
-      break;
-    case "add": {
-      const [title, priceText] = rest;
-      const price = Number(priceText);
-      if (!title || !(price > 0)) return fail("Нужно: add <название> <цена больше 0>");
-      const id = Math.max(0, ...list.map((p) => p.id)) + 1;
-      await writeJson(FILE, [...list, { id, title, price }]);
-      console.log("Добавлено: " + id + ". " + title);
-      break;
-    }
-    case "price": {
-      const p = byId(rest[0]);
-      if (!p) return fail("Нет товара " + rest[0]);
-      const price = Number(rest[1]);
-      await writeJson(FILE, list.map((x) => (x.id === p.id ? { ...x, price } : x)));
-      console.log("Цена: " + p.title + " " + p.price + " → " + price);
-      break;
-    }
-    case "remove": {
-      const p = byId(rest[0]);
-      if (!p) return fail("Нет товара " + rest[0]);
-      await writeJson(FILE, list.filter((x) => x.id !== p.id));
-      console.log("Удалено: " + p.title);
-      break;
-    }
-    case "backup":
-      await copyFile(FILE, "products.backup.json");
-      console.log("Копия: products.backup.json");
-      break;
-    case "csv": {
-      const rows = ["id,title,price", ...list.map((p) => p.id + "," + p.title + "," + p.price)];
-      await writeFile("products.csv", rows.join("\n"));
-      console.log("CSV: товаров " + list.length);
-      const first = (await readFile("products.csv", "utf8")).split("\n")[0];
-      console.log(first);
-      break;
-    }
-    default:
-      fail("Неизвестная команда: " + command);
+  } else if (command === "csv") {
+    const rows = list.map((p) => [p.id, p.title, p.price].join(","));
+    await writeFile("prices.csv", ["id,title,price", ...rows].join("\n"));
+    console.log(await readFile("prices.csv", "utf8"));
+  } else if (command === "remove" || command === "find") {
+    await bonus(list, args);
+  } else {
+    fail("Нет команды: " + command);
   }
 }
 
+// шаг 3: слова из терминала или сценарий
 const args = process.argv.slice(2);
-if (args.length) {
+if (args.length > 0) {
   await run(args);
 } else {
-  await run(["help"]);
-  await run(["stats"]);
-  await run(["find", "ла"]);
-  await run(["cheap", "1000"]);
-  await run(["add", "Колонка", "3200"]);
-  await run(["price", "2", "810"]);
-  await run(["price", "9", "100"]);
-  await run(["remove", "3"]);
-  await run(["backup"]);
-  await run(["csv"]);
-  await run(["list"]);
+  await copyFile("products.json", "shop.json");
+  for (const words of scenario) await run(words);
+}
+
+// ── БОНУС ──
+async function bonus(list: Product[], [command, word = ""]: string[]) {
+  if (command === "remove") {
+    const product = list.find((p) => p.id === Number(word));
+    if (!product) return fail("Нет товара " + word);
+    await writeJson("shop.json", list.filter((p) => p !== product));
+    console.log("Удалено: " + product.title);
+  } else {
+    const found = list.filter((p) => p.title.toLowerCase().includes(word.toLowerCase()));
+    found.forEach((p) => console.log(line(p)));
+    if (found.length === 0) console.log("Ничего не найдено");
+  }
 }

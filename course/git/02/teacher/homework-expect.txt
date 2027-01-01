@@ -1,9 +1,20 @@
 (пусто)
+Сайт барбершопа
+## main...origin/main
 README со ссылкой на сайт
 Сайт барбершопа
-origin
-## main...origin/main
+## main...origin/main [behind 1]
 Update index.html
 README со ссылкой на сайт
 Сайт барбершопа
+700 сом
+Update index.html
+README со ссылкой на сайт
+Сайт барбершопа
+700 сом
 ## main...origin/main
+.gitignore
+README.md
+img/Logo.svg
+index.html
+style.css

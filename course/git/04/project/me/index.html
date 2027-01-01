@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Дай пять!</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="red.css">
+  <link rel="stylesheet" href="blue.css">
+  <link rel="stylesheet" href="star.css">
+</head>
+<body>
+  <main>
+    <h1>Дай пять!</h1>
+    <p>Два монстра, две ветки, один сайт.</p>
+  </main>
+
+  <svg class="picture" viewBox="0 0 600 570" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <!-- спят: пока никто не слил ветки, видно только их -->
+    <g fill="#b9b1a0">
+      <path d="M66 262 58 176 118 222ZM226 262 234 176 174 222Z"/>
+      <path d="M40 560V330Q40 210 146 210T252 330V560H178V530H114V560Z"/>
+      <path d="M350 560V300Q350 180 455 180T560 300V560H488V530H424V560Z"/>
+      <circle cx="412" cy="122" r="16"/><circle cx="500" cy="122" r="16"/>
+      <path fill="none" stroke="#b9b1a0" stroke-width="10" d="M430 196 412 126M480 196 500 126"/>
+    </g>
+    <g fill="none" stroke="#6f685a" stroke-width="8" stroke-linecap="round">
+      <path d="M100 322Q146 352 192 322M126 420H166M396 292Q424 314 452 292M466 292Q494 314 522 292M438 380H478"/>
+    </g>
+
+    <!-- звезда за ладонями: её включает star.css -->
+    <g class="star">
+      <path fill="#ffc21a" d="M300 48 322 106 378 78 356 136 416 158 356 180 378 238 322 210 300 268 278 210 222 238 244 180 184 158 244 136 222 78 278 106Z"/>
+      <path stroke="#ffc21a" stroke-width="10" stroke-linecap="round" d="M300 24V6M408 50 422 36M192 50 178 36M440 158H462M160 158H138"/>
+    </g>
+
+    <!-- рыжий проснулся: его включает red.css -->
+    <g class="red">
+      <path fill="none" stroke="#ff6b3d" stroke-width="38" stroke-linecap="round" d="M232 400Q288 350 274 196"/>
+      <path fill="none" stroke="#ff6b3d" stroke-width="14" stroke-linecap="round" d="M264 184 252 146M276 180 274 138M288 184 294 148"/>
+      <path fill="none" stroke="#e2532a" stroke-width="30" stroke-linecap="round" d="M54 400Q14 430 30 476"/>
+      <path fill="#b63d17" d="M66 262 58 176 118 222ZM226 262 234 176 174 222Z"/>
+      <path fill="#ff6b3d" d="M40 560V330Q40 210 146 210T252 330V560H178V530H114V560Z"/>
+      <ellipse cx="146" cy="478" rx="62" ry="46" fill="#ffa37f"/>
+      <circle cx="146" cy="312" r="54" fill="#fff"/>
+      <circle cx="164" cy="300" r="25" fill="#26242e"/>
+      <circle cx="172" cy="291" r="8" fill="#fff"/>
+      <path fill="#26242e" d="M92 386H200Q192 438 146 438T92 386Z"/>
+      <path fill="#fff" d="M112 386H132L122 404ZM160 386H180L170 404Z"/>
+    </g>
+
+    <!-- синий проснулся: его включает blue.css -->
+    <g class="blue">
+      <path fill="none" stroke="#2f74f0" stroke-width="38" stroke-linecap="round" d="M368 390Q312 346 326 196"/>
+      <path fill="none" stroke="#2f74f0" stroke-width="14" stroke-linecap="round" d="M336 184 348 146M324 180 326 138M312 184 306 148"/>
+      <path fill="none" stroke="#1f5bc8" stroke-width="30" stroke-linecap="round" d="M548 390Q588 420 572 466"/>
+      <path fill="none" stroke="#2f74f0" stroke-width="10" d="M430 196 412 126M480 196 500 126"/>
+      <circle cx="412" cy="122" r="16" fill="#ff8fb3"/><circle cx="500" cy="122" r="16" fill="#ff8fb3"/>
+      <path fill="#2f74f0" d="M350 560V300Q350 180 455 180T560 300V560H488V530H424V560Z"/>
+      <g fill="#1f5bc8"><circle cx="384" cy="470" r="14"/><circle cx="416" cy="502" r="9"/><circle cx="528" cy="446" r="16"/><circle cx="502" cy="490" r="10"/><circle cx="454" cy="462" r="11"/></g>
+      <circle cx="422" cy="284" r="33" fill="#fff"/><circle cx="494" cy="284" r="33" fill="#fff"/>
+      <circle cx="411" cy="275" r="16" fill="#26242e"/><circle cx="483" cy="275" r="16" fill="#26242e"/>
+      <circle cx="406" cy="269" r="5" fill="#fff"/><circle cx="478" cy="269" r="5" fill="#fff"/>
+      <path fill="none" stroke="#26242e" stroke-width="10" stroke-linecap="round" d="M408 354Q456 410 506 354"/>
+      <path fill="#fff" d="M436 378H452V396H436ZM462 379H478V394H462Z"/>
+    </g>
+
+    <!-- пол -->
+    <path fill="#26242e" d="M-3000 556H3600V580H-3000Z"/>
+  </svg>
+</body>
+</html>

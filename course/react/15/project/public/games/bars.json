@@ -1,0 +1,69 @@
+{
+  "id": "bars",
+  "hint": "Прыгайте через ёлки",
+  "title": "Барс",
+  "color": "#3a7bd5",
+  "speed": 1.9,
+  "sky": [
+    "#8fd3f4",
+    "#e8f8ff"
+  ],
+  "sun": "#ffffff",
+  "hills": "#a9c6dd",
+  "ground": "#f7fbff",
+  "paint": {
+    "g": "#9aa7b8",
+    "s": "#3c4757",
+    "w": "#ffffff",
+    "e": "#12202e",
+    "p": "#e78ba0"
+  },
+  "hero": [
+    [
+      "................s..s..",
+      "ss..............gggg..",
+      "gs.............ggegeg.",
+      "gg.............gggggp.",
+      ".gs..ggggggggggggwww..",
+      "..gggsggsggsggggww....",
+      "...ggggsggsggsggw.....",
+      "...gsggggggggggg......",
+      "...ggwwwwwwwgggg......",
+      "..ggg.......gg.gg.....",
+      ".gg.gg......gg..gg....",
+      ".w...w......w....w...."
+    ],
+    [
+      "................s..s..",
+      "ss..............gggg..",
+      "gs.............ggegeg.",
+      "gg.............gggggp.",
+      ".gs..ggggggggggggwww..",
+      "..gggsggsggsggggww....",
+      "...ggggsggsggsggw.....",
+      "...gsggggggggggg......",
+      "...ggwwwwwwwgggg......",
+      "...ggg.....ggg........",
+      "....ggg...ggg.........",
+      "....w..w.w..w........."
+    ]
+  ],
+  "block": [
+    "....gg....",
+    "...gggg...",
+    "...gggg...",
+    "..gggggg..",
+    "...gggg...",
+    "..gggggg..",
+    ".gggggggg.",
+    "..gggggg..",
+    ".gggggggg.",
+    "gggggggggg",
+    "....tt....",
+    "....tt...."
+  ],
+  "blockPaint": {
+    "g": "#1f6f54",
+    "t": "#6b4226"
+  }
+}

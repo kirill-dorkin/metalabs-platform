@@ -1,50 +1,80 @@
 const btn = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim().startsWith(t));
-const row = (t) => [...document.querySelectorAll(".catalog li")].find((li) => li.textContent.startsWith(t));
-const type = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); };
-const key = (k) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+const row = (t) => [...document.querySelectorAll(".catalog li")].find((li) => li.textContent.includes(t));
 const star = (t) => [...row(t).querySelectorAll("button")].find((b) => /[☆★]/.test(b.textContent));
+const open = (t) => [...row(t).querySelectorAll("button")].find((b) => b.textContent.includes(t)).click();
 // ── HELPERS END ──
+// ── STEP 1 ──
+__expect("h1", "Каталог");
+__expect(".favs", "★ 0");
 // ── STEP 2 ──
+__seen("Загрузка…");
+__count(".status", 0);
 __count(".catalog li", 4);
+__first(".catalog .title", "Наушники: 2500 сом");
+__count(".catalog .title", 1, "Uno: 450 сом");
 // ── STEP 3 AFTER 2 ──
-type(document.querySelector("input"), "ла");
-// ── WAIT 400 ──
-__count(".catalog li", 1);
-type(document.querySelector("input"), "");
-// ── WAIT 400 ──
-// ── STEP 4 AFTER 2 ──
+__expect(".favs", "★ 0");
 star("Наушники").click();
 // ── WAIT ──
 star("Лампа").click();
 // ── WAIT ──
-// ── RELOAD ──
 __expect(".favs", "★ 2");
-// ── STEP 5 ──
-key("/");
+star("Лампа").click();
 // ── WAIT ──
-__count("input:focus", 1);
-// ── STEP 6 AFTER 2 ──
-btn("Наушники").click();
+// ── RELOAD ──
+__expect(".favs", "★ 1");
+__count(".catalog li", 1, "★");
+__ok("звезда у Наушников", () => /★/.test(row("Наушники").textContent));
+// ── STEP 4 AFTER 2 ──
+__count(".overlay", 0);
+open("Наушники");
 // ── WAIT ──
 __count("body > .overlay", 1);
-__count(".specs li", 2);
-// ── STEP 7 AFTER 6 ──
+__expect(".modal h2", "Наушники");
+__see(".modal p", "2500 сом");
+document.querySelector(".modal p").click();
+// ── WAIT ──
 __count("body > .overlay", 1);
-key("Escape");
+document.querySelector(".overlay").click();
 // ── WAIT ──
 __count(".overlay", 0);
-// ── STEP 8 AFTER 6 ──
-btn("Колонка").click();
+open("Лампа");
 // ── WAIT ──
-__expect(".fallback", "Не удалось показать товар");
-// ── STEP 9 AFTER 6 ──
+__expect(".modal h2", "Лампа");
 btn("Закрыть").click();
 // ── WAIT ──
-btn("Uno").click();
+__count(".overlay", 0);
+// ── STEP 5 AFTER 4 ──
+open("Наушники");
+// ── WAIT ──
+__count(".specs li", 2);
+__first(".specs li", "30 часов без зарядки");
+btn("Закрыть").click();
+// ── WAIT ──
+open("Лампа");
+// ── WAIT ──
+__count(".specs li", 2);
+__first(".specs li", "Тёплый свет");
+btn("Закрыть").click();
+// ── WAIT ──
+// ── STEP 6 AFTER 5 ──
+open("Колонка");
+// ── WAIT ──
+__expect(".fallback", "Не удалось показать: Колонка");
+__expect(".modal h2", "Колонка");
+__count(".catalog li", 4);
+btn("Закрыть").click();
+// ── WAIT ──
+open("Наушники");
+// ── WAIT ──
+__count(".fallback", 0);
+__count(".specs li", 2);
+btn("Закрыть").click();
+// ── WAIT ──
+// ── STEP 7 AFTER 5 ──
+open("Uno");
 // ── WAIT ──
 __expect(".error", "Ошибка: HTTP 404");
-btn("Повторить").click();
+__count(".fallback", 0);
+btn("Закрыть").click();
 // ── WAIT ──
-__expect(".error", "Ошибка: HTTP 404");
-// ── STEP 10 AFTER 6 ──
-__expect(".recent", "Недавно: Uno, Колонка, Наушники");

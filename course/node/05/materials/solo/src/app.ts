@@ -14,7 +14,7 @@
 //        message: z.string({ required_error: "Нужен текст" }).trim().min(10, "Минимум 10 символов").max(500),
 //        rating: z.number({ required_error: "Нужна оценка" }).int().min(1, "От 1 до 5").max(5, "От 1 до 5"),
 //      });
-//      validateBody (как вместе) и POST /feedback.
+//      validateBody (как в практике урока) и POST /feedback.
 // Проверка: POST /feedback → 400 · name: Нужно имя; email: Нужен email; message: Нужен текст; rating: Нужна оценка
 
 
@@ -46,8 +46,10 @@
 
 
 // ── ШАГ 6 · ОДИН ОТЗЫВ ─────────────────────────────────────────
-// Что: GET /feedback/:id — тоже без email; id через zod (как вместе).
+// Что: GET /feedback/:id — тоже без email; id через zod (как в практике урока).
+//      Такого номера нет: 404 «Нет отзыва 9» (HttpError и errorHandler, Node.js #4).
 // Проверка: GET /feedback/1 → 200 · Отлично, спасибо!!
+//           GET /feedback/9 → 404 · Нет отзыва 9
 
 
 

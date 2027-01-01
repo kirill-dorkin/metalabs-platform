@@ -56,6 +56,6 @@
 | Откат | rollback | «ролбэк» | `onError → prev` |
 | Снимок | snapshot | «снапшот» | `return { prev }` |
 | Завершение | onSettled | «он сетлд» | `успех или ошибка` |
-| Переменные мутации | variables | «вэриаблз» | `что отправили` |
+| Что передали в mutate | variables | «вэриаблз» | `remove.variables` |
 | Идут мутации | useIsMutating | «из мьютейтинг» | `индикатор` |
 | Серверная проверка | server validation | «валидация» | `ошибка от API` |

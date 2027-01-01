@@ -14,7 +14,10 @@ Git #2 · Практика вместе · Сайт кофейни в интер
 До начала (один раз):
     аккаунт на github.com, почта подтверждена;
     вход в VS Code: Accounts (значок человечка слева
-    внизу) → Sign in with GitHub.
+    внизу) → Sign in with GitHub;
+    главная ветка называется main (если на Git #1
+    не делали):
+    git config --global init.defaultBranch main
 Итог: push не спросит пароль — VS Code уже вошёл за вас.
 
 Windows: терминал нужен Git Bash (стрелка рядом с «+» в окне
@@ -66,6 +69,10 @@ Windows: терминал нужен Git Bash (стрелка рядом с «+�
 Как: git ___ -u origin main
      git status -sb
 Подсказка: -u запоминает связь: дальше хватит git push.
+           Ответ «src refspec main does not match any»
+           при готовом коммите значит, что ветка называется
+           master. Выполните git branch -M main и повторите
+           push.
 Проверьте: git status -sb печатает ## main...origin/main,
            а на странице репозитория GitHub видны ваши
            файлы.

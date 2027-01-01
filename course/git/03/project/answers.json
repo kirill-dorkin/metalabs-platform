@@ -1,0 +1,436 @@
+{
+ "src": "1d3b00a3c6ba",
+ "steps": [
+  {
+   "cmd": [],
+   "graph": ""
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Дом на дереве\"",
+     "out": "[main (root-commit) 4fb26ae] Дом на дереве\n 4 files changed, 122 insertions(+)\n create mode 100644 index.html\n create mode 100644 lights.css\n create mode 100644 sky.css\n create mode 100644 style.css"
+    }
+   ],
+   "graph": "* 4fb26ae (HEAD -> main) Дом на дереве"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Дом на дереве\"",
+     "out": "[main (root-commit) 4fb26ae] Дом на дереве\n 4 files changed, 122 insertions(+)\n create mode 100644 index.html\n create mode 100644 lights.css\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git switch -c feature/lights",
+     "out": "Switched to a new branch 'feature/lights'"
+    },
+    {
+     "line": "echo \".lights { opacity: 1; }\" >> lights.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли фонари\"",
+     "out": "[feature/lights 1ab17b7] Зажгли фонари\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git branch",
+     "out": "* feature/lights\n  main"
+    }
+   ],
+   "graph": "* 1ab17b7 (HEAD -> feature/lights) Зажгли фонари\n* 4fb26ae (main) Дом на дереве"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Дом на дереве\"",
+     "out": "[main (root-commit) 4fb26ae] Дом на дереве\n 4 files changed, 122 insertions(+)\n create mode 100644 index.html\n create mode 100644 lights.css\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git switch -c feature/lights",
+     "out": "Switched to a new branch 'feature/lights'"
+    },
+    {
+     "line": "echo \".lights { opacity: 1; }\" >> lights.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли фонари\"",
+     "out": "[feature/lights 1ab17b7] Зажгли фонари\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git branch",
+     "out": "* feature/lights\n  main"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "git log --format=%s",
+     "out": "Дом на дереве"
+    }
+   ],
+   "graph": "* 1ab17b7 (feature/lights) Зажгли фонари\n* 4fb26ae (HEAD -> main) Дом на дереве"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Дом на дереве\"",
+     "out": "[main (root-commit) 4fb26ae] Дом на дереве\n 4 files changed, 122 insertions(+)\n create mode 100644 index.html\n create mode 100644 lights.css\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git switch -c feature/lights",
+     "out": "Switched to a new branch 'feature/lights'"
+    },
+    {
+     "line": "echo \".lights { opacity: 1; }\" >> lights.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли фонари\"",
+     "out": "[feature/lights 1ab17b7] Зажгли фонари\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git branch",
+     "out": "* feature/lights\n  main"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "git log --format=%s",
+     "out": "Дом на дереве"
+    },
+    {
+     "line": "git merge feature/lights",
+     "out": "Updating 4fb26ae..1ab17b7\nFast-forward\n lights.css | 1 +\n 1 file changed, 1 insertion(+)"
+    }
+   ],
+   "graph": "* 1ab17b7 (HEAD -> main, feature/lights) Зажгли фонари\n* 4fb26ae Дом на дереве"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Дом на дереве\"",
+     "out": "[main (root-commit) 4fb26ae] Дом на дереве\n 4 files changed, 122 insertions(+)\n create mode 100644 index.html\n create mode 100644 lights.css\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git switch -c feature/lights",
+     "out": "Switched to a new branch 'feature/lights'"
+    },
+    {
+     "line": "echo \".lights { opacity: 1; }\" >> lights.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли фонари\"",
+     "out": "[feature/lights 1ab17b7] Зажгли фонари\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git branch",
+     "out": "* feature/lights\n  main"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "git log --format=%s",
+     "out": "Дом на дереве"
+    },
+    {
+     "line": "git merge feature/lights",
+     "out": "Updating 4fb26ae..1ab17b7\nFast-forward\n lights.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git switch -c feature/sunset",
+     "out": "Switched to a new branch 'feature/sunset'"
+    },
+    {
+     "line": "echo \"body { background: #f0803c; }\" > sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Оранжевое небо\"",
+     "out": "[feature/sunset 6c0cab3] Оранжевое небо\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "echo \"body { background: #3b1d6e; }\" > sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Фиолетовое небо\"",
+     "out": "[main 5440b98] Фиолетовое небо\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+    }
+   ],
+   "graph": "* 6c0cab3 (feature/sunset) Оранжевое небо\n| * 5440b98 (HEAD -> main) Фиолетовое небо\n|/  \n* 1ab17b7 (feature/lights) Зажгли фонари\n* 4fb26ae Дом на дереве"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Дом на дереве\"",
+     "out": "[main (root-commit) 4fb26ae] Дом на дереве\n 4 files changed, 122 insertions(+)\n create mode 100644 index.html\n create mode 100644 lights.css\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git switch -c feature/lights",
+     "out": "Switched to a new branch 'feature/lights'"
+    },
+    {
+     "line": "echo \".lights { opacity: 1; }\" >> lights.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли фонари\"",
+     "out": "[feature/lights 1ab17b7] Зажгли фонари\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git branch",
+     "out": "* feature/lights\n  main"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "git log --format=%s",
+     "out": "Дом на дереве"
+    },
+    {
+     "line": "git merge feature/lights",
+     "out": "Updating 4fb26ae..1ab17b7\nFast-forward\n lights.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git switch -c feature/sunset",
+     "out": "Switched to a new branch 'feature/sunset'"
+    },
+    {
+     "line": "echo \"body { background: #f0803c; }\" > sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Оранжевое небо\"",
+     "out": "[feature/sunset 6c0cab3] Оранжевое небо\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "echo \"body { background: #3b1d6e; }\" > sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Фиолетовое небо\"",
+     "out": "[main 5440b98] Фиолетовое небо\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+    },
+    {
+     "line": "git merge feature/sunset",
+     "out": "Auto-merging sky.css\nCONFLICT (content): Merge conflict in sky.css\nAutomatic merge failed; fix conflicts and then commit the result."
+    },
+    {
+     "line": "git status --short",
+     "out": "UU sky.css"
+    },
+    {
+     "line": "cat sky.css",
+     "out": "<<<<<<< HEAD\nbody { background: #3b1d6e; }\n=======\nbody { background: #f0803c; }\n>>>>>>> feature/sunset"
+    }
+   ],
+   "graph": "* 6c0cab3 (feature/sunset) Оранжевое небо\n| * 5440b98 (HEAD -> main) Фиолетовое небо\n|/  \n* 1ab17b7 (feature/lights) Зажгли фонари\n* 4fb26ae Дом на дереве"
+  },
+  {
+   "cmd": [
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Дом на дереве\"",
+     "out": "[main (root-commit) 4fb26ae] Дом на дереве\n 4 files changed, 122 insertions(+)\n create mode 100644 index.html\n create mode 100644 lights.css\n create mode 100644 sky.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git switch -c feature/lights",
+     "out": "Switched to a new branch 'feature/lights'"
+    },
+    {
+     "line": "echo \".lights { opacity: 1; }\" >> lights.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли фонари\"",
+     "out": "[feature/lights 1ab17b7] Зажгли фонари\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git branch",
+     "out": "* feature/lights\n  main"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "git log --format=%s",
+     "out": "Дом на дереве"
+    },
+    {
+     "line": "git merge feature/lights",
+     "out": "Updating 4fb26ae..1ab17b7\nFast-forward\n lights.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git switch -c feature/sunset",
+     "out": "Switched to a new branch 'feature/sunset'"
+    },
+    {
+     "line": "echo \"body { background: #f0803c; }\" > sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Оранжевое небо\"",
+     "out": "[feature/sunset 6c0cab3] Оранжевое небо\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'"
+    },
+    {
+     "line": "echo \"body { background: #3b1d6e; }\" > sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Фиолетовое небо\"",
+     "out": "[main 5440b98] Фиолетовое небо\n 1 file changed, 1 insertion(+), 1 deletion(-)"
+    },
+    {
+     "line": "git merge feature/sunset",
+     "out": "Auto-merging sky.css\nCONFLICT (content): Merge conflict in sky.css\nAutomatic merge failed; fix conflicts and then commit the result."
+    },
+    {
+     "line": "git status --short",
+     "out": "UU sky.css"
+    },
+    {
+     "line": "cat sky.css",
+     "out": "<<<<<<< HEAD\nbody { background: #3b1d6e; }\n=======\nbody { background: #f0803c; }\n>>>>>>> feature/sunset"
+    },
+    {
+     "line": "echo \"body { background: linear-gradient(#3b1d6e, #f0803c); }\" > sky.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Закат из двух цветов\"",
+     "out": "[main ab209c6] Закат из двух цветов"
+    }
+   ],
+   "graph": "*   ab209c6 (HEAD -> main) Закат из двух цветов\n|\\  \n| * 6c0cab3 (feature/sunset) Оранжевое небо\n* | 5440b98 Фиолетовое небо\n|/  \n* 1ab17b7 (feature/lights) Зажгли фонари\n* 4fb26ae Дом на дереве"
+  }
+ ]
+}

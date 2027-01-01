@@ -30,13 +30,12 @@ export default function App() {
           </li>
         ))}
       </ul>
-      {selectedId !== null && (
-        <div className="details">
-          {details.isPending && "Загрузка…"}
-          {details.isError && details.error.message}
-          {details.data && details.data.email + " · " + details.data.city}
-        </div>
-      )}
+      <div className="details">
+        {selectedId === null && "Выберите пользователя"}
+        {selectedId !== null && details.isPending && "Загрузка…"}
+        {details.isError && details.error.message}
+        {details.data && details.data.email + " · " + details.data.city}
+      </div>
       <p className="cache">В кэше: {queryClient.getQueryCache().getAll().length}</p>
     </main>
   );

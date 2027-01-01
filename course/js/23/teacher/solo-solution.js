@@ -1,7 +1,4 @@
 // JavaScript #23 · Самостоятельно · Прогноз погоды — решение
-console.log(JSON.stringify(["Пн", "Вт"]));
-console.log(typeof JSON.parse("42"));
-
 async function main() {
   const res = await fetch("weather.json");
   console.log(res.ok);
@@ -15,12 +12,30 @@ async function main() {
 
   console.log(data.days.filter((d) => d.temp >= 18).map((d) => d.day).join(", "));
 
-  try {
-    const r = await fetch("forecast.json");
-    if (!r.ok) throw new Error(r.status);
-  } catch (err) {
-    console.log("Нет данных: " + err.message);
+  async function getJSON(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
   }
+  try {
+    const forecast = await getJSON("forecast.json");
+    console.log(forecast.city);
+  } catch (error) {
+    console.log("Нет данных: " + error.message);
+  }
+
+  const [osh, naryn] = await Promise.all([
+    getJSON("osh.json"),
+    getJSON("naryn.json"),
+  ]);
+  console.log(osh.city + " " + osh.temp + "°, " + naryn.city + " " + naryn.temp + "°");
+
+  const options = {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ city: "Бишкек", temp: 20 }),
+  };
+  console.log(options.method, options.body);
 }
 
 main();

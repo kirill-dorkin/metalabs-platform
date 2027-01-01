@@ -1,5 +1,6 @@
 box-sizing: border-box
-объявление: padding 16px 20px · снизу 16px
+объявление: padding 16px 20px · скругление 10px
+ширина: не больше 480px · по бокам auto auto · снизу 16px
 полоска слева: 6px solid #2f6f57
 заголовок: снизу 6px · сверху 0
 текст: margin 0

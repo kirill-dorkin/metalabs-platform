@@ -1,0 +1,334 @@
+{
+ "src": "55f63f5d7b94",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Рекс сбежал",
+     "method": "DELETE",
+     "path": "/dinos/1",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шустрик тоже сбежал",
+     "method": "DELETE",
+     "path": "/dinos/4",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Сбежал номер 99",
+     "method": "DELETE",
+     "path": "/dinos/99",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Карта парка для посетителей",
+     "method": "GET",
+     "path": "/dinos",
+     "status": 500,
+     "text": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+    },
+    {
+     "title": "Розыск для охраны",
+     "method": "GET",
+     "path": "/dinos/wanted",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Поймать всех",
+     "method": "POST",
+     "path": "/dinos/catch",
+     "status": 201,
+     "text": ""
+    }
+   ],
+   "log": "Парк открыт: http://localhost:3000\nERROR [ExceptionsHandler] \nInvalid `prisma.dino.findMany()` invocation:\n\n\nThe column `main.Dino.food` does not exist in the current database.\nPrismaClientKnownRequestError: \nInvalid `prisma.dino.findMany()` invocation:\n\n\nThe column `main.Dino.food` does not exist in the current database."
+  },
+  {
+   "req": [
+    {
+     "title": "Рекс сбежал",
+     "method": "DELETE",
+     "path": "/dinos/1",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шустрик тоже сбежал",
+     "method": "DELETE",
+     "path": "/dinos/4",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Сбежал номер 99",
+     "method": "DELETE",
+     "path": "/dinos/99",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Карта парка для посетителей",
+     "method": "GET",
+     "path": "/dinos",
+     "status": 200,
+     "text": "[]"
+    },
+    {
+     "title": "Розыск для охраны",
+     "method": "GET",
+     "path": "/dinos/wanted",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Поймать всех",
+     "method": "POST",
+     "path": "/dinos/catch",
+     "status": 201,
+     "text": ""
+    }
+   ],
+   "log": "Парк открыт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Рекс сбежал",
+     "method": "DELETE",
+     "path": "/dinos/1",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Шустрик тоже сбежал",
+     "method": "DELETE",
+     "path": "/dinos/4",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Сбежал номер 99",
+     "method": "DELETE",
+     "path": "/dinos/99",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Карта парка для посетителей",
+     "method": "GET",
+     "path": "/dinos",
+     "status": 200,
+     "text": "[{\"id\":1,\"icon\":\"🦖\",\"name\":\"Рекс\",\"kind\":\"тираннозавр\",\"gateCode\":\"1111\",\"food\":\"мясо\",\"escapedAt\":null},{\"id\":2,\"icon\":\"🦕\",\"name\":\"Дина\",\"kind\":\"диплодок\",\"gateCode\":\"2580\",\"food\":\"листья\",\"escapedAt\":null},{\"id\":3,\"icon\":\"🦏\",\"name\":\"Трикси\",\"kind\":\"трицератопс\",\"gateCode\":\"0000\",\"food\":\"трава\",\"escapedAt\":null},{\"id\":4,\"icon\":\"🦎\",\"name\":\"Шустрик\",\"kind\":\"велоцираптор\",\"gateCode\":\"1234\",\"food\":\"котлеты\",\"escapedAt\":null},{\"id\":5,\"icon\":\"🐉\",\"name\":\"Плавник\",\"kind\":\"спинозавр\",\"gateCode\":\"7777\",\"food\":\"рыба\",\"escapedAt\":null}]"
+    },
+    {
+     "title": "Розыск для охраны",
+     "method": "GET",
+     "path": "/dinos/wanted",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Поймать всех",
+     "method": "POST",
+     "path": "/dinos/catch",
+     "status": 201,
+     "text": ""
+    }
+   ],
+   "log": "Парк открыт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Рекс сбежал",
+     "method": "DELETE",
+     "path": "/dinos/1",
+     "status": 200,
+     "text": "{\"name\":\"Рекс\",\"food\":\"мясо\"}"
+    },
+    {
+     "title": "Шустрик тоже сбежал",
+     "method": "DELETE",
+     "path": "/dinos/4",
+     "status": 200,
+     "text": "{\"name\":\"Шустрик\",\"food\":\"котлеты\"}"
+    },
+    {
+     "title": "Сбежал номер 99",
+     "method": "DELETE",
+     "path": "/dinos/99",
+     "status": 404,
+     "text": "{\"message\":\"Такого динозавра в парке нет\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Карта парка для посетителей",
+     "method": "GET",
+     "path": "/dinos",
+     "status": 200,
+     "text": "[{\"id\":1,\"icon\":\"🦖\",\"name\":\"Рекс\",\"kind\":\"тираннозавр\",\"gateCode\":\"1111\",\"food\":\"мясо\",\"escapedAt\":\"2027-01-01T10:20:06.890Z\"},{\"id\":2,\"icon\":\"🦕\",\"name\":\"Дина\",\"kind\":\"диплодок\",\"gateCode\":\"2580\",\"food\":\"листья\",\"escapedAt\":null},{\"id\":3,\"icon\":\"🦏\",\"name\":\"Трикси\",\"kind\":\"трицератопс\",\"gateCode\":\"0000\",\"food\":\"трава\",\"escapedAt\":null},{\"id\":4,\"icon\":\"🦎\",\"name\":\"Шустрик\",\"kind\":\"велоцираптор\",\"gateCode\":\"1234\",\"food\":\"котлеты\",\"escapedAt\":\"2027-01-01T10:20:06.906Z\"},{\"id\":5,\"icon\":\"🐉\",\"name\":\"Плавник\",\"kind\":\"спинозавр\",\"gateCode\":\"7777\",\"food\":\"рыба\",\"escapedAt\":null}]"
+    },
+    {
+     "title": "Розыск для охраны",
+     "method": "GET",
+     "path": "/dinos/wanted",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Поймать всех",
+     "method": "POST",
+     "path": "/dinos/catch",
+     "status": 201,
+     "text": ""
+    }
+   ],
+   "log": "Парк открыт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Рекс сбежал",
+     "method": "DELETE",
+     "path": "/dinos/1",
+     "status": 200,
+     "text": "{\"name\":\"Рекс\",\"food\":\"мясо\"}"
+    },
+    {
+     "title": "Шустрик тоже сбежал",
+     "method": "DELETE",
+     "path": "/dinos/4",
+     "status": 200,
+     "text": "{\"name\":\"Шустрик\",\"food\":\"котлеты\"}"
+    },
+    {
+     "title": "Сбежал номер 99",
+     "method": "DELETE",
+     "path": "/dinos/99",
+     "status": 404,
+     "text": "{\"message\":\"Такого динозавра в парке нет\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Карта парка для посетителей",
+     "method": "GET",
+     "path": "/dinos",
+     "status": 200,
+     "text": "[{\"id\":2,\"icon\":\"🦕\",\"name\":\"Дина\",\"kind\":\"диплодок\",\"food\":\"листья\"},{\"id\":3,\"icon\":\"🦏\",\"name\":\"Трикси\",\"kind\":\"трицератопс\",\"food\":\"трава\"},{\"id\":5,\"icon\":\"🐉\",\"name\":\"Плавник\",\"kind\":\"спинозавр\",\"food\":\"рыба\"}]"
+    },
+    {
+     "title": "Розыск для охраны",
+     "method": "GET",
+     "path": "/dinos/wanted",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Поймать всех",
+     "method": "POST",
+     "path": "/dinos/catch",
+     "status": 201,
+     "text": ""
+    }
+   ],
+   "log": "Парк открыт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Рекс сбежал",
+     "method": "DELETE",
+     "path": "/dinos/1",
+     "status": 200,
+     "text": "{\"name\":\"Рекс\",\"food\":\"мясо\"}"
+    },
+    {
+     "title": "Шустрик тоже сбежал",
+     "method": "DELETE",
+     "path": "/dinos/4",
+     "status": 200,
+     "text": "{\"name\":\"Шустрик\",\"food\":\"котлеты\"}"
+    },
+    {
+     "title": "Сбежал номер 99",
+     "method": "DELETE",
+     "path": "/dinos/99",
+     "status": 404,
+     "text": "{\"message\":\"Такого динозавра в парке нет\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Карта парка для посетителей",
+     "method": "GET",
+     "path": "/dinos",
+     "status": 200,
+     "text": "[{\"id\":2,\"icon\":\"🦕\",\"name\":\"Дина\",\"kind\":\"диплодок\",\"food\":\"листья\"},{\"id\":3,\"icon\":\"🦏\",\"name\":\"Трикси\",\"kind\":\"трицератопс\",\"food\":\"трава\"},{\"id\":5,\"icon\":\"🐉\",\"name\":\"Плавник\",\"kind\":\"спинозавр\",\"food\":\"рыба\"}]"
+    },
+    {
+     "title": "Розыск для охраны",
+     "method": "GET",
+     "path": "/dinos/wanted",
+     "status": 200,
+     "text": "[{\"icon\":\"🦖\",\"name\":\"Рекс\",\"kind\":\"тираннозавр\",\"food\":\"мясо\"},{\"icon\":\"🦎\",\"name\":\"Шустрик\",\"kind\":\"велоцираптор\",\"food\":\"котлеты\"}]"
+    },
+    {
+     "title": "Поймать всех",
+     "method": "POST",
+     "path": "/dinos/catch",
+     "status": 201,
+     "text": ""
+    }
+   ],
+   "log": "Парк открыт: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Рекс сбежал",
+     "method": "DELETE",
+     "path": "/dinos/1",
+     "status": 200,
+     "text": "{\"name\":\"Рекс\",\"food\":\"мясо\"}"
+    },
+    {
+     "title": "Шустрик тоже сбежал",
+     "method": "DELETE",
+     "path": "/dinos/4",
+     "status": 200,
+     "text": "{\"name\":\"Шустрик\",\"food\":\"котлеты\"}"
+    },
+    {
+     "title": "Сбежал номер 99",
+     "method": "DELETE",
+     "path": "/dinos/99",
+     "status": 404,
+     "text": "{\"message\":\"Такого динозавра в парке нет\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Карта парка для посетителей",
+     "method": "GET",
+     "path": "/dinos",
+     "status": 200,
+     "text": "[{\"id\":2,\"icon\":\"🦕\",\"name\":\"Дина\",\"kind\":\"диплодок\",\"food\":\"листья\"},{\"id\":3,\"icon\":\"🦏\",\"name\":\"Трикси\",\"kind\":\"трицератопс\",\"food\":\"трава\"},{\"id\":5,\"icon\":\"🐉\",\"name\":\"Плавник\",\"kind\":\"спинозавр\",\"food\":\"рыба\"}]"
+    },
+    {
+     "title": "Розыск для охраны",
+     "method": "GET",
+     "path": "/dinos/wanted",
+     "status": 200,
+     "text": "[{\"icon\":\"🦖\",\"name\":\"Рекс\",\"kind\":\"тираннозавр\",\"food\":\"мясо\"},{\"icon\":\"🦎\",\"name\":\"Шустрик\",\"kind\":\"велоцираптор\",\"food\":\"котлеты\"}]"
+    },
+    {
+     "title": "Поймать всех",
+     "method": "POST",
+     "path": "/dinos/catch",
+     "status": 201,
+     "text": "{\"count\":2}"
+    }
+   ],
+   "log": "Парк открыт: http://localhost:3000"
+  }
+ ]
+}

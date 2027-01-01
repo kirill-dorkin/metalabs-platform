@@ -1,0 +1,519 @@
+{
+ "src": "e8c56cce3c4a",
+ "steps": [
+  {
+   "cmd": [
+    {
+     "line": "cd me",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/me/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Общий сайт\"",
+     "out": "[main (root-commit) 0dfed08] Общий сайт\n 5 files changed, 126 insertions(+)\n create mode 100644 blue.css\n create mode 100644 index.html\n create mode 100644 red.css\n create mode 100644 star.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/five.git",
+     "out": ""
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    }
+   ],
+   "graph": "* 0dfed08 (HEAD -> main, origin/main) Общий сайт"
+  },
+  {
+   "cmd": [
+    {
+     "line": "cd me",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/me/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Общий сайт\"",
+     "out": "[main (root-commit) 0dfed08] Общий сайт\n 5 files changed, 126 insertions(+)\n create mode 100644 blue.css\n create mode 100644 index.html\n create mode 100644 red.css\n create mode 100644 star.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/five.git",
+     "out": ""
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git switch -c feature/red",
+     "out": "Switched to a new branch 'feature/red'"
+    },
+    {
+     "line": "echo \".red { opacity: 1; }\" >> red.css",
+     "out": ""
+    },
+    {
+     "line": "git add red.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Рыжий проснулся\"",
+     "out": "[feature/red 90bb923] Рыжий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/red",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/red -> feature/red\nbranch 'feature/red' set up to track 'origin/feature/red'."
+    }
+   ],
+   "graph": "* 90bb923 (HEAD -> feature/red, origin/feature/red) Рыжий проснулся\n* 0dfed08 (origin/main, main) Общий сайт"
+  },
+  {
+   "cmd": [
+    {
+     "line": "cd me",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/me/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Общий сайт\"",
+     "out": "[main (root-commit) 0dfed08] Общий сайт\n 5 files changed, 126 insertions(+)\n create mode 100644 blue.css\n create mode 100644 index.html\n create mode 100644 red.css\n create mode 100644 star.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/five.git",
+     "out": ""
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git switch -c feature/red",
+     "out": "Switched to a new branch 'feature/red'"
+    },
+    {
+     "line": "echo \".red { opacity: 1; }\" >> red.css",
+     "out": ""
+    },
+    {
+     "line": "git add red.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Рыжий проснулся\"",
+     "out": "[feature/red 90bb923] Рыжий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/red",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/red -> feature/red\nbranch 'feature/red' set up to track 'origin/feature/red'."
+    },
+    {
+     "line": "git clone https://github.com/aibek/five.git ../timur",
+     "out": "Cloning into '../timur'...\ndone."
+    },
+    {
+     "line": "cd ../timur",
+     "out": ""
+    },
+    {
+     "line": "git switch -c feature/blue",
+     "out": "Switched to a new branch 'feature/blue'"
+    },
+    {
+     "line": "echo \".blue { opacity: 1; }\" >> blue.css",
+     "out": ""
+    },
+    {
+     "line": "git add blue.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Синий проснулся\"",
+     "out": "[feature/blue c474440] Синий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/blue",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/blue -> feature/blue\nbranch 'feature/blue' set up to track 'origin/feature/blue'."
+    }
+   ],
+   "graph": "* c474440 (HEAD -> feature/blue, origin/feature/blue) Синий проснулся\n| * 90bb923 (origin/feature/red) Рыжий проснулся\n|/  \n* 0dfed08 (origin/main, origin/HEAD, main) Общий сайт"
+  },
+  {
+   "cmd": [
+    {
+     "line": "cd me",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/me/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Общий сайт\"",
+     "out": "[main (root-commit) 0dfed08] Общий сайт\n 5 files changed, 126 insertions(+)\n create mode 100644 blue.css\n create mode 100644 index.html\n create mode 100644 red.css\n create mode 100644 star.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/five.git",
+     "out": ""
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git switch -c feature/red",
+     "out": "Switched to a new branch 'feature/red'"
+    },
+    {
+     "line": "echo \".red { opacity: 1; }\" >> red.css",
+     "out": ""
+    },
+    {
+     "line": "git add red.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Рыжий проснулся\"",
+     "out": "[feature/red 90bb923] Рыжий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/red",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/red -> feature/red\nbranch 'feature/red' set up to track 'origin/feature/red'."
+    },
+    {
+     "line": "git clone https://github.com/aibek/five.git ../timur",
+     "out": "Cloning into '../timur'...\ndone."
+    },
+    {
+     "line": "cd ../timur",
+     "out": ""
+    },
+    {
+     "line": "git switch -c feature/blue",
+     "out": "Switched to a new branch 'feature/blue'"
+    },
+    {
+     "line": "echo \".blue { opacity: 1; }\" >> blue.css",
+     "out": ""
+    },
+    {
+     "line": "git add blue.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Синий проснулся\"",
+     "out": "[feature/blue c474440] Синий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/blue",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/blue -> feature/blue\nbranch 'feature/blue' set up to track 'origin/feature/blue'."
+    },
+    {
+     "line": "cd ../me",
+     "out": ""
+    },
+    {
+     "line": "git fetch",
+     "out": "From https://github.com/aibek/five\n * [new branch]      feature/blue -> origin/feature/blue"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'\nYour branch is up to date with 'origin/main'."
+    },
+    {
+     "line": "git merge origin/feature/blue",
+     "out": "Updating 0dfed08..c474440\nFast-forward\n blue.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/five.git\n   0dfed08..c474440  main -> main"
+    }
+   ],
+   "graph": "* 90bb923 (origin/feature/red, feature/red) Рыжий проснулся\n| * c474440 (HEAD -> main, origin/main, origin/feature/blue) Синий проснулся\n|/  \n* 0dfed08 Общий сайт"
+  },
+  {
+   "cmd": [
+    {
+     "line": "cd me",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/me/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Общий сайт\"",
+     "out": "[main (root-commit) 0dfed08] Общий сайт\n 5 files changed, 126 insertions(+)\n create mode 100644 blue.css\n create mode 100644 index.html\n create mode 100644 red.css\n create mode 100644 star.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/five.git",
+     "out": ""
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git switch -c feature/red",
+     "out": "Switched to a new branch 'feature/red'"
+    },
+    {
+     "line": "echo \".red { opacity: 1; }\" >> red.css",
+     "out": ""
+    },
+    {
+     "line": "git add red.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Рыжий проснулся\"",
+     "out": "[feature/red 90bb923] Рыжий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/red",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/red -> feature/red\nbranch 'feature/red' set up to track 'origin/feature/red'."
+    },
+    {
+     "line": "git clone https://github.com/aibek/five.git ../timur",
+     "out": "Cloning into '../timur'...\ndone."
+    },
+    {
+     "line": "cd ../timur",
+     "out": ""
+    },
+    {
+     "line": "git switch -c feature/blue",
+     "out": "Switched to a new branch 'feature/blue'"
+    },
+    {
+     "line": "echo \".blue { opacity: 1; }\" >> blue.css",
+     "out": ""
+    },
+    {
+     "line": "git add blue.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Синий проснулся\"",
+     "out": "[feature/blue c474440] Синий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/blue",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/blue -> feature/blue\nbranch 'feature/blue' set up to track 'origin/feature/blue'."
+    },
+    {
+     "line": "cd ../me",
+     "out": ""
+    },
+    {
+     "line": "git fetch",
+     "out": "From https://github.com/aibek/five\n * [new branch]      feature/blue -> origin/feature/blue"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'\nYour branch is up to date with 'origin/main'."
+    },
+    {
+     "line": "git merge origin/feature/blue",
+     "out": "Updating 0dfed08..c474440\nFast-forward\n blue.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/five.git\n   0dfed08..c474440  main -> main"
+    },
+    {
+     "line": "cd ../timur",
+     "out": ""
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'\nYour branch is up to date with 'origin/main'."
+    },
+    {
+     "line": "git pull",
+     "out": "From https://github.com/aibek/five\n   0dfed08..c474440  main       -> origin/main\nUpdating 0dfed08..c474440\nFast-forward\n blue.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git merge origin/feature/red -m \"Рыжий и синий вместе\"",
+     "out": "Merge made by the 'ort' strategy.\n red.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/five.git\n   c474440..6367155  main -> main"
+    }
+   ],
+   "graph": "*   6367155 (HEAD -> main, origin/main, origin/HEAD) Рыжий и синий вместе\n|\\  \n| * 90bb923 (origin/feature/red) Рыжий проснулся\n* | c474440 (origin/feature/blue, feature/blue) Синий проснулся\n|/  \n* 0dfed08 Общий сайт"
+  },
+  {
+   "cmd": [
+    {
+     "line": "cd me",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/me/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Общий сайт\"",
+     "out": "[main (root-commit) 0dfed08] Общий сайт\n 5 files changed, 126 insertions(+)\n create mode 100644 blue.css\n create mode 100644 index.html\n create mode 100644 red.css\n create mode 100644 star.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/five.git",
+     "out": ""
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git switch -c feature/red",
+     "out": "Switched to a new branch 'feature/red'"
+    },
+    {
+     "line": "echo \".red { opacity: 1; }\" >> red.css",
+     "out": ""
+    },
+    {
+     "line": "git add red.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Рыжий проснулся\"",
+     "out": "[feature/red 90bb923] Рыжий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/red",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/red -> feature/red\nbranch 'feature/red' set up to track 'origin/feature/red'."
+    },
+    {
+     "line": "git clone https://github.com/aibek/five.git ../timur",
+     "out": "Cloning into '../timur'...\ndone."
+    },
+    {
+     "line": "cd ../timur",
+     "out": ""
+    },
+    {
+     "line": "git switch -c feature/blue",
+     "out": "Switched to a new branch 'feature/blue'"
+    },
+    {
+     "line": "echo \".blue { opacity: 1; }\" >> blue.css",
+     "out": ""
+    },
+    {
+     "line": "git add blue.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Синий проснулся\"",
+     "out": "[feature/blue c474440] Синий проснулся\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/blue",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/blue -> feature/blue\nbranch 'feature/blue' set up to track 'origin/feature/blue'."
+    },
+    {
+     "line": "cd ../me",
+     "out": ""
+    },
+    {
+     "line": "git fetch",
+     "out": "From https://github.com/aibek/five\n * [new branch]      feature/blue -> origin/feature/blue"
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'\nYour branch is up to date with 'origin/main'."
+    },
+    {
+     "line": "git merge origin/feature/blue",
+     "out": "Updating 0dfed08..c474440\nFast-forward\n blue.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/five.git\n   0dfed08..c474440  main -> main"
+    },
+    {
+     "line": "cd ../timur",
+     "out": ""
+    },
+    {
+     "line": "git switch main",
+     "out": "Switched to branch 'main'\nYour branch is up to date with 'origin/main'."
+    },
+    {
+     "line": "git pull",
+     "out": "From https://github.com/aibek/five\n   0dfed08..c474440  main       -> origin/main\nUpdating 0dfed08..c474440\nFast-forward\n blue.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git merge origin/feature/red -m \"Рыжий и синий вместе\"",
+     "out": "Merge made by the 'ort' strategy.\n red.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/five.git\n   c474440..6367155  main -> main"
+    },
+    {
+     "line": "cd ../me",
+     "out": ""
+    },
+    {
+     "line": "git pull",
+     "out": "From https://github.com/aibek/five\n   c474440..6367155  main       -> origin/main\nUpdating c474440..6367155\nFast-forward\n red.css | 1 +\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git switch -c feature/star",
+     "out": "Switched to a new branch 'feature/star'"
+    },
+    {
+     "line": "echo \".star { opacity: 1; }\" >> star.css",
+     "out": ""
+    },
+    {
+     "line": "git add star.css",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Звезда\"",
+     "out": "[feature/star 981c299] Звезда\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push -u origin feature/star",
+     "out": "To https://github.com/aibek/five.git\n * [new branch]      feature/star -> feature/star\nbranch 'feature/star' set up to track 'origin/feature/star'."
+    }
+   ],
+   "graph": "* 981c299 (HEAD -> feature/star, origin/feature/star) Звезда\n*   6367155 (origin/main, main) Рыжий и синий вместе\n|\\  \n| * 90bb923 (origin/feature/red, feature/red) Рыжий проснулся\n* | c474440 (origin/feature/blue) Синий проснулся\n|/  \n* 0dfed08 Общий сайт"
+  }
+ ]
+}

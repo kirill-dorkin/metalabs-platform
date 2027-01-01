@@ -1,0 +1,7 @@
+[
+  "const first = ask(1); return first.status === 201 && first.body.nick === 'aidana' && first.body.text === 'Айдана была здесь' && Object.keys(first.body).sort().join() === 'color,nick,text'",
+  "const wall = ask(6); return wall.status === 200 && wall.body.length === 1 && Object.keys(wall.body[0]).sort().join() === 'color,nick,text'",
+  "const phone = ask(2), one = ask(3), two = ask(4), three = ask(5), wall = ask(6).body; return phone.status === 401 && one.status === 401 && two.status === 401 && one.body.message === 'Не тот ник или слово' && three.status === 200 && wall[0].text === 'Здесь был шутник'",
+  "const phone = ask(2); return phone.status === 200 && phone.body.nick === 'aidana' && phone.body.text === 'Бишкек, люблю!'",
+  "const three = ask(5), wall = ask(6).body; return three.status === 429 && three.body.message === 'Хватит гадать' && wall[0].text === 'Бишкек, люблю!'"
+]

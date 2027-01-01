@@ -1,0 +1,28 @@
+### Айпери покупает билет
+# @name aiperi
+POST http://localhost:3000/tickets
+Content-Type: application/json
+
+{ "name": "Айпери" }
+
+### Бекзат покупает билет
+# @name bekzat
+POST http://localhost:3000/tickets
+Content-Type: application/json
+
+{ "name": "Бекзат" }
+
+### Заяц без билета садится у окна 3
+POST http://localhost:3000/windows/3
+
+### Хитрец переписал имя в билете на «Капитан»: окно 3
+POST http://localhost:3000/windows/3
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQmtCw0L_QuNGC0LDQvSJ9.fITyHCxep1OWQcoEyBrLtKGdwGiOwRG7hD_gHAWhtqo
+
+### Айпери с билетом садится у окна 3
+POST http://localhost:3000/windows/3
+Authorization: Bearer {{aiperi.response.body.ticket}}
+
+### Бекзат со своим билетом сгоняет Айпери с окна 3
+DELETE http://localhost:3000/windows/3
+Authorization: Bearer {{bekzat.response.body.ticket}}

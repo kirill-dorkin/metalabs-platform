@@ -1,4 +1,4 @@
-// Схема «Кинотеки». Изменили — npm run db:migrate -- --name что_изменили
+// Схема «Кинотеки». Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  React #14 · Практика вместе · ТЗ: кофейня — хуки, модалка, ошибки
+//  React #14 · Практика урока · ТЗ: кофейня — хуки, модалка, ошибки
 //
 //  Запуск: в терминале VS Code один раз «npm install»,
 //  потом «npm run dev» и откройте адрес из терминала
@@ -13,11 +13,16 @@
 //  «Сервер»: public/menu.json и public/promo.json.
 //  Свои хуки — в папке src/hooks/, модалка — src/Modal.tsx,
 //  ловушка ошибок — src/ErrorBoundary.tsx.
+//
+//  В классе главные шаги 1, 2, 3, 5, 7 и 8. Шаги 4 и 6 делайте, если
+//  успели, или дома. Код шагов 1 и 7 можно скопировать отсюда: выделите
+//  его и снимите комментарии (Ctrl + /, на Mac Cmd + /).
 // ═══════════════════════════════════════════════════════════════
 
 
 // ── ШАГ 1 · ПЕРВЫЙ СВОЙ ХУК: useToggle ─────────────────────────
 // Что: src/hooks/useToggle.ts:
+//        import { useState } from "react";
 //        export function useToggle(initial = false) {
 //          const [on, setOn] = useState(initial);
 //          const toggle = () => setOn((v) => !v);
@@ -32,7 +37,9 @@
 
 // ── ШАГ 2 · useLocalStorage<T> (generic, TS #4) ────────────────
 // Что: src/hooks/useLocalStorage.ts — export function useLocalStorage<T>(key: string, initial: T)
-//      — useState(() => JSON.parse(localStorage.getItem(key) ?? …) или initial),
+//      — как на слайде. В useState<T>(() => { … }) прочитайте
+//      const saved = localStorage.getItem(key); если saved === null,
+//      верните initial, иначе JSON.parse(saved).
 //      useEffect сохраняет; return [value, setValue] as const.
 //      В App: const [cups, setCups] = useLocalStorage("cups", 0);
 //      <p className="cups">Выпито чашек: {cups}</p>, кнопка «+1 чашка».
@@ -44,14 +51,22 @@
 // ── ШАГ 3 · useFetch<T> ────────────────────────────────────────
 // Что: src/hooks/useFetch.ts — export function useFetch<T>(url: string):
 //      состояния data (T | null), status ("loading" | "ok" | "error"), error;
-//      useEffect с [url]: fetch, r.ok, ignore-флаг (React #5); return { data, status, error }.
+//      useEffect с [url]: внутри async function load(), как на слайде:
+//      fetch, res.ok, ignore-флаг (React #5). Текст ошибки:
+//        load().catch((e) => { setError(e.message); setStatus("error"); });
+//      return { data, status, error }.
 //      В App: const menu = useFetch<Drink[]>("/menu.json");
 //      type Drink = { id: number; title: string; price: number }.
 //      <ul className="menu"> — «название — цена сом» и кнопка «Заказать».
+//      Пока грузится: <p className="status">Загрузка…</p>,
+//      если ошибка: <p className="error">{menu.error}</p>.
+// Действие: обновите страницу.
+// Страница: «Загрузка…» мелькнула, потом Латте — 250 сом и ещё два напитка
 
 
 
 // ── ШАГ 4 · ОДИН ХУК — ДВА СОСТОЯНИЯ ───────────────────────────
+// Если успели.
 // Что: const promo = useFetch<{ text: string; until: string }>("/promo.json");
 //      <p className="promo">{promo.data?.text}</p>.
 // Подсказка: у каждого вызова хука — СВОЁ состояние. Хук делится логикой,
@@ -75,10 +90,13 @@
 
 
 // ── ШАГ 6 · ESCAPE ЗАКРЫВАЕТ ───────────────────────────────────
-// Что: в Modal — useEffect: keydown на window, Escape → onClose();
-//      очистка removeEventListener. В App onClose: setOrder(null) и
-//      console.log("Модалка закрыта"). Оберните onClose в useCallback(…, [])
-//      (React #10) — иначе эффект модалки переподписывается на каждый рендер.
+// Если успели.
+// Что: в Modal — useEffect: window.addEventListener("keydown", onKey),
+//      Escape → onClose(); в очистке removeEventListener с той же onKey.
+//      Поэтому у функции есть имя onKey, а тип её параметра KeyboardEvent,
+//      без «React.» впереди (как в домашнем React #10).
+//      В App onClose: setOrder(null) и console.log("Модалка закрыта").
+//      Оберните onClose в useCallback(…, []) (React #10) — иначе эффект модалки переподписывается на каждый рендер.
 // Действие: Escape.
 // Проверка: Модалка закрыта
 
@@ -87,13 +105,15 @@
 // ── ШАГ 7 · ЛОВУШКА ОШИБОК (Error Boundary) ────────────────────
 // Что: src/ErrorBoundary.tsx — классовый компонент (единственный случай,
 //      где без класса нельзя):
-//        class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+//        import { Component, type ReactNode } from "react";
+//        export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
 //          state = { hasError: false };
 //          static getDerivedStateFromError() { return { hasError: true }; }
 //          componentDidCatch(error: Error) { console.log("Поймали: " + error.message); }
 //          render() { return this.state.hasError
 //            ? <p className="fallback">Отзывы временно недоступны</p> : this.props.children; }
 //        }
+// Страница: пока ничего нового, ловушку проверите в шаге 8
 
 
 

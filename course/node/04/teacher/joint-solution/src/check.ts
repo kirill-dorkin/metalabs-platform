@@ -32,7 +32,7 @@ async function show(method: string, path: string, body?: unknown, pick: Pick = p
 await show("GET", "/menu");
 await show("GET", "/menu/9");
 await show("POST", "/menu", { title: "Флэт уайт", price: 260 });
-await show("POST", "/menu", { title: "" }, plain, KEY);
+await show("POST", "/menu", { title: "Чай" }, plain, KEY);
 await show("POST", "/menu", { title: "Флэт уайт", price: 260 }, plain, KEY);
 await show("GET", "/boom");
 await show("GET", "/menu?max=250");

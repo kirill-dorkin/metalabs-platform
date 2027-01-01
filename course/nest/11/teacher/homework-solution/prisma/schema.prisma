@@ -1,4 +1,4 @@
-// Пользователи «Кинотеки». Изменили — npm run db:migrate -- --name что_изменили
+// Пользователи «Кинотеки». Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -16,4 +16,6 @@ model User {
   failedLogins Int       @default(0)
   lockedUntil  DateTime?
   createdAt    DateTime  @default(now())
+  // БОНУС: хэш запасного кода
+  recoveryHash String?
 }

@@ -12,6 +12,15 @@ Git #2 · Самостоятельно · Второй компьютер
 Windows: терминал нужен Git Bash (стрелка рядом с «+» в окне
 терминала → Git Bash): в PowerShell часть команд работает иначе.
 
+До начала:
+    рядом уже есть папка solo от прошлого урока? Тогда
+    новую компьютер назовёт иначе, например «solo 2».
+    Переименуйте новую в git-02-solo и откройте в VS Code
+    именно её;
+    главная ветка называется main (один раз
+    на компьютере, как на Git #1):
+    git config --global init.defaultBranch main
+
 ── ШАГ 1 · ИСТОРИЯ И GITHUB ──
 Что: init, add ., commit «Визитка». На GitHub — новый
      пустой репозиторий vizitka. remote add origin,
@@ -24,6 +33,10 @@ Windows: терминал нужен Git Bash (стрелка рядом с «+�
      git remote add ___ https://github.com/<логин>/vizitka.git
      git ___ -u origin main
      git status -sb
+Подсказка: ответ «src refspec main does not match any»
+           при готовом коммите значит, что ветка называется
+           master. Выполните git branch -M main и повторите
+           push.
 Проверьте: git status -sb печатает ## main...origin/main,
            а на GitHub в репозитории vizitka видны ваши
            файлы.
@@ -42,20 +55,27 @@ Windows: терминал нужен Git Bash (стрелка рядом с «+�
            Визитка
 
 ── ШАГ 3 · ПРАВКА НА «ВТОРОМ КОМПЬЮТЕРЕ» ──
-Что: в vizitka-copy/index.html добавьте абзац
+Что: откройте копию в новом окне VS Code: File → New
+     Window, потом File → Open Folder… → vizitka-copy.
+     Файл в папке solo не трогайте.
+     В vizitka-copy/index.html добавьте абзац
      <p>Телефон: 0555 12 34 56</p>, сохраните,
      add, commit «Телефон в визитке», отправьте.
+     Команды пишите в прежнем терминале: он уже
+     в папке vizitka-copy.
 Зачем: правка сделана в другой папке — на GitHub она
        попадёт только через push.
 Как: git add index.html
      git commit -m "___"
      git ___
+     git status -sb
 Проверьте: после push git status -sb печатает ##
            main...origin/main, а на GitHub в index.html
            есть телефон.
 
 ── ШАГ 4 · ЗАБРАТЬ ПРАВКУ ──
-Что: вернитесь в исходную папку solo, заберите
+Что: в том же терминале вернитесь в исходную папку
+     (solo или имя, которое вы ей дали), заберите
      новый коммит и посмотрите историю.
 Зачем: в solo телефона пока нет — он на GitHub.
        pull приносит его сюда.

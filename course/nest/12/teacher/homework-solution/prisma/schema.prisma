@@ -1,4 +1,4 @@
-// Пользователи и их сессии (refresh-токены). Изменили — npm run db:migrate -- --name что_изменили
+// Пользователи и их входы (refresh-токены). Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }

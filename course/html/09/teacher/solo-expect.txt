@@ -1,3 +1,4 @@
 профиль: flex · center · gap 16px
 аватар: 64px × 64px · center · center
 кнопки: flex · gap 12px
+кнопка: grow 1 · текст center

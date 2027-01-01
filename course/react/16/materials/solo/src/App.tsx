@@ -41,9 +41,13 @@
 
 // ── ШАГ 4 · ЗАКРЕПИТЬ — ОПТИМИСТИЧНО ───────────────────────────
 // Что: кнопка «📌» → pin.mutate({ id, pinned: !note.pinned }).
-//      onMutate: cancelQueries, снимок prev, setQueryData — поменять pinned сразу;
+//      onMutate: cancelQueries, снимок prev, setQueryData — поменять pinned сразу:
+//      у этой заметки { ...n, pinned: !n.pinned }, остальные как были;
 //      onError: вернуть prev; onSettled: invalidate.
 //      Закреплённая — <li className="pinned">, закреплённые — сверху (сортировка при показе).
+// Подсказка: тип параметра в onMutate не пишите, он известен из updateNote.
+//            Сортируйте копию, true и false превратите в числа:
+//            Number(b.pinned) - Number(a.pinned).
 // Действие: «📌» у «Позвонить маме».
 // Проверка: Сервер: PATCH /notes/2
 //           Сервер: GET /notes
@@ -72,6 +76,8 @@
 // ── ШАГ 7 · КАКАЯ СТРОКА СОХРАНЯЕТСЯ ───────────────────────────
 // Что: remove.isPending && remove.variables === note.id — у этой строки
 //      класс "saving" и кнопка «✕» disabled.
+// Действие: добавьте заметку «Купить хлеб» и нажмите у неё «✕».
+// Страница: текст «Купить хлеб» на миг синий и жирный, «✕» бледная
 
 
 

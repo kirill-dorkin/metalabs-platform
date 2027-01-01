@@ -5,16 +5,19 @@
 //  потом «npm start» — вывод появится в терминале.
 //  Проверка типов: «npm run check» — должно быть 0 ошибок.
 //
-//  Данные — expenses.json рядом с package.json.
-//  Начать заново — верните expenses.json из архива.
+//  Данные — expenses.json рядом с package.json. Программа меняет
+//  его копию work.json, поэтому «Проверка» верна при каждом запуске.
 // ═══════════════════════════════════════════════════════════════
 
 
 // ── ШАГ 1 · ЧТЕНИЕ JSON (generic) ──────────────────────────────
-// Что: type Expense = { id: number; title: string; amount: number; category: string };
+// Что: import { copyFile, readFile, writeFile } from "node:fs/promises";
+//      type Expense = { id: number; title: string; amount: number; category: string };
 //      async function readJson<T>(file: string, fallback: T): Promise<T> —
 //      readFile + JSON.parse; нет файла (ENOENT) → fallback.
 //      async function writeJson(file: string, data: unknown) — JSON.stringify(data, null, 2).
+//      Под функциями: await copyFile("expenses.json", "work.json");
+//      Дальше читайте и пишите work.json: каждый запуск начнётся с трёх расходов.
 
 
 
@@ -27,8 +30,11 @@
 
 
 // ── ШАГ 3 · ПО КАТЕГОРИЯМ ──────────────────────────────────────
-// Что: команда "by-category": reduce в объект Record<string, number>,
-//      потом каждая пара — «категория: сумма».
+// Что: команда "by-category". Заведите пустой словарь (TypeScript #2):
+//      const sums: Record<string, number> = {};
+//      Пройдите по расходам циклом for…of (JavaScript #10) и прибавляйте
+//      сумму к своей категории: новая = (sums[категория] ?? 0) + сумма расхода.
+//      Потом выведите каждую пару «категория: сумма», for…in (JavaScript #11).
 // Проверка: еда: 500
 //           транспорт: 200
 
@@ -67,5 +73,7 @@
 // ── ШАГ 8 · АРГУМЕНТЫ ИЛИ СЦЕНАРИЙ ─────────────────────────────
 // Что: process.argv.slice(2) — если есть, выполнить их; иначе весь сценарий
 //      (total, by-category, add, add с ошибкой, max, report) и в конце снова total.
+//      Строку copyFile из шага 1 перенесите внутрь else, перед сценарием:
+//      тогда своя команда из терминала не сотрёт то, что вы добавили раньше.
 // Проверка: Всего: 720 сом
 // Подсказка: в терминале: npm start -- add Чай 80 еда

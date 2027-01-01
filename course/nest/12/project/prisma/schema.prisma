@@ -1,0 +1,22 @@
+// База корабля: один файл prisma/ship.db
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./ship.db"
+}
+
+model Passenger {
+  id      Int      @id @default(autoincrement())
+  name    String
+  windows Window[]
+}
+
+// место у окна. Свободно: passengerId пустой
+model Window {
+  id          Int        @id
+  passengerId Int?
+  passenger   Passenger? @relation(fields: [passengerId], references: [id])
+}

@@ -1,0 +1,29 @@
+### Айдай покупает билет
+POST http://localhost:3000/riders
+Content-Type: application/json
+
+{ "name": "Айдай", "height": 165 }
+
+### Малыш встал на цыпочки
+POST http://localhost:3000/riders
+Content-Type: application/json
+
+{ "name": "Я", "height": 95 }
+
+### Нурлан прибежал последним
+POST http://localhost:3000/riders
+Content-Type: application/json
+
+{ "name": "Нурлан", "height": 190 }
+
+### Скорость на спуске 40 метров
+GET http://localhost:3000/speed?drop=40
+
+### Спуск без числа
+GET http://localhost:3000/speed?drop=high
+
+### Пуск!
+POST http://localhost:3000/start
+Content-Type: application/json
+
+{ "code": "дракон" }

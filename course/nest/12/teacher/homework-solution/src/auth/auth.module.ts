@@ -9,11 +9,12 @@ import { CurrentUser, TokenUser } from "./current-user.decorator";
 import { ChangePasswordDto, LoginDto, ProfileDto, RefreshDto, RegisterDto } from "./dto";
 import { JwtGuard } from "./jwt.guard";
 import { Public } from "./public.decorator";
+import { SessionsController } from "./sessions.controller";
 
 const PUBLIC = { id: true, email: true, name: true } satisfies Prisma.UserSelect;
 const REFRESH_DAYS = 7;
-// refresh-токен — длинная случайная строка, угадать нельзя → хватает быстрого sha256 (bcrypt не нужен)
-export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+// refresh это длинная случайная строка, угадать её нельзя: хватает быстрого sha256
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 @Injectable()
 export class AuthService {
@@ -28,7 +29,7 @@ export class AuthService {
     }
   }
 
-  // пара: короткий accessToken (JWT, 15 мин) + долгий refreshToken (7 дней, в базе — хэш)
+  // пара: короткий accessToken (JWT, 15 минут) и долгий refreshToken (7 дней, в базе хэш)
   private async issue(user: { id: number; email: string }) {
     const refreshToken = randomBytes(32).toString("base64url");
     await this.prisma.refreshToken.create({
@@ -66,7 +67,7 @@ export class AuthService {
     return this.prisma.user.update({ where: { id }, data: { name: dto.name }, select: PUBLIC });
   }
 
-  // новый пароль — и все входы на других устройствах закрыты
+  // новый пароль закрывает все входы этого пользователя
   async changePassword(id: number, dto: ChangePasswordDto) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id } });
     if (!(await bcrypt.compare(dto.oldPassword, user.passwordHash))) throw new UnauthorizedException("Неверный пароль");
@@ -98,7 +99,7 @@ export class AuthController {
       signOptions: { expiresIn: "15m" },
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, SessionsController],
   providers: [AuthService, { provide: APP_GUARD, useClass: JwtGuard }],
 })
 export class AuthModule {}

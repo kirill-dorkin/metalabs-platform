@@ -16,10 +16,15 @@ __expect(".hello", "Привет, Айпери!");
 type($("select"), "Раф");
 // ── WAIT ──
 __value("select", "Раф");
+// ── STEP 2 AFTER 1 ──
+__expect(".hello", "Привет, Айпери!");
 // ── STEP 4 ──
 $('input[type="checkbox"]').click();
 // ── WAIT ──
 __count('input[type="checkbox"]:checked', 1);
+$('input[type="checkbox"]').click();
+// ── WAIT ──
+__count('input[type="checkbox"]:checked', 0);
 // ── STEP 5 ──
 type($("textarea"), "Без пенки");
 // ── WAIT ──
@@ -33,6 +38,11 @@ type($('input[type="number"]'), "0");
 // ── WAIT ──
 __expect(".error", "Минимум 1 чашка");
 __count("button:disabled", 1, "Заказать");
+type($("input"), " ");
+// ── WAIT ──
+__count(".error", 2);
+__see(".error", "Введите имя");
+__see(".error", "Минимум 1 чашка");
 // ── RELOAD ──
 // ── STEP 7 AFTER 1 2 3 ──
 type($("input"), "Айпери");
@@ -47,6 +57,8 @@ __count("li", 1);
 // ── STEP 8 AFTER 1 4 5 7 ──
 __expect(".hello", "Привет, гость!");
 __expect(".counter", "0 / 100");
+__value("select", "Латте");
+__value('input[type="number"]', "1");
 type($("input"), "Нурлан");
 // ── WAIT ──
 $('input[type="checkbox"]').click();

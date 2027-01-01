@@ -11,21 +11,19 @@ export function useFetch<T>(url: string) {
   useEffect(() => {
     let ignore = false;
     setStatus("loading");
-    fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      })
-      .then((json: T) => {
-        if (ignore) return;
-        setData(json);
-        setStatus("ok");
-      })
-      .catch((e: Error) => {
-        if (ignore) return;
-        setError(e.message);
-        setStatus("error");
-      });
+    async function load() {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const json = await res.json();
+      if (ignore) return;
+      setData(json);
+      setStatus("ok");
+    }
+    load().catch((e) => {
+      if (ignore) return;
+      setError(e.message);
+      setStatus("error");
+    });
     return () => {
       ignore = true;
     };

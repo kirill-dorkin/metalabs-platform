@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  NestJS #12 · Практика вместе · ТЗ: токен вместо пароля
+//  NestJS #12 · Практика · ТЗ: токен вместо пароля
 //
 //  Команды: db:migrate -- --name init (первым делом!), db:reset, studio, start, check:api.
 //  Готово: регистрация и вход с урока 11, заметки, схема User + Note, файл .env с JWT_SECRET.
@@ -23,13 +23,19 @@
 
 
 // ── ШАГ 2 · ОХРАНА ДЛЯ ВСЕХ И @Public ──────────────────────────
-// Что: auth/jwt.guard.ts — JwtGuard: @Public() (урок 5) — пускаем; иначе заголовок Authorization: "Bearer <токен>",
+// Что: auth/public.decorator.ts (как в уроке 5, имя метки в константе):
+//        export const IS_PUBLIC = "isPublic";
+//        export const Public = () => SetMetadata(IS_PUBLIC, true);
+//      auth/jwt.guard.ts — JwtGuard:
+//        constructor(private readonly jwt: JwtService, private readonly reflector: Reflector);
+//        @Public() (урок 5) — пускаем; иначе заголовок Authorization: "Bearer <токен>",
 //        нет → 401 «Нужен токен»; jwt.verifyAsync(token) → req.user = данные;
-//        ошибка: TokenExpiredError → 401 «Токен истёк», другая → 401 «Токен недействителен».
+//        ошибка: TokenExpiredError (из @nestjs/jwt) → 401 «Токен истёк», другая → 401 «Токен недействителен».
 //      AuthModule — providers: […, { provide: APP_GUARD, useClass: JwtGuard }].
 //      @Public() — над /health, /auth/register, /auth/login (иначе в них не войти без токена!).
-//      auth/current-user.decorator.ts — @CurrentUser() → req.user ({ sub, email }).
-//      @Get("auth/me") me(@CurrentUser() user) → профиль из базы по user.sub.
+//      auth/current-user.decorator.ts — @CurrentUser() → req.user ({ sub, email }); там же тип:
+//        export type TokenUser = { sub: number; email: string };
+//      @Get("auth/me") me(@CurrentUser() user: TokenUser) → профиль из базы по user.sub.
 // Проверка: GET /auth/me → 401 · Нужен токен
 //           GET /auth/me → 200 · это Айпери · aiperi@mail.kg
 //           GET /auth/me → 401 · Токен недействителен

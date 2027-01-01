@@ -45,7 +45,6 @@ export class TasksController {
   constructor(private readonly tasks: TasksService) {}
   @Get() list(@Query() q: TasksQueryDto) { return this.tasks.list(q); }
   @Post() create(@Body() dto: CreateTaskDto) { return this.tasks.create(dto); }
-  // слова — выше :id
   @Post("complete-all") completeAll() { return this.tasks.completeAll(); }
   @Delete("done") removeDone() { return this.tasks.removeDone(); }
   @Patch(":id") update(@Param("id", ParseIntPipe) id: number, @Body() dto: UpdateTaskDto) { return this.tasks.update(id, dto); }

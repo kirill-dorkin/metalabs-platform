@@ -17,12 +17,12 @@
 
 ## Объект формы (form state)
 - `useState<Form>(empty)`.
-- `setForm({ ...form, title })`.
+- `setForm({ ...form, name })`.
 - Сброс: `setForm(empty)`.
 
 ## Ошибки (validation)
 - `errors` считают из формы, без useState.
-- `{errors.title && <p>…</p>}` под полем.
+- `{errors.name && <p>…</p>}` под полем.
 - `disabled={!ok}` или показ после попытки: `submitted`.
 
 ## На лету (live)
@@ -36,7 +36,7 @@
 3. У галочки checked, а не value.
 4. Без preventDefault страница перезагрузится, состояние пропадёт.
 5. Кнопка в form без type отправляет форму.
-6. setForm({ title }) стирает остальные поля: нужен spread.
+6. setForm({ name }) стирает остальные поля: нужен spread.
 7. onSubmit пишут на form, а не onClick на кнопке: клик срабатывает раньше проверки полей.
 8. У select value пишут на самом select, а не selected на option.
 9. Ошибки не хранят в useState, а считают из формы.

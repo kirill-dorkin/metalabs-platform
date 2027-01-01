@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  React #6 · Практика вместе · ТЗ: заказ кофе
+//  React #6 · Практика · ТЗ: заказ кофе
 //
 //  Запуск: в терминале VS Code один раз «npm install»,
 //  потом «npm run dev» и откройте адрес из терминала
@@ -11,59 +11,78 @@
 //  сначала. Это нормально: повторите действия.
 // ═══════════════════════════════════════════════════════════════
 
-// Тип — перепишите над App:
+// Типы и пустой заказ — перепишите над App:
 //   type Drink = "Латте" | "Раф" | "Капучино";
+//   type Form = { name: string; drink: Drink; quantity: number;
+//     sugar: boolean; comment: string };
+//   const empty: Form = { name: "", drink: "Латте", quantity: 1,
+//     sugar: false, comment: "" };
+// Все поля заказа лежат в одном состоянии form.
 
 
-// ── ШАГ 1 · ИМЯ (новое: управляемое поле) ──────────────────────
+// ── ШАГ 1 · ИМЯ (новое: поле в объекте формы) ─────────────────
 // Что: <main>, <h1>Заказ кофе</h1>, <form>.
-//      const [name, setName] = useState("").
-//      <label>Имя <input value={name} onChange={(e) => setName(e.target.value)} /></label>
-//      Над формой: <p className="hello">Привет, {name || "гость"}!</p>
+//      const [form, setForm] = useState<Form>(empty).
+//      <label>Имя <input value={form.name}
+//        onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+//      Над формой: <p className="hello">Привет, {form.name || "гость"}!</p>
 // Действие: введите «Айпери».
 // Страница: Привет, Айпери!
 
 
 
 // ── ШАГ 2 · НАПИТОК (select) ───────────────────────────────────
-// Что: const [drink, setDrink] = useState<Drink>("Латте").
-//      <select value={drink} onChange={(e) => setDrink(e.target.value as Drink)}>
-//      и три <option>: Латте, Раф, Капучино.
+// Что: <label>Напиток <select value={form.drink} onChange={…}>,
+//      внутри три <option>: Латте, Раф, Капучино.
+//      onChange меняет только drink: e.target.value as Drink.
+// Подсказка: ...form сохраняет остальные поля.
+// Действие: введите имя «Айпери», выберите «Раф».
+// Страница: в списке остался «Раф», имя не пропало
 
 
 
 // ── ШАГ 3 · КОЛИЧЕСТВО (число из строки) ───────────────────────
-// Что: const [quantity, setQuantity] = useState(1).
-//      <input type="number" value={quantity}
-//        onChange={(e) => setQuantity(Number(e.target.value))} />
+// Что: <label>Количество <input type="number"
+//        value={form.quantity} onChange={…} /></label>
+//      onChange меняет только quantity: Number(e.target.value).
 // Подсказка: e.target.value — ВСЕГДА строка, даже у type="number".
+//            Пустое поле даёт 0, поэтому цифру не стирают, а выделяют.
+// Действие: выделите 1 и введите 3.
+// Страница: в поле 3
 
 
 
 // ── ШАГ 4 · САХАР (checkbox) ───────────────────────────────────
-// Что: const [sugar, setSugar] = useState(false).
-//      <label className="check"><input type="checkbox" checked={sugar}
-//        onChange={(e) => setSugar(e.target.checked)} /> С сахаром</label>
+// Что: <label className="check"><input type="checkbox"
+//        checked={form.sugar} onChange={…} /> С сахаром</label>
+//      onChange меняет только sugar.
 // Подсказка: у чекбокса — checked и e.target.checked, а не value.
+// Действие: нажмите на галочку два раза.
+// Страница: галочка появилась и снова пропала
 
 
 
 // ── ШАГ 5 · КОММЕНТАРИЙ (textarea + счётчик) ───────────────────
-// Что: const [comment, setComment] = useState("").
-//      <textarea value={comment} maxLength={100} onChange={…} />
-//      <span className="counter">{comment.length} / 100</span>
+// Что: <label>Комментарий <textarea value={form.comment}
+//        maxLength={100} onChange={…} /></label>
+//      <span className="counter">{form.comment.length} / 100</span>
 // Действие: введите «Без пенки».
 // Страница: 9 / 100
 
 
 
 // ── ШАГ 6 · ПРОВЕРКА ПОЛЕЙ (вычисление) ────────────────────────
-// Что: const error = name.trim() === "" ? "Введите имя"
-//        : quantity < 1 ? "Минимум 1 чашка" : "";
-//      {error && <p className="error">{error}</p>}
-//      <button disabled={error !== ""}>Заказать</button>
-// Действие: имя «Айпери», количество 0.
-// Страница: Минимум 1 чашка (кнопка неактивна)
+// Что: const errors: { name?: string; quantity?: string } = {};
+//      if (form.name.trim() === "") errors.name = "Введите имя";
+//      количество меньше 1 → errors.quantity = "Минимум 1 чашка".
+//      Под полем имени:
+//        {errors.name && <p className="error">{errors.name}</p>}
+//      Под полем количества так же его ошибка.
+//      const ok = нет ни одной ошибки.
+//      <button disabled={!ok}>Заказать</button>
+// Действие: сотрите имя, в количестве введите 0.
+// Страница: Введите имя — под именем, Минимум 1 чашка — под
+//           количеством (кнопка неактивна)
 
 
 
@@ -82,10 +101,11 @@
 
 
 // ── ШАГ 8 · СБРОС ──────────────────────────────────────────────
-// Что: функция reset() — все поля к началу (Латте, 1, без сахара, пусто).
-//      Вызываем после отправки. И кнопка
+// Что: функция reset() — все поля к началу одной строкой: setForm(empty).
+//      Вызываем после отправки и по нажатию кнопки
 //      <button type="button" className="secondary">Очистить</button>.
 // Подсказка: без type="button" кнопка в форме ОТПРАВЛЯЕТ форму.
-// Действие: имя «Нурлан», отметьте сахар, «Заказать».
+// Действие: нажмите «Очистить»: поля вернулись к началу. Потом имя
+//           «Нурлан», отметьте сахар, «Заказать».
 // Проверка: Заказ: Нурлан · Латте · 1 шт. · с сахаром
 // Страница: Привет, гость! — форма снова пустая

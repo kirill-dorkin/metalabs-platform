@@ -1,0 +1,32 @@
+### Айдана рисует на стене
+POST http://localhost:3000/tags
+Content-Type: application/json
+
+{ "nick": "aidana", "word": "kok-tobe-77", "text": "Айдана была здесь", "color": "#ff6fb5" }
+
+### Айдана перерисовывает с телефона
+PATCH http://localhost:3000/tags
+Content-Type: application/json
+
+{ "nick": " Aidana ", "word": "kok-tobe-77", "text": "Бишкек, люблю!" }
+
+### Шутник гадает: первая попытка
+PATCH http://localhost:3000/tags
+Content-Type: application/json
+
+{ "nick": "aidana", "word": "12345678", "text": "Здесь был шутник" }
+
+### Шутник гадает: вторая попытка
+PATCH http://localhost:3000/tags
+Content-Type: application/json
+
+{ "nick": "aidana", "word": "aidana2011", "text": "Здесь был шутник" }
+
+### Шутник угадал: третья попытка
+PATCH http://localhost:3000/tags
+Content-Type: application/json
+
+{ "nick": "aidana", "word": "kok-tobe-77", "text": "Здесь был шутник" }
+
+### Вся стена
+GET http://localhost:3000/tags

@@ -1,20 +1,20 @@
-// DTO входа — готовы. На шаге 3 добавим нормализацию email.
-import { IsEmail, IsString, Length, MinLength } from "class-validator";
+// DTO входа готовы. На шаге 3 приведём номер билета к одному виду.
+import { IsString, Length, Matches } from "class-validator";
 
-// ШАГ 3: привести email к одному виду
+// ШАГ 3: привести номер билета к одному виду
 
 export class RegisterDto {
-  @IsEmail({}, { message: "$property: неверный email" }) email: string;
+  @Matches(/^[A-Z]{2}-\d{4}$/, { message: "$property: номер вида KG-1042" }) card: string;
   @IsString() @Length(2, 40, { message: "$property: от 2 до 40 символов" }) name: string;
-  @IsString() @MinLength(8, { message: "$property: минимум 8 символов" }) password: string;
+  @Matches(/^\d{6}$/, { message: "$property: 6 цифр" }) pin: string;
 }
 
 export class LoginDto {
-  @IsEmail({}, { message: "$property: неверный email" }) email: string;
-  @IsString() password: string;
+  @Matches(/^[A-Z]{2}-\d{4}$/, { message: "$property: номер вида KG-1042" }) card: string;
+  @IsString() pin: string;
 }
 
-export class ChangePasswordDto {
-  @IsString() oldPassword: string;
-  @IsString() @MinLength(8, { message: "$property: минимум 8 символов" }) newPassword: string;
+export class ChangePinDto {
+  @IsString() oldPin: string;
+  @Matches(/^\d{6}$/, { message: "$property: 6 цифр" }) newPin: string;
 }

@@ -1,5 +1,15 @@
 ## main...origin/main
 origin/feature/contacts
 origin/main
-contacts.html
+* main
+origin/main
+UU index.html
+<p>Стрижка: 700 сом, с мытьём</p>
+Merge pull request #2 from emir/feature/price
+Объединили цены
+Update index.html
+Новая цена стрижки
+Merge pull request #1 from emir/feature/contacts
+Страница контактов
+Сайт барбершопа
 origin/main

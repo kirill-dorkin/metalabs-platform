@@ -13,7 +13,7 @@ echo "notes.txt" > .gitignore
 git status --short
 # шаг 3
 git add .
-git commit -q -m "Первая версия сайта"
+git commit -q -m "Сайт кофейни"
 git log --format=%s
 # шаг 4
 sed -i.bak 's/#6b3e26/#2f6f57/' style.css && rm style.css.bak
@@ -21,10 +21,10 @@ git status --short
 git diff --name-only
 # шаг 5
 git add .
-git commit -q -m "Новый цвет заголовка"
+git commit -q -m "Зелёный заголовок"
 git log --format=%s
 # шаг 6
 sed -i.bak '/<h1>/d' index.html && rm index.html.bak
+git status --short
 git restore index.html
 show git status --short
-grep -c "<h1>" index.html

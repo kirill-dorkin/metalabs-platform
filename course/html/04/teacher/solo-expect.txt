@@ -4,3 +4,11 @@
 картинка: img/yoga.svg · файл найден
 подвал: © 2026 Студия Нур
 div на странице: 0
+body
+· header
+· · h1
+· · nav
+· main
+· · section
+· · section
+· footer

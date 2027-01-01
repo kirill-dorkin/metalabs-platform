@@ -1,0 +1,311 @@
+{
+ "src": "b89ed6b761cf",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айдай покупает билет",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Айдай\", \"height\": 165 }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Малыш встал на цыпочки",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Я\", \"height\": 95 }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Нурлан прибежал последним",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Нурлан\", \"height\": 190 }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Скорость на спуске 40 метров",
+     "method": "GET",
+     "path": "/speed?drop=40",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Спуск без числа",
+     "method": "GET",
+     "path": "/speed?drop=high",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Пуск!",
+     "method": "POST",
+     "path": "/start",
+     "body": "{ \"code\": \"дракон\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдай покупает билет",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Айдай\", \"height\": 165 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Айдай\",\"seat\":1,\"advice\":\"Держите телефон крепче\"}"
+    },
+    {
+     "title": "Малыш встал на цыпочки",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Я\", \"height\": 95 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Я\",\"seat\":2,\"advice\":\"Держите телефон крепче\"}"
+    },
+    {
+     "title": "Нурлан прибежал последним",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Нурлан\", \"height\": 190 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Нурлан\",\"seat\":3,\"advice\":\"В тоннеле пригнитесь\"}"
+    },
+    {
+     "title": "Скорость на спуске 40 метров",
+     "method": "GET",
+     "path": "/speed?drop=40",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Спуск без числа",
+     "method": "GET",
+     "path": "/speed?drop=high",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Пуск!",
+     "method": "POST",
+     "path": "/start",
+     "body": "{ \"code\": \"дракон\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдай покупает билет",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Айдай\", \"height\": 165 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Айдай\",\"seat\":1,\"advice\":\"Держите телефон крепче\"}"
+    },
+    {
+     "title": "Малыш встал на цыпочки",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Я\", \"height\": 95 }",
+     "status": 400,
+     "text": "{\"error\":\"На горки нельзя\",\"fields\":{\"name\":[\"Имя: от 2 букв\"],\"height\":[\"Рост: от 140 см, иначе выпадете\"]}}"
+    },
+    {
+     "title": "Нурлан прибежал последним",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Нурлан\", \"height\": 190 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Нурлан\",\"seat\":2,\"advice\":\"В тоннеле пригнитесь\"}"
+    },
+    {
+     "title": "Скорость на спуске 40 метров",
+     "method": "GET",
+     "path": "/speed?drop=40",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Спуск без числа",
+     "method": "GET",
+     "path": "/speed?drop=high",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    },
+    {
+     "title": "Пуск!",
+     "method": "POST",
+     "path": "/start",
+     "body": "{ \"code\": \"дракон\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдай покупает билет",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Айдай\", \"height\": 165 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Айдай\",\"seat\":1,\"advice\":\"Держите телефон крепче\"}"
+    },
+    {
+     "title": "Малыш встал на цыпочки",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Я\", \"height\": 95 }",
+     "status": 400,
+     "text": "{\"error\":\"На горки нельзя\",\"fields\":{\"name\":[\"Имя: от 2 букв\"],\"height\":[\"Рост: от 140 см, иначе выпадете\"]}}"
+    },
+    {
+     "title": "Нурлан прибежал последним",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Нурлан\", \"height\": 190 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Нурлан\",\"seat\":2,\"advice\":\"В тоннеле пригнитесь\"}"
+    },
+    {
+     "title": "Скорость на спуске 40 метров",
+     "method": "GET",
+     "path": "/speed?drop=40",
+     "status": 200,
+     "text": "{\"drop\":\"40 м\",\"speed\":\"101 км/ч\",\"like\":\"🐆 как гепард\"}"
+    },
+    {
+     "title": "Спуск без числа",
+     "method": "GET",
+     "path": "/speed?drop=high",
+     "status": 400,
+     "text": "{\"error\":\"Высота: число от 10 до 150\"}"
+    },
+    {
+     "title": "Пуск!",
+     "method": "POST",
+     "path": "/start",
+     "body": "{ \"code\": \"дракон\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдай покупает билет",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Айдай\", \"height\": 165 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Айдай\",\"seat\":1,\"advice\":\"Держите телефон крепче\"}"
+    },
+    {
+     "title": "Малыш встал на цыпочки",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Я\", \"height\": 95 }",
+     "status": 400,
+     "text": "{\"error\":\"На горки нельзя\",\"fields\":{\"name\":[\"Имя: от 2 букв\"],\"height\":[\"Рост: от 140 см, иначе выпадете\"]}}"
+    },
+    {
+     "title": "Нурлан прибежал последним",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Нурлан\", \"height\": 190 }",
+     "status": 429,
+     "text": "{\"error\":\"Касса устала. Приходите через минуту\"}"
+    },
+    {
+     "title": "Скорость на спуске 40 метров",
+     "method": "GET",
+     "path": "/speed?drop=40",
+     "status": 200,
+     "text": "{\"drop\":\"40 м\",\"speed\":\"101 км/ч\",\"like\":\"🐆 как гепард\"}"
+    },
+    {
+     "title": "Спуск без числа",
+     "method": "GET",
+     "path": "/speed?drop=high",
+     "status": 400,
+     "text": "{\"error\":\"Высота: число от 10 до 150\"}"
+    },
+    {
+     "title": "Пуск!",
+     "method": "POST",
+     "path": "/start",
+     "body": "{ \"code\": \"дракон\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого аттракциона нет\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдай покупает билет",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Айдай\", \"height\": 165 }",
+     "status": 201,
+     "text": "{\"ticket\":\"🎫 Горки «Дракон»: Айдай\",\"seat\":1,\"advice\":\"Держите телефон крепче\"}"
+    },
+    {
+     "title": "Малыш встал на цыпочки",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Я\", \"height\": 95 }",
+     "status": 400,
+     "text": "{\"error\":\"На горки нельзя\",\"fields\":{\"name\":[\"Имя: от 2 букв\"],\"height\":[\"Рост: от 140 см, иначе выпадете\"]}}"
+    },
+    {
+     "title": "Нурлан прибежал последним",
+     "method": "POST",
+     "path": "/riders",
+     "body": "{ \"name\": \"Нурлан\", \"height\": 190 }",
+     "status": 429,
+     "text": "{\"error\":\"Касса устала. Приходите через минуту\"}"
+    },
+    {
+     "title": "Скорость на спуске 40 метров",
+     "method": "GET",
+     "path": "/speed?drop=40",
+     "status": 200,
+     "text": "{\"drop\":\"40 м\",\"speed\":\"101 км/ч\",\"like\":\"🐆 как гепард\"}"
+    },
+    {
+     "title": "Спуск без числа",
+     "method": "GET",
+     "path": "/speed?drop=high",
+     "status": 400,
+     "text": "{\"error\":\"Высота: число от 10 до 150\"}"
+    },
+    {
+     "title": "Пуск!",
+     "method": "POST",
+     "path": "/start",
+     "body": "{ \"code\": \"дракон\" }",
+     "status": 200,
+     "text": "{\"ride\":\"🐉 Три, два, один, поехали!\",\"riders\":[\"Айдай\"],\"photo\":\"📸 Айдай: ААААААААА!\"}"
+    }
+   ],
+   "log": "Сервер: http://localhost:3000"
+  }
+ ]
+}

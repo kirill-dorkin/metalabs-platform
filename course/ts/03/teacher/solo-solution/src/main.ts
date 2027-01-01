@@ -1,4 +1,4 @@
-// TypeScript #3 · Самостоятельно · Светофор и оплата — решение
+// TypeScript #3 · Самостоятельно · Светофор и оплата: решение
 type Light = "red" | "yellow" | "green";
 
 function action(l: Light): string {
@@ -8,14 +8,14 @@ function action(l: Light): string {
     case "green": return "Иди";
   }
 }
-console.log(action("green"));
+console.log(action("red"), action("yellow"), action("green"));
 
 function next(l: Light): Light {
   if (l === "red") return "green";
   if (l === "green") return "yellow";
   return "red";
 }
-console.log(next("red"));
+console.log(next("red"), next("green"), next("yellow"));
 
 type Payment =
   | { method: "cash" }
@@ -33,15 +33,21 @@ console.log(describe({ method: "cash" }));
 console.log(describe({ method: "card", last4: "1234" }));
 console.log(describe({ method: "qr", bank: "Мбанк" }));
 
-const methods: Payment["method"][] = ["cash", "card", "qr"];
+type Method = "cash" | "card" | "qr";
+const methods: Method[] = ["cash", "card", "qr"];
 console.log(methods.join(" / "));
 
-function toNumber(v: string | number): number {
-  return typeof v === "string" ? Number(v) : v;
+function finalPrice(price: number, discount: number | null): number {
+  if (discount === null) return price;
+  return price - discount;
 }
-console.log(toNumber("15") + toNumber(5));
+console.log(finalPrice(200, 50), finalPrice(200, null));
 
-function greet(name: string | null): string {
-  return name === null ? "Привет, гость!" : "Привет, " + name + "!";
+function lastVisit(days: number | null): string {
+  if (days === null) return "Ещё не был";
+  if (days === 0) return "Был сегодня";
+  return "Был " + days + " дн. назад";
 }
-console.log(greet(null));
+console.log(lastVisit(null));
+console.log(lastVisit(0));
+console.log(lastVisit(3));

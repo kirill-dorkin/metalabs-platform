@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText; return t.includes('Бегимай: /songs/3/votes') && t.includes('Айбек: /songs')",
+  "const r = ask(6); return r.status === 200 && r.body[0].song.includes('Лето не кончится') && r.body[1].id === 3 && r.body[2].id === 2",
+  "const yes = ask(3), again = ask(4), no = ask(5), top = ask(6).body[0]; return yes.status === 200 && yes.body.votes === 3 && again.status === 409 && no.status === 404 && top.id === 3",
+  "const r = ask(1), all = ask(6).body; return r.status === 201 && r.body.song.includes('Поём хором') && all.some((s) => s.guest === 'Айбек')",
+  "const r = ask(2), all = ask(6).body; return r.status === 400 && r.body.error.includes('Только не это') && all.length === 4"
+]

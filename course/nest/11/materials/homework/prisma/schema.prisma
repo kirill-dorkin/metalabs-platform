@@ -1,4 +1,4 @@
-// Пользователи «Кинотеки». Изменили — npm run db:migrate -- --name что_изменили
+// Пользователи «Кинотеки». Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -9,9 +9,9 @@ datasource db {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime @default(now())
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String
+  createdAt DateTime @default(now())
+  // ШАГ 1: поле для хэша пароля
 }

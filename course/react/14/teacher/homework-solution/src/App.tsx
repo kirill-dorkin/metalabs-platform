@@ -1,30 +1,22 @@
-// React #14 · Домашнее задание · useFetch и модалка — решение
-import { useRef, useState } from "react";
+// React #14 · Домашнее задание · useFetch и модалка: решение
+import { useState } from "react";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { useDebounce } from "./hooks/useDebounce";
+import { useFavorites } from "./hooks/useFavorites";
 import { useFetch } from "./hooks/useFetch";
-import { useKey } from "./hooks/useKey";
-import { useLocalStorage } from "./hooks/useLocalStorage";
 import { Modal } from "./Modal";
 
 type Product = { id: number; title: string; price: number };
-type Details = { id: number; specs?: string[] };
+type ProductDetails = { id: number; specs?: string[] };
 
-function ProductDetails({ id }: { id: number }) {
-  const { data, status, error, reload } = useFetch<Details>("/details/" + id + ".json");
-  if (status === "loading") return <p className="status">Загрузка…</p>;
-  if (status === "error")
-    return (
-      <>
-        <p className="error">Ошибка: {error}</p>
-        <button className="secondary" onClick={reload}>Повторить</button>
-      </>
-    );
-  if (data && !data.specs) throw new Error("Нет характеристик");
+function Details({ id }: { id: number }) {
+  const { data, loading, error } = useFetch<ProductDetails>("/details/" + id + ".json");
+  if (loading) return <p className="status">Загрузка…</p>;
+  if (error) return <p className="error">Ошибка: {error}</p>;
+  if (!data?.specs) throw new Error("Нет характеристик");
   return (
     <ul className="specs">
-      {data?.specs?.map((s) => (
-        <li key={s}>{s}</li>
+      {data.specs.map((text) => (
+        <li key={text}>{text}</li>
       ))}
     </ul>
   );
@@ -32,51 +24,80 @@ function ProductDetails({ id }: { id: number }) {
 
 export default function App() {
   const products = useFetch<Product[]>("/products.json");
-  const [query, setQuery] = useState("");
-  const shown = useDebounce(query, 300);
-  const [favs, setFavs] = useLocalStorage<number[]>("favs", []);
-  const [recent, setRecent] = useLocalStorage<number[]>("recent", []);
-  const [open, setOpen] = useState<Product | null>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-
-  useKey("/", () => searchRef.current?.focus());
-  useKey("Escape", () => setOpen(null));
-
-  const list = (products.data ?? []).filter((p) => p.title.toLowerCase().includes(shown.toLowerCase()));
-  const titleOf = (id: number) => products.data?.find((p) => p.id === id)?.title ?? "?";
-
-  function toggleFav(id: number) {
-    setFavs(favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id]);
-  }
-
-  function openProduct(p: Product) {
-    setOpen(p);
-    setRecent([p.id, ...recent.filter((r) => r !== p.id)].slice(0, 3));
-    console.log("Открыт: " + p.title);
-  }
+  const { favs, toggle } = useFavorites();
+  const [opened, setOpened] = useState<Product | null>(null);
 
   return (
     <main>
       <h1>Каталог</h1>
-      <input ref={searchRef} placeholder="Поиск" value={query} onChange={(e) => setQuery(e.target.value)} />
       <p className="favs">★ {favs.length}</p>
-      {products.status === "loading" && <p className="status">Загрузка…</p>}
+      {products.loading && <p className="status">Загрузка…</p>}
       <ul className="catalog">
-        {list.map((p) => (
+        {products.data?.map((p) => (
           <li key={p.id}>
-            <button className="title" onClick={() => openProduct(p)}>{p.title} — {p.price} сом</button>
-            <button className="star" onClick={() => toggleFav(p.id)}>{favs.includes(p.id) ? "★" : "☆"}</button>
+            <button className="title" onClick={() => setOpened(p)}>{p.title}: {p.price} сом</button>
+            <button className="star" onClick={() => toggle(p.id)}>{favs.includes(p.id) ? "★" : "☆"}</button>
           </li>
         ))}
       </ul>
-      {recent.length > 0 && <p className="recent">Недавно: {recent.map(titleOf).join(", ")}</p>}
-      {open && (
-        <Modal title={open.title} onClose={() => setOpen(null)}>
-          <ErrorBoundary>
-            <ProductDetails id={open.id} />
+      {opened && (
+        <Modal title={opened.title} price={opened.price} onClose={() => setOpened(null)}>
+          <p>Характеристики:</p>
+          <ErrorBoundary fallback={<p className="fallback">Не удалось показать: {opened.title}</p>}>
+            <Details id={opened.id} />
           </ErrorBoundary>
         </Modal>
       )}
     </main>
   );
 }
+
+// ОТВЕТЫ
+// 1) Хук это общая логика, а состояние у каждого вызова своё: data в App и data в Details разные.
+// 2) Внутри <main> окну могут помешать стили родителей: overflow его обрежет, transform сдвинет. В <body> оно поверх всего.
+// 3) Ловушка видит только ошибки отрисовки. Ответ 404 приходит позже, его поймал catch внутри useFetch и записал в error.
+
+// ── БОНУС · ESCAPE, ПОИСК, ПОВТОР И НЕДАВНИЕ ──
+// Escape. В Modal перед return:
+//   useEffect(() => {
+//     function onKey(e: KeyboardEvent) {
+//       if (e.key === "Escape") onClose();
+//     }
+//     window.addEventListener("keydown", onKey);
+//     return () => window.removeEventListener("keydown", onKey);
+//   }, [onClose]);
+//
+// Поиск. Файл src/hooks/useDebounce.ts:
+//   export function useDebounce<T>(value: T, delay: number): T {
+//     const [shown, setShown] = useState(value);
+//     useEffect(() => {
+//       const id = setTimeout(() => setShown(value), delay);
+//       return () => clearTimeout(id);
+//     }, [value, delay]);
+//     return shown;
+//   }
+// В App:
+//   const [query, setQuery] = useState("");
+//   const shown = useDebounce(query, 300);
+//   const list = (products.data ?? []).filter((p) => p.title.toLowerCase().includes(shown.toLowerCase()));
+//   <input placeholder="Поиск" value={query} onChange={(e) => setQuery(e.target.value)} />
+//
+// Повтор. В useFetch ещё одно состояние, оно стоит в зависимостях эффекта:
+//   const [attempt, setAttempt] = useState(0);
+//   useEffect(() => { … }, [url, attempt]);
+//   function reload() {
+//     setError(null);
+//     setLoading(true);
+//     setAttempt((a) => a + 1);
+//   }
+//   return { data, loading, error, reload };
+// В Details под ошибкой: <button onClick={reload}>Повторить</button>
+//
+// Недавние. Файл src/hooks/useLocalStorage.ts из практики урока. В App:
+//   const [recent, setRecent] = useLocalStorage<number[]>("recent", []);
+//   function openProduct(p: Product) {
+//     setOpened(p);
+//     setRecent([p.id, ...recent.filter((id) => id !== p.id)].slice(0, 3));
+//   }
+//   const titleOf = (id: number) => products.data?.find((p) => p.id === id)?.title;
+//   {recent.length > 0 && <p className="recent">Недавно: {recent.map(titleOf).join(", ")}</p>}

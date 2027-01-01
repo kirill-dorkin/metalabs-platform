@@ -36,6 +36,11 @@ __count('input[type="text"]', 0);
 $('input[type="checkbox"]').click();
 // ── WAIT ──
 __count('input[type="checkbox"]:checked', 1);
+$('input[type="checkbox"]').click();
+// ── WAIT ──
+__count('input[type="checkbox"]:checked', 0);
+$('input[type="checkbox"]').click();
+// ── WAIT ──
 // ── STEP 3 AFTER 2 ──
 type(last('input[type="password"]'), "abc12345");
 // ── WAIT ──

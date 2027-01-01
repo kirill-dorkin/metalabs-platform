@@ -1,7 +1,9 @@
-// Ошибки из async-обработчиков → в errorHandler
-import type { NextFunction, Request, Response } from "express";
+// Ошибка async-маршрута → в обработчик ошибок
+import type { Request, RequestHandler, Response } from "express";
 
-export const asyncHandler =
-  (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) => {
+type AsyncRoute = (req: Request, res: Response) => Promise<unknown>;
+
+export const asyncHandler = (fn: AsyncRoute): RequestHandler =>
+  (req, res, next) => {
     fn(req, res).catch(next);
   };

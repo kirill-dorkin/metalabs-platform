@@ -20,10 +20,10 @@ export default function App() {
 
   const pin = useMutation({
     mutationFn: updateNote,
-    onMutate: async (patch) => {
+    onMutate: async (note) => {
       await queryClient.cancelQueries({ queryKey: ["notes"] });
       const prev = queryClient.getQueryData<Note[]>(["notes"]);
-      queryClient.setQueryData<Note[]>(["notes"], (old) => old?.map((n) => (n.id === patch.id ? { ...n, ...patch } : n)));
+      queryClient.setQueryData<Note[]>(["notes"], (old) => old?.map((n) => (n.id === note.id ? { ...n, pinned: !n.pinned } : n)));
       return { prev };
     },
     onError: (_e, _p, ctx) => queryClient.setQueryData(["notes"], ctx?.prev),

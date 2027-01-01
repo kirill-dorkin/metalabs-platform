@@ -1,0 +1,7 @@
+[
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes('[feature/red ') && t.textContent.includes('feature/red -> feature/red') && /HEAD -> feature\\/red, origin\\/feature\\/red\\) Рыжий проснулся\\n.*Общий сайт\\s*$/.test(h.textContent)",
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes(\"Cloning into '../timur'\") && t.textContent.includes('[feature/blue ') && h.textContent.includes('|/') && /HEAD -> feature\\/blue.*Синий проснулся/.test(h.textContent)",
+  "const [t, h] = document.querySelectorAll('.t'), last = t.textContent.split('$ git merge origin/feature/blue').pop(); return last.includes('Fast-forward') && last.includes('blue.css') && /HEAD -> main, origin\\/main, origin\\/feature\\/blue\\) Синий проснулся/.test(h.textContent)",
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes('Merge made by') && !t.textContent.includes('CONFLICT') && h.textContent.includes('|\\\\') && /Рыжий и синий вместе/.test(h.textContent)",
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes('[feature/star ') && /HEAD -> feature\\/star, origin\\/feature\\/star\\) Звезда\\n[^\\n]*main\\) Рыжий и синий вместе/.test(h.textContent)"
+]

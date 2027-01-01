@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  Node.js #5 · Практика вместе · ТЗ: надёжное меню
+//  Node.js #5 · Практика · ТЗ: надёжное меню
 //
 //  Запуск: «npm install», потом «npm run dev» — http://localhost:3000.
 //  Проверка: второй терминал → «npm run check:api».
@@ -8,6 +8,8 @@
 //  Правило урока: всё, что приходит от клиента, — подозрительно.
 //  Файлы: src/schemas.ts (схемы zod), src/validate.ts (middleware),
 //  src/errors.ts (HttpError и обработчик), этот файл — сборка и маршруты.
+//
+//  Шаги 7 и 8 делайте, если успели. Не успели: доделайте дома.
 // ═══════════════════════════════════════════════════════════════
 
 // Данные — внутри createApp:
@@ -16,7 +18,9 @@
 
 
 // ── ШАГ 1 · КРИВОЙ JSON — 400, А НЕ 500 ────────────────────────
-// Что: errors.ts — HttpError и errorHandler (как в Node #4) + особые случаи express.json():
+// Что: errors.ts — скопируйте из практики Node.js #4 (src/middleware/errors.ts): там HttpError,
+//      notFound и errorHandler. Нет файла: напишите их заново. В errorHandler добавьте
+//      особый случай express.json():
 //        (err as { type?: string }).type === "entity.parse.failed" → 400 «Неверный JSON».
 //      app.ts: express.json(), POST /menu, в конце notFound и errorHandler.
 // Проверка: POST /menu → 400 · Неверный JSON
@@ -34,13 +38,15 @@
 
 
 // ── ШАГ 3 · MIDDLEWARE ПРОВЕРКИ ────────────────────────────────
-// Что: validate.ts — export const validateBody = (schema: z.ZodTypeAny) => (req, res, next) => {
-//        const result = schema.safeParse(req.body);
-//        if (!result.success) return res.status(400).json({ error: "Ошибка в данных",
-//          fields: Object.fromEntries(result.error.issues.map((i) => [i.path.join("."), i.message])) });
-//        req.body = result.data;     // уже очищенные данные (trim!)
-//        next();
-//      };
+// Что: validate.ts — import type { RequestHandler } from "express";
+//        import type { z } from "zod";
+//        export const validateBody = (schema: z.ZodTypeAny): RequestHandler => (req, res, next) => {
+//          const result = schema.safeParse(req.body);
+//          if (!result.success) return res.status(400).json({ error: "Ошибка в данных",
+//            fields: result.error.flatten().fieldErrors });
+//          req.body = result.data;     // уже очищенные данные (trim!)
+//          next();
+//        };
 //      POST /menu → validateBody(DrinkSchema), потом создать (201).
 // Проверка: POST /menu → 400 · title: Минимум 2 символа; price: Цена больше 0
 //           POST /menu → 201 · Флэт уайт
@@ -51,6 +57,9 @@
 // Что: MenuQuery = z.object({ max: z.coerce.number({ invalid_type_error: "Должно быть число" })
 //        .positive().optional() }); validateQuery(schema) — как validateBody, но req.query
 //      (результат положите в res.locals.query — req.query менять нельзя).
+//      res.locals: место, куда middleware кладёт данные для маршрута.
+//        в validateQuery:      res.locals.query = result.data;
+//        в маршруте GET /menu: const { max } = res.locals.query;
 // Проверка: GET /menu?max=abc → 400 · max: Должно быть число
 //           GET /menu?max=250 → 200 · 2 шт.
 
@@ -58,8 +67,10 @@
 
 // ── ШАГ 5 · ПРОВЕРКА ПАРАМЕТРА ПУТИ ────────────────────────────
 // Что: IdParams = z.object({ id: z.coerce.number({ invalid_type_error: "Должно быть число" })
-//        .int().positive() }); GET /menu/:id с validateParams.
+//        .int().positive() }); GET /menu/:id с validateParams: как validateQuery, но req.params
+//      и res.locals.params. Такого номера в меню нет: 404 «Нет напитка 9» (HttpError, Node.js #4).
 // Проверка: GET /menu/abc → 400 · id: Должно быть число
+//           GET /menu/9 → 404 · Нет напитка 9
 
 
 

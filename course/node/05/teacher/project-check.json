@@ -1,0 +1,7 @@
+[
+  "const a = ask(1), b = ask(2); return a.status === 201 && a.body.ticket.includes('Айдай') && a.body.seat === 1 && b.status >= 201",
+  "const b = ask(2), c = ask(3); return b.status === 400 && b.body.fields.name[0].includes('от 2 букв') && b.body.fields.height[0].includes('140') && (c.status === 429 || c.body.seat === 2)",
+  "const ok = ask(4), bad = ask(5); return ok.status === 200 && ok.body.speed === '101 км/ч' && ok.body.like.includes('гепард') && bad.status === 400 && bad.body.error.includes('от 10 до 150')",
+  "const r = ask(3); return r.status === 429 && r.body.error.includes('через минуту')",
+  "const r = ask(6); return r.status === 200 && r.body.riders.length === 1 && r.body.photo.includes('Айдай')"
+]

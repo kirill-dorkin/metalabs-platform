@@ -1,0 +1,8 @@
+[
+  "const map = ask(4); return map.status === 200 && Array.isArray(map.body) && ask(3).status === 200",
+  "const map = ask(4); return map.status === 200 && map.body.length === 5 && map.body[0].name === 'Рекс' && map.body[0].gateCode === '1111'",
+  "const rex = ask(1), nobody = ask(3); return rex.status === 200 && rex.body.name === 'Рекс' && rex.body.food === 'мясо' && nobody.status === 404 && nobody.body.message === 'Такого динозавра в парке нет' && ask(4).body.length === (ask(4).body[0].gateCode ? 5 : 3)",
+  "const map = ask(4); return map.status === 200 && map.body.map((d) => d.name).join() === 'Дина,Трикси,Плавник' && !('gateCode' in map.body[0]) && map.body[0].kind === 'диплодок'",
+  "const list = ask(5); return list.status === 200 && list.body.map((d) => d.name + ':' + d.food).join() === 'Рекс:мясо,Шустрик:котлеты'",
+  "const all = ask(6); return all.status === 201 && all.body.count === 2"
+]

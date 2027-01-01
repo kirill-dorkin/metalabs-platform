@@ -1,4 +1,4 @@
-// Ключ API — готовый файл (как на уроке)
+// Ключ API: готовый файл, как на уроке
 import type { NextFunction, Request, Response } from "express";
 import { HttpError } from "./errors";
 

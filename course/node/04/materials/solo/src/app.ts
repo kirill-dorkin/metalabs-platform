@@ -13,8 +13,11 @@
 
 // ── ШАГ 1 · НОМЕР ЗАПРОСА (middleware) ─────────────────────────
 // Что: src/middleware/requestId.ts — счётчик let counter = 0; на каждый запрос
-//      res.set("X-Request-Id", String(++counter)); next(). Подключите первым.
-// Проверка: GET /todos → 200 · 2 шт. · X-Request-Id: 1
+//      res.set("X-Request-Id", String(++counter)); next().
+//      В app.ts напишите и экспортируйте createApp(), как в практике.
+//      requestId подключите первым.
+// Подсказка: пока в ответе 404 и длинный текст с тегами, это нормально:
+//      маршрутов ещё нет. Номер запроса увидите на шаге 3.
 
 
 
@@ -27,7 +30,8 @@
 // ── ШАГ 3 · КОНТРОЛЛЕР И МАРШРУТЫ ──────────────────────────────
 // Что: todos.controller.ts + todos.routes.ts; app.use("/todos", todosRouter);
 //      в конце notFound и errorHandler.
-// Проверка: GET /todos/5 → 404 · Нет задачи 5 · X-Request-Id: 2
+// Проверка: GET /todos → 200 · 2 шт. · X-Request-Id: 1
+//           GET /todos/5 → 404 · Нет задачи 5 · X-Request-Id: 2
 
 
 

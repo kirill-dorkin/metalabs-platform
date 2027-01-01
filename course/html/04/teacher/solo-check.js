@@ -10,3 +10,4 @@ log('картинка: ' + attr('img', 'src') + ' · ' + (exists(attr('img', 'sr
 step(5);
 log('подвал: ' + text('footer'));
 log('div на странице: ' + count('div'));
+tree('body').filter((l) => /(^|· )(body|header|h1|nav|main|section|footer)$/.test(l)).forEach((line) => log(line)); // забытый </div> ломает дерево: main внутри nav

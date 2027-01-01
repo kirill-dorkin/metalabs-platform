@@ -1,4 +1,4 @@
-// Пользователи (готово) и их сессии (добавляете вы). Изменили — npm run db:migrate -- --name что_изменили
+// Пользователи (готово) и их входы (шаг 3). Изменили схему: npm run db:migrate -- --name что_изменили
 generator client {
   provider = "prisma-client-js"
 }
@@ -16,4 +16,4 @@ model User {
   createdAt    DateTime @default(now())
 }
 
-// ШАГ 1: модель RefreshToken (tokenHash @unique, userId → User, expiresAt, createdAt) — по ТЗ в src/TASK.ts
+// шаг 3: здесь будет модель RefreshToken

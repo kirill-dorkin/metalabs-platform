@@ -11,15 +11,15 @@ export const ordersService = {
     if (!order) throw new HttpError(404, "Нет заказа " + id);
     return order;
   },
-  async create({ productId, qty }: { productId: number; qty: number }) {
-    const product = await productsService.get(productId);
-    if (qty > product.stock) throw new HttpError(409, "Не хватает на складе: " + product.title);
+  async create(productId: number, qty: number) {
+    const { title, price, stock } = await productsService.get(productId);
+    if (qty > stock) throw new HttpError(409, "Не хватает на складе: " + title);
     await productsRepository.changeStock(productId, -qty);
-    return ordersRepository.create({ productId, title: product.title, qty, total: product.price * qty });
+    return ordersRepository.create({ productId, title, qty, total: price * qty });
   },
   async cancel(id: number) {
     const order = await this.get(id);
-    await productsRepository.changeStock(order.productId, order.qty);
     await ordersRepository.remove(id);
+    await productsRepository.changeStock(order.productId, order.qty);
   },
 };

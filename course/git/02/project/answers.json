@@ -1,0 +1,384 @@
+{
+ "src": "6701040271cb",
+ "steps": [
+  {
+   "cmd": [],
+   "graph": ""
+  },
+  {
+   "cmd": [
+    {
+     "line": "echo \"# Открытка для Айдай\" > README.md",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Торт без свечей\"",
+     "out": "[main (root-commit) 78b6b68] Торт без свечей\n 4 files changed, 199 insertions(+)\n create mode 100644 README.md\n create mode 100644 index.html\n create mode 100644 party.css\n create mode 100644 style.css"
+    }
+   ],
+   "graph": "* 78b6b68 (HEAD -> main) Торт без свечей"
+  },
+  {
+   "cmd": [
+    {
+     "line": "echo \"# Открытка для Айдай\" > README.md",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Торт без свечей\"",
+     "out": "[main (root-commit) 78b6b68] Торт без свечей\n 4 files changed, 199 insertions(+)\n create mode 100644 README.md\n create mode 100644 index.html\n create mode 100644 party.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/birthday.git",
+     "out": ""
+    },
+    {
+     "line": "git remote -v",
+     "out": "origin\thttps://github.com/aibek/birthday.git (fetch)\norigin\thttps://github.com/aibek/birthday.git (push)"
+    }
+   ],
+   "graph": "* 78b6b68 (HEAD -> main) Торт без свечей"
+  },
+  {
+   "cmd": [
+    {
+     "line": "echo \"# Открытка для Айдай\" > README.md",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Торт без свечей\"",
+     "out": "[main (root-commit) 78b6b68] Торт без свечей\n 4 files changed, 199 insertions(+)\n create mode 100644 README.md\n create mode 100644 index.html\n create mode 100644 party.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/birthday.git",
+     "out": ""
+    },
+    {
+     "line": "git remote -v",
+     "out": "origin\thttps://github.com/aibek/birthday.git (fetch)\norigin\thttps://github.com/aibek/birthday.git (push)"
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/birthday.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main"
+    }
+   ],
+   "graph": "* 78b6b68 (HEAD -> main, origin/main) Торт без свечей"
+  },
+  {
+   "cmd": [
+    {
+     "line": "echo \"# Открытка для Айдай\" > README.md",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Торт без свечей\"",
+     "out": "[main (root-commit) 78b6b68] Торт без свечей\n 4 files changed, 199 insertions(+)\n create mode 100644 README.md\n create mode 100644 index.html\n create mode 100644 party.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/birthday.git",
+     "out": ""
+    },
+    {
+     "line": "git remote -v",
+     "out": "origin\thttps://github.com/aibek/birthday.git (fetch)\norigin\thttps://github.com/aibek/birthday.git (push)"
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/birthday.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main"
+    },
+    {
+     "line": "git clone https://github.com/aibek/birthday.git ../friend",
+     "out": "Cloning into '../friend'...\ndone."
+    }
+   ],
+   "graph": "* 78b6b68 (HEAD -> main, origin/main) Торт без свечей"
+  },
+  {
+   "cmd": [
+    {
+     "line": "echo \"# Открытка для Айдай\" > README.md",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Торт без свечей\"",
+     "out": "[main (root-commit) 78b6b68] Торт без свечей\n 4 files changed, 199 insertions(+)\n create mode 100644 README.md\n create mode 100644 index.html\n create mode 100644 party.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/birthday.git",
+     "out": ""
+    },
+    {
+     "line": "git remote -v",
+     "out": "origin\thttps://github.com/aibek/birthday.git (fetch)\norigin\thttps://github.com/aibek/birthday.git (push)"
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/birthday.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main"
+    },
+    {
+     "line": "git clone https://github.com/aibek/birthday.git ../friend",
+     "out": "Cloning into '../friend'...\ndone."
+    },
+    {
+     "line": "echo \".flame { opacity: 1; }\" >> party.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".light { opacity: 1; }\" >> party.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли свечи\"",
+     "out": "[main 9468097] Зажгли свечи\n 1 file changed, 2 insertions(+)"
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main [ahead 1]"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/birthday.git\n   78b6b68..9468097  main -> main"
+    }
+   ],
+   "graph": "* 9468097 (HEAD -> main, origin/main) Зажгли свечи\n* 78b6b68 Торт без свечей"
+  },
+  {
+   "cmd": [
+    {
+     "line": "echo \"# Открытка для Айдай\" > README.md",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Торт без свечей\"",
+     "out": "[main (root-commit) 78b6b68] Торт без свечей\n 4 files changed, 199 insertions(+)\n create mode 100644 README.md\n create mode 100644 index.html\n create mode 100644 party.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/birthday.git",
+     "out": ""
+    },
+    {
+     "line": "git remote -v",
+     "out": "origin\thttps://github.com/aibek/birthday.git (fetch)\norigin\thttps://github.com/aibek/birthday.git (push)"
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/birthday.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main"
+    },
+    {
+     "line": "git clone https://github.com/aibek/birthday.git ../friend",
+     "out": "Cloning into '../friend'...\ndone."
+    },
+    {
+     "line": "echo \".flame { opacity: 1; }\" >> party.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".light { opacity: 1; }\" >> party.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли свечи\"",
+     "out": "[main 9468097] Зажгли свечи\n 1 file changed, 2 insertions(+)"
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main [ahead 1]"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/birthday.git\n   78b6b68..9468097  main -> main"
+    },
+    {
+     "line": "cd ../friend",
+     "out": ""
+    },
+    {
+     "line": "git fetch",
+     "out": "From https://github.com/aibek/birthday\n   78b6b68..9468097  main       -> origin/main"
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main [behind 1]"
+    },
+    {
+     "line": "git pull",
+     "out": "Updating 78b6b68..9468097\nFast-forward\n party.css | 2 ++\n 1 file changed, 2 insertions(+)"
+    }
+   ],
+   "graph": "* 9468097 (HEAD -> main, origin/main, origin/HEAD) Зажгли свечи\n* 78b6b68 Торт без свечей"
+  },
+  {
+   "cmd": [
+    {
+     "line": "echo \"# Открытка для Айдай\" > README.md",
+     "out": ""
+    },
+    {
+     "line": "git init",
+     "out": "Initialized empty Git repository in ./site/.git/"
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Торт без свечей\"",
+     "out": "[main (root-commit) 78b6b68] Торт без свечей\n 4 files changed, 199 insertions(+)\n create mode 100644 README.md\n create mode 100644 index.html\n create mode 100644 party.css\n create mode 100644 style.css"
+    },
+    {
+     "line": "git remote add origin https://github.com/aibek/birthday.git",
+     "out": ""
+    },
+    {
+     "line": "git remote -v",
+     "out": "origin\thttps://github.com/aibek/birthday.git (fetch)\norigin\thttps://github.com/aibek/birthday.git (push)"
+    },
+    {
+     "line": "git push -u origin main",
+     "out": "To https://github.com/aibek/birthday.git\n * [new branch]      main -> main\nbranch 'main' set up to track 'origin/main'."
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main"
+    },
+    {
+     "line": "git clone https://github.com/aibek/birthday.git ../friend",
+     "out": "Cloning into '../friend'...\ndone."
+    },
+    {
+     "line": "echo \".flame { opacity: 1; }\" >> party.css",
+     "out": ""
+    },
+    {
+     "line": "echo \".light { opacity: 1; }\" >> party.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Зажгли свечи\"",
+     "out": "[main 9468097] Зажгли свечи\n 1 file changed, 2 insertions(+)"
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main [ahead 1]"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/birthday.git\n   78b6b68..9468097  main -> main"
+    },
+    {
+     "line": "cd ../friend",
+     "out": ""
+    },
+    {
+     "line": "git fetch",
+     "out": "From https://github.com/aibek/birthday\n   78b6b68..9468097  main       -> origin/main"
+    },
+    {
+     "line": "git status -sb",
+     "out": "## main...origin/main [behind 1]"
+    },
+    {
+     "line": "git pull",
+     "out": "Updating 78b6b68..9468097\nFast-forward\n party.css | 2 ++\n 1 file changed, 2 insertions(+)"
+    },
+    {
+     "line": "echo \".balloons { opacity: 1; }\" >> party.css",
+     "out": ""
+    },
+    {
+     "line": "git add .",
+     "out": ""
+    },
+    {
+     "line": "git commit -m \"Шары от друга\"",
+     "out": "[main 10428ac] Шары от друга\n 1 file changed, 1 insertion(+)"
+    },
+    {
+     "line": "git push",
+     "out": "To https://github.com/aibek/birthday.git\n   9468097..10428ac  main -> main"
+    },
+    {
+     "line": "git log --format=%s",
+     "out": "Шары от друга\nЗажгли свечи\nТорт без свечей"
+    }
+   ],
+   "graph": "* 10428ac (HEAD -> main, origin/main, origin/HEAD) Шары от друга\n* 9468097 Зажгли свечи\n* 78b6b68 Торт без свечей"
+  }
+ ]
+}

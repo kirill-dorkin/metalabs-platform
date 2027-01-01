@@ -1,4 +1,5 @@
 тег: inline-block · padding 4px 12px
 маркеры: none
 черновик: none
-кнопка: inline-block · сверху 12px
+ответ: hidden · место есть
+кнопки: inline-block · 160px · center · сверху 12px

@@ -1,4 +1,4 @@
-// React #16 · Вместе · Список покупок с сервером — решение
+// React #16 · Практика урока · Список покупок с сервером — решение
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { addItem, deleteItem, getItems, toggleItem, type Item } from "./server";

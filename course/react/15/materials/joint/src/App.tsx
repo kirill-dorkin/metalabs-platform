@@ -1,12 +1,12 @@
 // ═══════════════════════════════════════════════════════════════
-//  React #15 · Практика вместе · ТЗ: меню на React Query
+//  React #15 · Практика урока · ТЗ: меню на React Query
 //
 //  Запуск: в терминале VS Code один раз «npm install»,
 //  потом «npm run dev» и откройте адрес из терминала
 //  (обычно http://localhost:5173). Сохранили — страница обновилась сама.
 //  Проверка типов: «npm run check» — 0 ошибок.
 //  Пока файл пустой, страница белая, в консоли ошибка про default: так и
-//  надо. Начните шаг 1 с export default function App() { return ( … ); }
+//  надо. Начните шаг 2 с export default function App() { return ( … ); }
 //  Добавили useState или useEffect и сохранили — состояние начнётся
 //  сначала. Это нормально: повторите действия.
 //
@@ -24,6 +24,7 @@
 //          if (!r.ok) throw new Error("HTTP " + r.status);
 //          return r.json();
 //        }
+// Страница: пока белая, функцию ещё никто не зовёт. Так и надо.
 // Подсказка: это обычная async-функция — без React и без состояния.
 
 
@@ -33,6 +34,7 @@
 //      const menu = useQuery({ queryKey: ["menu", category],
 //                              queryFn: () => fetchMenu(category) });
 //      <main><h1>Меню</h1>…</main>.
+//      useQuery импортируйте из "@tanstack/react-query".
 // Проверка: Запрос: coffee
 
 

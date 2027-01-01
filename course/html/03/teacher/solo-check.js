@@ -3,7 +3,10 @@ const outline = $$('h1, h2, h3, h4, h5, h6').map((h) => '· '.repeat(Number(h.ta
 log('h1: ' + text('h1'));
 log('картинка: ' + attr('img', 'src'));
 log('alt: ' + attr('img', 'alt'));
+log('ширина: ' + attr('img', 'width').replace(/px$/, ''));
 log('курсивом: ' + text('em'));
-log('пунктов в ul: ' + count('ul > li'));
+log('пунктов в списках: ' + count('ul > li'));
+log('подпункты: ' + $$('ul > li > ul > li').map((li) => li.textContent.trim()).join(' · '));
 log('в новой вкладке: ' + $$('a[target="_blank"][rel~="noopener"]').map((a) => a.textContent.trim()).join(' · '));
+log('письмо: ' + attr('a[href^="mailto:"]', 'href'));
 outline.forEach((line) => log(line));

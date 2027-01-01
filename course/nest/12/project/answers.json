@@ -1,0 +1,299 @@
+{
+ "src": "1919dd5ab3e6",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айпери покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Бекзат покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Бекзат\" }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Заяц без билета садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Хитрец переписал имя в билете на «Капитан»: окно 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Айпери с билетом садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Бекзат со своим билетом сгоняет Айпери с окна 3",
+     "method": "DELETE",
+     "path": "/windows/3",
+     "status": 204,
+     "text": ""
+    }
+   ],
+   "log": "Посадка началась: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJpYXQiOjE3OTg4MTA2ODAsImV4cCI6MTc5ODgxMTU4MH0.CStFVgRrR9r6paCD19sJotsL9PyWHCuitSeF_23Q1x8\"}"
+    },
+    {
+     "title": "Бекзат покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Бекзат\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkdC10LrQt9Cw0YIiLCJpYXQiOjE3OTg4MTA2ODAsImV4cCI6MTc5ODgxMTU4MH0.K63HmkVSB6hwWV1orzAUtsfhOLCpCch7c7b7ycfVSqE\"}"
+    },
+    {
+     "title": "Заяц без билета садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Хитрец переписал имя в билете на «Капитан»: окно 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Айпери с билетом садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Бекзат со своим билетом сгоняет Айпери с окна 3",
+     "method": "DELETE",
+     "path": "/windows/3",
+     "status": 204,
+     "text": ""
+    }
+   ],
+   "log": "Посадка началась: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJpYXQiOjE3OTg4MTA2OTMsImV4cCI6MTc5ODgxMTU5M30.s2VSFCwUj_Oq3d7qqhZI4xV78ybZEwLBHIUpvYwCIq8\"}"
+    },
+    {
+     "title": "Бекзат покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Бекзат\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkdC10LrQt9Cw0YIiLCJpYXQiOjE3OTg4MTA2OTMsImV4cCI6MTc5ODgxMTU5M30.R7Iyj_7NcYpIvgY7VdLHLVADjKGNEW0TaG-Aex1ZAW4\"}"
+    },
+    {
+     "title": "Заяц без билета садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 401,
+     "text": "{\"message\":\"Покажите билет\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Хитрец переписал имя в билете на «Капитан»: окно 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Айпери с билетом садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Бекзат со своим билетом сгоняет Айпери с окна 3",
+     "method": "DELETE",
+     "path": "/windows/3",
+     "status": 204,
+     "text": ""
+    }
+   ],
+   "log": "Посадка началась: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJpYXQiOjE3OTg4MTA3MDIsImV4cCI6MTc5ODgxMTYwMn0.7LMivbRkNnJ0s0XygQI3umkPi19bDeSjE3XB-Z6tExw\"}"
+    },
+    {
+     "title": "Бекзат покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Бекзат\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkdC10LrQt9Cw0YIiLCJpYXQiOjE3OTg4MTA3MDIsImV4cCI6MTc5ODgxMTYwMn0.-TRalvNXaADCDJ9MOd9rE_YAMCUkLBFa9jlglxzijcc\"}"
+    },
+    {
+     "title": "Заяц без билета садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 401,
+     "text": "{\"message\":\"Покажите билет\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Хитрец переписал имя в билете на «Капитан»: окно 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 401,
+     "text": "{\"message\":\"Билет поддельный или старый\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Айпери с билетом садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Бекзат со своим билетом сгоняет Айпери с окна 3",
+     "method": "DELETE",
+     "path": "/windows/3",
+     "status": 204,
+     "text": ""
+    }
+   ],
+   "log": "Посадка началась: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJpYXQiOjE3OTg4MTA3NzQsImV4cCI6MTc5ODgxMTY3NH0.tRKQxcahqzS-lejF5q6OQaEfwSB-gFZ8ToSbKnenmoU\"}"
+    },
+    {
+     "title": "Бекзат покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Бекзат\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkdC10LrQt9Cw0YIiLCJpYXQiOjE3OTg4MTA3NzQsImV4cCI6MTc5ODgxMTY3NH0.NtDh3tp_UZYqm9c9pWijmYKtDIJeuxBdAhMXMwFqa88\"}"
+    },
+    {
+     "title": "Заяц без билета садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 401,
+     "text": "{\"message\":\"Покажите билет\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Хитрец переписал имя в билете на «Капитан»: окно 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 401,
+     "text": "{\"message\":\"Билет поддельный или старый\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Айпери с билетом садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": "{\"window\":3,\"passenger\":\"Айпери\"}"
+    },
+    {
+     "title": "Бекзат со своим билетом сгоняет Айпери с окна 3",
+     "method": "DELETE",
+     "path": "/windows/3",
+     "status": 204,
+     "text": ""
+    }
+   ],
+   "log": "Посадка началась: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айпери покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Айпери\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsIm5hbWUiOiLQkNC50L_QtdGA0LgiLCJpYXQiOjE3OTg4MTA3ODYsImV4cCI6MTc5ODgxMTY4Nn0.Yr6L4KElcMxuwjB4_Aeldie0Ziv7htL010cHpF2IdVQ\"}"
+    },
+    {
+     "title": "Бекзат покупает билет",
+     "method": "POST",
+     "path": "/tickets",
+     "body": "{ \"name\": \"Бекзат\" }",
+     "status": 201,
+     "text": "{\"ticket\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjIsIm5hbWUiOiLQkdC10LrQt9Cw0YIiLCJpYXQiOjE3OTg4MTA3ODYsImV4cCI6MTc5ODgxMTY4Nn0.DudjJ0QD43EO2lbtXHHzeGG5vk6Yat3yfEa6vEnbZ0M\"}"
+    },
+    {
+     "title": "Заяц без билета садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 401,
+     "text": "{\"message\":\"Покажите билет\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Хитрец переписал имя в билете на «Капитан»: окно 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 401,
+     "text": "{\"message\":\"Билет поддельный или старый\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+     "title": "Айпери с билетом садится у окна 3",
+     "method": "POST",
+     "path": "/windows/3",
+     "status": 201,
+     "text": "{\"window\":3,\"passenger\":\"Айпери\"}"
+    },
+    {
+     "title": "Бекзат со своим билетом сгоняет Айпери с окна 3",
+     "method": "DELETE",
+     "path": "/windows/3",
+     "status": 403,
+     "text": "{\"message\":\"Это не ваше окно\",\"error\":\"Forbidden\",\"statusCode\":403}"
+    }
+   ],
+   "log": "Посадка началась: http://localhost:3000"
+  }
+ ]
+}

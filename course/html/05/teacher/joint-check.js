@@ -1,4 +1,4 @@
-// Итоговые стили (как в F12 → Computed) — по шагам ТЗ
+// Итоговые стили (как в F12 → Computed) по шагам ТЗ
 log('стили подключены: ' + attr('link[rel="stylesheet"]', 'href'));
 log('шрифт страницы: ' + css('body', 'font-family'));
 log('цвет текста: ' + css('body', 'color'));

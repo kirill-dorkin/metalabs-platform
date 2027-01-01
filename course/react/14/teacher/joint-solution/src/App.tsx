@@ -1,4 +1,4 @@
-// React #14 · Вместе · Кофейня — хуки, модалка, ошибки — решение
+// React #14 · Практика урока · Кофейня — хуки, модалка, ошибки — решение
 import { useCallback, useState } from "react";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { useFetch } from "./hooks/useFetch";

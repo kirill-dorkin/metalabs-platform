@@ -1,4 +1,4 @@
-// Ошибки — готовый файл (как на уроке)
+// Ошибки: готовый файл, как на уроке
 import type { NextFunction, Request, Response } from "express";
 
 export class HttpError extends Error {

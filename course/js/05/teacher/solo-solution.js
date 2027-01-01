@@ -48,8 +48,8 @@ if (!name) {
 }
 
 if (score > 70) {
-  score += 5;
+  score += 1;
 }
 console.log(score);
 
-console.log(name + ": " + score + " баллов, оценка " + grade);
+console.log(name + ", баллы: " + score + ", оценка: " + grade);

@@ -1,0 +1,317 @@
+{
+ "src": "9d8f40e1d4b7",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айбек ставит песню",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🎤 Поём хором\", \"guest\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Шутник ставит Baby Shark",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🦈 Baby Shark\", \"guest\": \"Шутник\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Бегимай голосует за песню 3",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Бегимай голосует ещё раз",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Голос за песню 99",
+     "method": "POST",
+     "path": "/songs/99/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Хит-парад",
+     "method": "GET",
+     "path": "/songs",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    }
+   ],
+   "log": "Хит-парад: http://localhost:3000\n[ошибка] songsService.vote is not a function\n[ошибка] songsService.vote is not a function\n[ошибка] songsService.vote is not a function\n[ошибка] songsService.list is not a function"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек ставит песню",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🎤 Поём хором\", \"guest\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Шутник ставит Baby Shark",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🦈 Baby Shark\", \"guest\": \"Шутник\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Бегимай голосует за песню 3",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Бегимай голосует ещё раз",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Голос за песню 99",
+     "method": "POST",
+     "path": "/songs/99/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Хит-парад",
+     "method": "GET",
+     "path": "/songs",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    }
+   ],
+   "log": "Хит-парад: http://localhost:3000\nАйбек: /songs\nШутник: /songs\nБегимай: /songs/3/votes\n[ошибка] songsService.vote is not a function\nБегимай: /songs/3/votes\n[ошибка] songsService.vote is not a function\nБегимай: /songs/99/votes\n[ошибка] songsService.vote is not a function\n[ошибка] songsService.list is not a function"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек ставит песню",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🎤 Поём хором\", \"guest\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Шутник ставит Baby Shark",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🦈 Baby Shark\", \"guest\": \"Шутник\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Бегимай голосует за песню 3",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Бегимай голосует ещё раз",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Голос за песню 99",
+     "method": "POST",
+     "path": "/songs/99/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 500,
+     "text": "{\"error\":\"Ошибка сервера\"}"
+    },
+    {
+     "title": "Хит-парад",
+     "method": "GET",
+     "path": "/songs",
+     "status": 200,
+     "text": "[{\"id\":1,\"song\":\"🌴 Лето не кончится\",\"guest\":\"Айдана\",\"votes\":2},{\"id\":3,\"song\":\"🕺 Танцы до утра\",\"guest\":\"Нурбек\",\"votes\":2},{\"id\":2,\"song\":\"🚀 Ракета до луны\",\"guest\":\"Тимур\",\"votes\":1}]"
+    }
+   ],
+   "log": "Хит-парад: http://localhost:3000\nАйбек: /songs\nШутник: /songs\nБегимай: /songs/3/votes\n[ошибка] songsService.vote is not a function\nБегимай: /songs/3/votes\n[ошибка] songsService.vote is not a function\nБегимай: /songs/99/votes\n[ошибка] songsService.vote is not a function"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек ставит песню",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🎤 Поём хором\", \"guest\": \"Айбек\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Шутник ставит Baby Shark",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🦈 Baby Shark\", \"guest\": \"Шутник\" }",
+     "status": 404,
+     "text": "{\"error\":\"Такого адреса нет\"}"
+    },
+    {
+     "title": "Бегимай голосует за песню 3",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 200,
+     "text": "{\"id\":3,\"song\":\"🕺 Танцы до утра\",\"guest\":\"Нурбек\",\"votes\":3}"
+    },
+    {
+     "title": "Бегимай голосует ещё раз",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 409,
+     "text": "{\"error\":\"Один гость, один голос\"}"
+    },
+    {
+     "title": "Голос за песню 99",
+     "method": "POST",
+     "path": "/songs/99/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 404,
+     "text": "{\"error\":\"Песни 99 нет\"}"
+    },
+    {
+     "title": "Хит-парад",
+     "method": "GET",
+     "path": "/songs",
+     "status": 200,
+     "text": "[{\"id\":3,\"song\":\"🕺 Танцы до утра\",\"guest\":\"Нурбек\",\"votes\":3},{\"id\":1,\"song\":\"🌴 Лето не кончится\",\"guest\":\"Айдана\",\"votes\":2},{\"id\":2,\"song\":\"🚀 Ракета до луны\",\"guest\":\"Тимур\",\"votes\":1}]"
+    }
+   ],
+   "log": "Хит-парад: http://localhost:3000\nАйбек: /songs\nШутник: /songs\nБегимай: /songs/3/votes\nБегимай: /songs/3/votes\nБегимай: /songs/99/votes"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек ставит песню",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🎤 Поём хором\", \"guest\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":4,\"song\":\"🎤 Поём хором\",\"guest\":\"Айбек\",\"votes\":1}"
+    },
+    {
+     "title": "Шутник ставит Baby Shark",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🦈 Baby Shark\", \"guest\": \"Шутник\" }",
+     "status": 201,
+     "text": "{\"id\":5,\"song\":\"🦈 Baby Shark\",\"guest\":\"Шутник\",\"votes\":1}"
+    },
+    {
+     "title": "Бегимай голосует за песню 3",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 200,
+     "text": "{\"id\":3,\"song\":\"🕺 Танцы до утра\",\"guest\":\"Нурбек\",\"votes\":3}"
+    },
+    {
+     "title": "Бегимай голосует ещё раз",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 409,
+     "text": "{\"error\":\"Один гость, один голос\"}"
+    },
+    {
+     "title": "Голос за песню 99",
+     "method": "POST",
+     "path": "/songs/99/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 404,
+     "text": "{\"error\":\"Песни 99 нет\"}"
+    },
+    {
+     "title": "Хит-парад",
+     "method": "GET",
+     "path": "/songs",
+     "status": 200,
+     "text": "[{\"id\":3,\"song\":\"🕺 Танцы до утра\",\"guest\":\"Нурбек\",\"votes\":3},{\"id\":1,\"song\":\"🌴 Лето не кончится\",\"guest\":\"Айдана\",\"votes\":2},{\"id\":2,\"song\":\"🚀 Ракета до луны\",\"guest\":\"Тимур\",\"votes\":1},{\"id\":4,\"song\":\"🎤 Поём хором\",\"guest\":\"Айбек\",\"votes\":1},{\"id\":5,\"song\":\"🦈 Baby Shark\",\"guest\":\"Шутник\",\"votes\":1}]"
+    }
+   ],
+   "log": "Хит-парад: http://localhost:3000\nАйбек: /songs\nШутник: /songs\nБегимай: /songs/3/votes\nБегимай: /songs/3/votes\nБегимай: /songs/99/votes"
+  },
+  {
+   "req": [
+    {
+     "title": "Айбек ставит песню",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🎤 Поём хором\", \"guest\": \"Айбек\" }",
+     "status": 201,
+     "text": "{\"id\":4,\"song\":\"🎤 Поём хором\",\"guest\":\"Айбек\",\"votes\":1}"
+    },
+    {
+     "title": "Шутник ставит Baby Shark",
+     "method": "POST",
+     "path": "/songs",
+     "body": "{ \"song\": \"🦈 Baby Shark\", \"guest\": \"Шутник\" }",
+     "status": 400,
+     "text": "{\"error\":\"Только не это!\"}"
+    },
+    {
+     "title": "Бегимай голосует за песню 3",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 200,
+     "text": "{\"id\":3,\"song\":\"🕺 Танцы до утра\",\"guest\":\"Нурбек\",\"votes\":3}"
+    },
+    {
+     "title": "Бегимай голосует ещё раз",
+     "method": "POST",
+     "path": "/songs/3/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 409,
+     "text": "{\"error\":\"Один гость, один голос\"}"
+    },
+    {
+     "title": "Голос за песню 99",
+     "method": "POST",
+     "path": "/songs/99/votes",
+     "body": "{ \"guest\": \"Бегимай\" }",
+     "status": 404,
+     "text": "{\"error\":\"Песни 99 нет\"}"
+    },
+    {
+     "title": "Хит-парад",
+     "method": "GET",
+     "path": "/songs",
+     "status": 200,
+     "text": "[{\"id\":3,\"song\":\"🕺 Танцы до утра\",\"guest\":\"Нурбек\",\"votes\":3},{\"id\":1,\"song\":\"🌴 Лето не кончится\",\"guest\":\"Айдана\",\"votes\":2},{\"id\":2,\"song\":\"🚀 Ракета до луны\",\"guest\":\"Тимур\",\"votes\":1},{\"id\":4,\"song\":\"🎤 Поём хором\",\"guest\":\"Айбек\",\"votes\":1}]"
+    }
+   ],
+   "log": "Хит-парад: http://localhost:3000\nАйбек: /songs\nШутник: /songs\nБегимай: /songs/3/votes\nБегимай: /songs/3/votes\nБегимай: /songs/99/votes"
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+[
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes('create mode 100644 README.md') && h.textContent.includes('Торт без свечей')",
+  "const t = document.querySelector('.t').textContent; return t.includes('birthday.git (fetch)') && t.includes('birthday.git (push)')",
+  "return document.querySelector('.t').textContent.trim().endsWith('## main...origin/main')",
+  "const t = document.querySelector('.t').textContent; return t.includes(\"Cloning into '../friend'\") && !t.includes('fatal')",
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes('## main...origin/main [ahead 1]') && /main -> main\\s*$/.test(t.textContent) && /origin\\/main[^\\n]*Зажгли свечи/.test(h.textContent)",
+  "const t = document.querySelector('.t').textContent; return t.includes('## main...origin/main [behind 1]') && /Fast-forward\\s+party\\.css \\| 2 \\+\\+/.test(t)",
+  "return /Шары от друга\\nЗажгли свечи\\nТорт без свечей\\s*$/.test(document.querySelector('.t').textContent)"
+]

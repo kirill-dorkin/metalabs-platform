@@ -1,0 +1,112 @@
+[
+  {
+    "id": "horse",
+    "title": "Скачки",
+    "color": "#d2452b",
+    "paint": {
+      "b": "#8a4a22",
+      "d": "#3d1f10",
+      "r": "#c8202f",
+      "s": "#f0c39a",
+      "w": "#ffffff",
+      "k": "#1d120c",
+      "e": "#111111"
+    },
+    "icon": [
+      "..........ww..........",
+      ".........wwww.........",
+      "..........ss....d.d...",
+      ".........rrr...dbbb...",
+      "........rrrr..dbbbeb..",
+      "........rrrsssdbbbbbb.",
+      ".dd.....rrr..dbbb.bb..",
+      "dd.bbbbbrrrbbbbbb.....",
+      "d.bbbbbbrrbbbbbb......",
+      "d.bbbbbbbbbbbbbb......",
+      "..bbbbbbbbbbbbb.......",
+      "..bbb.......bbb.......",
+      ".bb.b.......b.bb......",
+      "bb..bb.....bb..bb.....",
+      "k....k.....k....k....."
+    ]
+  },
+  {
+    "id": "bars",
+    "title": "Барс",
+    "color": "#3a7bd5",
+    "paint": {
+      "g": "#9aa7b8",
+      "s": "#3c4757",
+      "w": "#ffffff",
+      "e": "#12202e",
+      "p": "#e78ba0"
+    },
+    "icon": [
+      "................s..s..",
+      "ss..............gggg..",
+      "gs.............ggegeg.",
+      "gg.............gggggp.",
+      ".gs..ggggggggggggwww..",
+      "..gggsggsggsggggww....",
+      "...ggggsggsggsggw.....",
+      "...gsggggggggggg......",
+      "...ggwwwwwwwgggg......",
+      "..ggg.......gg.gg.....",
+      ".gg.gg......gg..gg....",
+      ".w...w......w....w...."
+    ]
+  },
+  {
+    "id": "fish",
+    "title": "Рыбка",
+    "color": "#0f9d8a",
+    "paint": {
+      "o": "#ff7a2f",
+      "y": "#ffd166",
+      "w": "#ffffff",
+      "e": "#111111",
+      "d": "#c9481a"
+    },
+    "icon": [
+      "........ddd.........",
+      "......dddddd........",
+      "oo...oooowooooo.....",
+      "ooo.oooowwooooooo...",
+      ".ooooooowwoooowewo..",
+      "..oooooowwoooowwwoo.",
+      ".ooooooowwoooooooo..",
+      "ooo.oooowwooooooo...",
+      "oo...oooowooooo.....",
+      ".......ddd.........."
+    ]
+  },
+  {
+    "id": "moon",
+    "title": "Луноход",
+    "color": "#7a4fd0",
+    "paint": {
+      "w": "#f4f4fb",
+      "g": "#8d8ba6",
+      "b": "#3aa0ff",
+      "k": "#17162b",
+      "r": "#ff5d5d",
+      "y": "#ffd166"
+    },
+    "icon": [
+      "....r...............",
+      "....g........www....",
+      "....g.......wbbbw...",
+      "bbbbbbbb....wbbbw...",
+      ".bbbbbb.....wwwww...",
+      "...gg........gg.....",
+      ".wwwwwwwwwwwwwwwwwy.",
+      "wwwwgwwwgwwwgwwwwwy.",
+      ".wwwwwwwwwwwwwwwww..",
+      ".kkk...kkk....kkk...",
+      "kkgkk.kkgkk..kkgkk..",
+      "kgggk.kgggk..kgggk..",
+      "kkgkk.kkgkk..kkgkk..",
+      ".kkk...kkk....kkk..."
+    ]
+  }
+]

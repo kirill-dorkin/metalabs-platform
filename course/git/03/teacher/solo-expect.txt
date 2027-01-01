@@ -1,6 +1,11 @@
 * main
-* feature/footer
+feature/city
+* feature/color
 main
 * main
-Подвал
-Визитка
+*   Объединили ветки
+|\
+| * Цвет имени
+* | Город
+|/
+* Визитка

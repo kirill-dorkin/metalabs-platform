@@ -1,0 +1,9 @@
+[
+  "const h = document.querySelectorAll('.t')[1]; return !!h && /\\(HEAD -> main\\) Дом на дереве/.test(h.textContent)",
+  "const t = document.querySelector('.t').textContent; return /\\[feature\\/lights \\w+\\] Зажгли фонари/.test(t) && t.trim().endsWith('* feature/lights\\n  main')",
+  "const t = document.querySelector('.t').textContent.trim(); return t.endsWith('$ git log --format=%s\\nДом на дереве')",
+  "const [t, h] = document.querySelectorAll('.t'); return t.textContent.includes('Fast-forward') && /HEAD -> main, feature\\/lights\\) Зажгли фонари/.test(h.textContent)",
+  "const h = document.querySelectorAll('.t')[1].textContent; return h.includes('|/') && /HEAD -> main\\) Фиолетовое небо/.test(h) && /\\(feature\\/sunset\\) Оранжевое небо/.test(h)",
+  "const t = document.querySelector('.t').textContent; return t.includes('CONFLICT') && t.includes('UU sky.css') && /<<<<<<< HEAD\\n.*#3b1d6e.*\\n=======\\n.*#f0803c.*\\n>>>>>>> feature\\/sunset/.test(t)",
+  "const h = document.querySelectorAll('.t')[1].textContent; return h.includes('|\\\\') && /HEAD -> main\\) Закат из двух цветов/.test(h)"
+]

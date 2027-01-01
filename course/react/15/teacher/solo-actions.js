@@ -8,6 +8,9 @@ __count(".users button", 3);
 __ok("в src/api.ts есть fetchUsers и fetchUser", () => { const m = __mod("src/api.ts"); return (typeof m.fetchUsers === "function" && typeof m.fetchUser === "function") || "экспортируются: " + Object.keys(m).join(", "); });
 // ── STEP 4 AFTER 2 5 ──
 __nolog("Запрос: user null");
+// ── STEP 5 AFTER 2 ──
+__see(".details", "Выберите пользователя");
+__count(".details", 0, "Загрузка…");
 // ── STEP 3 AFTER 2 ──
 type($("input"), "ай");
 // ── WAIT ──

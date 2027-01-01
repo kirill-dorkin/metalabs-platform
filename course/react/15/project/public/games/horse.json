@@ -1,0 +1,72 @@
+{
+  "id": "horse",
+  "hint": "Прыгайте через камни",
+  "title": "Скачки",
+  "color": "#d2452b",
+  "speed": 1.7,
+  "sky": [
+    "#ffb35c",
+    "#ffe0a3"
+  ],
+  "sun": "#fff3d0",
+  "hills": "#c9743d",
+  "ground": "#7d9a3c",
+  "paint": {
+    "b": "#8a4a22",
+    "d": "#3d1f10",
+    "r": "#c8202f",
+    "s": "#f0c39a",
+    "w": "#ffffff",
+    "k": "#1d120c",
+    "e": "#111111"
+  },
+  "hero": [
+    [
+      "..........ww..........",
+      ".........wwww.........",
+      "..........ss....d.d...",
+      ".........rrr...dbbb...",
+      "........rrrr..dbbbeb..",
+      "........rrrsssdbbbbbb.",
+      ".dd.....rrr..dbbb.bb..",
+      "dd.bbbbbrrrbbbbbb.....",
+      "d.bbbbbbrrbbbbbb......",
+      "d.bbbbbbbbbbbbbb......",
+      "..bbbbbbbbbbbbb.......",
+      "..bbb.......bbb.......",
+      ".bb.b.......b.bb......",
+      "bb..bb.....bb..bb.....",
+      "k....k.....k....k....."
+    ],
+    [
+      "..........ww..........",
+      ".........wwww.........",
+      "..........ss....d.d...",
+      ".........rrr...dbbb...",
+      "........rrrr..dbbbeb..",
+      "........rrrsssdbbbbbb.",
+      ".dd.....rrr..dbbb.bb..",
+      "dd.bbbbbrrrbbbbbb.....",
+      "d.bbbbbbrrbbbbbb......",
+      "d.bbbbbbbbbbbbbb......",
+      "..bbbbbbbbbbbbb.......",
+      "..bbb.......bbb.......",
+      "...bbb.....bbb........",
+      "....bbb...bbb.........",
+      "....k..k.k..k........."
+    ]
+  ],
+  "block": [
+    "...aaaa...",
+    ".aaaaaaaa.",
+    ".aacaaaaab",
+    "aaaaaacaab",
+    "aacaaaaabb",
+    "aaaaaaabbb"
+  ],
+  "blockPaint": {
+    "a": "#8f8578",
+    "b": "#5f574d",
+    "c": "#c9bfae"
+  }
+}

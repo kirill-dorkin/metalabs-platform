@@ -1,0 +1,71 @@
+{
+  "id": "moon",
+  "hint": "Прыгайте через лунные скалы",
+  "title": "Луноход",
+  "color": "#7a4fd0",
+  "speed": 1.5,
+  "sky": [
+    "#0b0b26",
+    "#2a1f5c"
+  ],
+  "sun": "#9fd8ff",
+  "hills": "#5a5378",
+  "ground": "#b9b4c9",
+  "paint": {
+    "w": "#f4f4fb",
+    "g": "#8d8ba6",
+    "b": "#3aa0ff",
+    "k": "#17162b",
+    "r": "#ff5d5d",
+    "y": "#ffd166"
+  },
+  "hero": [
+    [
+      "....r...............",
+      "....g........www....",
+      "....g.......wbbbw...",
+      "bbbbbbbb....wbbbw...",
+      ".bbbbbb.....wwwww...",
+      "...gg........gg.....",
+      ".wwwwwwwwwwwwwwwwwy.",
+      "wwwwgwwwgwwwgwwwwwy.",
+      ".wwwwwwwwwwwwwwwww..",
+      ".kkk...kkk....kkk...",
+      "kkgkk.kkgkk..kkgkk..",
+      "kgggk.kgggk..kgggk..",
+      "kkgkk.kkgkk..kkgkk..",
+      ".kkk...kkk....kkk..."
+    ],
+    [
+      "....r...............",
+      "....g........www....",
+      "....g.......wbbbw...",
+      "bbbbbbbb....wbbbw...",
+      ".bbbbbb.....wwwww...",
+      "...gg........gg.....",
+      ".wwwwwwwwwwwwwwwwwy.",
+      "wwwwgwwwgwwwgwwwwwy.",
+      ".wwwwwwwwwwwwwwwww..",
+      ".kkk...kkk....kkk...",
+      "kgkgk.kgkgk..kgkgk..",
+      "kkgkk.kkgkk..kkgkk..",
+      "kgkgk.kgkgk..kgkgk..",
+      ".kkk...kkk....kkk..."
+    ]
+  ],
+  "block": [
+    "....aa....",
+    "...aaab...",
+    "..aaaab...",
+    "..aaaabb..",
+    ".aacaaab..",
+    ".aaaaaabb.",
+    "aaaacaaabb",
+    "aacaaaaabb"
+  ],
+  "blockPaint": {
+    "a": "#8a83a8",
+    "b": "#4c4668",
+    "c": "#d6d1e8"
+  }
+}

@@ -45,6 +45,7 @@ await show("POST", "/feedback", { name: "Айпери", email: "aiperi@mail.kg",
 await show("POST", "/feedback", { name: "Бот", email: "bot@spam.com", message: "Купите наши товары!", rating: 5, website: "spam.com" });
 await show("GET", "/feedback", undefined, publicList);
 await show("GET", "/feedback/1", undefined, (d) => d.error ?? d.message);
+await show("GET", "/feedback/9");
 await show("POST", "/feedback", { name: "Нурлан", email: "nurlan@mail.kg", message: "Всё понравилось, спасибо", rating: 4 });
 await show("POST", "/feedback", { name: "Мира", email: "mira@mail.kg", message: "Хочу оставить ещё отзыв", rating: 5 });
 await showHeaders("GET", "/feedback", KEYS);

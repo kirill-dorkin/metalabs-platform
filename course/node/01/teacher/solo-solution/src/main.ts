@@ -1,5 +1,5 @@
 // Node.js #1 · Самостоятельно · Журнал расходов — решение
-import { readFile, writeFile } from "node:fs/promises";
+import { copyFile, readFile, writeFile } from "node:fs/promises";
 
 type Expense = { id: number; title: string; amount: number; category: string };
 
@@ -16,7 +16,7 @@ async function writeJson(file: string, data: unknown) {
   await writeFile(file, JSON.stringify(data, null, 2));
 }
 
-const FILE = "expenses.json";
+const FILE = "work.json";
 
 async function run(args: string[]) {
   const [command, ...rest] = args;
@@ -25,11 +25,9 @@ async function run(args: string[]) {
   if (command === "total") {
     console.log("Всего: " + list.reduce((s, e) => s + e.amount, 0) + " сом");
   } else if (command === "by-category") {
-    const sums = list.reduce<Record<string, number>>((acc, e) => {
-      acc[e.category] = (acc[e.category] ?? 0) + e.amount;
-      return acc;
-    }, {});
-    for (const [category, sum] of Object.entries(sums)) console.log(category + ": " + sum);
+    const sums: Record<string, number> = {};
+    for (const e of list) sums[e.category] = (sums[e.category] ?? 0) + e.amount;
+    for (const category in sums) console.log(category + ": " + sums[category]);
   } else if (command === "add") {
     const [title, amountText, category] = rest;
     const amount = Number(amountText);
@@ -57,6 +55,7 @@ const args = process.argv.slice(2);
 if (args.length) {
   await run(args);
 } else {
+  await copyFile("expenses.json", FILE);
   await run(["total"]);
   await run(["by-category"]);
   await run(["add", "Автобус", "20", "транспорт"]);

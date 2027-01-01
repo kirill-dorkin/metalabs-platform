@@ -59,6 +59,10 @@ async function main() {
   await show("GET", "/entries/1", undefined, entry, bearer(bek));
   await show("PATCH", "/entries/1", { mood: 1 }, entry, bearer(bek));
   await show("PATCH", "/entries/1", { mood: 4 }, entry, bearer(aiperi));
+  // вторая запись Айпери: список просят оба, чужих записей в нём нет
+  await show("POST", "/entries", { text: "Дождь весь день", mood: 3 }, entry, bearer(aiperi));
+  await show("GET", "/entries", undefined, entry, bearer(aiperi));
+  await show("GET", "/entries/1", undefined, entry, bearer(aiperi));
   await show("GET", "/entries", undefined, entry, bearer(bek));
   await show("GET", "/auth/me", undefined, me, bearer(aiperi));
 

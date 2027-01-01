@@ -1,43 +1,26 @@
-// React #6 · Домашнее задание · Форма добавления товара — решение
+// React #6 · Домашнее задание · Форма добавления товара: решение
 import { useState } from "react";
-
-type Category = "audio" | "home" | "games";
-type Product = { id: number; title: string; price: number; category: Category; inStock: boolean; description: string };
-type FormState = { title: string; price: string; category: Category; inStock: boolean; description: string };
-
-const emptyForm: FormState = { title: "", price: "", category: "audio", inStock: false, description: "" };
+import { empty, type Product } from "./form";
 
 export default function App() {
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const [form, setForm] = useState(empty);
   const [submitted, setSubmitted] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
 
   const errors: { title?: string; price?: string } = {};
-  if (form.title.trim().length < 2) errors.title = "Минимум 2 символа";
-  if (form.price === "" || Number(form.price) <= 0) errors.price = "Цена больше 0";
-  const errorCount = Object.keys(errors).length;
+  if (form.title.trim().length < 2) errors.title = "Минимум 2 буквы";
+  if (Number(form.price) <= 0) errors.price = "Цена больше 0";
 
-  const total = products.reduce((s, p) => s + p.price, 0);
+  const total = products.reduce((sum, p) => sum + p.price, 0);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitted(true);
-    if (errorCount > 0) {
-      console.log("Есть ошибки: " + errorCount);
-      return;
-    }
-    const id = products.length ? Math.max(...products.map((p) => p.id)) + 1 : 1;
-    const product: Product = { id, ...form, price: Number(form.price) };
-    setProducts([...products, product]);
-    console.log("Добавлен: " + product.title + " · " + product.price + " сом");
-    setForm(emptyForm);
+    if (errors.title || errors.price) return;
+    setProducts([...products, { id: products.length + 1, title: form.title, price: Number(form.price) }]);
+    console.log("Добавлен: " + form.title + ", " + form.price + " сом");
+    setForm(empty);
     setSubmitted(false);
-  }
-
-  function remove(id: number) {
-    const p = products.find((x) => x.id === id);
-    setProducts(products.filter((x) => x.id !== id));
-    console.log("Удалён: " + p?.title);
   }
 
   return (
@@ -54,14 +37,6 @@ export default function App() {
           <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} />
         </label>
         {submitted && errors.price && <p className="error">{errors.price}</p>}
-        <label>
-          Категория
-          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}>
-            <option value="audio">Звук</option>
-            <option value="home">Дом</option>
-            <option value="games">Игры</option>
-          </select>
-        </label>
         <label className="check">
           <input type="checkbox" checked={form.inStock} onChange={(e) => setForm({ ...form, inStock: e.target.checked })} /> В наличии
         </label>
@@ -70,20 +45,41 @@ export default function App() {
           <textarea value={form.description} maxLength={200} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </label>
         <span className="counter">{form.description.length} / 200</span>
-        <div className="preview">
-          {form.title || "Без названия"} — {form.price || 0} сом · {form.inStock ? "в наличии" : "нет в наличии"}
-        </div>
         <button>Добавить</button>
       </form>
+      <p className="preview">
+        {form.title || "Без названия"} · {form.price || 0} сом · {form.inStock ? "в наличии" : "под заказ"}
+      </p>
       <ul>
         {products.map((p) => (
-          <li key={p.id} className="row">
-            <span>{p.title} — {p.price} сом</span>
-            <button className="secondary" onClick={() => remove(p.id)}>✕</button>
-          </li>
+          <li key={p.id}>{p.title}: {p.price} сом</li>
         ))}
       </ul>
-      <p className="total">Товаров: {products.length} · на сумму {total} сом</p>
+      <p className="total">Товаров: {products.length}, на сумму {total} сом</p>
     </main>
   );
 }
+
+// ОТВЕТЫ
+// 1) Поле показывает значение из состояния, а onChange записывает в состояние каждую букву. Без onChange
+//    состояние не меняется, и React снова показывает прежнее значение.
+// 2) Отправка формы по умолчанию перезагружает страницу, и состояние пропадает. preventDefault это отменяет.
+// 3) Поле отдаёт строку, а пустое поле это "", не 0. Товару нужно число: строки при сложении склеились бы.
+
+// ── БОНУС · КАТЕГОРИЯ И УДАЛЕНИЕ ──
+// Список в форме; в карточке после цены: · {form.category}
+//  <label>
+//    Категория
+//    <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+//      <option>Звук</option>
+//      <option>Дом</option>
+//      <option>Игры</option>
+//    </select>
+//  </label>
+// Номер нового товара в handleSubmit, пустой список отдельно:
+//   id: products.length ? Math.max(...products.map((p) => p.id)) + 1 : 1
+// Строка списка:
+//   <li key={p.id} className="row">
+//     {p.title}: {p.price} сом
+//     <button onClick={() => setProducts(products.filter((x) => x.id !== p.id))}>✕</button>
+//   </li>

@@ -1,14 +1,15 @@
-// Схемы бронирования
+// Схемы: бронь, фильтры списка и номер из адреса
 import { z } from "zod";
 
-const number = () => z.coerce.number({ invalid_type_error: "Должно быть число" });
+const GUESTS = "От 1 до 8 гостей";
+const TIME = "Время в формате ЧЧ:ММ";
 
 export const BookingSchema = z.object({
   name: z.string({ required_error: "Нужно имя" }).trim().min(1, "Нужно имя"),
-  guests: z.number().int().min(1, "От 1 до 8 гостей").max(8, "От 1 до 8 гостей"),
-  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Время в формате ЧЧ:ММ"),
+  guests: z.number({ required_error: GUESTS, invalid_type_error: GUESTS }).int(GUESTS).min(1, GUESTS).max(8, GUESTS),
+  time: z.string({ required_error: TIME }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, TIME),
 });
-export type BookingInput = z.infer<typeof BookingSchema>;
 
-export const BookingQuery = z.object({ time: z.string().optional(), guests: number().int().optional() });
-export const IdParams = z.object({ id: number().int().positive() });
+const fromUrl = z.coerce.number({ invalid_type_error: "Должно быть число" });
+export const BookingQuery = z.object({ time: z.string().optional(), guests: fromUrl.optional() });
+export const IdParams = z.object({ id: fromUrl });
