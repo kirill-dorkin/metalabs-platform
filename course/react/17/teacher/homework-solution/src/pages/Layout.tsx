@@ -1,4 +1,4 @@
-// Каркас: шапка со счётчиком «сегодня» и темой
+// Каркас: шапка со счётчиком «сегодня» (кнопка темы по желанию)
 import { NavLink, Outlet } from "react-router-dom";
 import { useHabits } from "../features/habits/api";
 import { useTheme } from "../features/theme/ThemeContext";

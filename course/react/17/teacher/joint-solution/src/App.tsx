@@ -1,4 +1,4 @@
-// React #17 · Старт вместе · Каркас «Привычки» — решение (маршруты)
+// React #17 · Практика урока · Каркас «Привычки», решение: маршруты
 import { Route, Routes } from "react-router-dom";
 import { HabitPage } from "./pages/HabitPage";
 import { HabitsPage } from "./pages/HabitsPage";

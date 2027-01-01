@@ -3,15 +3,15 @@ const colors = document.querySelectorAll(".color");
 console.log(colors.length);
 
 const lamp = document.querySelector("#lamp");
-const sw = document.querySelector("#switch");
-sw.addEventListener("click", () => {
+const switchButton = document.querySelector("#switch");
+switchButton.addEventListener("click", () => {
   lamp.classList.toggle("on");
   console.log(lamp.classList.contains("on"));
 });
 
 let clicks = 0;
 const clicksEl = document.querySelector("#clicks");
-sw.addEventListener("click", () => {
+switchButton.addEventListener("click", () => {
   clicks++;
   clicksEl.textContent = clicks;
 });

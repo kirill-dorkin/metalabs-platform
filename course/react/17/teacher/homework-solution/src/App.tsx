@@ -1,4 +1,4 @@
-// React #17 · Домашнее задание · Проект «Привычки» — решение (маршруты)
+// React #17 · Домашнее задание · Проект «Привычки», решение: маршруты и обёртка темы (тема по желанию)
 import { Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "./features/theme/ThemeContext";
 import { HabitPage } from "./pages/HabitPage";

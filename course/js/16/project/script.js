@@ -34,8 +34,8 @@ resetButton.addEventListener("click", () => {
 
 // ▸ 6
 document.addEventListener("keydown", (event) => {
-  if (event.key === "r") {
-    resetButton.click();
+  if (event.key === "ArrowUp") {
+    bean.classList.toggle("big");
   }
 });
 // ◂

@@ -11,6 +11,7 @@ need('DTO списка, genre: @IsEnum(Genre)', () => q.field('genre').decorated
 need('маршрут GET /movies: @Query() с классом DTO', () => q);
 need('ответ с полями items, total, page, pages', () => list.uses('items', 'total', 'page', 'pages'));
 need('AppModule: imports: [CommonModule, MoviesModule]', () => c.moduleHas('imports', 'CommonModule', 'MoviesModule'));
+need('MoviesModule: exports: [MoviesService], он понадобится модулю отзывов', () => c.modulesWith('MoviesModule', 'exports', 'MoviesService'));
 step(3);
 need('маршрут GET /movies/:id: NotFoundException("Нет фильма …")', () => c.route('GET', '/movies/:id').news('NotFoundException', (e) => e.deep().says('Нет фильма')));
 need('фильтр @Catch(): { error: { status, message, path } }, иначе 500 «Ошибка сервера»', () => filter.uses('error', 'status', 'message', 'path') && filter.says('Ошибка сервера') && filter.code(500));

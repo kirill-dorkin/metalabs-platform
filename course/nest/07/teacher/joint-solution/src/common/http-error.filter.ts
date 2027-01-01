@@ -11,8 +11,8 @@ export class HttpErrorFilter implements ExceptionFilter {
     let message = "Ошибка сервера";
     if (exception instanceof HttpException) {
       status = exception.getStatus();
-      const body = exception.getResponse() as string | { message: string | string[] };
-      message = typeof body === "string" ? body : Array.isArray(body.message) ? body.message.join("; ") : body.message;
+      const body: any = exception.getResponse();
+      message = Array.isArray(body.message) ? body.message.join("; ") : exception.message;
     }
     ctx.getResponse<Response>().status(status).json({ error: { status, message, path: req.url } });
   }

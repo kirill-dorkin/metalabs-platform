@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  React #17 · Командный хакатон · Старт вместе · ТЗ: каркас «Привычки»
+//  React #17 · Практика урока, каждый делает сам · ТЗ: каркас «Привычки»
 //
 //  Запуск: в терминале VS Code один раз «npm install»,
 //  потом «npm run dev» и откройте адрес из терминала
@@ -7,11 +7,19 @@
 //  Проверка типов: «npm run check» — 0 ошибок.
 //  Пока файл пустой, страница белая, в консоли ошибка про default: так и
 //  надо. Начните шаг 1 с export default function App() { return ( … ); }
-//  Добавили useState или useEffect и сохранили — состояние начнётся
-//  сначала. Это нормально: повторите действия.
+//
+//  Данные учебного сервера живут в браузере и после F5 остаются.
+//  Перед началом и чтобы проверить шаг заново: выполните в консоли
+//  localStorage.clear(), обновите страницу (F5) и повторите действия
+//  шагов по порядку.
+//
+//  Цель на уроке: шаги 1–5. Шаги 6–8 короткие: успели, сделайте и их,
+//  не успели, доделайте дома по желанию.
 //
 //  Готово: main.tsx (Router + React Query), index.css,
-//  src/shared/server.ts — учебный сервер (getHabits, addHabit, checkIn, …).
+//  src/shared/server.ts — учебный сервер (getHabits, addHabit, checkIn, …),
+//  src/pages/Layout.tsx и NotFound.tsx (React #7),
+//  src/shared/ErrorBoundary.tsx (React #14).
 //  Структура проекта, которую строим:
 //    src/App.tsx              — маршруты
 //    src/pages/               — страницы (Layout, HabitsPage, HabitPage, StatsPage, NotFound)
@@ -21,10 +29,11 @@
 
 
 // ── ШАГ 1 · КАРКАС И МАРШРУТЫ ──────────────────────────────────
-// Что: src/pages/Layout.tsx — <main>, <header>: <span className="logo">✅ Привычки</span>,
-//      <nav>: NavLink «Привычки» (to="/" end) и «Статистика» (to="/stats"); <Outlet />.
+// Что: откройте готовый src/pages/Layout.tsx: шапка, две ссылки и <Outlet />.
 //      App: Route "/" с Layout; index → HabitsPage, stats → StatsPage,
-//      habits/:id → HabitPage, * → NotFound (пока — заглушки с <h1>).
+//      habits/:id → HabitPage. Эти три страницы создайте в src/pages,
+//      пока это заглушки с <h1>.
+// Страница: шапка «✅ Привычки», ссылка «Статистика» меняет страницу
 
 
 
@@ -42,6 +51,7 @@
 // Что: HabitsPage — <h1>Мои привычки</h1>, <ul className="habits">:
 //      <li className={done >= target ? "done" : ""}>: <Link to={"/habits/" + id}>{title}</Link>,
 //      <span className="progress">{done}/{target}</span>.
+//      Пока данных нет (isPending): <p className="status">Загрузка…</p>.
 // Проверка: Сервер: GET /habits
 
 
@@ -70,7 +80,9 @@
 // ── ШАГ 6 · СТРАНИЦА ПРИВЫЧКИ ──────────────────────────────────
 // Что: HabitPage: id из useParams; useHabits((list) => list.find((h) => h.id === Number(id))).
 //      <h2>{title}</h2>, <p className="left">Осталось: {target − done}</p> (не меньше 0),
-//      <Link to="/">← Все привычки</Link>; нет — <p className="muted">Привычка не найдена</p>.
+//      <Link to="/">← Все привычки</Link>.
+//      Пока данных нет (isPending): <p className="status">Загрузка…</p>.
+//      Данные пришли, а такой привычки нет: <p className="muted">Привычка не найдена</p>.
 // Подсказка: тот же ключ — данные сразу из кэша. Прошло 30 секунд
 //      (staleTime) — в консоли будет ещё GET, это нормально.
 // Действие: кликните «Чтение 20 минут».
@@ -82,14 +94,16 @@
 // Что: StatsPage: useHabits((list) => ({ checks: сумма done, goals: сколько done >= target,
 //      total: list.length })). <p className="checks">Отметок за неделю: N</p>,
 //      <p className="goals">Выполнено целей: M из K</p>.
+//      Пока данных нет: <p className="status">Загрузка…</p>.
 // Действие: «Статистика».
 // Страница: Отметок за неделю: 10, Выполнено целей: 1 из 4
 
 
 
 // ── ШАГ 8 · 404 И ЛОВУШКА ──────────────────────────────────────
-// Что: NotFound — <h2>Страница не найдена</h2> и ссылка «На главную».
-//      src/shared/ErrorBoundary.tsx (React #14) — вокруг <Outlet /> в Layout,
-//      fallback <p className="fallback">Что-то сломалось</p>.
+// Что: страница NotFound и ловушка ErrorBoundary уже готовы, подключите их.
+//      App: Route * → NotFound, внутри Route с Layout.
+//      Layout: ErrorBoundary вокруг <Outlet />, тогда ошибка одной
+//      страницы не уберёт шапку.
 // Действие: откройте /zzz.
 // Страница: Страница не найдена

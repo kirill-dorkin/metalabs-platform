@@ -4,6 +4,7 @@ const type = (el, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(
 const form = () => document.querySelectorAll("form input");
 // ── HELPERS END ──
 // ── STEP 1 ──
+// ── WAIT 600 ──
 __seen('class="skeleton"', "серые полоски skeleton, пока список грузится");
 __count(".skeleton", 0);
 // ── STEP 2 ──

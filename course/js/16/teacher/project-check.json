@@ -4,5 +4,5 @@
   "const b = document.querySelector('#bean'); b.click(); return b.style.left.endsWith('%') && b.style.top.endsWith('%')",
   "const n = document.querySelector('#night'); n.click(); const on = document.body.classList.contains('night'); n.click(); return on && !document.body.classList.contains('night')",
   "const s = document.querySelector('#score'); s.textContent = '7'; document.querySelector('#reset').click(); return s.textContent === '0'",
-  "const s = document.querySelector('#score'); s.textContent = '7'; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })); return s.textContent === '0'"
+  "const b = document.querySelector('#bean'), press = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' })); press(); const on = b.classList.contains('big'); press(); return on && !b.classList.contains('big')"
 ]

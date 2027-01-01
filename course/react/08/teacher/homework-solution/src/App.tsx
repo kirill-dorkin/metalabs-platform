@@ -1,4 +1,4 @@
-// React #8 · Хакатон · Домашнее задание · MVP «Кинотека» — решение
+// React #8 · Хакатон · Домашнее задание · сайт «Кинотека», решение
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, Route, Routes, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { GENRES, type Genre, type Movie, type Status } from "./types";
@@ -28,31 +28,21 @@ function MovieList({ movies }: { movies: Movie[] }) {
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const genre = params.get("genre");
-  const byRating = params.get("sort") === "rating";
 
-  function setParam(key: string, value: string | null) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    setParams(next);
-  }
-
-  const found = movies
+  const visible = movies
     .filter((m) => !genre || m.genre === genre)
     .filter((m) => m.title.toLowerCase().includes(query.toLowerCase()));
-  const visible = byRating ? [...found].sort((a, b) => b.rating - a.rating) : found;
 
   return (
     <>
       <h1>Фильмы</h1>
       <div className="row">
-        <button className={!genre ? "active" : ""} onClick={() => setParam("genre", null)}>Все</button>
+        <button className={!genre ? "active" : ""} onClick={() => setParams({})}>Все</button>
         {GENRES.map(([value, label]) => (
-          <button key={value} className={genre === value ? "active" : ""} onClick={() => setParam("genre", value)}>
+          <button key={value} className={genre === value ? "active" : ""} onClick={() => setParams({ genre: value })}>
             {label}
           </button>
         ))}
-        <button className={byRating ? "active" : ""} onClick={() => setParam("sort", byRating ? null : "rating")}>По рейтингу</button>
       </div>
       <input placeholder="Поиск" value={query} onChange={(e) => setQuery(e.target.value)} />
       <ul>
@@ -120,13 +110,12 @@ function AddMovie({ onAdd }: { onAdd: (m: NewMovie) => void }) {
   const [form, setForm] = useState<FormState>(emptyForm);
   const [submitted, setSubmitted] = useState(false);
 
-  const errors: string[] = [];
   const year = Number(form.year);
   const rating = Number(form.rating);
   const titleError = form.title.trim().length < 2 ? "Минимум 2 символа" : "";
-  const yearError = form.year === "" || year < 1900 || year > 2026 ? "Год 1900–2026" : "";
+  const yearError = form.year === "" || year < 1900 || year > 2030 ? "Год 1900–2030" : "";
   const ratingError = form.rating === "" || rating < 1 || rating > 10 ? "Рейтинг 1–10" : "";
-  for (const e of [titleError, yearError, ratingError]) if (e) errors.push(e);
+  const errors = [titleError, yearError, ratingError].filter((e) => e !== "");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -217,17 +206,25 @@ export default function App() {
         <Route path="movie/:id" element={<MoviePage movies={movies} favorites={favorites} onToggle={toggleFavorite} />} />
         <Route path="favorites" element={<Favorites movies={movies} favorites={favorites} />} />
         <Route path="add" element={<AddMovie onAdd={addMovie} />} />
-        <Route
-          path="about"
-          element={
-            <>
-              <h1>О проекте</h1>
-              <p className="stats">Фильмов: {movies.length} · в избранном: {favorites.length}</p>
-            </>
-          }
-        />
+        <Route path="about" element={<h1>О проекте</h1>} />
         <Route path="*" element={<h2>Страница не найдена</h2>} />
       </Route>
     </Routes>
   );
 }
+
+// ── БОНУС · СНАЧАЛА ЛУЧШИЕ ──
+// 1) Сортировка. В MovieList меняем КОПИЮ параметров, тогда второй параметр не пропадёт:
+//   const byRating = params.get("sort") === "rating";
+//   function setParam(key: string, value: string | null) {
+//     const next = new URLSearchParams(params);
+//     if (value) next.set(key, value);
+//     else next.delete(key);
+//     setParams(next);
+//   }
+//   const sorted = byRating ? [...visible].sort((a, b) => b.rating - a.rating) : visible;
+// Кнопки: «Все» setParam("genre", null), жанр setParam("genre", value),
+//   <button className={byRating ? "active" : ""} onClick={() => setParam("sort", byRating ? null : "rating")}>По рейтингу</button>
+// В списке вместо visible стоит sorted.
+// 2) О проекте. В маршруте about:
+//   element={<><h1>О проекте</h1><p>Фильмов: {movies.length} · в избранном: {favorites.length}</p></>}

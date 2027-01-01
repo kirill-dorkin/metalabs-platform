@@ -1,8 +1,9 @@
 // Избранное — у каждого пользователя своё
 import { ConflictException, Controller, Delete, Get, HttpCode, Injectable, Module, Param, ParseIntPipe, Post, UseGuards } from "@nestjs/common";
-import { ApiHeader, ApiTags } from "@nestjs/swagger";
+import { ApiSecurity, ApiTags } from "@nestjs/swagger";
 import { Public } from "../common/public.decorator";
-import { User, UserGuard } from "../common/user";
+import { User } from "../common/user.decorator";
+import { UserGuard } from "../common/user.guard";
 import { MoviesModule } from "../movies/movies.module";
 import { MoviesService } from "../movies/movies.service";
 
@@ -11,25 +12,29 @@ export class FavoritesService {
   private byUser = new Map<string, number[]>();
   constructor(private readonly movies: MoviesService) {}
 
-  list(user: string) { return (this.byUser.get(user) ?? []).map((id) => this.movies.findOne(id)); }
+  // идём по каталогу, а не по номерам: убранный фильм выпадает из списка сам
+  list(user: string) {
+    const ids = this.byUser.get(user) ?? [];
+    return this.movies.all().filter((m) => ids.includes(m.id));
+  }
 
   add(user: string, movieId: number) {
     this.movies.findOne(movieId);
     const ids = this.byUser.get(user) ?? [];
     if (ids.includes(movieId)) throw new ConflictException("Уже в избранном");
     this.byUser.set(user, [...ids, movieId]);
-    return { user, count: ids.length + 1 };
+    return { user, count: this.list(user).length };
   }
 
   remove(user: string, movieId: number) {
     this.byUser.set(user, (this.byUser.get(user) ?? []).filter((id) => id !== movieId));
   }
 
-  total() { return [...this.byUser.values()].reduce((s, ids) => s + ids.length, 0); }
+  total() { return [...this.byUser.keys()].reduce((sum, user) => sum + this.list(user).length, 0); }
 }
 
 @ApiTags("favorites")
-@ApiHeader({ name: "x-user", required: true })
+@ApiSecurity("user")
 @Public()
 @UseGuards(UserGuard)
 @Controller("favorites")

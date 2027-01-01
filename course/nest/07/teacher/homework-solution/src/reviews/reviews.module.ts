@@ -31,8 +31,6 @@ export class ReviewsService {
     return { movieId, count: list.length, avg };
   }
 
-  all() { return this.reviews; }
-
   remove(id: number) {
     if (!this.reviews.some((r) => r.id === id)) throw new NotFoundException("Нет отзыва " + id);
     this.reviews = this.reviews.filter((r) => r.id !== id);

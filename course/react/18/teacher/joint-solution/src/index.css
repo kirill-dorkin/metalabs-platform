@@ -29,4 +29,4 @@ button.active{background:#0b6e8a;color:#fff}
 .toast{position:fixed;right:24px;bottom:24px;padding:12px 18px;border-radius:12px;background:#1d1f24;color:#fff;font-weight:700;box-shadow:0 10px 30px #0004}
 .toast.error{background:#c0392b}
 footer{margin-top:20px;padding-top:12px;border-top:1px solid #e1e6ef;display:flex;justify-content:flex-end}
-@media (max-width:600px){body{padding:12px}main{padding:16px;border-radius:14px}header{flex-wrap:wrap}}
+@media (max-width:600px){body{padding:12px}main{padding:16px;border-radius:14px}header{flex-wrap:wrap}.modal{min-width:0;margin:0 16px}}

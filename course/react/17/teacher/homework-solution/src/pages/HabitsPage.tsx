@@ -50,6 +50,7 @@ export function HabitsPage() {
         </button>
       </div>
       {habits.isPending && <p className="status">Загрузка…</p>}
+      {habits.isError && <p className="error">Не удалось загрузить привычки</p>}
       {habits.data && visible.length === 0 && <p className="empty">Здесь пока пусто</p>}
       <ul className="habits">
         {visible.map((h) => (

@@ -7,6 +7,7 @@ header p { margin: 0; font-size: 20px; }
 #score { font-size: 30px; }
 .field { position: relative; flex: 1; min-height: 260px; margin: 16px 0; border-radius: 20px; background: #e7d5bf; }
 .night .field { background: #33241d; }
-#bean { position: absolute; left: 45%; top: 40%; width: 56px; height: 72px; border: 0; border-radius: 50%; background: linear-gradient(100deg, #6f4327 46%, #3b2417 47% 53%, #7d4e2f 54%); cursor: pointer; transition: left 0.15s, top 0.15s; }
+#bean { position: absolute; left: 45%; top: 40%; width: 56px; height: 72px; border: 0; border-radius: 50%; background: linear-gradient(100deg, #6f4327 46%, #3b2417 47% 53%, #7d4e2f 54%); cursor: pointer; transition: left 0.15s, top 0.15s, transform 0.15s; }
+#bean.big { transform: scale(1.5); }
 footer { display: flex; gap: 12px; }
 footer button { padding: 12px 20px; border: 0; border-radius: 12px; background: #6f4327; color: #fff; font-size: 16px; cursor: pointer; }

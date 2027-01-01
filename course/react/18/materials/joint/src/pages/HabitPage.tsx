@@ -16,6 +16,7 @@ export function HabitPage() {
   useTitle(habit.data?.title ?? "Привычка");
 
   if (habit.isPending) return <p className="status">Загрузка…</p>;
+  if (habit.isError) return <p className="error">Не удалось загрузить привычки</p>;
   if (!habit.data) return <p className="muted">Привычка не найдена</p>;
   const h = habit.data;
 

@@ -10,7 +10,8 @@ export function StatsPage() {
   const reset = useResetWeek();
   const [asking, setAsking] = useState(false);
 
-  if (!habits.data) return <p className="status">Загрузка…</p>;
+  if (habits.isPending) return <p className="status">Загрузка…</p>;
+  if (habits.isError) return <p className="error">Не удалось загрузить привычки</p>;
   const list = habits.data;
   const checks = list.reduce((s, h) => s + h.done, 0);
   const goals = list.filter((h) => h.done >= h.target).length;
@@ -24,7 +25,7 @@ export function StatsPage() {
         const pct = Math.min(100, Math.round((h.done / h.target) * 100));
         return (
           <div key={h.id} className="stat">
-            <span>{h.title} — {pct}%</span>
+            <span>{h.title}: {pct}%</span>
             <div className="bar" style={{ width: pct + "%" }} />
           </div>
         );

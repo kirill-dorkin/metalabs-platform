@@ -1,4 +1,4 @@
-// Тема: контекст, провайдер и хук (React #9)
+// БОНУС · Тема: контекст, провайдер и хук (React #9)
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 type Theme = "light" | "dark";
@@ -20,6 +20,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme() {
   const value = useContext(ThemeContext);
-  if (!value) throw new Error("useTheme — только внутри ThemeProvider");
+  if (!value) throw new Error("useTheme работает только внутри ThemeProvider");
   return value;
 }
