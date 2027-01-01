@@ -25,7 +25,7 @@ async function load() {
   if (state.status === 'done') return renderReview();
   const first = state.questions.findIndex((q) => !q.choice.length);
   index = first === -1 ? state.questions.length : first;
-  render();
+  render(false);
   // подсказки ученику (16.11): один раз при первом тесте; «?» в шапке — снова
   import('/app/tours.js').then((m) => m.tourFor('quiz-test', { delay: 900, ready: () => !!document.querySelector('.qz-options') })).catch(() => { /* */ });
 }
@@ -51,8 +51,11 @@ function header() {
   </header>`;
 }
 
-function render() {
-  if (index >= state.questions.length) return renderFinish();
+// новый вопрос: фокус на нём, варианты следующие по Tab, и программа чтения с экрана его произносит (02.01: фокус сбрасывался в начало страницы)
+function focusTitle() { const h = $('.qz-q'); h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+
+function render(moved = true) {
+  if (index >= state.questions.length) { renderFinish(); if (moved) focusTitle(); return; }
   const q = state.questions[index];
   draft = [...(q.draft || q.choice)]; // отмечено, но не отправлено: при возврате к вопросу отметка на месте (02.01)
   const multi = q.type === 'multi';
@@ -74,6 +77,7 @@ function render() {
   </main>`;
   paintOptions();
   bindCommon();
+  if (moved) focusTitle();
   $$('.qz-opt').forEach((b) => b.addEventListener('click', () => {
     const i = Number(b.dataset.opt);
     if (multi) draft = draft.includes(i) ? draft.filter((x) => x !== i) : [...draft, i];

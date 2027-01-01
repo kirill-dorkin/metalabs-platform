@@ -6,6 +6,7 @@ import { $, $$, api, esc, credit, store, deviceId, accountBox, wireAccountBox } 
 $('#credit').innerHTML = credit();
 
 const TRACKS = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const tab = (l) => (l.track === 'htmlx' ? 'html' : l.track); // второй месяц растянутой группы (#14–#26) стоит во вкладке HTML&CSS (02.01: его не было нигде)
 let lessons = [];
 let track = store.get('mlq_track') || 'js';
 let chosen = null;
@@ -23,16 +24,18 @@ function showError(text) {
 }
 
 function renderTracks() {
-  const present = Object.keys(TRACKS).filter((t) => lessons.some((l) => l.track === t));
+  const present = Object.keys(TRACKS).filter((t) => lessons.some((l) => tab(l) === t));
   if (!present.includes(track)) track = present[0];
   $('#tracks').innerHTML = present.map((t) => `<button type="button" role="tab" aria-selected="${t === track}" class="jn-track${t === track ? ' on' : ''}" data-t="${t}">${TRACKS[t]}</button>`).join('');
   $$('[data-t]').forEach((b) => b.addEventListener('click', () => { track = b.dataset.t; store.set('mlq_track', track); renderTracks(); renderList(); }));
 }
 
+const row = (l) => `<button type="button" role="radio" aria-checked="${chosen?.id === l.id}" class="jn-lesson${chosen?.id === l.id ? ' on' : ''}" data-id="${l.id}">
+    <span class="jn-n">#${l.n}</span><span>${esc(l.title.replace(/^[^.]+\.\s*/, ''))}</span></button>`;
 function renderList() {
-  const items = lessons.filter((l) => l.track === track).sort((a, b) => b.n - a.n); // свежие уроки — сверху
-  $('#list').innerHTML = items.map((l) => `<button type="button" role="radio" aria-checked="${chosen?.id === l.id}" class="jn-lesson${chosen?.id === l.id ? ' on' : ''}" data-id="${l.id}">
-    <span class="jn-n">#${l.n}</span><span>${esc(l.title.replace(/^[^.]+\.\s*/, ''))}</span></button>`).join('');
+  const fresh = (t) => lessons.filter((l) => l.track === t).sort((a, b) => b.n - a.n).map(row).join(''); // свежие уроки — сверху
+  const more = track === 'html' ? fresh('htmlx') : '';
+  $('#list').innerHTML = fresh(track) + (more && '<p class="jn-who">Второй месяц HTML&amp;CSS</p>' + more);
   $$('#list .jn-lesson').forEach((b) => b.addEventListener('click', () => pick(lessons.find((l) => l.id === b.dataset.id), false)));
 }
 
@@ -65,6 +68,7 @@ function renderMe(group, me) {
   $('#rosterBox').classList.remove('hidden');
   $('#nameField').classList.add('hidden');
   const lead = $('.join-hero .lead');
+  $('#go').classList.toggle('hidden', !me); // кнопка на экране одна: не вошёл — та, что входит и сразу начинает тест (02.01)
   if (me) {
     known = me.name;
     $('.jn-who').firstChild.textContent = 'Это вы ';
@@ -78,7 +82,8 @@ function renderMe(group, me) {
     known = '';
     $('.jn-who').firstChild.textContent = 'Войдите ';
     $('#roster').innerHTML = accountBox() + '<small class="field-hint" style="display:block;margin-top:6px">Номер и пароль от кабинета MetaLabs. Спросим один раз на этом устройстве.</small>';
-    wireAccountBox((st) => renderMe(group, { name: st.name })); // вошёл: устройство привязано — «Это вы», дальше без вопросов
+    $('#accGo').textContent = 'Войти и начать тест'; $('#accGo').classList.add('big');
+    wireAccountBox((st) => { renderMe(group, { name: st.name }); $('#join').requestSubmit(); }); // вошёл: устройство привязано
     if (lead) lead.textContent = 'Войдите номером телефона и паролем — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
   }
 }
@@ -98,7 +103,7 @@ async function fromCabinet(lesson) {
   $('#nameField').classList.add('hidden');
   $('.jn-who').firstChild.textContent = 'Это вы ';
   $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${esc(meName)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
-  $('#notMe').onclick = () => { meName = ''; if (lesson.group?.needCode) renderMe(lesson.group, null); else { $('#rosterBox').classList.add('hidden'); $('#nameField').classList.remove('hidden'); } };
+  $('#notMe').onclick = () => { meName = ''; if (lesson.group?.needCode) renderMe(lesson.group, null); else { $('#go').classList.remove('hidden'); $('#rosterBox').classList.add('hidden'); $('#nameField').classList.remove('hidden'); } };
   const lead = $('.join-hero .lead');
   if (lead) lead.textContent = w.homework && !w.test.ok
     ? 'Ответьте верно на все вопросы, и откроется домашнее задание. Ошиблись: посмотрите разбор и пройдите тест ещё раз.'
@@ -115,7 +120,7 @@ async function load() {
   if (wanted && (!fromLink || G)) {
     try { fromLink = await api('/api/lesson/info?id=' + encodeURIComponent(wanted) + (G ? '&g=' + encodeURIComponent(G) + '&device=' + encodeURIComponent(deviceId()) : '')); } catch (e) { if (broke(e)) return lost(e); /* иначе остаётся урок из списка */ }
   }
-  if (fromLink) { track = fromLink.track; pick(fromLink, true); }
+  if (fromLink) { track = tab(fromLink); pick(fromLink, true); }
   if (fromLink?.group?.needCode) renderMe(fromLink.group, fromLink.me);
   if (ME && fromLink) try { await fromCabinet(fromLink); } catch (e) { return lost(e); }
   renderTracks();

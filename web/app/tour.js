@@ -63,7 +63,7 @@ export function showTour() {
   const steps = current.steps.filter((s) => !s.el || visible(document.querySelector(s.el)));
   if (!steps.length) return false;
   close();
-  const key = current.key;
+  const key = current.key, from = document.activeElement;
   let i = 0;
   box = document.createElement('div');
   box.className = 'tour';
@@ -114,13 +114,22 @@ export function showTour() {
   box.addEventListener('touchmove', stop, { passive: false });
   box._unlock = () => { unlock(); document.body.style.overflow = was.b; ro?.disconnect(); cancelAnimationFrame(raf); };
   box._frame = frame;
-  const go = (d) => { i += d; if (i >= steps.length) return finish(); i = Math.max(0, i); place(); };
-  tip.querySelector('.tour-next').onclick = () => go(1);
+  box._from = from;
+  const go = (d) => { i += d; if (i >= steps.length) return finish(); i = Math.max(0, i); place(); if (!tip.contains(document.activeElement)) next.focus(); }; // «Назад» спряталась вместе с рамкой фокуса
+  const next = tip.querySelector('.tour-next');
+  next.onclick = () => go(1);
   tip.querySelector('.tour-back').onclick = () => go(-1);
   tip.querySelector('.tour-skip').onclick = finish;
   box.addEventListener('click', (e) => { if (e.target === box || e.target === hole) finish(); });
   box._key = (e) => {
+    e.stopPropagation(); // пока подсказка открыта, клавиши не для страницы под ней (02.01: Enter отвечал на вопрос теста)
+    const on = e.target.closest?.('.tour-acts button');
     if (e.key === 'Escape') finish();
+    else if (e.key === 'Tab') { // фокус ходит только по кнопкам подсказки
+      e.preventDefault();
+      const all = [...tip.querySelectorAll('button')].filter((b) => !b.hidden), at = all.indexOf(on);
+      all[at < 0 ? all.length - 1 : (at + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus();
+    } else if (on && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (!e.repeat) on.click(); } // нажимается кнопка, на которой рамка
     else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); go(1); }
     else if (e.key === 'ArrowLeft') go(-1);
     else if (/^( |PageUp|PageDown|Home|End|ArrowUp|ArrowDown)$/.test(e.key) && !e.target.closest?.('input, textarea, [contenteditable]')) e.preventDefault(); // клавиши прокрутки страницы
@@ -133,7 +142,7 @@ export function showTour() {
   place();
   const mine = box;
   requestAnimationFrame(() => { if (box === mine) box._frame(); }); // высота пузыря известна после первой отрисовки; закрыли раньше кадра — этих подсказок уже нет
-  tip.querySelector('.tour-next').focus();
+  next.focus();
   return true;
 }
 
@@ -145,7 +154,9 @@ function close() {
   removeEventListener('animationend', box._frame, true);
   removeEventListener('scroll', box._frame, true);
   box._unlock();
+  const from = box._from;
   box.remove(); box = null;
+  if (from?.isConnected && from !== document.body) from.focus({ preventScroll: true }); // обратно туда, откуда открыли
   document.body.classList.remove('tour-on');
 }
 // уходим со страницы (другой раздел кабинета) — подсказки прошлой страницы не нужны
