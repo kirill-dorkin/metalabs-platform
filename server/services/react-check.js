@@ -101,7 +101,7 @@ export async function prepare(lessonId, part, files) {
   if (!files || typeof files !== 'object' || Array.isArray(files)) throw new HttpError(400, 'Нет файлов');
   const spec = { ...t.spec, id: canon(lessonId) + ':' + part, steps: t.steps };
   const none = (text) => ({ spec, js: {}, css: {}, public: {}, errors: [{ file: '', line: 0, text }] });
-  const own = rooted(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, String(v ?? '').replace(/^\uFEFF/, '')])), part, t.spec.entry);
+  const own = rooted(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, String(v ?? '').replace(/^\uFEFF/, '')])), part.split(':')[0], t.spec.entry);
   if (!own) return none(`Не нашли ${t.spec.console ? 'src/main.ts' : 'src/App.tsx'}: пришлите папку практики целиком, вместе с папкой src`);
   // чего ученик не прислал (main.tsx, данные), берём из заготовки; данные public/ всегда из заготовки: по ним составлено ТЗ
   // (App.jsx вместо App.tsx — тоже App: пустую заготовку с тем же именем не подставляем)

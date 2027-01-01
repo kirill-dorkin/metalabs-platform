@@ -120,7 +120,8 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
       // работы урока: тест (ok — все ответы верные, открыто ДЗ), самостоятельное и домашнее (сдано, оценка), оценка за урок
       work,
       testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
-      homework: hw ? { total: practice.checkedOf(hw), done: Math.max(best('homework'), l.practice?.homework?.best || 0), // и сданное архивом
+      homework: hw ? { total: Math.min(practice.checkedOf(hw), l.practice?.homework?.total || Infinity), done: // прежнее домашнее могло быть короче: сдано всё значит всё
+        Math.max(best('homework'), l.practice?.homework?.best || 0), // и сданное архивом
         task: `/view/?l=${l.lessonId}&p=homework&me=1` } : null,
       parts: practice.PARTS.filter((part) => avail[part]).map((part) => ({ part, total: practice.checkedOf(avail[part]), done: best(part), task: `/view/?l=${l.lessonId}&p=${part}` })),
       cheat: isIntro(l.lessonId) ? null : `/${l.lessonId}/materials/SUMMARY.md`, steps: stepsLeft(house.steps[l.lessonId], work),

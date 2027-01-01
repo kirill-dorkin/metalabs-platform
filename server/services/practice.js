@@ -24,12 +24,17 @@ export const PARTS = ['joint', 'solo', 'homework'];
 export const EVERY_MS = 30_000;
 export const DETAIL_AFTER = 3;
 
+const BEFORE = 'homework:before';
 let CHECKS = null;
 function checks() {
   if (!CHECKS) {
     try { CHECKS = JSON.parse(fs.readFileSync(new URL('../../engine/practice-checks.json', import.meta.url), 'utf8')); } catch { CHECKS = {}; }
     // практики Git — отдельным файлом (собирается вручную: нужны bash и git) — scripts/export-git.mjs
     try { for (const [id, parts] of Object.entries(JSON.parse(fs.readFileSync(new URL('../../engine/git-checks.json', import.meta.url), 'utf8')))) CHECKS[id] = { ...(CHECKS[id] || {}), ...parts }; } catch { /* нет файла */ }
+    // прежние версии домашних (01.01, scripts/freeze-homework.mjs): отдельной частью «homework:before», наружу их не показываем
+    let before = {};
+    try { before = JSON.parse(fs.readFileSync(new URL('../../engine/homework-before.json', import.meta.url), 'utf8')); } catch { /* ничего не меняли */ }
+    for (const [store, to] of [['practice', CHECKS], ['git', CHECKS], ['react', reactChecks()], ['static', staticChecks()]]) for (const [id, t] of Object.entries(before[store] || {})) if (to[id]) to[id] = { ...to[id], [BEFORE]: t };
     // практики React — scripts/export-react.mjs
     for (const [id, parts] of Object.entries(reactChecks())) CHECKS[id] = { ...(CHECKS[id] || {}), ...Object.fromEntries(Object.entries(parts).map(([part, t]) => [part, { ...t, mode: 'react' }])) };
     // Node и Nest: проверка по коду, код не выполняется (scripts/export-static.mjs, server/services/static-check.js)
@@ -48,7 +53,7 @@ function taskOf(lessonId, part) {
 export function available(lessonId) {
   const l = checks()[canon(lessonId)] || {};
   // что сделать, как и что проверить: те же строки, что в ТЗ заготовки (она открыта всем), для страницы «Практика в браузере»
-  return Object.fromEntries(Object.entries(l).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map(({ n, title, checked, what, how, hint, see }) => ({ n, title, checked, ...(what ? { what } : {}), ...(how ? { how } : {}), ...(hint ? { hint } : {}), ...(see ? { see } : {}) })), files: t.files }]));
+  return Object.fromEntries(Object.entries(l).filter(([part]) => part !== BEFORE).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map(({ n, title, checked, what, how, hint, see }) => ({ n, title, checked, ...(what ? { what } : {}), ...(how ? { how } : {}), ...(hint ? { hint } : {}), ...(see ? { see } : {}) })), files: t.files }]));
 }
 
 // сколько шагов проверяются сами: «сдано полностью» считают по ним, остальные ученик сверяет сам (27.12)
@@ -156,11 +161,28 @@ export function onlyPart(files, part) {
   return Object.fromEntries(inside(part).map((f) => [f, files[f]]));
 }
 
+// Какое домашнее прислали: новое или скачанное до переделки. Узнаём по названиям шагов, они стоят в файле ученика.
+// Не понять (комментарии стёрты): 'both' — проверим по обоим и возьмём лучшее
+export function versionOf(now, before, files) {
+  const text = Object.values(files).filter((x) => typeof x === 'string').join('\n');
+  const hits = (t) => t.steps.filter((s) => text.includes(`ШАГ ${s.n} · ${s.title}`)).length / t.steps.length;
+  const a = hits(now), b = hits(before);
+  return a === b ? 'both' : a > b ? 'now' : 'before';
+}
+
 // Проверка без сохранения → { steps, done, total, first, notes }
 export async function grade(lessonId, part, rawFiles) {
+  const before = part === 'homework' && checks()[canon(lessonId)]?.[BEFORE];
+  if (!before) return gradeAs(lessonId, part, rawFiles);
+  const v = versionOf(taskOf(lessonId, part), before, onlyPart(rawFiles, part));
+  if (v !== 'both') return gradeAs(lessonId, v === 'now' ? part : BEFORE, rawFiles);
+  const [a, b] = [await gradeAs(lessonId, part, rawFiles), await gradeAs(lessonId, BEFORE, rawFiles)];
+  return b.total && b.done / b.total > a.done / (a.total || 1) ? b : a;
+}
+async function gradeAs(lessonId, part, rawFiles) {
   const t = taskOf(lessonId, part);
   // «Блокнот» Windows ставит в начало файла невидимый знак \uFEFF: в браузере он не мешает, не должен и здесь
-  rawFiles = Object.fromEntries(Object.entries(onlyPart(rawFiles, part)).map(([f, x]) => [f, typeof x === 'string' && x[0] === '\uFEFF' ? x.slice(1) : x]));
+  rawFiles = Object.fromEntries(Object.entries(onlyPart(rawFiles, part.split(':')[0])).map(([f, x]) => [f, typeof x === 'string' && x[0] === '\uFEFF' ? x.slice(1) : x]));
   if (t.mode === 'js') return gradeJs(t, rawFiles);
   if (t.mode === 'git') return gradeGit(t, rawFiles);
   if (t.mode === 'react') return gradeReact(lessonId, part, rawFiles);

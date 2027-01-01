@@ -20,7 +20,8 @@ export function lessonSteps(l, row, hwTotal) {
   const test = isIntro(l.id) ? null : row?.test?.passed ? 1 : 0;
   // был на уроке; не был — догнал тестом; записи о присутствии нет (вели без трансляции, пришёл в группу позже) — урок засчитан
   const lesson = row?.att ? (here(row.att) ? 1 : test || 0) : l.done ? 1 : 0;
-  return { lesson, test, hw: hwTotal ? Math.min(1, (row?.practice?.homework?.best || 0) / hwTotal) : null };
+  const hw = row?.practice?.homework; // total попытки: домашнее могли переделать, у сданного прежнего шагов было другое число (01.01)
+  return { lesson, test, hw: hwTotal ? Math.min(1, (hw?.best || 0) / Math.min(hwTotal, hw?.total || hwTotal)) : null };
 }
 
 // Этап дома: доля сделанных шагов всего курса. p — программа группы, rows — уроки ученика (summary.studentLessons)
