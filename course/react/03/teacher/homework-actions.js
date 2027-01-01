@@ -53,18 +53,12 @@ btn("−").click();
 // ── WAIT ──
 __expect(".qty", "Количество: 1");
 // ── STEP 3 ──
-btn("S").click();
+btn("Сменить цвет").click();
 // ── WAIT ──
-__expect(".size", "Размер: S");
-__count("button.active", 1, "S");
-// ── STEP 4 ──
-btn("♡").click();
-// ── WAIT ──
-btn("♥").click();
-// ── WAIT ──
+__expect(".color", "Цвет: белая");
 // ── RELOAD ──
-// ── STEP 5 AFTER 3 ──
-btn("S").click();
+// ── STEP 4 AFTER 3 ──
+btn("Сменить цвет").click();
 // ── WAIT ──
 btn("+").click();
 // ── WAIT ──
@@ -72,27 +66,22 @@ btn("+").click();
 // ── WAIT ──
 btn("В корзину").click();
 // ── WAIT ──
-// ── STEP 6 AFTER 3 5 ──
-btn("L").click();
+// ── STEP 5 AFTER 4 ──
+__expect(".cart", "Позиций: 1");
+// ── STEP 6 AFTER 4 5 ──
+btn("Набор").click();
 // ── WAIT ──
-btn("−").click();
+__expect(".cart", "Позиций: 3");
+// ── STEP 7 AFTER 4 5 6 ──
+btn("Убрать синие").click();
 // ── WAIT ──
-btn("−").click();
+__expect(".cart", "Позиций: 2");
+// ── STEP 8 ──
+btn("Подарок").click();
 // ── WAIT ──
-btn("В корзину").click();
+__expect(".order", "Подарок едет в Бишкек");
+btn("Везти в Ош").click();
 // ── WAIT ──
-// ── STEP 7 AFTER 5 6 ──
-__expect(".total", "Итого: 4800 сом");
-// ── STEP 8 AFTER 5 6 7 ──
-btn("Удалить первую").click();
-// ── WAIT ──
-__expect(".total", "Итого: 1200 сом");
-// ── STEP 9 AFTER 5 6 8 ──
-btn("Применить SALE10").click();
-// ── WAIT ──
-__expect(".final", "К оплате: 1080 сом");
-// ── RELOAD ──
-// ── STEP 10 AFTER 1 ──
-btn("+5").click();
-// ── WAIT ──
-__expect(".qty", "Количество: 6");
+__expect(".order", "Подарок едет в Ош");
+// ── STEP 9 AFTER 4 6 7 8 ──
+__expect(".total", "Итого: 4950 сом");
