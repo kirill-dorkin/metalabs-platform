@@ -13,15 +13,19 @@ const P = path.posix;
 const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 
 // files: { 'index.html': '…', 'css/style.css': '…' } — пути от корня проекта
-// → { lines: [{ step, text }], notes: ['…'] }; notes — разбор ученику (вложенность тегов, ошибки CSS, нет файла стилей)
-export function runMarkup(files, checkSrc, { timeout = 1500 } = {}) {
-  const lines = [], notes = [];
+// given: имена файлов заготовки. Их школа раздала сама, поэтому ссылка на такой файл верная, даже если его не прислали (02.01:
+// страница «Практика в браузере» картинок не шлёт, и верный путь к фото назывался «не тем»)
+// → { lines: [{ step, text, whole? }], notes: ['…'], missing: [страницы заготовки, которых нет в работе] }; notes — разбор ученику
+export function runMarkup(files, checkSrc, { timeout = 1500, given = [] } = {}) {
+  const lines = [], notes = [], missing = [];
   let doc, sheet, here = '', step = 0;
   const has = (rel) => Object.prototype.hasOwnProperty.call(files, rel);
   const load = (rel) => {
     const file = P.normalize(P.join(here, rel)).replace(/^\.\//, '');
-    if (!has(file)) { notes.push('Нет файла ' + file); doc = parseHTML('<!DOCTYPE html><html><head></head><body></body></html>').document; sheet = new StyleSheet(''); return; }
+    if (!has(file)) { notes.push('Нет файла ' + file); if (given.includes(file)) missing.push(file); doc = parseHTML('<!DOCTYPE html><html><head></head><body></body></html>').document; sheet = new StyleSheet(''); return; }
     const html = files[file];
+    const doctype = /^[ \t]*<!doctype html>/im; // написал страницу внутри комментария с заданием: файл для браузера пустой
+    if (doctype.test(html) && !doctype.test(html.replace(/<!--[\s\S]*?(-->|$)/g, ''))) notes.push(file + ': ваш код стоит внутри комментария, браузер его не видит. Перенесите его ниже строки -->');
     for (const e of nestingErrors(html).slice(0, 5)) notes.push(file + ': ' + e);
     const full = /<html[\s>]/i.test(html) ? html : `<!DOCTYPE html><html><head></head><body>${html}</body></html>`;
     doc = parseHTML(full).document;
@@ -32,7 +36,7 @@ export function runMarkup(files, checkSrc, { timeout = 1500 } = {}) {
       if (/^([a-z]+:)?\/\//i.test(href)) continue; // внешний адрес (шрифт Google Fonts, HTML&CSS #16): не файл ученика
       const f = P.normalize(P.join(here, href));
       if (has(f)) cssText += files[f] + '\n';
-      else notes.push('Не найден файл стилей «' + href + '» — проверьте href в <link>');
+      else { notes.push('Не найден файл стилей «' + href + '» — проверьте href в <link>'); if (given.includes(f)) missing.push(f); }
     }
     for (const st of doc.querySelectorAll('style')) cssText += st.textContent + '\n';
     sheet = new StyleSheet(cssText);
@@ -44,11 +48,12 @@ export function runMarkup(files, checkSrc, { timeout = 1500 } = {}) {
     get doc() { return doc; },
     log: (...a) => lines.push({ step, text: a.join(' ') }),
     step: (n) => { step = Number(n) || 0; },
+    whole: (name, value) => lines.push({ step, text: name + ': ' + value, whole: true }), // сверка всей страницы: compareSteps
     open: (rel) => { here = ''; load(rel); },
     exists: (rel) => {
       if (!rel || /^[a-z]+:/i.test(rel) || rel.startsWith('#')) return false;
       const f = P.normalize(P.join(here, String(rel).split('#')[0]));
-      return !f.startsWith('..') && has(f);
+      return !f.startsWith('..') && (has(f) || given.includes(f));
     },
     $, $$: (sel) => [...doc.querySelectorAll(sel)],
     text: (sel) => { const el = $(sel); return el ? clean(el.textContent) : '—'; },
@@ -72,7 +77,7 @@ export function runMarkup(files, checkSrc, { timeout = 1500 } = {}) {
       if (/timed out/i.test(String(e && e.message))) throw new Error('Проверка выполнялась слишком долго');
     }
   }
-  return { lines, notes: [...new Set(notes)] };
+  return { lines, notes: [...new Set(notes)], missing };
 }
 
 // Текст проверки → операторы верхнего уровня (копим строки, пока кусок не станет целым скриптом)
@@ -92,16 +97,19 @@ export function statements(src) {
 }
 
 // Сравнить вывод ученика с эталоном по шагам: шаг сделан, если все его строки совпали.
-// want: [{ step, text }] (эталон, собран при сборке) → [{ n, ok, got: [строки ученика, где не совпало] }]
+// want: [{ step, text, whole? }] (эталон, собран при сборке) → [{ n, ok, bad: [строки ученика, где не совпало] }]
+// whole — строка про всю страницу (дерево тегов): её портит ошибка любого шага. Поэтому, пока не сделан другой шаг, остальное
+// в этом шаге верно, он засчитан: одна ошибка снимает один шаг, а не два (02.01)
 export function compareSteps(want, got) {
   const byStep = (arr) => arr.reduce((m, l) => ((m[l.step] ||= []).push(l.text), m), {});
-  const W = byStep(want), G = byStep(got);
-  return Object.keys(W).map(Number).sort((a, b) => a - b).map((n) => {
+  const W = byStep(want), G = byStep(got), whole = new Set(want.filter((l) => l.whole).map((l) => l.text));
+  const res = Object.keys(W).map(Number).sort((a, b) => a - b).map((n) => {
     const w = W[n], g = G[n] || [];
     const bad = [];
     for (let i = 0; i < Math.max(w.length, g.length); i++) if (w[i] !== g[i] && (g[i] === undefined || w[i] === undefined || sameValue(w[i]) !== sameValue(g[i]))) bad.push({ i, got: g[i] ?? null, label: labelOf(w[i] ?? g[i]) });
-    return { n, ok: bad.length === 0, bad };
+    return { n, ok: bad.length === 0, bad, side: w.some((t) => !whole.has(t)) && bad.every((b) => whole.has(w[b.i])) };
   });
+  return res.map(({ side, ...r }) => (!r.ok && side && res.some((x) => !x.ok && !x.side) ? { ...r, ok: true, bad: [] } : r));
 }
 // «кнопка: submit · Записаться» → «кнопка» (что проверялось — без ожидаемого значения)
 export function labelOf(line) {

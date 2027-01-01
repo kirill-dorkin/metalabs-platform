@@ -102,7 +102,7 @@ export async function prepare(lessonId, part, files) {
   const spec = { ...t.spec, id: canon(lessonId) + ':' + part, steps: t.steps };
   const none = (text) => ({ spec, js: {}, css: {}, public: {}, errors: [{ file: '', line: 0, text }] });
   const own = rooted(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, String(v ?? '').replace(/^\uFEFF/, '')])), part.split(':')[0], t.spec.entry);
-  if (!own) return none(`Не нашли ${t.spec.console ? 'src/main.ts' : 'src/App.tsx'}: пришлите папку практики целиком, вместе с папкой src`);
+  if (!own) return none(`Не нашли ${t.spec.console ? 'src/main.ts' : 'src/App.tsx'}: откройте папку src и выберите файлы из неё или сожмите папку задания в .zip`);
   // чего ученик не прислал (main.tsx, данные), берём из заготовки; данные public/ всегда из заготовки: по ним составлено ТЗ
   // (App.jsx вместо App.tsx — тоже App: пустую заготовку с тем же именем не подставляем)
   const stem = (k) => k.replace(CODE, '').toLowerCase(), have = new Set(Object.keys(own).map(stem));

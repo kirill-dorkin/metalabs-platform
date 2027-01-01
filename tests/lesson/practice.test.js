@@ -100,7 +100,7 @@ test('автопроверка практики: эталон ✓, загото�
 
     // без index.html
     const empty = await practice.grade('html/13', 'joint', { 'style.css': 'body{}' });
-    assert.equal(empty.done, 0); assert.match(empty.notes[0], /нет index.html/);
+    assert.equal(empty.done, 0); assert.match(empty.notes[0], /Не хватает файла index\.html/);
 
     // три попытки на одном шаге — подсказка подробнее (время — через сервис)
     const t0 = Date.now() + 60_000;

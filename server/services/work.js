@@ -98,11 +98,13 @@ export async function testOf(st, group, lessonId) {
 }
 
 // ───────── сдачи
+// чем оценка автопроверки отличается от сделанных шагов: −1 снята за срок, больше нуля осталась прежняя, полученная вовремя (02.01)
+const shiftOf = (r, auto) => (r.graded_role === 'auto' && auto?.total ? Number(r.grade) - autoMark(auto.done, auto.total) : 0);
 const view = (r) => (r ? {
   id: r.id, at: Number(r.created_at), files: JSON.parse(r.files || '[]').length, size: Number(r.size), status: r.status,
   grade: r.grade === null || r.grade === undefined ? null : Number(r.grade), comment: r.comment || '', by: r.graded_by || null, byRole: r.graded_role || null,
   gradedAt: r.graded_at ? Number(r.graded_at) : null, auto: r.auto ? JSON.parse(r.auto) : null,
-  late: !!Number(r.late),
+  late: !!Number(r.late), shift: shiftOf(r, JSON.parse(r.auto || 'null')),
 } : null);
 const COLS = 'id, student_id, group_id, lesson_id, part, files, size, hash, auto, status, grade, comment, graded_by, graded_role, graded_at, created_at, late';
 
@@ -166,6 +168,15 @@ export function placeFiles(files, want = []) {
   return out;
 }
 
+// Архив не от этого задания (02.01: урок 11 вместо 12 принимался, ставилась двойка, и прежняя пятёрка пропадала). Узнаём по шапке, которая
+// стоит в заготовках: «JavaScript #12 · Домашнее задание · …». Шапку стёрли или её нет — проверяем как обычно. → что прислали или null
+const SHEET = /(HTML&CSS|Git|JavaScript|TypeScript|React|Node\.js|NestJS) #(\d+)\s*·\s*(Домашнее задание|Практика|Самостоятельно|Дополнительно)?/g;
+export function otherTask(files, id, part) {
+  const seen = Object.entries(practice.onlyPart(files, part)).filter(([f, x]) => typeof x === 'string' && !/SUMMARY\.md$/i.test(f)).flatMap(([, x]) => [...x.matchAll(SHEET)])
+    .map(([, track, n, kind]) => ({ name: `${track} #${n}`, kind, mine: `${track} #${n}` === lessonName(id) && (!kind || (kind === 'Домашнее задание' ? part === 'homework' : part === 'joint' && kind === 'Практика')) }));
+  return seen.length && !seen.some((x) => x.mine) ? `${seen[0].name}${seen[0].kind ? ', ' + seen[0].kind.toLowerCase() : ''}` : null;
+}
+
 // Разбор работы автопроверкой: шаги, что исправить первым (без решения), заметки об ошибках кода. Нет файлов задания — { empty: что прислать }.
 // Не получилось проверить — null. wait — шаг не проверен, потому что не сделан более ранний (React)
 // Дольше checkMs не ждём (27.12): класс сдаёт разом, сервер занят — функция Vercel оборвётся на 30-й секунде, и работа пропала бы
@@ -180,24 +191,30 @@ async function autoCheck(id, part, files) {
 async function checkNow(id, part, files) {
   try {
     if (!practice.available(id)[part]) return null;
+    const other = otherTask(files, id, part);
+    if (other) return { empty: `Это другое задание: ${other}. Здесь сдаётся ${lessonName(id)}, ${PART_NAME[part].toLowerCase()}` };
     const placed = placeFiles(files, partsOf(id)[part].files);
     let r = await practice.grade(id, part, placed);
     if (r.crashed) r = await practice.grade(id, part, placed); // сбой проверки, а не ошибка ученика: ещё раз
+    const box = r.empty && Object.keys(files).find((f) => /\.(rar|7z|zip)$/i.test(f));
+    if (box) return { empty: `${box} внутри не читается: нужен один архив .zip или сами файлы задания. Распакуйте ${box} и отправьте то, что внутри` };
     if (r.empty) return { empty: r.notes?.[0] || 'В архиве нет файлов этого задания: пришлите папку задания целиком' };
     if (r.crashed || !r.total) return null;
-    const cut = (list) => (list || []).slice(0, 4).map((x) => String(x).slice(0, 200)), f = r.first;
+    const cut = (list, max = 200) => (list || []).slice(0, 7).map((x) => (String(x).length > max ? String(x).slice(0, max) + '…' : String(x))), f = r.first;
     return { done: r.done, total: r.total, first: f ? f.title : null, steps: r.steps.map(({ n, title, state, after }) => ({ n, title, state: after ? 'wait' : state })),
-      fix: f ? { n: f.n, title: f.title, what: String(f.what || '').slice(0, 600), file: f.file || null, labels: cut(f.labels), expected: cut(f.expected), mine: cut(f.mine) } : null, notes: cut(r.notes) };
+      fix: f ? { n: f.n, title: f.title, what: String(f.what || '').slice(0, 600), file: f.file || null, labels: cut(f.labels), expected: cut(f.expected), mine: cut(f.mine) } : null, notes: cut(r.notes, 600) };
   } catch { return null; }
 }
 
 // Оценка по автопроверке с учётом срока: сдано позже — на балл ниже (не ниже 2). Но исправление после срока не опускает оценку, которую
 // ученик уже получил вовремя: иначе исправлять ошибки было бы невыгодно
 async function autoGrade(db, { student, lesson, part, late }, auto) {
-  const g = autoMark(auto.done, auto.total);
+  // оценку, которую поставил человек, автопроверка не опускает (02.01): ученик дописал строку и сдал снова, а пятёрка становилась двойкой
+  const own = await db.get("SELECT grade FROM work_submissions WHERE student_id = ? AND lesson_id = ? AND part = ? AND status = 'graded' AND COALESCE(graded_role, '') <> 'auto' ORDER BY created_at DESC, id DESC LIMIT 1", [student, lesson, part]);
+  const g = Math.max(autoMark(auto.done, auto.total), Number(own?.grade) || 0);
   if (!late) return g;
   const was = await db.get("SELECT grade FROM work_submissions WHERE student_id = ? AND lesson_id = ? AND part = ? AND status = 'graded' AND COALESCE(late, 0) = 0 ORDER BY created_at DESC, id DESC LIMIT 1", [student, lesson, part]);
-  return Math.max(2, g - 1, Number(was?.grade) || 0);
+  return Math.max(2, g - 1, Number(was?.grade) || 0, Number(own?.grade) || 0);
 }
 // Оценка автопроверки: только там, где оценки нет или её поставила сама автопроверка
 const putAuto = async (db, r, auto, now) => db.run("UPDATE work_submissions SET auto = ?, status = 'graded', grade = ?, graded_by = 'Автопроверка', graded_role = 'auto', graded_at = ? WHERE id = ? AND (status = 'sent' OR graded_role = 'auto')",

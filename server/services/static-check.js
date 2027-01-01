@@ -18,9 +18,9 @@ export async function gradeStatic(lessonId, part, files) {
   const got = runStatic(files, t.check);
   const total0 = t.steps.filter((s) => s.checked).length;
   if (!got.files.length) {
-    return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: total0, first: null, notes: ['Не нашли файлов с кодом (.ts). Пришлите папку практики целиком, вместе с папкой src, но без node_modules'], empty: true };
+    return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: total0, first: null, notes: ['Не нашли файлов с кодом (.ts): откройте папку src и выберите файлы из неё или сожмите папку задания в .zip без node_modules'], empty: true };
   }
-  if (t.files.some((f) => /\.prisma$/.test(f)) && !Object.keys(files).some((f) => /\.prisma$/i.test(f))) got.notes.push('В работе нет файла schema.prisma. Пришлите папку практики целиком: в ней папки src и prisma');
+  if (t.files.some((f) => /\.prisma$/.test(f)) && !Object.keys(files).some((f) => /\.prisma$/i.test(f))) got.notes.push('В работе нет файла schema.prisma. Пришлите всю папку задания архивом .zip: в ней папки src и prisma');
   const missing = (n) => got.steps.get(n).filter((x) => x.ok === false).map((x) => x.label);
   const steps = t.steps.map((s) => ({ n: s.n, title: s.title, state: !s.checked || got.steps.get(s.n).every((x) => x.ok === null) ? 'skip' : missing(s.n).length ? 'bad' : 'ok' }));
   const bad = steps.find((s) => s.state === 'bad');

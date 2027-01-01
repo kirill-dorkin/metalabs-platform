@@ -58,7 +58,7 @@ function explain(e) {
   else if (/Assignment to constant variable/.test(e)) why = 'Значение const нельзя заменить';
   else if ((m = e.match(/Identifier '(.+?)' has already been declared/))) why = `«${m[1]}» объявлено дважды: оставьте одно объявление`;
   else if (/Maximum call stack/.test(e)) why = 'Функция вызывает сама себя без конца';
-  return why ? `${why} (браузер: ${e.split('\n')[0].slice(0, 200)}).` : `Ошибка в коде: ${e.split('\n')[0].slice(0, 300)}`;
+  return why ? `${why} (браузер: ${e.split(/\n|\.\s/)[0].slice(0, 200)}).` : `Ошибка в коде: ${e.split('\n')[0].slice(0, 300)}`;
 }
 
 export function verdict(spec, st, reached, late) {
@@ -78,7 +78,7 @@ export function verdict(spec, st, reached, late) {
   const done = steps.filter((s) => s.state === 'ok').length, fb = steps.find((s) => s.state === 'bad');
   let first = null;
   if (fb) {
-    const s = spec.steps.find((x) => x.n === fb.n), f = fails[fb.n];
+    const s = spec.steps.find((x) => x.n === fb.n), f = fails[fb.n].filter((x, _, all) => x.act === all[0].act); // до следующего нажатия: «должно быть» до и после него вместе спорят (02.01)
     const uniq = (list) => [...new Set(list.filter(Boolean))].slice(0, 4);
     first = { n: s.n, title: s.title, what: s.what, labels: [], expected: uniq(f.map((x) => x.want)), mine: uniq(f.map((x) => x.mine)), more: { how: s.how, hint: s.hint, see: s.see } };
   }

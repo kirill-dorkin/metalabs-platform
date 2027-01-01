@@ -16,4 +16,4 @@ log('сбоку: ' + text('aside h2'));
 step(6);
 const missing = $$('nav a').filter((a) => !/^#./.test(a.getAttribute('href') || '') || !$(a.getAttribute('href'))).length;
 log('ссылок без раздела: ' + missing);
-tree('body').filter((l) => !/(ul|li|a|p|h2|h3|article|dl|dt|dd)$/.test(l)).forEach((l) => log(l));
+whole('структура страницы', tree('body').filter((l) => !/(ul|li|a|p|h2|h3|article|dl|dt|dd)$/.test(l)).join(' '));

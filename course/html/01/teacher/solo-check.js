@@ -11,4 +11,4 @@ log('линий: ' + count('hr'));
 log('курсивом: ' + clean(text('em')));
 step(5);
 log('абзацев: ' + count('p'));
-tree('body').forEach((line) => log(line));
+whole('дерево страницы', tree('body').join(' '));

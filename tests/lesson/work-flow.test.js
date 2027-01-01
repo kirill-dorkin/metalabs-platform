@@ -9,10 +9,12 @@ import { startServer, takeTest } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import * as staff from '../../server/services/staff.js';
 import { setWorkSince } from '../../server/services/work.js';
+import { makeZip } from '../../web/app/zip-make.js';
 
 const DAY = 864e5;
 const HW = fs.readFileSync(new URL('../../course/js/14/materials/homework.zip', import.meta.url));
 const JOINT = fs.readFileSync(new URL('../../course/js/14/materials/joint.zip', import.meta.url));
+const NEXT = Buffer.from(await makeZip({ 'script.js': 'console.log(1);' }).arrayBuffer()); // новая версия работы
 // пустой архив: только конец каталога
 const EMPTY = Buffer.from([0x50, 0x4b, 0x05, 0x06, ...new Array(18).fill(0)]);
 
@@ -123,7 +125,7 @@ test('тест урока обязателен: ДЗ закрыто, пока н
     assert.ok(c.grades.recommend.some((x) => x.kind === 'fix' && x.part === 'joint'), 'рекомендация: самостоятельное на 2 — исправить');
 
     // сдал новую версию: автопроверка сразу ставит новую оценку; исправить оценку старой версии нельзя
-    r = await send(call, token, "homework", JOINT); // другой архив — новая версия
+    r = await send(call, token, 'homework', NEXT); // новая версия
     assert.equal(r.status, 200);
     assert.equal(r.data.homework.current.byRole, 'auto');
     assert.notEqual(r.data.homework.current.id, id);
@@ -154,7 +156,7 @@ test('убран из группы: сдать нельзя, в очереди �
     await call('PATCH', `/api/teacher/students/${student.id}`, { archived: true, leftReason: 'other', leftNote: 'переехал' });
     assert.equal((await call('GET', '/api/teacher/work')).data.list.length, 0, 'убранного из группы нет в очереди');
     await call('POST', '/api/teacher/logout');
-    const r = await send(call, token, 'homework', JOINT);
+    const r = await send(call, token, 'homework', NEXT);
     assert.equal(r.status, 409, 'убранный из группы не сдаёт');
     assert.ok(g);
   } finally { server.close(); setWorkSince(Date.UTC(2026, 11, 22) - 6 * 3600_000); }

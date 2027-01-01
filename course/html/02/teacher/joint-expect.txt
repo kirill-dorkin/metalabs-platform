@@ -6,12 +6,4 @@ viewport: width=device-width, initial-scale=1.0
 заголовок: Пекарня Тандыр
 язык абзаца: ky
 подсказка у абзаца: Горячий хлеб
-html
-· head
-· · meta
-· · meta
-· · title
-· body
-· · h1
-· · p
-· · p
+дерево страницы: body · h1 · p · p

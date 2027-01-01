@@ -11,5 +11,5 @@ step(5);
 log('заголовок: ' + text('body > h1'));
 log('абзацев: ' + count('body > p'));
 step(6);
-const lines = tree('html'), from = lines.indexOf('· head') + 1, to = lines.indexOf('· body');
-[...lines.slice(0, from), ...lines.slice(from, to).sort(), ...lines.slice(to)].forEach((line) => log(line)); // порядок внутри head не важен
+log('ширина как у экрана: ' + count('head > meta[name="viewport"]'));
+whole('дерево страницы', tree('body').join(' ')); // что внутри head, проверили шаги выше; лишний meta не ошибка

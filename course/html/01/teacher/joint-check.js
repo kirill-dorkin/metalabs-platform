@@ -15,4 +15,4 @@ step(6);
 const note = 'добавить фото до пятницы'; // другие комментарии и большая буква — не ошибка
 log('комментарий: ' + (notes().some((n) => n.toLowerCase().replace(/[.!]$/, '') === note) ? note : notes().join(' · ')));
 log('абзацев: ' + count('p'));
-tree('body').forEach((line) => log(line));
+whole('дерево страницы', tree('body').join(' '));

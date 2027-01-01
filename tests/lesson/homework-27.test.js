@@ -9,10 +9,11 @@ import * as staff from '../../server/services/staff.js';
 import * as groups from '../../server/services/groups.js';
 import * as practice from '../../server/services/practice.js';
 import { submit, setWorkSince } from '../../server/services/work.js';
+import { makeZip } from '../../web/app/zip-make.js';
 
 const DAY = 864e5;
 const zip = (part) => fs.readFileSync(new URL(`../../course/js/14/materials/${part}.zip`, import.meta.url));
-const HW = zip('homework'), JOINT = zip('joint');
+const HW = zip('homework'), JOINT = zip('joint'), OTHER = Buffer.from(await makeZip({ 'script.js': 'console.log(1);' }).arrayBuffer());
 
 // группа, урок js/14 проведён вчера без трансляции
 async function setup(call) {
@@ -63,7 +64,7 @@ test('одна и та же работа ушла дважды разом (об�
     const two = await Promise.all([submit(token, 'js/14', 'joint', JOINT, now), submit(token, 'js/14', 'joint', JOINT, now + 5)]);
     assert.equal(await n(), 1);
     assert.ok(two.every((x) => x.joint.current), 'оба ответа говорят, что работа принята');
-    await submit(token, 'js/14', 'joint', HW, now + 10); // другая работа
+    await submit(token, 'js/14', 'joint', OTHER, now + 10); // другая работа
     await submit(token, 'js/14', 'joint', JOINT, now + 20); // вернулся к прежней: это новая сдача
     assert.equal(await n(), 3);
   } finally { done(server); }

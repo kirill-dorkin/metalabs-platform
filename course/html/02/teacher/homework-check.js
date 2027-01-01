@@ -13,5 +13,4 @@ log('переносов в адресе: ' + count('body > p > br'));
 step(5);
 log('важное под линией: ' + text('hr + p > strong'));
 log('подсказка у телефона: ' + attr('hr + p > strong', 'title'));
-const lines = tree('html'), from = lines.indexOf('· head') + 1, to = lines.indexOf('· body');
-[...lines.slice(0, from), ...lines.slice(from, to).sort(), ...lines.slice(to)].forEach((line) => log(line)); // порядок внутри head не важен
+whole('дерево страницы', tree('body').join(' ')); // что внутри head, проверили шаги выше; лишний meta не ошибка

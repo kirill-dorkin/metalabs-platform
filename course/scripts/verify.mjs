@@ -287,6 +287,7 @@ function runMarkup(solDir, checkFile) {
   const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
   const helpers = {
     get doc() { return doc; }, log: (...a) => out.push(a.join(' ')),
+    whole: (name, value) => out.push(name + ': ' + value), // сверка всей страницы (engine/markup-check.js, compareSteps)
     step: () => {}, // step(n) — следующие строки относятся к шагу n ТЗ (для автопроверки практики на сервере)
     open: (rel) => load(rel),
     // путь из href/src относительно текущей страницы: есть такой файл в решении?

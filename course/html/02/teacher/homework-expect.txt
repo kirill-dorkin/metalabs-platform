@@ -7,15 +7,4 @@ doctype: html
 переносов в адресе: 1
 важное под линией: 0700 55 66 77
 подсказка у телефона: с 10:00 до 20:00
-html
-· head
-· · meta
-· · meta
-· · title
-· body
-· · h1
-· · p
-· · · br
-· · hr
-· · p
-· · · strong
+дерево страницы: body · h1 · p · · br · hr · p · · strong

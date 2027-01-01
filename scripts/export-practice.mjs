@@ -112,7 +112,7 @@ export function exportPractice({ log = console.log } = {}) {
         const steps = stepsOf(start);
         // step(n) в проверке — шаги размечены вручную (ТЗ одним комментарием, правки по нескольким файлам); иначе — считаем
         const explicit = /\bstep\(\d+\)/.test(check);
-        const want = runMarkup(sol, check).lines.map((l) => ({ step: explicit ? l.step : 0, text: l.text }));
+        const want = runMarkup(sol, check).lines.map((l) => ({ ...l, step: explicit ? l.step : 0 }));
         if (!explicit) for (const s of steps) {
           const got = runMarkup(withoutStep(start, sol, steps, s.n), check).lines;
           want.forEach((w, i) => { if (!got[i] || got[i].text !== w.text) w.step = Math.max(w.step, s.n); });
@@ -139,7 +139,7 @@ export function exportPractice({ log = console.log } = {}) {
         (out[id] ||= {})[part] = {
           steps: steps.map(({ n: k, title, what = '', how = '', hint = '', see = '', file }) => ({ n: k, title, what, how, hint, see, file, checked: want.some((w) => w.step === k) && !doneInStart.has(k) })),
           want, check,
-          files: Object.keys(start).filter((f) => TEXT.test(f)),
+          files: Object.keys(start).filter((f) => TEXT.test(f)), given: Object.keys(start),
         };
       }
     }

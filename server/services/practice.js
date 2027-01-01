@@ -84,7 +84,7 @@ async function gradeJs(t, rawFiles) {
   const main = names.filter((f) => re.test(f)).sort((a, b) => a.split('/').length - b.split('/').length)[0] || (!t.entry && names.length === 1 ? names[0] : null);
   const skipAll = () => t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' }));
   if (!main || !String(rawFiles[main]).trim()) {
-    return { steps: skipAll(), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: [`Не нашли ${want} — пришлите папку практики целиком (в ней ${want})`], empty: true };
+    return { steps: skipAll(), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: [`Не нашли ${want}: выберите ${want} из папки задания или сожмите всю папку в .zip`], empty: true };
   }
   // модули: все .js из папки главного файла, пути — от неё
   let code = rawFiles[main];
@@ -97,11 +97,13 @@ async function gradeJs(t, rawFiles) {
   const al = Object.fromEntries(alignSteps(t.want, run.logs).map((x) => [x.n, x]));
   const steps = t.steps.map((s) => (!s.checked || !al[s.n] ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: al[s.n].ok ? 'ok' : 'bad' }));
   const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;
-  const fb = steps.find((s) => s.state === 'bad');
+  // код не запустился совсем: исправить надо ошибку (она в notes), а не шаг 1, который, может быть, написан верно (02.01)
+  const fb = run.error && !run.logs.length ? null : steps.find((s) => s.state === 'bad');
+  const few = (list) => (list.length > 6 ? [...list.slice(0, 6), '…'] : list);
   let first = null;
   if (fb) {
     const st = t.steps.find((s) => s.n === fb.n), a = al[fb.n];
-    first = { n: st.n, title: st.title, what: st.what, file: main, labels: [], expected: a.missing.slice(0, 4), mine: a.got.slice(0, 4), more: { how: st.how, hint: st.hint, see: '' } };
+    first = { n: st.n, title: st.title, what: st.what, file: main, labels: [], expected: few(a.missing), mine: few(a.got), more: { how: st.how, hint: st.hint, see: '' } };
   }
   const err = run.error && /timed out|слишком долго/i.test(run.error) ? 'Код выполнялся слишком долго — похоже на бесконечный цикл (проверьте условие while / for).' : run.error;
   const notes = err ? [/бесконечный/.test(err) ? err : explainError(err, run.late, run.at)] : [];
@@ -116,7 +118,7 @@ function gradeGit(t, rawFiles) {
   const head = Object.keys(rawFiles).filter((f) => /(^|\/)\.git\/HEAD$/.test(f)).sort((a, b) => a.length - b.length)[0];
   const skipAll = () => t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' }));
   const total0 = t.steps.filter((s) => s.checked).length;
-  if (!head) return { steps: skipAll(), done: 0, total: total0, first: null, notes: ['В архиве нет скрытой папки .git — сожмите папку практики целиком (Git хранит историю в .git; на Mac — «Сжать», на Windows — «Отправить → Сжатая ZIP-папка»)'], empty: true };
+  if (!head) return { steps: skipAll(), done: 0, total: total0, first: null, notes: ['В архиве нет скрытой папки .git: сожмите папку задания целиком (Git хранит историю в .git; на Mac — «Сжать», на Windows — «Отправить → Сжатая ZIP-папка»)'], empty: true };
   const root = head.slice(0, head.length - 'HEAD'.length);
   const git = {};
   for (const [k, v] of Object.entries(rawFiles)) if (k.startsWith(root) && Buffer.isBuffer(v)) git[k.slice(root.length)] = v;
@@ -188,11 +190,14 @@ async function gradeAs(lessonId, part, rawFiles) {
   if (t.mode === 'react') return gradeReact(lessonId, part, rawFiles);
   if (t.mode === 'static') return gradeStatic(canon(lessonId), part, rawFiles);
   const { files } = projectRoot(rawFiles);
-  if (!files['index.html'] || !String(files['index.html']).trim()) {
-    return { steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: ['В архиве нет index.html — сожмите папку практики целиком (в ней index.html)'], empty: true };
-  }
+  const lack = (note) => ({ steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: [note], empty: true });
+  const send = `Пришлите все файлы задания сразу (${t.files.join(', ')}) или сожмите папку задания в .zip`;
+  if (files['index.html'] === undefined) return lack(`Не хватает файла index.html. ${send}`);
+  if (!files['index.html'].trim()) return lack('Файл index.html пустой');
   let got;
-  try { got = runMarkup(files, t.check, { timeout: 2000 }); } catch (e) { throw new HttpError(422, String(e.message || e)); }
+  // картинки и страницы заготовки школа раздала сама: ссылка на них верная, даже если файл не прислали (practice-checks.json, given)
+  try { got = runMarkup(files, t.check, { timeout: 2000, given: t.given || taskOf(lessonId, part.split(':')[0]).given }); } catch (e) { throw new HttpError(422, String(e.message || e)); }
+  if (got.missing.length) return lack(`Не хватает файла ${[...new Set(got.missing)].join(', ')}. ${send}`); // прислали не всё (02.01): верную ссылку называли ошибкой и ставили 2–3
   // шаги размечены при сборке (не в проверке) — строка ученика относится к тому же шагу, что строка эталона на её месте
   const lines = /\bstep\(\d+\)/.test(t.check) ? got.lines : got.lines.map((l, i) => ({ ...l, step: (t.want[i] || t.want[t.want.length - 1] || { step: 0 }).step }));
   const cmp = Object.fromEntries(compareSteps(t.want, lines).map((x) => [x.n, x]));

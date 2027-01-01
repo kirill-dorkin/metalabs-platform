@@ -19,4 +19,4 @@ scan();
 step(5);
 log('битых ссылок и картинок: ' + broken.length);
 step(6);
-top.forEach((line) => log(line));
+whole('структура главной', top.join(' '));

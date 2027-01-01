@@ -7,16 +7,4 @@
 жирным под линией: 8
 вкладка: Латте-арт
 комментарий: афиша для субботы
-body
-· h1
-· p
-· · strong
-· p
-· · br
-· · br
-· p
-· · strong
-· · · em
-· hr
-· p
-· · strong
+дерево страницы: body · h1 · p · · strong · p · · br · · br · p · · strong · · · em · hr · p · · strong

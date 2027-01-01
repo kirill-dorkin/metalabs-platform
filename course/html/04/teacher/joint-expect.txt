@@ -6,11 +6,4 @@
 desserts.html, заголовок раздела: Десерты
 desserts.html, десертов в списке: 3
 битых ссылок и картинок: 0
-body
-· header
-· · h1
-· · nav
-· main
-· · section
-· · section
-· footer
+структура главной: body · header · · h1 · · nav · main · · section · · section · footer

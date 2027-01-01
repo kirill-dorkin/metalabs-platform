@@ -116,12 +116,15 @@
   const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[‐-―−]/g, '-').replace(/[«»„“”"'`]/g, '"').replace(/…/g, '...')
     .replace(/[✕✖✗✘❌]/g, '×').replace(/✔/g, '✓').replace(/•/g, '·').replace(/❤/g, '♥') // значки, которых нет на клавиатуре
     .replace(/(^|[^a-zа-я])[×xх](?=[^a-zа-я]|$)/g, '$1x').replace(/[\s\uFE0F]+/g, '');
+  let asked = null; // последний поиск списком: btn("…") в сценарии ищет кнопку среди всех
   let look = null; // что искали последним: для слов «не нашли кнопку „+“»
   const near = (test) => (a, b) => { look = '«' + b + '»'; return test(norm(a), norm(b)); };
   const has = (a, b) => a.includes(b);
-  for (const P of [Document.prototype, Element.prototype]) {
-    const qs = P.querySelector;
+  const owner = (o) => (Object.hasOwn(o, 'querySelectorAll') ? o : owner(Object.getPrototypeOf(o))); // в песочнице сервера это не Document.prototype
+  for (const P of [owner(document), Element.prototype]) {
+    const qs = P.querySelector, qsa = P.querySelectorAll;
     P.querySelector = function (sel) { const el = qs.call(this, sel); if (!el) look = named(sel); return el; };
+    P.querySelectorAll = function (sel) { asked = named(sel); return qsa.call(this, sel); };
   }
   const named = (sel) => (typeof sel !== 'string' ? 'этот элемент' : /^[a-z][a-z0-9]*$/.test(sel) ? '<' + sel + '>' : /^\.[\w-]+$/.test(sel) ? 'элемент className="' + sel.slice(1) + '"' : sel === 'title' ? 'заголовок вкладки' : 'элемент ' + sel);
   // в body лежит и код ученика (script): его строки это не текст страницы, иначе «вопрос закрылся» не сошлось бы никогда (React #17)
@@ -155,7 +158,13 @@
 
   // ── ход проверки
   const root = () => document.getElementById('root'), empty = () => !!root() && !root().firstChild && !S.console;
-  const fail = (want, mine) => { for (const n of cur) (st.fails[n] ||= []).push({ want, mine }); };
+  const fail = (want, mine) => { for (const n of cur) (st.fails[n] ||= []).push({ want, mine, act: st.acts }); };
+  // сценарий нажал на кнопку, которой на странице ещё нет: назвать её, а не показывать английскую ошибку нашей же проверки (02.01)
+  const lost = (fn, e, other) => {
+    const text = look ? [] : [...String(fn).matchAll(/\b\w+\("([^"]+)"\)/g)].map((m) => m[1]), kind = asked && /undefined|null/.test(e && e.message) ? (asked === '<button>' ? 'кнопка ' : asked === '<a>' ? 'ссылка ' : asked + ' ') : '';
+    const what = look && look[0] !== '«' ? look : (kind + (look || (text.length === 1 && kind ? '«' + text[0] + '»' : ''))).trim();
+    return { ok: false, want: what ? 'на странице есть ' + what : other, mine: what ? 'не нашли' : String((e && e.message) || e) };
+  };
   const failed = () => cur.every((n) => st.fails[n]);
   // страница успокоилась: нет запросов в пути, 30 мс ничего не менялось и не выводилось
   async function settle() { const t0 = Date.now(); do await sleep(20); while (Date.now() - t0 < 1500 && (pending || Date.now() - active < 30)); }
@@ -196,16 +205,16 @@
       } else if (kind === 'w') await (x ? sleep(x) : settle());
       else if (kind === 'r') return send('reload', i + 1);
       else if (kind === 'd') {
-        look = null; since0.act = st.logs.length; since0.acted = true;
-        try { x(); } catch (e) { fail(look ? 'на странице есть ' + look : 'действие из задания выполняется', look ? 'не нашли' : String((e && e.message) || e)); }
+        look = asked = null; since0.act = st.logs.length; since0.acted = true; st.acts = (st.acts || 0) + 1;
+        try { x(); } catch (e) { const r = lost(x, e, 'действие из задания выполняется'); fail(r.want, r.mine); }
         await sleep(0);
       } else if (kind === 'c') {
-        const r = await until(() => { try { return x(); } catch (e) { return { ok: false, want: look ? 'на странице есть ' + look : 'проверка выполняется', mine: look ? 'не нашли' : String((e && e.message) || e) }; } }, strict ? 0 : patience());
+        const r = await until(() => { asked = null; try { return x(); } catch (e) { return lost(x, e, 'проверка выполняется'); } }, strict ? 0 : patience());
         if (!r.ok) fail(r.want, r.mine);
       } else if (kind === 'l') {
         const r = await until(() => lines(x), st.fails[x] || S.console ? 0 : empty() ? 100 : 700);
         if (r.ok) line += r.last + 1;
-        else (st.fails[x] ||= []).push(...r.missing.map((w) => ({ want: w, mine: r.mine.length ? '' : 'в консоли этой строки нет' })), ...r.mine.slice(0, 4).map((m) => ({ want: '', mine: m })));
+        else (st.fails[x] ||= []).push(...r.missing.map((w) => ({ act: st.acts, want: w, mine: r.mine.length ? '' : 'в консоли этой строки нет' })), ...r.mine.slice(0, 4).map((m) => ({ act: st.acts, want: '', mine: m })));
       }
     }
     send('done', ops.length);
