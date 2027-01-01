@@ -106,7 +106,7 @@ export function recommend(g, weak = []) {
   }
   for (const l of recent) for (const k of ['homework', 'joint']) {
     const x = l.parts[k];
-    if (out.length < 5 && x && x.mark !== null && x.mark !== undefined && x.mark <= 3 && !x.pending) out.push({ kind: 'fix', lessonId: l.lessonId, part: k, text: `${l.name}, ${PART_WORD[k]}: оценка ${x.mark}. Прочитайте комментарий, исправьте и сдайте снова` });
+    if (out.length < 5 && x && x.mark !== null && x.mark !== undefined && x.mark <= 3 && !x.pending) out.push({ kind: 'fix', lessonId: l.lessonId, part: k, text: `${l.name}, ${PART_WORD[k]}: оценка ${x.mark}. ${x.comment ? 'Прочитайте комментарий' : 'Посмотрите разбор'}, исправьте и сдайте снова` });
   }
   // навыки: ошибки в тестах уроков, которые ещё не на все верно, и слабые по всем ответам
   const skills = new Map();

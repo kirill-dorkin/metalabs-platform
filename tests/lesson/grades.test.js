@@ -52,7 +52,9 @@ test('рекомендации: сначала что сдать, потом ч�
   const r = recommend(g, [{ title: 'Циклы', lesson: 'JavaScript #9' }]);
   assert.equal(r[0].kind, 'test', 'тест не на все верно, ДЗ закрыто — сначала тест');
   assert.match(r[0].text, /JavaScript #14: пройдите тест на все верные ответы/);
-  assert.ok(r.some((x) => x.kind === 'fix' && /JavaScript #13, самостоятельное: оценка 3/.test(x.text)));
+  assert.ok(r.some((x) => x.kind === 'fix' && /JavaScript #13, самостоятельное: оценка 3\. Прочитайте комментарий/.test(x.text)));
+  delete g.lessons[1].parts.joint.comment; // оценила автопроверка (02.01)
+  assert.ok(recommend(g, []).some((x) => /оценка 3\. Посмотрите разбор/.test(x.text)), 'комментария нет: читать его не зовём');
   assert.ok(r.some((x) => x.kind === 'skill' && /Повторите: querySelector \(JavaScript #14\)/.test(x.text)), 'ошибка теста — навык урока словами');
   assert.ok(r.some((x) => /Проседает: Циклы \(JavaScript #9\)/.test(x.text)));
   assert.ok(r.length <= 6);

@@ -401,7 +401,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-note { color: var(--muted); font-size: 12px; line-height: 1.55; }
 /* «Выйти на этом устройстве» (enter.js) — в «Профиле» */
 #meOutSlot .me-out { max-width: none; margin: 0; padding: 4px 0 0; }
-#meOutSlot .me-link:focus-visible { outline-offset: -2px; }
+#meOutSlot .me-link { margin-bottom: 0; } /* рамка фокуса не перечёркивает строку под кнопкой */
+.me-dlg .me-link { position: relative; z-index: 1; }
 .me-by { text-align: center; } /* подпись разработчика: только в «Профиле», на главной её нет */
 .me-in ~ .me-out { display: none; } /* вне «Профиля» кнопки выхода на странице нет */
 
