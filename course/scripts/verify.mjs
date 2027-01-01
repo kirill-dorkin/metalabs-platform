@@ -13,6 +13,9 @@ import { JSDOM } from 'jsdom';
 import { createRequire } from 'node:module';
 const esbuild = createRequire(import.meta.url)('esbuild');
 import { StyleSheet, nestingErrors } from './lib/grading.mjs';
+import { heavy } from '../../scripts/prisma-lock.mjs';
+
+process.on('exit', await heavy());
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const only = process.argv[2];

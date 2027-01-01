@@ -1,6 +1,7 @@
 // Проверка проекта урока (SPEC.md §7.40, docs/PRACTICE.md): node scripts/check-project.mjs js/16 [--shots папка]
 // Правила текста и объёма, затем каждый шаг открывается в Chrome: нет ошибок в консоли, а проверка шага (teacher/project-check.json:
 // тело функции, которое нажимает обещанное в «try» и возвращает true) проходит после шага и не проходит до него.
+import { heavy } from './prisma-lock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -81,6 +82,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = process.argv.indexOf('--shots'), shots = at > 0 ? process.argv[at + 1] : null;
   const ids = process.argv.slice(2).filter((x) => /^\w+\/\d\d$/.test(x));
   let fail = 0;
-  for (const id of ids) { const r = await check(id, shots); if (r.bad.length) fail++; console.log(`${r.bad.length ? '✗' : '✓'} ${id} «${r.P.title}»: ${r.total} знаков (${r.sizes.join(' + ')}), ${r.minutes} мин${r.bad.map((b) => '\n   ' + b).join('')}`); }
+  for (const id of ids) { const free = await heavy(), r = await check(id, shots).finally(free); if (r.bad.length) fail++; console.log(`${r.bad.length ? '✗' : '✓'} ${id} «${r.P.title}»: ${r.total} знаков (${r.sizes.join(' + ')}), ${r.minutes} мин${r.bad.map((b) => '\n   ' + b).join('')}`); }
   process.exit(fail ? 1 : 0);
 }

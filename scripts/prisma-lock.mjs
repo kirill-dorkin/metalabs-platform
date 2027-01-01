@@ -6,16 +6,21 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const LOCK = path.join(os.tmpdir(), 'ml-prisma-lock');
-export async function locked(fn) {
+// занять первое свободное место из places, вернуть «освободить»
+async function take(places) {
   for (;;) {
-    try { fs.mkdirSync(LOCK); break; } catch (e) {
-      if (e.code !== 'EEXIST') throw e;
-      // владелец упал и не убрал за собой: самая долгая проверка короче 5 минут
-      try { if (Date.now() - fs.statSync(LOCK).mtimeMs > 300_000) fs.rmdirSync(LOCK); } catch { /* уже убрали */ }
-      await new Promise((r) => setTimeout(r, 500));
+    for (const name of places) {
+      const dir = path.join(os.tmpdir(), name);
+      try { fs.mkdirSync(dir); return () => { try { fs.rmdirSync(dir); } catch { /* уже убрали */ } }; } catch (e) {
+        if (e.code !== 'EEXIST') throw e;
+        // владелец упал и не убрал за собой: самая долгая проверка короче 5 минут
+        try { if (Date.now() - fs.statSync(dir).mtimeMs > 300_000) fs.rmdirSync(dir); } catch { /* уже убрали */ }
+      }
     }
+    await new Promise((r) => setTimeout(r, 500));
   }
-  try { return await fn(); } finally { fs.rmdirSync(LOCK); }
 }
+export async function locked(fn) { const free = await take(['ml-prisma-lock']); try { return await fn(); } finally { free(); } }
+// Chrome и проверка решений: не больше трёх сразу на весь ноутбук, сколько бы помощников ни работало. Кто держит место, очередь базы не ждёт
+export const heavy = () => take(['ml-heavy-1', 'ml-heavy-2', 'ml-heavy-3']);
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(await locked(() => spawnSync(process.argv[2], process.argv.slice(3), { stdio: 'inherit' }).status ?? 1));
