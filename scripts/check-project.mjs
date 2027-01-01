@@ -5,6 +5,7 @@ import { heavy } from './prisma-lock.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -33,6 +34,11 @@ export function rules(id) {
     if (/[^\x20-\x7EА-Яа-яЁё\n«»№]/.test(code[i + 1] || '')) bad.push(`шаг ${i + 1}: знак, которого нет на клавиатуре: ${code[i + 1].match(/[^\x20-\x7EА-Яа-яЁё\n«»№]/)[0]}`);
   }
   if (/—/.test(JSON.stringify(P))) bad.push('длинное тире в текстах');
+  // слайд проекта: заголовок и подпись читаются подряд, одно слово не звучит дважды (то же правило для всех слайдов: tests/lesson/slides.test.js)
+  const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(dir, '..', 'lesson.js'), 'utf8'), ctx);
+  const slide = ctx.window.LESSON.slides.find((x) => x.type === 'type'), stems = (t) => (String(t || '').replace(/<[^>]+>/g, ' ').toLowerCase().match(/[a-zа-яё]{5,}/g) || []).map((w) => w.slice(0, 5));
+  const same = stems(slide?.title).filter((w) => stems(slide.lead).includes(w));
+  if (!slide?.project) bad.push("в lesson.js у слайда type: 'type' нет project"); else if (same.length) bad.push(`слайд проекта: заголовок и подпись повторяют «${same.join(', ')}…»`);
   if (recorded(P)) {
     const f = path.join(dir, 'answers.json');
     if (!fs.existsSync(f) || JSON.parse(fs.readFileSync(f, 'utf8')).src !== sourceHash(dir)) bad.push(`ответы записаны не с этого кода: node scripts/record-project.mjs ${id}`);
