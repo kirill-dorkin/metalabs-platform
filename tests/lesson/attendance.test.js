@@ -178,3 +178,25 @@ test('QR «в классе»: только у преподавателя, код
     assert.deepEqual([bek.place, bek.qr], ['class', true]);
   } finally { server.close(); }
 });
+
+// 02.01, проверка глазами учеников: повторный скан писал «с опозданием» пришедшему вовремя, «Назад» после отметки отвечал «Не получилось»
+test('QR ещё раз: опоздание от первой отметки, старый код отмеченному отвечает «вы отмечены», новой отметки не даёт', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { code, st } = await setup(call, 'QR ещё раз', 'Асанова Алина\nБеков Тимур\nКим Виктор');
+    await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } }, { 'x-real-ip': '10.0.0.1' });
+    const t0 = Date.now(), scan = async (last, device, at, pin = false) => att.checkin(code, { device, ...(pin ? { pin: st[last].pin } : {}), t: new URL((await att.checkinQr(code, 'http://x', at)).url).searchParams.get('t') }, '10.0.0.1', at);
+    assert.equal((await scan('Асанова', 'tel-1', t0 + 2 * MIN, true)).late, false);
+    await att.teacherSeen(code, '10.0.0.1', t0 + 12 * MIN);
+    const again = await scan('Асанова', 'tel-1', t0 + 12 * MIN);
+    assert.deepEqual([again.late, again.lateMin], [false, 0], 'пришла на второй минуте: в журнале опоздания нет, и на телефоне нет');
+    assert.deepEqual([(await scan('Беков', 'tel-2', t0 + 12 * MIN, true)).late], [true], 'первая отметка на 12-й минуте: опоздание');
+    // страницу отметки открыли ещё раз со старым кодом
+    const back = await att.checkin(code, { device: 'tel-1', t: 'xxxxxxxxxxxx' }, '10.0.0.1', t0 + 13 * MIN);
+    assert.deepEqual([back.name, back.late], ['Асанова Алина', false]);
+    await att.beat(code, { device: 'tel-3', pin: st['Ким'].pin, visible: true }, '77.1.1.1', t0 + 12 * MIN);
+    await assert.rejects(att.checkin(code, { device: 'tel-3', t: 'xxxxxxxxxxxx' }, '10.0.0.1', t0 + 13 * MIN), /устарел/, 'не отмечен: старый код не отмечает');
+    await att.startCheck2(code, t0 + 13 * MIN);
+    await assert.rejects(att.checkin(code, { device: 'tel-1', t: 'xxxxxxxxxxxx' }, '10.0.0.1', t0 + 14 * MIN), /устарел/, 'вторая отметка: нужен новый код');
+  } finally { server.close(); }
+});

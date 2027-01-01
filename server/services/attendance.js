@@ -854,7 +854,7 @@ async function markIn(db, m, who, dev, way, net, now) {
   // с одного телефона — один ученик за занятие (нельзя отметить друга)
   if (dev) {
     const other = await db.get('SELECT full_name FROM attendance WHERE meeting_id = ? AND checkin_device = ? AND NOT ((name_key = ? AND (student_id IS NULL OR student_id = ?)) OR (student_id IS NOT NULL AND student_id = ?))', [m.id, dev, who.key, who.studentId, who.studentId]);
-    if (other) throw new HttpError(409, `С этого телефона уже отметился другой ученик: ${other.full_name}`, { field: 'device' });
+    if (other) throw new HttpError(409, `С этого телефона уже отметился другой ученик: ${other.full_name}. Скажите преподавателю, он отметит вас сам.`, { field: 'device' });
   }
   const row = await rowOf(db, m.id, who);
   const second = Number(m.check2_at || 0) > 0 && now >= Number(m.check2_at); // идёт вторая отметка
@@ -867,14 +867,16 @@ async function markIn(db, m, who, dev, way, net, now) {
   } else if (second && !row.check2_at) {
     await db.run('UPDATE attendance SET check2_at = ? WHERE meeting_id = ? AND name_key = ?', [now, m.id, row.name_key]);
   }
-  return { second };
+  return { second, arrived: arrivedAt(row, now) };
 }
-async function checkedInReply(room, m, who, second, now) {
+// когда пришёл: как в журнале, по самому раннему следу, а не по последнему скану (02.01: повторный скан писал «с опозданием» вовремя пришедшему)
+const arrivedAt = (row, now) => Math.min(Number(row?.checkin_at) || now, Number(row?.first_seen) || now);
+async function checkedInReply(room, m, who, second, arrived) {
   const cfg = await settings.attendance();
   const g = await groups.find(room.group_id, { cached: true });
   const start = Math.max(scheduledStart(g?.schedule, Number(m.started_at), g ? await changesOf(g) : []) ?? 0, Number(m.started_at)); // учитель начал позже — не опоздание, как в журнале
-  const late = !second && now - start > cfg.lateMin * 60_000;
-  return { ok: true, name: who.name, second, lessonId: m.lesson_id, lessonUrl: `/${m.lesson_id}/?live=${room.code}`, late, lateMin: late ? Math.round((now - start) / 60_000) : 0 };
+  const late = !second && arrived - start > cfg.lateMin * 60_000;
+  return { ok: true, name: who.name, second, lessonId: m.lesson_id, lessonUrl: `/${m.lesson_id}/?live=${room.code}`, late, lateMin: late ? Math.round((arrived - start) / 60_000) : 0 };
 }
 
 // Ученик отсканировал QR в классе: отмечен «в классе» на идущем занятии (независимо от сети телефона)
@@ -892,12 +894,18 @@ export async function checkin(code, body, ip, now = Date.now()) {
       await limit(kDev, 5, 10 * 60_000, now); await limit(kIp, perNet, 10 * 60_000, now);
       throw new HttpError(400, 'Неверный код. Посмотрите на экран в классе — код меняется каждые 30 секунд.', { field: 'cc' });
     }
-  } else if (!qrValid(room.code, body.t, now)) throw new HttpError(410, 'QR-код устарел — отсканируйте его ещё раз с экрана', { field: 'qr' });
+  }
   const m = await openMeeting(db, room.code, now);
+  if (way === 'qr' && !qrValid(room.code, body.t, now)) {
+    // «Назад» или обновление страницы после отметки (02.01): код уже старый, но ученик отмечен, ему это и отвечаем. Новой отметки старый код не даёт
+    const me = m && await studentOf(room, { name: body.name, device: dev }, ip).catch(() => null), row = me && await rowOf(db, m.id, me);
+    if (!row?.checkin_at || (Number(m.check2_at || 0) > 0 && !row.check2_at)) throw new HttpError(410, 'QR-код устарел — отсканируйте его ещё раз с экрана', { field: 'qr' });
+    return checkedInReply(room, m, me, !!row.check2_at, arrivedAt(row, now));
+  }
   if (!m) throw new HttpError(409, 'Занятие сейчас не идёт');
   const who = await studentOf(room, body, ip);
-  const { second } = await markIn(db, m, who, dev, way, netOf(ip), now);
-  return checkedInReply(room, m, who, second, now);
+  const { second, arrived } = await markIn(db, m, who, dev, way, netOf(ip), now);
+  return checkedInReply(room, m, who, second, arrived);
 }
 
 // Преподаватель: где класс на этом занятии (местоположение ноутбука). Держим самое точное за последние 30 минут
@@ -930,9 +938,9 @@ export async function locate(code, body, ip, now = Date.now()) {
     if (row) await db.run('UPDATE attendance SET geo_m = ? WHERE meeting_id = ? AND name_key = ?', [dist, m.id, row.name_key]);
     return { ok: true, inClass: false, distance: dist, accuracy: p.acc };
   }
-  const { second } = await markIn(db, m, who, String(body.device || '').slice(0, 80), 'geo', netOf(ip), now);
+  const { second, arrived } = await markIn(db, m, who, String(body.device || '').slice(0, 80), 'geo', netOf(ip), now);
   await db.run('UPDATE attendance SET geo_m = ? WHERE meeting_id = ? AND (name_key = ? OR (student_id IS NOT NULL AND student_id = ?))', [dist, m.id, who.key, who.studentId]);
-  return { ...(await checkedInReply(room, m, who, second, now)), inClass: true, distance: dist };
+  return { ...(await checkedInReply(room, m, who, second, arrived)), inClass: true, distance: dist };
 }
 
 // Ручная отметка — только исключения: ученик в классе без устройства, разбор спорного. status: class | online | absent | excused | auto

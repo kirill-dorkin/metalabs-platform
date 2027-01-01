@@ -10,13 +10,13 @@ const body = $('#body');
 let group = null;
 
 // retry — нет связи: «Попробовать ещё раз» с тем же кодом (25.12: раньше оставалось только обновлять страницу и вводить код заново)
-const fail = (text, again, retry) => {
-  body.innerHTML = `<h2>Не получилось</h2><p class="sub">${esc(text)}</p>${retry ? '<button class="action big" type="button" id="retry" style="margin-top:8px">Попробовать ещё раз</button>' : ''}${again ? '<button class="action big" type="button" id="again" style="margin-top:8px">Войти по телефону</button>' : ''}`;
-  $('#again')?.addEventListener('click', () => askCode());
+const fail = (text, retry, title = 'Не получилось') => {
+  body.innerHTML = `<h2>${title}</h2><p class="sub">${esc(text)}</p>${retry ? '<button class="action big" type="button" id="retry" style="margin-top:8px">Попробовать ещё раз</button>' : ''}`;
   $('#retry')?.addEventListener('click', retry);
 };
 
-async function send(extra = {}) {
+// entered: только что вошёл номером и паролем на этой странице
+async function send(extra = {}, entered = false) {
   body.innerHTML = '<p class="sub" style="margin-top:16px">Отмечаю…</p>';
   try {
     const r = await api('/api/live/' + code + '/checkin', { method: 'POST', body: { t, device: deviceId(), ...extra } });
@@ -29,9 +29,10 @@ async function send(extra = {}) {
       askCode();
     });
   } catch (e) {
-    if (e.field === 'qr') fail('QR-код уже сменился. Наведите камеру на экран ещё раз — код обновляется каждые 30 секунд.');
-    else if (e.field === 'pin') askCode(e.status === 401 ? '' : e.message);
-    else fail(e.message, e.field === 'device', e.network || e.status >= 500 ? () => send(extra) : null);
+    if (e.field === 'qr' && entered) fail('QR-код сменился, пока вы вводили пароль. Наведите камеру на экран ещё раз: вводить больше ничего не нужно.', null, 'Вы вошли');
+    else if (e.field === 'qr') fail('QR-код уже сменился. Наведите камеру на экран ещё раз — код обновляется каждые 30 секунд.');
+    else if (e.field === 'pin') askCode(e.status !== 401 ? e.message : entered ? 'Вы учитесь в другой группе: это не ваше занятие. Если это ошибка, напишите менеджеру.' : '');
+    else fail(e.message, e.network || e.status >= 500 ? () => send(extra, entered) : null);
   }
 }
 
@@ -45,14 +46,14 @@ function askCode(err = '') {
   // 26.12: старый код из 6 цифр убран — только номер телефона и пароль кабинета
   body.innerHTML = `<h2>Кто вы?</h2><p class="sub">Номер телефона и пароль от кабинета MetaLabs (первый раз 0000). Спросим один раз на этом телефоне.</p>
     <div class="error${err ? '' : ' hidden'}" id="err" style="margin-top:10px">${esc(err)}</div>${accountBox()}`;
-  wireAccountBox(() => send());
+  wireAccountBox(() => send({}, true));
   $('#accMail').focus();
 }
 
 async function start() {
   if (!code || !t) return fail('Ссылка неполная. Отсканируйте QR-код с экрана в классе.');
   let info;
-  try { info = await api('/api/live/' + code + '/who?device=' + encodeURIComponent(deviceId())); } catch (e) { return fail(e.message, false, e.network || e.status >= 500 ? start : null); }
+  try { info = await api('/api/live/' + code + '/who?device=' + encodeURIComponent(deviceId())); } catch (e) { return fail(e.message, e.network || e.status >= 500 ? start : null); }
   group = info.group;
   if (!group) return fail('Эта ссылка не привязана к группе.');
   $('#groupTitle').textContent = group.title.toUpperCase();
