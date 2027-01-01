@@ -3734,7 +3734,7 @@ test('кабинет ученика: меню разделов, главная �
     // что сделать, что сдано, как сдать (в браузере или архивом с компьютера)
     // 22.12 (SPEC.md §7.35; Кирилл: «пусть тестирование будет обязательным и будет открывать доступ к дз»): до теста на все верные
     // домашнее задание закрыто, вместо него — ссылка на тест из кабинета; самостоятельное с урока сдаётся сразу
-    assert.ok(await waitFor('/Откроется после теста/.test(document.getElementById("lpHw")?.textContent || "") && !document.querySelector("#lpHw .me-job-steps") && document.querySelector("#lpParts [data-part=joint] input[data-send=joint]") && document.querySelectorAll("#lpParts .me-part").length === 2'), 'до теста: ДЗ закрыто, задания с урока на месте');
+    assert.ok(await waitFor('/Откроется после теста/.test(document.getElementById("lpHw")?.textContent || "") && !document.querySelector("#lpHw .me-job-steps") && document.querySelector("#lpParts [data-part=joint] input[data-send=joint]") && document.querySelectorAll("#lpParts .me-part").length === 3'), 'до теста: ДЗ закрыто, задания с урока на месте');
     assert.match(await evaluate('document.querySelector("#lpHw a.action").getAttribute("href")'), /^\/quiz\/\?lesson=js\/14&g=[a-z0-9]+&me=1$/, 'из закрытого ДЗ — тест урока, ученик уже известен');
     assert.equal((await fetch(base + '/api/me/' + link.token + '/homework/js/14/homework.zip')).status, 403, 'архив ДЗ до теста не отдаётся');
     { // тест урока на все верные — через сервер, как со страницы теста из кабинета
@@ -3750,11 +3750,11 @@ test('кабинет ученика: меню разделов, главная �
       assert.equal((await call('GET', '/api/me/' + link.token + '/work/js/14')).test.ok, true, 'тест урока сдан на все верные');
     }
     await evaluate('location.hash = "#/path"'); await sleep(300); await evaluate('location.hash = "#/lesson/js/14"'); // без перезагрузки: стройка на главной не начинается заново
-    assert.ok(await waitFor('document.querySelector("#lpHw .me-job-steps li") && document.querySelectorAll("#lpParts .me-part").length === 2'), 'после теста: домашнее задание открылось');
+    assert.ok(await waitFor('document.querySelector("#lpHw .me-job-steps li") && document.querySelectorAll("#lpParts .me-part").length === 3'), 'после теста: домашнее задание открылось');
     // на странице урока сами стоят: окно видео, задания для скачивания и описание домашнего задания (тема и шаги)
     assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpHw .me-job-steps li")].length'), 9, 'шаги домашнего задания');
     // 22.12: файлы ДЗ — с сервера, только после теста (в выдаче сайта их нет); самостоятельное: скачать, в браузере, сдать архивом или файлами
-    assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpParts a, #lpHw a")].map((a) => a.getAttribute("href"))'), ['/js/14/materials/joint.zip', '/practice/?l=js/14&p=joint&me=1', '/practice/?l=js/14&p=solo&me=1', '/js/14/materials/solo.zip', `/api/me/${link.token}/homework/js/14/homework.zip`, '/practice/?l=js/14&p=homework&me=1'], 'у каждой практики: файлы для компьютера и делать в браузере');
+    assert.deepEqual(await evaluate('[...document.querySelectorAll("#lpParts a, #lpHw a")].map((a) => a.getAttribute("href"))'), ['/project/?l=js/14', '/js/14/materials/joint.zip', '/practice/?l=js/14&p=joint&me=1', '/practice/?l=js/14&p=solo&me=1', '/js/14/materials/solo.zip', `/api/me/${link.token}/homework/js/14/homework.zip`, '/practice/?l=js/14&p=homework&me=1'], 'у каждой практики: файлы для компьютера и делать в браузере');
     assert.ok(await evaluate('["joint", "homework"].every((p) => document.querySelector(`input[data-send=${p}][multiple]`) && document.querySelector(`input[data-send=${p}]:not([multiple])`))'), 'самостоятельное и ДЗ сдаются архивом или файлами');
     assert.ok(await evaluate('[...document.querySelectorAll(".me-job")].every((e) => [...e.querySelectorAll(".me-job-how")].every((h) => h.querySelector("input[type=file]"))) && [...document.querySelectorAll(".me-part .me-state, .me-job .me-state")].every((e) => /^(Не сдано|Сделано шагов \\d+ из \\d+|Сдано|На проверке|Оценка \\d)$/.test(e.textContent))'), 'у каждой практики состояние и сдача');
     assert.ok(await evaluate('/меню кафе/i.test(document.querySelector(".me-job-title").textContent) && document.querySelector("#lpHw .me-job-text").textContent.length > 10 && document.querySelector(".me-job-steps li").textContent === "Название кафе"'), 'домашнее задание: тема, что сделать, шаги');

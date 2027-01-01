@@ -79,12 +79,12 @@ if (!process.env.REACT_ONLY) {
     assert.deepEqual(states(loop, 'ok'), []);
     assert.match(loop.notes.join(' '), /Бесконечный цикл/);
     // цепочка промисов без конца не отпускает браузер так же, как цикл
-    const chain = await run('react/03', 'homework', swap(f, 'src/App.tsx', 'setSize("S")', '(async function f() { await 1; f(); })()'));
+    const chain = await run('react/03', 'homework', swap(f, 'src/App.tsx', 'setColor(color === "синяя" ? "белая" : "синяя")', '(async function f() { await 1; f(); })()'));
     assert.ok(states(chain, 'bad').includes(3) && states(chain, 'ok').includes(1), JSON.stringify(chain));
-    // клик роняет приложение: шаг 4 не сделан, шаги после него проверены на свежей странице
-    const crash = await run('react/03', 'homework', swap(f, 'src/App.tsx', 'setFav(!fav);', 'setFav({} as never); setCart(null as never);'));
-    assert.deepEqual(states(crash, 'bad'), [4], JSON.stringify(crash));
-    assert.equal(states(crash, 'ok').length, 9);
+    // клик роняет приложение: шаг 7 не сделан, шаги до и после проверены, шаг 9 не сделан, пока не сделан 7
+    const crash = await run('react/03', 'homework', swap(f, 'src/App.tsx', 'setCart(cart.filter((l) => l.color !== "синяя"))', 'setCart(null as never)'));
+    assert.deepEqual(states(crash, 'bad'), [7], JSON.stringify(crash));
+    assert.deepEqual([states(crash, 'ok').length, states(crash, 'skip')], [7, [9]]);
   });
 
   ui('код ученика не достаёт до сайта и сети; синтаксическая ошибка — файл и строка; живая страница для саппорта', async () => {
@@ -94,10 +94,10 @@ if (!process.env.REACT_ONLY) {
       for (const [k, get] of Object.entries({ parent: () => (window.parent as any).document.title, store: () => localStorage.getItem("secret") ?? "нет", cookie: () => document.cookie })) { try { out.push(k + "=" + get()); } catch { out.push(k + "=закрыто"); } }
       const x = new XMLHttpRequest(); x.onerror = () => console.log("сеть закрыта"); x.onload = () => console.log("сеть открыта"); x.open("GET", "http://localhost:${server.address().port}/app/core.js"); x.send();
       return out.join(" "); })()`;
-    const r = await run('react/03', 'homework', swap(f, 'src/App.tsx', 'Количество: {qty}', `Количество: {qty}{useState(() => ${spy})[0]}`));
+    const r = await run('react/03', 'homework', swap(f, 'src/App.tsx', 'Количество: {qty}', `Количество: {useState(() => ${spy})[0]} {qty}`));
     assert.match(r.first.mine.join(' '), /parent=закрыто store=нет cookie=закрыто/);
     // вывод консоли ученика виден в «mine» шага, у которого не сошёлся вывод: портим шаг 4 и зовём сеть по тому же клику
-    const net = await run('react/03', 'homework', swap(swap(f, 'src/App.tsx', '"В избранном"', '"-"'), 'src/App.tsx', 'setFav(!fav);', `setFav(!fav); ${spy};`));
+    const net = await run('react/03', 'homework', swap(f, 'src/App.tsx', 'console.log("Добавлено: "', `${spy}; console.log("-"`));
     assert.match(net.first.mine.join(' '), /сеть закрыта/);
     assert.doesNotMatch(net.first.mine.join(' '), /сеть открыта/);
 
@@ -106,7 +106,7 @@ if (!process.env.REACT_ONLY) {
     assert.equal(bad.done, 0);
 
     const live = await run('react/03', 'homework', f, { mount: true });
-    assert.equal(live.done, 10);
+    assert.equal(live.done, live.total);
     await sleep(500);
     const at = await evaluate("(() => { const el = document.querySelector('#live iframe'); const b = el.getBoundingClientRect(); return { n: document.querySelectorAll('iframe').length, sandbox: el.getAttribute('sandbox'), events: el.style.pointerEvents, x: b.x, y: b.y }; })()");
     assert.deepEqual([at.n, at.sandbox, at.events], [1, 'allow-scripts allow-forms', '']);

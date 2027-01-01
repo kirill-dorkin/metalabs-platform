@@ -10,16 +10,16 @@
      "n": 1,
      "title": "НОВЫЙ РЕПОЗИТОРИЙ",
      "what": "превратите папку в репозиторий и посмотрите короткий статус.",
-     "how": "git ___ git ___ --short",
-     "hint": "",
-     "see": "git status --short показывает 3 файла, Git их видит, но ещё не следит: ?? index.html ?? notes.txt ?? style.css",
+     "how": "pwd git ___ git ___ --short",
+     "hint": "в статусе одна строка ?? joint/ ? Репозиторий создан уровнем выше. Откройте в VS Code саму папку joint (File → Open Folder) и повторите шаг.",
+     "see": "pwd печатает путь, который кончается на joint. В статусе 3 файла, Git их видит, но ещё не следит: ?? index.html ?? notes.txt ?? style.css",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 2,
-     "title": "ЛИЧНОЕ — НЕ В ИСТОРИЮ",
-     "what": "notes.txt — личные заметки, в историю их не берём. Создайте в папке файл .gitignore с одной строкой: notes.txt — и снова короткий статус.",
+     "title": "ЛИЧНОЕ НЕ В ИСТОРИЮ",
+     "what": "notes.txt это личные заметки, в историю их не берём. Создайте в папке файл .gitignore с одной строкой notes.txt и снова посмотрите короткий статус.",
      "how": "echo ___ > .gitignore git status --short",
      "hint": "",
      "see": "notes.txt из статуса пропал, появился .gitignore: ?? .gitignore ?? index.html ?? style.css",
@@ -29,10 +29,10 @@
     {
      "n": 3,
      "title": "ПЕРВЫЙ КОММИТ",
-     "what": "добавьте все файлы в индекс и сделайте коммит с сообщением «Первая версия сайта». Потом — история, только сообщения: git log --format=%s",
+     "what": "добавьте все файлы в индекс и сделайте коммит с сообщением «Сайт кофейни». Потом посмотрите историю, только сообщения: git log --format=%s",
      "how": "git ___ . git ___ -m \"___\" git log --format=%s",
      "hint": "",
-     "see": "git log --format=%s печатает одну строку: Первая версия сайта",
+     "see": "git log --format=%s печатает одну строку: Сайт кофейни",
      "file": "TASK.md",
      "checked": true
     },
@@ -49,20 +49,20 @@
     {
      "n": 5,
      "title": "ВТОРОЙ КОММИТ",
-     "what": "add и commit «Новый цвет заголовка». История — новые коммиты сверху.",
+     "what": "add и commit «Зелёный заголовок». Посмотрите историю: новые коммиты сверху.",
      "how": "git add . git commit -m \"___\" git log ___",
      "hint": "",
-     "see": "в истории 2 коммита, новый сверху: Новый цвет заголовка Первая версия сайта",
+     "see": "в истории 2 коммита, новый сверху: Зелёный заголовок Сайт кофейни",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 6,
      "title": "ОТМЕНИТЬ ИСПОРЧЕННОЕ",
-     "what": "«случайно» удалите в index.html строку с h1 и сохраните. Верните файл из последнего коммита: git restore index.html. Короткий статус пустой — всё как в коммите. Проверьте, что h1 вернулся: grep -c \"<h1>\" index.html",
-     "how": "git ___ index.html git status --short grep -c \"<h1>\" index.html",
+     "what": "«случайно» удалите в index.html строку с h1 и сохраните (Ctrl+S). Посмотрите короткий статус: файл изменён. Верните index.html из последнего коммита и снова посмотрите статус.",
+     "how": "git status --short git ___ index.html git status --short",
      "hint": "",
-     "see": "git status --short ничего не печатает, а grep -c \"<h1>\" index.html печатает 1 — заголовок вернулся.",
+     "see": "до restore в статусе строка M index.html (нет её: файл не сохранён, нажмите Ctrl+S). После restore статус пустой. Откройте index.html в браузере: заголовок на месте.",
      "file": "TASK.md",
      "checked": false
     }
@@ -70,11 +70,11 @@
    "want": [
     {
      "step": 5,
-     "text": "коммит: Новый цвет заголовка"
+     "text": "коммит: Зелёный заголовок"
     },
     {
      "step": 3,
-     "text": "коммит: Первая версия сайта"
+     "text": "коммит: Сайт кофейни"
     },
     {
      "step": 2,
@@ -106,9 +106,9 @@
      "n": 1,
      "title": "РЕПОЗИТОРИЙ",
      "what": "init и короткий статус.",
-     "how": "git ___ git ___ --short",
-     "hint": "",
-     "see": "git status --short показывает 2 файла: ?? index.html ?? style.css",
+     "how": "pwd git ___ git ___ --short",
+     "hint": "в статусе одна строка ?? solo/ ? Репозиторий создан уровнем выше. Откройте в VS Code саму папку solo (File → Open Folder) и повторите шаг.",
+     "see": "pwd печатает путь, который кончается на solo. В статусе 2 файла: ?? index.html ?? style.css",
      "file": "TASK.md",
      "checked": true
     },
@@ -118,7 +118,7 @@
      "what": "добавьте в индекс ТОЛЬКО index.html (add с именем файла) и посмотрите короткий статус.",
      "how": "",
      "hint": "",
-     "see": "index.html в индексе (A), style.css — ещё нет: A  index.html ?? style.css",
+     "see": "index.html в индексе (A), style.css ещё нет: A  index.html ?? style.css",
      "file": "TASK.md",
      "checked": false
     },
@@ -135,10 +135,10 @@
     {
      "n": 4,
      "title": "ВТОРОЙ КОММИТ",
-     "what": "add style.css и commit «Стили визитки». История сообщений (log --format=%s).",
+     "what": "add style.css и commit «Стили визитки». Короткий статус и история сообщений (log --format=%s).",
      "how": "",
      "hint": "",
-     "see": "в истории 2 коммита, новый сверху: Стили визитки Разметка визитки",
+     "see": "в ответе на коммит 1 file changed. В статусе осталась только строка ?? TASK.md: её в индекс не клали. В истории 2 коммита, новый сверху: Стили визитки Разметка визитки",
      "file": "TASK.md",
      "checked": true
     }
@@ -171,17 +171,17 @@
     {
      "n": 1,
      "title": "РЕПОЗИТОРИЙ",
-     "what": "init и короткий статус. Папку Git показывает одной строкой со слешем. SUMMARY.md — шпаргалка, пусть тоже будет в истории.",
-     "how": "git ___ git ___ --short",
+     "what": "сделайте папку homework репозиторием и посмотрите короткий статус. Папку Git показывает одной строкой со слешем.",
+     "how": "pwd git ___ git ___ --short",
      "hint": "",
-     "see": "git status --short показывает 4 строки: ?? SUMMARY.md ?? drafts/ ?? index.html ?? style.css",
+     "see": "pwd печатает путь, который кончается на homework. В статусе 4 строки: ?? SUMMARY.md ?? drafts/ ?? index.html ?? style.css",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 2,
      "title": "ЧЕРНОВИКИ НЕ НУЖНЫ",
-     "what": "файл .gitignore со строкой drafts/ и короткий статус.",
+     "what": "создайте файл .gitignore со строкой drafts/ и снова посмотрите короткий статус.",
      "how": "echo ___ > .gitignore git status --short",
      "hint": "",
      "see": "папки drafts/ в статусе больше нет, появился .gitignore: ?? .gitignore ?? SUMMARY.md ?? index.html ?? style.css",
@@ -191,18 +191,18 @@
     {
      "n": 3,
      "title": "ПЕРВЫЙ КОММИТ",
-     "what": "всё в индекс и коммит «Первая версия сайта».",
-     "how": "",
+     "what": "положите все файлы в индекс и сохраните снимок с подписью «Сайт барбершопа».",
+     "how": "git add ___ git commit -m \"___\" git log --format=%s",
      "hint": "",
-     "see": "git log --format=%s печатает одну строку: Первая версия сайта",
+     "see": "git log --format=%s печатает одну строку: Сайт барбершопа",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 4,
-     "title": "НОВЫЙ АБЗАЦ",
-     "what": "в index.html после цены добавьте абзац <p>Борода — 300 сом</p>, сохраните. Список изменённых файлов (diff --name-only), потом add и commit «Цена на бороду».",
-     "how": "",
+     "title": "ЦЕНА НА БОРОДУ",
+     "what": "в index.html под ценой стрижки добавьте строку <p>Борода: 300 сом</p> и сохраните (Ctrl+S). Посмотрите, какой файл изменился, и сохраните снимок с подписью «Цена на бороду».",
+     "how": "git ___ --name-only git add . git commit -m \"___\"",
      "hint": "",
      "see": "git diff --name-only до коммита печатает: index.html",
      "file": "TASK.md",
@@ -210,29 +210,43 @@
     },
     {
      "n": 5,
-     "title": "ЦВЕТ ЗАГОЛОВКА",
-     "what": "в style.css цвет h1 — #c2531d. Коммит «Оранжевый заголовок». История сообщений.",
-     "how": "",
+     "title": "КРУПНЫЕ ЦЕНЫ",
+     "what": "в конец style.css допишите правило для p: размер текста 28px (HTML&CSS #5). Сохраните файл и сделайте коммит с подписью «Крупные цены». Посмотрите историю.",
+     "how": "в style.css: p { ___: 28px; } в терминале: git add . git commit -m \"Крупные цены\" git ___ --format=%s",
      "hint": "",
-     "see": "в истории 3 коммита, новый сверху: Оранжевый заголовок Цена на бороду Первая версия сайта",
+     "see": "цены на странице стали крупнее. В истории 3 коммита, новый сверху: Крупные цены Цена на бороду Сайт барбершопа",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 6,
-     "title": "ОТКАТ НЕУДАЧНОЙ ПРАВКИ",
-     "what": "удалите весь текст в style.css и сохраните. Верните файл командой restore. Короткий статус и количество строк с color в style.css: grep -c \"color\" style.css придумайте свою правку для сайта (новая услуга, другая цена, ещё один цвет), сделайте её и сохраните отдельным коммитом с понятной подписью.",
-     "how": "",
+     "title": "НУЖНАЯ ПРАВКА И ОШИБКА",
+     "what": "1) в index.html под ценами добавьте ссылку для звонка (HTML&CSS #3) и сохраните. Коммит пока не делайте. 2) Теперь «случайно» удалите весь текст в style.css и тоже сохраните. Посмотрите короткий статус.",
+     "how": "в index.html: <a href=\"___:+996555112233\">Позвонить</a> в терминале: git status ___",
      "hint": "",
-     "see": "git status --short после restore ничего не печатает, а grep -c \"color\" style.css печатает 1 — стили вернулись. git log --format=%s показывает 4 коммита, ваш — сверху; git status --short пустой.",
+     "see": "цены на странице опять мелкие, изменены оба файла: M index.html M style.css",
      "file": "TASK.md",
      "checked": false
+    },
+    {
+     "n": 7,
+     "title": "ВЕРНИТЕ ТОЛЬКО СТИЛИ",
+     "what": "верните из последнего коммита один файл, style.css. Ссылка в index.html нужна, её не трогаем. Посмотрите короткий статус, потом сохраните снимок с подписью «Телефон для записи».",
+     "how": "git restore ___ git status --short git add . git commit -m \"___\" git log --format=%s",
+     "hint": "",
+     "see": "после restore в статусе одна строка: M index.html Цены на странице снова крупные, ссылка на месте. В истории 4 коммита, новый сверху: Телефон для записи Крупные цены Цена на бороду Сайт барбершопа",
+     "file": "TASK.md",
+     "checked": true
     }
    ],
    "want": [
     {
+     "step": 7,
+     "text": "коммит: Телефон для записи"
+    },
+    {
      "step": 5,
-     "text": "коммит: Оранжевый заголовок"
+     "text": "коммит: Крупные цены"
     },
     {
      "step": 4,
@@ -240,7 +254,7 @@
     },
     {
      "step": 3,
-     "text": "коммит: Первая версия сайта"
+     "text": "коммит: Сайт барбершопа"
     },
     {
      "step": 2,
@@ -309,7 +323,7 @@
      "title": "ОТПРАВИТЬ",
      "what": "отправьте ветку main на GitHub и посмотрите состояние ветки. Обновите страницу репозитория на GitHub — файлы там.",
      "how": "git ___ -u origin main git status -sb",
-     "hint": "-u запоминает связь: дальше хватит git push.",
+     "hint": "-u запоминает связь: дальше хватит git push. Ответ «src refspec main does not match any» при готовом коммите значит, что ветка называется master. Выполните git branch -M main и повторите push.",
      "see": "git status -sb печатает ## main...origin/main, а на странице репозитория GitHub видны ваши файлы.",
      "file": "TASK.md",
      "checked": true
@@ -379,7 +393,7 @@
      "title": "ИСТОРИЯ И GITHUB",
      "what": "init, add ., commit «Визитка». На GitHub — новый пустой репозиторий vizitka. remote add origin, push -u origin main, состояние ветки (status -sb).",
      "how": "git init git add . git commit -m \"___\" git remote add ___ https://github.com/<логин>/vizitka.git git ___ -u origin main git status -sb",
-     "hint": "",
+     "hint": "ответ «src refspec main does not match any» при готовом коммите значит, что ветка называется master. Выполните git branch -M main и повторите push.",
      "see": "git status -sb печатает ## main...origin/main, а на GitHub в репозитории vizitka видны ваши файлы.",
      "file": "TASK.md",
      "checked": true
@@ -397,8 +411,8 @@
     {
      "n": 3,
      "title": "ПРАВКА НА «ВТОРОМ КОМПЬЮТЕРЕ»",
-     "what": "в vizitka-copy/index.html добавьте абзац <p>Телефон: 0555 12 34 56</p>, сохраните, add, commit «Телефон в визитке», отправьте.",
-     "how": "git add index.html git commit -m \"___\" git ___",
+     "what": "откройте копию в новом окне VS Code: File → New Window, потом File → Open Folder… → vizitka-copy. Файл в папке solo не трогайте. В vizitka-copy/index.html добавьте абзац <p>Телефон: 0555 12 34 56</p>, сохраните, add, commit «Телефон в визитке», отправьте. Команды пишите в прежнем терминале: он уже в папке vizitka-copy.",
+     "how": "git add index.html git commit -m \"___\" git ___ git status -sb",
      "hint": "",
      "see": "после push git status -sb печатает ## main...origin/main, а на GitHub в index.html есть телефон.",
      "file": "TASK.md",
@@ -407,7 +421,7 @@
     {
      "n": 4,
      "title": "ЗАБРАТЬ ПРАВКУ",
-     "what": "вернитесь в исходную папку solo, заберите новый коммит и посмотрите историю.",
+     "what": "в том же терминале вернитесь в исходную папку (solo или имя, которое вы ей дали), заберите новый коммит и посмотрите историю.",
      "how": "cd ../___ git ___ git log --format=%s",
      "hint": "",
      "see": "в исходной папке после pull в истории 2 коммита: Телефон в визитке Визитка",
@@ -450,76 +464,86 @@
    "steps": [
     {
      "n": 1,
-     "title": "ЛОКАЛЬНАЯ ИСТОРИЯ",
-     "what": "init, .gitignore со строкой SUMMARY.md (шпаргалка — не часть сайта), add ., commit «Сайт барбершопа». Короткий статус пуст.",
-     "how": "git init echo ___ > .gitignore git add . git commit -m \"Сайт барбершопа\" git status --short",
+     "title": "ТОЛЬКО САЙТ",
+     "what": "сделайте папку homework репозиторием. Шпаргалке и заданию на сайте не место: создайте в VS Code файл .gitignore из двух строк, SUMMARY.md и TASK.md. Сохраните остальное коммитом с подписью «Сайт барбершопа». Посмотрите короткий статус и подписи в истории (Git #1).",
+     "how": "",
      "hint": "",
-     "see": "git status --short после коммита ничего не печатает — всё сохранено в истории.",
+     "see": "короткий статус пустой, в истории одна строка: Сайт барбершопа",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 2,
-     "title": "README СО ССЫЛКОЙ",
-     "what": "README.md из двух строк: # Барбершоп Усы Сайт: https://<логин>.github.io/barbershop/ commit «README со ссылкой на сайт». История.",
-     "how": "git add README.md git commit -m \"___\" git log --format=%s",
-     "hint": "",
-     "see": "в истории 2 коммита, новый сверху: README со ссылкой на сайт Сайт барбершопа",
+     "title": "КОПИЯ НА GITHUB",
+     "what": "на github.com создайте репозиторий barbershop: Public и пустой, без галочки «Add a README». Свяжите с ним папку под именем origin, отправьте ветку main и посмотрите состояние ветки.",
+     "how": "git remote ___ origin https://github.com/<логин>/barbershop.git git ___ -u origin main git status ___",
+     "hint": "ответ «src refspec main does not match any» при готовом коммите значит, что ветка называется master. Выполните git branch -M main и повторите push.",
+     "see": "последняя команда печатает ## main...origin/main без пометок. На странице репозитория видны файлы сайта, а SUMMARY.md и TASK.md там нет.",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 3,
-     "title": "НА GITHUB",
-     "what": "пустой репозиторий barbershop, remote add origin, push -u origin main. Список связей и состояние.",
-     "how": "git remote add origin https://github.com/<логин>/barbershop.git git ___ -u origin main git remote git status -sb",
-     "hint": "",
-     "see": "git remote печатает origin, а git status -sb — ## main...origin/main (у вас и на GitHub одно и то же). Файлы видны на странице репозитория.",
-     "file": "TASK.md",
-     "checked": true
-    },
-    {
-     "n": 4,
-     "title": "PAGES",
-     "what": "Settings → Pages → Deploy from a branch → main, / (root) → Save. Откройте ссылку из README.",
+     "title": "САЙТ ПО ССЫЛКЕ",
+     "what": "на GitHub откройте Settings → Pages и включите сайт из ветки main, папка / (root). Составьте адрес сайта из своего логина и имени репозитория. Подождите одну-две минуты и откройте его.",
      "how": "",
      "hint": "",
-     "see": "",
+     "see": "по адресу на github.io открывается страница «Барбершоп Усы», а не список файлов. Откройте её и с телефона.",
      "file": "TASK.md",
      "checked": false
     },
     {
-     "n": 5,
-     "title": "ИСПРАВЛЕНИЕ НА САЙТЕ GITHUB",
-     "what": "на GitHub отредактируйте index.html: цену «600 сом» замените на «700 сом» → Commit changes. У себя: заберите коммит, история сообщений.",
-     "how": "git ___ git log --format=%s",
+     "n": 4,
+     "title": "ОПИСАНИЕ ПРОЕКТА",
+     "what": "создайте файл README.md. Первая строка это заголовок «Барбершоп Усы», вторая начинается со слова «Сайт:», за ним адрес из шага 3 вместе с https://. Сделайте коммит «README со ссылкой на сайт» и отправьте его на GitHub.",
+     "how": "",
      "hint": "",
-     "see": "после pull в истории сверху коммит с GitHub: Update index.html README со ссылкой на сайт Сайт барбершопа",
+     "see": "на странице репозитория под списком файлов крупный заголовок без знака #, а адрес стал ссылкой и открывает сайт. В истории сверху новый коммит: README со ссылкой на сайт Сайт барбершопа",
+     "file": "TASK.md",
+     "checked": true
+    },
+    {
+     "n": 5,
+     "title": "НОВАЯ ЦЕНА БЕЗ НОУТБУКА",
+     "what": "стрижка подорожала, а ноутбука рядом нет. На сайте GitHub (можно с телефона) откройте index.html, нажмите карандаш и поменяйте цену 600 сом на 700 сом → Commit changes. Подпись оставьте как есть. Потом на ноутбуке узнайте, что нового на GitHub, посмотрите состояние ветки, заберите коммит и посмотрите подписи в истории.",
+     "how": "git ___ git status -sb git ___ git log --format=%s",
+     "hint": "",
+     "see": "до того как вы забрали коммит, в состоянии ветки есть [behind 1]. После в index.html у вас на ноутбуке 700 сом, а в истории 3 коммита: Update index.html README со ссылкой на сайт Сайт барбершопа",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 6,
-     "title": "ПРАВКА ОТСЮДА",
-     "what": "в style.css цвет h1 — #c2531d. add, commit «Оранжевый заголовок», push. Состояние ветки. Через минуту сайт обновится сам.",
-     "how": "git add style.css git commit -m \"___\" git ___ git status -sb",
+     "title": "НОВЫЙ НОУТБУК",
+     "what": "представьте, что старый ноутбук сломался. Выйдите на папку выше, скачайте проект с GitHub в папку barbershop-copy, зайдите в неё и посмотрите подписи в истории. VS Code эту папку не покажет: файл напечатает в терминале команда cat. Потом вернитесь в папку домашнего.",
+     "how": "cd ___ git ___ https://github.com/<логин>/barbershop.git barbershop-copy cd ___ git log --format=%s cat index.html cd ../___",
      "hint": "",
-     "see": "git status -sb печатает ## main...origin/main. Через минуту на сайте заголовок оранжевый.",
+     "see": "в barbershop-copy те же 3 подписи, что в шаге 5, а cat index.html печатает страницу с ценой 700 сом. В конце pwd печатает путь к папке домашнего, а git remote -v адрес barbershop. Адреса нет? Вы в папке прошлого урока.",
+     "file": "TASK.md",
+     "checked": false
+    },
+    {
+     "n": 7,
+     "title": "ЛОГОТИП",
+     "what": "в папке img лежит готовый логотип. Поставьте его на страницу над заголовком, с описанием в alt (HTML&CSS #3). Путь пишите от index.html (HTML&CSS #4) и точно как называется файл, с большой буквы: img/Logo.svg. Сделайте коммит «Логотип на сайте» и push, посмотрите состояние ветки.",
+     "how": "",
+     "hint": "",
+     "see": "состояние ветки без пометок ahead и behind: ## main...origin/main Через одну-две минуты логотип виден по ссылке на github.io, а не только у вас. Картинки нет? Сравните буквы в пути и в имени файла.",
      "file": "TASK.md",
      "checked": true
     }
    ],
    "want": [
     {
-     "step": 6,
-     "text": "коммит: Оранжевый заголовок"
+     "step": 7,
+     "text": "коммит: Логотип на сайте"
     },
     {
      "step": 5,
      "text": "коммит: Update index.html"
     },
     {
-     "step": 2,
+     "step": 4,
      "text": "коммит: README со ссылкой на сайт"
     },
     {
@@ -531,15 +555,19 @@
      "text": "в последнем коммите: .gitignore"
     },
     {
-     "step": 2,
+     "step": 4,
      "text": "в последнем коммите: README.md"
+    },
+    {
+     "step": 7,
+     "text": "в последнем коммите: img/Logo.svg"
     },
     {
      "step": 5,
      "text": "в последнем коммите: index.html"
     },
     {
-     "step": 6,
+     "step": 7,
      "text": "в последнем коммите: style.css"
     },
     {
@@ -551,11 +579,15 @@
      "text": ".gitignore: SUMMARY.md"
     },
     {
-     "step": 3,
+     "step": 1,
+     "text": ".gitignore: TASK.md"
+    },
+    {
+     "step": 2,
      "text": "связан с GitHub: да"
     },
     {
-     "step": 3,
+     "step": 2,
      "text": "отправлено на GitHub: да"
     }
    ]
@@ -619,7 +651,7 @@
     {
      "n": 6,
      "title": "РЕШИТЬ КОНФЛИКТ",
-     "what": "в index.html оставьте одну строку <h1>Кофейня Утро ☕ с 8:00</h1>, удалите маркеры <<<<<<<, =======, >>>>>>>. Сохраните, add, commit -m «Объединили заголовки». Маркеров нет; история сообщений.",
+     "what": "в index.html оставьте одну строку <h1>Кофейня Утро ☕ с 8:00</h1>, удалите маркеры <<<<<<<, =======, >>>>>>>. Сохраните, add, commit «Объединили заголовки». Маркеров нет; история сообщений.",
      "how": "",
      "hint": "",
      "see": "grep -c \"<<<<<<<\" index.html печатает 0, в истории: Объединили заголовки Кофе в заголовке Время в заголовке Раздел меню Сайт кофейни",
@@ -688,29 +720,37 @@
     },
     {
      "n": 2,
-     "title": "ВЕТКА FEATURE/FOOTER",
-     "what": "создайте ветку feature/footer и перейдите в неё. Перед </body> добавьте <footer>© 2026</footer>, commit «Подвал». Список веток.",
+     "title": "ДВЕ ВЕТКИ ОТ MAIN",
+     "what": "1) Создайте ветку feature/city. В index.html после абзаца добавьте <p>Работаю в Бишкеке.</p>, commit «Город». 2) Вернитесь в main и уже оттуда создайте ветку feature/color. В style.css допишите правило: цвет h1 #7a3b5e, commit «Цвет имени». Список веток.",
      "how": "",
      "hint": "",
-     "see": "git branch печатает 2 ветки, звёздочка у новой: * feature/footer main",
+     "see": "git branch печатает 3 ветки, звёздочка у последней созданной: feature/city * feature/color main В index.html строки про Бишкек сейчас нет: она в ветке feature/city.",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 3,
-     "title": "СЛИТЬ И УБРАТЬ",
-     "what": "switch main, merge feature/footer, удалите ветку (branch -d). Список веток и история.",
+     "title": "СЛИТЬ ОБЕ И УБРАТЬ",
+     "what": "вернитесь в main и влейте feature/city. Потом влейте feature/color, сразу с подписью: git merge feature/color -m \"Объединили ветки\" Удалите обе ветки. Список веток и история линиями: git log --format=%s --graph",
      "how": "",
-     "hint": "",
-     "see": "git branch печатает * main, а в истории 2 коммита: Подвал Визитка",
+     "hint": "у второго слияния будет свой коммит, поэтому ему нужна подпись. Без -m Git откроет редактор.",
+     "see": "слова CONFLICT не было, на странице и город, и новый цвет. git branch печатает * main. На графе линии разошлись после «Визитка» и сошлись в «Объединили ветки»: *   Объединили ветки |\\ | * Цвет имени * | Город |/ * Визитка",
      "file": "TASK.md",
      "checked": true
     }
    ],
    "want": [
     {
+     "step": 3,
+     "text": "коммит: Объединили ветки"
+    },
+    {
      "step": 2,
-     "text": "коммит: Подвал"
+     "text": "коммит: Город"
+    },
+    {
+     "step": 2,
+     "text": "коммит: Цвет имени"
     },
     {
      "step": 1,
@@ -718,10 +758,14 @@
     },
     {
      "step": 3,
+     "text": "слияний: 1"
+    },
+    {
+     "step": 2,
      "text": "в последнем коммите: index.html"
     },
     {
-     "step": 3,
+     "step": 2,
      "text": "в последнем коммите: style.css"
     }
    ]
@@ -734,56 +778,78 @@
    "steps": [
     {
      "n": 1,
-     "title": "ОСНОВА НА GITHUB",
-     "what": "init, .gitignore со строкой SUMMARY.md, add ., commit «Сайт барбершопа». Пустой репозиторий barbershop-team на GitHub, remote add origin, push -u origin main. Состояние ветки (status -sb).",
+     "title": "САЙТ НА GITHUB",
+     "what": "сделайте папку homework репозиторием (Git #1). Шпаргалка SUMMARY.md и задание TASK.md сайту не нужны: запишите оба имени в .gitignore, каждое в своей строке (Git #1). Сохраните остальное коммитом «Сайт барбершопа». На GitHub создайте репозиторий barbershop-team: Public и пустой, без галочки «Add a README». Свяжите с ним папку под именем origin и отправьте туда main (Git #2).",
      "how": "",
      "hint": "",
-     "see": "git status -sb печатает ## main...origin/main, на GitHub видны ваши файлы.",
+     "see": "git status -sb печатает ## main...origin/main На GitHub три файла: .gitignore, index.html и style.css.",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 2,
-     "title": "ВЕТКА СО СТРАНИЦЕЙ",
-     "what": "ветка feature/contacts (switch -c). Создайте contacts.html — каркас документа и h1 «Контакты». add, commit «Страница контактов». Отправьте ветку: git push -u origin feature/contacts. Ветки на GitHub: git branch -r",
+     "title": "СТРАНИЦА В СВОЕЙ ВЕТКЕ",
+     "what": "создайте ветку feature/contacts и перейдите в неё. Сделайте страницу contacts.html: заголовок h1 «Контакты» и ссылка для звонка (HTML&CSS #3). В index.html под ценой добавьте ссылку «Контакты» на новую страницу. Сохраните оба файла одним коммитом «Страница контактов» и отправьте ветку на GitHub.",
      "how": "",
      "hint": "",
-     "see": "git branch -r показывает 2 ветки на GitHub: origin/feature/contacts origin/main",
+     "see": "с главной страницы открываются контакты. git branch -r показывает ветки на GitHub, их две: origin/feature/contacts origin/main",
      "file": "TASK.md",
      "checked": true
     },
     {
      "n": 3,
-     "title": "PULL REQUEST",
-     "what": "на GitHub появится кнопка Compare & pull request. Откройте PR: заголовок «Страница контактов», в описании — что сделано. Create pull request → Merge pull request → Confirm merge.",
+     "title": "ПЕРВЫЙ PULL REQUEST",
+     "what": "откройте на GitHub Pull Request из своей ветки в main. Заголовок «Страница контактов», в описании одно предложение: что увидит клиент. Перед слиянием откройте Files changed и прочитайте свой код, как чужой. Всё верно? Влейте.",
      "how": "",
      "hint": "",
-     "see": "",
+     "see": "в Files changed два файла. После слияния contacts.html есть на GitHub в ветке main.",
      "file": "TASK.md",
-     "checked": true
+     "checked": false
     },
     {
      "n": 4,
-     "title": "ЗАБРАТЬ СЛИТОЕ",
-     "what": "у себя: switch main, git pull. Файл на месте: ls contacts.html",
+     "title": "ЗАБРАТЬ И УБРАТЬ",
+     "what": "слитый main пока только на GitHub: заберите его к себе. Ветка feature/contacts больше не нужна, удалите её у себя и на GitHub.",
      "how": "",
-     "hint": "",
-     "see": "в main после pull ls contacts.html печатает contacts.html — страница пришла.",
+     "hint": "удалили ветку кнопкой на GitHub? Тогда старое имя у себя уберёт команда git fetch --prune",
+     "see": "вы в main, и contacts.html есть в папке. git branch печатает одну ветку: * main В git branch -r ветки feature/contacts больше нет, осталась origin/main. Рядом есть строка origin/HEAD -> origin/main? Это не ошибка: так новый Git помечает главную ветку на GitHub.",
      "file": "TASK.md",
      "checked": false
     },
     {
      "n": 5,
-     "title": "УБРАТЬ ВЕТКУ",
-     "what": "удалите ветку у себя (branch -d feature/contacts) и на GitHub: git push origin --delete feature/contacts. Ветки на GitHub (branch -r).",
+     "title": "ДВЕ ПРАВКИ ОДНОЙ СТРОКИ",
+     "what": "1) Стрижка подорожала. В новой ветке feature/price замените в index.html «600 сом» на «700 сом» и сделайте коммит «Новая цена стрижки». На GitHub его пока не отправляйте. 2) Теперь вы владелец. Прямо на сайте GitHub, в ветке main, в той же строке index.html замените «600 сом» на «600 сом, с мытьём». Подпись коммита оставьте, какую предложит GitHub: Update index.html 3) Снова вы. Заберите правку владельца в свой main. Потом вернитесь в feature/price и влейте в неё main.",
      "how": "",
      "hint": "",
-     "see": "git branch -r показывает одну ветку: origin/main",
+     "see": "Git пишет CONFLICT, а git status --short печатает: UU index.html",
+     "file": "TASK.md",
+     "checked": true
+    },
+    {
+     "n": 6,
+     "title": "ОДНА ЦЕНА НА САЙТЕ",
+     "what": "нужны обе правки. Оставьте в файле одну строку с ценой: <p>Стрижка: 700 сом, с мытьём</p> Завершите слияние коммитом «Объединили цены» и отправьте ветку на GitHub. Откройте второй Pull Request «Новая цена стрижки», влейте его, заберите main к себе и уберите ветку, как в шаге 4.",
+     "how": "",
+     "hint": "",
+     "see": "вы в main. На странице одна цена и нет лишних знаков. Команда grep \"сом\" index.html печатает одну строку: <p>Стрижка: 700 сом, с мытьём</p> git log --format=%s печатает 7 коммитов, в двух строках Merge pull request ваш логин: Merge pull request #2 from … Объединили цены Update index.html Новая цена стрижки Merge pull request #1 from … Страница контактов Сайт барбершопа В git branch -r ветки feature/price нет, осталась origin/main (строка с origin/HEAD, как в шаге 4, не ошибка).",
      "file": "TASK.md",
      "checked": true
     }
    ],
    "want": [
+    {
+     "step": 5,
+     "text": "коммит: Update index.html"
+    },
+    {
+     "step": 6,
+     "text": "коммит: Объединили цены"
+    },
+    {
+     "step": 5,
+     "text": "коммит: Новая цена стрижки"
+    },
     {
      "step": 1,
      "text": "коммит: Сайт барбершопа"
@@ -793,8 +859,8 @@
      "text": "коммит: Страница контактов"
     },
     {
-     "step": 3,
-     "text": "слияний: 1"
+     "step": 6,
+     "text": "слияний: 3"
     },
     {
      "step": 1,
@@ -805,11 +871,11 @@
      "text": "в последнем коммите: contacts.html"
     },
     {
-     "step": 5,
+     "step": 1,
      "text": "в последнем коммите: index.html"
     },
     {
-     "step": 5,
+     "step": 1,
      "text": "в последнем коммите: style.css"
     },
     {
@@ -822,10 +888,14 @@
     },
     {
      "step": 1,
-     "text": "связан с GitHub: да"
+     "text": ".gitignore: TASK.md"
     },
     {
      "step": 1,
+     "text": "связан с GitHub: да"
+    },
+    {
+     "step": 6,
      "text": "отправлено на GitHub: да"
     }
    ]
@@ -839,7 +909,7 @@
     {
      "n": 1,
      "title": "КАПИТАН: РЕПОЗИТОРИЙ",
-     "what": "init, add ., commit «Каркас проекта». Пустой репозиторий master-site на GitHub, remote add origin, push -u origin main. Состояние ветки. Затем на GitHub: Settings → Collaborators → Add people → логин напарника.",
+     "what": "init, add ., commit «Каркас проекта». Пустой репозиторий bakery-site на GitHub, remote add origin, push -u origin main. Состояние ветки. Затем на GitHub: Settings → Collaborators → Add people → логин напарника.",
      "how": "",
      "hint": "",
      "see": "git status -sb печатает ## main...origin/main, на GitHub видны файлы, напарник получил приглашение.",
@@ -849,20 +919,20 @@
     {
      "n": 2,
      "title": "НАПАРНИК: КЛОН",
-     "what": "примите приглашение (письмо или github.com/ notifications). Склонируйте: git clone https://github.com/<логин>/master-site.git cd master-site, история сообщений.",
+     "what": "примите приглашение (письмо или github.com/ notifications). Склонируйте: git clone https://github.com/<логин>/bakery-site.git cd bakery-site, история сообщений.",
      "how": "",
      "hint": "",
-     "see": "у напарника в master-site git log --format=%s печатает: Каркас проекта",
+     "see": "у напарника в bakery-site git log --format=%s печатает: Каркас проекта",
      "file": "TASK.md",
      "checked": false
     },
     {
      "n": 3,
      "title": "КАЖДЫЙ — В СВОЕЙ ВЕТКЕ",
-     "what": "Капитан: ветка feature/home, в index.html внутри main — <h1>Ремонт за один день</h1>. Напарник: ветка feature/services, в services.html внутри main — <h1>Наши услуги</h1>. Каждый: add, commit (капитан «Главная», напарник «Услуги»), push -u origin <своя ветка>. Когда оба отправили: git fetch, ветки на GitHub.",
+     "what": "Капитан: ветка feature/home, в index.html внутри main — <h1>Хлеб из печи с 7 утра</h1>. Напарник: ветка feature/menu, в menu.html внутри main — <h1>Наша выпечка</h1>. Каждый: add, commit (капитан «Главная», напарник «Выпечка»), push -u origin <своя ветка>. Когда оба отправили: git fetch, ветки на GitHub.",
      "how": "",
      "hint": "",
-     "see": "git branch -r показывает 3 ветки: origin/feature/home origin/feature/services origin/main (бывает ещё origin/HEAD -> origin/main: это указатель на главную ветку, не ветка)",
+     "see": "git branch -r показывает 3 ветки: origin/feature/home origin/feature/menu origin/main (бывает ещё origin/HEAD -> origin/main: это указатель на главную ветку, не ветка)",
      "file": "TASK.md",
      "checked": true
     },
@@ -879,20 +949,20 @@
     {
      "n": 5,
      "title": "ОБА: СВЕЖИЙ MAIN",
-     "what": "switch main, git pull. В каком файле какой раздел: grep -l \"Ремонт за один день\" *.html grep -l \"Наши услуги\" *.html",
+     "what": "switch main, git pull. В каком файле какой раздел: grep -l \"Хлеб из печи с 7 утра\" *.html grep -l \"Наша выпечка\" *.html",
      "how": "",
      "hint": "",
-     "see": "первый grep печатает index.html, второй — services.html: обе страницы попали в main.",
+     "see": "первый grep печатает index.html, второй — menu.html: обе страницы попали в main.",
      "file": "TASK.md",
      "checked": false
     },
     {
      "n": 6,
      "title": "УБОРКА",
-     "what": "каждый удаляет свою ветку у себя (branch -d) и на GitHub (push origin --delete <ветка>). git fetch --prune, ветки на GitHub.",
+     "what": "каждый удаляет свою ветку у себя (branch -d) и на GitHub (push origin --delete <ветка>). Когда оба удалили: git fetch --prune, ветки на GitHub.",
      "how": "",
      "hint": "",
-     "see": "git branch -r показывает одну ветку: origin/main",
+     "see": "git branch -r показывает одну ветку: origin/main (у напарника есть ещё строка origin/HEAD -> origin/main: это указатель, не ветка)",
      "file": "TASK.md",
      "checked": false
     },
@@ -910,7 +980,7 @@
    "want": [
     {
      "step": 3,
-     "text": "коммит: Услуги"
+     "text": "коммит: Выпечка"
     },
     {
      "step": 1,
@@ -930,7 +1000,7 @@
     },
     {
      "step": 3,
-     "text": "в последнем коммите: services.html"
+     "text": "в последнем коммите: menu.html"
     },
     {
      "step": 7,
