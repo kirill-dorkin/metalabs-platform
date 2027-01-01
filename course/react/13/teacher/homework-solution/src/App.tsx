@@ -1,4 +1,4 @@
-// React #13 · Домашнее задание · Загрузка через thunk — решение
+// React #13 · Домашнее задание · Загрузка через thunk: решение
 import { useEffect } from "react";
 import { cacheCleared, fetchCategories, fetchProducts, selectCachedCount, selectIsLoading, selected } from "./catalogSlice";
 import { useAppDispatch, useAppSelector } from "./hooks";
@@ -18,7 +18,7 @@ function Products() {
   return (
     <ul className="products">
       {(byCategory[cat] ?? []).map((p) => (
-        <li key={p.id}>{p.title} — {p.price} сом</li>
+        <li key={p.id}>{p.title}: {p.price} сом</li>
       ))}
     </ul>
   );
@@ -26,8 +26,6 @@ function Products() {
 
 export default function App() {
   const { categories, selected: cat } = useAppSelector((s) => s.catalog);
-  const cached = useAppSelector(selectCachedCount);
-  const loading = useAppSelector(selectIsLoading);
   const dispatch = useAppDispatch();
 
   useEffect(() => {
@@ -46,10 +44,7 @@ export default function App() {
 
   return (
     <main>
-      <header>
-        <span className="logo">Каталог</span>
-        {loading && <span className="badge">⏳</span>}
-      </header>
+      <h1>Каталог</h1>
       <div className="row cats">
         {categories.map((c) => (
           <button key={c.id} className={cat === c.id ? "active" : ""} onClick={() => choose(c.id)}>
@@ -59,7 +54,18 @@ export default function App() {
         <button className="secondary" onClick={resetCache}>Сбросить кэш</button>
       </div>
       <Products />
-      <p className="cache">В кэше: {cached} товаров</p>
+      <CacheInfo />
     </main>
+  );
+}
+
+// ── БОНУС · СЧЁТЧИК И ЗНАЧОК ──
+function CacheInfo() {
+  const cached = useAppSelector(selectCachedCount);
+  const loading = useAppSelector(selectIsLoading);
+  return (
+    <p className="cache">
+      Товаров в кэше: {cached} {loading && <span className="badge">⏳</span>}
+    </p>
   );
 }

@@ -1,14 +1,16 @@
-// React #12 · Вместе · Кофейня на Redux — решение
+// React #12 · Практика урока · Кофейня на Redux — решение
 import { useState } from "react";
-import { add, applyPromo, cleared, decreased, remove, selectCount, selectItems, selectTotal } from "./cartSlice";
+import { add, applyPromo, cleared, decreased, remove, selectCount, selectItems, selectTitles, selectTotal } from "./cartSlice";
 import { useAppDispatch, useAppSelector } from "./hooks";
 import { menu } from "./menu";
 
 function Header() {
   const count = useAppSelector(selectCount);
+  const titles = useAppSelector(selectTitles);
   return (
     <header>
       <span className="logo">☕ Кофейня</span>
+      <span className="muted">{titles.join(", ")}</span>
       <span className="badge">🛒 {count}</span>
     </header>
   );

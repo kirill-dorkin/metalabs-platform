@@ -1,4 +1,4 @@
-// React #13 · Вместе · Меню с сервера на Redux — решение
+// React #13 · Практика урока · Меню с сервера на Redux — решение
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "./hooks";
 import { fetchMenu } from "./menuSlice";

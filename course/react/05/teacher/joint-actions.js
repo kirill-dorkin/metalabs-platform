@@ -24,3 +24,11 @@ __count("li", 0);
 btn("Чай").click();
 // ── WAIT ──
 __expect("title", "Меню · 2");
+// ── STEP 8 AFTER 5 ──
+__slow("/coffee.json", 200);
+btn("Кофе").click();
+// второй клик после отрисовки, но до ответа: в verify.mjs ответ приходит сразу
+Promise.resolve().then(() => btn("Чай").click());
+// ── WAIT 350 ──
+__first("li", "Зелёный чай — 150 сом");
+__nolog("Получено: 3");

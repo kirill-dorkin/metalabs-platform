@@ -1,4 +1,4 @@
-// Стор — готов. Логгер печатает каждое действие: «→ catalog/fetchProducts/pending».
+// Стор готов. Логгер печатает каждое действие: «→ catalog/fetchProducts/pending».
 import { configureStore, isAction, type Middleware } from "@reduxjs/toolkit";
 import catalogReducer from "./catalogSlice";
 

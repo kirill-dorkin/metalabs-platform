@@ -1,4 +1,4 @@
-// Типизированные хуки — готовы (React #12)
+// Хуки с типами готовы (React #12)
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "./store";
 

@@ -1,0 +1,39 @@
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; color: #fff6e0; --wall: #0e3b3a; background: var(--wall); transition: background 0.3s; }
+body:has(.plum) { --wall: #43204a; }
+main { max-width: 600px; min-height: 100vh; margin: 0 auto; padding: 18px 16px 24px; display: grid; gap: 14px; align-content: start; }
+h1 { margin: 0; font-size: 30px; line-height: 1.1; text-align: center; }
+
+/* нитки и кнопки над ковром */
+.tools { min-height: 46px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.threads { display: flex; justify-content: center; gap: 8px; }
+.tools button, .foot button { min-height: 44px; padding: 8px 16px; border: 2px solid #fff6e0; border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.tools button:active, .foot button:active { background: #fff6e0; color: var(--wall); }
+.tools .threads button { width: 44px; padding: 0; border: 3px solid var(--wall); border-radius: 50%; box-shadow: 0 0 0 1px #7fb0a8; }
+.tools .threads button[aria-pressed="true"] { box-shadow: 0 0 0 4px #fff6e0; }
+
+/* ковёр: 16 на 16 клеток, край обшит шнуром. На ноутбуке помещается в окно вместе со счётчиком */
+.wall { width: min(100%, max(300px, 100vh - 232px)); margin: 0 auto; }
+.wall:empty { aspect-ratio: 1; display: grid; place-items: center; border: 3px dashed #7fb0a8; border-radius: 14px; }
+.wall:empty::before { content: "Здесь будет ковёр"; font-size: 22px; }
+.rug { aspect-ratio: 1; display: grid; grid-template-columns: repeat(16, 1fr); padding: 8px; border-radius: 10px; background: #2a1620; outline: 3px dashed #ffb000; outline-offset: -5px; box-shadow: 0 18px 34px rgba(0, 0, 0, 0.45); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+/* тени делают клетку похожей на мягкий войлок */
+.stitch { aspect-ratio: 1; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 22%; box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.28), inset 0 -3px 4px rgba(0, 0, 0, 0.26); cursor: inherit; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.tools button:focus-visible, .foot button:focus-visible, .stitch:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.stitch:focus-visible { position: relative; z-index: 1; outline-offset: 0; }
+
+.foot { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.counter { margin: 0; font-size: 17px; line-height: 1.5; }
+.counter b { display: inline-block; min-width: 2.2em; font-size: 22px; line-height: 1; color: #ffb000; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 590px) { .threads { flex-basis: 100%; } }
+@media (max-width: 420px) {
+  main { padding: 14px 12px 20px; gap: 12px; }
+  h1 { font-size: 26px; }
+  .threads { gap: 6px; }
+  .rug { padding: 7px; }
+  .foot { gap: 10px; }
+  .foot button { padding: 8px 12px; }
+  .counter { font-size: 15px; }
+  .counter b { font-size: 20px; }
+}

@@ -31,8 +31,13 @@ press(".cart", "Латте", "−");
 // ── WAIT ──
 __see(".cart li", "Латте × 1");
 __expect(".total", "Итого: 225 сом");
-// ── STEP 7 ──
-__ok("selectTotal создан через createSelector", () => typeof __mod("src/cartSlice.ts").selectTotal.resultFunc === "function" || "обычная функция");
+// ── STEP 7 AFTER 2 3 ──
+press(".menu", "Латте", "+");
+// ── WAIT ──
+press(".menu", "Раф", "+");
+// ── WAIT ──
+__see("header", "Латте, Раф");
+__ok("selectTitles создан через createSelector", () => { const f = __mod("src/cartSlice.ts").selectTitles; return typeof f?.resultFunc === "function" || (f ? "обычная функция" : "selectTitles нет"); });
 // ── STEP 8 AFTER 2 3 4 ──
 btn("Очистить").click();
 // ── WAIT ──

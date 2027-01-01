@@ -1,27 +1,20 @@
-import type { Product } from "./types";
+import type { Bike } from "./types";
 
-export function isProduct(value: unknown): value is Product {
+export function isBike(value: unknown): value is Bike {
   if (typeof value !== "object" || value === null) return false;
-  const v = value as Record<string, unknown>;
-  return (
-    typeof v.id === "number" &&
-    typeof v.title === "string" &&
-    typeof v.price === "number" &&
-    typeof v.category === "string" &&
-    typeof v.inStock === "boolean"
-  );
+  const b = value as Partial<Bike>;
+  return typeof b.id === "number"
+    && typeof b.model === "string"
+    && typeof b.price === "number"
+    && (b.kind === "горный" || b.kind === "городской" || b.kind === "детский");
 }
 
-export async function loadJSON<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+export async function loadBikes(): Promise<Bike[]> {
+  const res = await fetch("/bikes.json");
   if (!res.ok) throw new Error("HTTP " + res.status);
-  return res.json() as Promise<T>;
-}
-
-export async function loadProducts(): Promise<Product[]> {
-  const raw = await loadJSON<unknown>("/products.json");
+  const raw: unknown = await res.json();
   if (!Array.isArray(raw)) return [];
-  const list = raw.filter(isProduct);
-  console.log("Пропущено: " + (raw.length - list.length));
-  return list;
+  const good = raw.filter(isBike);
+  console.log("Принято: " + good.length + " из " + raw.length);
+  return good;
 }

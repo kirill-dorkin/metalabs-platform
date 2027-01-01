@@ -1,22 +1,14 @@
-// Срез товаров
+// Срез товаров. Импорты готовы, остальное пишете вы
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-
-export type Product = { id: number; title: string; price: number };
-
-const initialState: Product[] = [
-  { id: 1, title: "Наушники", price: 2500 },
-  { id: 2, title: "Лампа", price: 900 },
-  { id: 3, title: "Колонка", price: 3200 },
-  { id: 4, title: "Uno", price: 450 },
-];
+import { products } from "./products";
 
 const productsSlice = createSlice({
   name: "products",
-  initialState,
+  initialState: products,
   reducers: {
     priceChanged(state, action: PayloadAction<{ id: number; price: number }>) {
-      const p = state.find((x) => x.id === action.payload.id);
-      if (p) p.price = action.payload.price;
+      const product = state.find((p) => p.id === action.payload.id);
+      if (product) product.price = action.payload.price;
     },
   },
 });

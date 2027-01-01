@@ -16,9 +16,9 @@
 - "error": текст, "ok": список.
 
 ## Аргумент (arg)
-- `fetchUser(7)`: id приходит первым параметром.
+- `fetchUser(7)`: id первым параметром, в редьюсере `action.meta.arg`.
 - `rejectWithValue("текст")` → action.payload.
-- `action.meta.arg` в редьюсере.
+- Типы: `createAsyncThunk<Данные, Аргумент,` `{ rejectValue: string }>`.
 
 ## Компонент (unwrap)
 - `await dispatch(x()).unwrap()` внутри try.
@@ -26,7 +26,7 @@
 - Кнопка disabled, пока "loading".
 
 ## Кэш (condition)
-- `condition` проверяет стор до запуска.
+- `condition` проверяет стор до запуска, тип `RootState` из store.ts.
 - false: ни pending, ни запроса.
 - «Повторить»: снова dispatch.
 

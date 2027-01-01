@@ -34,6 +34,7 @@
 
 // ── ШАГ 3 · ПОИСК — НЕ В СТОРЕ ─────────────────────────────────
 // Что: <input placeholder="Поиск"> в useState, фильтр по имени.
+//      Большие и маленькие буквы не различайте (toLowerCase, JavaScript #8).
 //      Новые действия НЕ отправляются — данные уже есть.
 // Действие: введите «ай».
 // Страница: Айпери, Айбек
@@ -75,6 +76,8 @@
 //        { condition: (id, { getState }) =>
 //            (getState() as RootState).users.current?.id !== id }
 //      Если тот же пользователь уже открыт — thunk не запускается совсем.
+//      Тип RootState возьмите из store.ts:
+//        import type { RootState } from "./store";
 // Действие: кликните «Нурлан» два раза.
 // Проверка: → users/fetchOne/pending
 //           → users/fetchOne/fulfilled

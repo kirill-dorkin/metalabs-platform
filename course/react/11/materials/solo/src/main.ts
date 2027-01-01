@@ -47,7 +47,10 @@
 
 
 // ── ШАГ 6 · СЕЛЕКТОР ВИДИМЫХ ───────────────────────────────────
-// Что: export const selectVisible = (s: RootState) => фильтр задач по s.filter.
+// Что: в конце todosSlice.ts:
+//        export const selectVisible = (s: RootState) => фильтр задач по s.filter.
+//      RootState импортируйте там как тип, из "./store". В main.ts
+//      импортируйте selectVisible из "./todosSlice" и changed из "./filterSlice".
 //      Выведите тексты видимых через join(", ").
 //      dispatch(changed("active")) — и снова вывод.
 // Проверка: Купить хлеб, Сделать ДЗ, Позвонить бабушке

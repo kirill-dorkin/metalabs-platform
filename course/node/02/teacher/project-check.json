@@ -1,0 +1,7 @@
+[
+  "const r = ask(1); return r.status === 200 && r.body === 'Шар слушает. Ваше имя?'",
+  "const r = ask(2); return r.status === 200 && r.body.name === 'Айбек' && r.body.text.includes('заработает с первого раза')",
+  "const r = ask(3); return r.status === 200 && r.body.a === 'Айбек' && r.body.b === 'Бегимай' && r.body.percent === 85",
+  "const yes = ask(4), no = ask(5); return yes.status === 201 && yes.body.added.includes('сцену') && no.status === 400 && no.body.error === 'Нет текста'",
+  "const r = ask(6); return r.status === 200 && r.body.length === 8 && r.body[7].includes('сцену')"
+]

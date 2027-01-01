@@ -3,8 +3,9 @@
    голосованием, «без кода» шаблоном движка, у каждой темы вопрос до объяснения и действие после. «Живой каталог» (свой вид play)
    оставлен финалом. Задания практики и домашнее задание прежние.
    23.12 (Кирилл: «Курс по typescript допустим вообще непонятный»): темы на коде из практики. Помощник $ из шага 1, поиск
-   и фильтр из шагов 7 и ДЗ, loadProducts из шага 2, Product описан на слайде. У каждой темы «раньше в JS → теперь» и 3 минуты.
-   Тема 5 показывает команды и настоящий вывод npm run check. «Без кода»: надпись на коробке и что внутри. Каталог необязательный. */
+   и список из шага 7 практики, loadProducts из шага 2, Product описан на слайде. У каждой темы «раньше в JS → теперь» и 3 минуты.
+   Тема 5 показывает команды и настоящий вывод npm run check. «Без кода»: надпись на коробке и что внутри. Каталог необязательный.
+   01.01: вместо «Печатаем код» проект урока «Ваше созвездие», домашнее теперь «Прокат велосипедов», 7 шагов и бонус (docs/PRACTICE.md). */
 (() => {
   const CSS = 'h1{margin:0 0 8px;font-size:22px}form{display:flex;gap:6px;margin-bottom:8px}input{flex:1;padding:6px 10px;border:1px solid #d9d7cf;border-radius:9px;font:14px Inter}button{border:0;border-radius:9px;padding:6px 12px;background:#3178c6;color:#fff;font:700 13px Inter;cursor:pointer}'
     + '.wrap{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}#catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px}.card{border:1px solid #e4e2da;border-radius:12px;padding:10px;background:#fffdf8}.card b{display:block;font:700 15px Inter}.card span{font:800 13px Inter;color:#555}.card button{margin-top:6px}'
@@ -15,29 +16,34 @@
     materials: {
       joint: { title: 'Практика: каталог на TypeScript', files: ['src/main.ts', 'src/types.ts', 'index.html', 'public/products.json', 'package.json'] },
       solo: { title: 'Дополнительно: форма заявки', files: ['src/main.ts', 'index.html', 'package.json'] },
-      homework: { title: 'Домашнее задание: каталог на TypeScript', files: ['src/main.ts', 'src/types.ts', 'src/api.ts', 'src/render.ts', 'index.html', 'public/products.json', 'package.json'] },
+      homework: { title: 'Домашнее задание: прокат велосипедов', files: ['src/main.ts', 'src/types.ts', 'src/api.ts', 'index.html', 'public/bikes.json', 'package.json'] },
     },
     platform: {
-      homework: `«Каталог на TypeScript»
+      homework: `«Прокат велосипедов»
 
-Переносим мини-проект «каталог и корзина» из курса JavaScript на TypeScript: типы в types.ts, загрузка с проверкой данных в api.ts, отрисовка в render.ts. Битые товары с сервера отбрасываем type guard-ом, форма добавления товара проверяет поля.
+Соберите страницу проката: человек выбирает велосипед, берёт его и узнаёт цену поездки. Список приходит с сервера, и часть записей в нём битая: функция-страж пропускает на страницу только настоящие велосипеды.
 
 Как делать:
 1. Скачайте homework.zip и распакуйте. Откройте папку в VS Code.
 2. В терминале один раз: npm install
-3. Запуск: npm run dev — откройте адрес из терминала (обычно http://localhost:5173), консоль F12 → Console.
-4. Проверка типов: npm run check — 0 ошибок.
-5. В .ts-файлах только задание в комментариях. Код пишите под каждым шагом.
+3. Запуск: npm run dev, потом откройте адрес из терминала (обычно http://localhost:5173). Консоль: F12 → Console.
+4. Задание в src/main.ts, в комментариях. Код пишите под каждым шагом, типы в types.ts, загрузку в api.ts.
+   «Что:» говорит, какой нужен результат, а чем его сделать, выбираете вы;
+   «Действия:» что нажать на странице;
+   «Проверка:» что должно появиться в консоли.
+5. Проверка типов: npm run check, должно быть 0 ошибок.
 
-Что нужно сделать (10 шагов):
-• type guard isProduct и загрузка Promise<Product[]> с отбором битых данных;
-• querySelector с типами и проверкой на null;
-• renderCatalog с колбэком onAdd, корзина с количеством;
-• типизированные события: click, change, submit;
-• форма добавления товара через Omit<Product, "id"> с проверкой.
+Что нужно сделать (7 шагов):
+• описать тип велосипеда и найти элемент страницы с точным типом;
+• написать функцию-страж для данных с сервера;
+• загрузить список и отбросить битые записи;
+• показать карточки с кнопкой «Взять»;
+• взять и вернуть велосипед;
+• показать только нужный вид;
+• посчитать цену поездки: от 3 часов скидка 10%.
 
-В конце main.ts письменно ответьте на 3 вопроса.
-Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
+После шага 7 письменно ответьте на 3 вопроса. В конце файла бонус по желанию: добавить свой велосипед через форму.
+Если что-то забыли, откройте презентацию урока или шпаргалку SUMMARY.md в архиве.`,
     },
 
     cover: {
@@ -146,10 +152,10 @@
       // ── тема 3: fetch
       { self: 'Новая запись: загрузка с сервера в TypeScript. Какой тип или будет ли ошибка у каждой карточки? Подумайте и только потом откройте карточку.', type: 'guess', demo: 'fetch', tag: 'как думаете', section: 'fetch', title: 'Какой <em>тип</em>?', lead: 'res.json(), async-функция и res.ok.', minutes: 2,
         notes: 'Первые две карточки главные: res.json() даёт any, и any молча кладётся в Product[].' },
-      { self: 'Раньше в JavaScript (урок JS #23) писали `const data = await res.json()`, и что лежит в `data`, знал только сервер.\n\n`res.json()` возвращает `any`: TypeScript не видит, что пришлёт сервер. Поэтому тип ответа пишем сами, в подписи функции: `Promise<Product[]>`. `Promise` это обещание: массив товаров будет, когда ответ придёт. После этого редактор подсказывает поля товара и подчёркивает опечатки.\n\nНо это обещание на слово: если сервер пришлёт не то, TypeScript не заметит. Как проверить данные, следующая тема.', id: 'fetch', focus: [[1, 3], [4, 7], [9, 11]], type: 'theory', tag: 'тема 3 из 5', section: 'fetch', title: 'fetch <em>с типами</em>', lead: 'Тип ответа сервера пишем сами.', minutes: 3,
-        file: 'api.ts', code: "interface Product { id: number; title: string; price: number; }\n\nasync function loadProducts(): Promise<Product[]> {\n  const res = await fetch(\"/products.json\");\n  if (!res.ok) throw new Error(\"HTTP \" + res.status);\n  return res.json();   // any: TypeScript верит подписи\n}\n\nconst products = await loadProducts();\nproducts[0].title;   // ✓ string: редактор подсказывает\nproducts[0].prise;   // ✗ опечатку видно до запуска",
+      { self: 'Раньше в JavaScript (урок JS #23) писали `const data = await res.json()`, и что лежит в `data`, знал только сервер.\n\n`res.json()` возвращает `any`: TypeScript не видит, что пришлёт сервер. Поэтому тип ответа пишем сами, в подписи функции: `Promise<Product[]>`. `Promise` это обещание: массив товаров будет, когда ответ придёт. После этого редактор подсказывает поля товара и подчёркивает опечатки.\n\nНо это обещание на слово: если сервер пришлёт не то, TypeScript не заметит. Как проверить данные, следующая тема.\n\nВ уроке JS #22 `await` писали только внутри `async`-функции. В модуле (`<script type="module">`, как в нашем проекте) его можно писать и вне функции. В практике и домашнем мы собираем загрузку в функцию `init`.', id: 'fetch', focus: [[1, 3], [4, 7], [9, 11]], type: 'theory', tag: 'тема 3 из 5', section: 'fetch', title: 'fetch <em>с типами</em>', lead: 'Тип ответа сервера пишем сами.', minutes: 3,
+        file: 'api.ts', code: "interface Product { id: number; title: string; price: number; }\n\nasync function loadProducts(): Promise<Product[]> {\n  const res = await fetch(\"/products.json\");\n  if (!res.ok) throw new Error(\"HTTP \" + res.status);\n  return res.json();   // any: TypeScript верит подписи\n}\n\nconst products = await loadProducts();  // в модуле можно без async\nproducts[0].title;   // ✓ string: редактор подсказывает\nproducts[0].prise;   // ✗ опечатку видно до запуска",
         items: [['Promise<Product[]>', 'Ответ придёт позже: массив товаров.', 'Promise — обещание'], ['res.json(): any', 'TypeScript верит подписи на слово.', 'any — без проверки'], ['Подсказки', 'Видны поля товара и опечатки.', 'autocomplete — подсказка']],
-        notes: 'Связь с JS #23: тот же fetch, теперь с типом. Это шаг 2 практики. Спросите: «что будет, если сервер ответит 404?» res.ok ложь, бросаем ошибку с кодом.' },
+        notes: 'Связь с JS #23: тот же fetch, теперь с типом. Это шаг 2 практики. Спросите: «что будет, если сервер ответит 404?» res.ok ложь, бросаем ошибку с кодом. Спросят про await вне функции: в модуле так можно, в практике собираем загрузку в init.' },
       { self: 'Попробуйте сами: сделайте из loadProducts загрузку любых данных с дженериком из TS #4. Что вписать вместо ___?', type: 'try', tag: 'пропуски', section: 'fetch', title: 'Загрузка <em>любых данных</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// одна функция для товаров, категорий, отзывов']], file: 'api.ts', task: 'Какой тип вернёт функция и что подставить при вызове?',
         how: 'async function loadJSON<T>(url: string): Promise<___> {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("HTTP " + res.status);\n  return res.json();\n}\n\nconst products = await loadJSON<___>("/products.json");',
@@ -167,7 +173,7 @@
       { self: 'Функция-страж проверяет данные при запуске и сообщает результат TypeScript. Запись `value is Product` значит: если функция вернула true, value это товар.\n\nСначала проверяем, что пришёл объект. `typeof null` тоже даёт `"object"`, поэтому null отсекаем отдельно. Запись `value as Partial<Product>` говорит TypeScript: смотри на value как на товар, у которого любое поле может отсутствовать (`Partial` из TS #4). Потом проверяем типы id, title и price.\n\nВ loadProducts ответ сервера кладём в `unknown` и пропускаем через `filter(isProduct)`: битые объекты отбрасываются и не ломают страницу. Пришёл не массив: отдаём пустой список. Это сужение из TS #3, только проверку пишем сами.', id: 'guard', focus: [[1, 1], [2, 6], [12, 13]], type: 'theory', tag: 'тема 4 из 5', section: 'Функция-страж', title: 'Функция-страж: <em>проверка данных</em>', lead: 'Проверяем сами и сообщаем TypeScript.', minutes: 3,
         file: 'api.ts', code: "function isProduct(value: unknown): value is Product {\n  if (typeof value !== \"object\" || value === null) return false;\n  const p = value as Partial<Product>;\n  return typeof p.id === \"number\"\n    && typeof p.title === \"string\"\n    && typeof p.price === \"number\";\n}\n\nasync function loadProducts(): Promise<Product[]> {\n  const res = await fetch(\"/products.json\");\n  if (!res.ok) throw new Error(\"HTTP \" + res.status);\n  const raw: unknown = await res.json();\n  return Array.isArray(raw) ? raw.filter(isProduct) : [];\n}",
         items: [['value is Product', 'true: дальше value это товар.', 'type predicate — предикат типа'], ['Partial<Product>', 'Поля не проверены: любое может отсутствовать.', 'Partial — поля необязательные'], ['filter(isProduct)', 'В список попадут только целые.', 'validation — проверка']],
-        notes: 'Это шаг 1 домашнего задания. Покажите вживую: в products.json уберите price у одного товара, товаров станет на один меньше, страница не сломалась. В больших проектах для этого берут библиотеки (zod), принцип тот же.' },
+        notes: 'Такую же функцию ученик напишет в домашнем (шаг 2). Покажите вживую: в products.json уберите price у одного товара, товаров станет на один меньше, страница не сломалась. В больших проектах для этого берут библиотеки (zod), принцип тот же.' },
       { self: 'Попробуйте сами: допишите функцию-страж и отбор товаров. Что вписать вместо каждого ___?', type: 'try', tag: 'пропуски', section: 'Функция-страж', title: 'Сделайте <em>стража</em>', lead: 'Скажите, что вписать вместо ___. Потом откроем решение.', minutes: 2,
         code: [['задача', '// пропустить только целые товары']], file: 'api.ts', task: 'Какое слово в типе результата, какой тип у цены и что передать в filter?',
         how: 'function isProduct(value: unknown): value ___ Product {\n  if (typeof value !== "object" || value === null) return false;\n  const p = value as Partial<Product>;\n  return typeof p.id === "number"\n    && typeof p.title === "string"\n    && typeof p.price === ___;\n}\n\nconst products = Array.isArray(raw) ? raw.filter(___) : [];',
@@ -188,9 +194,9 @@
 
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка', section: 'Ошибки', title: 'Почему <em>красное</em>?', lead: 'Сначала читаем текст ошибки, потом исправляем.', minutes: 3,
         notes: 'Каждый раз: «а элемент точно есть?», «а данные точно такие?»' },
-      { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
-      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.', type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>каталог на TS</em>', lead: 'Переносим каталог из курса JS на TypeScript.', minutes: 30,
-        notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
+      { type: 'type', project: 'Ваше созвездие', tag: 'проект урока', section: 'Практика', title: 'Проект <em>«Ваше созвездие»</em>', lead: 'Печатаете код, и небо оживает: звёзды приходят с сервера.', minutes: 16, self: 'Нажмите «Собрать проект»: код печатают поверх бледного образца, каждый шаг сразу работает. В конце проект можно скачать, назвать созвездие своим именем и показать друзьям.', notes: 'Каждый печатает в своём темпе. На слайде видно, сколько собрал каждый. Ждать всех не нужно: не успели, продолжат дома с того же места. После шага «Звёзды с сервера» спросите: «почему TypeScript не заметил самолёт среди звёзд?» Он поверил подписи Star[], а данные никто не проверял. Кто закончил, пусть заменит winter на summer: откроется летнее небо.' },
+      { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.\n\nВ классе шаги 1–4. Шаги 5–8 кто успел, остальные дома по желанию.', type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>каталог на TS</em>', lead: 'Переносим каталог из курса JS на TypeScript.', minutes: 19,
+        notes: 'Скажите сразу: в классе шаги 1–4, дальше кто успел. Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
       { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nДальше самостоятельная работа. Домашнее задание ждёт в кабинете.', type: 'end', section: 'Итог', minutes: 3,
         notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное. TypeScript пройден, дальше React.' },
       { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).', type: 'summary', part: 'concepts', tag: 'шпаргалка', section: 'Итог', title: 'Весь урок <em>на одном экране</em>', lead: 'Сфотографируйте или скачайте: она есть в архиве.', minutes: 1,
@@ -211,6 +217,7 @@
     practice: {
       joint: {
         title: 'Каталог на TypeScript', files: 'src/main.ts · src/types.ts · public/products.json',
+        tip: '<b>В классе шаги 1–4</b>, каждый делает сам. Шаги 5–8 кто успел, остальные дома по желанию. Сделали шаг: сверьтесь с «Проверкой».',
         tasks: [
           ['Элемент', 'querySelector<T> + null', 'НОВОЕ'],
           ['Загрузка', 'Promise<Product[]>', 'НОВОЕ'],
@@ -260,7 +267,7 @@
       ['События', 'events', ['`(e: SubmitEvent) => e.preventDefault()`.', 'Клик `MouseEvent`, выбор в списке `Event`.', 'Вместо `e.target` берём найденный элемент.']],
       ['fetch', 'Promise<T>', ['`async function loadProducts(): Promise<Product[]>`.', '`res.ok` ложь: `throw new Error`.', '`res.json()` это `any`: тип на слово.']],
       ['Type guard', 'value is T', ['`function isProduct(v: unknown): v is Product`.', '`raw.filter(isProduct)`: только целые.', 'Данные с сервера проверяем.']],
-      ['Проект', 'Vite', ['`npm run dev`: страница.', '`npm run check`: пустой вывод, ошибок нет.', 'types.ts · api.ts · render.ts · main.ts.']],
+      ['Проект', 'Vite', ['`npm run dev`: страница.', '`npm run check`: пустой вывод, ошибок нет.', 'types.ts · api.ts · main.ts.']],
     ],
     exceptions: [
       'querySelector всегда может вернуть null.',

@@ -20,3 +20,5 @@ input{width:100%;box-sizing:border-box;font-size:18px}
 .picked{font-weight:700;color:#0b6e8a}
 .timer{font:800 48px Inter,sans-serif;margin:10px 0}
 li button.star{background:none;font-size:20px;padding:0 4px}
+li{justify-content:flex-start}li button.star{min-width:44px;min-height:44px;color:#b45309}
+.fav{font-weight:800;color:#b45309}

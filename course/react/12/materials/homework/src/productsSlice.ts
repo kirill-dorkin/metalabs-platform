@@ -1,4 +1,4 @@
-// Срез — из прошлого урока (готов)
+// Срез товаров из прошлого урока (готов). Шаг 9 ТЗ добавляет сюда редьюсер.
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export type Product = { id: number; title: string; price: number };

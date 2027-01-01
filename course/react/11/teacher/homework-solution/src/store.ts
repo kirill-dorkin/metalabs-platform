@@ -5,8 +5,6 @@ import productsReducer from "./productsSlice";
 import userReducer from "./userSlice";
 
 export const store = configureStore({
-  reducer: { products: productsReducer, cart: cartReducer, user: userReducer },
+  reducer: { user: userReducer, products: productsReducer, cart: cartReducer },
 });
-
 export type RootState = ReturnType<typeof store.getState>;
-export type AppDispatch = typeof store.dispatch;

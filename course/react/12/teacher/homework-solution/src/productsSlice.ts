@@ -1,4 +1,4 @@
-// Срез — из прошлого урока (готов)
+// Срез товаров с распродажей
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 export type Product = { id: number; title: string; price: number };
@@ -18,8 +18,13 @@ const productsSlice = createSlice({
       const p = state.find((x) => x.id === action.payload.id);
       if (p) p.price = action.payload.price;
     },
+    saleStarted(state) {
+      state.forEach((p) => {
+        p.price = Math.round(p.price * 0.9);
+      });
+    },
   },
 });
 
-export const { priceChanged } = productsSlice.actions;
+export const { priceChanged, saleStarted } = productsSlice.actions;
 export default productsSlice.reducer;

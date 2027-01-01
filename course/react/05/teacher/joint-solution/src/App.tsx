@@ -1,4 +1,4 @@
-// React #5 · Вместе · Меню с сервера — решение
+// React #5 · Практика · Меню с сервера — решение
 import { useEffect, useState } from "react";
 
 type Item = { id: number; title: string; price: number };

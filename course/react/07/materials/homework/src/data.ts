@@ -1,4 +1,4 @@
-// Товары магазина — готовый файл, импортируйте: import { products } from "./data";
+// Товары магазина, файл готов. Импорт: import { products } from "./data";
 export type Product = { id: number; title: string; price: number; about: string };
 
 export const products: Product[] = [

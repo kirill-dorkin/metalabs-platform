@@ -1,4 +1,4 @@
-// Срез — из прошлого урока (готов)
+// Срез пользователя из прошлого урока (готов)
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 type UserState = { name: string | null };

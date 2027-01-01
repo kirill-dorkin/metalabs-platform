@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ваше созвездие</title>
+</head>
+<body>
+  <div id="sky">
+    <p class="small">созвездие</p>
+    <h1 id="title">Без имени</h1>
+    <svg class="land" viewBox="0 0 640 150" preserveAspectRatio="none" aria-hidden="true">
+      <path class="far" d="M0 96L58 52l34 24 62-58 40 36 30-20 66 54 54-44 40 30 58-62 52 50 38-26 58 46 50-34v116H0z" />
+      <path class="near" d="M0 118q90-34 190-10t210-4 240 2v44H0z" />
+    </svg>
+    <svg class="yurt" viewBox="0 0 120 74" aria-hidden="true">
+      <path class="roof" d="M10 38Q24 10 50 6h20q26 4 40 32z" />
+      <path class="wall" d="M12 38h96v34H12z" />
+      <path class="belt" d="M12 42h96v6H12z" />
+      <path class="door" d="M49 46h22v26H49z" />
+      <path class="ring" d="M50 6q10-6 20 0v3H50z" />
+    </svg>
+    <div id="stars"></div>
+    <svg id="lines" aria-hidden="true"></svg>
+    <div id="mine"></div>
+  </div>
+  <div id="panel">
+    <form id="form">
+      <input id="name" placeholder="Имя созвездия" aria-label="Имя созвездия" maxlength="18" autocomplete="off">
+      <button>Назвать</button>
+    </form>
+    <p id="count" role="status">Сигналов с сервера пока нет</p>
+    <div class="tools">
+      <button id="clean" type="button">Убрать помехи</button>
+      <button id="erase" type="button">Стереть линии</button>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

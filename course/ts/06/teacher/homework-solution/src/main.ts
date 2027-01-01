@@ -1,87 +1,88 @@
-// TypeScript #6 · Домашнее задание · Каталог на TypeScript — решение
-import type { CartLine, Product } from "./types";
-import { isProduct, loadJSON, loadProducts } from "./api";
-import { cartTotal, renderCart, renderCatalog } from "./render";
+// TypeScript #6 · Домашнее задание · Прокат велосипедов: решение
+import type { Bike } from "./types";
+import { isBike, loadBikes } from "./api";
 
+// шаг 1
 function $<T extends Element>(selector: string): T {
   const el = document.querySelector<T>(selector);
   if (!el) throw new Error("Нет элемента " + selector);
   return el;
 }
+const list = $<HTMLDivElement>("#bikes");
+console.log(list.id);
 
-const catalog = $<HTMLDivElement>("#catalog");
-const cartList = $<HTMLUListElement>("#cart");
-const totalEl = $<HTMLParagraphElement>("#total");
-const filterEl = $<HTMLSelectElement>("#filter");
-const addForm = $<HTMLFormElement>("#add");
-const titleInput = $<HTMLInputElement>("#title");
-const priceInput = $<HTMLInputElement>("#price");
-const categoryEl = $<HTMLSelectElement>("#category");
+// шаг 2
+console.log(isBike({ id: 1, model: "Тест", kind: "горный", price: 100 }), isBike(null));
 
-console.log(isProduct({ id: 1, title: "A", price: 1, category: "игры", inStock: true }), isProduct({ title: "x" }));
-
-let products: Product[] = [];
-let cart: CartLine[] = [];
-let filter = "all";
-
-const visible = (): Product[] => products.filter((p) => filter === "all" || p.category === filter);
-const draw = (): void => renderCatalog(catalog, visible(), addToCart);
-
-function addToCart(p: Product): void {
-  const exists = cart.some((l) => l.product.id === p.id);
-  cart = exists ? cart.map((l) => (l.product.id === p.id ? { ...l, qty: l.qty + 1 } : l)) : [...cart, { product: p, qty: 1 }];
-  renderCart(cartList, cart, totalEl);
-  const line = cart.find((l) => l.product.id === p.id);
-  console.log("+ " + p.title + " × " + (line?.qty ?? 0));
-}
-
-$<HTMLButtonElement>("#checkout").addEventListener("click", () => {
-  const count = cart.reduce((s, l) => s + l.qty, 0);
-  console.log("Заказ: " + count + " шт., " + cartTotal(cart) + " сом");
-});
-
-filterEl.addEventListener("change", () => {
-  filter = filterEl.value;
-  draw();
-  console.log(filter + ": " + visible().length);
-});
-
-type ProductForm = Omit<Product, "id" | "inStock">;
-
-addForm.addEventListener("submit", (e: SubmitEvent) => {
-  e.preventDefault();
-  const form: ProductForm = { title: titleInput.value.trim(), price: priceInput.valueAsNumber, category: categoryEl.value };
-  if (!(form.price > 0)) {
-    console.log("Ошибка: цена должна быть больше 0");
-    return;
-  }
-  const id = Math.max(0, ...products.map((p) => p.id)) + 1;
-  products = [...products, { id, inStock: true, ...form }];
-  draw();
-  console.log("Добавлен: " + form.title + " (" + form.price + ")");
-});
-
-$<HTMLButtonElement>("#clear").addEventListener("click", () => {
-  cart = [];
-  renderCart(cartList, cart, totalEl);
-  console.log("Корзина пуста");
-});
-
+// шаг 3
+let bikes: Bike[] = [];
 async function init(): Promise<void> {
-  products = await loadProducts();
-  console.log(products.length);
-  try {
-    await loadJSON<string[]>("/reviews.json");
-  } catch (err) {
-    console.log("Отзывы недоступны: " + (err as Error).message);
-  }
-  draw();
-  console.log(document.querySelectorAll(".card").length, document.querySelectorAll(".card button:disabled").length);
+  bikes = await loadBikes();
+  render(); // шаг 4
 }
-
 init();
 
+// шаги 4–6
+let taken: Bike[] = [];
+const kind = $<HTMLSelectElement>("#kind");
+
+function render(): void {
+  list.innerHTML = "";
+  for (const b of bikes) {
+    if (kind.value !== "all" && b.kind !== kind.value) continue; // шаг 6
+    const card = document.createElement("article");
+    card.className = "card";
+    card.textContent = b.model + ", " + b.price + " сом в час";
+    const button = document.createElement("button");
+    button.textContent = taken.includes(b) ? "Вернуть" : "Взять";
+    button.addEventListener("click", () => toggle(b));
+    card.append(button);
+    list.append(card);
+  }
+  console.log("Карточек: " + list.children.length + ". У вас: " + taken.length);
+}
+
+function toggle(b: Bike): void {
+  taken = taken.includes(b) ? taken.filter((x) => x.id !== b.id) : [...taken, b];
+  render();
+}
+
+kind.addEventListener("change", render);
+
+// шаг 7
+const hours = $<HTMLInputElement>("#hours");
+
+$<HTMLFormElement>("#trip").addEventListener("submit", (e: SubmitEvent) => {
+  e.preventDefault();
+  const time = Number(hours.value);
+  const sum = taken.reduce((s, b) => s + b.price, 0) * time;
+  const text = time > 0 ? "К оплате: " + (time >= 3 ? sum * 0.9 : sum) + " сом" : "Введите часы больше 0";
+  $<HTMLParagraphElement>("#answer").textContent = text;
+  console.log(text);
+});
+
 // ОТВЕТЫ
-// 1) Элемента с таким селектором может не быть. Проверяем один раз (helper $ бросает ошибку) — дальше тип без null.
-// 2) Тип — только обещание для редактора; во время работы сервер может прислать что угодно. type guard отсеивает битые данные.
-// 3) Vite только стирает типы и не проверяет их. Ошибки показывает редактор и команда npm run check.
+// 1) Элемента с таким селектором может не быть. Один раз проверяем ($ бросает ошибку), дальше тип без null.
+// 2) Тип это обещание для редактора. Во время работы сервер может прислать что угодно, битое отсеивает функция-страж.
+// 3) Vite только стирает типы и не проверяет их. Ошибки показывают редактор и команда npm run check.
+
+// ── БОНУС ──
+type BikeForm = Omit<Bike, "id">;
+
+const model = $<HTMLInputElement>("#model");
+const price = $<HTMLInputElement>("#price");
+const newKind = $<HTMLSelectElement>("#newKind");
+
+$<HTMLFormElement>("#add").addEventListener("submit", (e: SubmitEvent) => {
+  e.preventDefault();
+  // в списке newKind только эти три значения
+  const form: BikeForm = { model: model.value.trim(), price: Number(price.value), kind: newKind.value as "горный" | "городской" | "детский" };
+  if (!form.model || form.price <= 0) {
+    console.log("Заполните название и цену");
+    return;
+  }
+  const id = Math.max(0, ...bikes.map((b) => b.id)) + 1;
+  bikes = [...bikes, { ...form, id }];
+  console.log("Добавлен: " + form.model + ", id " + id);
+  render();
+});

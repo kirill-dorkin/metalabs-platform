@@ -1,0 +1,8 @@
+[
+  "return document.querySelectorAll('.cats li .cat').length === 6 && document.querySelectorAll('.place').length === 3",
+  "const tick = async () => { for (let k = 0; k < 5; k++) await null; }, b = document.querySelectorAll('.cats button'), before = b[1].textContent; b[1].click(); await tick(); b[1].click(); await tick(); return b.length === 6 && before === 'Нравится 0' && b[1].textContent === 'Нравится 2' && b[0].textContent === 'Нравится 0'",
+  "const tick = async () => { for (let k = 0; k < 5; k++) await null; }, text = () => document.querySelector('.total').textContent, b = document.querySelectorAll('.cats button'), before = text(); b[0].click(); await tick(); b[3].click(); await tick(); return before === 'Лайков пока нет' && text() === 'Всего лайков: 2'",
+  "",
+  "const tick = async () => { for (let k = 0; k < 5; k++) await null; }, b = document.querySelectorAll('.cats button'), at = (n) => document.querySelector('.place-' + n + ' .cat')?.getAttribute('aria-label'); b[0].click(); await tick(); const one = at(1) === 'Барсик' && !at(2); b[2].click(); await tick(); b[2].click(); await tick(); return one && at(1) === 'Уголёк' && at(2) === 'Барсик' && !at(3)",
+  "const tick = async () => { for (let k = 0; k < 5; k++) await null; }, n = (s) => document.querySelectorAll(s).length, early = n('.finish button'); document.querySelectorAll('.cats button')[4].click(); await tick(); document.querySelector('.finish button').click(); await tick(); return early === 0 && n('.cats button') === 0 && n('.crown') === 1 && n('.finish button') === 0 && document.querySelector('.podium h2').textContent === 'Победил кот Симба'"
+]

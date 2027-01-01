@@ -3,6 +3,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { RootState } from "./store";
 
 export type Drink = { id: number; title: string; price: number };
+// & соединяет два типа: все поля Drink и ещё qty (сколько штук)
 type CartItem = Drink & { qty: number };
 type CartState = { items: CartItem[]; promo: string | null };
 
@@ -20,6 +21,7 @@ const cartSlice = createSlice({
     remove(state, action: PayloadAction<number>) {
       state.items = state.items.filter((i) => i.id !== action.payload);
     },
+    // БОНУС
     applyPromo(state, action: PayloadAction<string>) {
       state.promo = action.payload;
     },
@@ -32,5 +34,6 @@ export default cartSlice.reducer;
 export const selectCount = (s: RootState) => s.cart.items.reduce((sum, i) => sum + i.qty, 0);
 export const selectTotal = (s: RootState) => {
   const sum = s.cart.items.reduce((acc, i) => acc + i.qty * i.price, 0);
+  // БОНУС: без него просто return sum
   return s.cart.promo === "KOFE10" ? sum * 0.9 : sum;
 };

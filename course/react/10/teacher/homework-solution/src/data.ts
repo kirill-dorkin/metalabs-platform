@@ -1,10 +1,12 @@
-// 5000 товаров — готовый файл: import { products, type Product } from "./data";
-export type Product = { id: number; title: string; price: number };
+// 5000 книг, файл готов: import { books, type Book } from "./data";
+export type Book = { id: number; title: string; author: string };
 
-const NAMES = ["Лампа", "Чайник", "Колонка", "Наушники"];
+const TITLES = ["Сказки", "Горы", "Космос", "Рецепты"];
+const AUTHORS = ["Асанова", "Петров", "Горин", "Ким", "Сатаров"];
 
-export const products: Product[] = Array.from({ length: 5000 }, (_, i) => ({
+export const books: Book[] = Array.from({ length: 5000 }, (_, i) => ({
   id: i + 1,
-  title: NAMES[i % NAMES.length] + " " + (i + 1),
-  price: 300 + ((i * 37) % 3000),
+  // среди последних книг вместо сказок 20 легенд
+  title: (i >= 4920 && i % 4 === 0 ? "Легенды" : TITLES[i % TITLES.length]) + " " + (i + 1),
+  author: AUTHORS[i % AUTHORS.length],
 }));

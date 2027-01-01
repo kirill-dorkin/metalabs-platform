@@ -41,7 +41,8 @@ export default cartSlice.reducer;
 
 export const selectItems = (s: RootState) => s.cart.items;
 export const selectCount = (s: RootState) => s.cart.items.reduce((sum, i) => sum + i.qty, 0);
-export const selectTotal = createSelector([selectItems, (s: RootState) => s.cart.promo], (items, promo) => {
-  const sum = items.reduce((acc, i) => acc + i.qty * i.price, 0);
-  return promo === "KOFE10" ? sum * 0.9 : sum;
-});
+export const selectTotal = (s: RootState) => {
+  const sum = s.cart.items.reduce((acc, i) => acc + i.qty * i.price, 0);
+  return s.cart.promo === "KOFE10" ? sum * 0.9 : sum;
+};
+export const selectTitles = createSelector([selectItems], (items) => items.map((i) => i.title));

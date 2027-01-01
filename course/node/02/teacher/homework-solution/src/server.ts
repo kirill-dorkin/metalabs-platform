@@ -1,56 +1,74 @@
-// Node.js #2 · Домашнее задание · Эхо-сервер — решение
+// Node.js #2 · Домашнее задание · Эхо-сервер: решение
 import http from "node:http";
 
-type Ctx = { method: string; path: string };
-
-function send(res: http.ServerResponse, ctx: Ctx, status: number, type: string, body: string) {
-  console.log("[сервер] " + ctx.method + " " + ctx.path + " " + status);
-  res.writeHead(status, { "Content-Type": type, "X-Server": "echo" });
-  res.end(body);
+function sendText(res: http.ServerResponse, status: number, text: string) {
+  res.writeHead(status, { "Content-Type": "text/plain; charset=utf-8", "X-Server": "echo" });
+  res.end(text);
 }
 
-const sendText = (res: http.ServerResponse, ctx: Ctx, status: number, text: string) => send(res, ctx, status, "text/plain; charset=utf-8", text);
-const sendJson = (res: http.ServerResponse, ctx: Ctx, status: number, data: unknown) =>
-  send(res, ctx, status, "application/json; charset=utf-8", JSON.stringify(data));
+function sendJson(res: http.ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "X-Server": "echo" });
+  res.end(JSON.stringify(data));
+}
 
-async function readBody(req: http.IncomingMessage): Promise<string> {
+async function readBody(req: http.IncomingMessage) {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk);
   return Buffer.concat(chunks).toString("utf8");
 }
 
-let requests = 0;
+const history: string[] = [];
 
 export function createAppServer() {
   return http.createServer(async (req, res) => {
-    requests += 1;
     const url = new URL(req.url ?? "/", "http://localhost");
-    const ctx: Ctx = { method: req.method ?? "GET", path: url.pathname };
-    const text = url.searchParams.get("text");
+    const text = url.searchParams.get("text") ?? "";
+    history.push(url.pathname);
 
-    if (ctx.method === "GET" && ["/echo", "/upper", "/reverse", "/repeat"].includes(ctx.path)) {
-      if (!text) return sendText(res, ctx, 400, "Нужен параметр text");
-      if (ctx.path === "/echo") return sendText(res, ctx, 200, text);
-      if (ctx.path === "/upper") return sendText(res, ctx, 200, text.toUpperCase());
-      if (ctx.path === "/reverse") return sendText(res, ctx, 200, [...text].reverse().join(""));
-      const times = Number(url.searchParams.get("times"));
-      if (!(times >= 1 && times <= 10)) return sendText(res, ctx, 400, "times от 1 до 10");
-      return sendText(res, ctx, 200, text.repeat(times));
+    if (req.method === "GET" && url.pathname === "/echo") {
+      if (text === "") return sendText(res, 400, "Нужен параметр text");
+      return sendText(res, 200, text);
     }
 
-    if (ctx.method === "POST" && ctx.path === "/echo") {
+    if (req.method === "GET" && url.pathname === "/reverse") {
+      if (text === "") return sendText(res, 400, "Нужен параметр text");
+      return sendText(res, 200, [...text].reverse().join(""));
+    }
+
+    if (req.method === "GET" && url.pathname === "/repeat") {
+      if (text === "") return sendText(res, 400, "Нужен параметр text");
+      const times = Number(url.searchParams.get("times"));
+      if (times >= 1 && times <= 10) return sendText(res, 200, text.repeat(times));
+      return sendText(res, 400, "times от 1 до 10");
+    }
+
+    if (req.method === "POST" && url.pathname === "/echo") {
       const raw = await readBody(req);
       try {
-        return sendJson(res, ctx, 200, { youSent: JSON.parse(raw), length: raw.length });
+        return sendJson(res, 200, { youSent: JSON.parse(raw), length: raw.length });
       } catch {
-        return sendJson(res, ctx, 400, { error: "Неверный JSON" });
+        return sendJson(res, 400, { error: "Неверный JSON" });
       }
     }
 
-    if (ctx.path === "/echo") return sendJson(res, ctx, 405, { error: "Метод не поддерживается" });
+    // сюда /echo доходит только с чужим методом
+    if (url.pathname === "/echo") return sendJson(res, 405, { error: "Метод не поддерживается" });
 
-    if (ctx.method === "GET" && ctx.path === "/stats") return sendJson(res, ctx, 200, { requests });
+    if (req.method === "GET" && url.pathname === "/stats") {
+      const echo = history.filter((path) => path === "/echo").length;
+      return sendJson(res, 200, { total: history.length, echo });
+    }
 
-    sendJson(res, ctx, 404, { error: "Не найдено" });
+    if (req.method === "GET" && url.pathname === "/letters") return sendLetters(res, text); // БОНУС
+
+    sendText(res, 404, "Не найдено");
   });
+}
+
+// ── БОНУС ──
+function sendLetters(res: http.ServerResponse, text: string) {
+  if (text === "") return sendText(res, 400, "Нужен параметр text");
+  const letters: Record<string, number> = {};
+  for (const letter of text.toLowerCase()) letters[letter] = (letters[letter] ?? 0) + 1;
+  sendJson(res, 200, letters);
 }

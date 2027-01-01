@@ -1,4 +1,4 @@
-// Стор — готов (с логгером). Шаг 10 ТЗ дописывает сохранение корзины.
+// Стор готов, с логгером. Бонус ТЗ добавляет сюда сохранение корзины.
 import { configureStore, isAction, type Middleware } from "@reduxjs/toolkit";
 import cartReducer from "./cartSlice";
 import productsReducer from "./productsSlice";

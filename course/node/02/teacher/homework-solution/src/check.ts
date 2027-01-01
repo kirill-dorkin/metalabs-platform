@@ -1,7 +1,8 @@
-// ═══ Проверка API — готовый файл, НЕ трогаем ═══
-// npm run check:api — поднимает ваш сервер на свободном порту, отправляет запросы
+// ═══ Проверка API: готовый файл, не меняйте ═══
+// npm run check:api поднимает ваш сервер на свободном порту, отправляет запросы
 // по шагам ТЗ и печатает ответы. Сравните строки с «Проверка:» в server.ts.
-// Пока шаг не сделан, его строка будет другой (обычно 404) — это нормально.
+// Пока шаг не сделан, его строка будет другой (обычно 404), это нормально.
+// Проверка молчит и не заканчивается: сервер на какой-то запрос не ответил (нет res.end).
 import type { AddressInfo } from "node:net";
 import { createAppServer } from "./server";
 
@@ -28,7 +29,6 @@ async function show(method: string, path: string, body?: unknown, pick: Pick = p
   console.log(method + " " + path + " → " + res.status + (summary ? " · " + summary : ""));
 }
 
-const withType: Pick = (d, res) => (res.headers.get("content-type") ?? "").split(";")[0] + " · " + plain(d, res);
 const json: Pick = (d) => d.error ?? JSON.stringify(d);
 
 async function showHeader(method: string, path: string, header: string) {
@@ -36,17 +36,42 @@ async function showHeader(method: string, path: string, header: string) {
   console.log(method + " " + path + " → " + res.status + " · " + header + ": " + res.headers.get(header));
 }
 
+// шаг 1
+await show("GET", "/nope");
+// шаг 2
 await show("GET", "/echo?text=Привет");
+// шаг 3
 await show("GET", "/echo");
-await show("GET", "/upper?text=hello");
+await show("GET", "/echo?text=");
+// шаг 4
 await show("GET", "/reverse?text=Node");
+await show("GET", "/reverse");
+// шаг 5
 await show("GET", "/repeat?text=ab&times=3");
-await show("GET", "/repeat?text=ab&times=99");
+await show("GET", "/repeat?text=a&times=10");
+await show("GET", "/repeat?text=ab&times=11");
+await show("GET", "/repeat?text=ab&times=0");
+await show("GET", "/repeat?text=ab&times=два");
+await show("GET", "/repeat?text=ab");
+await show("GET", "/repeat?times=3");
+// шаг 6
 await show("POST", "/echo", { a: 1 }, json);
+await show("POST", "/echo", { city: "Ош" }, json);
+// шаг 7
 await show("POST", "/echo", "{oops", json);
-await showHeader("GET", "/upper?text=x", "x-server");
+await show("POST", "/echo", "", json);
+await show("GET", "/echo?text=Работаю");
+// шаг 8
+await showHeader("GET", "/reverse?text=x", "x-server");
+await showHeader("GET", "/nope", "x-server");
+await showHeader("POST", "/echo", "x-server");
+// шаг 9
 await show("DELETE", "/echo", undefined, json);
+await show("DELETE", "/reverse?text=ab", undefined, json);
+// шаг 10
 await show("GET", "/stats", undefined, json);
-await show("GET", "/nope", undefined, json);
+await show("GET", "/stats", undefined, json);
+// бонус
+await show("GET", "/letters?text=Банан", undefined, json);
 
 server.close();

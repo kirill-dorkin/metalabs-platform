@@ -35,6 +35,7 @@ const total: Pick = (d, res) => plain(d, res) + " · X-Total-Count: " + res.head
 await show("GET", "/notes", undefined, total);
 await show("POST", "/notes", { text: "Купить хлеб" }, note);
 await show("POST", "/notes", {}, note);
+await show("POST", "/notes", { text: "  ок  " }, note);
 await show("GET", "/notes/2", undefined, note);
 await show("PATCH", "/notes/2", { done: true }, note);
 await show("DELETE", "/notes/1");

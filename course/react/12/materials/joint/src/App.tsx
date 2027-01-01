@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-//  React #12 · Практика вместе · ТЗ: кофейня на Redux
+//  React #12 · Практика урока · ТЗ: кофейня на Redux
 //
 //  Запуск: в терминале VS Code один раз «npm install»,
 //  потом «npm run dev» и откройте адрес из терминала
@@ -20,9 +20,13 @@
 
 // ── ШАГ 1 · ТИПИЗИРОВАННЫЕ ХУКИ (src/hooks.ts) ─────────────────
 // Что: новый файл src/hooks.ts:
+//        import { useDispatch, useSelector } from "react-redux";
+//        import type { AppDispatch, RootState } from "./store";
+//
 //        export const useAppSelector = useSelector.withTypes<RootState>();
 //        export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 // Зачем: дальше TypeScript знает форму стора без подсказок в каждом компоненте.
+// Проверьте: в терминале npm run check, в hooks.ts ошибок нет.
 
 
 
@@ -74,14 +78,21 @@
 
 
 
-// ── ШАГ 7 · createSelector — ЗАПОМНИТЬ ВЫЧИСЛЕНИЕ ──────────────
-// Что: в cartSlice.ts перепишите selectTotal:
-//        export const selectTotal = createSelector(
-//          [selectItems, (s: RootState) => s.cart.promo],
-//          (items, promo) => { …тот же расчёт… }
+// ── ШАГ 7 · createSelector: ЗАПОМНИТЬ НОВЫЙ МАССИВ ─────────────
+// Что: в cartSlice.ts новый селектор, названия напитков из корзины:
+//        export const selectTitles = createSelector(
+//          [selectItems],
+//          (items) => items.map((i) => …)
 //        );
-// Зачем: пересчёт только когда изменились items или promo (как useMemo).
-//        Особенно важно для селекторов, которые возвращают НОВЫЙ массив.
+//      В Header перед значком: titles = useAppSelector(selectTitles),
+//      <span className="muted">{titles.join(", ")}</span>.
+// Зачем: map каждый раз строит новый массив. createSelector отдаёт прежний,
+//        пока items те же. Числам (selectCount, selectTotal) он не нужен.
+// Действие: «+» у Латте, «+» у Рафа.
+// Проверка: → cart/add
+//           → cart/add
+// Страница: в шапке Латте, Раф
+// Проверьте: в консоли нет предупреждения «returned a different result».
 
 
 

@@ -1,0 +1,22 @@
+### Запросы к серверу: откройте в VS Code с расширением REST Client
+### и нажмите «Send Request» над запросом. Сервер должен быть запущен (npm run dev).
+
+GET http://localhost:3000/notes
+
+###
+POST http://localhost:3000/notes
+Content-Type: application/json
+
+{ "text": "Купить хлеб" }
+
+###
+GET http://localhost:3000/notes/2
+
+###
+PATCH http://localhost:3000/notes/2
+Content-Type: application/json
+
+{ "done": true }
+
+###
+DELETE http://localhost:3000/notes/1

@@ -1,18 +1,17 @@
-// React #12 · Домашнее задание · Корзина на Redux — решение
+// React #12 · Домашнее задание · Корзина на Redux: решение
 import { useState } from "react";
-import { added, cleared, decreased, selectCount, selectLines, selectTotal } from "./cartSlice";
+import { added, cleared, removed, selectDelivery, selectLines, selectTotal } from "./cartSlice";
 import { useAppDispatch, useAppSelector } from "./hooks";
-import { priceChanged } from "./productsSlice";
+import { saleStarted } from "./productsSlice";
 import { loggedIn, loggedOut } from "./userSlice";
 
 function Header() {
   const name = useAppSelector((s) => s.user.name);
-  const count = useAppSelector(selectCount);
+  const total = useAppSelector(selectTotal);
   return (
     <header>
-      <span className="logo">Магазин</span>
       <span className="user">{name ?? "Гость"}</span>
-      <span className="badge">🛒 {count}</span>
+      <span className="badge">🛒 {total} сом</span>
     </header>
   );
 }
@@ -22,17 +21,16 @@ function LoginForm() {
   const dispatch = useAppDispatch();
   const [text, setText] = useState("");
 
-  if (name) return <button className="secondary" onClick={() => dispatch(loggedOut())}>Выйти</button>;
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!text.trim()) return;
+    dispatch(loggedIn(text.trim()));
+    setText("");
+  }
 
+  if (name) return <button onClick={() => dispatch(loggedOut())}>Выйти</button>;
   return (
-    <form
-      className="row"
-      onSubmit={(e) => {
-        e.preventDefault();
-        dispatch(loggedIn(text));
-        setText("");
-      }}
-    >
+    <form className="row" onSubmit={submit}>
       <input placeholder="Имя" value={text} onChange={(e) => setText(e.target.value)} />
       <button>Войти</button>
     </form>
@@ -41,18 +39,17 @@ function LoginForm() {
 
 function ProductList() {
   const products = useAppSelector((s) => s.products);
+  const name = useAppSelector((s) => s.user.name);
   const dispatch = useAppDispatch();
   return (
     <>
       <h2>Каталог</h2>
+      {name && <button onClick={() => dispatch(saleStarted())}>Скидка 10% на всё</button>}
       <ul className="catalog">
         {products.map((p) => (
           <li key={p.id}>
-            <span>{p.title} — {p.price} сом</span>
-            <div className="row">
-              <button className="secondary" onClick={() => dispatch(priceChanged({ id: p.id, price: Math.round(p.price * 0.9) }))}>−10%</button>
-              <button onClick={() => dispatch(added(p.id))}>В корзину</button>
-            </div>
+            <span>{p.title}: {p.price} сом</span>
+            <button onClick={() => dispatch(added(p.id))}>В корзину</button>
           </li>
         ))}
       </ul>
@@ -62,30 +59,32 @@ function ProductList() {
 
 function Cart() {
   const lines = useAppSelector(selectLines);
-  const total = useAppSelector(selectTotal);
+  const delivery = useAppSelector(selectDelivery);
+  const toPay = useAppSelector(selectTotal) + delivery;
   const dispatch = useAppDispatch();
 
   function checkout() {
-    console.log("Заказ на " + total + " сом");
+    console.log("Заказ на " + toPay + " сом");
     dispatch(cleared());
   }
 
   return (
     <>
       <h2>Корзина</h2>
+      <ul className="cart">
+        {lines.map((l) => (
+          <li key={l.id}>
+            <span>{l.title} × {l.qty} = {l.sum}</span>
+            <RemoveButton id={l.id} />
+          </li>
+        ))}
+      </ul>
       {lines.length === 0 ? (
         <p className="empty">Корзина пуста</p>
       ) : (
         <>
-          <ul className="cart">
-            {lines.map((l) => (
-              <li key={l.id}>
-                <span>{l.title} × {l.qty} = {l.sum}</span>
-                <button className="secondary" onClick={() => dispatch(decreased(l.id))}>−</button>
-              </li>
-            ))}
-          </ul>
-          <p className="total">Итого: {total} сом</p>
+          <p className="delivery">Доставка: {delivery} сом</p>
+          <p className="total">К оплате: {toPay} сом</p>
           <button onClick={checkout}>Оформить</button>
         </>
       )}
@@ -96,10 +95,17 @@ function Cart() {
 export default function App() {
   return (
     <main>
+      <h1>Магазин</h1>
       <Header />
       <LoginForm />
       <ProductList />
       <Cart />
     </main>
   );
+}
+
+// ── БОНУС · КОРЗИНА ПОСЛЕ F5 ── сохранение в store.ts, здесь кнопка «✕»
+function RemoveButton({ id }: { id: number }) {
+  const dispatch = useAppDispatch();
+  return <button className="secondary" onClick={() => dispatch(removed(id))}>✕</button>;
 }

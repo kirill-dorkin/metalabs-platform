@@ -34,9 +34,14 @@
 // Что: помощник function sendJson(res: http.ServerResponse, status: number, data: unknown) —
 //      writeHead(status, { "Content-Type": "application/json; charset=utf-8" }),
 //      res.end(JSON.stringify(data)).
-//      В обработчике: если req.method === "GET" и путь "/menu" — sendJson(res, 200, menu);
+//      В начале обработчика разберите адрес:
+//        const url = new URL(req.url ?? "/", "http://localhost");
+//        const path = url.pathname;
+//      Если req.method === "GET" и path === "/menu", ответ sendJson(res, 200, menu);
 //      путь "/" — текст как в шаге 1.
 // Проверка: GET /menu → 200 · application/json · 3 шт.
+// Подсказка: после двух строк проверка замрёт: на адрес /nope сервер ещё
+//      не отвечает. Нажмите Ctrl+C, это исправит шаг 3.
 
 
 
@@ -47,16 +52,18 @@
 
 
 // ── ШАГ 4 · ПАРАМЕТР В ПУТИ ────────────────────────────────────
-// Что: const match = path.match(/^\/menu\/(\d+)$/); если есть —
-//      drink = menu.find(… Number(match[1])); нет — 404 { error: "Нет напитка " + id }.
+// Что: метод GET и путь начинается с "/menu/": path.startsWith("/menu/") (JavaScript #8).
+//      Номер напитка: const id = Number(path.split("/")[2]);
+//      split (JavaScript #9) режет "/menu/2" по косой черте: ["", "menu", "2"].
+//      Найдите напиток: menu.find((d) => d.id === id), ответ 200.
+//      Нет такого: 404 { error: "Нет напитка " + id }.
 // Проверка: GET /menu/2 → 200 · Раф
 //           GET /menu/9 → 404 · Нет напитка 9
 
 
 
 // ── ШАГ 5 · СТРОКА ЗАПРОСА ─────────────────────────────────────
-// Что: const url = new URL(req.url ?? "/", "http://localhost");
-//      path = url.pathname, max = url.searchParams.get("max").
+// Что: const max = url.searchParams.get("max"); переменная url есть с шага 2.
 //      GET /menu?max=250 — только напитки с ценой <= max.
 // Проверка: GET /menu?max=250 → 200 · application/json · 2 шт.
 
@@ -69,6 +76,8 @@
 //        return Buffer.concat(chunks).toString("utf8");
 //      }
 //      Обработчик сделайте async.
+// Действие: запустите npm run check, должно быть 0 ошибок. Ответы сервера
+//      пока прежние: readBody пригодится в шаге 7.
 
 
 
@@ -79,6 +88,8 @@
 //      Нет полей — 400 { error: "Нужны drinkId и qty" }.
 // Проверка: POST /orders → 201 · заказ 1: Латте × 2
 //           POST /orders → 400 · Нужны drinkId и qty
+// Подсказка: после этих строк проверка остановится с SyntaxError: она прислала
+//      неверный JSON. Так и должно быть, это исправит шаг 8.
 
 
 

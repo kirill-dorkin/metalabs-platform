@@ -1,0 +1,71 @@
+*, ::before, ::after { box-sizing: border-box; }
+body { --light: #f6b93b; margin: 0; font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif; font-size: 18px; color: #1b2340; background: var(--light); transition: background .4s; }
+/* прожектор перекрашивает всю страницу */
+body:has(.red) { --light: #f0755a; }
+body:has(.blue) { --light: #82b6f2; }
+body:has(.green) { --light: #82c795; }
+h1, h2, p { margin: 0; }
+h1 { font: 900 clamp(48px, 16vw, 132px)/.9 Impact, "Arial Narrow", "Segoe UI", system-ui, sans-serif; text-transform: uppercase; }
+a { color: inherit; }
+button { min-height: 44px; padding: 8px 18px; border: 0; border-radius: 999px; font-family: inherit; font-size: 17px; font-weight: 700; color: #fff6e0; background: #1b2340; cursor: pointer; }
+:focus-visible { outline: 4px solid #fff6e0; outline-offset: 2px; }
+
+/* вся страница в высоту окна: шапка, сцена, адрес */
+main { position: relative; isolation: isolate; min-height: 100vh; display: grid; grid-template: "logo nav" auto "page page" 1fr "here here" auto / 1fr auto; align-items: center; }
+.logo, nav { z-index: 1; }
+.logo { grid-area: logo; padding: 14px 20px; font-weight: 800; }
+nav { grid-area: nav; display: flex; gap: 4px; padding: 10px 14px; }
+nav a { padding: 11px 16px; border-radius: 999px; font-weight: 700; text-decoration: none; }
+nav a.active { color: #fff6e0; background: #1b2340; }
+main > section, main > article { grid-area: page; align-self: stretch; }
+footer { grid-area: here; padding: 12px 20px; font-size: 16px; color: #fff6e0; background: #1b2340; }
+
+/* горы позади всех страниц */
+.mountains { position: absolute; z-index: -2; left: 0; bottom: 40px; width: 100%; height: 56vh; }
+main:has(.portrait, .tour, .silence) .mountains { opacity: .3; }
+
+/* сцена: музыканты на полу */
+.stage { position: relative; z-index: 0; display: grid; grid-template-rows: auto auto 1fr auto; text-align: center; }
+.stage h1 { padding-top: 12px; }
+.stage > p { padding: 10px; font-size: 20px; font-weight: 700; }
+.stage::after { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 104px; background: #1b2340; }
+.players { align-self: end; width: 100%; max-width: 860px; min-height: 250px; margin: 0 auto; padding: 0 10px; display: grid; grid-template-columns: repeat(4, 1fr); align-items: end; }
+.players a { display: grid; gap: 8px; padding-bottom: 6px; font-weight: 700; text-decoration: none; color: #fff6e0; }
+.player { display: block; width: 100%; max-height: 46vh; transform-origin: 50% 100%; transition: transform .2s; }
+.players a:hover .player { transform: scale(1.05); }
+.lamps { min-height: 56px; padding: 0 12px 12px; display: flex; justify-content: center; gap: 10px; }
+.lamps button { color: #1b2340; background: #f0755a; }
+.lamps button:nth-of-type(2) { background: #82b6f2; }
+.lamps button:nth-of-type(3) { background: #82c795; }
+.rays { position: absolute; z-index: -1; inset: -66px 0 90px; background: #fff6e0; opacity: .5; clip-path: polygon(8% 0, 12% 0, 46% 100%, 4% 100%, 8% 0, 48% 0, 30% 100%, 70% 100%, 52% 0, 88% 0, 54% 100%, 96% 100%, 92% 0); }
+
+/* страница музыканта */
+.portrait { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 20px; padding: 20px; max-width: 1000px; width: 100%; margin: 0 auto; }
+.portrait h1 { font-size: clamp(44px, 12vw, 110px); }
+.portrait p { margin: 14px 0; font-size: 20px; line-height: 1.45; }
+.portrait .role { font-size: 24px; font-weight: 800; }
+.spot { display: grid; place-items: end center; align-self: stretch; padding: 20px 0; background: radial-gradient(circle closest-side, #fff6e080 99%, transparent); }
+.spot .player { height: 100%; min-height: 300px; max-height: 64vh; align-self: center; }
+
+/* афиша: билеты */
+.tour { display: grid; align-content: center; gap: 16px; padding: 20px; max-width: 760px; width: 100%; margin: 0 auto; }
+.tour h1 { font-size: clamp(44px, 13vw, 100px); }
+.ticket { display: grid; grid-template-columns: 120px 1fr; align-items: center; background: #fff6e0; border-radius: 14px; }
+.ticket > * { padding: 16px 20px; }
+.date { display: grid; font-weight: 700; text-align: center; border-right: 3px dashed #1b2340; }
+.date b { font: 900 52px/1 Impact, "Arial Narrow", "Segoe UI", system-ui, sans-serif; }
+.ticket h2 { font-size: 26px; }
+
+/* страницы нет */
+.silence { display: grid; place-content: center; justify-items: center; gap: 14px; padding: 20px; text-align: center; }
+.silence svg { height: 220px; }
+
+@media (max-width: 560px) {
+  .portrait { grid-template-columns: 1fr; align-content: start; gap: 8px; }
+  .spot .player { min-height: 0; height: 270px; }
+  .ticket { grid-template-columns: 96px 1fr; }
+  .logo { padding-right: 0; }
+  nav { gap: 0; padding-left: 0; }
+  nav a { padding: 11px 13px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

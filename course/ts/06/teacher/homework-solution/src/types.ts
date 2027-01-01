@@ -1,12 +1,6 @@
-export interface Product {
+export interface Bike {
   id: number;
-  title: string;
+  model: string;
+  kind: "горный" | "городской" | "детский";
   price: number;
-  category: string;
-  inStock: boolean;
-}
-
-export interface CartLine {
-  product: Product;
-  qty: number;
 }

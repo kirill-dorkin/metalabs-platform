@@ -21,15 +21,25 @@ __count("li", 2);
 press("Купить хлеб", "✓");
 // ── WAIT ──
 __count("li.done", 1);
-// ── STEP 5 AFTER 3 ──
+// ── STEP 4 AFTER 2 3 ──
+type($("input"), "Позвонить маме");
+// ── WAIT ──
+btn("Добавить").click();
+// ── WAIT ──
+press("Позвонить маме", "✕");
+// ── WAIT ──
+__count("li", 0, "Позвонить маме");
+__see("li", "Купить хлеб");
+__see("li", "Сделать ДЗ");
+// ── STEP 5 AFTER 3 4 ──
 btn("Активные").click();
 // ── WAIT ──
 __count("li", 1);
 __see("li", "Сделать ДЗ");
 __expect("button.active", "Активные");
-// ── STEP 6 AFTER 3 ──
+// ── STEP 6 AFTER 3 4 ──
 __expect(".left", "Осталось: 1");
-// ── STEP 7 AFTER 3 5 ──
+// ── STEP 7 AFTER 3 4 5 ──
 btn("Все").click();
 // ── WAIT ──
 btn("Удалить выполненные").click();
@@ -39,7 +49,3 @@ __count("li", 1);
 // ── RELOAD ──
 __see("li", "Сделать ДЗ");
 __expect("button.active", "Все");
-// ── STEP 4 AFTER 3 ──
-__see("li", "Сделать ДЗ");
-// действие внутри проверки: строки «→ todos/removed» нет в «Проверке» ТЗ, verify.mjs её не ждёт
-__ok("после «✕» строки «Сделать ДЗ» нет", () => { if (!row("Сделать ДЗ")) return true; press("Сделать ДЗ", "✕"); return "строка осталась"; });

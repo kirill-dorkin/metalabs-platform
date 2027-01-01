@@ -1,4 +1,5 @@
-// Срез корзины — из прошлого урока (готов). Шаги 5 и 6 ТЗ дописывают сюда.
+// Срез корзины из домашнего React #11 (готов), новое: действия removed и cleared,
+// id в строках selectLines. Шаг 6 ТЗ меняет selectLines.
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { RootState } from "./store";
 import { loggedOut } from "./userSlice";
@@ -31,9 +32,17 @@ export const { added, removed, cleared } = cartSlice.actions;
 export default cartSlice.reducer;
 
 export const selectLines = (s: RootState) =>
-  s.cart.flatMap((l) => {
-    const p = s.products.find((x) => x.id === l.id);
-    return p ? [{ title: p.title, qty: l.qty, sum: p.price * l.qty }] : [];
+  s.cart.map((line) => {
+    const product = s.products.find((p) => p.id === line.id);
+    return {
+      id: line.id,
+      title: product?.title ?? "Нет в продаже",
+      qty: line.qty,
+      sum: (product?.price ?? 0) * line.qty,
+    };
   });
 export const selectTotal = (s: RootState) => selectLines(s).reduce((sum, l) => sum + l.sum, 0);
-export const selectCount = (s: RootState) => s.cart.reduce((sum, l) => sum + l.qty, 0);
+export const selectDelivery = (s: RootState) => {
+  if (s.cart.length === 0 || selectTotal(s) >= 5000) return 0;
+  return 300;
+};

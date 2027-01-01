@@ -1,0 +1,23 @@
+### Кто здесь?
+GET http://localhost:3000/hello
+
+### Предсказание для Айбека
+GET http://localhost:3000/fortune?name=Айбек
+
+### Дружба Айбека и Бегимай
+GET http://localhost:3000/friends?a=Айбек&b=Бегимай
+
+### Своё предсказание
+POST http://localhost:3000/book
+Content-Type: application/json
+
+{ "text": "🎤 Вас позовут на сцену" }
+
+### Пустое предсказание
+POST http://localhost:3000/book
+Content-Type: application/json
+
+{ "text": "" }
+
+### Все предсказания
+GET http://localhost:3000/book

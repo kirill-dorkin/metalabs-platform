@@ -1,0 +1,66 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #0a1119; color: #f6efdc; font-family: "Avenir Next", "Segoe UI", Arial, sans-serif; }
+
+/* небо: мелкие звёзды фоном, внизу закат */
+#sky { position: relative; flex: 1; min-height: 430px; overflow: hidden; cursor: crosshair; user-select: none; -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(circle at 23px 31px, #ffffffa0 1px, transparent 1.6px) 0 0 / 197px 163px,
+    radial-gradient(circle at 131px 89px, #ffffff70 1px, transparent 1.5px) 0 0 / 233px 211px,
+    radial-gradient(circle at 74px 142px, #bcd7ff80 1px, transparent 1.6px) 0 0 / 281px 247px,
+    radial-gradient(circle at 211px 57px, #ffffff50 1px, transparent 1.4px) 0 0 / 313px 179px,
+    linear-gradient(#0a1533, #15305a 45%, #3c6480 70%, #d99264 92%); }
+
+/* имя созвездия */
+.small { position: relative; margin: 26px 0 0; text-align: center; font-size: 16px; letter-spacing: 3px; color: #b9cbe6; pointer-events: none; }
+h1 { position: relative; margin: 2px 16px 0; text-align: center; font: 400 44px/1.1 Georgia, "Times New Roman", serif; overflow-wrap: anywhere; pointer-events: none; }
+
+/* горы и юрта */
+.land { position: absolute; left: 0; bottom: 0; width: 100%; height: 24%; pointer-events: none; }
+.far { fill: #24384c; }
+.near { fill: #0a1119; }
+.yurt { position: absolute; right: 9%; bottom: 3%; width: 84px; pointer-events: none; }
+.roof { fill: #d8cbb0; }
+.wall { fill: #b7a787; }
+.belt { fill: #b5402f; }
+.door { fill: #ffc861; }
+.ring { fill: #7c2c20; }
+
+/* звёзды с сервера */
+#stars div, #mine div { position: absolute; }
+.star::before { content: ""; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 12px 4px #a9cdff99; }
+.noise { padding: 5px 10px; border-radius: 6px; background: #c22f2f; color: #fff; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.noise.left { transform: translateX(-100%); }
+
+/* ваше созвездие */
+#lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#lines line { stroke: #ffd166; stroke-width: 2; stroke-linecap: round; }
+.mine { padding-left: 16px; font-size: 15px; line-height: 20px; font-weight: 600; color: #ffe3a1; text-shadow: 0 1px 4px #0a1533; white-space: nowrap; pointer-events: none; }
+/* подпись только у последней звезды: имена соседних не налезают друг на друга */
+.mine:not(:last-child) { color: transparent; text-shadow: none; }
+.mine.left { padding: 0 16px 0 0; transform: translateX(-100%); }
+.mine::before { content: ""; position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; background: #ffd166; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.mine.left::before { left: auto; right: -13px; }
+
+/* пульт под небом */
+#panel { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px 20px; width: 100%; max-width: 760px; margin: 0 auto; padding: 14px 20px 20px; }
+#form { grid-column: 1 / -1; display: flex; gap: 10px; }
+input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid #4a5d74; border-radius: 8px; background: #152231; color: #fff; font: inherit; font-size: 17px; }
+input::placeholder { color: #a9b8ca; }
+button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 8px; background: #ffd166; color: #1c1503; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.tools { display: flex; gap: 10px; }
+.tools button { background: #24384c; color: #fff; font-weight: 600; }
+button:hover { filter: brightness(1.12); }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#count { margin: 0; font-size: 16px; color: #cfdbe8; }
+
+@media (max-width: 560px) {
+  h1 { font-size: 34px; }
+  #panel { grid-template-columns: 1fr; padding: 12px 16px 16px; }
+  .tools button { flex: 1; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .noise { animation: blink 1.2s steps(2, jump-none) infinite; }
+  .mine::before { animation: light 0.35s ease-out; }
+}
+@keyframes blink { to { background: #8f1f1f; } }
+@keyframes light { from { transform: scale(0); } }

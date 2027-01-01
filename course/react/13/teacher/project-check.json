@@ -1,0 +1,7 @@
+[
+  "",
+  "const until = async (f) => { for (let k = 0; k < 30 && !f(); k++) await new Promise((r) => setTimeout(r, 40)); return !!f(); }, log = () => [...document.querySelectorAll('.console li')].map((x) => x.textContent).join(); return until(() => log() === 'news/fetch/pending,news/fetch/fulfilled')",
+  "const until = async (f) => { for (let k = 0; k < 30 && !f(); k++) await new Promise((r) => setTimeout(r, 40)); return !!f(); }, p = document.querySelectorAll('.console b'); return until(() => p[0].textContent === '\"ok\"' && p[1].textContent === '3')",
+  "const until = async (f) => { for (let k = 0; k < 30 && !f(); k++) await new Promise((r) => setTimeout(r, 40)); return !!f(); }, n = (s) => document.querySelectorAll(s).length; return until(() => n('.feed li') === 3 && n('.signal') === 0 && document.querySelector('.feed h2').textContent === 'Марсоход нашёл носок')",
+  "const until = async (f) => { for (let k = 0; k < 30 && !f(); k++) await new Promise((r) => setTimeout(r, 40)); return !!f(); }, b = () => document.querySelector('button'), n = () => document.querySelectorAll('.feed li').length; if (!await until(() => b()?.textContent === 'Ещё новости' && n() === 3)) return 'нет кнопки'; b().click(); if (!await until(() => n() === 6 && b().textContent === 'Пришло новостей: 3. Ещё?')) return 'нет второй страницы'; b().click(); return await until(() => b().textContent === 'Связь пропала. Повторить?') && n() === 6 && !b().disabled && document.querySelector('.console li.rejected') !== null"
+]

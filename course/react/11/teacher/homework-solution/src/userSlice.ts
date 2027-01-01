@@ -1,4 +1,4 @@
-// Срез пользователя
+// Срез покупателя. Готовый файл: образец для ваших срезов, менять его не нужно
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
 type UserState = { name: string | null };

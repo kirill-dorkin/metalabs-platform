@@ -1,4 +1,4 @@
-// Срез каталога: thunk-и, кэш по категориям, селекторы
+// Срез каталога: запросы, кэш по категориям, селекторы
 import { createAsyncThunk, createSelector, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { RootState } from "./store";
 
@@ -66,6 +66,7 @@ const catalogSlice = createSlice({
 export const { selected, cacheCleared } = catalogSlice.actions;
 export default catalogSlice.reducer;
 
+// ── БОНУС · СЧЁТЧИК И ЗНАЧОК ──
 export const selectCachedCount = createSelector([(s: RootState) => s.catalog.byCategory], (by) =>
   Object.values(by).reduce((n, list) => n + list.length, 0)
 );

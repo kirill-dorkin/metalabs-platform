@@ -1,4 +1,4 @@
-// Стор магазина — с сохранением корзины
+// Стор магазина. ── БОНУС · КОРЗИНА ПОСЛЕ F5 ── дописаны saved, preloadedState и subscribe
 import { configureStore, isAction, type Middleware } from "@reduxjs/toolkit";
 import cartReducer, { type CartLine } from "./cartSlice";
 import productsReducer from "./productsSlice";

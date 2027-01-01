@@ -16,7 +16,7 @@
 - `index`: страница по адресу каркаса.
 
 ## Параметры (:id)
-- `path="product/:id"`.
+- `path="film/:id"`.
 - `const { id } = useParams()`.
 - Строка: `Number(id)`, проверка «не найден».
 
@@ -28,7 +28,7 @@
 ## Адрес-фильтр (?sort)
 - `useSearchParams()`.
 - `params.get("sort")`: строка или null.
-- `setParams({ sort: "price" })`, `setParams({})`.
+- `setParams({ sort: "year" })`, `setParams({})`.
 
 ## Исключения и ловушки
 1. `<a href>` перезагружает страницу: состояние пропадает.
@@ -40,7 +40,7 @@
 7. Хуки (useParams, useNavigate) вызывают до раннего return.
 8. params.get(…) возвращает null, если параметра нет.
 9. setParams с объектом заменяет все параметры: чтобы сохранить остальные, меняют копию.
-10. Состояние, нужное нескольким страницам, держат выше Routes (в App).
+10. Состояние, нужное нескольким страницам, держат выше Routes (в App) и передают пропсами: `element={<Menu city={city} />}`.
 11. Vite в режиме разработки отдаёт index.html на любой путь: так и нужно.
 
 ## Словарь разработчика
@@ -54,7 +54,7 @@
 | Каркас | layout | «лейаут» | `<Layout />` |
 | Место для страницы | outlet | «аутлет» | `<Outlet />` |
 | Параметр адреса | URL param | «парам» | `:id → useParams()` |
-| Параметры поиска | query string | «квери» | `?sort=price` |
+| Параметры поиска | query string | «квери» | `?sort=year` |
 | Переход из кода | programmatic navigation | «навигейт» | `navigate("/")` |
 | Вложенные маршруты | nested routes | «вложенные» | `Route в Route` |
 | Страница по умолчанию | index route | «индекс» | `<Route index />` |

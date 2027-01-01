@@ -28,7 +28,7 @@
 ## Проект (Vite)
 - `npm run dev`: страница.
 - `npm run check`: пустой вывод, ошибок нет.
-- types.ts · api.ts · render.ts · main.ts.
+- types.ts · api.ts · main.ts.
 
 ## Исключения и ловушки
 1. querySelector всегда может вернуть null.

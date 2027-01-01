@@ -9,7 +9,7 @@ need('метод POST', () => byMethod('POST'));
 need('ответ 201', () => c.num(201));
 need('тело запроса читается и разбирается: JSON.parse', () => c.calls('parse').ok);
 step(3);
-need('ответ 400 «Нужен text»', () => c.num(400) && c.says('Нужен text'));
+need('ответ 400 «Нужен text от 3 знаков»', () => c.num(400) && c.says('Нужен text от 3 знаков'));
 need('неверный JSON не роняет сервер (try/catch)', () => c.catches());
 step(4);
 need('ответ 404 «Нет заметки …»', () => c.num(404) && c.says('Нет заметки'));

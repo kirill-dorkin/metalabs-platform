@@ -18,6 +18,9 @@ store.dispatch(add(latte));
 store.dispatch(add(raf));
 
 store.dispatch(remove(2));
-store.dispatch(applyPromo("KOFE10"));
 
+console.log("Итого: " + selectCount(store.getState()) + " шт., " + selectTotal(store.getState()) + " сом");
+
+// БОНУС
+store.dispatch(applyPromo("KOFE10"));
 console.log("Итого: " + selectCount(store.getState()) + " шт., " + selectTotal(store.getState()) + " сом");

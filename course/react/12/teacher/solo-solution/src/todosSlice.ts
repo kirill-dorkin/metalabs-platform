@@ -11,7 +11,7 @@ const todosSlice = createSlice({
   initialState,
   reducers: {
     added(state, action: PayloadAction<string>) {
-      state.push({ id: state.length + 1, text: action.payload, done: false });
+      state.push({ id: Math.max(0, ...state.map((t) => t.id)) + 1, text: action.payload, done: false });
     },
     toggled(state, action: PayloadAction<number>) {
       const todo = state.find((t) => t.id === action.payload);

@@ -1,44 +1,58 @@
 <!DOCTYPE html>
 <!--
-  Разметка готова — HTML и CSS не трогаем. Код — в src/*.ts.
-  Запуск: npm install (один раз) → npm run dev. «Действия» — по порядку.
+  Разметка готова, HTML и CSS не трогаем. Код в папке src, файлы .ts.
+  Запуск: npm install (один раз), потом npm run dev. Задание: src/main.ts.
 -->
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Каталог на TypeScript</title>
+  <title>Прокат велосипедов</title>
   <link rel="stylesheet" href="/src/style.css">
   <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
-  <h1>Каталог на TypeScript</h1>
-  <select id="filter">
-    <option value="all">Все категории</option>
-    <option value="игры">Игры</option>
-    <option value="книги">Книги</option>
-    <option value="канцтовары">Канцтовары</option>
-  </select>
+  <header>
+    <h1>Прокат велосипедов</h1>
+    <svg viewBox="0 0 120 70" aria-hidden="true">
+      <circle cx="26" cy="46" r="20" /><circle cx="94" cy="46" r="20" />
+      <path d="M26 46l18-28h36l14 28M44 18l16 28 20-28M26 46h34M38 12h12M80 18l-4-12h12" />
+    </svg>
+  </header>
   <div class="layout">
-    <div id="catalog" class="grid"></div>
+    <section>
+      <label for="kind">Какой нужен</label>
+      <select id="kind">
+        <option value="all">Все</option>
+        <option value="горный">Горные</option>
+        <option value="городской">Городские</option>
+        <option value="детский">Детские</option>
+      </select>
+      <div id="bikes"></div>
+    </section>
     <aside>
-      <h2>Корзина</h2>
-      <ul id="cart"></ul>
-      <p id="total">Итого: 0 сом</p>
-      <button id="checkout" type="button">Оформить</button>
-      <button id="clear" type="button" class="ghost">Очистить</button>
+      <h2>Поездка</h2>
+      <form id="trip">
+        <label for="hours">Сколько часов</label>
+        <input id="hours" type="number">
+        <button>Посчитать</button>
+      </form>
+      <p id="answer"></p>
+      <h2>Бонус: новый велосипед</h2>
+      <form id="add">
+        <label for="model">Название</label>
+        <input id="model">
+        <label for="price">Цена за час</label>
+        <input id="price" type="number">
+        <label for="newKind">Вид</label>
+        <select id="newKind">
+          <option value="горный">Горный</option>
+          <option value="городской">Городской</option>
+          <option value="детский">Детский</option>
+        </select>
+        <button>Добавить</button>
+      </form>
     </aside>
   </div>
-  <h2>Новый товар</h2>
-  <form id="add">
-    <input id="title" placeholder="Название">
-    <input id="price" type="number" placeholder="Цена">
-    <select id="category">
-      <option value="игры">Игры</option>
-      <option value="книги">Книги</option>
-      <option value="канцтовары">Канцтовары</option>
-    </select>
-    <button>Добавить</button>
-  </form>
 </body>
 </html>

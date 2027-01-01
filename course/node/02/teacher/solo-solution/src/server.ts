@@ -4,7 +4,7 @@ import http from "node:http";
 type Note = { id: number; text: string; done: boolean };
 let notes: Note[] = [{ id: 1, text: "Позвонить маме", done: false }];
 
-function sendJson(res: http.ServerResponse, status: number, data: unknown, headers: Record<string, string> = {}) {
+function sendJson(res: http.ServerResponse, status: number, data: unknown, headers: Record<string, string | number> = {}) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...headers });
   res.end(JSON.stringify(data));
 }
@@ -29,21 +29,20 @@ export function createAppServer() {
     const method = req.method;
 
     if (path === "/notes" && method === "GET") {
-      return sendJson(res, 200, notes, { "X-Total-Count": String(notes.length) });
+      return sendJson(res, 200, notes, { "X-Total-Count": notes.length });
     }
 
     if (path === "/notes" && method === "POST") {
       const body = await readJson(req);
       const text = typeof body?.text === "string" ? body.text.trim() : "";
-      if (!text) return sendJson(res, 400, { error: "Нужен text" });
+      if (text.length < 3) return sendJson(res, 400, { error: "Нужен text от 3 знаков" });
       const note = { id: Math.max(0, ...notes.map((n) => n.id)) + 1, text, done: false };
       notes.push(note);
       return sendJson(res, 201, note);
     }
 
-    const match = path.match(/^\/notes\/(\d+)$/);
-    if (match) {
-      const id = Number(match[1]);
+    if (path.startsWith("/notes/")) {
+      const id = Number(path.split("/")[2]);
       const note = notes.find((n) => n.id === id);
       if (!note) return sendJson(res, 404, { error: "Нет заметки " + id });
 

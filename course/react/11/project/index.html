@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Табло матча</title>
+</head>
+<body>
+  <main>
+    <h1>Матч дня</h1>
+
+    <section class="board" aria-label="Табло">
+      <div class="team" id="team-home"><span class="emblem" aria-hidden="true"></span><b></b></div>
+      <div id="score" role="img" aria-label="0 : 0"></div>
+      <div class="team" id="team-away"><span class="emblem" aria-hidden="true"></span><b></b></div>
+      <p id="leader" role="status">Ждём первый гол</p>
+    </section>
+
+    <section class="remote" aria-label="Пульт судьи">
+      <button id="home" type="button" disabled>Гол!</button>
+      <button id="away" type="button" disabled>Гол!</button>
+      <button id="undo" type="button" disabled>Отменить гол</button>
+      <button id="reset" type="button" disabled>Новый матч</button>
+    </section>
+
+    <section class="store">
+      <h2>Что лежит в сторе</h2>
+      <code id="state">Стора пока нет</code>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -6,7 +6,8 @@
    текст ошибки. Тема 5: unwrap в обработчике кнопки. condition и «жизнь одного запроса» необязательные (optional).
    «Без кода»: заказ в кофейне, табло «готовится», потом «готово» или причина. Весь код слайдов скомпилирован (tsc --strict)
    и выполнен на @reduxjs/toolkit 2.3 с подменённым fetch: порядок действий в логе и тексты ошибок на слайдах настоящие.
-   Практика, дополнительное задание и домашнее задание прежние. */
+   Практика и дополнительное задание прежние.
+   01.01.2027 проект урока «Вечерний Марс» вместо набора кода, домашнее по ступени 3 (docs/PRACTICE.md). */
 (() => {
   // Жизнь одного запроса: код тем 1–3 одним окном
   const CODE = 'export const fetchMenu = createAsyncThunk("menu/fetch", async (file: string) => {\n  const res = await fetch("/" + file);\n  if (!res.ok) throw new Error("HTTP " + res.status);\n  return (await res.json()) as Drink[];\n});\nbuilder\n  .addCase(fetchMenu.pending, (state) => { state.status = "loading"; })\n  .addCase(fetchMenu.fulfilled, (state, action) => {\n    state.items = action.payload; state.status = "ok"; })\n  .addCase(fetchMenu.rejected, (state, action) => {\n    state.status = "error"; state.error = action.error.message ?? "Ошибка"; });\nuseEffect(() => { dispatch(fetchMenu("menu.json")); }, [dispatch]);';
@@ -36,24 +37,27 @@
     platform: {
       homework: `«Загрузка через thunk»
 
-Каталог, который загружает данные через Redux: категории и товары каждой категории — thunk-ами. Статус и ошибка для каждой категории (action.meta.arg), кэш через condition, своя ошибка через rejectWithValue, «Повторить», селекторы «сколько в кэше» и «идёт ли загрузка», сброс кэша.
+Каталог, который берёт категории и товары с сервера через Redux. У каждой категории свой статус и своя ошибка, загруженное показываем сразу, без второго запроса. Если файла нет, человек видит понятный текст и кнопку «Повторить».
 
 Как делать:
 1. Скачайте homework.zip и распакуйте. Откройте папку в VS Code.
 2. В терминале один раз: npm install
-3. Запуск: npm run dev — откройте адрес из терминала.
-4. ТЗ — в src/App.tsx, срез — в src/catalogSlice.ts (заготовка есть).
-5. Проверка типов: npm run check — 0 ошибок.
+3. Запуск: npm run dev, потом откройте адрес из терминала.
+4. ТЗ в src/App.tsx, страницу пишите там же, под строкой «ВАШ КОД». Запросы и редьюсеры пишите в src/catalogSlice.ts. Готового кода в шагах нет: вы пишете сами по описанию. Логгер в консоли показывает каждое действие.
+5. Проверка типов: npm run check, должно быть 0 ошибок.
 
-Что нужно сделать (10 шагов):
-• thunk категорий и thunk товаров с аргументом;
-• extraReducers по action.meta.arg: loading / ok / error;
-• кэш через condition, «Повторить»;
-• rejectWithValue — понятный текст ошибки;
-• createSelector для кэша, индикатор загрузки, сброс кэша.
+Что нужно сделать (8 шагов):
+• шаг 1: страница с заголовком;
+• шаг 2: категории с сервера, первый thunk;
+• шаг 3: выбранная категория, обычный редьюсер;
+• шаг 4: товары категории, thunk с аргументом;
+• шаг 5: не грузить второй раз, настройка condition;
+• шаги 6 и 7: загрузка, своя ошибка и «Повторить»;
+• шаг 8: сбросить кэш и загрузить заново.
+Бонус по желанию: сколько товаров в кэше и значок, пока идёт загрузка.
 
 В конце App.tsx письменно ответьте на 3 вопроса.
-Если что-то забыли — презентация урока или шпаргалка SUMMARY.md в архиве.`,
+Если что-то забыли, откройте презентацию урока или шпаргалку SUMMARY.md в архиве.`,
     },
 
     cover: {
@@ -202,12 +206,12 @@
         tag: 'проверка', section: 'Аргументы', title: 'Где <em>текст</em>?', lead: 'rejectWithValue в rejected.', minutes: 2,
         question: 'Где текст от rejectWithValue?', choices: ['action.payload', 'action.error.message', 'action.meta.arg', 'state.error'], correct: 0,
         explain: 'Своя ошибка лежит в payload. В error.message попадает текст обычного throw (здесь там «Rejected»), а в meta.arg аргумент, 7.', notes: 'Голосование.' },
-      { optional: true, self: 'condition проверяет стор до запуска thunk. Вернул false: не уходит ни pending, ни запрос.\n\nВ домашнем задании так работает кэш: категорию «Звук» уже загрузили, при втором клике товары видны сразу, без «Загрузка…».\n\nПосле ошибки статус "error": condition вернёт true, запрос уйдёт снова, и «Повторить» сработает.',
-        id: 'cond', focus: [[1, 7], [8, 11], [13, 14]], type: 'theory', tag: 'дополнительно', section: 'Аргументы', title: 'condition: <em>не грузить второй раз</em>',
-        lead: 'Проверка стора до запроса.', minutes: 2, file: 'catalogSlice.ts',
-        code: 'export const fetchProducts = createAsyncThunk(\n  "catalog/fetchProducts",\n  async (cat: string) => {\n    const res = await fetch("/products/" + cat + ".json");\n    if (!res.ok) throw new Error("HTTP " + res.status);\n    return (await res.json()) as Product[];\n  },\n  {\n    condition: (cat, { getState }) =>\n      (getState() as RootState).catalog.status[cat] !== "ok",\n  }\n);\n// «Звук» уже загружен: condition вернул false,\n// нет ни pending, ни запроса',
-        items: [['Настройки', 'Третье значение createAsyncThunk.', 'options — настройки'], ['condition', 'Вернул false: thunk не запускается.', 'condition — условие запуска'], ['Кэш', 'Загруженное видно сразу.', 'cache — кэш']],
-        notes: 'Показывайте, если есть время: это нужно в самостоятельной работе и домашнем задании. getState() as RootState: тип стора из React #12. Если вызвать unwrap у пропущенного запроса, сработает catch: это не ошибка сервера, а отмена.' },
+      { optional: true, self: 'condition проверяет стор до запуска thunk. Вернул false: не уходит ни pending, ни запрос.\n\nПример: сеть кофеен, в каждом городе своё меню. Статус хранят по городу: status["osh"]. Меню Оша уже загрузили, при втором клике напитки видны сразу, без «Загрузка…».\n\nТип всего стора, RootState, берут из store.ts: эту строку импорта часто забывают, и npm run check пишет, что RootState не найден.\n\nПосле ошибки статус "error": condition вернёт true, запрос уйдёт снова, и «Повторить» сработает.',
+        id: 'cond', focus: [[1, 1], [9, 12], [14, 14]], type: 'theory', tag: 'дополнительно', section: 'Аргументы', title: 'condition: <em>не грузить второй раз</em>',
+        lead: 'Проверка стора до запроса.', minutes: 2, file: 'menuSlice.ts',
+        code: 'import type { RootState } from "./store";\nexport const fetchCityMenu = createAsyncThunk(\n  "menu/fetchCity",\n  async (city: string) => {\n    const res = await fetch("/menu/" + city + ".json");\n    if (!res.ok) throw new Error("HTTP " + res.status);\n    return (await res.json()) as Drink[];\n  },\n  {\n    condition: (city, { getState }) =>\n      (getState() as RootState).menu.status[city] !== "ok",\n  }\n);\n// меню Оша уже есть: нет ни pending, ни запроса',
+        items: [['RootState', 'Тип всего стора из store.ts.', 'root state — всё состояние'], ['condition', 'Третье значение. false: thunk не запускается.', 'condition — условие запуска'], ['Кэш', 'Загруженное видно сразу.', 'cache — кэш']],
+        notes: 'Показывайте, если есть время: это нужно в самостоятельной работе и домашнем задании. В домашнем тот же приём для категорий товаров ученик переносит сам, готовый код не диктуйте. getState() as RootState: тип стора из React #12. Если вызвать unwrap у пропущенного запроса, сработает catch: это не ошибка сервера, а отмена.' },
 
       // ── Тема 5. Результат в компоненте
       { self: 'Проверьте себя до объяснения: кнопка «Обновить» отправила thunk, а файла нет. Какое сообщение увидит человек?', type: 'quiz', vote: true,
@@ -233,10 +237,10 @@
       { optional: true, self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Смотрим действия в логе и Redux DevTools.', minutes: 3,
         notes: 'Показывайте, если есть время. Каждый раз спрашивайте: «какие действия ушли? какое последнее?»' },
-      { type: 'type', tag: 'на время', section: 'Практика', title: 'Печатаем <em>код</em>', lead: 'Код из тем урока: наберите его сами и сравните с прошлым разом.', minutes: 5, self: "Наберите код в поле под ним, пока идёт время. Ещё не набранное — бледное, верно набранное — ярким цветом, ошибка — красным. Отступы в начале строк можно не ставить. Результат — знаков в минуту: в следующий раз сравните с собой.", notes: 'Выберите время на код (− и +) и нажмите «Старт» — у всех пойдёт время; самим печатать не нужно. Под кодом видно, кто сколько набрал. «Закончить» — остановить раньше, «Следующий код» — дальше. Цель — привычка печатать код быстро, а не соревнование: результат каждый видит только свой.' },
+      { type: 'type', project: 'Вечерний Марс', tag: 'проект урока', section: 'Практика', title: 'Лента новостей <em>«Вечерний Марс»</em>', lead: 'Печатаете код и сразу видите, как он работает.', minutes: 18, self: 'Нажмите «Собрать проект»: код печатают поверх бледного образца, каждый шаг сразу работает. Первый шаг на странице не виден: он описывает запрос за новостями. Дальше следите за пультом связи вверху: на нём видно, какие действия пришли в стор. В конце проект можно скачать.', notes: 'Каждый печатает в своём темпе. На слайде видно, сколько собрал каждый. Ждать всех не нужно: не успели, продолжат дома с того же места. Кто закончил, пусть найдёт в коде два места, где отправляют fetchNews, и скажет, какие действия придут после каждого.' },
       { self: 'В классе эту практику каждый делает сам, шаг за шагом, а преподаватель помогает. Сделайте так же.\n\nСкачайте ZIP, распакуйте и откройте папку в VS Code. В терминале: npm install (один раз), потом npm run dev. В конце npm run check: 0 ошибок.',
         type: 'practice', practice: 'joint', tag: 'каждый сам', section: 'Практика', title: 'Практика: <em>меню с сервера</em>',
-        lead: 'Thunk, три состояния, ошибка, «Повторить», unwrap.', minutes: 35, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
+        lead: 'Thunk, три состояния, ошибка, «Повторить», unwrap.', minutes: 22, notes: 'Каждый делает сам по шагам ТЗ, вы ходите по классу и помогаете; где многие застряли, покажите шаг на экране. Сценарий: teacher/JOINT-GUIDE.md.' },
       { self: 'Проверьте себя: это те же пункты, что были на обложке. Получится сделать каждый без подсказки? Если не уверены, нажмите «К слайду» и вернитесь к теме.\n\nДальше самостоятельная работа. Домашнее задание ждёт в кабинете.',
         type: 'end', section: 'Итог', minutes: 3, notes: 'Откройте пункты по одному: группа говорит своими словами, вы открываете главное.' },
       { self: 'Весь урок на одном экране. Если какая-то строка непонятна, вернитесь к слайду с этой темой (кнопка «Слайды» внизу справа или клавиша G).',
@@ -251,7 +255,7 @@
       { title: 'await в редьюсере', problem: 'Хотели загрузить меню в редьюсере через await, а ничего не работает.', ask: 'Где место для ожидания?', bad: 'reducers: {\n  async load(state) {\n    state.items = await fetch(…);\n  },\n}', good: 'export const fetchMenu = createAsyncThunk(…);\nextraReducers: (builder) => {\n  builder.addCase(fetchMenu.fulfilled, …);\n}', why: 'Редьюсер синхронный: ответа сервера ждут только в thunk.' },
       { title: '404 как «успех»', problem: 'Файла нет, а thunk падает на разборе ответа.', ask: 'Что fetch делает на 404?', bad: 'async () => {\n  const res = await fetch("/x.json");\n  return res.json();   // упадёт: ответ не JSON\n}', good: 'if (!res.ok) throw new Error("HTTP " + res.status);\nreturn res.json();', why: 'fetch не бросает ошибку на 404: проверяйте res.ok, как в React #5.' },
       { title: 'Обработчик в reducers', problem: 'Обработали fetchMenu.fulfilled в reducers, а он не вызывается.', ask: 'Куда пишут чужие действия?', bad: 'reducers: {\n  [fetchMenu.fulfilled.type]: …   // не так\n}', good: 'extraReducers: (builder) => {\n  builder.addCase(fetchMenu.fulfilled, …);\n}', why: 'Действия thunk для среза чужие: их ловят только в extraReducers.' },
-      { title: 'Грузит дважды', problem: 'Категория уже загружена, а при каждом клике снова уходит запрос.', ask: 'Как проверить стор до запроса?', bad: 'onClick={() => dispatch(fetchProducts(cat))}\n// уже загружено, а запрос снова', good: '{ condition: (cat, { getState }) =>\n    (getState() as RootState).catalog.status[cat] !== "ok" }', why: 'condition проверяет стор до запуска: загруженное не грузят снова.' },
+      { title: 'Грузит дважды', problem: 'Меню города уже загружено, а при каждом клике снова уходит запрос.', ask: 'Как проверить стор до запроса?', bad: 'onClick={() => dispatch(fetchCityMenu(city))}\n// уже загружено, а запрос снова', good: '{ condition: (city, { getState }) =>\n    (getState() as RootState).menu.status[city] !== "ok" }', why: 'condition проверяет стор до запуска: загруженное не грузят снова.' },
       { title: 'Вместо текста «Rejected»', problem: 'Хотели текст «Нет данных», а на экране «Rejected».', ask: 'Куда приходит значение из rejectWithValue?', bad: 'return rejectWithValue("Нет данных");\n// в срезе: action.error.message → "Rejected"', good: 'state.error = action.payload ?? "Ошибка";', why: 'Своя ошибка из rejectWithValue приходит в payload, а не в error.' },
       { title: 'Цикл запросов', problem: 'Хотели загрузить меню один раз, а запросы идут без конца.', ask: 'Чего не хватает у useEffect?', bad: 'useEffect(() => {\n  dispatch(fetchMenu("menu.json"));\n});   // без массива', good: 'useEffect(() => {\n  dispatch(fetchMenu("menu.json"));\n}, [dispatch]);', why: 'Без массива эффект идёт после каждой отрисовки, а каждый ответ даёт отрисовку.' },
     ],
@@ -306,9 +310,9 @@
       ['Thunk', 'async', ['`createAsyncThunk("menu/fetch", async (file) => …)`.', 'return → fulfilled, данные в payload.', 'throw → rejected, текст в error.message.']],
       ['Срез', 'extraReducers', ['`builder.addCase(fetchMenu.pending, …)`.', 'pending: "loading"; fulfilled: items и "ok".', 'rejected: "error" и текст ошибки.']],
       ['Экран', 'status', ['`dispatch(fetchMenu(…))` в useEffect с [dispatch].', '"idle" и "loading": «Загрузка…».', '"error": текст, "ok": список.']],
-      ['Аргумент', 'arg', ['`fetchUser(7)`: id приходит первым параметром.', '`rejectWithValue("текст")` → action.payload.', '`action.meta.arg` в редьюсере.']],
+      ['Аргумент', 'arg', ['`fetchUser(7)`: id первым параметром, в редьюсере `action.meta.arg`.', '`rejectWithValue("текст")` → action.payload.', 'Типы: `createAsyncThunk<Данные, Аргумент,` `{ rejectValue: string }>`.']],
       ['Компонент', 'unwrap', ['`await dispatch(x()).unwrap()` внутри try.', 'rejected → catch.', 'Кнопка disabled, пока "loading".']],
-      ['Кэш', 'condition', ['`condition` проверяет стор до запуска.', 'false: ни pending, ни запроса.', '«Повторить»: снова dispatch.']],
+      ['Кэш', 'condition', ['`condition` проверяет стор до запуска, тип `RootState` из store.ts.', 'false: ни pending, ни запроса.', '«Повторить»: снова dispatch.']],
     ],
     exceptions: [
       'Редьюсер не может ждать (await): запросы только в thunk.',

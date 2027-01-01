@@ -41,9 +41,8 @@ export function createAppServer() {
       return sendJson(res, 200, list);
     }
 
-    const match = path.match(/^\/menu\/(\d+)$/);
-    if (match && method === "GET") {
-      const id = Number(match[1]);
+    if (method === "GET" && path.startsWith("/menu/")) {
+      const id = Number(path.split("/")[2]);
       const drink = menu.find((d) => d.id === id);
       return drink ? sendJson(res, 200, drink) : sendJson(res, 404, { error: "Нет напитка " + id });
     }
