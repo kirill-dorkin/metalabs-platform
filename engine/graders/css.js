@@ -6,6 +6,8 @@ import { plain } from './plain.js';
 
 const BORDER_STYLES = new Set(['none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge', 'inset', 'outset']);
 const BORDER_WIDTHS = new Set(['thin', 'medium', 'thick']);
+const EDGES = ['top', 'right', 'bottom', 'left'];
+const CORNERS = ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((x) => `border-${x}-radius`);
 
 export function normValue(v) {
   return String(v ?? '')
@@ -68,7 +70,7 @@ function takeNested(body, out) {
 }
 
 function parseMedia(prelude) {
-  const q = prelude.replace(/^@media/i, '').trim().toLowerCase();
+  const q = prelude.replace(/^@media/i, '').trim().toLowerCase().replace(/(\d*\.?\d+)r?em\b/g, (m, v) => v * 16 + 'px'); // в @media em и rem это всегда 16px
   const conds = [];
   const re = /\(\s*(min|max)-width\s*:\s*(\d*\.?\d+)px\s*\)/g;
   let m;
@@ -195,6 +197,10 @@ export function expand(prop, value) {
   } else if (prop === 'inset') {
     const [t, r, b, l] = sides(parts);
     out.push(['top', t], ['right', r], ['bottom', b], ['left', l]);
+  } else if (/^border-(width|style|color)$/.test(prop)) {
+    sides(parts).forEach((v, i) => out.push([`border-${EDGES[i]}-${prop.slice(7)}`, v]));
+  } else if (prop === 'border-radius') {
+    (value.includes('/') ? CORNERS.map(() => value) : sides(parts)).forEach((v, i) => out.push([CORNERS[i], v]));
   } else if (/^border(-(top|right|bottom|left))?$/.test(prop)) {
     let width = 'medium';
     let style = 'none';
@@ -204,7 +210,8 @@ export function expand(prop, value) {
       else if (BORDER_WIDTHS.has(p) || /^\d*\.?\d+(px|em|rem)?$/.test(p)) width = p;
       else color.push(p);
     }
-    out.push([prop + '-width', width], [prop + '-style', style], [prop + '-color', color.join(' ') || 'currentcolor']);
+    const all = [['width', width], ['style', style], ['color', color.join(' ') || 'currentcolor']];
+    for (const edge of prop === 'border' ? EDGES.map((x) => 'border-' + x) : [prop]) for (const [k, v] of all) out.push([`${edge}-${k}`, v]);
   } else if (prop === 'list-style') {
     const type = parts.find((p) => !/^(inside|outside)$|^url\(/.test(p));
     if (type) out.push(['list-style-type', type]);
@@ -272,7 +279,8 @@ function safeMatches(el, selector) {
   }
 }
 
-const SIDES = { padding: ['top', 'right', 'bottom', 'left'], margin: ['top', 'right', 'bottom', 'left'], gap: ['row-gap', 'column-gap'] };
+// свойства, которые собираются из частей: «padding: 8px 16px» и padding-top + padding-left… одно и то же (27.12), так же рамка и углы (02.01)
+const PARTS = { ...Object.fromEntries(['padding', 'margin'].map((p) => [p, EDGES.map((x) => p + '-' + x)])), ...Object.fromEntries(['width', 'style', 'color'].map((k) => ['border-' + k, EDGES.map((x) => `border-${x}-${k}`)])), 'border-radius': CORNERS, gap: ['row-gap', 'column-gap'] };
 
 // Одинаковое для браузера — одинаковой записью: #fff и white, .2s и 200ms, bold и 700, 0px и 0, 1fr 1fr и repeat(2, 1fr).
 // Для сравнения строк проверки (markup-check.js compareSteps): сами значения остаются такими, как написал ученик.
@@ -280,17 +288,17 @@ const NAMES = { white: '#ffffff', black: '#000000', red: '#ff0000', green: '#008
 export function sameValue(line) {
   if (String(line ?? '').length > 3000) return String(line); // картинка, вставленная в src текстом: разбор такой строки останавливал сервер на секунды (27.12), а в «Проверке» таких нет
   let s = String(line ?? '').replace(/\s+/g, ' ').replace(/'/g, '"').replace(/"([^",]+)"(?=,)/g, '$1').replace(/ ?\/ ?/g, ' / '); // кавычки у шрифта и областей, 1/-1; и неразрывный пробел, и перенос строки внутри текста
-  s = s.replace(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*1(?:\.0+)?\s*)?\)/gi, (m, ...c) => '#' + c.slice(0, 3).map((x) => Number(x).toString(16).padStart(2, '0')).join(''))
-    .replace(/#([0-9a-f])([0-9a-f])([0-9a-f])(?![0-9a-z])/gi, '#$1$1$2$2$3$3')
-    .replace(/#[0-9a-f]{6}\b/gi, (h) => h.toLowerCase())
+  s = s.replace(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*(?:[,/]\s*(\d*\.?\d+)(%?)\s*)?\)/gi, (m, r, g, b, a = 1, pc = '') => '#' + [r, g, b, Math.round(Math.min(1, pc ? a / 100 : a) * 255)].map((x) => Number(x).toString(16).padStart(2, '0')).join(''))
+    .replace(/#([0-9a-f])([0-9a-f])([0-9a-f])([0-9a-f]?)(?![0-9a-z])/gi, '#$1$1$2$2$3$3$4$4')
+    .replace(/#([0-9a-f]{6})([0-9a-f]{2})?\b/gi, (h, c, a = '') => '#' + c.toLowerCase() + (/^ff$/i.test(a) ? '' : a.toLowerCase())) // прозрачность: rgba(…, 0.8), #ffffffcc и #fffc (02.01)
     .replace(/(^|[\s:·,(])(\d*\.?\d+)ms\b/g, (m, a, v) => a + Number(v) / 1000 + 's')
     .replace(/(^|[\s:·,(-])\.(\d)/g, '$10.$2')
     .replace(/(\d\.\d*?)0+(?=(px|em|rem|s|%|fr)\b)/g, '$1').replace(/(\d)\.(?=(px|em|rem|s|%|fr)\b)/g, '$1')
     .replace(/(^|[\s:·,(])0(?:(?:px|em|rem)\b|%)/g, '$10')
     .replace(/([^:·,]+)(?:, [^:·,]+)+, (sans-serif|serif|monospace)\b/g, '$1, $2') // запасные шрифты между первым и последним: VS Code подставляет их сам
     .replace(/repeat\((\d+),\s*((?:[^()]|\([^()]*\))+)\)/g, (m, n, x) => (n <= 24 ? Array(Number(n)).fill(x.trim()).join(' ') : m));
-  // слова-значения — только там, где стоит значение целиком: «шрифт: bold»
-  return plain(s.replace(/(^|:\s|·\s|\s)(bold|normal)(?=$|\s·|,|;)/g, (m, a, w) => a + (w === 'bold' ? 700 : w))
+  // слова-значения — только там, где стоит значение целиком: «шрифт: bold». Точка в конце фразы (alt, подсказка) не ошибка (02.01)
+  return plain(s.replace(/\.(?= ·|$)/g, '').replace(/(^|:\s|·\s|\s)(bold|normal)(?=$|\s·|,|;)/g, (m, a, w) => a + (w === 'bold' ? 700 : w))
     .replace(/(^|:\s|·\s|\s)([a-z]+)(?=$|\s·|,|;|\s)/g, (m, a, w) => (NAMES[w] ? a + NAMES[w] : m)));
 }
 
@@ -347,10 +355,12 @@ export class StyleSheet {
 
   get(el, prop, width = 1200, opts) {
     if (!el) return undefined;
-    // отступы и gap собираются из сторон: padding-top + padding-left… и «padding: 8px 16px» — одно и то же (27.12)
-    const sides = SIDES[prop];
-    if (sides) {
-      const v = sides.map((s) => this.get(el, prop === 'gap' ? s : prop + '-' + s, width, opts));
+    const parts = PARTS[prop];
+    if (prop === 'gap' && /flex/.test(this.get(el, 'display', width)) && !/^wrap/.test(this.get(el, 'flex-wrap', width))) {
+      return this.get(el, /^column/.test(this.get(el, 'flex-direction', width)) ? 'row-gap' : 'column-gap', width, opts); // один ряд: второй промежуток не виден
+    }
+    if (parts) {
+      const v = parts.map((s) => this.get(el, s, width, opts));
       if (v.every((x) => x !== undefined)) {
         if (prop === 'gap') return v[0] === v[1] ? v[0] : v.join(' ');
         const [t, r, b, l] = v;
@@ -358,7 +368,39 @@ export class StyleSheet {
       }
     }
     const c = this.candidates(el, prop, width, opts);
-    return c.length ? c[c.length - 1].value : undefined;
+    const value = c.length ? c[c.length - 1].value : undefined;
+    const edge = value !== undefined && /^border-(top|right|bottom|left)-(width|style|color)$/.exec(prop);
+    if (!edge) return value;
+    // рамки нет: border: none, border: 0 и border-width: 0 одно и то же. Цвет не назван: рамка цветом текста
+    const [style, size] = ['style', 'width'].map((k) => this.candidates(el, `border-${edge[1]}-${k}`, width, opts).at(-1)?.value);
+    if (/^(none|hidden)$/.test(style) || size === '0') return { width: '0', style: 'none', color: 'currentcolor' }[edge[2]];
+    return value === 'currentcolor' ? this.get(el, 'color', width, opts) || this.inherited(el, 'color', width) || value : value;
+  }
+
+  // значение у самого элемента или у ближайшего родителя, где оно задано (color, font-size, переменные)
+  inherited(el, prop, width = 1200) {
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const v = this.get(e, prop, width); if (v !== undefined) return v; }
+    return undefined;
+  }
+
+  // размер шрифта элемента в px: от него считается em. NaN, если не узнать (у кнопок и полей браузер ставит свой)
+  fontSize(el, width = 1200) {
+    if (!el || el.nodeType !== 1) return 16;
+    const v = this.get(el, 'font-size', width), up = () => this.fontSize(el.parentElement, width), tag = el.tagName.toLowerCase();
+    if (v === undefined || v === 'inherit') return v === undefined && /^(button|input|select|textarea|small|code|pre)$/.test(tag) ? NaN : up() * ({ h1: 2, h2: 1.5, h3: 1.17, h5: 0.83, h6: 0.67 }[v === undefined ? tag : ''] || 1);
+    const m = /^(\d*\.?\d+)(px|rem|em|%)$/.exec(v);
+    if (!m) return NaN;
+    return m[2] === 'px' ? Number(m[1]) : m[2] === 'rem' ? m[1] * (el.parentElement ? this.fontSize(el.ownerDocument.documentElement, width) : 16) : m[1] * up() / (m[2] === '%' ? 100 : 1);
+  }
+
+  // то же значение, каким его считает браузер: переменные подставлены, rem и em переведены в px (02.01)
+  computed(el, prop, width = 1200, opts) {
+    let v = this.get(el, prop, width, opts);
+    for (let i = 0; v && v.includes('var(') && i < 5; i++) v = v.replace(/var\((--[\w-]+)(?:, ([^()]*))?\)/g, (m, name, other) => this.inherited(el, name, width) ?? other ?? m);
+    return v && v.replace(/(^|[\s(,])(-?\d*\.?\d+)(rem|em)\b/g, (m, a, n, unit) => {
+      const base = unit === 'rem' ? this.fontSize(el.ownerDocument.documentElement, width) : this.fontSize(prop === 'font-size' ? el.parentElement : el, width);
+      return Number.isNaN(base) ? m : a + Number((n * base).toFixed(3)) + 'px';
+    });
   }
 
   winner(el, prop, width = 1200, opts) {

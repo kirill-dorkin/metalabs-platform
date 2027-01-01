@@ -1,4 +1,4 @@
-меню: sticky · top 0px
+меню: sticky · top 0
 меню: фон #ffffff · линия снизу 1px solid #dddddd
 карточка: точка отсчёта
 хит: absolute · top 24px · left 24px
@@ -8,11 +8,11 @@
 фото: точка отсчёта
 цена: absolute · right 12px · bottom 12px
 цена: padding 6px 12px 6px 12px · фон #ffffff · bold
-распродано: absolute · top 0px · right 0px · bottom 0px · left 0px
+распродано: absolute · top 0 · right 0 · bottom 0 · left 0
 распродано: flex · center · center · фон #ffffffcc · 24px
 наверх: fixed · right 20px · bottom 90px
 наверх: padding 12px 16px 12px 16px · фон #1d1f24 · текст #ffffff
 слои: меню выше карточек · наверх выше меню
-корзина: sticky · bottom 0px
+корзина: sticky · bottom 0
 корзина: flex · space-between · center
 корзина: padding 12px 24px 12px 24px · фон #1d1f24 · текст #ffffff

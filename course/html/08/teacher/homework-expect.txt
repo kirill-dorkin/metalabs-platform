@@ -1,13 +1,13 @@
 логотип: block · 28px · жирный
 меню: flex · точки none · слева 0
-пункт: коробка · padding 8 14 8 14 · линия none
+пункт: коробка · padding 8px 14px 8px 14px · линия none
 админка: none
-бейдж: inline-block · 2 8 2 8 · #ffd6e0 · 6px
+бейдж: inline-block · 2px 8px 2px 8px · #ffd6e0 · 6px
 пустой бейдж: hidden · место inline-block
 размеры: точки none · слева 0
 размер: inline-block · 40px × 40px · center · 40px
 рамка размера: 1px solid #999
-кнопка: inline-block · 200px · padding 14 0 14 0
+кнопка: inline-block · 200px · padding 14px 0 14px 0
 вид кнопки: #d6336c · #ffffff · center · линия none
 подвал: flex · снаружи 32px · внутри 16px
 линия: 2px solid #d6336c

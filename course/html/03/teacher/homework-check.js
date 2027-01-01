@@ -1,8 +1,9 @@
 // Что видно на готовой странице, по шагам ТЗ
 const clean = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '—');
-const level = (name) => $$('h1, h2, h3, h4, h5, h6').filter((h) => clean(h) === name).map((h) => h.tagName.toLowerCase()).join(' · ') || '—';
+const is = (el, name) => clean(el).replace(/ё/g, 'е') === name.replace(/ё/g, 'е'); // «Еще» и «Ещё» одно и то же
+const level = (name) => $$('h1, h2, h3, h4, h5, h6').filter((h) => is(h, name)).map((h) => h.tagName.toLowerCase()).join(' · ') || '—';
 const items = (sel) => $$(sel).map((li) => clean(li).replace(/[.;,]$/, '')).join(' · ') || '—'; // точка в конце пункта: не ошибка
-const link = (name) => $$('a').find((a) => clean(a) === name);
+const link = (name) => $$('a').find((a) => is(a, name));
 const attrOf = (el, name) => (el && el.hasAttribute(name) ? el.getAttribute(name).trim() : '—');
 step(1);
 log('Сырники как у бабушки: ' + level('Сырники как у бабушки'));

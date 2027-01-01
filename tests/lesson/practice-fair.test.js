@@ -187,3 +187,44 @@ test('шаги практики: списки и код построчно, фа
   assert.ok(how.includes(') {\n  console.log("Нужен крем");\n} else {'), 'код с отступами: ' + how);
   assert.equal(available('js/14').joint.steps.find((s) => s.n === 7).see, '2\nКакао\nКруассан', 'вывод построчно');
 });
+
+// 02.01: домашние решены «вслепую» другими свойствами, снимки в Chrome совпали с эталоном, а проверка снимала шаги и называла чужие числа
+test('HTML&CSS: рамка, углы, промежуток, rem, прозрачность и стороны любой записью', async () => {
+  const hw = (id, ...list) => list.reduce((files, [a, b]) => swap(files, 'style.css', a, b), solution(id, 'homework'));
+  const TOP = 'border-top: 8px solid #d9a05b;', SALE = 'border-top: 8px dashed #b3261e;', LINE = /border-bottom: 1px solid #ddd\w*;/, EDGE = 'border: 3px solid #7a2e4d;';
+  const list = [
+    ['html/07', [SALE, 'border-top-style: dashed; border-color: #b3261e;']],
+    ['html/07', [SALE, 'border-top: 8px dashed; border-color: #b3261e;']],
+    ['html/07', [TOP, 'border: 8px solid #d9a05b; border-left: none; border-right: none; border-bottom: none;']],
+    ['html/07', [TOP, 'border: 8px solid #d9a05b; border-width: 8px 0 0;']],
+    ['html/07', [EDGE, ['top', 'right', 'bottom', 'left'].map((x) => `border-${x}: 3px solid #7a2e4d;`).join(' ')]],
+    ['html/07', [EDGE, 'border: 3px solid currentColor;']], ['html/07', [EDGE, 'border: 3px solid;']],
+    ['html/07', ['border-radius: 14px;', 'border-radius: 14px 14px 14px 14px;']],
+    ['html/07', ['border-radius: 14px;', ['top-left', 'top-right', 'bottom-right', 'bottom-left'].map((x) => `border-${x}-radius: 14px;`).join(' ')]],
+    ['html/07', ['width: 320px;', 'width: 20rem;'], ['padding: 20px 28px;', 'padding: 1.25rem 1.75rem;'], ['margin: 0 auto 24px;', 'margin: 0 auto 1.5rem;'], ['max-width: 640px;', 'max-width: 40rem;'], ['padding: 32px 16px;', 'padding: 2rem 1rem;']],
+    ['html/07', ['max-width: 640px;', '--wide: 640px; max-width: var(--wide);']],
+    ['html/09', ['gap: 32px;', 'gap: 2rem;'], ['padding: 16px 32px;', 'padding: 1rem 2rem;']],
+    ['html/09', ['gap: 28px;', 'column-gap: 28px;']], ['html/09', ['gap: 28px;', 'gap: 0 28px;']],
+    ...['width: 100%;', 'width: calc(100% / 3);', 'flex: 1 1 33%;', 'flex-grow: 1; width: 0;', 'flex: 1 1 0;'].map((x) => ['html/09', [/flex: 1;/, x]]),
+    ['html/11', [LINE, 'border-bottom: 1px solid; border-color: #ddd;']], ['html/11', [LINE, 'border: 1px solid #ddd; border-width: 0 0 1px;']],
+    ['html/11', ['top: 0;', 'top: 0; left: 0; right: 0;']], ['html/11', ['top: 0;', 'inset: 0 0 auto 0;']], ['html/11', ['bottom: 0;', 'bottom: 0; left: 0; right: 0;']],
+    ['html/11', ['inset: 0;', 'top: 0; left: 0; width: 100%; height: 100%;']], ['html/11', ['background: #ffffffcc', 'background: rgba(255, 255, 255, 0.8)']], ['html/11', ['background: #ffffffcc', 'background: rgb(255 255 255 / 80%)']],
+  ];
+  for (const [id, ...edits] of list) await full(id, 'homework', hw(id, ...edits), JSON.stringify(edits.map((x) => x[1])));
+  const not = async (id, n, ...edits) => { const r = await grade(id, 'homework', hw(id, ...edits)); assert.deepEqual(r.steps.filter((s) => s.state === 'bad').map((s) => s.n), [n], `${id}: ${JSON.stringify(edits)}`); return r.first.mine.join(' '); };
+  await not('html/07', 2, [TOP, 'border: 8px solid #d9a05b; border-top: none;']);
+  await not('html/07', 4, [EDGE, 'border: 3px solid currentColor; border-left: none;']);
+  assert.match(await not('html/07', 2, ['width: 320px;', 'width: 21rem;']), /21rem/, 'показано то, что написано');
+  for (const x of ['flex-grow: 1;', 'width: 20%;', 'width: 100%; flex-shrink: 0;']) assert.match(await not('html/09', 5, [/flex: 1;/, x]), /одной ширины: нет/);
+  await not('html/09', 3, ['gap: 28px;', 'row-gap: 28px;']);
+  await not('html/11', 2, ['left: 24px;', 'left: 24px; right: 24px;']);
+  await not('html/11', 5, ['background: #ffffffcc', 'background: rgba(255, 255, 255, 0.5)']);
+  await not('html/11', 5, ['inset: 0;', 'top: 0; left: 0; width: 100%;']);
+});
+
+test('HTML&CSS: «Еще» через «е» и точка в конце alt не ошибка, другой текст ошибка', async () => {
+  const s = solution('html/03', 'homework');
+  await full('html/03', 'homework', swap(s, 'index.html', '<h2>Ещё</h2>', '<h2>Еще</h2>'), 'буква «е»');
+  await full('html/03', 'homework', swap(s, 'index.html', /alt="([^"]+)"/, 'alt="$1."'), 'точка в alt');
+  assert.equal((await grade('html/03', 'homework', swap(s, 'index.html', /alt="([^"]+)"/, 'alt="Фото"'))).first.n, 2);
+});

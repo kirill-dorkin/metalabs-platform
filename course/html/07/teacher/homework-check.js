@@ -1,8 +1,7 @@
 // Итоговые стили по шагам ТЗ. Шаг 7 в index.html, поэтому номера шагов названы явно
-const n = (v) => parseFloat(v) || 0;
 const card = '.dessert:not(.dessert--sale)';
 const border = (sel, side = '') => ['width', 'style', 'color'].map((x) => css(sel, 'border-' + side + x)).join(' '); // порядок и запись любые
-const top = (sel) => (css(sel, 'margin-top') === '—' ? 'как у браузера' : n(css(sel, 'margin-top'))); // не задан: браузер ставит свой
+const top = (sel) => (css(sel, 'margin-top') === '—' ? 'как у браузера' : css(sel, 'margin-top')); // не задан: браузер ставит свой
 step(1);
 log('box-sizing: ' + css(card, 'box-sizing'));
 step(2);
