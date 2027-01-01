@@ -455,15 +455,17 @@ export async function beat(code, body, ip, now = Date.now(), geo = {}) {
     // в обязательной части (до практики) — отдельно: онлайн-присутствие считается по ней
     const pAt = Number(m.practice_at || 0);
     const main = !pAt ? add : Math.max(0, Math.min(add, pAt - Number(row.last_seen)));
+    // выключил VPN и оказался в сети класса: сигналы через VPN были из класса. Окно про VPN обещает «отметка поправится сама», а журнал считал большинство (02.01)
+    const wasVpn = inClass && Number(row.last_vpn) === 1 ? Number(row.online_beats) : 0;
     await db.run(`UPDATE attendance SET last_seen = ?, online_ms = online_ms + ?, main_ms = main_ms + ?, visible_ms = visible_ms + ?, gaps = gaps + ?,
       class_beats = class_beats + ?, online_beats = online_beats + ?, student_id = COALESCE(student_id, ?), last_hidden = ?, last_net = ?, last_vpn = ? WHERE meeting_id = ? AND name_key = ?`,
-    [Math.max(now, Number(row.last_seen)), add, main, vis && !away ? add : 0, d > GAP_MS && !away ? 1 : 0, inClass ? 1 : 0, inClass ? 0 : 1, who.studentId, vis ? 0 : 1, net, vpn, m.id, row.name_key]);
+    [Math.max(now, Number(row.last_seen)), add, main, vis && !away ? add : 0, d > GAP_MS && !away ? 1 : 0, (inClass ? 1 : 0) + wasVpn, (inClass ? 0 : 1) - wasVpn, who.studentId, vis ? 0 : 1, net, vpn, m.id, row.name_key]);
   }
   // ученику: отметился ли «в классе» и не идёт ли вторая отметка (тогда страница попросит код с экрана ещё раз)
   const checkedIn = !!row?.checkin_at, check2 = Number(m.check2_at || 0) > 0;
   // не в Wi-Fi класса и не отмечен — предложить подтвердить «в классе» местоположением (если место класса известно; ученику-онлайн — не надо)
   const askPlace = !inClass && !checkedIn && !who.guestId && who.mode === 'class' && !!placeOf(m); // онлайн и гибрид не спрашиваем: гибрид отмечается по факту (сеть класса или QR = очно)
-  return { tracking: true, next: BEAT_MS, place: inClass || checkedIn ? 'class' : 'online', name: who.name, guest: !!who.guestId, checkedIn, needCheck2: check2 && checkedIn && !row?.check2_at, vpn: !!vpn, askPlace };
+  return { tracking: true, next: BEAT_MS, place: inClass || checkedIn ? 'class' : 'online', name: who.name, guest: !!who.guestId, checkedIn, needCheck2: check2 && checkedIn && !row?.check2_at, vpn: !!vpn && who.mode === 'class', askPlace }; // и про VPN: онлайн и гибрид не просим его выключать, чтобы попасть «в класс»
 }
 
 // «Не смогу быть на уроке» — заранее, по ссылке группы; причина — одной строкой

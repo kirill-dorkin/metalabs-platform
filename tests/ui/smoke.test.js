@@ -3869,11 +3869,64 @@ ui('пробный урок с телефона: слайды видны цел�
     assert.ok(await waitFor('/Прежний сайт закрыт/.test(document.querySelector("#publishResultMessage").textContent)'), 'сказано, что с прежним');
     assert.equal((await fetch(first)).status, 404);
     assert.equal((await fetch(await link())).status, 200);
+    // 02.01: одна вписанная тема и есть выбранная; «Заполните 4 пункта» ведёт к пропущенному; промпт просит файл, как обещают слайды
+    await evaluate(`localStorage.clear()`); await evaluate(`location.hash = '#slide-18'`); await open('/free/01/?r=1#slide-18', { teacher: false });
+    await evaluate(`(() => { document.querySelector('#ideaInput').value = 'Барбершоп'; document.querySelector('#addIdea').click(); })()`);
+    assert.ok(await waitFor(`document.querySelector('#winnerIdea').textContent === 'Барбершоп' && document.querySelector('#briefForm [name=theme]').value === 'Барбершоп'`), 'единственная тема перешла в промпт');
+    await evaluate(`document.querySelectorAll('[data-brief-step]')[4].click(); document.querySelector('#briefNext').click()`);
+    assert.ok(await waitFor(`document.querySelectorAll('[data-brief-step]')[1].classList.contains('is-active') || document.querySelectorAll('[data-brief-step]')[1].getAttribute('aria-selected') === 'true'`), 'открыт первый пропущенный пункт');
+    assert.match(await evaluate(`document.querySelector('#livePrompt').textContent`), /Приложи готовый файл index\.html/);
+    // другой показ на том же компьютере: темы, промпта и сайта прежнего гостя нет
+    const { code } = await call('POST', '/api/teacher/trial', {});
+    await open(`/P/${code.toUpperCase()}`, { teacher: false });
+    assert.ok(await waitFor(`document.querySelector('#gName') && document.querySelector('#briefForm [name=theme]').value === '' && !/Барбершоп/.test(document.querySelector('#ideaList').textContent)`, 12000), 'форма нового гостя пустая, код заглавными открыл урок');
     await evaluate('localStorage.clear()');
     assert.deepEqual(errors(), []);
     await open('/p/zzzzzzzz', { teacher: false });
     assert.ok(await waitFor('/Такого урока нет/.test(document.querySelector(".ml-free-wrong")?.textContent || "")'), 'ссылка с ошибкой названа');
   } finally { await wide(); }
+});
+
+// 02.01 (платформа глазами ученика): класс с общими компьютерами. «не вы?» одним случайным касанием отвязывало ученика, а кабинет и практика
+// оставались за ним; имя и «Перерыв» прежнего ученика висели поверх урока следующего; с «Я онлайн» нельзя было передумать
+ui('общий компьютер на уроке: «не вы?» вторым касанием забывает всё; имя и перерыв не чужие; «онлайн» можно поправить кодом с экрана', async () => {
+  const att = await import('../../server/services/attendance.js');
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI общий компьютер', students: 'Асанова Жылдыз\nБеков Санжар', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  const [a, b] = [/Асанова/, /Беков/].map((re) => g.students.find((s) => re.test(s.fullName)));
+  const chip = 'document.querySelector(".att-chip")?.innerText || ""', url = `/js/14/?live=${room.code}`;
+  const bind = (pin, device) => evaluate(`fetch('/api/live/${room.code}/beat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: '${pin}', device: '${device}', visible: true }) }).then((r) => r.status)`);
+  try {
+    await open(url, { teacher: false });
+    await evaluate("localStorage.clear(); localStorage.setItem('mlp_device', 'ui-pc-a'); localStorage.setItem('mlp_me', 'chuzhoy'); localStorage.setItem('mlp_acc', 'chuzhoy')");
+    assert.equal(await bind(a.pin, 'ui-pc-a'), 200);
+    await open(url, { teacher: false });
+    assert.ok(await waitFor(`/Асанова/.test(${chip})`), 'узнан первый ученик');
+    await tap('[data-a=away]');
+    assert.ok(await waitFor('document.querySelector(".att-away")'), 'первый ушёл на перерыв');
+    // в соседней вкладке вышли и вошёл другой: следующий сигнал уже его
+    await bind(b.pin, 'ui-pc-b');
+    await evaluate("localStorage.setItem('mlp_device', 'ui-pc-b'); document.dispatchEvent(new Event('visibilitychange'))");
+    assert.ok(await waitFor(`/Беков/.test(${chip}) && !/Асанова/.test(${chip}) && !document.querySelector('.att-away')`), 'имя нового, чужого перерыва нет: ' + await evaluate(chip));
+    // двойное касание не отвязывает, раскладка та же
+    const box = 'JSON.stringify((({ x, y, width, height }) => [x, y, width, height].map(Math.round))(document.querySelector(".att-chip").getBoundingClientRect()))', was = await evaluate(box);
+    await tap('[data-a=me]'); await tap('[data-a=me]');
+    assert.match(await evaluate(chip), /Беков[\s\S]*выйти\?/, 'спрашиваем ещё раз');
+    assert.equal(await evaluate(box), was, 'плашка не сдвинулась');
+    await sleep(700); await tap('[data-a=me]');
+    assert.ok(await waitFor('document.querySelector("#attMail")'), 'вход заново');
+    assert.deepEqual(await evaluate("['mlp_me', 'mlp_acc', 'mlp_who'].map((k) => localStorage.getItem(k))"), [null, null, null], 'кабинет и практика тоже забыли');
+    // «онлайн» в плашке: снова «Где вы на уроке?», и код с экрана для ноутбука
+    await evaluate("localStorage.setItem('mlp_device', 'ui-pc-b')");
+    await cdp('Network.setExtraHTTPHeaders', { headers: { 'x-real-ip': '95.31.7.7' } }); // телефонный интернет, а не сеть класса
+    await bind(b.pin, 'ui-pc-b');
+    await open(url, { teacher: false });
+    await tap('[data-a=cc]'); await tap('#attCode');
+    await evaluate(`document.querySelector('#attCc').value = '${att.classCode(room.code, Math.floor(Date.now() / att.QR_STEP_MS))}'; document.querySelector('#attCcOk').click()`);
+    assert.ok(await waitFor(`/в классе/.test(${chip})`), 'отмечен в классе: ' + await evaluate(chip));
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Network.setExtraHTTPHeaders', { headers: {} }); await evaluate('localStorage.clear()'); }
 });
 
 // 22.12 (SPEC.md §7.35; Кирилл: «у саппорта что бы отображалось что вот какие студенты были на урооке и он проерял и поддтверждал

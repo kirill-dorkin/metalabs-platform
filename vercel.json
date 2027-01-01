@@ -68,7 +68,7 @@
       }
     },
     {
-      "src": "^/p/([a-z0-9]{8})/?$",
+      "src": "^/[pP]/([a-zA-Z0-9]+)/?$",
       "status": 302,
       "headers": {
         "Location": "/free/01/?live=$1"

@@ -7,7 +7,7 @@
 //    слайды идут за учителем.
 // Презентация листается через адрес #slide-N (её собственный способ) — сама она платформу не знает.
 (function () {
-  const code = new URLSearchParams(location.search).get('live') || '';
+  const code = (new URLSearchParams(location.search).get('live') || '').toLowerCase(); // код диктуют и набирают заглавными (02.01)
   const slideNo = () => Number((/^#slide-(\d+)$/.exec(location.hash) || [])[1] || 1) - 1;
   const opts = { credentials: 'same-origin', cache: 'no-store' };
   const limit = () => AbortSignal.timeout?.(10_000); // запрос без ответа (сменилась сеть) — обрыв (27.12, как liveFetch в engine.js)
@@ -50,6 +50,30 @@
         .then((r) => { said.textContent = r.ok ? 'Прежний сайт закрыт, работает эта ссылка.' : 'Прежний сайт пока открыт по старой ссылке.'; }, () => { said.textContent = 'Прежний сайт пока открыт по старой ссылке.'; });
     }).observe(fresh, { attributes: true, attributeFilter: ['href'] });
   }
+
+  // ───────── тема и промпт гостя (02.01)
+  const $ = (id) => document.getElementById(id), watch = (el, f) => { if (el) { new MutationObserver(f).observe(el, { childList: true, characterData: true, subtree: true }); f(); } };
+  // почему файл не принят, написано ниже экрана телефона: подводим к сообщению
+  watch($('publishMessage'), () => { if ($('publishMessage').textContent) $('publishMessage').scrollIntoView({ block: 'center' }); });
+  // одна тема: колесо крутить не из чего, а вписавший её гость оставался без темы и без объяснения. Она и есть выбранная
+  watch($('ideaList'), () => {
+    const one = /^1\/8 · (.+)$/.exec($('ideaList').textContent)?.[1], theme = document.querySelector('#briefForm [name="theme"]');
+    if (!one || !theme) return;
+    $('winnerLabel').textContent = 'Ваша тема'; $('winnerIdea').textContent = one; $('winnerBox').classList.add('active');
+    try { localStorage.setItem('metalabs-selected-idea', one); } catch (e) { /* хранилище закрыто */ }
+    if (theme.value !== one) { theme.value = one; theme.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
+  // «Заполните 4 пункта» ничего не делала. Переход к первому пропущенному с подсказкой в презентации есть, но на отключённой кнопке «Скопировать промпт»
+  const next = $('briefNext'), copyAsk = $('copyPrompt'), SKIPPED = 'К пропущенному пункту';
+  watch(next, () => { if (next.textContent === 'Заполните 4 пункта') next.textContent = SKIPPED; });
+  next?.addEventListener('click', (e) => { if (/пункт/.test(next.textContent)) { e.stopImmediatePropagation(); copyAsk.disabled = false; copyAsk.click(); } }, true);
+  // слайды обещают файл, а промпт просил вывести код: загрузить на следующем слайде было нечего. localStorage в песочнице сайта останавливает весь скрипт
+  const ask = (t) => t.replace(/Выведи только готовый код index\.html[^\n]*/, 'Приложи готовый файл index.html, чтобы его можно было скачать. Не используй localStorage.');
+  watch($('livePrompt'), () => { for (const n of $('livePrompt').childNodes) if (n.nodeType === 3 && ask(n.data) !== n.data) n.data = ask(n.data); });
+  const clip = navigator.clipboard, write = clip?.writeText?.bind(clip);
+  if (write) clip.writeText = (t) => write(ask(t));
+  // слайд открывается с заголовка, а не там, где его пролистали в прошлый раз
+  for (const s of document.querySelectorAll('.slide')) new MutationObserver(() => { if (s.classList.contains('is-active') && !s.seen) s.scrollTop = 0; s.seen = s.classList.contains('is-active'); }).observe(s, { attributes: true, attributeFilter: ['class'] });
 
   // ───────── слайд знакомства: имя, подпись, рассказ, ссылки — того, кто ведёт; пустое имя — слайд как в ml-free
   function mentor(m) {
@@ -164,7 +188,14 @@
   }
 
   // ───────── гость: «кто вы?» один раз; за слайдом учителя — только когда учитель его сменил (на практике гость листает сам)
+  // записи презентации (тема, промпт, сайт с ключом удаления) остаются на компьютере: следующему гостю они чужие (02.01)
+  const DECK = ['metalabs-ideas-v2', 'metalabs-selected-idea', 'metalabs-brief-v3', 'metalabs-current-publication-v1', 'metalabs-lesson-2', 'metalabs-publication-session'];
+  const MARK = 'ml_free_show';
+  // презентация читает записи при загрузке, поэтому после чистки страница открывается заново
+  const clean = (reload) => { try { DECK.forEach((k) => localStorage.removeItem(k)); localStorage.setItem(MARK, code); } catch (e) { return; } if (reload) location.reload(); };
   function follow() {
+    try { if (localStorage.getItem(MARK) !== code) clean(DECK.slice(0, 4).some((k) => (localStorage.getItem(k) || '[]') !== '[]')); } catch (e) { /* хранилище закрыто */ }
+    document.addEventListener('ml-guest-out', () => clean(true));
     const st = document.createElement('style'); // плашка «Вы гость урока» — над кнопками листания презентации, а не поверх них
     st.textContent = 'body.lesson-body .att-chip{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}';
     document.head.append(st);

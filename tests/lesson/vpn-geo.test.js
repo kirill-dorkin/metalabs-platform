@@ -64,6 +64,12 @@ test('ученик с VPN: пометка, «выключите VPN»; «Я в �
     b = (await beat({ device: 'v1', name: 'Асанова Алина', tz: 'Asia/Bishkek' }, VPN, 'DE')).data;
     assert.equal(b.place, 'class'); assert.equal(b.askPlace, false, 'отмечен — больше не спрашиваем');
 
+    // 02.01: окно обещает «выключите VPN, отметка поправится сама», а журнал считал большинство сигналов: 40 минут с VPN и 30 без него это «онлайн»
+    for (let i = 0; i < 3; i++) await beat({ device: 'v2', name: 'Осмонов Данияр', tz: 'Asia/Bishkek' }, VPN, 'DE');
+    await beat({ device: 'v2', name: 'Осмонов Данияр', tz: 'Asia/Bishkek' }, SCHOOL, 'KG');
+    a = (await call('GET', `/api/teacher/lessons/js/21/attendance?group=${g.id}`)).data[0].students.find((s) => s.name === 'Осмонов Данияр');
+    assert.equal(a.place, 'class', 'журнал говорит то же, что плашка');
+
     // мусор вместо координат — понятная ошибка
     assert.equal((await call('POST', `/api/live/${code}/locate`, { device: 'v1', name: 'Асанова Алина', lat: 'x', lon: 1, acc: 1 })).status, 400);
   } finally { server.close(); }
@@ -81,6 +87,8 @@ test('ученик, который учится онлайн (по списку 
     await call('POST', `/api/live/${code}/place`, { ...CLASS, acc: 25 });
     const b = (await call('POST', `/api/live/${code}/beat`, { device: 'd', pin: st.pin, visible: true, tz: 'Asia/Bishkek' }, { 'x-real-ip': '95.1.2.3', 'x-vercel-ip-country': 'KG' })).data;
     assert.equal(b.place, 'online');
+    const away = (await call('POST', `/api/live/${code}/beat`, { device: 'd', visible: true, tz: 'Asia/Bishkek' }, { 'x-real-ip': VPN, 'x-vercel-ip-country': 'DE' })).data;
+    assert.equal(away.vpn, false, 'и выключить VPN, чтобы попасть «в класс», не просим (02.01)');
     const mode = (await call('GET', `/api/teacher/groups/${g.id}`)).data.group.students[0].mode;
     if (mode === 'online') assert.equal(b.askPlace, false); else assert.fail('режим «онлайн» не сохранился: ' + mode);
   } finally { server.close(); }

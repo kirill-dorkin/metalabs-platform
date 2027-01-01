@@ -53,6 +53,7 @@
   .att-chip i{width:8px;height:8px;border-radius:50%;background:#8a8fa0;flex:none}.att-chip.on i{background:#8fe39a;box-shadow:0 0 0 4px #8fe39a33}.att-chip.lost i{background:#f5a524;box-shadow:none}
   .att-chip button{font:600 12px Inter,system-ui,sans-serif;color:var(--ml-brand-dual-dark);background:none;border:0;padding:0 0 0 4px;cursor:pointer;white-space:nowrap}
   .att-chip span{overflow-wrap:anywhere}
+  .att-chip .att-not{display:inline-grid}.att-chip .att-not b{grid-area:1/1;font-weight:inherit}.att-chip .att-not b+b,.att-chip .att-not.sure b{visibility:hidden}.att-chip .att-not.sure b+b{visibility:visible}
   .att-ov{position:fixed;inset:0;z-index:9500;background:#0b0c10cc;display:grid;place-items:center;padding:16px}
   .att-card{width:min(520px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:#f4f2ed;color:#20231d;border-radius:20px;padding:24px;font:15px/1.5 Inter,system-ui,sans-serif;box-shadow:0 30px 80px #0007}
   .att-card:focus{outline:none}.att-card h2{margin:0 0 4px;font-size:24px;letter-spacing:-.02em}.att-card p{margin:0 0 14px;color:#5d6455;font-size:14px}
@@ -237,7 +238,7 @@
     if (asking) return;
     asking = true;
     ls.set(KEY_VPN(), '1');
-    const ov = overlay('<h2>Похоже, включён VPN</h2><p>' + esc(me.name) + ' · из-за VPN платформа не видит, что вы в классе, и отмечает вас «онлайн». Выключите VPN на время урока — отметка поправится сама через минуту.</p>'
+    const ov = overlay('<h2>Похоже, включён VPN</h2><p>' + esc(me.name) + ' · из-за VPN платформа не видит, что вы в классе, и отмечает вас «онлайн». Выключите VPN на время урока: отметка поправится сама через минуту.</p>'
       + '<p>Вы дома и подключаетесь онлайн — ничего делать не нужно.</p>'
       + '<button class="att-go" type="button" id="attVpnOk">Понятно</button>');
     ov.addEventListener('click', (e) => { if (e.target.id === 'attVpnOk') { ov.remove(); asking = false; } });
@@ -250,11 +251,13 @@
     asking = true;
     const ov = overlay('<h2>Где вы на уроке?</h2><p>' + esc(me.name) + ' · если вы в классе — подтвердите местоположением (один раз за урок). Онлайн — ничего не нужно.</p>'
       + '<div class="att-err" id="attErr"></div>'
-      + '<div class="att-two"><button class="att-go" type="button" id="attGeo">Я в классе</button><button class="att-go att-alt" type="button" id="attOnline">Я онлайн</button></div>');
-    const close = placeClose = () => { ov.remove(); asking = false; placeClose = null; };
+      + '<div class="att-two"><button class="att-go" type="button" id="attGeo">Я в классе</button><button class="att-go att-alt" type="button" id="attOnline">Я онлайн</button></div>'
+      + '<button type="button" class="att-skip" id="attCode">Вписать код с экрана</button>'); // ноутбуком QR не отсканировать (SPEC.md, модуль 14)
+    const close = placeClose = () => { ov.remove(); asking = placeAsk = false; placeClose = null; };
     const err = (t) => { ov.querySelector('#attErr').innerHTML = t; ov.querySelector('#attGeo').disabled = false; };
     ov.addEventListener('click', (e) => {
       if (e.target.id === 'attOnline') { ls.set(KEY_PLACE(), 'online'); close(); return; }
+      if (e.target.id === 'attCode') { close(); askClassCode(false); return; }
       if (e.target.id !== 'attGeo') return;
       if (!navigator.geolocation) { err('Этот браузер не умеет определять местоположение. Отсканируйте QR с экрана в классе.'); return; }
       e.target.disabled = true;
@@ -270,6 +273,7 @@
       }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
     });
   }
+  let placeAsk = false; // окно открыл сам ученик словом «онлайн» в плашке: проверка раз в 30 секунд его не закрывает
   const KEY_PLACE = () => 'ml_place:' + code + ':' + day(); // ответил «онлайн» сегодня — больше не спрашиваем
   let asking = false;
   let placeClose = null; // открыто «Где вы на уроке?»
@@ -279,7 +283,7 @@
     if (asking) return;
     asking = true;
     const ov = overlay('<h2>' + (second ? 'Вторая отметка' : 'Где вы на уроке?') + '</h2>'
-      + '<p>' + (second ? 'Преподаватель включил вторую отметку. Впишите код с экрана в классе — 4 цифры.' : esc(me.name) + ' · в классе — впишите код с экрана (4 цифры; телефоном можно отсканировать QR). Онлайн — ничего не нужно.') + '</p>'
+      + '<p>' + (second ? 'Преподаватель включил вторую отметку. Впишите код с экрана в классе — 4 цифры.' : esc(me.name) + ' · в классе: впишите код с экрана, 4 цифры (телефоном можно отсканировать QR). Онлайн: ничего не нужно.') + '</p>'
       + '<input id="attCc" inputmode="numeric" maxlength="4" placeholder="····" style="font:700 30px/1 \'JetBrains Mono\',monospace;letter-spacing:.5em;text-align:center">'
       + '<div class="att-err" id="attErr"></div>'
       + '<div class="att-two"><button class="att-go" type="button" id="attCcOk">Я в классе</button>'
@@ -315,16 +319,17 @@
     const who = '<span>' + esc(me.name) + '</span>';
     const now = (t) => '<i></i><span>' + (lost ? 'Нет связи, ждём…' : t) + '</span>'; // на телефоне другой надписи об обрыве не видно
     const help = ' <button type="button" data-a="help" aria-label="Подсказки: что здесь и зачем">?</button>';
-    const you = ' <span style="white-space:nowrap"><button type="button" data-a="me">не вы?</button>' + help + '</span>'; // «?» не остаётся одна на второй строке (02.01)
+    const not = '<button type="button" data-a="me" class="att-not' + (sure ? ' sure' : '') + '"><b>не вы?</b><b>выйти?</b></button>';
+    const you = ' <span style="white-space:nowrap">' + not + help + '</span>'; // «?» не остаётся одна на второй строке (02.01)
+    lastPaint = [state, place];
     chip.onclick = chipClick; // и у гостя: «не вы?» и «?» (до 28.11 у гостя кнопки не отвечали)
     // гость на идущем уроке (24.12) — как ученик: «✋ Вопрос», голосования, печать; без «Перерыва» и «Не смогу быть»
-    if (me.guest && !(state === 'on' && !group.trial)) { chip.innerHTML = now(group.trial ? 'Вы гость урока' : over ? 'Урок закончен' : 'Вы гость · урок скоро начнётся') + ' · ' + who + ' <button type="button" data-a="me">не вы?</button>' + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
-    lastPaint = [state, place];
+    if (me.guest && !(state === 'on' && !group.trial)) { chip.innerHTML = now(group.trial ? 'Вы гость урока' : over ? 'Урок закончен' : 'Вы гость · урок скоро начнётся') + ' · ' + who + ' ' + not + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
     chip.classList.toggle('q-wait', state === 'on' && q.status === 'wait');
     chip.classList.toggle('q-now', state === 'on' && q.status === 'now');
-    if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — ' + (place === 'class' ? 'спрашивайте вслух' : 'включите микрофон в Meet и говорите') + '</span><span class="att-note"></span> <button type="button" data-a="qx">готово</button>' + help;
-    else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span><span class="att-note"></span> <button type="button" data-a="qx">снять</button>' + help;
-    else if (state === 'on') chip.innerHTML = now(me.guest ? 'Вы гость урока' : 'Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '')) + '<span class="att-note"></span> · ' + who
+    if (state === 'on' && q.status === 'now') chip.innerHTML = now('Преподаватель слушает вас: ' + (place === 'class' ? 'спрашивайте вслух' : 'включите микрофон в Meet и говорите')) + '<span class="att-note"></span> <button type="button" data-a="qx">готово</button>' + help;
+    else if (state === 'on' && q.status === 'wait') chip.innerHTML = now('✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ', преподаватель позовёт') + '<span class="att-note"></span> <button type="button" data-a="qx">снять</button>' + help;
+    else if (state === 'on') chip.innerHTML = now(me.guest ? 'Вы гость урока' : 'Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' ·' : '')) + (!me.guest && place === 'online' && !lost ? '<button type="button" data-a="cc" title="Вы в классе? Нажмите и поправьте отметку">онлайн</button>' : '') + '<span class="att-note"></span> · ' + who
       + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial || me.guest ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + you;
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + you;
     else if (over) chip.innerHTML = now('Урок закончен') + ' · ' + who + you; // 27.12: было «Урок скоро начнётся» и «Не смогу быть» сразу после конца урока
@@ -333,14 +338,20 @@
   async function chipClick(e) {
     const a = e.target.closest('[data-a]');
     if (!a) return;
-    if (a.dataset.a === 'me') { // «не вы?» — отвязать это устройство, дальше снова по коду
+    if (a.dataset.a === 'me') { // «не вы?»: вторым касанием, чтобы случайное не стоило входа заново; второе касание двойного нажатия не в счёт
+      if (!sure) { sure = Date.now(); setTimeout(() => { sure = 0; repaint(); }, 6000); repaint(); return; }
+      if (Date.now() - sure < 600) return;
+      // компьютер забывает ученика целиком, как «Выйти» в кабинете: раньше отвязывалась только отметка, и практика сдавала работы за прежнего (02.01)
+      const out = await import('/app/forget.js').catch(() => null);
+      if (!out) { chipNote('нет связи'); return; }
       try { await post('/forget', { device: device() }); } catch (err) { if (err.net) { chipNote('нет связи'); return; } /* иначе всё равно спросим заново */ }
-      ls.set('ml_me:' + group.title, ''); me = null; start();
+      out.forgetStudent(); me = null; sure = 0;
+      if (group.trial) document.dispatchEvent(new Event('ml-guest-out')); else start(); // пробный: промпт и сайт прежнего гостя убирает free-live.js
     }
     if (a.dataset.a === 'ex') askExcuse();
     if (a.dataset.a === 'help') { if (window.mlTour) window.mlTour.show(); else tour(true); }
     if (a.dataset.a === 'prep') askPrep();
-    if (a.dataset.a === 'cc') askClassCode(false);
+    if (a.dataset.a === 'cc') { placeAsk = true; askPlace(); }
     if (a.dataset.a === 'q') askQuestion();
     if (a.dataset.a === 'away') goAway();
     if (a.dataset.a === 'my') showMy();
@@ -375,10 +386,10 @@
   let lost = false; // связь с уроком пропала (сообщает презентация, engine.js livePoll)
   document.addEventListener('ml-live-lost', (e) => { lost = e.detail; repaint(); });
   let lastPaint = ['wait', null], qChecked = false, over = false; // over — урок закончился, пока страница открыта
-  const repaint = () => { if (chip) paintChip(lastPaint[0], lastPaint[1]); };
+  const repaint = () => { if (chip && me) paintChip(lastPaint[0], lastPaint[1]); };
   function askQuestion() {
     const ov = overlay('<h2>У вас вопрос?</h2><p>Преподаватель увидит его на экране и позовёт вас, когда закончит мысль. Тогда ' + (lastPaint[1] === 'class' ? 'спросите вслух' : 'включите микрофон в Meet и спросите') + '. Можно коротко написать, о чём вопрос, — по желанию.</p>'
-      + '<textarea id="attQText" rows="2" maxlength="200" placeholder="Например: не понял, зачем export default"></textarea><div class="att-err" id="attErr"></div>'
+      + '<textarea id="attQText" rows="2" maxlength="200" placeholder="Например: зачем нужна третья строка"></textarea><div class="att-err" id="attErr"></div>'
       + '<button class="att-go" type="button" id="attQOk">✋ Поднять руку</button><button type="button" class="att-skip" id="attQCancel">Отмена</button>');
     ov.addEventListener('click', async (e) => {
       if (e.target.id === 'attQCancel' || e.target === ov) return ov.remove();
@@ -438,8 +449,9 @@
   // и фиксируется, насколько отходил»): экран «Перерыв»
   // с временем, урок идёт дальше; «Я здесь» — снова на уроке. Преподаватель видит «Отошли: …»; до 20 минут время урока засчитывается
   // (server/services/attendance.js away). Отошёл и перезагрузил страницу — экран вернётся (запомнено на этом устройстве)
-  const KEY_AWAY = () => 'ml_away:' + code;
+  const KEY_AWAY = () => 'ml_away:' + code + ':' + me?.name; // с именем: на общем компьютере чужой перерыв не закрывает урок следующему (02.01)
   let awayTick = 0;
+  let sure = 0; // когда нажали «не вы?» первый раз
   async function goAway() {
     try { const r = await post('/away', { device: device(), name: me.free ? me.name : undefined, on: true }); ls.set(KEY_AWAY(), String(r.since || Date.now())); awayScreen(); }
     catch (err) { chipNote(err.message); }
@@ -499,6 +511,9 @@
     if (!me || (!tracking && window.mlAwake && !window.mlAwake())) return;
     try {
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden', tz: tz() });
+      // в другой вкладке вошёл другой ученик: отметка уже его, и имя в плашке, и перерыв, и вопрос должны быть его (02.01)
+      if (!me) return;
+      if (!me.free && r.name && r.name !== me.name) { me = null; start(); return; }
       tracking = !!r.tracking;
       guestLock(r);
       if (r.locked) return;
@@ -506,7 +521,7 @@
       if (r.tracking && q.status === 'none' && !qChecked && !group.trial) { qChecked = true; try { q = await post('/question/mine', { device: device(), name: me.free ? me.name : undefined }); if (q.status !== 'none') { repaint(); qWatch(); } } catch (err) { /* */ } } // перезагрузил страницу с открытым вопросом
       // урок идёт: в группе со списком — «Где вы?» (один раз за день, если ответил «онлайн»); вторая отметка — по запросу
       if (!r.needCheck2) check2Close?.(); // отметился камерой по QR или урок закончился
-      if (!r.askPlace) placeClose?.();
+      if (!r.askPlace && !(placeAsk && r.place === 'online')) placeClose?.();
       if (r.tracking && r.needCheck2) { if (Date.now() > check2Later) askClassCode(true); }
       // не в Wi-Fi класса: включён VPN — попросить выключить; иначе — «Где вы?» с подтверждением местоположением (один раз за урок)
       else if (r.tracking && r.vpn && !ls.get(KEY_VPN())) askVpn();
@@ -528,7 +543,8 @@
   }
   let startTimer = 0;
   async function start() {
-    clearInterval(timer); clearTimeout(startTimer);
+    clearInterval(timer); clearTimeout(startTimer); clearTimeout(qTimer);
+    q = { status: 'none' }; my = { items: [] }; qChecked = false; clearInterval(awayTick); document.querySelector('.att-away')?.closest('.att-ov').remove(); // прежнего ученика
     let info;
     // 25.12: сервер не ответил на первый же запрос — пробуем снова. Раньше страница молча оставалась без отметки: слайды идут, а ученика «нет на уроке»
     try {

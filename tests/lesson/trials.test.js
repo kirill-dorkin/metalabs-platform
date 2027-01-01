@@ -55,8 +55,9 @@ test('Пробный урок: учитель проводит показ → г
     const short = await fetch(`${base}/p/${code}`, { redirect: 'manual' });
     assert.equal(short.status, 302);
     assert.equal(short.headers.get('location'), `/free/01/?live=${code}`, 'короткая ссылка ведёт на презентацию показа');
-    assert.equal((await fetch(`${base}/p/${code}x`, { redirect: 'manual' })).status, 404, 'чужой адрес — не ссылка показа');
-    const vercel = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')).routes.find((r) => r.status && new RegExp(r.src).test(`/p/${code}`));
+    // 02.01: потерялась буква или код набран заглавными: ведёт туда же, презентация скажет «Такого урока нет» или откроет урок
+    for (const c of [code.slice(0, 6), code.toUpperCase()]) assert.equal((await fetch(`${base}/p/${c}`, { redirect: 'manual' })).headers.get('location'), `/free/01/?live=${c}`);
+    const vercel = JSON.parse(fs.readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')).routes.find((r) => r.status && [code, code.slice(0, 6), code.toUpperCase()].every((c) => new RegExp(r.src).test(`/p/${c}`)));
     assert.equal(vercel?.headers?.Location.replace('$1', code), `/free/01/?live=${code}`, 'на сайте (vercel.json) то же правило');
     assert.equal((await aidai('GET', `/api/live/${code}/guest-qr`)).status, 400, 'QR для гостей у пробного нет');
     assert.equal((await aidai('GET', `/api/live/${code}/trial-guests`)).data.guests, 0);
@@ -161,6 +162,7 @@ test('Сайт гостя с практики: .html до 2 МБ → ссылк�
     assert.match(page.headers.get('content-security-policy'), /sandbox allow-scripts/, 'чужой HTML — в песочнице, без доступа к платформе');
     assert.match(page.headers.get('content-security-policy'), /connect-src 'none'/);
     assert.match(page.headers.get('content-security-policy'), /allow-popups allow-popups-to-escape-sandbox/, 'ссылка на Instagram в новой вкладке открывается (02.01)');
+    assert.match(page.headers.get('content-security-policy'), /form-action 'none'.*allow-forms allow-modals/, 'форма и alert работают, отправить наружу нельзя (02.01)');
     assert.doesNotMatch(page.headers.get('content-security-policy'), /allow-same-origin/);
     assert.equal(await page.text(), html);
 
