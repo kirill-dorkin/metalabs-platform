@@ -1,0 +1,9 @@
+[
+  "const s = getComputedStyle(document.querySelector('.ticket')); return s.paddingLeft === '16px' && s.backgroundColor === 'rgb(255, 243, 217)' && s.color === 'rgb(43, 22, 51)'",
+  "const t = document.querySelector('.ticket'), r = t.getBoundingClientRect(); return Math.abs(r.left - (document.documentElement.clientWidth - r.right)) < 2 && r.top === 32 && getComputedStyle(t).borderRadius === '24px'",
+  "const t = document.querySelector('.ticket'); return t.getBoundingClientRect().width === 320 && getComputedStyle(t).paddingLeft === '16px'",
+  "const s = getComputedStyle(document.querySelector('.ticket__poster')); return s.borderTopWidth === '4px' && s.borderTopColor === 'rgb(216, 30, 91)' && s.borderRadius === '16px'",
+  "const h = getComputedStyle(document.querySelector('.ticket__title')), p = getComputedStyle(document.querySelector('.ticket__text')); return h.marginTop === '16px' && h.marginBottom === '0px' && p.marginTop === '4px' && p.marginBottom === '20px'",
+  "const a = [...document.querySelectorAll('.ticket__seat')].map((x) => getComputedStyle(x)); return a.length === 3 && a.every((s) => s.borderTopColor === 'rgb(216, 30, 91)' && s.borderTopStyle === 'solid' && s.paddingTop === '8px')",
+  "const s = getComputedStyle(document.querySelector('.ticket__tear')); return s.borderTopStyle === 'dashed' && s.borderTopWidth === '2px' && s.marginTop === '20px'"
+]

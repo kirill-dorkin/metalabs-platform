@@ -1,0 +1,40 @@
+/* Готово: стили для смысловых тегов. Напишете тег в HTML, и он сразу оформлен. */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: #17324a;
+  background: #eaf3f4;
+  font: 18px/1.5 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+header {
+  padding: 36px 20px 190px;
+  text-align: center;
+  color: #fff;
+  background: #24507c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -110 1200 530' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23173b66'/%3E%3Cstop offset='.55' stop-color='%232f6f95'/%3E%3Cstop offset='1' stop-color='%23ffb36b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23s)' d='M0-110h1200v530H0z'/%3E%3Ccircle cx='712' cy='264' r='46' fill='%23ffd98f'/%3E%3Cpath fill='%235d8fb0' d='M0 330l120-70 90 50 150-110 110 80 110-100 130 120 120-60 110 70 120-90 140 100v100H0z'/%3E%3Cpath fill='%23fff' d='M360 200l-58 43 30-5 24 18 26-20 34 2zM580 180l-56 51 30-6 24 20 24-18 32 4zM1060 220l-50 38 26-4 22 16 22-14 30 4z'/%3E%3Cpath fill='%2327597a' d='M0 372l170-62 130 50 170-50 150 56 170-46 160 46 130-40 120 40v54H0z'/%3E%3Cpath fill='%23123449' d='M0 420v-26h40v-14h30v14h50v-22h26v22h60v-30h10v-12h12v12h10v30h70v-18h36v18h60v-28h20v28h70v-14h40v14h60v-34h24v34h50v-18h36v18h60v-40h6v-16h4v16h6v40h70v-22h30v22h60v-14h40v14h50v-26h24v26h70v-18h40v18h76v26z'/%3E%3C/svg%3E") center bottom / cover;
+}
+h1 { margin: 0 auto; font-size: clamp(36px, 9vw, 64px); line-height: 1.05; text-wrap: balance; }
+nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+nav a { padding: 9px 22px; border-radius: 24px; color: #17324a; background: #ffc65c; font-weight: bold; text-decoration: none; }
+nav a:hover { background: #fff; }
+nav a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+main { width: 100%; max-width: 760px; margin: 0 auto; padding: 28px 16px; display: grid; gap: 20px; }
+section { overflow: hidden; border-radius: 20px; background: #fff; display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 3; object-fit: cover; grid-row: 1 / 3; }
+h2 { margin: 0; padding-right: 20px; align-self: end; font-size: 27px; line-height: 1.15; }
+p { margin: 8px 0 0; }
+section p { padding-right: 20px; }
+section:nth-child(even) { direction: rtl; }
+section:nth-child(even) * { direction: ltr; }
+section:nth-child(even) h2, section:nth-child(even) p { padding: 0 0 0 24px; }
+footer { margin-top: auto; padding: 22px 16px; text-align: center; color: #fff; background: #123449; }
+footer p { margin: 0; }
+@media (max-width: 560px) {
+  section { display: block; padding-bottom: 16px; }
+  section:nth-child(even) { direction: ltr; }
+  img { height: auto; }
+  section p, section:nth-child(even) p { padding: 0 20px; }
+  section h2, section:nth-child(even) h2 { padding: 16px 20px 12px; }
+}

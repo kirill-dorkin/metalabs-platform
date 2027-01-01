@@ -1,0 +1,9 @@
+[
+  "const s = [...document.querySelectorAll('.hero')].map((e) => getComputedStyle(e)); return s.length === 2 && s.every((x) => x.backgroundColor === 'rgb(36, 69, 156)' && x.borderTopColor === 'rgb(230, 238, 255)')",
+  "const s = [...document.querySelectorAll('.hero__name')].map((e) => getComputedStyle(e)); return s.length === 2 && s.every((x) => x.fontSize === '32px' && x.fontFamily.includes('Impact'))",
+  "return ['h1', '.hero__power'].every((q) => getComputedStyle(document.querySelector(q)).color === 'rgb(125, 240, 200)')",
+  "const h = document.querySelectorAll('.hero'), b = h[2]; return h.length === 3 && b.offsetHeight > 0 && b.textContent.includes('Барс') && getComputedStyle(b).backgroundColor === 'rgb(36, 69, 156)' && getComputedStyle(b.querySelector('.hero__name')).fontSize === '32px' && getComputedStyle(b.querySelector('.hero__power')).color === 'rgb(125, 240, 200)'",
+  "const b = document.querySelector('.hero--legend'), c = (e) => getComputedStyle(e).color; return getComputedStyle(b).backgroundColor === 'rgb(106, 44, 156)' && c(b.querySelector('.hero__name')) === 'rgb(255, 213, 74)' && c(b.querySelector('.hero__power')) === 'rgb(125, 240, 200)' && getComputedStyle(document.querySelector('.hero')).backgroundColor === 'rgb(36, 69, 156)'",
+  "const s = [...document.querySelectorAll('.hero__name')].map((e) => getComputedStyle(e).color); return s.length === 3 && s.every((x) => x === 'rgb(143, 208, 255)')",
+  "const s = [...document.querySelectorAll('.hero__name')].map((e) => getComputedStyle(e)); return s[2].color === 'rgb(255, 213, 74)' && s[2].fontSize === '44px' && s[0].color === 'rgb(143, 208, 255)' && s[0].fontSize === '32px'"
+]

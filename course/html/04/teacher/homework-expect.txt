@@ -1,16 +1,15 @@
-ссылок в nav: 2
-картинка: img/photo.svg · файл найден
-навыков: 3
+имя в шапке: Айбек Осмонов
+ссылок в меню: 2
+«Обо мне»: index.html · файл найден
+«Контакты»: contacts.html · файл найден
+фото: photo.svg · файл найден
+разделы: Обо мне · Навыки
+навыки: HTML · CSS · Git
 подвал: © 2026 Айбек Осмонов
-contacts — «Обо мне»: ../index.html · файл найден
-contacts — картинка: ../img/photo.svg · файл найден
-contacts — почта: mailto:aibek@mail.kg
+части страницы: header · main · footer
+контакты, «Обо мне»: index.html · файл найден
+контакты, «Контакты»: contacts.html · файл найден
+контакты, заголовок: Контакты
+контакты, фото: photo.svg · файл найден · 80 · Фото Айбека
+контакты, почта: mailto:aibek@mail.kg
 битых ссылок и картинок: 0
-body
-· header
-· · h1
-· · nav
-· main
-· · section
-· · section
-· footer

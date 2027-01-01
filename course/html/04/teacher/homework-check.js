@@ -1,23 +1,30 @@
 // Главная, потом pages/contacts.html; пути проверяются от той страницы, где стоит ссылка
 const broken = [];
 const scan = () => $$('a[href], img[src]').forEach((el) => { const p = el.getAttribute('href') || el.getAttribute('src'); if (!/^(https?|tel|mailto):/.test(p) && !exists(p)) broken.push(p); });
-const found = (p) => p + ' · ' + (exists(p) ? 'файл найден' : 'файла нет');
+// файл на месте, и это нужный файл; как записан путь (./img/…, ../pages/…), не важно
+const leads = (p, file) => (exists(p) && p.split('/').pop() === file ? file + ' · файл найден' : p + ' · не тот путь');
+const menu = (name) => $$('header nav a').find((a) => a.textContent.trim() === name)?.getAttribute('href') ?? 'ссылки нет';
 step(1);
-log('ссылок в nav: ' + count('nav a'));
+log('имя в шапке: ' + text('header h1'));
+log('ссылок в меню: ' + count('header nav a'));
+log('«Обо мне»: ' + leads(menu('Обо мне'), 'index.html'));
+log('«Контакты»: ' + leads(menu('Контакты'), 'contacts.html'));
 step(2);
-log('картинка: ' + found(attr('main img', 'src')));
-log('навыков: ' + count('main li'));
+log('фото: ' + leads(attr('main img', 'src'), 'photo.svg'));
 step(3);
-log('подвал: ' + text('footer'));
-const top = tree('body').filter((l) => /(^|· )(body|header|h1|nav|main|section|footer)$/.test(l)); // остальные теги внутри разделов — на выбор
-scan();
+log('разделы: ' + $$('main section h2').map((el) => el.textContent.trim()).join(' · '));
+log('навыки: ' + $$('main section ul li').map((el) => el.textContent.trim()).join(' · '));
 step(4);
+log('подвал: ' + text('footer p'));
+log('части страницы: ' + $$('body > header, body > main, body > footer').map((el) => el.tagName.toLowerCase()).join(' · '));
+scan();
 open('pages/contacts.html');
-log('contacts — «Обо мне»: ' + found($$('nav a').find((a) => a.textContent.trim() === 'Обо мне').getAttribute('href')));
-log('contacts — картинка: ' + found(attr('main img', 'src')));
-log('contacts — почта: ' + attr('a[href^="mailto:"]', 'href'));
 scan();
 step(5);
-log('битых ссылок и картинок: ' + broken.length);
+log('контакты, «Обо мне»: ' + leads(menu('Обо мне'), 'index.html'));
+log('контакты, «Контакты»: ' + leads(menu('Контакты'), 'contacts.html'));
 step(6);
-top.forEach((line) => log(line));
+log('контакты, заголовок: ' + text('main h2'));
+log('контакты, фото: ' + leads(attr('main img', 'src'), 'photo.svg') + ' · ' + attr('main img', 'width') + ' · ' + attr('main img', 'alt'));
+log('контакты, почта: ' + attr('main p a', 'href'));
+log('битых ссылок и картинок: ' + broken.length);

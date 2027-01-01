@@ -7,22 +7,42 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- HTML готов. Все шаги — в style.css -->
-  <h1>Десерты</h1>
-  <article class="card">
-    <h2 class="card__title">Чизкейк</h2>
-    <p class="card__text">Нью-Йорк.</p>
-    <a class="card__button" href="#">Заказать</a>
-  </article>
-  <article class="card card--sale">
-    <h2 class="card__title">Медовик −20%</h2>
-    <p class="card__text">Восемь тонких коржей на гречишном мёде, крем на сметане, сверху — крошка из тех же коржей. Печём каждое утро.</p>
-    <a class="card__button" href="#">Заказать</a>
-  </article>
-  <article class="card">
-    <h2 class="card__title">Эклер</h2>
-    <p class="card__text">Заварное тесто и ванильный крем.</p>
-    <a class="card__button" href="#">Заказать</a>
-  </article>
+  <!-- Шаги 1-6 в style.css. Шаг 7 в этом файле, под карточками -->
+  <main class="page">
+    <h1 class="page__title">Десерты</h1>
+    <article class="dessert">
+      <h2 class="dessert__title">Чизкейк</h2>
+      <p class="dessert__text">Нью-Йорк.</p>
+      <a class="dessert__button" href="#">Заказать</a>
+    </article>
+    <article class="dessert dessert--sale">
+      <h2 class="dessert__title">Медовик −20%</h2>
+      <p class="dessert__text">Восемь тонких коржей на гречишном мёде, крем на сметане, сверху крошка из тех же коржей. Печём каждое утро.</p>
+      <a class="dessert__button" href="#">Заказать</a>
+    </article>
+    <article class="dessert">
+      <h2 class="dessert__title">Эклер</h2>
+      <p class="dessert__text">Заварное тесто и ванильный крем.</p>
+      <a class="dessert__button" href="#">Заказать</a>
+    </article>
+
+    <!--
+      ── ШАГ 7 · ВАШ ДЕСЕРТ ──
+      Что: четвёртая карточка: десерт, который любите вы.
+           Соберите её здесь, под комментарием, из таких же
+           тегов и классов, как соседние (HTML&CSS #6):
+           название, текст, кнопка «Заказать». Без скидки.
+           CSS не трогайте.
+      Проверьте: на странице 4 карточки. Последняя оформлена
+                 так же, как первая, хотя новых правил
+                 в style.css вы не писали.
+    -->
+    <article class="dessert">
+      <h2 class="dessert__title">Тирамису</h2>
+      <p class="dessert__text">Савоярди, маскарпоне и крепкий кофе.</p>
+      <a class="dessert__button" href="#">Заказать</a>
+    </article>
+
+  </main>
 </body>
 </html>

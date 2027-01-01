@@ -1,11 +1,25 @@
-// Классы в HTML и итоговые стили — по шагам ТЗ
-const role = '.member:not(.member--lead) .member__role';
-log('участников: ' + count('.team .member'));
-log('старший: ' + text('.member--lead .member__name'));
-log('фон карточки: ' + css('.member:not(.member--lead)', 'background-color'));
-log('имя: ' + css('.member:not(.member--lead) .member__name', 'font-size') + ' · ' + css('.member:not(.member--lead) .member__name', 'color'));
-log('должность: ' + css(role, 'font-style'));
-log('фон старшего: ' + css('.member--lead', 'background-color'));
-log('имя старшего: ' + css('.member--lead .member__name', 'color'));
-log('шрифт заголовков: ' + (css('.team__title', 'font-family') === css('.member__name', 'font-family') ? css('.team__title', 'font-family') : 'разный'));
-log('итог: ' + css(role, 'color') + (all(role, 'color').includes('#c8364a') ? '' : ' · правило .team p удалено'));
+// Классы в HTML и итоговые стили по шагам ТЗ. Шаги 7 и 8 меняют два файла, поэтому номера шагов названы явно
+const other = '.member__role:not(.member__role--lead)';
+const list = (sel) => $$(sel).map((el) => el.textContent.trim()).join(' · ');
+step(1);
+log('блок team: ' + count('section.team') + ' · блоков member: ' + count('.team article.member'));
+step(2);
+log('заголовок: ' + text('h2.team__title'));
+log('имена: ' + list('.member h3.member__name'));
+log('должности: ' + list('.member p.member__role'));
+step(3);
+log('карточка: ' + css('.member', 'background-color') + ' · ' + css('.member', 'text-align'));
+step(4);
+log('заголовок команды: ' + css('.team__title', 'background-color') + ' · ' + css('.team__title', 'color'));
+log('имя: ' + css('.member__name', 'background-color') + ' · ' + css('.member__name', 'color'));
+step(5);
+log('размер должности: ' + css(other, 'font-size'));
+step(6);
+log('должность: ' + css(other, 'color') + (all(other, 'color').includes('#c8364a') ? '' : ' · правило .team p удалено'));
+step(7);
+log('вариант lead: ' + list('.member .member__role.member__role--lead'));
+log('должность старшего: ' + css('.member__role--lead', 'font-weight') + ' · ' + css('.member__role--lead', 'color'));
+log('жирных должностей: ' + $$('.member__role').filter((el) => css(el, 'font-weight') === 'bold').length);
+step(8);
+log('письмо: ' + text('.team a.team__mail') + ' · ' + attr('.team a.team__mail', 'href'));
+log('ссылка: ' + css('.team__mail', 'font-size') + ' · ' + css('.team__mail', 'color'));
