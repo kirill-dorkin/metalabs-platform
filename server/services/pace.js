@@ -32,7 +32,7 @@ async function practiceReached(meetingId, slide, now) {
   // первые 15 минут не считаем: учитель показал практику и вернулся к объяснению, или урок продолжили с практики (27.12: весь онлайн становился «частично»)
   if (m && !m.practice_at && now - Number(m.started_at) - Number(m.paused_ms || 0) >= 15 * 60_000) {
     const s = (await planFor(m.lesson_id, meetingId)).slides[slide];
-    if (s && (s.part === 'Практика урока' || s.part === 'Дополнительное задание' || s.part === 'Печатаем код')) await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
+    if (s && (s.part === 'Практика урока' || s.part === 'Дополнительное задание' || s.part === 'Проект урока' || s.part === 'Печатаем код')) await db.run('UPDATE class_meetings SET practice_at = ? WHERE id = ? AND practice_at IS NULL', [now, meetingId]);
   }
 }
 

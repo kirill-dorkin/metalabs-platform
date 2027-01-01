@@ -142,7 +142,7 @@ test('обязательная часть: дошли до слайда «Сам
     const { lessonPlan } = await import('../../server/services/pace.js');
     // 27.11: практику урока каждый делает сам, обязательная часть заканчивается на ней (SPEC.md §7.23)
     // 29.11: практика начинается с «Печатаем код» (слайд перед практикой урока)
-    const prac = lessonPlan('html/11').slides.find((s) => s.part === 'Печатаем код' || s.part === 'Практика урока').i;
+    const prac = lessonPlan('html/11').slides.find((s) => s.part === 'Проект урока' || s.part === 'Практика урока').i;
     await call('PUT', `/api/live/${code}`, { state: { slide: prac - 1, st: {} } }, { 'x-real-ip': SCHOOL });
     assert.equal((await db.get('SELECT practice_at FROM class_meetings WHERE room_code = ?', [code])).practice_at, null);
     // 27.12: первые 15 минут практика ничего не отмечает (учитель заглянул вперёд и вернулся)
