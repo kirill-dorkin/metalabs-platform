@@ -39,7 +39,8 @@ async function main(job) {
         return done(true);
       }
       let r;
-      try { r = run('__pump()'); } catch (e) { report('reportError', e); continue; }
+      // не дольше остатка времени: иначе процесс убьют снаружи раньше, чем он скажет, что код крутится без конца. Оборвали по остатку: решит расход процессора выше
+      try { r = run('__pump()', Math.max(50, Math.min(job.task, end - Date.now()))); } catch (e) { if (!timedOut(e) || Date.now() < end) report('reportError', e); continue; }
       await new Promise((next) => setImmediate(next)); // здесь процесс сообщает о непойманных промисах
       if (r === false) return done(true);
       if (typeof r !== 'string') continue;
