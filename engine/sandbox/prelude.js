@@ -10,8 +10,11 @@
     if (v === undefined || typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') return String(v);
     if (typeof v === 'number' || typeof v === 'boolean' || v === null) return String(v);
     if (v && typeof v.then === 'function') return 'Promise {<pending>}';
-    try { return JSON.stringify(v); } catch { return String(v); }
+    return v.nodeType === 1 ? tag(v) : G.__json(v);
   };
+  // объект строкой: элемент страницы внутри него показан тегом (элемент ссылается на родителя и детей, JSON на нём падает)
+  const tag = (el) => '<' + el.localName + '>';
+  G.__json = (v) => { try { return JSON.stringify(v, (k, x) => (x instanceof NodeList ? [...x] : x && x.nodeType === 1 ? tag(x) : x)); } catch { return String(v); } };
   G.console = { log: (...a) => { if (logs.length < 500) logs.push(a.map(show).join(' ')); } };
   G.console.info = G.console.warn = G.console.error = G.console.log;
   G.__logs = logs;

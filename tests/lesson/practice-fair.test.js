@@ -26,6 +26,17 @@ test('JavaScript: DOMContentLoaded, onload, свои приёмы и невид�
   await full('js/13', 'homework', { ...s, 'script.js': 'console.clear(); alert("Привет"); console.table([1]);\n' + s['script.js'] }, 'console.clear, alert');
 });
 
+test('JavaScript и TypeScript: console.log списка элементов, элемента, события и объекта с кругом не роняет работу (02.01)', async () => {
+  const show = 'const all = document.querySelectorAll("*");\nconst self = {}; self.self = self;\nconsole.log(all); console.log([all[0]], { el: all[0] }, document, self);\ndocument.addEventListener("click", (e) => console.log(e));\n';
+  const s = solution('js/14', 'homework');
+  await full('js/14', 'homework', { ...s, 'script.js': show + s['script.js'] }, 'печать списка элементов');
+  const t = solution('ts/06', 'solo');
+  await full('ts/06', 'solo', { ...t, 'src/main.ts': 'const self: any = {}; self.self = self; console.log(self);\n' + t['src/main.ts'] }, 'печать объекта с кругом');
+  const { runJs } = await import('../../engine/js-check.js');
+  const r = await runJs({ id: 't', page: '<p class="card">1</p><p class="card">2</p>' }, 'console.log(document.querySelectorAll(".card")); console.log({ el: document.querySelector(".card") });');
+  assert.deepEqual(r.logs, ['[<p>, <p>]', '{"el":"<p>"}']); assert.equal(r.error, null);
+});
+
 test('JavaScript: ошибка в одном таймере или Promise не обнуляет работу и названа верно', async () => {
   const s = solution('js/22', 'homework');
   const r = await grade('js/22', 'homework', swap(s, 'script.js', 'percent += 25', 'percnt += 25'));

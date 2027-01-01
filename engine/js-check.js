@@ -6,9 +6,9 @@ import { runSandboxAsync } from './sandbox/index.js';
 import { bundle, sourcesOf, LINES } from './js-modules.js';
 import { plain } from './graders/plain.js';
 
-// Консоль как в проверке курса + события, которых нет в учебном DOM песочницы
+// Консоль как в проверке курса (список элементов как массив, объект с кругом внутри не роняет работу, 02.01) + события, которых нет в учебном DOM песочницы
 const SHIM = "(function(){const G=globalThis,L=G.__logs;"
-  + "const fmt=(x)=>x===null?'null':x===undefined?'undefined':Array.isArray(x)?'['+x.map((v)=>typeof v==='string'?'\"'+v+'\"':fmt(v)).join(', ')+']':(typeof x==='object'&&x&&x.nodeType===1)?'<'+String(x.tagName).toLowerCase()+'>':typeof x==='object'?JSON.stringify(x):String(x);"
+  + "const fmt=(x)=>x===null?'null':x===undefined?'undefined':Array.isArray(x)||x instanceof G.NodeList?'['+[...x].map((v)=>typeof v==='string'?'\"'+v+'\"':fmt(v)).join(', ')+']':(typeof x==='object'&&x&&x.nodeType===1)?'<'+String(x.tagName).toLowerCase()+'>':typeof x==='object'?G.__json(x):String(x);"
   + "const log=(...a)=>{if(L.length<500)L.push(a.map(fmt).join(' '))};G.console.log=G.console.error=G.console.info=G.console.warn=log;"
   + "for(const n of ['KeyboardEvent','MouseEvent','InputEvent','SubmitEvent','FocusEvent'])if(typeof G[n]==='undefined'&&typeof G.Event==='function')G[n]=class extends G.Event{constructor(t,o={}){super(t,o);Object.assign(this,o)}};"
   // el.style.color = "#c2531d" → браузер хранит rgb(194, 83, 29): цвета в style — как в браузере
