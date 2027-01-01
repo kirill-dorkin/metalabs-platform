@@ -84,6 +84,27 @@ test('скорость кода: неверные нажатия снижают 
   } finally { server.close(); }
 });
 
+// 02.01: на «—» и «ёлочках» набор вставал навсегда (на клавиатуре Windows их нет); «Точность 95%: засчитывается от 95%» при 94,8%
+test('скорость кода: в кусках только знаки с клавиатуры; точность округлена вниз; слишком долгий набор объяснён', async () => {
+  const fs = await import('node:fs');
+  for (const t of ['html', 'htmlx', 'js', 'git', 'ts', 'react', 'node', 'nest']) for (const n of fs.readdirSync(new URL(`../../course/${t}/`, import.meta.url)).filter((x) => /^\d\d$/.test(x))) {
+    for (const s of speed.snippetsOf(`${t}/${n}`)) assert.match(s.code, /^[\n -~А-Яа-яЁё]+$/, s.id);
+  }
+  const { call, server } = await startServer();
+  try {
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const g = (await call('POST', '/api/teacher/groups', { title: 'Знаки-' + Math.random().toString(36).slice(2, 6), position: 'js/16', students: 'Асанова Алина' })).data;
+    const token = (await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {})).data.token;
+    const sn = speed.snippetsOf('js/15').map((s) => ({ ...s, n: speed.score(s.code, s.code, 1).right })).find((s) => { const e = Math.floor(s.n * 0.05 / 0.95) + 1; return Math.round(s.n / (s.n + e) * 100) === 95; });
+    assert.ok(sn, 'есть кусок, где 94,5–95%');
+    const send = (b) => call('POST', `/api/me/${token}/speed`, { snippet: sn.id, typed: sn.code, ms: 60_000, device: 'laptop', ...b }, { cookie: '' });
+    const r = (await send({ errors: Math.floor(sn.n * 0.05 / 0.95) + 1 })).data;
+    assert.deepEqual([r.counted, r.why], [false, 'Точность 94%: засчитывается от 95%']);
+    const long = await send({ ms: 11 * 60_000 });
+    assert.equal(long.status, 400); assert.match(long.data.error, /дольше 10 минут/);
+  } finally { server.close(); }
+});
+
 // 26.12 (STATUS «Известные проблемы» 01.12): резка кода берётся из движка между явными метками. Перестановка соседнего кода её не ломает;
 // пропавшие метки — понятная ошибка, а не тихо пустая «Печать кода»
 test('скорость кода: резка из движка по меткам <type-snippet>, без меток — явная ошибка', async () => {

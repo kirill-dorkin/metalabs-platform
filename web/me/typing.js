@@ -5,14 +5,15 @@
 // (server/services/speed.js). Сравнения с другими нет: соперник это свой рекорд.
 // Отступы в начале строк не набирают: сервер их не считает (их ставят по-разному), экран показывает их пустыми.
 import { esc, highlight, detectLang, waiting } from '/app/core.js';
+import { judge } from '/project/parts.js'; // верен ли знак, не та ли раскладка: как в проекте урока
 
 let io = null;      // { get, post, look, render }: запросы и перерисовка кабинета (web/me/me.js)
 let T = null;       // { snippet: { id, code }, lesson: { name, title }, record: { phone, laptop }, accuracy }
 let tint = [];      // цвет кода у каждого знака куска (классы tk- той же подсветки, что в тренажёре)
 let res = null;     // итог с сервера после набора
 let fail = '';
-let startAt = 0;    // время первой буквы
-let pasted = false;
+let spent = 0;      // сколько миллисекунд печатают: паузы дольше 10 секунд не в счёт, как в проекте урока (02.01)
+let last = 0;       // когда пришёл последний знак
 let errors = 0;     // сколько раз нажат неверный знак: набор дальше не идёт, точность падает (§5з48)
 let miss = false;   // последнее нажатие было неверным: текущий знак красный, пока не нажат верный
 let busy = false;
@@ -52,7 +53,7 @@ export const moved = () => { fail = ''; };
 async function load() {
   if (loading) return;
   loading = true;
-  fail = ''; res = null; startAt = 0; pasted = false; errors = 0; miss = false; T = null;
+  fail = ''; res = null; T = null;
   try { T = await io.get('/speed'); tint = tintOf(T.snippet.code); } catch (e) { fail = e.message || 'Нет связи: попробуйте ещё раз'; }
   loading = false;
   io.render();
@@ -81,10 +82,12 @@ function liveStats(typed) {
   const a = norm(T.snippet.code), b = live(typed);
   let right = 0;
   for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] === b[i]) right++;
-  const min = startAt ? Math.max(Date.now() - startAt, 1000) / 60000 : 0;
-  return { speed: min ? Math.round(right / min) : 0, acc: right + errors ? Math.round((right / (right + errors)) * 100) : 100, done: Math.min(1, b.length / a.length) };
+  const min = last ? Math.max(spent, 1000) / 60000 : 0;
+  return { speed: min ? Math.round(right / min) : 0, acc: right + errors ? percent(right / (right + errors)) : 100, done: Math.min(1, b.length / a.length) };
 }
 
+const percent = (x) => Math.floor(x * 100); // вниз: 94,8% показать как 95% и не засчитать «от 95%» нельзя (02.01)
+const hint = () => `Время пойдёт с первой буквы. Неверный знак дальше не пропускает: нажмите верный. Отступы в начале строк ставить не нужно. Засчитывается от ${Math.round((T.accuracy || 0.95) * 100)}% точности.`;
 const stat = (id, value, label) => `<div class="ty-stat"><b${id ? ` id="${id}"` : ''}>${value}</b><span>${label}</span></div>`;
 
 export function html() {
@@ -97,14 +100,14 @@ export function html() {
     const title = res.newRecord ? 'Новый рекорд' : res.counted ? 'Засчитано' : 'Не засчитано';
     const why = res.why ? esc(res.why) + '.' : res.newRecord ? (res.record === null ? 'Это ваш первый результат.' : `Прежний рекорд: ${cpm(res.record)}.`) : `Ваш рекорд: ${cpm(res.record)}.`;
     return `${head}<section class="tr-card ty ty-end" data-new="${res.newRecord ? 1 : 0}">
-      <div class="ty-stats">${stat('', cpmOf(res.wpm), plural(cpmOf(res.wpm), 'знак в минуту', 'знака в минуту', 'знаков в минуту'))}${stat('', Math.round(res.accuracy * 100) + '%', 'точность')}${stat('', best || res.newRecord ? cpmOf(res.newRecord ? res.wpm : best) : '—', 'ваш рекорд')}</div>
+      <div class="ty-stats">${stat('', cpmOf(res.wpm), plural(cpmOf(res.wpm), 'знак в минуту', 'знака в минуту', 'знаков в минуту'))}${stat('', percent(res.accuracy) + '%', 'точность')}${stat('', best || res.newRecord ? cpmOf(res.newRecord ? res.wpm : best) : '—', 'ваш рекорд')}</div>
       <div class="ty-pad ty-res"><h2 class="ty-title">${title}</h2><p class="me-hint" id="tyWhy">${why}</p>
         <button type="button" class="action" data-ty-next>Ещё код</button></div></section>`;
   }
   if (pend) return `${head}<section class="tr-card ty ty-end"><div class="ty-pad ty-res" role="status"><h2 class="ty-title">Набор закончен</h2>
     <p class="me-hint">${busy ? 'Сохраняю итог…' : 'Связь пропала. Итог не потерян: он уйдёт сам, когда интернет вернётся.'}</p>
     <button type="button" class="action" data-ty-send${busy ? ' disabled' : ''}>Отправить сейчас</button></div></section>`;
-  startAt = 0; errors = 0; miss = false; pasted = false; // поле рисуется пустым: время и ошибки прошлого захода в новый набор не идут
+  spent = 0; last = 0; errors = 0; miss = false; // поле рисуется пустым: время и ошибки прошлого захода в новый набор не идут
   return `${head}${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: результат здесь не сохраняется.</p>' : ''}
     <section class="tr-card ty">
       <div class="ty-stats">${stat('tySpeed', 0, 'знаков в минуту')}${stat('tyAcc', '100%', 'точность')}${stat('', best ? cpmOf(best) : '—', 'ваш рекорд')}</div>
@@ -112,14 +115,14 @@ export function html() {
         <pre class="ty-code" id="tyCode" aria-hidden="true">${codeHtml('')}</pre>
         <textarea class="ty-in" id="tyIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Наберите код: ${esc(T.snippet.code)}"></textarea>
         <p class="ty-tap" aria-hidden="true">Нажмите сюда и печатайте</p></div>
-      <p class="me-hint">Время пойдёт с первой буквы. Неверный знак дальше не пропускает: нажмите верный. Отступы в начале строк ставить не нужно. Засчитывается от ${Math.round((T.accuracy || 0.95) * 100)}% точности.</p>
+      <p class="me-hint" id="tyHint" role="status">${hint()}</p>
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>`;
 }
 
 // итог считается один раз, в момент последней буквы: повторная отправка шлёт то же время, а не время ожидания связи
 function finish(typed) {
   if (pend) return;
-  pend = { snippet: T.snippet.id, typed, errors, ms: Math.max(1000, Date.now() - startAt), device: device(), pasted };
+  pend = { snippet: T.snippet.id, typed, errors, ms: Math.max(1000, spent), device: device() };
   send();
 }
 async function send() {
@@ -141,27 +144,34 @@ addEventListener('online', () => send());
 // Поле набора живёт без перерисовки кабинета: иначе на каждой букве терялось бы место ввода. Меняются только подсветка и числа
 export function bind(root) {
   if (!T && !fail) { load(); return; }
-  if (res || pend) { root.querySelector('[data-ty-next], [data-ty-send]')?.focus({ preventScroll: true }); return; } // Enter сразу даёт следующий кусок
+  if (pend) { root.querySelector('[data-ty-send]').focus({ preventScroll: true }); return; }
+  // Enter даёт следующий кусок, но не сразу: после последней строки его жмут по привычке, и «Новый рекорд» исчезал непрочитанным (02.01)
+  if (res) { const next = root.querySelector('[data-ty-next]'); setTimeout(() => next.focus({ preventScroll: true }), 1000); return; }
   const input = root.querySelector('#tyIn'), code = root.querySelector('#tyCode');
   if (!input || !code) return;
   const total = norm(T.snippet.code).length, speed = root.querySelector('#tySpeed'), acc = root.querySelector('#tyAcc'), bar = root.querySelector('#tyBar');
   const show = () => { const s = liveStats(input.value); speed.textContent = s.speed; acc.textContent = s.acc + '%'; bar.style.transform = `scaleX(${s.done})`; };
-  input.addEventListener('paste', () => { pasted = true; });
+  const note = (text) => { const el = root.querySelector('#tyHint'); el.textContent = text || hint(); el.classList.toggle('tr-fail', !!text); };
+  for (const ev of ['paste', 'drop']) input.addEventListener(ev, (e) => { e.preventDefault(); note('Вставлять нельзя: печатайте сами.'); });
   const want = norm(T.snippet.code);
   let good = '';   // набранное без ошибок: неверный знак в поле не остаётся (Кирилл 02.12: «если один раз неправильно, чтобы дальше ученика не пропускало»)
   input.addEventListener('input', () => {
-    if (!startAt && input.value.trim()) startAt = Date.now();
-    const t = live(input.value);
-    if (want.startsWith(t)) { good = input.value; miss = false; } else { // стёрли знак: тоже верно
-      // пришло несколько знаков сразу (подсказка клавиатуры телефона): верное начало остаётся, всё с первой ошибки отбрасывается
-      let v = input.value;
-      while (v.length > good.length && !want.startsWith(live(v))) v = v.slice(0, -1);
-      input.value = good = want.startsWith(live(v)) ? v : good;
-      errors++; miss = true;
+    const now = Date.now(), v = input.value;
+    if (last && now - last < 10_000) spent += now - last;
+    last = now; miss = false;
+    let why = '';
+    if (!v.startsWith(good)) { if (want.startsWith(live(v))) good = v; } // стёрли знак: тоже верно
+    // пришло несколько знаков сразу (подсказка клавиатуры телефона): верное начало остаётся, всё с первой ошибки отбрасывается
+    else for (const ch of v.slice(good.length)) {
+      const at = live(good).length, r = judge(want, at, ch);
+      if (r === 'ok') good += want[at]; else if (!r) good += ch;
+      else { miss = true; if (r === 'bad') errors++; else why = 'Русская раскладка: переключите на английскую' + (device() === 'phone' ? '.' : ' (Windows: Alt+Shift, Mac: Ctrl+Пробел).'); break; }
     }
-    code.innerHTML = codeHtml(input.value);
+    if (v !== good) input.value = good;
+    note(why);
+    code.innerHTML = codeHtml(good);
     show();
-    if (live(input.value).length >= total) { input.disabled = true; finish(input.value); }
+    if (live(good).length >= total) { input.disabled = true; finish(good); }
   });
   // курсор поля всегда в конце: стрелки и щелчок мышью не уводят набор в середину кода
   input.addEventListener('select', () => input.setSelectionRange(input.value.length, input.value.length));

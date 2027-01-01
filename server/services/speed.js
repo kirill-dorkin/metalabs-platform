@@ -46,7 +46,7 @@ export function snippetsOf(lessonId) {
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), c);
     const L = c.window.LESSON || {};
     out = (L.slides || []).filter((s) => s.type === 'theory' && s.code).map((s) => typeSnippet(s.code, L.track === 'git'))
-      .filter((code) => code && code.length >= MIN_LEN && code.length <= MAX_LEN)
+      .filter((code) => code && code.length >= MIN_LEN && code.length <= MAX_LEN && /^[\n -~А-Яа-яЁё]+$/.test(code)) // знаки с клавиатуры: на «—» и «ёлочках» набор вставал навсегда (02.01)
       .map((code) => ({ id: lessonId + '#' + crypto.createHash('sha1').update(code).digest('hex').slice(0, 10), lesson: lessonId, code }));
   }
   cache.set(lessonId, out);
@@ -90,7 +90,8 @@ export async function save(token, { snippet, typed, ms, device, pasted, errors }
   const sn = snippetsOf(lesson).find((s) => s.id === id);
   if (!sn) throw new HttpError(404, 'Кусок кода не найден', { field: 'snippet' });
   const time = Math.round(Number(ms));
-  if (!Number.isFinite(time) || time < 1000 || time > 10 * 60_000) throw new HttpError(400, 'Неверное время', { field: 'ms' });
+  if (!Number.isFinite(time) || time < 1000) throw new HttpError(400, 'Неверное время', { field: 'ms' });
+  if (time > 10 * 60_000) throw new HttpError(400, 'Набор шёл дольше 10 минут: наберите код ещё раз', { field: 'ms' });
   const dev = device === 'laptop' ? 'laptop' : 'phone';
   const s = score(sn.code, typed, time);
   // неверный знак экран не пропускает (02.12, Кирилл: «если один раз неправильно, чтобы дальше ученика не пропускало»), поэтому
@@ -104,7 +105,7 @@ export async function save(token, { snippet, typed, ms, device, pasted, errors }
     [crypto.randomBytes(8).toString('base64url'), c.st.id, dev, id, s.wpm, Math.round(s.accuracy * 1000) / 1000, time, counted ? 1 : 0, flag ? 1 : 0, now]);
   return {
     wpm: s.wpm, accuracy: s.accuracy, counted, flagged: flag,
-    why: flag ? 'Похоже на вставку: результат не засчитан' : !counted ? `Точность ${Math.round(s.accuracy * 100)}%: засчитывается от ${Math.round(ACCURACY * 100)}%` : null,
+    why: flag ? 'Похоже на вставку: результат не засчитан' : !counted ? `Точность ${Math.floor(s.accuracy * 100)}%: засчитывается от ${Math.round(ACCURACY * 100)}%` : null,
     record: before[dev], newRecord: counted && (before[dev] === null || s.wpm > before[dev]),
   };
 }
