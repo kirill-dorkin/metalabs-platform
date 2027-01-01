@@ -33,9 +33,9 @@ React #13. Асинхронность в Redux: createAsyncThunk
 ```
 
 ## Материалы — загрузить ZIP
-- `materials/joint.zip`: практика урока (каждый делает сам по шагам)
-- `materials/solo.zip`: дополнительное задание (кто успел; дома по желанию)
-- `materials/homework.zip`: домашнее задание
+- `materials/joint.zip` — практика урока (каждый делает сам по шагам)
+- `materials/solo.zip` — дополнительное задание (кто успел; дома по желанию)
+- `materials/homework.zip` — домашнее задание
 
 ## Доп. ссылки
 | Название | URL |
