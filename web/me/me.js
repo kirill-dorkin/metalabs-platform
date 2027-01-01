@@ -575,7 +575,7 @@ function loadJobs(id, hwBox, partsBox, given) {
           ${sendHtml('joint', !!joint.current)}${askHtml(id, 'joint', joint)}</li>` : '';
       const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет, но даёт до 15 очков в рейтинге группы.</p>${howTo(id, 'solo', inBrowser(solo), true)}</li>` : '';
       // проект урока (01.01, SPEC.md §7.40): не успел собрать в классе или хочет скачать ещё раз
-      const projectHtml = project ? `<li class="me-part" data-part="project"><div class="me-part-head"><b>Проект урока: ${esc(project.title)}</b></div><p class="me-job-text">Напечатайте его по шагам и скачайте себе. Не успели на уроке: продолжите с того же места.</p><div class="me-acts"><a class="action secondary" href="/project/?l=${esc(id)}" target="_blank" rel="noopener">Открыть проект</a></div></li>` : '';
+      const projectHtml = project ? `<li class="me-part" data-part="project"><div class="me-part-head"><b>Проект урока: ${esc(project.title)}</b></div><p class="me-job-text">Напечатайте его по шагам и скачайте себе. Начатое продолжается на том же устройстве, на другом печатать нужно с первого шага.</p><div class="me-acts"><a class="action secondary" href="/project/?l=${esc(id)}" target="_blank" rel="noopener">Открыть проект</a></div></li>` : '';
       if (projectHtml || jointHtml || soloHtml) {
         partsBox.hidden = false;
         partsBox.innerHTML = `<h2>Задания с урока</h2><ul class="me-parts">${projectHtml}${jointHtml}${soloHtml}</ul>`;

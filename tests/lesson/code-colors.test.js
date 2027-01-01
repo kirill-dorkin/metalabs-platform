@@ -47,6 +47,14 @@ test('каждый вид кода курса получает цвет, зна�
   assert.ok(n > 200, 'файлов: ' + n);
 });
 
+// 02.01: «!</» считалось одним знаком, и закрывающий тег оставался белым; тип в угловых скобках был красным, как тег
+test('тег после знака и тип в угловых скобках: у каждого свой цвет', () => {
+  assert.match(highlight('<b>Доброе утро!</b>', 'js'), /<span class="tk-tag">&lt;\/b<\/span>/);
+  const ts = highlight('createContext<HomeValue | null>(null); useState<string>("")', 'js');
+  assert.match(ts, /<span class="tk-attr">HomeValue<\/span>/); assert.doesNotMatch(ts, /tk-tag/);
+  assert.match(highlight('return <div>Hi<b>!</b></div>', 'js'), /<span class="tk-tag">&lt;b<\/span>/);
+});
+
 test('код внутри фразы: окрашен только код, русский текст обычный', () => {
   const codes = (h) => [...h.matchAll(/<code[^>]*>(.*?)<\/code>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
   assert.deepEqual(codes(codeInText('у .gallery две колонки repeat(2, 1fr).')), ['.gallery', 'repeat(2, 1fr)']);

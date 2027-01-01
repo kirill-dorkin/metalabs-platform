@@ -235,13 +235,15 @@ export function hlTree(code) {
 
 // JS / TS / JSX / NestJS
 const JS_KW = new Set('const let var function return if else for while of in new class extends import export from default async await try catch finally throw typeof instanceof switch case break continue this null undefined true false type interface as readonly public private protected static implements enum void keyof'.split(' '));
-const JS_TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\d_.]*\b)|(<\/?[A-Za-z][\w.]*)|(@\w+)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)|([+\-*/%=<>!?&|]+)/g;
+const JS_TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\d_.]*\b)|(<\/?[A-Za-z][\w.]*)|(@\w+)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)|([+\-*/%=<>!?&|](?:[+\-*/%=>!?&|]|<(?!\/?[A-Za-z]))*)/g; // знаки останавливаются перед тегом: «утро!</button>»
 
 export function hlJs(code) {
   let out = '', last = 0;
   for (const m of String(code).matchAll(JS_TOKEN)) {
     out += esc(code.slice(last, m.index));
     const [t, com, str, num, tag, deco, fn, word, op] = m;
+    // «createContext<HomeValue>»: после имени это тип, а не тег (02.01)
+    if (tag && /^<(?:[A-Z]|(?:string|number|boolean|unknown|any|void|null)$)/.test(tag) && /[\w$]/.test(code[m.index - 1] || '')) { out += span('punc', '<') + (/[A-Z]/.test(tag[1]) ? span('attr', tag.slice(1)) : esc(tag.slice(1))); last = m.index + t.length; continue; }
     const cls = com ? 'com' : str ? 'str' : num ? 'num' : tag ? 'tag' : deco ? 'dir' : fn ? (JS_KW.has(fn) ? 'imp' : 'sel') : JS_KW.has(word) ? 'imp' : word && /^[A-Z]/.test(word) ? 'attr' : op ? 'punc' : '';
     out += cls ? span(cls, t) : esc(t);
     last = m.index + t.length;
