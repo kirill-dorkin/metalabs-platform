@@ -95,7 +95,7 @@
         const ring = NODES.map(([k, label], n) => { const on = t.node === k; return '<div class="cf-node n' + n + (on ? ' on' + (t.bad ? ' bad' : '') : '') + '" style="' + (on ? (t.bad ? ON_BAD : ON) : OFF) + '">' + h.esc(label) + '</div>'; }).join('');
         return '<div class="pair cf-pair"><div class="pane left"><div class="pane-heading"><span>КОД</span><span>ШАГ ' + (i + 1) + ' / ' + C.length + '</span></div>' + h.codeWindow(t.code || CODE, { active: t.line, caption: 'OrderName.tsx' }) + h.stepButtons(i, C.length) + '</div>'
           + '<div class="pane right"><div class="mem-step">' + h.rich(t.say) + h.term(t.term) + '</div>'
-          + '<div class="cf-main"><div class="cf-ring">' + ring + '<div class="cf-center"><span class="caps">' + h.esc(t.ev) + '</span>' + (t.chip ? '<code>' + h.esc(t.chip) + '</code>' : '') + (t.key ? '<kbd' + (t.bad ? ' class="bad"' : '') + '>' + h.esc(t.key) + '</kbd>' : '') + '</div></div>'
+          + '<div class="cf-main"><div class="cf-ring m-keep">' + ring + '<div class="cf-center"><span class="caps">' + h.esc(t.ev) + '</span>' + (t.chip ? '<code>' + h.esc(t.chip) + '</code>' : '') + (t.key ? '<kbd' + (t.bad ? ' class="bad"' : '') + '>' + h.esc(t.key) + '</kbd>' : '') + '</div></div>'
           + '<div class="cf-side"><div class="rr-box mem"><span class="caps">состояние</span><code>name = ' + h.esc(t.mem) + '</code></div>'
           + '<div class="cf-page"><span class="caps">страница</span><div class="cf-input' + (t.bad ? ' bad' : '') + '">' + (h.esc(t.ui) || '<i>пусто</i>') + '<b>|</b></div><p style="margin:0;font:600 20px Inter,sans-serif">Заказ для: ' + h.esc(t.ui) + '</p></div></div></div></div></div>';
       },

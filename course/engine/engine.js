@@ -248,7 +248,7 @@ const SELF_DO = {
   layers: 'Нажимайте <b>Пробел</b> или кнопку шага и до нажатия угадывайте, где окажется элемент.',
   widths: 'Нажимайте <b>Пробел</b> или кнопку шага — меняется ширина экрана. Угадывайте, какие правила @media сработают.',
   belt: 'Нажимайте <b>Пробел</b> или кнопку шага — элементы по одному заходят в функцию. Угадывайте результат до нажатия.',
-  try: 'Откройте VS Code: перепишите данные слева, напишите код по заданию и сверьте консоль с «Проверкой». Только потом откройте решение.',
+  try: 'Нажмите «Показать решение» и впишите свой вариант: решение откроется после него. Можно сначала попробовать в VS Code.',
   unpack: 'Выбирайте шаблоны — до нажатия угадывайте, что попадёт в каждую переменную.',
   send: 'Нажимайте <b>Пробел</b> или кнопку шага и до нажатия угадывайте, что уйдёт на сервер.',
   play: 'Нажимайте кнопки и смотрите, что появляется в консоли.',
@@ -261,7 +261,6 @@ function selfPanel(s) {
   const part = s.practice, links = [];
   if (s.type === 'practice' && liveOk(part)) links.push(['Делать в браузере', practiceUrl(part)]); // ZIP и ТЗ рядом, в карточке задания
   else if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
-  if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
   if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
   if (s.type === 'end' || current === slides.length - 1) links.push(['Домашнее задание в кабинете', CABINET]); // последний слайд бывает и шпаргалкой
   const text = (s.type === 'type' && !s.project ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Рядом со слайдом его пояснение. Листайте кнопкой «Дальше» или стрелкой →.' : '');
@@ -596,11 +595,11 @@ function finish() {
     const at = (id) => slides.findIndex((x) => x.id === id);
     return '<div class="closing check"><span class="tag">' + (L.look === 'pill' ? esc(TR.name) + ' #' + NO + ' · итог' : esc(TR.name.toUpperCase()) + ' #' + NO + ' / ИТОГ') + '</span><h1>' + (e.h1 || 'Проверьте себя') + '</h1><p>' + rich(e.p || 'Прочитайте каждый пункт и ответьте себе честно: получится сделать это без подсказки? Не уверены — вернитесь к слайду.') + '</p>'
       + '<ol class="check-list">' + L.cover.goals.map((g, i) => { const k = Array.isArray(g) ? at(g[1]) : -1; return '<li><span>' + (i + 1) + '</span><div>' + rich(goalText(g)) + '</div>' + (k >= 0 ? '<button class="secondary" data-action="goto" data-value="' + k + '">К слайду ' + (k + 1) + '</button>' : '') + '</li>'; }).join('') + '</ol>'
-      + (e.links === false ? '' : '<div class="buttons" style="justify-content:center">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
+      + (e.links === false ? '' : '<div class="buttons" style="justify-content:center">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '<a class="secondary" href="' + viewUrl('summary') + '" target="_blank" rel="noopener">Шпаргалка</a></div>')
       + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
   }
   return '<div class="closing"><div class="closing-mark">{ }</div><span class="tag">' + esc(TR.name.toUpperCase()) + ' #' + NO + ' / ГОТОВО</span><h1>' + e.h1 + '</h1><p>' + esc(e.p) + '</p><div class="end-tags">' + e.tags.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>'
-    + (e.links === false ? '' : '<div class="buttons" style="justify-content:center">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '<a class="secondary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка</a></div>')
+    + (e.links === false ? '' : '<div class="buttons" style="justify-content:center">' + cabinetBtn('Домашнее задание в кабинете ↗', 'primary') + '<a class="secondary" href="' + viewUrl('summary') + '" target="_blank" rel="noopener">Шпаргалка</a></div>')
     + (e.next ? '<p class="lesson-note">Дальше: ' + esc(e.next) + '</p>' : '') + '</div>';
 }
 const viewUrl = (p) => '/view/?l=' + LID + '&p=' + p;
@@ -640,7 +639,7 @@ function quiz(s, st) {
   const n = s.choices.length, cols = n === 3 ? 3 : 2; // варианты без кода стоят плитками во всю ширину слайда: четыре это два ряда по два
   const options = '<div class="quiz-options" data-fix="варианты"' + (s.code ? '' : ' style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '"') + '>' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
     + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div>';
-  const question = '<h2 class="quiz-question">' + (TEACHER ? esc : rich)(s.question) + '</h2>'; // вопрос разминки приходит с `кодом` (на проекторе пока как было)
+  const question = '<h2 class="quiz-question">' + rich(s.question) + '</h2>'; // вопрос разминки приходит с `кодом`
   // Вопрос без кода: одна колонка. Справа показывать нечего, поэтому второй колонки нет: варианты во всю ширину,
   // разбор под ними на своём месте (место занято сразу: при ответе ничего не сдвигается)
   if (!s.code) return '<div class="quiz-grid plain">' + question + (bar || '') + options + after + '</div>';
@@ -1319,12 +1318,12 @@ function guessView(s, st) {
   // строкой-комментарием («// Что выведется?»), при открытии в ту же строку дописывается ответ, «почему» — полоской внизу
   const lang = (v) => (g.lang === 'css' || g.lang === 'sh' ? g.lang : /^<[a-zA-Z/!]/.test(v) ? 'html' : 'js'); // sh — терминал (уроки Git)
   const paintLine = (l, v) => (lang(v) === 'sh' ? hlSH(l) : lang(v) === 'css' ? hlCSS(l) : lang(v) === 'html' ? hlHTML(l) : hlJS(l));
-  const cmt = (v, t) => (lang(v) === 'sh' ? ['# ', ''] : lang(v) === 'css' ? ['/* ', ' */'] : lang(v) === 'html' ? ['&lt;!-- ', TEACHER ? ' --&gt;' : ' <span class="nw">--&gt;</span>'] : ['// ', '']).join(t);
+  const cmt = (v, t) => (lang(v) === 'sh' ? ['# ', ''] : lang(v) === 'css' ? ['/* ', ' */'] : lang(v) === 'html' ? ['&lt;!-- ', ' <span class="nw">--&gt;</span>'] : ['// ', '']).join(t);
   const fileCard = ([val, ans, cls, q, why], i) => {
     const lines = String(val).split('\n'), on = !!st.open[i];
     const qHtml = esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + ' <b class="gf-ans ty-' + (cls || 'number') + (on ? '' : ' gf-hide') + '"' + (on ? '' : ' aria-hidden="true"') + '>→ ' + esc(ans) + '</b>';
     return '<button class="guess-card gfile has-q ' + focus(i) + (why ? 'has-why ' : '') + (on ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"' + (i === act ? ' aria-current="step"' : '') + '>'
-      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: TR.lang === 'js' ? TR.file : 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (on ? '✓' : '?') + '</span></span>'
+      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: TR.lang === 'js' ? TR.file : 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (!on ? '?' : st.tries && st.tries[i] !== undefined ? '' : '✓') + '</span></span>'
       + '<code class="gc-multi gf-code">' + lines.map((l, k) => '<span class="gf-line"><i>' + (k + 1) + '</i><span>' + (l ? paintLine(l, val) : ' ') + '</span></span>').join('')
       + '<span class="gf-line gf-qline"><i>' + (lines.length + 1) + '</i><span class="gf-q">' + cmt(val, qHtml) + '</span></span></code>'
       + (on && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
@@ -1376,7 +1375,9 @@ function bugsView(s, st) {
 }
 // Шаги работы над заданием по умолчанию — по направлению: проекты TypeScript, Node.js, NestJS запускают npm start, React — npm run dev,
 // HTML и JavaScript открывают в браузере. Урок может задать свои шаги (practice.flow)
-const RUN = { ts: 'npm start', node: 'npm start', nest: 'npm start', react: 'npm run dev' };
+const RUN = { ts: 'npm start', node: 'npm run dev', nest: 'npm start', react: 'npm run dev' };
+const RUN_OWN = { 'ts/06': 'npm run dev', 'react/11': 'npm start', 'node/01': 'npm start' }; // у этих уроков в заготовке другая команда
+const SEE = L.track === 'html' || L.track === 'git' ? 'Проверьте' : 'Проверка'; // как эта строка называется в ТЗ
 // Практика урока (joint) — каждый делает сам по шагам ТЗ, преподаватель ходит и помогает; дополнительное задание (solo) — для тех,
 // кто сделал практику, без своих минут (27.11, Кирилл: «ВМЕСТЕ, чтобы была самостоятельной, а САМИ дополнительным заданием»;
 // SPEC.md §7.23). Имена частей joint и solo прежние: по ним записаны попытки учеников
@@ -1386,12 +1387,12 @@ const liveOk = (part) => !!(PCHECK && PCHECK[part] && PCHECK[part].mode !== 'git
 const practiceUrl = (part) => '/practice/?l=' + LID + '&p=' + part + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '');
 const liveBtn = (part, cls) => (liveOk(part) ? '<a class="' + (cls || 'secondary') + '" href="' + practiceUrl(part) + '" target="_blank" rel="noopener">Делать в браузере ↗</a>' : '');
 function practiceFlow(part) {
-  const run = RUN[L.track];
+  const run = RUN_OWN[LID] || RUN[L.track];
   // HTML и JavaScript: в браузере всё сразу видно; TypeScript остаётся в VS Code: там проверка типов (npm run check), ради неё урок
-  if (!run && liveOk(part)) return ['Нажмите <b>«Делать в браузере»</b>: задание, код и результат на одной странице', 'Шаг ТЗ → код → результат справа обновляется сам → сверьте с «Проверьте»', 'Сделали шаг: <b>«Проверить»</b>, у шага появится ✓. Удобнее в VS Code: скачайте ZIP'];
+  if (!run && liveOk(part)) return ['Нажмите <b>«Делать в браузере»</b>: задание, код и результат на одной странице', 'Шаг ТЗ → код → результат справа обновляется сам → сверьте со строкой «' + SEE + '»', 'Сделали шаг: <b>«Проверить»</b>, у шага появится ✓. Удобнее в VS Code: скачайте ZIP'];
   return run
     ? ['Скачайте задание и откройте папку в <b>VS Code</b>', 'В терминале VS Code один раз: <b>npm install</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>' + run + '</b> → сверьте с «Проверкой»']
-    : ['Скачайте задание и откройте папку в <b>VS Code</b>', 'Откройте <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверьте с «Проверкой»'];
+    : ['Скачайте задание и откройте папку в <b>VS Code</b>', 'Откройте <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверьте со строкой «' + SEE + '»'];
 }
 function practice(s, st) {
   const p = L.practice[s.practice], joint = s.practice === 'joint', extra = s.practice === 'solo';
@@ -1400,7 +1401,7 @@ function practice(s, st) {
   const remaining = st.remaining ?? s.minutes * 60;
   return '<div class="practice-layout"><div class="task-list"><div class="pane-heading">Шаг → что пишем → ' + (joint ? 'повторяем / новое' : 'подсказка') + '<span>' + esc(p.files) + '</span></div>'
     + p.tasks.map((x, i) => '<div class="task-step pr-row m-keep"><i>' + pad(i + 1) + '</i><div class="pr-btn">' + esc(x[0]) + '</div>' + inlineCode(x[1]) + '<div class="pr-ret">→ ' + esc(x[2]) + '</div></div>').join('')
-    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Каждый делает сам</b>, шаг за шагом по ТЗ. Сделали шаг: сверились с «Проверьте:»' + (TEACHER || !PCHECK || PCHECK[s.practice] ? ' и нажали «Проверить работу»' : '') + '. Преподаватель ходит по классу и помогает.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
+    + '<div class="tip">' + (p.tip || (joint && !SELF ? '<b>Каждый делает сам</b>, шаг за шагом по ТЗ. Сделали шаг: сверились со строкой «' + SEE + '»' + (TEACHER || !PCHECK || PCHECK[s.practice] ? ' и нажали «Проверить работу»' : '') + '. Преподаватель ходит по классу и помогает.' : null) || 'В файлах — только <b>ТЗ в комментариях</b>: что сделать, зачем и ' + ((L.track === 'html' || L.track === 'git') ? '«Проверьте:» — что увидеть на странице' : '«Проверка»') + '. Код пишем сами под каждым пунктом.') + '</div></div>'
     // Блок задания — одна карточка в порядке действий ученика (26.11, Кирилл: «как эту часть визуально лучше сделать?»; docs/STANDARD.md §2.6.4):
     // подпись словами («Самостоятельно · 12 минут», а не имя папки), шаги для своего направления (TypeScript запускают npm start, а не
     // index.html), ссылки на задание рядом с шагами, одна яркая кнопка — таймер учителя; код задания для расширения VS Code — сноской.
@@ -1421,7 +1422,7 @@ function glossaryView() {
   return '<div class="gl-grid" style="grid-template-rows:repeat(' + rows + ',minmax(0,1fr))">' + L.glossary.map((g) => '<div class="gl-row"><div class="gl-ru"><b>' + esc(g[0]) + '</b><em>' + esc(g[1]) + '</em></div><span class="gl-say">' + esc(g[2]) + '</span>' + inlineCode(g[3]) + '</div>').join('') + '</div>';
 }
 function summaryView(s) {
-  const buttons = '<div class="buttons sum-actions"><a class="primary" href="' + MAT + 'SUMMARY.md" download>↓ Шпаргалка .md</a><button class="secondary" data-action="print">Печать / PDF</button></div>';
+  const buttons = '<div class="buttons sum-actions"><a class="primary" href="' + viewUrl('summary') + '" target="_blank" rel="noopener">Шпаргалка</a><button class="secondary" data-action="print">Печать / PDF</button></div>';
   if (s.part === 'exceptions') return '<div class="exc-grid">' + L.exceptions.map((x, i) => '<div class="exc-card"><span>' + pad(i + 1) + '</span><p>' + rich(x) + '</p></div>').join('') + '</div>' + buttons;
   return '<div class="sum-grid">' + L.summary.map(([h, en, list], i) => '<div class="sum-card"><div class="sum-n">' + pad(i + 1) + '</div><h3>' + esc(h) + ' <em>' + esc(en) + '</em></h3><ul>' + list.map((x) => '<li>' + rich(x) + '</li>').join('') + '</ul></div>').join('') + '</div>' + buttons;
 }
@@ -3477,7 +3478,7 @@ function askAttempt({ title, prompt, value = '', multiline = false, code = false
     ov.className = 'try-modal';
     ov.innerHTML = '<div class="try-modal-card" role="dialog" aria-modal="true"><h3>' + esc(title) + '</h3><p>' + rich(prompt) + '</p>'
       + (multiline ? '<textarea rows="' + (code ? Math.min(12, String(value).split('\n').length + 1) : 4) + '"' + (code ? ' class="code" spellcheck="false"' : '') + '></textarea>' : '<input type="text">')
-      + '<div class="try-modal-err"></div><div class="try-modal-acts"><button type="button" class="secondary" data-x>Отмена</button><button type="button" class="primary" data-ok>Проверить</button></div></div>';
+      + '<div class="try-modal-err"></div><div class="try-modal-acts"><button type="button" class="secondary" data-x>Отмена</button><button type="button" class="primary" data-ok>Открыть ответ</button></div></div>';
     document.body.append(ov);
     const f = ov.querySelector('textarea, input');
     f.value = value;
@@ -3511,7 +3512,7 @@ function pcheckLoad() {
   fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => r.json()).then((d) => { PCHECK = d.parts || {}; if (!TEACHER || Object.keys(PCHECK).length) render(false); }).catch(() => { PCHECK = {}; });
 }
 const pcheckBtn = (part, cls) => (PCHECK && PCHECK[part] ? '<button type="button" class="' + (cls || 'secondary') + '" data-action="pcheck" data-value="' + part + '">Проверить работу</button>' : '');
-const pcCap = (t) => { const s = String(t || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
+const pcCap = (t) => String(t || '').replace(/[А-ЯЁ]/g, (ch, i, s) => (i && s[i - 1] !== '«' ? ch.toLowerCase() : ch)); // названия шагов набраны заглавными: HTML и начало слова в кавычках остаются
 function pcDevice() {
   const d = deviceId();
   if (d) return d;
@@ -3523,7 +3524,7 @@ function pcheckOpen(part) {
   const ov = document.createElement('div');
   ov.className = 'try-modal';
   ov.innerHTML = '<div class="try-modal-card pc-card" role="dialog" aria-modal="true"><h3>Проверить работу</h3>'
-    + '<p>' + esc(part === 'homework' ? 'Домашнее задание' : p.title ? p.title.replace(/<[^>]+>/g, '') : 'Практика') + '. Сожмите папку практики в ZIP и пришлите её сюда — или выберите папку целиком. Проверка идёт по шагам ТЗ и подсказывает, что поправить; готового решения не показывает.</p>'
+    + '<p>' + esc(part === 'homework' ? 'Домашнее задание' : p.title ? p.title.replace(/<[^>]+>/g, '') : 'Практика') + '. Сожмите папку практики в ZIP и пришлите её сюда — или выберите папку целиком. Проверка идёт по шагам ТЗ и подсказывает, что поправить; готового решения не показывает.' + (part === 'solo' ? '' : ' Проверка ещё не сдача: сдайте работу в кабинете.') + '</p>'
     + '<label class="pc-drop" tabindex="0"><input type="file" class="pc-files" accept=".zip,.html,.css,.js,.ts,.json,.svg,.png,.jpg,.jpeg,.webp,.gif" multiple hidden><b class="pc-desk">Перетащите ZIP сюда</b><span class="pc-desk">или нажмите, чтобы выбрать архив или файлы</span><b class="pc-phone">Выбрать ZIP или файлы</b></label>'
     + '<div class="pc-alt"><button type="button" class="text-btn" data-pc-dir>Выбрать папку целиком</button><input type="file" class="pc-dir" webkitdirectory multiple hidden></div>'
     + '<div class="pc-out" aria-live="polite"></div>'
@@ -3587,7 +3588,7 @@ function pcheckView(d) {
       + (f.more ? '<div class="pc-more"><b>Подробнее</b>' + (f.more.how ? '<p>Как: ' + esc(f.more.how) + '</p>' : '') + (f.more.hint ? '<p>Подсказка: ' + esc(f.more.hint) + '</p>' : '') + (f.more.see ? '<p>Проверьте: ' + esc(f.more.see) + '</p>' : '') + '<p>Не выходит — откройте слайды урока по этой теме или спросите преподавателя.</p></div>'
         : '<p class="pc-note">Не получится с трёх попыток — откроется подсказка подробнее.</p>')
       + '</div>';
-  } else if (d.total && d.done === d.total) h += '<div class="pc-hint pc-good"><b>Все проверяемые шаги сделаны.</b>' + (skips.length ? '<p>Шаги «сверьте в браузере» проверьте сами по «Проверьте:» в ТЗ.</p>' : '') + '</div>';
+  } else if (d.total && d.done === d.total) h += '<div class="pc-hint pc-good"><b>Все проверяемые шаги сделаны.</b>' + (skips.length ? '<p>Шаги «сверьте в браузере» проверьте сами по строке «' + SEE + '» в ТЗ.</p>' : '') + '</div>';
   if (LIVE && !d.saved && !d.student) h += '<p class="pc-note">Попытка не записана за вами: на странице урока войдите номером телефона и паролем.</p>';
   if (!(d.total && d.done === d.total)) h += '<p class="pc-note">Исправьте и пришлите снова — проверка не чаще раза в 30 секунд.</p>';
   return h;
@@ -3763,7 +3764,7 @@ function cbDraw() {
   cbEl('cbInfo').textContent = asking ? (TEACHER ? 'Ответили ' + v.answered + ' из ' + v.present + ' · ' : '') + (left ? 'осталось ' + left + ' с' : 'время вышло') : reveal ? (mine === null ? 'Верно ' : (mine ? 'Верно!' : 'Не совсем') + ' · верно у ') + Math.round(v.share * 100) + '% ответивших' : '';
   const it = v.item;
   putHtml(cbEl('cbText'), done ? (v.result.reached ? 'Цель группы есть: ' : 'Группа: ') + Math.round(v.result.share * 100) + '% верных' + (v.result.reached ? '' : ' (цель ' + Math.round(v.goal * 100) + '%)') : it ? rich(it.text) : '');
-  cbEl('cbCode').hidden = !(it && it.code && !done); if (it && it.code) putHtml(cbEl('cbCode'), TEACHER ? esc(it.code) : it.code.split('\n').map((line) => hl(line, it.lang || TR.lang)).join('\n'));
+  cbEl('cbCode').hidden = !(it && it.code && !done); if (it && it.code) putHtml(cbEl('cbCode'), it.code.split('\n').map((line) => hl(line, it.lang || TR.lang)).join('\n'));
   const right = reveal ? [].concat(v.right) : [];
   putHtml(cbEl('cbOpts'), done
     ? v.result.byQuestion.map((x, i) => '<div class="cb-bar"><span>Вопрос ' + (i + 1) + '</span><i style="--w:' + Math.round(x * 100) + '%"></i><b>' + Math.round(x * 100) + '%</b></div>').join('')

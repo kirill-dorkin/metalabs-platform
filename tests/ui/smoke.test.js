@@ -345,6 +345,10 @@ ui('режим «сам»: ответ — только после своего �
   await evaluate("document.querySelector('[data-action=\"try-open\"]').click()");
   assert.ok(await waitFor("document.querySelector('.try-modal textarea')"));
   assert.match(await evaluate("document.querySelector('.try-modal textarea').value"), /___/);
+  // 02.01: на светлом слайде пропуски и имена были почти белыми; кнопка честно говорит, что откроет ответ
+  assert.ok(await waitFor("document.querySelector('.try-modal .code-tint')"), 'код в окне цветной');
+  assert.ok(await evaluate("getComputedStyle(document.querySelector('.try-modal .code-tint')).color === getComputedStyle(document.querySelector('.try-modal-card')).color"), 'обычные буквы кода цвета текста окна');
+  assert.equal(await evaluate("document.querySelector('.try-modal [data-ok]').textContent"), 'Открыть ответ');
   await evaluate("document.querySelector('.try-modal [data-ok]').click()");
   assert.ok(await waitFor("/вместо ___/.test(document.querySelector('.try-modal-err').textContent)"));
   await evaluate("const t = document.querySelector('.try-modal textarea'); t.value = t.value.replace('___', 'sticky').replace('___', '0'); document.querySelector('.try-modal [data-ok]').click()");
@@ -2802,8 +2806,9 @@ ui('окно ~1000×560: «Автопроверка» на практике и �
     await sleep(500); // место рассчитано без сводки
     const side = '.task-side .flow li, .task-side .task-links > *, #timerDisplay, .task-timer button, .vsc-note, #pcLive, .task-card';
     assert.deepEqual(await evaluate(overlaps(side)), [], 'до сводки ничего не налезает');
-    await evaluate(`(() => { const real = window.fetch; window.fetch = (u, o) => (String(u).endsWith('/practice') ? Promise.resolve(new Response(JSON.stringify({ parts: { joint: { students: new Array(35).fill(0), tried: 0, complete: 0 } } }), { headers: { 'Content-Type': 'application/json' } })) : real(u, o));
-      liveRoom = 'abcd1234'; liveMode = 'closed'; liveLabel(); pcLiveStart(); })()`);
+    const show = `(() => { const real = window.fetch; window.fetch = (u, o) => (String(u).endsWith('/practice') ? Promise.resolve(new Response(JSON.stringify({ parts: { joint: { students: new Array(35).fill(0), tried: 0, complete: 0 } } }), { headers: { 'Content-Type': 'application/json' } })) : real(u, o));
+      liveRoom = 'abcd1234'; liveMode = 'closed'; liveLabel(); pcLiveStart(); })()`;
+    await evaluate(show);
     assert.ok(await waitFor("!document.getElementById('pcLive').hidden && /Автопроверка/.test(document.getElementById('pcLive').textContent)"), 'сводка появилась');
     await sleep(400);
     const inside = await evaluate("(() => { const c = document.querySelector('.task-side').getBoundingClientRect(); return [...document.querySelectorAll('.task-side .vsc-note, .task-timer button, #pcLive')].every((e) => { const r = e.getBoundingClientRect(); return r.bottom <= c.bottom + 1; }); })()");
@@ -2813,6 +2818,13 @@ ui('окно ~1000×560: «Автопроверка» на практике и �
     assert.deepEqual(await evaluate(overlaps('#topbar button, #topbar .bar-count, #topbar .live-ready > span')), [], 'в нижней панели ничего не налезает');
     assert.equal(await evaluate("(() => { const s = document.querySelector('#liveReady span'); return s.scrollWidth <= s.clientWidth; })()"), true, '«Трансляция завершена» — целиком');
     assert.deepEqual(errors(), []);
+    // 02.01: на уроке, где карточка задания занимает всё место, сводка сплющивалась вдвое
+    await open('/js/14/#1');
+    await evaluate("go(slides.findIndex((s) => s.type === 'practice'))");
+    assert.ok(await waitFor("document.getElementById('pcLive')"));
+    await evaluate(show);
+    assert.ok(await waitFor("!document.getElementById('pcLive').hidden"));
+    assert.ok(await evaluate("(() => { const e = document.getElementById('pcLive'); return e.clientHeight >= e.scrollHeight; })()"), 'сводка видна целиком');
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
 
@@ -5105,11 +5117,24 @@ ui('перерыв кнопкой в «таблетке»; ученик на т�
 // 27.11 (Кирилл: «этот стартовый экран и отдельная страница входа для преподавателя не нужны. Сразу страница для входа ученика текущая
 // должна открываться. Она же должна и для учителя работать»): главная — экран входа; сотрудник входит в той же карточке; кабинет без
 // входа ведёт туда же и после входа возвращает на тот же раздел
+// 02.01: после Enter поле кода оставалось сдвинутым вправо и не ехало вниз: ученик не видел, где пишет; «/» в конце и оборванный адрес
+ui('поле кода едет за курсором по Enter; раздел кабинета узнаётся с «/» в конце и по оборванному адресу', async () => {
+  await open('/me/', { teacher: false });
+  await evaluate(`import('/app/core.js').then((m) => { window.coreM = m; document.body.innerHTML = '<div id="h" style="width:500px"></div><style>.editor{height:200px}</style>'; window.ed = m.createEditor(document.getElementById('h'), { value: 'x'.repeat(200), lang: 'js' }); window.edOk = 1; })`);
+  assert.ok(await waitFor('window.edOk'));
+  const enter = "ed.textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }))";
+  await evaluate(`ed.textarea.setSelectionRange(200, 200); ed.textarea.scrollLeft = 300; ${enter}`);
+  assert.equal(await evaluate('ed.textarea.scrollLeft'), 0, 'новая строка видна с начала');
+  await evaluate(`for (let i = 0; i < 20; i++) ${enter}`);
+  assert.ok(await evaluate('ed.textarea.scrollTop > 0 && ed.textarea.scrollHeight - ed.textarea.clientHeight - ed.textarea.scrollTop < 2'), 'нижняя строка видна');
+  for (const [url, want] of [['/me/lesson/js/13/', 'lesson/js/13'], ['/me/%D0', '%D0']]) assert.equal(await evaluate(`history.replaceState(null, '', '${url}'), coreM.here()`), want);
+});
+
 ui('один экран входа: главная открывает вход, сотрудник входит в той же карточке и возвращается на свой раздел', async () => {
   // устройство без запомненного ученика (запомненный ученик с главной попадает в свой кабинет — так и должно быть)
   await open('/me/', { teacher: false });
   const kept = await evaluate("JSON.stringify([localStorage.getItem('mlp_me'), localStorage.getItem('mlp_device')])");
-  await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device')");
+  await evaluate("localStorage.removeItem('mlp_me'); localStorage.removeItem('mlp_device'); localStorage.removeItem('mlp_acc')");
   await open('/', { teacher: false });
   assert.ok(await waitFor("location.pathname === '/me/' && document.querySelector('#enForm [name=login]')"), 'главная — экран входа ученика по логину');
   assert.ok(!(await evaluate("/Тест после урока|Итоговый тест/.test(document.body.innerText)")), 'стартового экрана со ссылками нет');
