@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { parse, wanted } from '../web/project/parts.js';
 import { pagesOf } from './project-pages.mjs';
+import { recorded, sourceHash } from './record-project.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CHROME = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((f) => f && fs.existsSync(f));
@@ -31,6 +32,10 @@ export function rules(id) {
     if (/[^\x20-\x7EА-Яа-яЁё\n«»№]/.test(code[i + 1] || '')) bad.push(`шаг ${i + 1}: знак, которого нет на клавиатуре: ${code[i + 1].match(/[^\x20-\x7EА-Яа-яЁё\n«»№]/)[0]}`);
   }
   if (/—/.test(JSON.stringify(P))) bad.push('длинное тире в текстах');
+  if (recorded(P)) {
+    const f = path.join(dir, 'answers.json');
+    if (!fs.existsSync(f) || JSON.parse(fs.readFileSync(f, 'utf8')).src !== sourceHash(dir)) bad.push(`ответы записаны не с этого кода: node scripts/record-project.mjs ${id}`);
+  }
   if (!P.own) bad.push('нет «own»: что поменять самому дома');
   return { P, bad, total, sizes, minutes: Math.ceil(total / 70 + n * 0.5) };
 }

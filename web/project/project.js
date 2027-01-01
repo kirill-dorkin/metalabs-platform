@@ -41,7 +41,7 @@ async function start() {
 function say(text) { $('step').innerHTML = `<p>${esc(text)}</p>`; }
 
 // ───────── экран: шаг, код файла, подсказка внизу
-const lang = (f) => (/\.html?$/.test(f) ? 'html' : /\.css$/.test(f) ? 'css' : 'js');
+const lang = (f) => (/\.html?$/.test(f) ? 'html' : /\.css$/.test(f) ? 'css' : /\.sh$/.test(f) ? 'bash' : /\.[jt]sx?$/.test(f) ? 'js' : 'text');
 function draw() {
   const end = S.n >= steps.length && !wait, k = wait ? S.n - 1 : Math.min(S.n, steps.length - 1), s = steps[k];
   $('count').textContent = end ? 'Готово' : `Шаг ${k + 1} из ${steps.length}`;
