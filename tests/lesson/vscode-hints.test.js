@@ -57,7 +57,10 @@ test('правильный код курса — без ошибок и пред
   for (const t of ['html', 'js']) walk(path.join(ROOT, 'course', t));
   assert.ok(files.length > 300, 'нашли файлы курса');
   const bad = files.flatMap((f) => hintsFor(f, fs.readFileSync(f, 'utf8')).filter((x) => x.level !== 'info').map((x) => path.relative(ROOT, f) + ':' + (x.line + 1) + ' ' + x.msg));
-  assert.deepEqual(bad, []);
+  // HTML #5, дополнительное, шаг 5: ошибки стоят нарочно, ученик их ищет, и расширение показывает пропущенную «;»
+  const onPurpose = bad.filter((x) => x.startsWith('course/html/05/materials/solo/style.css:'));
+  assert.ok(onPurpose.length === 1 && /Нет ; в конце/.test(onPurpose[0]), JSON.stringify(onPurpose));
+  assert.deepEqual(bad.filter((x) => !onPurpose.includes(x)), []);
 });
 
 test('ключ со слайда', () => {

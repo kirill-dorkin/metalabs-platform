@@ -29,7 +29,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       case 'POST': {
         let data
         try { data = await readBody(request) } catch { return sendJson(response, 400, { error: 'Неверный JSON' }) }
-        if (!data.text || !data.text.trim()) return sendJson(response, 400, { error: 'Нужен text' })
+        if (!data.text || data.text.trim().length < 3) return sendJson(response, 400, { error: 'Нужен text от 3 знаков' })
         const ids = store.items.map(n => n.id)
         const created = { id: Math.max(0, ...ids) + 1, text: data.text, done: false }
         store.items = [...store.items, created]
