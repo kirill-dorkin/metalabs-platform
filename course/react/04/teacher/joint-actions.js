@@ -13,6 +13,8 @@ __count("li", 3);
 __count("button.active", 1, "Кофе");
 // ── STEP 4 AFTER 3 ──
 __expect(".shown", "Показано: 3");
+// ── STEP 8 AFTER 3 ──
+__expect(".sum", "Сумма: 760 сом");
 // ── STEP 5 ──
 btn("Все").click();
 // ── WAIT ──

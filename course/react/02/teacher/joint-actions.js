@@ -12,10 +12,10 @@ __see(card("Раф"), "Хит");
 // ── STEP 5 AFTER 2 ──
 __count('article[class*="card"]', 3);
 __count('article [class*="price"]', 3);
-// ── STEP 6 ──
+// ── STEP 7 ──
 __expect("section h2", "Кофе");
 __count("section article", 3);
 // ── STEP 8 ──
 __expect("footer", "© 2026 Кофейня");
-// ── STEP 7 AFTER 2 ──
+// ── STEP 6 AFTER 2 ──
 card("Раф").querySelector("button").click();

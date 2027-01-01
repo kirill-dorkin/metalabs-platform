@@ -49,29 +49,32 @@
 //      import styles from "./ProductCard.module.css";
 //      className={styles.card} у article, {styles.price} у цены.
 //      В DevTools посмотрите, во что превратилось имя класса.
-// Страница: карточки со своими стилями.
+// Страница: карточки стали белыми, со скруглёнными углами и отступом
+//           внутри, цена жирная.
 
 
 
-// ── ШАГ 6 · РАЗДЕЛ (children-обёртка) ──────────────────────────
-// Что: components/Section.tsx — props title и children.
+// ── ШАГ 6 · ВЫБРАТЬ (новое: функция в props) ───────────────────
+// Что: в ProductCard prop onSelect: (title: string) => void и кнопка
+//      «Выбрать» с onClick={() => onSelect(title)}.
+//      В App: const handleSelect = (title: string) =>
+//      console.log("Выбран: " + title). Передайте её каждой карточке.
+// Действие: нажмите «Выбрать» у Рафа.
+// Проверка: Выбран: Раф
+
+
+
+// Шаги 7 и 8 для тех, кто успел: новых тем в них нет.
+
+// ── ШАГ 7 · РАЗДЕЛ (кто успел: обёртка с children) ─────────────
+// Что: components/Section.tsx: props title и children.
 //      <section><h2>{title}</h2>{children}</section>.
 //      Оберните три карточки в <Section title="Кофе">.
 // Страница: заголовок раздела «Кофе» над карточками.
 
 
 
-// ── ШАГ 7 · ВЫБРАТЬ (новое: функция в props) ───────────────────
-// Что: в ProductCard prop onSelect: (title: string) => void и кнопка
-//      «Выбрать» с onClick={() => onSelect(title)}.
-//      В App: const handleSelect = (title: string) =>
-//      console.log("Выбран: " + title) — передайте каждой карточке.
-// Действие: нажмите «Выбрать» у Рафа.
-// Проверка: Выбран: Раф
-
-
-
-// ── ШАГ 8 · ПОДВАЛ (значение по умолчанию) ─────────────────────
-// Что: components/Footer.tsx — prop year?: number, по умолчанию 2026,
+// ── ШАГ 8 · ПОДВАЛ (кто успел: значение по умолчанию) ──────────
+// Что: components/Footer.tsx: prop year?: number, по умолчанию 2026,
 //      <footer>© {year} Кофейня</footer>. Вставьте <Footer /> без props.
 // Страница: © 2026 Кофейня

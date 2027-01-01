@@ -7,17 +7,13 @@
 //  Проверка типов: «npm run check» — 0 ошибок.
 //  Пока файл пустой, страница белая, в консоли ошибка про default: так и
 //  надо. Начните шаг 1 с export default function App() { return ( … ); }
-//  Добавили useState или useEffect и сохранили — состояние начнётся
+//  В начале файла две строки:
+//    import { useState } from "react";
+//    import { initialTasks, Task } from "./tasks";
+//  Задачи и тип уже готовы в src/tasks.ts.
+//  Добавили useState и сохранили — состояние начнётся
 //  сначала. Это нормально: повторите действия.
 // ═══════════════════════════════════════════════════════════════
-
-// Данные — перепишите над App:
-//   type Task = { id: number; title: string; done: boolean };
-//   const initialTasks: Task[] = [
-//     { id: 1, title: "Купить хлеб", done: true },
-//     { id: 2, title: "Сделать ДЗ", done: false },
-//     { id: 3, title: "Позвонить бабушке", done: false },
-//   ];
 
 
 // ── ШАГ 1 · ЗАДАЧИ ─────────────────────────────────────────────
@@ -28,20 +24,26 @@
 
 
 // ── ШАГ 2 · СТРОКА ─────────────────────────────────────────────
-// Что: TaskItem({ task, onToggle, onRemove }) — <li className={done ?
-//      "done" : ""}> с <span>названием</span>, кнопками «✓» и «✕».
+// Что: function TaskItem({ task }: { task: Task }) — возвращает
+//      <li className={task.done ? "done" : ""}> с <span>названием</span>.
+//      В map: <TaskItem key={…} task={…} />.
+// Страница: те же три задачи, «Купить хлеб» зачёркнута.
 
 
 
 // ── ШАГ 3 · ОТМЕТИТЬ ───────────────────────────────────────────
-// Что: toggle(id) — map + { ...t, done: !t.done }.
+// Что: в TaskItem — prop onToggle: (id: number) => void и кнопка «✓».
+//      В App: toggle(id) — map + { ...t, done: !t.done }.
 // Действие: «✓» у «Сделать ДЗ».
 // Страница: «Сделать ДЗ» зачёркнута.
 
 
 
 // ── ШАГ 4 · УДАЛИТЬ ────────────────────────────────────────────
-// Что: remove(id) — filter; console.log("Удалено: " + название).
+// Что: в TaskItem — prop onRemove: (id: number) => void и кнопка «✕».
+//      В App: remove(id) — filter; console.log("Удалено: " + название).
+//      Название найдите по id через find (JavaScript #13). find может
+//      вернуть undefined, поэтому пишите item?.title.
 // Действие: «✕» у «Купить хлеб».
 // Проверка: Удалено: Купить хлеб
 

@@ -1,5 +1,7 @@
 .card {
-  background: #fff;
-  border-radius: 16px;
   padding: 16px;
+  border-top: 6px solid #0b7a99;
+}
+.title {
+  font-size: 24px;
 }

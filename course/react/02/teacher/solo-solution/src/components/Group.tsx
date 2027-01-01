@@ -1,3 +1,4 @@
+// Готово: раздел с заголовком. Внутрь кладут что угодно, оно приходит в children
 type GroupProps = { title: string; children: React.ReactNode };
 
 export default function Group({ title, children }: GroupProps) {

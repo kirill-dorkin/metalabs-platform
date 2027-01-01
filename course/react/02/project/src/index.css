@@ -1,0 +1,22 @@
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; font-size: 17px; color: #1d1a3a; background: #e6e8f6; }
+main { max-width: 1120px; margin: 0 auto; padding: 22px 16px 90px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; align-items: start; }
+h1 { grid-column: 1 / -1; margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; }
+
+.avatar { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: #fff; font-size: 23px; font-weight: 700; }
+.photo { display: block; width: 100%; aspect-ratio: 8 / 5; }
+
+button { cursor: pointer; touch-action: manipulation; }
+article button { transition: transform 0.12s ease-out; }
+article button::before { content: "\2665"; margin-right: 8px; }
+article button:active { transform: scale(0.94); }
+button:focus-visible { outline: 3px solid #1d1a3a; outline-offset: 3px; }
+
+.note { position: fixed; left: 50%; bottom: 20px; z-index: 5; width: max-content; max-width: calc(100vw - 32px); padding: 14px 24px; border-radius: 99px; background: #1d1a3a; color: #fff; font-size: 18px; font-weight: 700; text-align: center; transform: translateX(-50%); animation: note 0.25s ease-out; }
+.note i { position: absolute; bottom: 100%; color: #e5255f; font-style: normal; line-height: 1; opacity: 0; pointer-events: none; animation: fly 1.5s ease-out; }
+.note i::before { content: "\2665"; }
+@keyframes note { from { opacity: 0; transform: translate(-50%, 16px); } }
+@keyframes fly { 0% { opacity: 0; transform: translateY(20px) scale(0.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-260px) scale(1.2); } }
+
+@media (min-width: 820px) { main { padding-top: 44px; gap: 26px; } h1 { font-size: 46px; } }
+@media (prefers-reduced-motion: reduce) { .note, .note i { animation: none; } article button { transition: none; } }

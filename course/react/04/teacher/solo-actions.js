@@ -3,12 +3,11 @@ const row = (t) => [...document.querySelectorAll("li")].find((li) => li.textCont
 const press = (t, label) => [...row(t).querySelectorAll("button")].find((b) => b.textContent.trim() === label).click();
 // ── HELPERS END ──
 // ── STEP 1 ──
-__count("li", 3, "✓");
+__see("li", "Купить хлеб");
+__see("li", "Сделать ДЗ");
 __see("li", "Позвонить бабушке");
 // ── STEP 2 AFTER 1 ──
-__count("li button", 3, "✓");
-__count("li button", 3, "✕");
-__count("li.done", 1);
+__count("li.done", 1, "Купить хлеб");
 // ── STEP 3 AFTER 2 ──
 press("Сделать ДЗ", "✓");
 // ── WAIT ──
@@ -16,7 +15,8 @@ __count("li.done", 2);
 // ── STEP 4 AFTER 2 ──
 press("Купить хлеб", "✕");
 // ── WAIT ──
-__count("li", 2, "✓");
+__count("li", 0, "Купить хлеб");
+__see("li", "Сделать ДЗ");
 // ── STEP 5 AFTER 3 4 ──
 btn("Активные").click();
 // ── WAIT ──

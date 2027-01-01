@@ -1,16 +1,6 @@
-// React #4 · Вместе · Меню с фильтром — решение
+// React #4 · Практика · Меню с фильтром — решение
 import { useState } from "react";
-
-type Category = "coffee" | "tea" | "dessert";
-type Item = { id: number; title: string; price: number; category: Category };
-
-const initialMenu: Item[] = [
-  { id: 1, title: "Латте", price: 250, category: "coffee" },
-  { id: 2, title: "Раф", price: 280, category: "coffee" },
-  { id: 3, title: "Зелёный чай", price: 150, category: "tea" },
-  { id: 4, title: "Чизкейк", price: 320, category: "dessert" },
-  { id: 5, title: "Капучино", price: 230, category: "coffee" },
-];
+import { initialMenu, Item, Category } from "./menu";
 
 type MenuItemProps = { item: Item; onRemove: (id: number) => void };
 

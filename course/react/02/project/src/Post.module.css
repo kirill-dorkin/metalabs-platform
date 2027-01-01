@@ -1,0 +1,28 @@
+/* Стили поста. Имена классов отсюда не спорят с другими файлами */
+.post { overflow: hidden; border-radius: 26px; background: #fff; box-shadow: 0 10px 30px rgba(38, 32, 92, 0.13); }
+.post header { display: grid; grid-template-columns: 50px 1fr; column-gap: 12px; align-items: center; padding: 14px 18px; }
+.post header > :first-child { grid-row: 1 / 3; }
+.post h2 { margin: 0; align-self: end; font-size: 20px; line-height: 1.2; }
+.post header span:last-child { align-self: start; color: #5c5a75; font-size: 15px; }
+.post p { margin: 0; line-height: 1.4; text-wrap: pretty; }
+.post button { font: inherit; font-weight: 700; }
+
+/* ▸ 5 */
+.text {
+  padding: 16px 20px;
+  font-size: 19px;
+}
+.like {
+  margin: 0 20px 20px;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 99px;
+  background: #d81e5b;
+  color: white;
+}
+/* ◂ */
+
+/* пустой пост: место для автора и фото */
+.post:empty { padding: 14px 18px 18px; }
+.post:empty::before { content: ""; display: block; height: 50px; background: radial-gradient(circle at 25px 25px, #dfe1f0 25px, transparent 25.5px), linear-gradient(#dfe1f0, #dfe1f0) 62px 8px / 130px 14px no-repeat, linear-gradient(#ebecf6, #ebecf6) 62px 30px / 80px 11px no-repeat; }
+.post:empty::after { content: ""; display: block; margin-top: 14px; aspect-ratio: 8 / 5; border-radius: 16px; background: #ebecf6; }

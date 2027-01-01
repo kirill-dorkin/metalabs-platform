@@ -1,0 +1,9 @@
+[
+  "",
+  "const h = [...document.querySelectorAll('article header')].map((x) => x.querySelector('h2').textContent + ' ' + x.lastElementChild.textContent); return h.join() === 'Айжан 2 часа назад,Бекзат вчера' && document.querySelectorAll('article svg').length === 2",
+  "const p = [...document.querySelectorAll('article p')].map((x) => x.textContent); return p.length === 2 && p[0].includes('Иссык-Куле') && p[1].includes('Сон-Куле')",
+  "const b = document.querySelectorAll('article button'); b[0].click(); return b.length === 2 && !document.querySelector('.note')",
+  "const s = getComputedStyle(document.querySelector('article button')); return s.backgroundColor === 'rgb(216, 30, 91)' && getComputedStyle(document.querySelector('article p')).paddingLeft === '20px'",
+  "document.querySelector('article button').click(); const a = document.querySelector('.note').textContent; document.querySelectorAll('article button')[1].click(); return a === 'Айжан: +1 лайк' && document.querySelector('.note').textContent === 'Бекзат: +1 лайк'",
+  "const a = document.querySelectorAll('article'), t = a[0].textContent; a[0].querySelector('button').click(); return a.length === 3 && t.includes('Вы') && t.includes('только что') && t.includes('Мой первый пост') && document.querySelector('.note').textContent === 'Вы: +1 лайк'"
+]
