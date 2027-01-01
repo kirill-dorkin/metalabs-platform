@@ -16,6 +16,6 @@ body.light {
 .tk-punc, .tk-tree { color: var(--tk-punc); }
 .tk-com { color: var(--tk-com); }
 /* Поле, где пишут код: буквы самого поля прозрачны, поверх лежит раскрашенная копия (tintField, core.js). Курсор и выделение от поля */
-.code-over { color: transparent !important; caret-color: var(--text, #e9ebf3) !important; }
+.code-over { color: transparent !important; caret-color: var(--text, var(--ink, #e9ebf3)) !important; }
 .code-over::placeholder { color: var(--muted, #8f97a8); opacity: 1; }
-.code-tint { position: absolute; z-index: 1; margin: 0; overflow: hidden; pointer-events: none; background: none; color: var(--text, #e9ebf3); border-style: solid; border-color: transparent; }
+.code-tint { position: absolute; z-index: 1; margin: 0; overflow: hidden; pointer-events: none; background: none; color: var(--text, var(--ink, #e9ebf3)); border-style: solid; border-color: transparent; }

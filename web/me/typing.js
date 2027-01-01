@@ -5,7 +5,7 @@
 // (server/services/speed.js). Сравнения с другими нет: соперник это свой рекорд.
 // Отступы в начале строк не набирают: сервер их не считает (их ставят по-разному), экран показывает их пустыми.
 import { esc, highlight, detectLang, waiting } from '/app/core.js';
-import { judge } from '/project/parts.js'; // верен ли знак, не та ли раскладка: как в проекте урока
+import { judge, needsRussian } from '/project/parts.js'; // верен ли знак, не та ли раскладка: как в проекте урока
 
 let io = null;      // { get, post, look, render }: запросы и перерисовка кабинета (web/me/me.js)
 let T = null;       // { snippet: { id, code }, lesson: { name, title }, record: { phone, laptop }, accuracy }
@@ -165,7 +165,7 @@ export function bind(root) {
     else for (const ch of v.slice(good.length)) {
       const at = live(good).length, r = judge(want, at, ch);
       if (r === 'ok') good += want[at]; else if (!r) good += ch;
-      else { miss = true; if (r === 'bad') errors++; else why = 'Русская раскладка: переключите на английскую' + (device() === 'phone' ? '.' : ' (Windows: Alt+Shift, Mac: Ctrl+Пробел).'); break; }
+      else { miss = true; if (r === 'bad') errors++; if (r === 'ru' || needsRussian(want[at], ch)) why = (r === 'ru' ? 'Русская раскладка: переключите на английскую' : 'Здесь русские буквы: переключите раскладку на русскую') + (device() === 'phone' ? '.' : ' (Windows: Alt+Shift, Mac: Ctrl+Пробел).'); break; }
     }
     if (v !== good) input.value = good;
     note(why);

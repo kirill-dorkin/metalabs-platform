@@ -18,7 +18,10 @@ export const waiting = (text = 'Загружаю…', small = false) => `<p clas
 // из кода (location.hash = '#/…') и старые ссылки с «#/» (WhatsApp, закладки, уведомления) переписывает в чистый адрес.
 export const BASE = typeof location === 'undefined' ? '/' : (location.pathname.match(/^\/(me|teacher|manager|clients)\//) || ['/'])[0]; // в тестах на Node адреса нет
 // раздел без начала адреса: «groups/7» (то, что раньше стояло после «#/», без ?…)
-export const here = () => decodeURI(location.pathname.slice(BASE.length));
+export const here = () => {
+  const p = location.pathname.slice(BASE.length).replace(/\/+$/, '');
+  try { return decodeURI(p); } catch { return p; } // адрес оборван посреди русской буквы
+};
 // «#/x?y», «/teacher/#/x?y» или «/teacher/x?y» → «/teacher/x?y»; чужой адрес, файл или ссылка с другим началом → null
 export function cleanHref(href) {
   const raw = String(href || '');
@@ -122,6 +125,7 @@ export function hlCss(code) {
       out += span('com', s.slice(i, j)); i = j; continue;
     }
     const ch = s[i];
+    if (/\s/.test(ch)) { out += ch; i++; continue; } // комментарий после переноса строки — тоже комментарий, а не часть селектора или свойства
     if (ch === '{') { out += span('punc', ch); depthBlocks++; inDecls = !/@media|@supports/i.test(lastPrelude); lastPrelude = ''; i++; continue; }
     if (ch === '}') { out += span('punc', ch); depthBlocks = Math.max(0, depthBlocks - 1); inDecls = false; i++; continue; }
     if (inDecls) {
@@ -251,7 +255,7 @@ export function hlJs(code) {
   return out + esc(String(code).slice(last));
 }
 
-const looksLikeJs = (s) => /\b(const|let|function|return|import|export|class|interface|async|await)\b|=>|\bconsole\.|@[A-Z]\w*\(/.test(s);
+const looksLikeJs = (s) => /\b(const|let|function|return|import|export|class(?!\s*=)|interface|async|await)\b|=>|\bconsole\.|@[A-Z]\w*\(/.test(s);
 
 export function detectLang(code) {
   const s = String(code);
@@ -292,14 +296,18 @@ export const fileLang = (name) => FILE_LANG[String(name).split('.').pop().toLowe
 
 // Код внутри русской фразы без кавычек-меток («Как: const a = 5; потом a + 1»): шаги заданий записаны так в комментариях файлов
 const CODE_RUN = /(?:"[^"\n]*"|`[^`\n]*`|(?!\.\s+[a-z])[^а-яёА-ЯЁ«»"`—–→])+/gi; // «. hours»: новое предложение, а не тот же код
-const CODE_SIGN = /[<>{}=[\]]|\w\(|[a-z-]+:\s*\S|(?:^|\s)[.#@][a-z]|[a-z]\w*\.[a-z]/i, CODE_WORD = /\b(?:const|let|return|function|import|export|await) |\b[a-z]+[A-Z]\w*/; // const dishes, forEach
+const CODE_SIGN = /[<>{}=[\]]|--[a-z]|#[\da-f]{6}\b|\w\(|[a-z-]+:\s*\S|(?:^|\s)[.#@][a-z]|[a-z]\w*\.[a-z]/i, CODE_WORD = /\b(?:const|let|return|function|import|export|await) |\b[a-z]+[A-Z]\w*|\b(?:null|undefined|true|false|NaN)\b/; // const dishes, forEach
+const isCode = (c) => CODE_SIGN.test(c) || CODE_WORD.test(c);
+const extraBracket = (c) => { let d = 0; for (let i = 0; i < c.length; i++) if (c[i] === '(') d++; else if (c[i] === ')' && d-- === 0) return i; return -1; };
 export const codeInText = (t, lang) => {
   const s = String(t ?? '');
+  const near = new Set((s.match(CODE_RUN) || []).filter(isCode).join(' ').match(/\b(?:[a-z_$]|[A-Z]\w)[\w$]*/g)); // имя из кода этой же фразы («say(name) … вызовите say») — тоже код
   let out = '', last = 0;
   for (const m of s.matchAll(CODE_RUN)) {
-    let [, a, code, b] = m[0].match(/^((?:[\s,:;(]|\.(?![a-z]))*)([\s\S]*?)([\s,.:(]*)$/i);
-    if (code.endsWith(')') && code.split(')').length > code.split('(').length) { code = code.slice(0, -1); b = ')' + b; } // скобка русской фразы
-    if (!CODE_SIGN.test(code) && !CODE_WORD.test(code)) continue;
+    let [, a, code, b] = m[0].match(/^((?:[\s,:;()]|\.(?![a-z]))*)([\s\S]*?)([\s,.:(]*)$/i);
+    const cut = extraBracket(code);
+    if (cut >= 0) { b = code.slice(cut) + b; code = code.slice(0, cut); } // скобка русской фразы
+    if (!isCode(code) && !near.has(code)) continue;
     const l = lang || detectLang(code);
     const html = highlight(code, l === 'mixed' ? 'html' : l !== 'text' ? l : /^(?:[.#@][a-z]|[\w-]+:\s)/i.test(code) ? 'css' : 'js');
     out += esc(s.slice(last, m.index) + a) + `<code>${html.includes('<span') ? html : `<span class="tk-sel">${html}</span>`}</code>` + esc(b);
@@ -389,6 +397,10 @@ export function createEditor(host, { value = '', lang = 'html', placeholder = ''
         ta.setRangeText(`\n${indent}  \n${indent}`, s, en, 'start');
         ta.selectionStart = ta.selectionEnd = s + indent.length + 3;
       } else ta.setRangeText(`\n${indent}${opens ? '  ' : ''}`, s, en, 'end');
+      // setRangeText не прокручивает к курсору: новая строка видна с начала и целиком
+      const css = getComputedStyle(ta), bottom = ta.value.slice(0, ta.selectionStart).split('\n').length * parseFloat(css.lineHeight) + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+      ta.scrollLeft = 0;
+      ta.scrollTop = Math.max(ta.scrollTop, bottom - ta.clientHeight);
       ta.dispatchEvent(new Event('input'));
     }
   });

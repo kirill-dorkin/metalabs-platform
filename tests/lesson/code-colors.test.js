@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { highlight, codeInText, rich, fileLang } from '../../web/app/core.js';
+import { highlight, codeInText, rich, fileLang, detectLang } from '../../web/app/core.js';
 
 const read = (f) => fs.readFileSync(f, 'utf8');
 // какие стили получает страница: её ссылки и всё, что они подключают через @import
@@ -60,8 +60,30 @@ test('код внутри фразы: окрашен только код, рус
   assert.deepEqual(codes(codeInText('у .gallery две колонки repeat(2, 1fr).')), ['.gallery', 'repeat(2, 1fr)']);
   assert.deepEqual(codes(codeInText('const a = b ___ c; console.log(a);')), ['const a = b ___ c; console.log(a);']);
   assert.deepEqual(codes(codeInText('(поможет gradeOf). hours: сколько часов пропустил весь класс')), ['gradeOf']); // скобка и точка фразы не код (js/12, шаг 7)
+  // 02.01: скобка русской фразы между двумя кусками кода (htmlx/17, шаг 1; htmlx/21, шаг 1), имя из кода рядом, null и true сами по себе
+  assert.deepEqual(codes(codeInText('--clay #8a4b2a (цвет глины), --cream #fbf7f2 (фон), --radius 20px.')), ['--clay #8a4b2a', '--cream #fbf7f2', '--radius 20px']);
+  assert.deepEqual(codes(codeInText('обычный текст (.hero p) 28px')), ['.hero p']);
+  assert.deepEqual(codes(codeInText('функция say(name), потом вызовите say. Диск C и файл a.js: вернётся null.')), ['say(name)', 'say', 'a.js', 'null']);
   assert.deepEqual(codes(codeInText('Откройте VS Code в 12:30 и нажмите Enter.')), []);
   assert.ok(!codeInText('<img src=x onerror=alert(1)>').includes('<img'), 'разметка из файла не исполняется');
   assert.match(rich('что вернёт `return 5`?'), /<code class="inline-code"><span class="tk-/);
   assert.ok(!rich('`<img src=x>`').includes('<img'));
+});
+
+// 02.01: комментарий после правила или свойства (перед ним перенос строки) красился как селектор
+test('комментарий в CSS серый в любом месте файла', () => {
+  const h = highlight('a { color: red; }\n\n/* ШАГ 2 */\n.b {\n  /* отступ */\n  margin: 0;\n}', 'css');
+  assert.match(h, /<span class="tk-com">\/\* ШАГ 2 \*\/<\/span>/); assert.match(h, /<span class="tk-com">\/\* отступ \*\/<\/span>/);
+  assert.match(h, /<span class="tk-sel">\.b<\/span>/); assert.match(h, /<span class="tk-prop">margin<\/span>/);
+});
+
+// 02.01: на слайде нет --text, и код в окне «Ваш вариант» был почти белым на белом
+test('цвет букв в поле кода известен на каждой странице, где есть такое поле', () => {
+  assert.doesNotMatch(read('web/app/code.css'), /var\(--text, #/);
+  assert.match(read('course/engine/engine.css'), /body\.light\{[^}]*--ink:/);
+});
+
+test('class="…" в разметке не делает её JavaScript', () => {
+  assert.equal(detectLang('<h2 class="title">Акция</h2>\n\n.title { color: red; }'), 'mixed');
+  assert.equal(detectLang('class Cart { }'), 'js');
 });

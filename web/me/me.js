@@ -247,7 +247,7 @@ function nextHtml(S) {
 // уроки курса: крупное число и дорожка из отрезков по блокам (ширина отрезка — число уроков блока), под каждым — название и счёт; ниже — следующая ступень работы
 function progHtml(c) {
   const h = c.house, cur = c.blocks.find((b) => b.done < b.total), next = c.income.rungs.find((r, i) => i > c.income.now && r.block);
-  return `<section class="me-prog"><div class="me-prog-top"><p class="me-count"><b>${h.lessonsMine ?? h.lessonsDone}</b> из ${h.lessonsTotal} ${lessonsWord(h.lessonsTotal)} пройдено</p><a class="me-open" href="#/path">Открыть путь</a></div>
+  return `<section class="me-prog"><div class="me-prog-top"><p class="me-count"><b>${h.lessonsMine ?? h.lessonsDone}</b> из ${h.lessonsTotal} ${plural(h.lessonsTotal, 'урока', 'уроков', 'уроков')} пройдено</p><a class="me-open" href="#/path">Открыть путь</a></div>
     <ol class="me-segs">${c.blocks.map((b) => `<li style="--n:${b.total}"${b === cur ? ' class="cur"' : ''}><span class="me-seg-pic${b.done || b === cur ? '' : ' ahead'}">${houseSvg(b.stageEnd)}</span><i style="--p:${(mineOf(b) / b.total).toFixed(3)}"></i><span>${esc(b.title)}</span><small>${mineOf(b)} из ${b.total}</small></li>`).join('')}</ol>
     <p class="me-cap me-curblk">${cur ? `Блок ${cur.n} из ${c.blocks.length} · ${esc(cur.title)}` : 'Курс пройден'}</p>
     <p class="me-rise">${next && next.left ? `<span>Через ${next.left} ${lessonsWord(next.left)}: ${esc(next.title)}${next.pay ? ` · <span class="me-nb">${esc(next.pay)}</span>` : ''}</span>` : ''}</p></section>`;
@@ -380,7 +380,7 @@ function headOf(text) {
   return lines.some((x) => /^[═=]{6,}/.test(x)) ? cap(t) : '';
 }
 // названия шагов в заданиях набраны заглавными («НАЗВАНИЕ КАФЕ»): русские буквы — строчными, латиница (HTML, DOM) как есть
-const soft = (t) => String(t).replace(/[А-ЯЁ]/g, (ch, i) => (i ? ch.toLowerCase() : ch));
+const soft = (t) => String(t).replace(/[А-ЯЁ]/g, (ch, i, s) => (i && s[i - 1] !== '«' ? ch.toLowerCase() : ch));
 // сколько сдано по практике: «Не сдано», «Сделано шагов 2 из 6» или «Сдано»
 function stateChip(a, total) {
   const done = Math.min(a?.done || 0, total);
