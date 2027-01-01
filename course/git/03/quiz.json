@@ -37,7 +37,7 @@
     { "id": "force", "skill": "team", "slide": "team", "type": "single",
       "text": "push отклонили, и вы хотите сделать git push --force. Почему в команде так нельзя?",
       "options": ["Заменит историю на GitHub, коммиты напарника пропадут", "Отправка займёт намного больше времени", "GitHub не принимает --force", "Удалит вашу ветку на компьютере"],
-      "correct": 0, "explain": "--force заменяет историю на GitHub вашей. Правильно: git pull --no-rebase, решить конфликт, если он есть, потом git push." },
+      "correct": 0, "explain": "--force заменяет историю на GitHub вашей. Правильно: git pull --no-rebase --no-edit, решить конфликт, если он есть, потом git push." },
     { "id": "after-merge", "skill": "team", "slide": "team", "type": "single",
       "text": "Напарник слил ваш PR на GitHub. Что сделать у себя?",
       "options": ["git switch main и git pull, ветку удалить", "Ничего: у вас и так всё есть", "git push --force", "Открыть Pull Request ещё раз"],

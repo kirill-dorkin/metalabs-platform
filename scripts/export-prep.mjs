@@ -39,7 +39,7 @@ for (const t of course.tracks) {
     const npm = has(mats, /(^|[\\/])package\.json$/);
     if (npm && (i === 0 || !['ts', 'react', 'node', 'nest'].includes(t.id))) keys.push('node');
     if (npm) keys.push('install');
-    if (/npm run db\b/.test(all)) keys.push('db');
+    if (/^\s*"db": /m.test(text(mats))) keys.push('db'); // команда есть в package.json практики: с NestJS #9 базу создаёт первый шаг, сам урок
     if (t.id === 'react' && /React (Developer Tools|DevTools)|вкладк[а-я]* Components/.test(all)) keys.push('reactdev');
     if (keys.length) out[id] = [...new Set(keys)].map((k) => ({ key: k, ...ITEMS[k] }));
   });
