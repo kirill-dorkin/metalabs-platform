@@ -69,3 +69,14 @@ test('вычитанные уроки: надпись, заголовок и п�
   }
   assert.deepEqual(bad, []);
 });
+
+// 02.01: номер варианта виден в исходнике страницы ученика, а верный стоял первым в файле урока у 517 вопросов из 617
+test('слайды-вопросы: верный вариант в файле урока стоит на разных местах', () => {
+  const at = [];
+  for (const f of fs.globSync('*/*/lesson.js', { cwd: COURSE })) {
+    const ctx = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(COURSE, f), 'utf8'), ctx);
+    for (const s of ctx.window.LESSON.slides) if (s.type === 'quiz' && Number.isInteger(s.correct)) at.push(s.correct);
+  }
+  for (const k of [0, 1, 2]) assert.ok(at.filter((x) => x === k).length < at.length * 0.4, `на месте ${k}: ${at.filter((x) => x === k).length} из ${at.length}`);
+});

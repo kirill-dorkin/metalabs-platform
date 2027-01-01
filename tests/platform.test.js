@@ -235,7 +235,8 @@ test('слайды: сервер берёт уроки из course/ — они �
   for (const f of fs.globSync('course/*/*/lesson.js', { cwd: ROOT })) {
     const w = {};
     new Function('window', lessonSource(f.split('/').slice(1, 3).join('/'), 'live'))(w);
-    for (const s of w.LESSON.slides) if (s.type === 'try') assert.ok(!s.answer && !s.answerNotes && !s.lines, f + ': в уроке ученика есть решение «' + s.title + '»');
+    // 02.01: страница после решения (pageOpen) и «Почему так» (вторая фраза say) это тоже решение
+    for (const s of w.LESSON.slides) if (s.type === 'try') assert.ok(!s.answer && !s.answerNotes && !s.lines && !s.pageOpen && !s.say?.[1], f + ': в уроке ученика есть решение «' + s.title + '»');
   }
   assert.equal(lessonSource('js/99', 'full'), null);
   assert.equal((await call('GET', '/api/health')).data.slides, 'ok', '/api/health видит уроки');

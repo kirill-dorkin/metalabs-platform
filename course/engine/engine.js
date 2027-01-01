@@ -3950,7 +3950,7 @@ function liveSnapshot() {
 function liveAnswers() {
   const s = slides[current], st = store[current] || {}, open = st.open || {}, a = {};
   if (s.type === 'quiz' && Number.isInteger(st.answer)) { a.correct = s.correct; a.explain = s.explain; }
-  if (s.type === 'try' && st.open) Object.assign(a, { answer: s.answer, answerNotes: s.answerNotes, lines: s.lines });
+  if (s.type === 'try' && st.open) Object.assign(a, { answer: s.answer, answerNotes: s.answerNotes, lines: s.lines, pageOpen: s.pageOpen, say: s.say });
   if (s.type === 'guess') { const g = L.guess && L.guess[s.demo || 'main']; if (g) { const it = g.items.map((x, k) => (open[k] ? [x[1], x[2], x[4]] : null)); if (it.some(Boolean)) a.guess = { demo: s.demo || 'main', items: it }; } }
   if (s.type === 'bugs' && Array.isArray(L.bugs)) { const b = L.bugs.map((x, k) => (open[k] ? { good: x.good, why: x.why } : null)); if (b.some(Boolean)) a.bugs = b; }
   return Object.keys(a).length ? a : undefined;
@@ -3961,7 +3961,7 @@ function liveTakeAnswers(i, a) {
   const s = slides[i];
   if (!s) return;
   if ('correct' in a) { s.correct = a.correct; s.explain = a.explain; }
-  ['answer', 'answerNotes', 'lines'].forEach((k) => { if (a[k]) s[k] = a[k]; });
+  ['answer', 'answerNotes', 'lines', 'pageOpen', 'say'].forEach((k) => { if (a[k]) s[k] = a[k]; });
   if (a.guess && L.guess && L.guess[a.guess.demo]) a.guess.items.forEach((v, k) => { const x = L.guess[a.guess.demo].items[k]; if (v && x) { x[1] = v[0]; x[2] = v[1]; x[4] = v[2]; } });
   if (a.bugs && Array.isArray(L.bugs)) a.bugs.forEach((v, k) => { if (v && L.bugs[k]) { L.bugs[k].good = v.good; L.bugs[k].why = v.why; } });
 }
@@ -3974,7 +3974,7 @@ function loadFull() {
     new Function('window', text)(w);
     const F = w.LESSON;
     if (!F || (w.LESSON_ACCESS && w.LESSON_ACCESS.denied) || (w.LESSON_ACCESS && w.LESSON_ACCESS.mode === 'live')) { fullLoading = null; return; }
-    F.slides.forEach((f, i) => { const s = slides[i]; if (s) ['self', 'notes', 'correct', 'explain', 'answer', 'answerNotes', 'lines'].forEach((k) => { if (k in f) s[k] = f[k]; }); });
+    F.slides.forEach((f, i) => { const s = slides[i]; if (s) ['self', 'notes', 'correct', 'explain', 'answer', 'answerNotes', 'lines', 'pageOpen', 'say'].forEach((k) => { if (k in f) s[k] = f[k]; }); });
     if (F.guess) L.guess = F.guess;
     if (F.bugs) L.bugs = F.bugs;
     STRIPPED = false;

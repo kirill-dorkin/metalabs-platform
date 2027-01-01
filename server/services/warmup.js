@@ -62,7 +62,8 @@ export async function pick(group, lessonId, { count = DEFAULT_COUNT, exclude = [
     const qs = l.questions.filter((q) => q.skill === key && single(q) && !skip.has(s.lesson + ':' + q.id));
     const q = qs.find((x) => !recent.has(s.lesson + ':' + x.id)) || null; // не тот, что был в разминке недавно
     if (!q) continue;
-    out.push({ lesson: s.lesson, qid: q.id, skill: s.id, skillTitle: s.title, lessonName: program.lessonName(s.lesson), reason: reasonOf(s) });
+    out.push({ lesson: s.lesson, qid: q.id, skill: s.id, skillTitle: s.title, lessonName: program.lessonName(s.lesson), reason: reasonOf(s),
+      order: q.options.map((_, i) => [crypto.randomInt(1e9), i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]) }); // 02.01: верный вариант в банке почти всегда первый
     usedLessons.add(s.lesson); usedSkills.add(s.id);
   }
   return out;
@@ -102,7 +103,7 @@ export async function forLesson(groupId, lessonId, { meetingId = null } = {}, no
 }
 
 // Номер набора: у презентации учителя и у слайдов учеников он должен совпадать (пустой — вопросов нет)
-const keyOf = (picks) => (slidesOf(picks, { withAnswers: false }).length ? crypto.createHash('sha1').update(JSON.stringify(picks.map((x) => x.lesson + ':' + x.qid))).digest('hex').slice(0, 10) : '');
+const keyOf = (picks) => (slidesOf(picks, { withAnswers: false }).length ? crypto.createHash('sha1').update(JSON.stringify(picks.map((x) => x.lesson + ':' + x.qid + (x.order ? ':' + x.order : '')))).digest('hex').slice(0, 10) : '');
 
 // «Вести урок»: закрепить набор за занятием. Ответ — номер закреплённого набора: презентация учителя сверяет со своим
 export async function lock(groupId, lessonId, meetingId, now = Date.now()) {
@@ -140,13 +141,14 @@ export function slidesOf(picks, { withAnswers }) {
     if (!q) return null;
     const track = x.lesson.split('/')[0];
     const lang = track === 'html' ? (/^\s*</.test(q.code || '') ? 'html' : 'css') : 'js';
+    const order = x.order || q.options.map((_, i) => i); // набор, закреплённый до 02.01, остаётся в порядке банка: на него записаны голоса
     const slide = {
       type: 'quiz', vote: true, section: 'Разминка', tag: 'разминка · по ошибкам группы', warmup: true,
-      title: 'Вспомним <em>' + x.lessonName + '</em>', lead: x.skillTitle, minutes: 2, question: q.text, choices: q.options,
+      title: 'Вспомним <em>' + x.lessonName + '</em>', lead: x.skillTitle, minutes: 2, question: q.text, choices: order.map((i) => q.options[i]),
       ...(q.code ? { code: q.code, lang, file: lang === 'js' ? 'script.js' : lang === 'html' ? 'index.html' : 'style.css' } : {}),
       self: 'Повторяем «' + x.skillTitle + '» из урока ' + x.lessonName + '. Ответьте и проверьте себя.',
     };
-    if (withAnswers) Object.assign(slide, { correct: correctOf(q), explain: q.explain || '', skill: x.skill, notes: 'Почему этот вопрос: ' + x.reason + '. Навык: «' + x.skillTitle + '» (' + x.lessonName + (q.slide ? ', слайд ' + q.slide : '') + ').' });
+    if (withAnswers) Object.assign(slide, { correct: order.indexOf(correctOf(q)), explain: q.explain || '', skill: x.skill, notes: 'Почему этот вопрос: ' + x.reason + '. Навык: «' + x.skillTitle + '» (' + x.lessonName + (q.slide ? ', слайд ' + q.slide : '') + ').' });
     else Object.assign(slide, { correct: -1, explain: '' });
     return slide;
   }).filter(Boolean);

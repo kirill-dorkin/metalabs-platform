@@ -141,7 +141,7 @@
         code: 'const list = document.querySelector("#cart");\n// в списке было 2 пункта\nconst li = document.createElement("li");\nli.textContent = "Чай";\nconsole.log(list.children.length);', question: 'Что выведется?', choices: ['3', '2', '1', '0'], correct: 1,
         explain: 'Элемент создан, но не вставлен: `append` нет. В списке по-прежнему 2 пункта.', notes: 'Голосование с устройств (кнопка на слайде). Если много «3»: создать ≠ вставить, без append элемент только в памяти.' },
       { self: "Разминка по уроку 12: `filter` вернул новый массив из двух товаров с категорией \"food\". Сам `products` не изменился, в нём по-прежнему 3 товара.\n\nСегодня `filter` покажет в каталоге только еду и уберёт товар из корзины.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>filter</em>', lead: 'Урок 12: сегодня так отбираем товары.', minutes: 2,
-        code: 'const products = [\n  { name: "Чай", cat: "drinks" },\n  { name: "Круассан", cat: "food" },\n  { name: "Сэндвич", cat: "food" },\n];\nconst food = products.filter((p) => p.cat === "food");\nconsole.log(food.length, products.length);', question: 'Что выведется?', choices: ['2 3', '2 2', '1 3', '3 3'], correct: 0,
+        code: 'const products = [\n  { name: "Чай", cat: "drinks" },\n  { name: "Круассан", cat: "food" },\n  { name: "Сэндвич", cat: "food" },\n];\nconst food = products.filter((p) => p.cat === "food");\nconsole.log(food.length, products.length);', question: 'Что выведется?', choices: ['1 3', '2 2', '2 3', '3 3'], correct: 2,
         explain: '`filter` отдал новый массив из двух товаров. Старый `products` не изменился: в нём 3.', notes: 'Если много «2 2»: filter не меняет исходный массив, он отдаёт новый. Это понадобится в теме «Удалить»: результат filter кладут обратно в cart.' },
 
       // ── без кода
@@ -154,7 +154,7 @@
         items: [['Данные', 'Каталог от кликов не меняется: `const`.', 'data — данные'], ['Состояние', 'Корзина и фильтр меняются от кликов: `let`.', 'state — состояние'], ['Элементы', 'Пустые блоки, куда код нарисует товары.', 'element — элемент']],
         notes: 'Спросите: «Что поменяется, если нажать „В корзину“? А „Еда“?» Корзина и фильтр. Каталог прежний. Эту же схему (состояние → отрисовка) потом делает React.' },
       { self: "Проверьте себя: два раза положили чай в корзину. Что стало с каталогом, а что с корзиной?", type: 'quiz', vote: true, tag: 'проверка', section: 'Данные', title: 'Что <em>поменялось</em>?', lead: 'Два клика «В корзину» у чая.', minutes: 1,
-        code: 'const products = [{ id: 1, name: "Чай", price: 180 }];\nlet cart = [];\n\n// два клика «В корзину» у чая:\ncart.push(products[0]);\ncart.push(products[0]);\n\nconsole.log(products.length, cart.length);', question: 'Что выведется?', choices: ['1 2', '2 2', '1 1', '0 2'], correct: 0,
+        code: 'const products = [{ id: 1, name: "Чай", price: 180 }];\nlet cart = [];\n\n// два клика «В корзину» у чая:\ncart.push(products[0]);\ncart.push(products[0]);\n\nconsole.log(products.length, cart.length);', question: 'Что выведется?', choices: ['1 1', '2 2', '1 2', '0 2'], correct: 2,
         explain: 'Каталог не изменился: в нём 1 товар. Корзина выросла до 2: это состояние, оно меняется от кликов.', notes: 'Голосование. Если много «0 2»: push кладёт в корзину ссылку на тот же товар, из каталога он не уходит.' },
 
       // ── тема 2: каталог из данных

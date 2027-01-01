@@ -133,7 +133,7 @@
         code: 'function total(items) {\n  return items.length;\n}', question: 'Что скажет TS в строгом режиме?', choices: ['Всё хорошо', 'items implicitly has an any type', 'length does not exist', 'Missing return'], correct: 1,
         explain: 'У параметра нужен тип. Но какой у items? Массив товаров, у каждого id, title, price. Сегодня научимся описывать такие объекты.', notes: 'Голосование с устройств. Спросите: «а как написать тип для товара?» Подведите к теме урока.' },
       { self: 'Разминка по уроку JS #11: свойства age у объекта нет. JavaScript вернул undefined и ничего не сказал.\n\nСегодня опишем форму объекта: TypeScript подскажет такую ошибку заранее, ещё в редакторе.', type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>объекты</em>', lead: 'Урок JS #11: свойства объекта.', minutes: 2,
-        code: 'const user = { name: "Айдай" };\nconsole.log(user.age);', question: 'Что выведется?', choices: ['undefined', 'null', 'Ошибка', '0'], correct: 0,
+        code: 'const user = { name: "Айдай" };\nconsole.log(user.age);', question: 'Что выведется?', choices: ['Ошибка', 'null', 'undefined', '0'], correct: 2,
         explain: 'Свойства age нет, JavaScript вернул undefined и промолчал. Сегодня опишем форму объекта: TypeScript скажет об этом заранее.', notes: 'Если ответили «Ошибка»: в JS нет ошибки, только undefined. Обе разминки про одно: форма объекта нигде не записана.' },
 
       // ── без кода
@@ -164,7 +164,7 @@
         items: [['Две пометки', '`phone?` может не быть, `readonly id` только читаем.', 'optional property — необязательное поле'], ['Объект', 'Без phone подходит. Поменять id TypeScript не даст.', 'readonly — только чтение'], ['Проверка', 'Тип phone `string | undefined`: запасное значение через `??`.', 'undefined — значения нет']],
         notes: 'Связь с JS #11: «нет свойства, получаем undefined». Теперь TS знает, где это возможно, и заставляет проверить. readonly защищает только в редакторе: в JS поле поменять можно.' },
       { self: 'Проверьте себя: у поля phone знак вопроса. Какой тип у user.phone?', type: 'quiz', vote: true, tag: 'проверка', section: 'Поля', title: 'Какой тип <em>у phone</em>?', lead: 'У поля phone знак вопроса.', minutes: 2,
-        code: 'interface User {\n  name: string;\n  phone?: string;\n}', question: 'Какой тип у user.phone?', choices: ['string | undefined', 'string', 'string | null', 'any'], correct: 0,
+        code: 'interface User {\n  name: string;\n  phone?: string;\n}', question: 'Какой тип у user.phone?', choices: ['any', 'string', 'string | null', 'string | undefined'], correct: 3,
         explain: 'Поле с `?` может отсутствовать, поэтому его тип `string | undefined`. Перед использованием нужна проверка.', notes: 'Голосование. Если разброс: минута с соседом и переголосовать.' },
 
       // ── тема 3: массивы и вложенные типы
@@ -189,12 +189,12 @@
         items: [['type', 'Имя для типа: `ProductId`. `type Category = { … }` описывает объект, как interface.', 'type alias — псевдоним типа'], ['extends', 'Admin берёт все поля User и добавляет role.', 'extends — расширение'], ['Объект Admin', 'Нужны поля User и role. Без role TS подчеркнёт объект.', 'required field — обязательное поле']],
         notes: 'Не тратьте много времени на спор type или interface: на практике разница небольшая. Главное одно правило на проект. Покажите вживую: добавьте email в User, и TS потребует его у boss. Перед практикой напомните export и import type из JS #21: в шагах типы лежат в types.ts.' },
       { self: 'Проверьте себя: что умеет только type, а interface не умеет? Выберите один ответ.', type: 'quiz', vote: true, tag: 'проверка', section: 'type и extends', title: 'Что умеет <em>только type</em>?', lead: 'interface и type оба описывают объекты.', minutes: 2,
-        question: 'Что можно записать через type, но не через interface?', choices: ['type ProductId = number', 'Описать объект с полями', 'Сделать поле необязательным', 'Сделать поле readonly'], correct: 0,
+        question: 'Что можно записать через type, но не через interface?', choices: ['Описать объект с полями', 'type ProductId = number', 'Сделать поле необязательным', 'Сделать поле readonly'], correct: 1,
         explain: 'Объекты, `?` и `readonly` умеют оба. А дать имя простому типу (`type ProductId = number`) умеет только type.', notes: 'Голосование. Подведите к следующему уроку: через type ещё пишут «или» между типами.' },
 
       // ── тема 5: Record
       { self: 'Проверьте себя до объяснения: словарь остатков, где значения числа. Что скажет TypeScript на строку?', type: 'quiz', vote: true, tag: 'как думаете', section: 'Словари', title: 'Что скажет <em>TypeScript</em>?', lead: 'Словарь остатков, значения числа.', minutes: 2,
-        code: 'const stock: Record<string, number> = {\n  uno: 12,\n};\nstock.uno = "много";', question: 'Что скажет TS?', choices: ['Ошибка: значение должно быть числом', 'Всё хорошо', 'uno станет строкой', 'Ошибка: нет ключа uno'], correct: 0,
+        code: 'const stock: Record<string, number> = {\n  uno: 12,\n};\nstock.uno = "много";', question: 'Что скажет TS?', choices: ['Ошибка: нет ключа uno', 'Всё хорошо', 'uno станет строкой', 'Ошибка: значение должно быть числом'], correct: 3,
         explain: 'В этом словаре все значения числа. Строку «много» TypeScript не пропустит.', notes: 'Голосование до объяснения. Запись Record ещё не объясняли: пусть догадаются по смыслу.' },
       { self: '`Record<K, V>` это словарь: объект, у которого все ключи типа K и все значения типа V. Он нужен, когда ключи заранее неизвестны: остатки на складе, оценки, счётчики. Ключами могут быть и номера: `Record<ProductId, number>`.\n\nНовый ключ добавить можно, положить строку вместо числа нельзя.\n\nИзменяют словарь копией, как в уроке JS #13: `{ ...stock, uno: 11 }`. Старый объект остаётся прежним.', id: 'record', focus: [[1, 7], [9, 10], [12, 13]], type: 'theory', tag: 'тема 5 из 5', section: 'Словари', title: 'Record: <em>словарь</em>', lead: 'Когда ключи заранее неизвестны: остатки, оценки, счётчики.', minutes: 3,
         file: 'main.ts', code: '// остатки: название товара → сколько штук\nconst stock: Record<string, number> = {\n  uno: 12,\n  chess: 0,\n};\n// то же по номерам товаров: ProductId из темы 4\nconst byId: Record<ProductId, number> = { 1: 12, 2: 0 };\n\nstock.puzzle = 5;          // ✓ новый ключ можно\nstock.uno = "много";       // ✗ нужно число\n\n// продали одну Uno: копия, старый объект не трогаем\nconst next = { ...stock, uno: stock.uno - 1 };',

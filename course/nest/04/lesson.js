@@ -153,8 +153,8 @@
       { self: 'Проверьте себя до объяснения: DTO с правилами написан, а ValidationPipe не включён. Что будет с неверными данными?', type: 'quiz', vote: true,
         tag: 'как думаете', section: 'ValidationPipe', title: 'DTO <em>без pipe</em>', lead: 'Правила написаны, проверку никто не включил.', minutes: 2, file: 'products.controller.ts',
         code: '@Post()\ncreate(@Body() dto: CreateProductDto) {\n  return this.products.create(dto);\n}\n// POST { "title": "Сок", "price": "дорого" }',
-        question: 'Что ответит сервер?', choices: ['201: товар сохранится с ценой «дорого»', 'Ответ 400: price не целое число', 'Ответ 500: тип не совпал', 'Nest не запустится'],
-        correct: 0, explain: 'Декораторы только описывают правила. Сверяет их ValidationPipe: без него тело дойдёт до метода как есть.',
+        question: 'Что ответит сервер?', choices: ['Ответ 500: тип не совпал', 'Ответ 400: price не целое число', '201: товар сохранится с ценой «дорого»', 'Nest не запустится'],
+        correct: 2, explain: 'Декораторы только описывают правила. Сверяет их ValidationPipe: без него тело дойдёт до метода как есть.',
         notes: 'Голосование до объяснения. Напомните: в NestJS #2 ParseIntPipe тоже работал, только когда его поставили у параметра.' },
       { self: 'В NestJS #2 pipe (обработчик параметра) ParseIntPipe стоял у одного параметра. ValidationPipe проверяет каждый `@Body()` и `@Query()` по его DTO. Включают его один раз для всего приложения.\n\nAPP_PIPE это токен, как свои токены из NestJS #3, только его дал Nest (импорт из `@nestjs/core`, а ValidationPipe из `@nestjs/common`): pipe под ним работает для всех запросов. Второй способ: `app.useGlobalPipes(…)` в main.ts.\n\n`whitelist` выбрасывает поля без правил, `forbidNonWhitelisted` вместо этого отвечает 400. `transform` отдаёт в метод объект класса DTO. Он же нужен, чтобы строки из адреса стали числами: это следующая тема.',
         id: 'pipe', focus: [[5, 6], [7, 8], [9, 9]], type: 'theory', tag: 'тема 2 из 5', section: 'ValidationPipe', title: 'ValidationPipe <em>для всех запросов</em>',
@@ -166,7 +166,7 @@
       { self: 'Проверьте себя: в DTO только name, включён один `whitelist`. Пришло ещё и role: admin. Что сохранится?', type: 'quiz', vote: true, tag: 'проверка',
         section: 'ValidationPipe', title: 'Что <em>сохранится</em>?', lead: 'Лишнее поле role.', minutes: 2, file: 'create-user.dto.ts',
         code: 'class CreateUserDto {\n  @IsString() name: string;\n}\n// new ValidationPipe({ whitelist: true })\n\n// POST /users { "name": "Айпери", "role": "admin" }\n// сервис: this.users.push(dto)',
-        question: 'Что сохранится?', choices: ['{ name: "Айпери" }', '{ name: "Айпери", role: "admin" }', 'Ничего: ответ 400', '{ name: "Айпери", role: undefined }'], correct: 0,
+        question: 'Что сохранится?', choices: ['{ name: "Айпери", role: "admin" }', '{ name: "Айпери" }', 'Ничего: ответ 400', '{ name: "Айпери", role: undefined }'], correct: 1,
         explain: '`whitelist` выбросил role: у этого поля нет правила в DTO. С `forbidNonWhitelisted: true` был бы ответ 400.', notes: 'Голосование. Спросите: «чем опасно, если role дойдёт до базы?» Любой назначит себя админом.' },
 
       // ── тема 3: строка запроса
@@ -191,8 +191,8 @@
       // ── тема 4: DTO из DTO
       { self: 'Проверьте себя до объяснения: для PATCH нужен тот же DTO товара, только все поля необязательные. Как его получить?', type: 'quiz', vote: true,
         tag: 'как думаете', section: 'DTO из DTO', title: 'DTO <em>для PATCH</em>', lead: 'Те же поля и правила, но всё необязательное.', minutes: 2,
-        question: 'Как сделать DTO для PATCH?', choices: ['PartialType(CreateProductDto)', 'Скопировать класс и поставить ? у полей', 'Написать Partial<CreateProductDto>', 'Обойтись без DTO: PATCH присылает мало полей'],
-        correct: 0, explain: 'Копия разойдётся с оригиналом при первой правке. `Partial<…>` из TypeScript #4 это тип: после сборки его нет, правил тоже. `PartialType` создаёт настоящий класс с теми же правилами.',
+        question: 'Как сделать DTO для PATCH?', choices: ['Написать Partial<CreateProductDto>', 'Скопировать класс и поставить ? у полей', 'PartialType(CreateProductDto)', 'Обойтись без DTO: PATCH присылает мало полей'],
+        correct: 2, explain: 'Копия разойдётся с оригиналом при первой правке. `Partial<…>` из TypeScript #4 это тип: после сборки его нет, правил тоже. `PartialType` создаёт настоящий класс с теми же правилами.',
         notes: 'Голосование до объяснения. Самый частый ответ «Partial<…>»: похоже на TypeScript #4, но это тип, а не класс.' },
       { self: 'DTO собирают из других DTO двумя способами.\n\nНаследовать: `PartialType(CreateProductDto)` даёт те же поля и правила, но все необязательные. Так пишут DTO для PATCH. Похожие помощники: `OmitType` убирает поля, `PickType` оставляет только нужные. Имена полей дают массивом, а один помощник можно вложить в другой: `PartialType(PickType(CreateProductDto, ["title", "price"]))` это только название и цена, и обе можно не присылать.\n\nВложить: в заказе список позиций, и у каждой позиции свой DTO. `@ValidateNested({ each: true })` проверяет каждый элемент, а `@Type(() => OrderItemDto)` говорит, какого он класса. Без `@Type` элементы останутся простыми объектами, и их правила не сработают.\n\nДля домашнего задания: `@ValidateIf((o) => o.delivery === "courier")` проверяет поле только при условии. Здесь адрес нужен только при доставке курьером.',
         id: 'mapped', focus: [[2, 3], [5, 8], [11, 12]], type: 'theory', tag: 'тема 4 из 5', section: 'DTO из DTO', title: 'DTO <em>из других DTO</em>',
@@ -212,7 +212,7 @@
       // ── тема 5: Swagger
       { self: 'Проверьте себя до объяснения: фронтенду нужен список всех маршрутов и полей. Откуда его взять?', type: 'quiz', vote: true,
         tag: 'как думаете', section: 'Swagger', title: 'Список <em>для фронтенда</em>', lead: 'Все маршруты и поля, всегда как в коде.', minutes: 2,
-        question: 'Как сделать документацию API?', choices: ['Swagger соберёт её из кода', 'Описать маршруты в README руками', 'Отправить фронтенду файлы DTO', 'Пусть фронтенд сам пробует в Postman'], correct: 0,
+        question: 'Как сделать документацию API?', choices: ['Пусть фронтенд сам пробует в Postman', 'Описать маршруты в README руками', 'Отправить фронтенду файлы DTO', 'Swagger соберёт её из кода'], correct: 3,
         explain: 'Маршруты и DTO уже описаны в коде. Swagger читает их и строит страницу. Изменили DTO, страница изменилась тоже, а README пришлось бы править руками.', notes: 'Голосование до объяснения. Спросите: «что будет с README через месяц?» Он отстанет от кода.' },
       { self: 'Swagger строит страницу документации из кода. В main.ts её подключают один раз: на странице /docs видны все маршруты, у каждого кнопка «Try it out», чтобы отправить запрос прямо из браузера.\n\n`@ApiTags` собирает маршруты контроллера в группу, `@ApiProperty` добавляет к полю DTO пример и тип. Для необязательного поля то же делает `@ApiPropertyOptional()`.\n\nТо же описание в формате OpenAPI лежит на /docs-json: по нему фронтенд может собрать код для запросов.',
         id: 'swagger', focus: [[2, 5], [7, 9], [11, 13]], type: 'theory', tag: 'тема 5 из 5', section: 'Swagger', title: 'Документация <em>Swagger</em>',
@@ -222,7 +222,7 @@
         notes: 'Покажите /docs вживую: Try it out, отправьте POST с ценой «дорого» и посмотрите ответ 400 со списком полей.' },
       { optional: true, self: 'Проверьте себя: Swagger подключён через setup("docs", …). Где открыть документацию?', type: 'quiz', vote: true, tag: 'проверка',
         section: 'Swagger', title: 'Где <em>документация</em>?', lead: 'SwaggerModule.setup("docs", app, document)', minutes: 2, question: 'Где открыть документацию?',
-        choices: ['http://localhost:3000/docs', 'В файле README.md', 'В файле swagger.ts', 'http://localhost:3000/swagger'], correct: 0,
+        choices: ['В файле README.md', 'http://localhost:3000/docs', 'В файле swagger.ts', 'http://localhost:3000/swagger'], correct: 1,
         explain: 'Первый аргумент setup это путь страницы. На /docs-json то же описание в формате OpenAPI.', notes: 'Голосование.' },
       { self: 'Типичные ошибки. Прочитайте, что хотели и что получилось, и ответьте на вопрос до того, как откроете исправление.', type: 'bugs', tag: 'отладка',
         section: 'Ошибки', title: 'Почему <em>не так</em>?', lead: 'Сначала читаем ответ 400 по полям.', minutes: 3,

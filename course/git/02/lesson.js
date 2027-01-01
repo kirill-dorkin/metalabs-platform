@@ -143,7 +143,7 @@
 
       { self: 'Разминка по уроку Git #1: коммит берёт только то, что лежит в индексе. Здесь `git add` забыли, поэтому Git ничего не сохранит и ответит «no changes added to commit».\n\nСегодня такие коммиты отправим на GitHub.',
         type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>коммит</em>', lead: 'Git #1: поменяли style.css.', minutes: 2, lang: 'sh', file: 'Terminal',
-        code: '$ git status --short\n M style.css\n$ git commit -m "Цвет кнопок"', question: 'Что сохранит commit?', choices: ['Ничего: style.css не в индексе', 'Только style.css', 'Все файлы папки', 'Только подпись'], correct: 0,
+        code: '$ git status --short\n M style.css\n$ git commit -m "Цвет кнопок"', question: 'Что сохранит commit?', choices: ['Только подпись', 'Только style.css', 'Все файлы папки', 'Ничего: style.css не в индексе'], correct: 3,
         explain: 'Коммит берёт индекс: сначала `git add style.css`, потом `git commit`. Сегодня история «переезжает» на GitHub.', notes: 'Голосование с устройств. 30–70% верных: минута обсудить с соседом и переголосовать.' },
       { self: 'Вся история проекта живёт в скрытой папке `.git` на вашем компьютере. Сломался ноутбук: пропала и история, и сайт.\n\nСегодня положим копию истории на GitHub: тогда её можно забрать на любой компьютер.',
         type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Ноутбук <em>сломался</em>', lead: 'Вся история проекта была в папке .git.', minutes: 2, lang: 'sh', file: 'моя папка',
@@ -174,7 +174,7 @@
         notes: 'Спросите 2–3 человек, что вписать. Доп. вопрос: «что будет, если завтра сделать ещё коммит и написать просто git push?» Отправится: -u уже запомнил связь.' },
       { optional: true, self: 'Проверьте себя: репозиторий на GitHub создали с галочкой README, а потом отправляют туда свою историю. Почему GitHub отказал?',
         type: 'quiz', vote: true, tag: 'проверка', section: 'Отправить', title: 'Что <em>не так</em>?', lead: 'Создали на GitHub репозиторий с README и отправляют свою историю.', minutes: 1, lang: 'sh', file: 'Terminal',
-        code: '$ git push -u origin main\n! [rejected]  main -> main (fetch first)\nhint: Updates were rejected because the remote\nhint: contains work that you do not have locally.', question: 'Почему отказ?', choices: ['На GitHub уже есть коммит с README, которого нет у вас', 'Неверный пароль', 'Нет интернета', 'Нельзя отправлять в main'], correct: 0,
+        code: '$ git push -u origin main\n! [rejected]  main -> main (fetch first)\nhint: Updates were rejected because the remote\nhint: contains work that you do not have locally.', question: 'Почему отказ?', choices: ['Нет интернета', 'Неверный пароль', 'На GitHub уже есть коммит с README, которого нет у вас', 'Нельзя отправлять в main'], correct: 2,
         explain: 'На GitHub своя история из одного коммита с README, у вас своя. Они не связаны, и Git их сам не соединит. Создавайте репозиторий пустым.', notes: 'Голосование с устройств. Если разброс, минута с соседом и переголосовать. Если спросят про git pull: для двух несвязанных историй он ответит «refusing to merge unrelated histories». Проще удалить такой репозиторий на GitHub и создать пустой.' },
 
       // ── тема 2: у кого новее и забрать
@@ -196,7 +196,7 @@
         notes: 'Спросите: «а если сразу git pull, без fetch?» Тоже сработает: pull сам узнаёт и забирает. fetch нужен, чтобы сначала посмотреть.' },
       { optional: true, self: 'Проверьте себя: утро, вчера напарник отправил правки. Что сделать перед работой?',
         type: 'quiz', vote: true, tag: 'проверка', section: 'Забрать', title: 'Что <em>сделать</em>?', lead: 'Утро. Вчера напарник отправил правки на GitHub.', minutes: 1, lang: 'sh', file: 'Terminal',
-        code: '$ git fetch\n$ git status -sb\n## main...origin/main [behind 2]', question: 'Что сделать перед работой?', choices: ['git pull', 'git push', 'git clone заново', 'Ничего'], correct: 0,
+        code: '$ git fetch\n$ git status -sb\n## main...origin/main [behind 2]', question: 'Что сделать перед работой?', choices: ['git push', 'git pull', 'git clone заново', 'Ничего'], correct: 1,
         explain: '`behind 2`: на GitHub два новых коммита. `git pull` заберёт их, и вы будете работать с последней версией.', notes: 'Голосование с устройств.' },
 
       // ── тема 3: проект на другой компьютер
@@ -221,7 +221,7 @@
         notes: 'Доп. вопрос: «почему сначала cd ..?» Репозиторий внутри репозитория запутает Git.' },
       { optional: true, self: 'Проверьте себя: проект скачали и сразу смотрят историю, а Git пишет ошибку. В чём причина?',
         type: 'quiz', vote: true, tag: 'проверка', section: 'Скачать', title: 'Где <em>ошибка</em>?', lead: 'Скачали проект и сразу смотрят историю.', minutes: 1, lang: 'sh', file: 'Terminal',
-        code: '$ git clone https://github.com/aigul/coffee-site.git\n$ git log --format=%s\nfatal: not a git repository', question: 'Почему Git не видит историю?', choices: ['Терминал не в папке клона: нужен cd coffee-site', 'clone не скачал историю', 'Нет интернета', 'Нужно сначала git init'], correct: 0,
+        code: '$ git clone https://github.com/aigul/coffee-site.git\n$ git log --format=%s\nfatal: not a git repository', question: 'Почему Git не видит историю?', choices: ['clone не скачал историю', 'Терминал не в папке клона: нужен cd coffee-site', 'Нет интернета', 'Нужно сначала git init'], correct: 1,
         explain: '`clone` создал новую папку coffee-site, а терминал остался там, где был. После `cd coffee-site` история на месте.', notes: 'Голосование с устройств.' },
 
       // ── тема 4: сайт по ссылке

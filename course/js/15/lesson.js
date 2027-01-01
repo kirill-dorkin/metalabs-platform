@@ -169,10 +169,10 @@
     slides: [
       { self: "Тема урока: меняем найденные элементы. Текст, классы, стили и атрибуты меняются сразу, без перезагрузки. Менять по клику будем на следующем уроке.\n\nНа обложке то, что вы сможете после урока. В конце вернётесь к этому списку и проверите себя.", type: 'cover', section: 'Начало', minutes: 1, notes: 'На прошлом уроке элементы нашли, сегодня их меняем. Весь код выполняется при загрузке страницы; по клику будет на уроке про события. Прочитайте вслух 5 пунктов «вы сможете».' },
       { self: "Разминка по уроку 14: `querySelector` без совпадений отдаёт `null`, а `querySelectorAll` отдаёт пустой список длиной 0.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>поиск</em>', lead: 'Урок 14: что вернёт querySelector, если ничего не нашлось?', minutes: 2,
-        code: 'const a = document.querySelector(".nope");\nconst b = document.querySelectorAll(".nope");\nconsole.log(a, b.length);', question: 'Что выведется?', choices: ['null 0', 'null null', 'undefined 0', 'Ошибка'], correct: 0,
+        code: 'const a = document.querySelector(".nope");\nconst b = document.querySelectorAll(".nope");\nconsole.log(a, b.length);', question: 'Что выведется?', choices: ['undefined 0', 'null null', 'null 0', 'Ошибка'], correct: 2,
         explain: '`querySelector` без совпадений отдаёт `null`, `querySelectorAll` отдаёт пустой список с `length` 0. Сегодня меняем то, что нашлось.', notes: 'Голосование с устройств (кнопка на слайде). Мостик: менять можно только найденный элемент, у `null` менять нечего.' },
       { self: "Разминка по уроку 13: `b = a` не делает копию. Это вторая ссылка на тот же объект: меняем через `b`, видно через `a`.\n\nСегодня так же: в переменной лежит ссылка на элемент страницы.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>ссылки</em>', lead: 'Урок 13: две переменные, один объект.', minutes: 1,
-        code: 'const a = { title: "Чай" };\nconst b = a;\nb.title = "Кофе";\nconsole.log(a.title);', question: 'Что выведется?', choices: ['Кофе', 'Чай', 'undefined', 'Ошибка'], correct: 0,
+        code: 'const a = { title: "Чай" };\nconst b = a;\nb.title = "Кофе";\nconsole.log(a.title);', question: 'Что выведется?', choices: ['undefined', 'Чай', 'Кофе', 'Ошибка'], correct: 2,
         explain: '`a` и `b` ссылаются на один объект. Сегодня в переменной будет ссылка на элемент страницы: поменяли через неё, и поменялась страница.', notes: 'Если много «Чай», вернитесь к уроку 13, слайд «Ссылка или ксерокопия».' },
 
       // ── без кода

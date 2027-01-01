@@ -132,7 +132,7 @@ window.LESSON = {
       code: 'const score = 72;\nconst result = score >= 75 ? "4" : "3";\nconsole.log(result);', question: 'Что выведется?', choices: ['4', '3', 'true', 'Ошибка'], correct: 1,
       explain: '72 >= 75 неверно, поэтому берётся то, что после `:`, то есть «3». Сегодня такие проверки спрячем внутрь функций.', notes: 'Голосование с устройств (кнопка на слайде).' },
     { self: "Разминка по уроку 5: «вс» совпал с `case \"вс\"`, выполнился общий код с субботой, потом `break`.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>switch</em>', lead: 'Урок 5: два case, один код.', minutes: 2,
-      code: 'const day = "вс";\nswitch (day) {\n  case "сб":\n  case "вс":\n    console.log("выходной");\n    break;\n  default:\n    console.log("рабочий");\n}', question: 'Что выведется?', choices: ['выходной', 'рабочий', 'выходной и рабочий', 'ничего'], correct: 0,
+      code: 'const day = "вс";\nswitch (day) {\n  case "сб":\n  case "вс":\n    console.log("выходной");\n    break;\n  default:\n    console.log("рабочий");\n}', question: 'Что выведется?', choices: ['рабочий', 'выходной', 'выходной и рабочий', 'ничего'], correct: 1,
       explain: '«вс» совпал: выполнили общий код субботы и воскресенья, `break` остановил. До `default` не дошли.', notes: 'Голосование с устройств. Если ошиблись: «вс» совпал, выполнился общий код с субботой, break остановил. До default не дошли.' },
 
     // ── без кода
@@ -174,7 +174,7 @@ window.LESSON = {
       fn: { name: 'getTotal', params: ['price', 'count'], body: ['return price * count;'], calls: [[250, 2], [180, 3], [120, 5], [3, 250], [250]], run: (p, c) => { const r = p * c; return [Number.isNaN(r) ? 'NaN' : String(r), 'number']; } },
       notes: 'getTotal(3, 250) даёт те же 750, что и 250 × 3, но смысл перепутан: цена 3 сома и 250 штук. Последний вызов getTotal(250) без второго аргумента: count = undefined, результат NaN.' },
     { optional: true, self: "Проверьте себя: функция печатает, но ничего не возвращает.", type: 'quiz', vote: true, tag: 'проверка', section: 'return', title: 'Что <em>попало в sum</em>?', lead: 'Печать внутри функции.', minutes: 1,
-      code: 'function getTotal(price, count) {\n  console.log(price * count);\n}\nconst sum = getTotal(100, 3);\nconsole.log(sum);', question: 'Что выведется?', choices: ['300, потом undefined', '300, потом 300', 'undefined', 'Ошибка'], correct: 0,
+      code: 'function getTotal(price, count) {\n  console.log(price * count);\n}\nconst sum = getTotal(100, 3);\nconsole.log(sum);', question: 'Что выведется?', choices: ['300, потом 300', '300, потом undefined', 'undefined', 'Ошибка'], correct: 1,
       explain: 'Внутри функция напечатала 300. `return` нет, поэтому в `sum` попал `undefined`, его и вывел второй `console.log`.', notes: 'Голосование. Чаще выбирают «300, потом 300». Спросите: «что функция вернула?» Ничего, значит undefined.' },
     { self: "Откройте VS Code и напишите сами: заполните заготовку и сверьте консоль с «Проверкой».", type: 'try', tag: 'заполните пропуски', section: 'return', title: 'Сумма <em>двух заказов</em>', lead: 'Как отдать результат и что с ним сделать?', minutes: 2,
       code: '// данных нет, пишем с нуля', task: 'Функция `getTotal(price, count)` возвращает сумму. Выведите сумму двух заказов: 250 × 2 и 180 × 3.',
@@ -188,7 +188,7 @@ window.LESSON = {
       items: [['Как читать', '`cost = 150`: нет аргумента, берём 150.', 'default parameter — значение по умолчанию'], ['Не передали', '`addDelivery(500)` даёт 650.', 'optional — необязательный'], ['Передали 0', '`0` тоже значение: даёт 500.', 'argument — аргумент']],
       notes: 'Значение по умолчанию срабатывает, только когда аргумента нет (undefined). 0 и пустая строка "" это переданные значения. Спросите: «что выведет addDelivery()?» NaN: у sum значения по умолчанию нет, undefined + 150.' },
     { self: "Проверьте себя: стоимость доставки передали, и это 0.", type: 'quiz', vote: true, tag: 'проверка', section: 'По умолчанию', title: 'Доставка <em>за 0</em>', lead: 'Самовывоз: клиент заберёт сам.', minutes: 1,
-      code: 'function addDelivery(sum, cost = 150) {\n  return sum + cost;\n}\nconsole.log(addDelivery(1000, 0));', question: 'Что выведется?', choices: ['1000', '1150', 'NaN', '0'], correct: 0,
+      code: 'function addDelivery(sum, cost = 150) {\n  return sum + cost;\n}\nconsole.log(addDelivery(1000, 0));', question: 'Что выведется?', choices: ['1150', '1000', 'NaN', '0'], correct: 1,
       explain: '0 передали сами, это значение. 150 берётся, только когда второго аргумента нет.', notes: 'Голосование. Кто выбрал 1150, думает, что 0 это «пусто». Нет: 0 передали.' },
 
     // ── тема 5: ранний выход

@@ -132,7 +132,7 @@
         code: 'const btn = document.querySelector("button");\nfunction save() {\n  console.log("Сохранено");\n}\nbtn.addEventListener("click", save);', question: 'Когда выведется «Сохранено»?', choices: ['Сразу при загрузке', 'При каждом клике', 'Никогда', 'Один раз при первом клике'], correct: 1,
         explain: '`save` без скобок: функцию отдали слушателю, браузер вызывает её при каждом клике. Сегодня так же, только событие другое: «форму отправили».', notes: 'Голосование с устройств (кнопка на слайде).' },
       { self: "Разминка по типам: строка плюс число склеиваются, `Number()` делает из строки число.\n\nСегодня это главная ловушка: всё, что человек ввёл в поле, приходит строкой.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>строку и число</em>', lead: 'Сегодня всё, что ввели в поле, будет текстом.', minutes: 2,
-        code: 'const age = "15";\nconsole.log(age + 1, Number(age) + 1);', question: 'Что выведется?', choices: ['151 16', '16 16', '151 151', 'NaN 16'], correct: 0,
+        code: 'const age = "15";\nconsole.log(age + 1, Number(age) + 1);', question: 'Что выведется?', choices: ['16 16', '151 16', '151 151', 'NaN 16'], correct: 1,
         explain: '`"15" + 1` склеивает строки: `"151"`. `Number("15") + 1` даёт 16. Возраст из поля формы тоже строка.', notes: 'Если много ответов «16 16», это и есть сегодняшняя ловушка с полем возраста.' },
 
       // ── без кода
@@ -171,7 +171,7 @@
         items: [['Галочка', '`gift.checked`: `true`, если отмечена, иначе `false`.', 'checked — отмечено'], ['Список', '`delivery.value`: значение выбранного пункта, не текст.', 'select — выпадающий список'], ['Переключатель', '`[name=pay]:checked`: отмеченный кружок группы `pay`.', 'radio button — переключатель']],
         notes: 'Покажите на форме заказа из домашнего задания: подарочная упаковка (галочка), получение (список), оплата (кружки). Скажите: [name=pay] ищет по атрибуту name так же, как #id ищет по id.' },
       { self: "Проверьте себя: способ оплаты выбирают кружками с `name=\"pay\"`. Отметили кружок «Наличными».", type: 'quiz', vote: true, tag: 'проверка', section: 'Выбор', title: 'Что выбрали <em>в переключателе</em>?', lead: 'Отметили кружок «Наличными».', minutes: 1,
-        code: '// <input type="radio" name="pay" value="cash"> Наличными\nconst pay = document.querySelector("[name=pay]:checked");\nconsole.log(pay.value);', question: 'Что выведется?', choices: ['cash', 'Наличными', 'true', 'pay'], correct: 0,
+        code: '// <input type="radio" name="pay" value="cash"> Наличными\nconst pay = document.querySelector("[name=pay]:checked");\nconsole.log(pay.value);', question: 'Что выведется?', choices: ['Наличными', 'cash', 'true', 'pay'], correct: 1,
         explain: 'Нашёлся отмеченный кружок группы `pay`. Его `value` равен "cash", а текст «Наличными» рядом с кружком в `value` не попадает.', notes: 'Голосование. Частый ответ «Наличными»: это текст для человека, а программа получает value.' },
 
       // ── тема 4: ошибка у поля, return и reset

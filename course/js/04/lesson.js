@@ -144,7 +144,7 @@ window.LESSON = {
       code: 'let x = 10;\nx %= 3;\nconsole.log(x);', question: 'Что выведется?', choices: ['3', '1', '0', '30'], correct: 1,
       explain: '`x %= 3` значит `x = x % 3`. 10 = 3 · 3 + 1, остаток `1`.', notes: 'Голосование с устройств (кнопка на слайде).' },
     { self: "Разминка по уроку 2: пустая строка ложная, непустая истинная. Сегодня `true` и `false` будут ответами на вопросы.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>Boolean</em>', lead: 'Урок 2: да или нет?', minutes: 2,
-      code: 'console.log(Boolean(""), Boolean("Ош"));', question: 'Что выведется?', choices: ['false true', 'true true', 'false false', 'true false'], correct: 0,
+      code: 'console.log(Boolean(""), Boolean("Ош"));', question: 'Что выведется?', choices: ['true false', 'true true', 'false false', 'false true'], correct: 3,
       explain: 'Пустая строка ложная, непустая истинная. Сегодня это пригодится в теме 5.', notes: 'Голосование с устройств. Если ошиблись: пустая строка ложная, любая непустая истинная. Сегодня это понадобится в теме про значение по умолчанию.' },
 
     // ── без кода
@@ -194,10 +194,10 @@ window.LESSON = {
       notes: 'Приоритет: ! → сравнения → && → ||. Спросите: «а если isVip = true?» fastLane станет true.' },
     { optional: true, self: "Слева код, справа переменные и консоль. Нажимайте «Дальше» и до нажатия угадывайте: пустят или нет?", type: 'run', demo: 'access', tag: 'по шагам', section: 'Логика', title: 'Кинотеатр: <em>кого пускаем</em>', lead: 'Возраст, билет, VIP по строчкам.', minutes: 3, notes: 'Перед каждым шагом голосование руками: true или false.' },
     { optional: true, self: "Проверьте себя: число от 3 до 10?", type: 'quiz', vote: true, tag: 'проверка', section: 'Логика', title: 'В <em>диапазоне</em>?', lead: 'Число от 3 до 10 или нет?', minutes: 1,
-      code: 'const a = 5;\nconsole.log(a > 3 && a < 10);', question: 'Что выведется?', choices: ['true', 'false', '5', 'Ошибка'], correct: 0,
+      code: 'const a = 5;\nconsole.log(a > 3 && a < 10);', question: 'Что выведется?', choices: ['Ошибка', 'false', '5', 'true'], correct: 3,
       explain: '`5 > 3` даёт `true`, `5 < 10` даёт `true`. `true && true` даёт `true`.', notes: 'Голосование. Обычно справляются. Спросите: «а если a = 12?» Вторая часть даёт false, значит и всё выражение false.' },
     { optional: true, self: "Проверьте себя: `&&` выполняется раньше `||`, как умножение раньше сложения.", type: 'quiz', vote: true, tag: 'проверка', section: 'Логика', title: 'Что раньше: <em>&& или ||</em>?', lead: 'Как умножение идёт до сложения.', minutes: 1,
-      code: 'console.log(true || false && false);', question: 'Что выведется?', choices: ['true', 'false', 'undefined', 'Ошибка'], correct: 0,
+      code: 'console.log(true || false && false);', question: 'Что выведется?', choices: ['Ошибка', 'false', 'undefined', 'true'], correct: 3,
       explain: 'Сначала `false && false` даёт `false`. Потом `true || false` даёт `true`. Сомневаетесь, ставьте скобки.', notes: 'Голосование. Ошибаются, читая слева направо. Скажите: && выполняется раньше ||, как умножение раньше сложения. Сомневаетесь, ставьте скобки.' },
     { self: "Откройте VS Code и напишите сами: перепишите данные, заполните заготовку и сверьте консоль с «Проверкой».", type: 'try', tag: 'заполните пропуски', section: 'Логика', title: 'Детский <em>лагерь</em>', lead: 'Какой знак соединит условия?', minutes: 2,
       code: 'const age = 12;\nconst hasTicket = true;', task: 'В лагерь берут с 7 до 17 лет включительно, и нужен билет. Выведите, можно ли поехать.',

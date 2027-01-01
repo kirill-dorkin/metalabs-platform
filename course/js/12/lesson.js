@@ -141,7 +141,7 @@
         code: 'const menu = [\n  { name: "Чай", price: 180 },\n  { name: "Кофе", price: 250 },\n];\nconsole.log(menu[1].price);', question: 'Что выведется?', choices: ['180', '250', '"Кофе"', 'undefined'], correct: 1,
         explain: '`menu[1]` это второй объект, у него `price` равно 250. Сегодня будем обрабатывать такие массивы целиком.', notes: 'Голосование с устройств (кнопка на слайде). 30–70% верных: минута обсудить с соседом и переголосовать.' },
       { self: "Разминка по уроку 7: функцию можно передать в другую функцию. `checkout` получил стрелку в параметр `rule` и сам её вызвал с ценой 1000.\n\nМетоды массивов устроены так же: вы даёте им стрелку, а метод вызывает её для каждого элемента.", type: 'quiz', vote: true, tag: 'разминка', section: 'Разминка', title: 'Вспомним <em>функцию в параметре</em>', lead: 'Урок 7: правило скидки передали в checkout.', minutes: 2,
-        code: 'const checkout = (price, rule) => rule(price);\n\nconsole.log(checkout(1000, (p) => p * 0.9));', question: 'Что выведется?', choices: ['900', '1000', 'undefined', 'ошибка'], correct: 0,
+        code: 'const checkout = (price, rule) => rule(price);\n\nconsole.log(checkout(1000, (p) => p * 0.9));', question: 'Что выведется?', choices: ['1000', '900', 'undefined', 'ошибка'], correct: 1,
         explain: 'В `rule` пришла стрелка `(p) => p * 0.9`, и `checkout` вызвал её с 1000. Сегодняшние методы делают так же: вызывают вашу стрелку для каждого элемента.', notes: 'Если много «1000»: проговорите, что rule(price) это вызов пришедшей стрелки. Мостик: forEach, map, filter и reduce тоже получают стрелку и сами её вызывают.' },
 
       // ── без кода: какой метод
@@ -198,7 +198,7 @@
         how: 'const total = prices.___((sum, p) => sum + ___, ___);\nconsole.log(total);', answer: 'const total = prices.reduce((sum, p) => sum + p, 0);\nconsole.log(total);', expect: ['900'],
         lines: [['prices.reduce(…)', 'свернуть массив в одно число.'], ['sum + p', 'к копилке прибавляем цену.'], [', 0', 'копилка начинает с нуля.']], notes: 'Спросите: «а если старт 100?» 1000.' },
       { optional: true, self: "Проверьте себя: у `reduce` забыли второй аргумент, старт копилки. Что выведется?", type: 'quiz', vote: true, tag: 'проверка', section: 'reduce', title: 'Забыли <em>старт</em>', lead: 'reduce без второго аргумента.', minutes: 2,
-        code: 'const orders = [{ price: 100 }, { price: 200 }];\nconst total = orders.reduce((sum, o) => sum + o.price);\nconsole.log(total);', question: 'Что выведется?', choices: ['[object Object]200', '300', 'NaN', '0'], correct: 0,
+        code: 'const orders = [{ price: 100 }, { price: 200 }];\nconst total = orders.reduce((sum, o) => sum + o.price);\nconsole.log(total);', question: 'Что выведется?', choices: ['300', '[object Object]200', 'NaN', '0'], correct: 1,
         explain: 'Без старта копилкой становится первый элемент, то есть объект. Объект плюс число склеиваются в строку. Поэтому старт пишут всегда: `, 0`.', notes: 'Голосование с устройств. Если разброс, вернитесь на конвейер reduce.' },
 
       // ── тема 5: цепочка

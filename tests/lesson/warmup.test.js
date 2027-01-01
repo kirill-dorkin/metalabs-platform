@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { startServer, BANK } from './helpers.js';
 import { getDb } from '../../server/db.js';
 import { planFor, lessonPlan } from '../../server/services/pace.js';
+import { slidesOf } from '../../server/services/warmup.js';
 
 test('разминка под группу: по ошибкам группы, ученику без ответа, закрепляется при «Вести урок»', async () => {
   const { call, server } = await startServer();
@@ -35,6 +36,15 @@ test('разминка под группу: по ошибкам группы, у
     assert.match(stud, /"correct":-1/); assert.doesNotMatch(stud, /Почему этот вопрос/);
     const teach = (await call('GET', `/api/slides/js/15.js?k=${code}`)).data;
     assert.match(String(teach), /Почему этот вопрос: не освоили 2 из 2/);
+    // 02.01: в банке верный вариант почти всегда первый, и порядок из банка выдавал ответ в исходнике страницы. Порядок свой у каждого
+    // набора и один у учителя и учеников; набор, закреплённый раньше (без order), остаётся как был: на него записаны голоса
+    const added = (t) => JSON.parse(/var add=(\[.*?\]);var at=/.exec(String(t))[1])[0];
+    const p0 = w.picks[0] || (await call('GET', `/api/teacher/lessons/js/15/warmup?group=${g.id}`)).data.picks[0], q0 = BANK.lessons[0].questions.find((q) => q.id === p0.qid);
+    assert.deepEqual([...p0.order].sort(), q0.options.map((_, i) => i), 'порядок вариантов закреплён вместе с вопросом');
+    assert.deepEqual(added(stud).choices, p0.order.map((i) => q0.options[i]));
+    assert.deepEqual(added(teach).choices, added(stud).choices);
+    assert.equal(added(teach).choices[added(teach).correct], q0.options[[q0.correct].flat()[0]], 'верный вариант учителя тот же');
+    assert.deepEqual(slidesOf([{ ...p0, order: undefined }], { withAnswers: true })[0].choices, q0.options);
     // «Вести урок» — набор закреплён; менять нельзя
     await call('POST', `/api/live/${code}/go`, { state: { slide: 0 } });
     const m = await db.get('SELECT id FROM class_meetings WHERE room_code = ?', [code]);
