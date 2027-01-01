@@ -608,8 +608,9 @@ export function createApi() {
     if (why) throw new HttpError(403, `Доступ приостановлен: ${why}. Напишите менеджеру.`, { blocked: true });
     next();
   }));
-  // все презентации открыты (21.12): ещё не пройденный урок — ссылка «сам» без группы (без трансляции и без отметки на уроке)
-  api.get('/me/:token/open/:track/:n', rateLimit(600), wrap(async (req, res) => res.redirect(302, await cabinet.selfLink(req.params.token, lessonId(req)))));
+  // все презентации открыты (21.12): ещё не пройденный урок — ссылка «сам» без группы (без трансляции и без отметки на уроке).
+  // Это переход: ключ заменили или урока нет в программе — в кабинет, а не на белый экран с ответом сервера (02.01)
+  api.get('/me/:token/open/:track/:n', rateLimit(600), wrap(async (req, res) => res.redirect(302, await cabinet.selfLink(req.params.token, lessonId(req)).catch((e) => { if (e.status === 404) return '/me/'; throw e; }))));
   api.get('/me/:token/cabinet', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token, Date.now(), { visit: req.query.look !== '1' }))));
   api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal, req.body?.kind))));
   api.post('/me/:token/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByToken(req.params.token, req.body || {}))));
@@ -617,7 +618,7 @@ export function createApi() {
   // отзыв ученика и ответ менеджера (26.12, server/services/reviews.js): оставить отзыв; «ответ прочитан» — открыл «Профиль»
   api.post('/me/:token/reviews', dbLimit('review', 30), wrap(async (req, res) => res.json(await reviews.add(req.params.token, req.body || {}))));
   api.post('/me/:token/reviews/seen', dbLimit('review-seen', 120), wrap(async (req, res) => res.json(await reviews.seen(req.params.token))));
-  api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device))));
+  api.post('/me/:token/excuse', dbLimit('excuse', 10), wrap(async (req, res) => res.json(await cabinet.excuse(req.params.token, req.body?.reason, clientIp(req), req.body?.device, req.body?.at))));
   api.get('/me/:token/practice/:track/:n', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.practiceOf(req.params.token, lessonId(req)))));
   api.post('/me/:token/practice/:track/:n/:part', dbLimit('practice', 300),
     express.raw({ type: ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'], limit: '4mb' }),

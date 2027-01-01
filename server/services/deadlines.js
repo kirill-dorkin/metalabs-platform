@@ -30,7 +30,9 @@ export async function ofGroup(group, p, now = Date.now()) {
     (await getDb()).all('SELECT lesson_id, started_at, ended_at FROM class_meetings WHERE (group_id = ? OR joint_group = ?) AND started_at >= ? ORDER BY started_at', [group.id, group.id, from])]);
   const meets = rows.map((m) => ({ id: canon(m.lesson_id), at: Number(m.started_at), end: Number(m.ended_at) || null })).filter((m) => !m.end || m.end - m.at >= REAL);
   // пара прошла, а следа занятия нет (отменить забыли, преподаватель не смог): уроком не считаем, срок уходит на следующую
-  const held = (t) => t > now - NEAR || meets.some((m) => Math.abs(m.at - t) <= NEAR) || lessons.some((l) => l.date >= t - NEAR && l.date <= t + DAY / 2);
+  // программа пройдена: следующего урока не будет, и срок по нему не ставим (02.01)
+  const over = p.set && p.done >= p.total;
+  const held = (t) => (!over && t > now - NEAR) || meets.some((m) => Math.abs(m.at - t) <= NEAR) || lessons.some((l) => l.date >= t - NEAR && l.date <= t + DAY / 2);
   const off = new Set(ch.map((c) => c.slot));
   const slots = [...scheduledSlots(group.schedule || [], from, now + AHEAD).filter((t) => !off.has(t) && !settings.isOff(hol, t)), ...ch.filter((c) => c.kind === 'move' && c.to >= from).map((c) => c.to)].filter(held);
   const times = [...slots, ...meets.filter((m) => !slots.some((t) => Math.abs(m.at - t) <= NEAR)).map((m) => m.at)].sort((a, b) => a - b);

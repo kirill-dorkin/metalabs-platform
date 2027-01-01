@@ -331,7 +331,7 @@ function answered() {
 }
 async function act(b) {
   const it = cur();
-  if (b.dataset.challenge) { busy = true; fail = ''; const from = H(); let r = null, d = {}; try { r = await io.post('/battles', { opponent: b.dataset.challenge }); d = await r.json().catch(() => ({})); } catch (e) { d = { error: e.message }; } busy = false; if (!r?.ok) { fail = d.error || 'Не получилось'; io.render(); return; } if (H() !== from) return; /* ушёл в другой раздел: в игру не утаскиваем */ location.hash = '#/train/battle/' + d.id; return; }
+  if (b.dataset.challenge) { busy = true; fail = ''; const from = H(); let r = null, d = {}; try { r = await io.post('/battles', { opponent: b.dataset.challenge }); d = await r.json().catch(() => ({})); } catch (e) { d = { error: e.message }; } if (r && !r.ok) BH = await io.get('/battles').catch(() => BH); /* вызов уже есть, а ответ потерялся: список показывает его (02.01) */ busy = false; if (!r?.ok) { fail = d.error || 'Не получилось'; io.render(); return; } if (H() !== from) return; /* ушёл в другой раздел: в игру не утаскиваем */ location.hash = '#/train/battle/' + d.id; return; }
   if (b.dataset.decline) { gone.add(b.dataset.decline); busy = true; await io.post('/battles/' + b.dataset.decline + '/decline', {}).catch(() => {}); busy = false; return load('train'); }
   if (b.hasAttribute('data-more')) { made = 0; return load('more'); }
   if (b.hasAttribute('data-again')) { made = 0; return load('more'); } // подготовка: следующая порция вопросов тестирования

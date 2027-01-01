@@ -16,6 +16,13 @@
     .bar a{background:var(--accent);color:#101114;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:12px}
     .bar a.sec{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
     h2{font:500 14px "JetBrains Mono",monospace;color:var(--muted);margin:26px 0 8px}
+    /* шпаргалка урока (/app/sheet.js): текст, а не файл с кодом */
+    .sheet h2{font:700 18px/1.3 Inter,system-ui,sans-serif;color:var(--ink);margin:28px 0 10px}
+    .sheet ul,.sheet ol{margin:0;padding-left:22px;font-size:16px;line-height:1.55}.sheet li{margin:6px 0;overflow-wrap:anywhere}
+    .sheet code{font:500 .92em "JetBrains Mono",monospace;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-variant-ligatures:none;overflow-wrap:anywhere}
+    .sheet table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}.sheet th{color:var(--muted);font-size:13px;font-weight:600}
+    .sheet :is(th,td){hyphens:auto;text-align:left;vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+    @media(max-width:600px){.sheet table{font-size:13px}.sheet :is(th,td){padding-right:6px}}
     pre code{font:inherit;color:var(--ink)}
     pre{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px 20px;overflow:auto;font:500 14px/1.7 "JetBrains Mono",monospace;margin:0;white-space:pre-wrap;font-variant-ligatures:none}
     .st{color:#7b45d6;font-weight:700}.lb{color:#1d7fb8;font-weight:700}.ok{color:#3f8a12;font-weight:700}.no{color:#c8364a;font-weight:700}.br{color:#a3a6af}
@@ -26,10 +33,10 @@
 <main>
   <div class="kicker" id="kicker">MetaLabs</div>
   <h1 id="title">ТЗ</h1>
-  <p class="lead">Здесь только задание. Код пишем сами — под каждым пунктом. Скачайте ZIP и откройте папку в VS Code.</p>
+  <p class="lead" id="lead">Здесь только задание. Код пишем сами — под каждым пунктом. Скачайте ZIP и откройте папку в VS Code.</p>
   <div class="bar"><a id="zip" href="#">↓ Скачать ZIP</a><a class="sec" id="back" href="/">← К презентации</a></div>
   <div id="files"></div>
-  <p style="margin-top:28px;text-align:center"><a href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="color:var(--muted);font-size:13px;text-decoration:none;opacity:.8">Разработано <b>MicroStudio</b></a></p>
+  <p style="margin-top:28px;text-align:center"><a href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="color:var(--muted);font-size:13px;text-decoration:none">Разработано <b>MicroStudio</b></a></p>
 </main>
 <script type="module">
   import { esc, highlight, codeInText, fileLang } from '/app/core.js';
@@ -39,7 +46,7 @@
   const lesson0 = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
   const lesson = LEGACY[lesson0] || lesson0;
   const part = (q.get('p') || 'homework').replace(/[^a-z]/gi, '');
-  const NAMES = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+  const NAMES = { start: 'Старт', html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
   // подсветка ТЗ внутри комментариев: шаги, метки «Что / Зачем / Проверка», рамки. Сам код раскрашен, как везде
   const paint = (text, file) => (fileLang(file) === 'text' ? text.split('\n').map((l) => line(l)).join('\n') : highlight(text, fileLang(file)).replace(/<span class="tk-com">([\s\S]*?)<\/span>/g, (_, c) => '<span class="tk-com">' + unesc(c).split('\n').map((l) => line(l, fileLang(file) === 'js' ? 'js' : undefined)).join('\n') + '</span>'));
   const unesc = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -60,7 +67,7 @@
   const s = document.createElement('script');
   s.src = '/' + lesson + '/meta.js'; // открытые сведения урока: название и файлы заданий (слайды отдаёт только сервер)
   s.onload = () => {
-    const L = window.LESSON, set = (L.materials || {})[part];
+    const sheet = part === 'summary', L = window.LESSON, set = sheet ? { title: 'Шпаргалка', files: [] } : (L.materials || {})[part];
     if (!set) { document.getElementById('title').textContent = 'Задание не найдено'; return; }
     const full = NAMES[L.track] + ' #' + L.n + '. ' + L.title;
     document.getElementById('kicker').textContent = full;
@@ -69,6 +76,13 @@
     document.getElementById('zip').href = ZIP;
     document.getElementById('back').href = '/' + lesson + '/';
     const box = document.getElementById('files');
+    if (sheet) { // пришли из кабинета (me=1): назад на страницу урока
+      for (const id of ['lead', 'zip']) document.getElementById(id).remove();
+      if (fromMe) { const b = document.getElementById('back'); b.textContent = '← К уроку'; b.href = '/me/lesson/' + lesson; }
+      box.className = 'sheet';
+      Promise.all([import('/app/sheet.js'), fetch('/' + lesson + '/materials/SUMMARY.md').then((r) => (r.ok ? r.text() : Promise.reject()))])
+        .then(([m, t]) => { box.innerHTML = m.sheetHtml(t, lesson.split('/')[0]); }).catch(() => { box.textContent = 'Не получилось загрузить шпаргалку: обновите страницу'; });
+    }
     set.files.forEach(async (f) => {
       const h = document.createElement('h2'); h.textContent = part + '/' + f;
       const pre = document.createElement('pre');

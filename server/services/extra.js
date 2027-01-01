@@ -155,6 +155,12 @@ export async function upcomingOfStudent(studentId, now = Date.now()) {
   return rows.map((r) => { const v = view(r, n); return { at: v.at, minutes: v.minutes, teacher: v.teacher.name, place: v.place, topic: v.topic }; });
 }
 
+// кабинет ученика: снятые и перенесённые, время которых ещё не прошло. Раньше строка пропадала без следа (02.01)
+export async function goneOfStudent(studentId, now = Date.now()) {
+  return (await (await getDb()).all("SELECT at, moved_to_at FROM extra_lessons WHERE student_id = ? AND status IN ('moved', 'cancelled') AND at > ? ORDER BY at", [studentId, now]))
+    .map((r) => ({ extra: true, slot: Number(r.at), to: r.moved_to_at ? Number(r.moved_to_at) : null }));
+}
+
 // кабинет преподавателя: его назначенные доп. занятия (с именем ученика)
 export async function ofTeacher(uid, now = Date.now()) {
   const rows = await (await getDb()).all("SELECT e.*, s.full_name FROM extra_lessons e JOIN students s ON s.id = e.student_id WHERE e.teacher_id = ? AND e.status = 'planned' AND e.at > ? ORDER BY e.at", [uid, now - LEN]);

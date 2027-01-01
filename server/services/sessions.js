@@ -163,6 +163,9 @@ async function assertFree(g, t, s, onlyMoved = false) {
   if (g.teacherId && await db.get("SELECT id FROM substitutions WHERE teacher_id = ? AND status = 'accepted' AND at > ? AND at < ?", [g.teacherId, t - PAIR, t + PAIR])) no(409, 'В это время преподаватель подменяет другого учителя');
   const extras = await db.all("SELECT teacher_id, place FROM extra_lessons WHERE status = 'planned' AND at > ? AND at < ?", [t - LEN, t + PAIR]);
   if (g.teacherId && extras.some((x) => x.teacher_id === g.teacherId)) no(409, 'В это время у преподавателя доп. занятие');
+  // и ученик: у него на это время доп. занятие (02.01: перенос проходил молча, и у ученика было два занятия в одну минуту)
+  const kid = await db.get("SELECT s.full_name FROM extra_lessons e JOIN students s ON s.id = e.student_id WHERE e.status = 'planned' AND s.archived = 0 AND s.group_id IN (?, ?) AND e.at > ? AND e.at < ?", [...pairIds(g), t - LEN, t + PAIR]);
+  if (kid) no(409, `В это время доп. занятие у ученика: ${kid.full_name}`);
   const inRoom = g.room && busy.find((o) => o.room === g.room);
   if (inRoom) no(409, `Аудитория ${g.room} в это время занята: «${inRoom.title}»`);
   const rooms = busy.filter((o) => !busy.some((x) => x.id === o.jointWith && x.id < o.id)).map((o) => `«${o.title}»`).concat(extras.filter((x) => x.place === 'room').map(() => 'доп. занятие'));

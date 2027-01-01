@@ -408,7 +408,9 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 
 /* 320: шапке не хватало 15 точек, и кнопка профиля уходила за край: остаётся один знак, без слова */
 @media (max-width: 345px) { .me-in .me-top > .me-brand { width: 22px; gap: 14px; overflow: hidden; } .me-in .me-now .me-line { flex-wrap: wrap; gap: 0 12px; } .me-in .me-open { padding: 0 12px; } }
-@media (max-width: 1023px) { .me-streak-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .me-streak { padding: 0 11px 0 9px; } }
+@media (max-width: 1023px) { html:has(.me-in) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } /* внизу висит меню: кнопка в фокусе останавливается над ним (02.01) */ .me-streak-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .me-streak { padding: 0 11px 0 9px; } }
+/* крупный масштаб телефона (уже 320): остановки «Пути» без волны, иначе «Открыть урок» уходит за край (02.01) */
+@media (max-width: 319px) { .me-sc .me-st { --dx: 0px !important; } }
 /* планшет и шире: кнопка дела не на всю ширину; под отрезками дорожки — названия блоков и счёт */
 @media (min-width: 720px) {
   .me-do .action { justify-self: start; min-width: 240px; }
@@ -475,7 +477,7 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-open { position: absolute; right: 40px; top: 50%; margin: -22px 0 0; } /* одна вертикаль у всех уроков: справа от неё у уроков с шагами стоит стрелка раскрытия */
 }
 @media (hover: hover) and (pointer: fine) { .me-open:hover { background: var(--surface); } .me-link:hover, .me-all > summary:hover { text-decoration: underline; } .me-nav a:hover { color: var(--text); } }
-@media (prefers-reduced-motion: reduce) { .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-dlg, .me-scene, .me-pill, .me-kind span, .me-yt-big, .me-yt-bar button, .me-open, .me-tool { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .me-motion { display: none; } /* движение уже остановлено системой */ .h-new { animation: none; } .me .action, .me-isl, .me-l > summary::after, .me-dlg, .me-scene, .me-pill, .me-kind span, .me-yt-big, .me-yt-bar button, .me-open, .me-tool { transition: none; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .me-h1 { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em; }
 
@@ -585,7 +587,7 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .tr-right .tr-code { background: color-mix(in srgb, var(--surface) 70%, transparent); }
 .tr-res .me-link { margin: 0; padding: 12px 0; text-decoration: none; white-space: normal; }
 .tr-fail { color: var(--bad); font-size: 13px; }
-.me .tr-go { width: 100%; scroll-margin-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } /* на телефоне внизу висит меню */
+.me .tr-go { width: 100%; }
 .tr-task:focus { outline: none; }
 .me .tr-go:disabled { opacity: 1; cursor: default; border-color: transparent; background: var(--tr-fill); color: var(--muted); box-shadow: inset 0 0 0 1px var(--tr-edge); }
 .me .tr-go:disabled:active { transform: none; }
@@ -745,11 +747,11 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 /* «Отзыв о курсе» в «Профиле» (26.12, docs/UX.md §5з73): пять звёзд — радиокнопки, выбранная и те, что левее, закрашены */
 .me-stars { border: 0; padding: 0; margin: 0; display: flex; gap: 2px; align-items: center; }
 .me-stars legend { float: left; margin-right: 10px; padding: 0; }
-.me-stars label { display: grid; place-items: center; width: 44px; height: 44px; font-size: 28px; font-weight: 700; line-height: 1; color: var(--line-2); cursor: pointer; border-radius: 10px; }
-@media (max-width: 340px) { .me-stars { gap: 0; } .me-stars label { width: 42px; } }
+.me-stars label { display: grid; place-items: center; width: 44px; height: 44px; font-size: 28px; font-weight: 700; line-height: 1; color: color-mix(in srgb, var(--text) 50%, var(--surface)); cursor: pointer; border-radius: 10px; }
+@media (max-width: 340px) { .me-stars { gap: 0; flex-wrap: wrap; } .me-stars legend { width: 100%; } .me-stars label { width: 38px; } }
 .me-stars input:focus-visible + label { outline: 2px solid var(--brand); outline-offset: -2px; }
 .me-stars label:has(~ input:checked), .me-stars input:checked + label { color: var(--orange); }
-@media (hover: hover) { .me-stars:hover label { color: var(--orange); } .me-stars label:hover ~ label { color: var(--line-2); } }
+@media (hover: hover) { .me-stars:hover label { color: var(--orange); } .me-stars label:hover ~ label { color: color-mix(in srgb, var(--text) 50%, var(--surface)); } }
 .me-stars-v { color: var(--orange); letter-spacing: 1px; } .me-stars-v i { font-style: normal; color: var(--line-2); }
 .me-rv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 .me-rv-list > li { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--line); }

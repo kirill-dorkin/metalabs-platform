@@ -105,7 +105,7 @@ function signIn(box) {
       ${field('password', 'Пароль', 'type="password" maxlength="200" autocomplete="current-password"')}
       <button class="action">Войти</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
-      <p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Я забыл пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>
+      <p class="me-hint">Забыли пароль? <a class="me-link" href="${waLink('Здравствуйте! Не помню пароль от кабинета MetaLabs.')}" target="_blank" rel="noopener">Напишите менеджеру</a>: он пришлёт ссылку для нового пароля.</p>
     </form>`;
   wire(box, async (f) => {
     const { a, p } = await post('/api/account/login', { login: f.login.value, password: f.password.value });
@@ -151,6 +151,7 @@ async function account(box, given) {
       let r;
       // ответ потерялся, а пароль уже сменён: прежний ключ не подходит, и форма отвечала «Войдите заново» без поля входа (27.12)
       try { r = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); } catch (x) {
+        if (x.status === 403) return account(box); // пароль уже задан в соседней вкладке: дальше следующий шаг (02.01)
         if (x.status !== 401) throw x;
         ls.del('mlp_acc'); signIn(box); box.querySelector('#enMsg').textContent = 'Похоже, пароль уже сохранён: войдите с новым паролем.'; return;
       }
@@ -159,12 +160,8 @@ async function account(box, given) {
     return;
   }
   if (s.step === 'group') {
+    if (s.k) return open(s.k); // закончил курс, заморожен или ушёл: кабинет с прогрессом тот же, что по личной ссылке, и сам говорит, как вернуться (02.01)
     title('Вход'); sub(s.name);
-    if (s.left) { // 27.12: заморожен или ушёл из группы
-      box.innerHTML = `<h2 class="en-q">${s.left === 'freeze' ? 'Обучение заморожено' : 'Вы сейчас не в группе'}</h2><p class="me-hint">Ваш прогресс сохранён. Чтобы вернуться к учёбе, напишите менеджеру.</p>
-      <a class="action" href="${waLink(me + ' Хочу вернуться к учёбе.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
-      return;
-    }
     box.innerHTML = `<h2 class="en-q">Аккаунт активирован</h2><p class="me-hint">Менеджер поставит вас в группу, и здесь откроются уроки, презентации и задания. Обычно это занимает день.</p>
       <a class="action secondary" href="${waLink(me + ' Аккаунт активирован, жду группу.')}" target="_blank" rel="noopener">Написать менеджеру</a>`;
     return;
@@ -173,7 +170,7 @@ async function account(box, given) {
     title('Подтвердите почту'); sub('');
     box.innerHTML = `<h2 class="en-q">Мы отправили письмо на ${esc(s.login)}</h2><p class="me-hint">Откройте ссылку из письма, и здесь откроется следующий шаг. Нет письма за 5 минут: проверьте папку «Спам».</p>
       <form class="en-form" id="enForm" novalidate><button class="action secondary">Отправить письмо ещё раз</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>
-      <button type="button" class="action" id="enDone">Я подтвердил почту</button>`;
+      <button type="button" class="action" id="enDone">Почта подтверждена</button>`;
     wire(box, async () => { await post('/api/account/verify/resend', { a: ls.get('mlp_acc') }); box.querySelector('#enMsg').textContent = 'Письмо отправлено.'; box.querySelector('form button').disabled = false; box.querySelector('form button').textContent = 'Отправить письмо ещё раз'; });
     box.querySelector('#enDone').onclick = () => account(box);
     return;
@@ -200,7 +197,7 @@ async function account(box, given) {
       <button class="action">Готово</button>
       <p class="en-err" id="enMsg" aria-live="polite"></p>
     </form>`;
-    wire(box, async (f) => { await post('/api/account/mode', { a: ls.get('mlp_acc'), mode: f.mode.value }); open(s.k); });
+    wire(box, async (f) => { await post('/api/account/mode', { a: ls.get('mlp_acc'), mode: f.mode.value }).catch((x) => { if (x.status !== 403) throw x; /* уже указан в соседней вкладке (02.01) */ }); open(s.k); });
     return;
   }
   if (s.step === 'ready') return open(s.k);
@@ -314,10 +311,10 @@ async function dead() {
   asking = true;
   const r = await fetch('/api/me/' + encodeURIComponent(keyNow()) + '/cabinet', { cache: 'no-store' }).catch(() => null);
   asking = false;
-  if (r?.status === 403) { ls.del('mlp_me'); history.replaceState(null, '', '/me/'); return show(); } // блокировка из CRM: экран аккаунта скажет причину
+  if (r?.status === 403) { ls.del('mlp_me'); history.replaceState(null, '', location.pathname); return show(); } // блокировка из CRM: экран аккаунта скажет причину
   if (r?.status !== 404) return;
   ls.del('mlp_me');
-  history.replaceState(null, '', '/me/'); // негодный ключ из адреса тоже убрать
+  history.replaceState(null, '', location.pathname); // негодный ключ из адреса тоже убрать; раздел остаётся: после входа откроется он (02.01)
   show('Прежняя ссылка больше не действует. Войдите заново.');
 }
 const watcher = new MutationObserver(dead);
@@ -340,6 +337,8 @@ function init() {
   };
   watcher.observe(app, { childList: true }); dead();
 }
+// вышли или вошли под другим именем в соседней вкладке: эта не остаётся в прежнем кабинете (02.01)
+addEventListener('storage', (e) => { if (e.key === 'mlp_me' && !outBox.hidden) location.replace(location.pathname); });
 // вернулись кнопкой «назад»: me.js перерисовал страницу — вход рисуем заново
 addEventListener('pageshow', (e) => { if (e.persisted) init(); });
 init();

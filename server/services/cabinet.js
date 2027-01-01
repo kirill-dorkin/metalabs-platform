@@ -18,6 +18,9 @@ import { houseOf, incomeOf, KINDS } from './house.js';
 import * as grades from './grades.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
+// следующий урок ищем и за длинными каникулами, и у группы со стартом через месяц: за 14 дней кабинет писал «уроков нет», а срок
+// домашнего называл дату этого же урока (02.01)
+const AHEAD = 120;
 
 export async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
@@ -68,7 +71,9 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   const rep = await personalReport(token);
   const group = await groups.get(st.group_id);
   const p = await program(group.id, now);
-  const plan = await sessions.plan(group, p, now);
+  // убран из группы или на заморозке: уроки группы не его, звать на них некуда (02.01)
+  const gone = Number(st.archived) > 0;
+  const plan = gone ? [] : await sessions.plan(group, p, now, AHEAD);
   let next = null;
   if (plan[0] && plan[0].lessonId) {
     const room = await roomOf(group.id, plan[0].lessonId);
@@ -76,12 +81,14 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   }
   // 25.12: идёт эфир группы — кабинет зовёт на него, какой бы урок это ни был (live.liveOf); место группы в программе ещё не указано —
   // ученик видит хотя бы время занятия (soonAt), а не «Уроков по расписанию пока нет»
-  const on = await live.liveOf([group.id, group.jointWith].filter(Boolean), now);
+  const on = gone ? null : await live.liveOf([group.id, group.jointWith].filter(Boolean), now);
   if (on) next = { at: next && next.lessonId === on.lessonId ? next.at : now, lessonId: on.lessonId, name: lessonName(on.lessonId), title: topic(on.lessonId), path: `/${on.lessonId}/?live=${on.code}`, live: true };
   // причина, уже отправленная на это занятие: раньше кабинет забывал её при первом же переходе, и ученик не знал, дошла ли (02.01)
   const ex = next && await (await getDb()).get('SELECT reason FROM attendance_excuses WHERE student_id = ? AND for_at = ? ORDER BY created_at DESC LIMIT 1', [st.id, next.at]);
   if (ex) next.excuse = ex.reason;
-  const soonAt = !next && plan[0] ? plan[0].at : null;
+  // программа пройдена: пары в расписании ещё стоят, а урока на них не будет (02.01)
+  const soonAt = !next && plan[0] && !(p.set && p.done >= p.total) ? plan[0].at : null;
+  const changed = gone ? [] : (await sessions.changesWithHolidays(group, now)).filter((x) => Math.max(x.slot, x.to || 0) > now && x.slot >= (group.startsAt || 0)).map((x) => ({ slot: x.slot, to: x.to }));
   const passed = Object.fromEntries((await passedLinks(group.id, now)).map((x) => [x.lesson, x]));
   // оценки и работы (22.12, SPEC.md §7.35): тест урока обязателен и открывает ДЗ; оценки уроков и модулей; что подтянуть
   const full = await groups.get(group.id, { withArchived: true });
@@ -130,14 +137,19 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
         Math.max(best('homework'), l.practice?.homework?.best || 0), // и сданное архивом
         task: `/view/?l=${l.lessonId}&p=homework&me=1` } : null,
       parts: practice.PARTS.filter((part) => avail[part]).map((part) => ({ part, total: practice.checkedOf(avail[part]), done: best(part), task: `/view/?l=${l.lessonId}&p=${part}` })),
-      cheat: isIntro(l.lessonId) ? null : `/${l.lessonId}/materials/SUMMARY.md`, steps: stepsLeft(house.steps[l.lessonId], work),
+      cheat: isIntro(l.lessonId) ? null : `/view/?l=${l.lessonId}&p=summary&me=1`, steps: stepsLeft(house.steps[l.lessonId], work),
       // «как прошёл урок» — здесь же: кабинету хватает одного запроса вместо двух (раньше второй раз считался тот же отчёт)
       polls: l.polls, self: l.self, practice: l.practice, signals: l.signals,
     };
   }));
+  // «тестов с результатом от 70%: 2 из 5» — те же тесты, что в «Заданиях»: раньше урок шёл в счёт, только когда его тест сдал кто-то из группы,
+  // и «из 4» само становилось «из 5» (02.01)
+  const early = new Set(p.tracks.flatMap((t) => t.lessons).filter(before).map((l) => l.id));
+  const tests = lessons.filter((l) => l.test && !l.live && (l.testResult || !early.has(l.lessonId)));
   return {
-    // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет
-    left: Number(st.archived) ? { answered: exitDone(st) } : null,
+    // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет. Закончил курс или на заморозке (02.01):
+    // спрашивать не о чем, why говорит кабинету, что показать вместо следующего урока
+    left: !gone ? null : ['done', 'freeze'].includes(st.left_reason) ? { answered: true, why: st.left_reason } : { answered: exitDone(st) },
     student: { who: groups.draftKey(st.id), name: rep.name, firstName: groups.callName(rep.name) || st.first_name, group: rep.group, mode: rep.mode, schedule: group.schedule, goal: st.goal || '', goalKind: kindOf(st) },
     house: { stage, of: house.of, lessonsDone: p.done, lessonsTotal: p.total, lessonsMine }, income: incomeOf(p), streak: await streakOf(st, now, visit),
     // блоки курса — остановки на пути к цели (docs/UX.md §5а2): по tracks кабинет раскладывает уроки по блокам, ступень заработка блока — income.rungs[].block
@@ -152,12 +164,14 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
           ...(passed[l.id] ? { path: passed[l.id].path, ...(isIntro(l.id) ? {} : { test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}&me=1` }) } : { path: `/api/me/${encodeURIComponent(token)}/open/${l.id}` }) })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     extra: await import('./extra.js').then((m) => m.upcomingOfStudent(st.id, now)), // доп. занятия, назначенные менеджером (24.12)
+    // отмены, переносы и каникулы ближайших пар и доп. занятий: «Уведомления» говорят, что было и что стало (02.01)
+    changes: [...changed, ...await import('./extra.js').then((m) => m.goneOfStudent(st.id, now))].sort((a, b) => a.slot - b.slot),
     reviews: await import('./reviews.js').then((m) => m.ofStudent(st.id)), // свои отзывы и ответы менеджера (26.12): «Профиль», колокольчик
     answers: await import('./work-questions.js').then((m) => m.answersOf(st.id)), // ответы на вопросы к заданиям, ещё не прочитанные (27.12)
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     // оценки модулей (блоков) и рекомендации: что сдать и что повторить (rep.repeat — слабые навыки по всем ответам)
     grades: { modules: gr.modules, recommend: grades.recommend(gr, rep.repeat || []) },
-    next, soonAt, lessons, progress: { attendance: rep.kpi.attendance, passed: rep.kpi.passed, lessons: rep.kpi.lessons, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
+    next, soonAt, lessons, progress: { attendance: rep.kpi.attendance, passed: tests.filter((l) => l.testResult?.passed).length, lessons: tests.length, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
     // ближайшее тестирование группы (SPEC.md §7.25): на главной одно дело «Подготовиться»; learn.js подключён по месту — он сам берёт studentOf отсюда
     testing: await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
     // 29.11: что прошло без ученика, пока у него был перерыв — дело «Повторить, что прошло без вас» (web/me/me.js tasksOf)
@@ -184,12 +198,15 @@ export async function exitReason(token, body = {}, now = Date.now()) {
   return { ok: true };
 }
 
-// «Не смогу быть» на следующий урок группы — та же отметка, что со страницы урока (учитель видит причину)
-export async function excuse(token, reason, ip, device, now = Date.now()) {
+// «Не смогу быть» на следующий урок группы — та же отметка, что со страницы урока (учитель видит причину).
+// at — время урока, которое ученик видит на экране: занятие отменили или перенесли, и причина молча уходила на другой день (02.01)
+export async function excuse(token, reason, ip, device, at, now = Date.now()) {
   const st = await studentOf(token);
+  if (Number(st.archived)) throw new HttpError(409, 'Вы сейчас не в группе: напишите менеджеру');
   const group = await groups.get(st.group_id);
-  const [s] = await sessions.plan(group, await program(group.id, now), now);
-  if (!s || !s.lessonId) throw new HttpError(409, 'Ближайшего урока по расписанию нет');
+  const [s] = await sessions.plan(group, await program(group.id, now), now, AHEAD);
+  if (!s || !s.lessonId) throw new HttpError(409, 'Ближайшего урока по расписанию нет', { reason: 'moved' });
+  if (at && Number(at) !== s.at) throw new HttpError(409, 'Расписание изменилось: проверьте день урока и отправьте ещё раз', { reason: 'moved' });
   const room = await roomOf(group.id, s.lessonId);
   // устройство — то же, что запоминает страница урока (mlp_device): заодно ученик на нём узнаётся на уроке
   return excuseFor(room.code, { pin: st.pin, device, reason }, ip, now, s.at);

@@ -102,7 +102,7 @@ export function recommend(g, weak = []) {
     const t = l.parts.test, hw = l.parts.homework;
     const what = l.grade.left.map((k) => PART_WORD[k]);
     if (t && !t.missing && !t.ok && hw && hw.missing) out.push({ kind: 'test', lessonId: l.lessonId, text: `${l.name}: пройдите тест на все верные ответы, откроется домашнее задание`, debt: l.grade.state === 'debt' });
-    else out.push({ kind: 'debt', lessonId: l.lessonId, text: `${l.name}: сдайте ${what.join(' и ')}`, debt: l.grade.state === 'debt' });
+    else out.push({ kind: 'debt', lessonId: l.lessonId, text: `${l.name}: сдайте ${[what.slice(0, -1).join(', '), what.at(-1)].filter(Boolean).join(' и ')}`, debt: l.grade.state === 'debt' });
   }
   for (const l of recent) for (const k of ['homework', 'joint']) {
     const x = l.parts[k];

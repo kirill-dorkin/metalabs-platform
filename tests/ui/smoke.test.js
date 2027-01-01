@@ -4585,6 +4585,39 @@ test('кабинет ученика глазами ученика: кнопка 
 });
 
 // 25.12: фоновый ответ сервера не стирает то, что ученик делает, а пропавшая связь не ломает раздел до перезагрузки
+// 02.01 (docs/SCENARIOS.md «Ученик узнаёт, что расписание поменялось»): урок отменили, пока кабинет открыт; шпаргалка открывается страницей
+test('кабинет ученика: урок отменили, причина не уходит на другой день, точка на колокольчике до просмотра; шпаргалка страницей', { skip: !CHROME && 'нет Chrome' }, async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI отмена', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
+  const { hhmm } = await import('../../server/services/attendance.js');
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: hhmm(Date.now() + 5 * 3600_000) })) });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const cab = () => call('GET', `/api/me/${link.token}/cabinet`);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('document.querySelector("[data-excuse]")'));
+    assert.equal(await evaluate('!!document.querySelector("#bellBtn .me-dot")'), false);
+    const was = await evaluate('document.querySelector(".me-do h2").textContent');
+    await call('POST', `/api/manager/groups/${g.id}/sessions/${(await cab()).next.at}/cancel`);
+    await evaluate('(() => { document.querySelector("[data-excuse]").click(); const f = document.querySelector("#exForm"); f.reason.value = "Заболела"; f.requestSubmit(); })()');
+    assert.ok(await waitFor('/Расписание изменилось/.test(document.querySelector("#exMsg")?.textContent || "")'), 'сказано прямо');
+    assert.deepEqual(await evaluate('[document.querySelector("#exForm").hidden, document.querySelector("#exForm input").value]'), [false, 'Заболела'], 'причина осталась');
+    assert.notEqual(await evaluate('document.querySelector(".me-do h2").textContent'), was, 'на экране новый день');
+    assert.equal((await cab()).next.excuse, undefined, 'на другой день причина не ушла');
+    assert.equal(await evaluate('!!document.querySelector("#bellBtn .me-dot")'), true);
+    await evaluate('document.querySelector("#bellBtn").click()');
+    assert.match(await evaluate('document.querySelector(".me-notes").textContent'), /Занятие .+ не состоится/);
+    assert.equal(await evaluate('!!document.querySelector("#bellBtn .me-dot")'), false, 'увидел: точка погасла');
+    await open('/view/?l=js/13&p=summary&me=1', { teacher: false });
+    assert.ok(await waitFor('document.querySelectorAll(".sheet h2").length >= 3'), 'шпаргалка нарисована');
+    assert.deepEqual(await evaluate('[!!document.querySelector("#zip"), document.querySelector("#back").getAttribute("href"), document.querySelectorAll(".sheet code [class*=tk-]").length > 5, document.documentElement.scrollWidth <= innerWidth]'), [false, '/me/lesson/js/13', true, true]);
+    assert.deepEqual(errors().filter((e) => !/409/.test(e)), []);
+  } finally {
+    await evaluate('["mlp_me", "mlp_device"].forEach((k) => localStorage.removeItem(k))');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});
+
 test('кабинет ученика: опрос и поздний ответ не стирают набранное; связь пропала и вернулась; работа уходит один раз; 320', { skip: !CHROME && 'нет Chrome' }, async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI гонки ученика', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
   const { hhmm } = await import('../../server/services/attendance.js');

@@ -75,7 +75,7 @@ async function bestOf(db, studentId) {
 export async function next(token, now = Date.now()) {
   const c = await ctx(token, now), db = await getDb();
   const pool = c.taught.slice(-8).reverse().flatMap((l) => snippetsOf(l));
-  if (!pool.length) throw new HttpError(409, 'Пока нет пройденных тем с кодом');
+  if (!pool.length) throw new HttpError(409, 'Печать кода откроется после первого урока с кодом');
   const last = await db.get('SELECT snippet FROM speed_results WHERE student_id = ? ORDER BY at DESC LIMIT 1', [c.st.id]);
   const list = pool.filter((s) => s.id !== last?.snippet);
   const pick = (list.length ? list : pool)[Math.floor(Math.random() * (list.length || pool.length))];

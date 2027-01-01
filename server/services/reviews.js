@@ -34,6 +34,9 @@ export async function add(token, body = {}, now = Date.now()) {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new HttpError(400, 'Поставьте оценку от 1 до 5', { field: 'rating' });
   const text = textOf(body.text);
   const db = await getDb();
+  // ответ потерялся, ученик отправил тот же отзыв ещё раз: он уже есть (02.01)
+  const last = await db.get('SELECT rating, text FROM student_reviews WHERE student_id = ? ORDER BY at DESC LIMIT 1', [st.id]);
+  if (last && Number(last.rating) === rating && last.text === text) return { ok: true, reviews: await ofStudent(st.id) };
   const g = await db.get('SELECT teacher_id FROM study_groups WHERE id = ?', [st.group_id]);
   const id = crypto.randomBytes(9).toString('base64url');
   await db.run('INSERT INTO student_reviews (id, student_id, group_id, teacher_id, rating, text, at) VALUES (?, ?, ?, ?, ?, ?, ?)',

@@ -199,10 +199,11 @@ export async function login({ login, email, password } = {}, ip, now = Date.now(
     // Номер есть в CRM, а аккаунта ещё нет (ни разу не входил) — «не подошли» с подсказкой про 0000 (найдено проверкой 26.12)
     const inCrm = !r && phone && (await crmByPhone(db, phone)).length > 0;
     if (inCrm) throw new HttpError(401, 'Номер или пароль не подошли. Первый вход: пароль 0000.', { field: 'password' });
-    if (!r && phone && (pw === FIRST_PASSWORD || !(await parents.knows(db, phone)))) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
+    const par = !r && phone && await parents.knows(db, phone);
+    if (!r && phone && !par) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
     // номер не целиком или с лишним знаком: ошибка под номером, иначе ученик перебирает пароль
     if (!r && !phone && !e.includes('@') && e.replace(/\D/g, '').length >= 5) throw new HttpError(401, 'Проверьте номер: в нём не хватает цифр или есть лишние знаки. Пример: 0555 123 456', { field: 'login' });
-    if (r && pw === FIRST_PASSWORD) throw new HttpError(401, 'Пароль 0000 больше не подходит: вы уже задали свой', { field: 'password' });
+    if ((r || par) && pw === FIRST_PASSWORD) throw new HttpError(401, 'Пароль 0000 больше не подходит: вы уже задали свой', { field: 'password' });
     throw new HttpError(401, 'Номер или пароль не подошли', { field: 'password' });
   }
   await clear(keys[0][0]);
@@ -232,7 +233,8 @@ export async function state(a, { device } = {}) {
   if (!r.student_id && !parseName(r.name)) return { ...base, step: 'name', crmName: crm?.name || '' };
   if (crm?.blocked) return { ...base, step: 'blocked', reason: crmEvents.REASON_TEXT[crm.reason] || 'доступ приостановлен' };
   const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, left_reason, mode_set, last_name FROM students WHERE id = ?', [r.student_id]) : null;
-  if (!st || st.archived) return { ...base, step: 'group', ...(st ? { left: st.left_reason === 'freeze' ? 'freeze' : 'left' } : {}) }; // left (27.12): заморожен или ушёл, а не новичок
+  // left (27.12): заморожен или ушёл, а не новичок. k (02.01): кабинет с его прогрессом открыт и по паролю, как по личной ссылке
+  if (!st || st.archived) return { ...base, step: 'group', ...(st ? { left: st.left_reason === 'freeze' ? 'freeze' : 'left', k: (await reportLink(st.id)).token } : {}) };
   if (cut(device)) {
     await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
     // до входа был на уроке гостем с этого телефона: это время его (27.12)

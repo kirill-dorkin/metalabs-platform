@@ -53,9 +53,9 @@ export const INCOME = {
   source: 'открытые вакансии dev.kg и hh.kg, Бишкек',
   rungs: [
     { after: 'b1', title: 'Вёрстка страниц на заказ', pay: null, note: 'первые разовые заказы' },
-    { after: 'b2', title: 'Стажёр во frontend', pay: null, note: 'цифру уточняем' },
+    { after: 'b2', title: 'Стажёр во frontend', pay: null, note: 'зарплату уточняем' },
     { after: 'b3', title: 'Junior Frontend-разработчик', pay: 'от 35 000 сом в месяц' },
-    { after: 'b4', title: 'Junior Fullstack-разработчик', pay: null, note: 'цифру уточняем' },
+    { after: 'b4', title: 'Junior Fullstack-разработчик', pay: null, note: 'зарплату уточняем' },
     { exp: '1–3 года работы', title: 'Разработчик с опытом', pay: '50 000–80 000 сом в месяц' },
     { exp: '3–5 лет работы', title: 'Опытный разработчик', pay: 'от 100 000 сом в месяц' },
   ],
