@@ -257,7 +257,7 @@ function testingHtml(x) {
 export function trainHtml(duels) {
   if (modeOf() === 'battles') return battlesHtml();
   if (D && D.battle && !cur()) return battleEnd();
-  if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю упражнения…')}`;
+  if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>${battleOf() ? '<a class="action secondary" href="#/train/battles">К батлам</a>' : ''}` : waiting('Загружаю упражнения…')}`;
   const it = cur();
   return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${D.lesson || D.battle ? '' : battlesRow(pending(duels))}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing)}`;
 }
@@ -338,7 +338,7 @@ async function act(b) {
   if (b.hasAttribute('data-start')) { gate = false; made = 0; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; }
   if (!it) return;
   if (b.id === 'trGo') {
-    if (res) { shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); document.getElementById('trTask')?.focus({ preventScroll: true }); return; } // «Дальше»: следующее из очереди сервера; с клавиатуры путь идёт от задания, а не от логотипа
+    if (res) { if (D.battle?.q) io.post('/battles/' + D.battle.id + '/play', {}).catch(() => {}); /* время следующего вопроса идёт с «Дальше», а не с чтения объяснения */ shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); document.getElementById('trTask')?.focus({ preventScroll: true }); return; } // «Дальше»: следующее из очереди сервера; с клавиатуры путь идёт от задания, а не от логотипа
     busy = true; b.disabled = true; fail = '';
     if (D.battle) { await battleAnswer(it); busy = false; io.render(); answered(); return; }
     try {
@@ -396,7 +396,7 @@ function battleEnd() {
   const head = x.result === 'win' ? 'Победа' : x.result === 'draw' ? 'Ничья' : x.result === 'loss' ? `${esc(x.opponent.name)} в этот раз впереди` : 'Ваша игра сыграна';
   return `<section class="tr-card tr-end"><h2 class="tr-task">${head}</h2>
     <div class="tr-sum"><b>${x.me ? x.me.right : 0} из ${x.questions}</b><span>верных ответов</span></div>
-    <p class="me-hint">${x.them && x.them.right !== undefined ? `У соперника ${x.them.right} из ${x.questions}.${byTime(x) ? (x.result === 'win' ? ' Верных поровну: вы ответили быстрее.' : ' Верных поровну: соперник ответил быстрее.') : ''}` : `Результат увидите, когда ${esc(x.opponent.name)} сыграет.`} Каждый ответ засчитан в тренировку.</p>
+    <p class="me-hint">${x.them && x.them.right !== undefined ? `У соперника ${x.them.right} из ${x.questions}.${byTime(x) ? (x.result === 'win' ? ' Верных поровну: вы ответили быстрее.' : ' Верных поровну: соперник ответил быстрее.') : ''}` : x.status === 'declined' ? `${esc(x.opponent.name)} сейчас не играет, сравнивать не с кем.` : x.status === 'expired' ? 'Соперник не ответил за сутки.' : `Результат увидите, когда ${esc(x.opponent.name)} сыграет.`} Каждый ответ засчитан в тренировку.</p>
     <a class="action secondary" href="#/train/battles">К батлам</a></section>`;
 }
 const left = (at) => Math.max(1, Math.round((at - Date.now()) / 3600e3));
@@ -415,10 +415,10 @@ function battlesRow(list) {
 function battlesHtml() {
   if (!BH) return `<h1 class="sr">Батлы</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю батлы…')}`;
   const h = BH;
-  const res2 = (d) => (d.status === 'expired' ? 'не успели сыграть' : d.result === 'win' ? `победа ${d.me.right}:${d.them.right}${byTime(d) ? ', по времени' : ''}` : d.result === 'draw' ? `ничья ${d.me.right}:${d.them.right}` : d.result === 'loss' ? `в этот раз ${d.them.right}:${d.me.right} у соперника${byTime(d) ? ', по времени' : ''}` : '');
+  const res2 = (d) => (d.status === 'expired' || d.status === 'declined' ? (d.status === 'declined' ? 'сейчас не играет' : d.me?.finished ? 'соперник не ответил за сутки' : 'не успели сыграть') + (d.me?.finished ? ` · у вас ${d.me.right} из ${d.questions}` : '') : d.result === 'win' ? `победа ${d.me.right}:${d.them.right}${byTime(d) ? ', по времени' : ''}` : d.result === 'draw' ? `ничья ${d.me.right}:${d.them.right}` : d.result === 'loss' ? `в этот раз ${d.them.right}:${d.me.right} у соперника${byTime(d) ? ', по времени' : ''}` : '');
   return `<h1 class="sr">Батлы</h1>
     ${h.toPlay.map((d) => `<section class="tr-card"><span class="me-cap">${d.mine === 'received' ? 'Вас вызвали' : 'Ваш вызов'} · осталось ${left(d.expiresAt)} ${plural(left(d.expiresAt), 'час', 'часа', 'часов')}</span>
-      <h2 class="tr-task">${esc(d.opponent.name)}</h2><p class="me-hint">${d.questions} вопросов по пройденным темам. Побеждает больше верных.</p>
+      <h2 class="tr-task">${esc(d.opponent.name)}</h2><p class="me-hint">${d.questions} вопросов по пройденным темам. Побеждает больше верных, поровну: кто отвечал быстрее.</p>
       <a class="action" href="#/train/battle/${esc(d.id)}">${d.me ? 'Продолжить' : 'Играть'}</a>${d.mine === 'received' && !d.me ? ` <button type="button" class="me-link" data-decline="${esc(d.id)}">Не сейчас</button>` : ''}</section>`).join('')}
     <section class="tr-card"><h2 class="tr-task">Вызвать одноклассника</h2>
       ${h.open && !h.opponents.length ? '<p class="me-hint">Вызвать пока некого: в группе больше никого нет.</p>' : h.open ? `<p class="me-hint">Сначала те, кто сейчас примерно на вашем уровне.</p><ul class="tr-battle">${h.opponents.map((o) => `<li><span>${esc(o.name)}</span>${o.free ? `<button type="button" class="action secondary" data-challenge="${esc(o.id)}">Вызвать</button>` : '<em>уже сегодня</em>'}</li>`).join('')}</ul>`

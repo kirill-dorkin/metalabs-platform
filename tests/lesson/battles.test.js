@@ -126,6 +126,55 @@ test('дуэль: при равных верных побеждает быстр
   } finally { server.close(); }
 });
 
+// 02.01: у того, кто читал объяснение, время следующего вопроса уже шло, и при равных верных батл был проигран
+test('дуэль: чтение объяснения не в счёт, время идёт с «Дальше»; старая страница без «Дальше» считается как раньше', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { alina, timur, ids } = await setup(call), now = Date.now();
+    const { id } = await battles.challenge(alina, ids[1], now);
+    let r = await battles.play(alina, id, now), t = now;
+    while (r.question) {
+      r = await battles.answer(alina, id, { item: r.question.item.id, answer: 'верно' }, t += 2000);
+      if (r.question) { t += 60_000; await battles.play(alina, id, t); await battles.play(alina, id, t + 500); } // минуту читает, потом «Дальше»; повторное открытие часы не сбрасывает
+    }
+    assert.equal(r.duel.me.ms, 5 * 2000);
+    assert.equal((await playAll(timur, id, 5, now + H, 3000)).duel.me.ms, 5 * 3000);
+    assert.equal((await battles.home(alina, now + 2 * H)).done[0].result, 'win');
+  } finally { server.close(); }
+});
+test('дуэль: начали вовремя, доиграли после срока: итог один и тот же у обоих и в списке', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { alina, timur, ids } = await setup(call), now = Date.now();
+    const { id } = await battles.challenge(alina, ids[1], now);
+    await playAll(alina, id, 4, now); await battles.play(timur, id, now + 23 * H);
+    assert.equal((await playAll(timur, id, 5, now + 25 * H)).duel.result, 'win');
+    for (const [who, res] of [[timur, 'win'], [alina, 'loss']]) { const [d] = (await battles.home(who, now + 26 * H)).done; assert.deepEqual([d.status, d.result], ['done', res]); }
+  } finally { server.close(); }
+});
+test('дуэль: отказ виден тому, кто вызвал, вместе со своим счётом; отклонённый не «вышло время»', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { alina, timur, ids } = await setup(call), now = Date.now();
+    const { id } = await battles.challenge(alina, ids[1], now);
+    await playAll(alina, id, 4, now); await battles.decline(timur, id, now + H);
+    const [d] = (await battles.home(alina, now + H)).done;
+    assert.deepEqual([d.status, d.me.right, d.result], ['declined', 4, null]);
+    assert.deepEqual((await battles.home(timur, now + H)).done, [], 'у отказавшегося следа нет');
+    await assert.rejects(battles.play(timur, id, now + H), /отклонён/);
+  } finally { server.close(); }
+});
+test('дуэль: соперник с тремя вызовами за день не свободен, причина без имени в неверном падеже', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { alina, ids } = await setup(call), now = Date.now(), db = await getDb();
+    const g = (await db.get('SELECT group_id FROM students WHERE id = ?', [ids[1]])).group_id;
+    for (let k = 0; k < battles.MAX_RECEIVED; k++) await db.run('INSERT INTO battle_duels (id, group_id, a_id, b_id, items, status, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', ['full' + k + ids[1], g, ids[2], ids[1], '[]', 'declined', now, now + 1]);
+    assert.equal((await battles.home(alina, now)).opponents.find((o) => o.id === ids[1]).free, false);
+    await assert.rejects(battles.challenge(alina, ids[1], now), /Этого соперника сегодня уже вызвали 3 раза/);
+  } finally { server.close(); }
+});
+
 test('батлы: в первую неделю курса дуэлей нет; вызвать можно только одноклассника', async () => {
   const { call, server } = await startServer();
   try {

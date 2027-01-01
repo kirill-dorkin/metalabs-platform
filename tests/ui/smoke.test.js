@@ -2760,6 +2760,8 @@ ui('батлы в кабинете ученика: список одноклас
   await evaluate('location.reload()');
   assert.ok(await waitFor("/Ваша игра сыграна/.test(document.querySelector('.tr-end')?.textContent || '')"), 'итог: игра сыграна, ждём соперника');
   assert.deepEqual(errors(), []);
+  await open(link.path + '#/train/battle/netTakogoBatla', { teacher: false });
+  assert.ok(await waitFor("/не найден/.test(document.querySelector('.tr-wait')?.textContent || '') && !!document.querySelector('a.action[href$=\"train/battles\"]')"), 'батл не открылся: причина и «К батлам» (02.01)');
 });
 
 // 02.12 (Кирилл по снимку «Групп»: «Почему начать урок одна кнопка фиолетовая? Почему у 15 группы сегодня тест? Сегодня у 17 группы

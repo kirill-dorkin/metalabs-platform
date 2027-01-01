@@ -79,7 +79,7 @@ async function levels(c, now) {
 function view(d, me, plays, names, now) {
   const mine = plays.get(d.id + '|' + me), theirs = plays.get(d.id + '|' + (d.a_id === me ? d.b_id : d.a_id));
   const other = d.a_id === me ? d.b_id : d.a_id;
-  const st = statusOf(d, now);
+  const st = mine?.finished && theirs?.finished ? 'done' : statusOf(d, now); // доиграли оба, хоть и после срока: итог есть (02.01)
   const res = outcome(d.a_id === me ? mine : theirs, d.a_id === me ? theirs : mine);
   return {
     id: d.id, mine: d.a_id === me ? 'sent' : 'received', opponent: { id: other, name: names.get(other) || 'Одноклассник' },
@@ -109,8 +109,10 @@ export async function home(token, now = Date.now()) {
     const today = dayOf(now);
     const busy = new Set(rows.filter((d) => dayOf(Number(d.created_at)) === today || statusOf(d, now) === 'open').map((d) => (d.a_id === me ? d.b_id : d.a_id)));
     const shut = await blockedIn(db, c.group.id);
+    const got = (await db.all('SELECT b_id, created_at FROM battle_duels WHERE group_id = ? AND created_at >= ?', [c.group.id, now - DAY_MS])).filter((d) => dayOf(Number(d.created_at)) === today);
+    const full = (id) => got.filter((d) => d.b_id === id).length >= MAX_RECEIVED;
     opponents = c.group.students.filter((s) => s.id !== me && !shut.has(s.id))
-      .map((s) => ({ id: s.id, name: shortName(s), near: Math.abs((lv.get(s.id) ?? 0) - mine), free: !busy.has(s.id) }))
+      .map((s) => ({ id: s.id, name: shortName(s), near: Math.abs((lv.get(s.id) ?? 0) - mine), free: !busy.has(s.id) && !full(s.id) }))
       .sort((a, b) => Number(b.free) - Number(a.free) || a.near - b.near)
       .map((o, i) => ({ id: o.id, name: o.name, free: o.free, suggested: o.free && i < 3 }));
   }
@@ -119,7 +121,7 @@ export async function home(token, now = Date.now()) {
     opponents,
     toPlay: duels.filter((d) => d.status === 'open' && !d.me?.finished),
     waiting: duels.filter((d) => d.status === 'open' && d.me?.finished),
-    done: duels.filter((d) => d.status === 'done' || d.status === 'expired').slice(0, 10),
+    done: duels.filter((d) => d.status === 'done' || d.status === 'expired' || (d.status === 'declined' && d.mine === 'sent')).slice(0, 10),
     // соревнование видно на одном экране (02.12): свой счёт за 7 дней и рейтинг недели группы (тот же, что в тренажёре:
     // первые трое и соседи, по желанию; ответы в батлах идут в его баллы как подтверждённые навыки)
     week: { played: duels.filter((d) => d.me?.finished).length, wins: duels.filter((d) => d.result === 'win').length },
@@ -145,7 +147,7 @@ export async function challenge(token, opponentId, now = Date.now()) {
   const today = dayOf(now);
   const recent = await duelRows(db, them.id, now - DAY_MS * 2);
   if (recent.some((d) => (d.a_id === me || d.b_id === me) && (dayOf(Number(d.created_at)) === today || statusOf(d, now) === 'open'))) throw new HttpError(409, 'С этим одноклассником сегодня уже есть батл');
-  if (recent.filter((d) => d.b_id === them.id && dayOf(Number(d.created_at)) === today).length >= MAX_RECEIVED) throw new HttpError(409, `${them.firstName} сегодня уже вызвали ${MAX_RECEIVED} раза: попробуйте завтра`);
+  if (recent.filter((d) => d.b_id === them.id && dayOf(Number(d.created_at)) === today).length >= MAX_RECEIVED) throw new HttpError(409, `Этого соперника сегодня уже вызвали ${MAX_RECEIVED} раза: попробуйте завтра`);
   const id = newId();
   const items = pickItems(c.P, c.taught, id);
   if (items.length < QUESTIONS) throw new HttpError(409, 'Пока мало пройденных тем для батла');
@@ -168,11 +170,12 @@ async function duelFor(c, db, duelId) {
   return d;
 }
 
-// Показать текущий вопрос: время пошло с этой минуты (по часам сервера)
+// Показать текущий вопрос: время пошло с этой минуты (по часам сервера). После ответа вопрос приходит заранее (ahead), а на экране
+// пока объяснение: время пойдёт, когда нажмут «Дальше» (play); до этого shown_at со знаком минус (02.01)
 async function question(c, db, d, play, now) {
   const items = parse(d.items, []).filter((x) => c.P.items[x]); // вопрос убрали из курса, пока батл открыт
   if (play.cur >= items.length) return null;
-  if (play.shown_at == null) await db.run('UPDATE battle_plays SET shown_at = ? WHERE duel_id = ? AND student_id = ?', [now, d.id, c.st.id]);
+  if (!(Number(play.shown_at) > 0)) await db.run('UPDATE battle_plays SET shown_at = ? WHERE duel_id = ? AND student_id = ?', [play.ahead ? -now : now, d.id, c.st.id]);
   const it = c.P.items[items[play.cur]];
   return { n: play.cur + 1, of: items.length, item: { ...kit.view(it, d.id), skillTitle: c.P.skills[it.skill]?.title || '' } };
 }
@@ -181,7 +184,7 @@ async function finished(c, db, d, now) {
   const plays = await playsOf(db, [d.id]);
   const names = new Map(c.group.students.map((s) => [s.id, shortName(s)]));
   const a = plays.get(d.id + '|' + d.a_id), b = plays.get(d.id + '|' + d.b_id);
-  if (statusOf(d, now) === 'open' && a?.finished && b?.finished) { await db.run("UPDATE battle_duels SET status = 'done' WHERE id = ?", [d.id]); d.status = 'done'; }
+  if (d.status === 'open' && a?.finished && b?.finished) { await db.run("UPDATE battle_duels SET status = 'done' WHERE id = ?", [d.id]); d.status = 'done'; }
   return view(d, c.st.id, plays, names, now);
 }
 
@@ -191,6 +194,7 @@ export async function play(token, duelId, now = Date.now()) {
   const d = await duelFor(c, db, duelId);
   let p = await db.get('SELECT * FROM battle_plays WHERE duel_id = ? AND student_id = ?', [d.id, c.st.id]);
   if (!p) {
+    if (d.status === 'declined') throw new HttpError(410, 'Вызов отклонён: этого батла не будет');
     if (statusOf(d, now) !== 'open') throw new HttpError(410, 'Время на этот батл вышло');
     await db.run('INSERT INTO battle_plays (duel_id, student_id, cur, shown_at, answers, right_n, ms_total, started_at, finished_at) VALUES (?, ?, 0, NULL, ?, 0, 0, ?, NULL)', [d.id, c.st.id, '[]', now]);
     p = { cur: 0, shown_at: null };
@@ -211,12 +215,12 @@ export async function answer(token, duelId, { item, answer: given } = {}, now = 
   const was = parse(p.answers, []).at(-1);
   if (cur > 0 && String(item || '') === items[cur - 1] && was?.item === items[cur - 1]) {
     const x = kit.grade(c.P.items[was.item], given);
-    return { ok: was.ok, right: x.right, explain: x.explain, ms: was.ms, question: await question(c, db, d, { cur, shown_at: null }, now) };
+    return { ok: was.ok, right: x.right, explain: x.explain, ms: was.ms, question: await question(c, db, d, { cur, ahead: true }, now) };
   }
   if (String(item || '') !== items[cur]) throw new HttpError(409, 'Это не текущий вопрос');
   const it = c.P.items[items[cur]];
   const g = kit.grade(it, given);
-  const ms = Math.max(0, now - Number(p.shown_at));
+  const ms = Math.max(0, now - Math.abs(Number(p.shown_at)));
   const answers = [...parse(p.answers, []), { item: it.id, ok: g.ok, ms, fast: g.ok && ms < FAST_MS && !!it.code }];
   const done = cur + 1 >= items.length;
   const ch = await db.run(`UPDATE battle_plays SET cur = ?, shown_at = NULL, answers = ?, right_n = right_n + ?, ms_total = ms_total + ?, finished_at = ? WHERE duel_id = ? AND student_id = ? AND cur = ?`,
@@ -227,7 +231,7 @@ export async function answer(token, duelId, { item, answer: given } = {}, now = 
   const retry = before.some((a) => a.item === it.id && dayOf(a.at) === dayOf(now));
   await db.run('INSERT INTO kit_answers (id, student_id, item_id, skill, ok, how, retry, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
     [newId(), c.st.id, it.id, it.skill, g.ok ? 1 : 0, it.how, retry ? 1 : 0, now]);
-  const nextQ = done ? null : await question(c, db, d, { cur: cur + 1, shown_at: null }, now);
+  const nextQ = done ? null : await question(c, db, d, { cur: cur + 1, ahead: true }, now);
   return { ok: g.ok, right: g.right, explain: g.explain, ms, ...(nextQ ? { question: nextQ } : { duel: await finished(c, db, d, now) }) };
 }
 
