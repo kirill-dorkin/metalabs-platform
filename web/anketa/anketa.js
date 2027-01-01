@@ -16,7 +16,7 @@ const fail = (msg) => { app.innerHTML = `<span class="eyebrow">MetaLabs · ан�
 
 async function load() {
   if (!key) return fail('В ссылке нет кода. Откройте ссылку из сообщения целиком.');
-  try { info = await api('/api/anketa/' + encodeURIComponent(key)); } catch (e) { return fail(e.message); }
+  try { info = await api(`/api/anketa/${encodeURIComponent(key)}?device=${encodeURIComponent(deviceId())}`); } catch (e) { return fail(e.message); }
   if (info.done) return done();
   form();
 }
@@ -29,8 +29,9 @@ function done() {
   app.innerHTML = `<div class="ak-done">
     <span class="eyebrow">MetaLabs · ${esc(info.group)}</span>
     <h1>Готово, ${esc(d.firstName)}! Вы в группе.</h1>
-    ${info.cabinet ? `<a class="action" href="${esc(info.cabinet)}" style="margin:8px 0 4px">Мой кабинет: уроки, записи, ДЗ</a><p class="ak-note">Кабинет запомнится на этом телефоне. Родителям — та же ссылка.</p>` : ''}
-    <p class="ak-note"><b>Этот телефон уже узнаёт вас</b>: на уроке входить не нужно. На другом телефоне или ноутбуке войдите номером телефона и паролем. Не получается: напишите менеджеру.</p>
+    ${info.cabinet ? `<a class="action" id="cab" href="${esc(info.cabinet)}" style="margin:8px 0 4px">Мой кабинет: уроки, записи, ДЗ</a>` : ''}
+    <p class="ak-note">${info.known ? '<b>Этот телефон уже узнаёт вас</b>: на уроке входить не нужно.' : 'Нажмите «Мой кабинет»: этот телефон запомнит вас, и на уроке входить не нужно.'} На другом телефоне или ноутбуке ${info.login ? `войдите на <a href="/me/">странице входа</a> номером ${esc(info.login)}, первый раз пароль 0000.` : 'откройте эту же ссылку и нажмите «Мой кабинет».'}</p>
+    ${d.parentPhone ? '<p class="ak-note">Родители входят своим номером из анкеты. Первый раз пароль 0000.</p>' : ''}
     <div class="ak-sum">
       <div><span>Фамилия, имя</span><b>${esc(info.fullName)}</b></div>
       <div><span>Учусь</span><b>${esc(MODE[d.mode])}</b></div>
@@ -41,9 +42,10 @@ function done() {
       ${d.chose.length ? `<div><span>Почему MetaLabs</span><b>${esc(d.chose.map((k) => (k === 'other' && d.choseNote ? d.choseNote : CHOSE[k])).join(', '))}</b></div>` : ''}
     </div>
     <button type="button" class="action ghost" id="edit">Исправить данные</button>
-    <p class="ak-note" style="margin-top:18px">Ссылка личная — не пересылайте её. Исправить данные можно по ней же.</p>
+    <p class="ak-note" style="margin-top:18px">Ссылка личная, никому её не пересылайте. Исправить данные можно по ней же.</p>
   </div>`;
   document.getElementById('edit').onclick = () => form(d);
+  document.getElementById('cab')?.addEventListener('click', () => { api(`/api/anketa/${encodeURIComponent(key)}/phone`, { method: 'POST', body: { device: deviceId() }, keepalive: true }).catch(() => {}); });
 }
 
 function form(prev) {
@@ -161,7 +163,7 @@ function form(prev) {
       if (e.needConfirm) return warn(e.warnings || { [e.field]: e.message }, r.value);
       if (e.errors) for (const [k, m] of Object.entries(e.errors)) { touched.add(k); setErr(k, m); }
       else if (e.field) setErr(e.field, e.message);
-      msg.innerHTML = `<div class="ak-err">${esc(e.network ? 'Нет связи — проверьте интернет и нажмите ещё раз.' : e.message)}</div>`;
+      msg.innerHTML = `<div class="ak-err">${esc(e.network ? 'Нет связи — проверьте интернет и нажмите ещё раз.' : e.message)}${e.status === 409 && e.field === 'lastName' ? ' <a href="/me/">Войти в кабинет</a>' : ''}</div>`;
     }
   };
   // предупреждение: можно исправить или подтвердить

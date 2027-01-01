@@ -673,9 +673,10 @@ export function createApi() {
   }));
   api.get('/me/:token', rateLimit(600), wrap(async (req, res) => res.json(await summary.personalReport(req.params.token))));
   // анкета ученика по личной ссылке из WhatsApp: открыть (его данные и код, если уже заполнил) и отправить
-  api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token))));
+  api.get('/anketa/:token', rateLimit(60), wrap(async (req, res) => res.json(await enroll.open(req.params.token, { device: req.query.device }))));
   // помощник на ноутбуке отметил «отправлено» (код ссылки — секретный; отметка ничего не раскрывает)
   api.post('/anketa/:token/sent', rateLimit(120), wrap(async (req, res) => { await enroll.mark(req.params.token, req.body?.what === 'remind' ? 'remind' : 'send'); res.json({ ok: true }); }));
+  api.post('/anketa/:token/phone', rateLimit(60), wrap(async (req, res) => res.json(await enroll.claim(req.params.token, req.body?.device))));
   api.post('/anketa/:token', dbLimit('anketa', 120), wrap(async (req, res) => res.json(await enroll.submit(req.params.token, req.body || {}, { device: req.body?.device }))));
 
   // ───────── Автопроверка практики (SPEC.md, модуль 12): архив ZIP или файлы → шаги ✓/✗ и подсказка к первому несделанному.

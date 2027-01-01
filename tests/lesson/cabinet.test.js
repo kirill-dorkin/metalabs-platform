@@ -54,6 +54,7 @@ test('кабинет: «Не смогу быть» на следующий ур�
     const ex = await db.get('SELECT reason, student_id FROM attendance_excuses WHERE student_id = ?', [g.students[0].id]);
     assert.equal(ex.reason, 'Заболел');
     assert.equal((await call('POST', `/api/me/${token}/excuse`, { reason: '', device: 'cab-dev-1' }, { cookie: '' })).status, 400, 'без причины — нельзя');
+    assert.match((await call('POST', `/api/me/${token}/excuse`, { reason: 'ДР', device: 'cab-dev-1' }, { cookie: '' })).data.error, /слишком короткая/, '02.01: поле заполнено, сказано, что не так');
   } finally { server.close(); }
 });
 

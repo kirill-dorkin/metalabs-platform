@@ -47,6 +47,7 @@ export async function guest(room, { device, name, contact }, now = Date.now()) {
   if (!d) throw new HttpError(400, 'Нет номера устройства — обновите страницу', { field: 'device' });
   const problem = nameProblem(name);
   if (problem) throw new HttpError(400, problem, { field: 'name' });
+  if (!String(contact || '').trim()) throw new HttpError(400, 'Введите телефон', { field: 'contact' }); // поле так и названо: «Телефон»
   const ph = normalizePhone(contact);
   if (ph.error) throw new HttpError(400, ph.error, { field: 'contact' });
   const n = capitalize(name).slice(0, 80), db = await getDb();

@@ -10,9 +10,10 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { reportLink } from './summary.js';
 import { HttpError } from '../http.js';
-import { checkEnroll, normalizePhone, formatPhone, AIMS, CHOSE } from '../../web/app/validate.js';
+import { checkEnroll, normalizePhone, phoneDigits, samePhone, formatPhone, AIMS, CHOSE } from '../../web/app/validate.js';
 import * as groups from './groups.js';
 import { nameKey } from './lesson.js';
+import { samePerson } from './crm-groups.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
 const MAX_INVITES = 120;
@@ -133,17 +134,28 @@ const filled = (st) => ({
 });
 
 // Ученик: что показать по ссылке (заполнена — его данные и код)
-export async function open(token, now = Date.now()) {
+export async function open(token, { device = '' } = {}, now = Date.now()) {
   const r = await invite(token);
   const db = await getDb();
   if (!r.opened_at) await db.run('UPDATE enroll_invites SET opened_at = ? WHERE token = ?', [now, r.token]);
   const g = await groupOf(db, r.group_id);
   const st = r.student_id ? await db.get('SELECT * FROM students WHERE id = ?', [r.student_id]) : null;
+  // 02.01: говорим только то, что правда. known: этот телефон привязан; login: номер, с которым пустит вход (его знает CRM, а не анкета)
+  const known = st && device ? !!(await db.get('SELECT 1 AS x FROM student_devices WHERE student_id = ? AND device = ?', [st.id, String(device).trim().slice(0, 80)])) : false;
+  const crm = st ? await db.get('SELECT phone FROM crm_codes WHERE student_id = ? AND phone IS NOT NULL', [st.id]) : null;
   return {
     group: g.title, hint: r.hint_name, phone: r.phone, phoneText: formatPhone(r.phone),
     // 23.11 (docs/TZ.md часть 2): сразу после анкеты — ссылка на кабинет ученика (личная, без пароля)
-    done: !!st, ...(st ? { data: filled(st), pin: st.pin, fullName: st.full_name, cabinet: (await reportLink(st.id)).path } : {}),
+    done: !!st, ...(st ? { known, login: crm ? formatPhone(phoneDigits(crm.phone)) : '', data: filled(st), pin: st.pin, fullName: st.full_name, cabinet: (await reportLink(st.id)).path } : {}),
   };
+}
+
+// Нажал «Мой кабинет» на другом своём телефоне (02.01): на уроке этот телефон тоже узнаётся. Само открытие ссылки не привязывает:
+// её мог открыть родитель или учитель
+export async function claim(token, device) {
+  const r = await invite(token), st = r.student_id && await (await getDb()).get('SELECT id, group_id FROM students WHERE id = ? AND archived = 0', [r.student_id]);
+  if (st && String(device || '').trim()) await groups.bindDevice(st.id, st.group_id, String(device).trim().slice(0, 80));
+  return { ok: true };
 }
 
 // Ученик: отправить анкету. confirm — подтвердил предупреждения («Да, всё верно»). device — этот телефон привязать к ученику.
@@ -160,14 +172,19 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
   if (st && Number(st.archived)) throw new HttpError(410, 'Преподаватель убрал вас из группы — если это ошибка, напишите ему');
   const groupId = st ? st.group_id : g.id;
   // такие фамилия и имя в группе уже есть: это он сам (добавлен списком раньше) — берём эту запись; заполнил другой — не даём
-  const same = await db.get('SELECT * FROM students WHERE group_id = ? AND name_key = ? AND id <> ?', [groupId, key, st ? st.id : '']);
+  // порядок слов любой: CRM пишет «Айбек Новиков», анкета «Новиков Айбек», и заводилась вторая запись того же человека (02.01)
+  const alike = (await db.all('SELECT * FROM students WHERE group_id = ? AND id <> ?', [groupId, st ? st.id : ''])).filter((x) => x.name_key === key || samePerson(x.full_name, full));
+  const same = alike.find((x) => x.name_key === key) || alike[0];
   if (same) {
     const owner = await db.get('SELECT token FROM enroll_invites WHERE student_id = ? AND revoked = 0 AND token <> ?', [same.id, r.token]);
     // 27.12: у записи уже есть аккаунт, анкета или телефон — по чужой ссылке и фамилии её не занять. С телефона, где ученик вошёл в кабинет,
     // это он сам: иначе анкету не заполнит никто из пришедших из CRM
     const own = device && await db.get('SELECT 1 AS x FROM student_devices WHERE student_id = ? AND device = ?', [same.id, String(device).trim().slice(0, 80)]);
-    const taken = own ? false : !!same.enrolled_at || await db.get('SELECT 1 AS x FROM student_accounts WHERE student_id = ? UNION ALL SELECT 1 FROM crm_codes WHERE student_id = ? UNION ALL SELECT 1 FROM student_devices WHERE student_id = ? AND device <> ?', [same.id, same.id, same.id, String(device || '').trim().slice(0, 80)]);
-    if (owner || st || taken) throw new HttpError(409, `В группе уже есть ученик «${same.full_name}». Если это вы — войдите в кабинет ученика с этого телефона и откройте анкету снова.`, { field: 'lastName' });
+    // ссылку прислали на номер, который у этой записи в CRM, и в кабинет ещё не входили (его открыли бы этот номер и 0000): это он сам (02.01)
+    const crm = await db.get('SELECT phone FROM crm_codes WHERE student_id = ? AND NOT EXISTS (SELECT 1 FROM student_accounts a WHERE a.student_id = crm_codes.student_id)', [same.id]);
+    const his = own || samePhone(r.phone, phoneDigits(crm?.phone));
+    const taken = his ? false : (same.name_key !== key && alike.length > 1) || !!same.enrolled_at || await db.get('SELECT 1 AS x FROM student_accounts WHERE student_id = ? UNION ALL SELECT 1 FROM crm_codes WHERE student_id = ? UNION ALL SELECT 1 FROM student_devices WHERE student_id = ? AND device <> ?', [same.id, same.id, same.id, String(device || '').trim().slice(0, 80)]);
+    if (owner || st || taken) throw new HttpError(409, `В группе уже есть ученик «${same.full_name}». Если это вы, войдите в кабинет с этого телефона номером, который оставили школе (первый раз пароль 0000), и откройте анкету снова: написанное сохранится.`, { field: 'lastName' });
     st = same;
   }
   const cols = [v.lastName, v.firstName, v.middleName || null, full, key, v.mode, v.phone || null, v.birth, v.parentName || null, v.parentPhone || null, v.aim, v.chose.join(','), v.choseNote || null];
@@ -194,10 +211,21 @@ export async function submit(token, body = {}, { device = '' } = {}, now = Date.
     }
     return st;
   }).finally(() => groups.forgetGroup(groupId));
+  await linkCrm(db, r.phone, st, full);
   // был на уроках гостем (без кода) с этого телефона или под этими фамилией и именем — уроки теперь его (16.11)
   try { const att = await import('./attendance.js'); await att.guestsToStudent(st.group_id, st.id, dev); } catch (e) { console.error('гости → ученик', e.message); }
   try { const exam = await import('./exam.js'); await exam.syncGroupRoster(await groups.get(st.group_id)); } catch { /* итоговых нет */ }
-  return open(r.token, now);
+  return open(r.token, { device: dev }, now);
+}
+
+// Ученик уже есть в CRM, но без группы (02.01): анкета говорила «Вы в группе», а вход по тому же номеру отвечал «группы ещё нет».
+// Связываем, только когда сомнений нет: ссылку послали на номер из CRM, он там у одного человека, и это то же имя
+async function linkCrm(db, phone, st, full) {
+  if (await db.get('SELECT 1 AS x FROM crm_codes WHERE student_id = ?', [st.id])) return;
+  const rows = (await db.all('SELECT code, name, phone, student_id FROM crm_codes WHERE phone IS NOT NULL')).filter((c) => samePhone(phone, phoneDigits(c.phone)));
+  if (rows.length !== 1 || !samePerson(rows[0].name || '', full)) return;
+  // placeCode сам найдёт эту запись и откажет, если у человека уже есть группа. Не вышло: анкета принята, свяжет менеджер
+  try { await (await import('./accounts.js')).placeCode(rows[0].code, st.group_id, () => null, full); } catch (e) { if (!e.status) console.error('анкета → CRM', e.message); }
 }
 
 // «Программа обучения, Другое: друг посоветовал»

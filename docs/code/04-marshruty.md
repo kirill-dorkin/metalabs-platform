@@ -341,8 +341,9 @@
 | Метод и адрес | Защита | Функция | Что делает |
 |---|---|---|---|
 | GET `/cron/push` | ключ `CRON_SECRET` | `push.run()` | рассылка уведомлений по расписанию. Нет переменной: 503 |
-| GET `/anketa/:token` | память 60 | `enroll.open` | открыть анкету |
+| GET `/anketa/:token` | память 60 | `enroll.open` | открыть анкету; `?device=`: узнаёт ли урок этот телефон (`known`) |
 | POST `/anketa/:token/sent` | память 120 | `enroll.mark` | помощник рассылки отметил «отправлено» |
+| POST `/anketa/:token/phone` | память 60 | `enroll.claim` | нажал «Мой кабинет» на другом своём телефоне: урок его узнаёт (02.01) |
 | POST `/anketa/:token` | база 120 | `enroll.submit` | отправить анкету |
 | GET `/practice/:track/:n` | | `practice.available` | какие части практики урока проверяются |
 | POST `/practice/:track/:n/:part/check` | база 300, тело до 4 МБ | `practice.check` | проверить практику без кабинета |

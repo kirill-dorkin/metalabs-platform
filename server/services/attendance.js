@@ -475,7 +475,7 @@ export async function excuse(code, body, ip, now = Date.now(), forAt = 0) {
   const who = await studentOf(room, body, ip);
   if (who.guestId) throw new HttpError(400, 'Отпроситься может только ученик группы');
   const r = String(body.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (r.length < 3) throw new HttpError(400, 'Напишите причину', { field: 'reason' });
+  if (r.length < 3) throw new HttpError(400, r ? 'Причина слишком короткая: напишите подробнее' : 'Напишите причину', { field: 'reason' });
   if (!forAt) {
     const [{ plan }, { program }] = await Promise.all([import('./sessions.js'), import('./program.js')]);
     const g = await groups.get(room.group_id), live = await openMeeting(db, room.code, now), [s] = live ? [] : await plan(g, await program(g.id, now), now);

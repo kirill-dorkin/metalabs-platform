@@ -65,6 +65,7 @@ test('Пробный урок: учитель проводит показ → г
     const who = (await guest('GET', `/api/live/${code}/who?device=g1`)).data;
     assert.deepEqual(who, { group: { title: 'Пробный урок', needCode: false, trial: true }, me: null });
     assert.equal((await guest('POST', `/api/live/${code}/guest`, { device: 'g1', name: 'Сыдыков Айбек', contact: '', qr: true })).data.field, 'contact');
+    assert.match((await guest('POST', `/api/live/${code}/guest`, { device: 'g1', name: 'Сыдыков Айбек', contact: '0700 12', qr: true })).data.error, /неполный.*0700 123 456/, '02.01: пример тот же, что в поле');
     assert.equal((await guest('POST', `/api/live/${code}/guest`, { device: 'g1', name: 'типо', contact: '0700123456', qr: true })).data.field, 'name');
     assert.equal((await guest('POST', `/api/live/${code}/beat`, { device: 'g1' })).data.field, 'name', 'не вписался — спросим снова');
     assert.equal((await guest('POST', `/api/live/${code}/guest`, { device: 'g1', name: 'сыдыков айбек', contact: '0700 123 456', qr: true })).data.name, 'Сыдыков Айбек');

@@ -209,3 +209,38 @@ test('анкета: сбой базы посередине — ученик не
     assert.equal((await db.get('SELECT COUNT(*) AS n FROM students WHERE group_id = ?', [g.id])).n, 1);
   } finally { server.close(); }
 });
+
+// 02.01: CRM пишет «Айбек Новиков», анкета «Новиков Айбек»: заводилась вторая запись, вход по номеру вёл в пустую первую
+test('анкета и CRM: тот же человек одной записью; «Вы в группе» и вход по номеру говорят одно; телефон узнаётся после «Мой кабинет»', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { getDb } = await import('../../server/db.js'), enroll = await import('../../server/services/enroll.js'), accounts = await import('../../server/services/accounts.js');
+    await call('POST', '/api/teacher/login', { password: 'secret' });
+    const db = await getDb(), g = (await call('POST', '/api/teacher/groups', { title: 'Анкета из CRM', students: 'Айбек Новиков\nДиана Жумабаева', position: 'js/14' })).data;
+    const crm = (code, name, phone, st = null) => db.run("INSERT INTO crm_codes (code, name, phone, stage, updated_at, student_id) VALUES (?, ?, ?, 'paid', ?, ?)", [code, name, phone, Date.now(), st]);
+    const id = (w) => g.students.find((s) => s.fullName.includes(w)).id;
+    await crm('An1', 'Айбек Новиков', '0700100191', id('Новиков')); await crm('An2', 'Диана Жумабаева', '0700100192', id('Жумабаева')); await crm('An3', 'Бермет Ждущая', '0700100193');
+    await enroll.create(g.id, 'Айбек 0700100191\nДиана 0555999888\nБермет 0700100193\nАйзада 0555210302');
+    const tok = async (n) => (await db.get('SELECT token FROM enroll_invites WHERE group_id = ? AND hint_name = ?', [g.id, n])).token;
+    const fill = async (n, last, phone, device) => enroll.submit(await tok(n), { ...OK, lastName: last, firstName: n, phone, confirm: true }, { device });
+    const count = async () => Number((await db.get('SELECT COUNT(*) AS n FROM students WHERE group_id = ?', [g.id])).n);
+
+    const a = await fill('Айбек', 'Новиков', '0700100191', 'a-1');
+    assert.equal(await count(), 2, 'второй записи того же человека нет');
+    assert.equal((await db.get("SELECT s.enrolled_at FROM crm_codes c JOIN students s ON s.id = c.student_id WHERE c.code = 'An1'")).enrolled_at > 0, true, 'анкета легла в запись из CRM');
+    assert.equal(a.login, '+996 700 100 191', 'чем входить на другом устройстве');
+    // ссылка пришла не на номер Дианы из CRM: её запись чужой анкетой не занять
+    await assert.rejects(fill('Диана', 'Жумабаева', '0555999888', 'd-1'), (e) => e.status === 409 && /0000/.test(e.message));
+    // есть в CRM, группы не было: после анкеты вход по номеру открывает эту группу
+    await fill('Бермет', 'Ждущая', '0700100193', 'b-1');
+    const s = await accounts.state((await accounts.login({ login: '0700100193', password: '0000' }, '10.0.0.9')).a);
+    assert.equal(s.step, 'ready', JSON.stringify(s));
+    // в CRM нет: номером не войти, и анкета этого не обещает
+    assert.equal((await fill('Айзада', 'Асанова', '0555210302', 'z-1')).login, '');
+    const zt = await tok('Айзада');
+    assert.equal((await enroll.open(zt, { device: 'z-1' })).known, true);
+    assert.equal((await enroll.open(zt, { device: 'z-2' })).known, false, 'другой телефон ещё не узнаёт');
+    await enroll.claim(zt, 'z-2');
+    assert.equal((await enroll.open(zt, { device: 'z-2' })).known, true, '«Мой кабинет» нажат');
+  } finally { server.close(); }
+});
