@@ -11,14 +11,16 @@ h1{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}.say{margin:0 0 16px;colo
 button{flex:none;min-height:40px;padding:0 14px;border:0;border-radius:9px;background:#5b46d9;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:3px solid #b3a6f5;outline-offset:2px}
 .a{display:none;border-top:1px solid #ece8fa;padding:10px 12px}.r.on .a{display:block}.st{font-weight:700;font-size:14px}.st.g{color:#157347}.st.b{color:#b3261e}.new{margin-left:8px;padding:2px 8px;border-radius:99px;background:#fff1c9;color:#6b4e00;font-size:12px;font-weight:600}
 pre{margin:6px 0 0;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}i{font-style:normal}.k{color:#5b46d9}.s{color:#157347}.n{color:#b3541e}
-.t{margin:14px 0 0;padding:14px;border-radius:12px;background:#15131f;color:#e9e6f7}.t h2{margin:0 0 4px;font-size:13px;color:#a7a1c4;font-weight:600}.t pre{margin:0}.t .c{color:#b3a6f5;font-weight:700}`;
+.t{margin:14px 0 0;padding:14px;border-radius:12px;background:#15131f;color:#e9e6f7}.t h2{margin:0 0 4px;font-size:13px;color:#a7a1c4;font-weight:600}.t pre{margin:0}.t .c{color:#c792ea;font-weight:700}.t .m{color:#82aaff}.t .q{color:#c3e88d}.t .f{color:#f78c6c}`; // те же цвета, что у команд на слайде
+// команда терминала: слово-команда, действие git, строки и флаги
+const cmd = (t) => esc(t).replace(/(&quot;.*?&quot;)|(\s--?[\w-]+)|^(\S+)(\s+[\w-]+)?/g, (m, q, f, first, sub = '') => (q ? `<span class="q">${q}</span>` : f ? `<span class="f">${f}</span>` : `<span class="c">${first}</span>${first === 'git' ? `<span class="m">${sub}</span>` : sub}`));
 
 // запись шага → страница. prev — запись прошлого шага: у изменившегося ответа пометка «новый ответ»
 export function recordedPage(title, now, prev) {
   const page = (say, body, js = '') => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><h1>${esc(title)}</h1><p class="say">${say}</p>${body}${js && `<script>${js}</script>`}</body></html>`;
   const term = (name, html) => (html ? `<section class="t"><h2>${name}</h2><pre>${html}</pre></section>` : '');
   if (now.cmd) return page(`Вывод записан: эти команды выполнил настоящий ${now.graph === undefined ? 'компьютер' : 'Git'}.`,
-    term('Терминал', now.cmd.map((c) => `<span class="c">$ ${esc(c.line)}</span>\n${c.out ? esc(c.out) + '\n' : ''}`).join('') || 'Здесь появится вывод ваших команд')
+    term('Терминал', now.cmd.map((c) => `<span class="c">$</span> ${cmd(c.line)}\n${c.out ? esc(c.out) + '\n' : ''}`).join('') || 'Здесь появится вывод ваших команд')
     + (now.graph ? term('История проекта', esc(now.graph)) : ''));
   const same = (a, b) => a && a.status === b.status && a.text === b.text;
   // запросы идут по порядку: ответ следующего зависит от прошлых (сначала создали, потом читаем)
