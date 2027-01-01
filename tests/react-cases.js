@@ -39,7 +39,7 @@ export function cases(test, run) {
   const BROKEN = [
     ['react/03', 'homework', 'src/App.tsx', 'Math.max(1, qty - 1)', 'qty - 1', 2],
     ['react/04', 'homework', 'src/App.tsx', 'onClick={() => setSort("desc")}', 'onClick={() => setSort("asc")}', 5],
-    ['react/05', 'homework', 'src/App.tsx', 'ignore = true;', '', 10],
+    ['react/05', 'homework', 'src/App.tsx', 'ignore = true;', '', 7],
     ['react/06', 'homework', 'src/App.tsx', '{form.description.length} / 200', '{form.description.length} из 200', 5],
     ['react/07', 'homework', 'src/App.tsx', '[...products].sort((a, b) => a.price - b.price)', 'products', 3],
     ['react/09', 'homework', 'src/CartContext.tsx', 'localStorage.setItem("cart", JSON.stringify(items));', '', 9],
