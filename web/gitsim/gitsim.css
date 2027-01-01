@@ -43,7 +43,7 @@ body { background: var(--frame); color: var(--text); font-family: var(--font); m
 .gs-line label { color: #8be9a8; white-space: nowrap; }
 .gs-line input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #f2f2f5; font: inherit; caret-color: var(--ml-brand-text-dark); }
 
-.gs-side { display: grid; grid-template-rows: auto auto auto; gap: 14px; align-content: start; overflow: auto; min-height: 0; }
+.gs-side { display: grid; grid-template-rows: repeat(3, max-content); gap: 14px; align-content: start; overflow: auto; min-height: 0; }
 .gs-card h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 0 0 10px; }
 .gs-card h3 svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .gs-card h3 svg[fill="currentColor"] { fill: currentColor; stroke: none; }

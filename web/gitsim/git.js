@@ -82,8 +82,10 @@ export function ghMergePR(w, full, branch) {
   if (!tip || !main) return 'Ветки нет на GitHub: сначала git push';
   const r = { commits: g.commits };
   if (isAncestor(r, tip, main)) return 'Нечего вливать: ветка уже в main';
-  const id = isAncestor(r, main, tip) ? null : newId(w);
-  if (id) g.commits[id] = { id, msg: `Merge pull request from ${branch}`, parent: main, parent2: tip, tree: clone(g.commits[tip].tree), at: w.n };
+  const ff = isAncestor(r, main, tip), { out, conflicts } = mergeTrees(treeOf(r, mergeBase(r, main, tip)), treeOf(r, main), treeOf(r, tip), branch);
+  if (!ff && conflicts.length) return `Конфликт в ${conflicts.join(', ')}: GitHub сам не сольёт. У себя: git switch main, git pull, git switch ${branch}, git merge main, решите конфликт и отправьте git push`;
+  const id = ff ? null : newId(w);
+  if (id) g.commits[id] = { id, msg: `Merge pull request from ${branch}`, parent: main, parent2: tip, tree: out, at: w.n };
   g.branches.main = id || tip;
   g.prs.push({ branch, merged: true });
   w.events.push('gh-pr-merge:' + branch);
@@ -107,7 +109,11 @@ function words(line) {
 export function run(w, line) {
   const raw = String(line || '').trim().replace(/^\$\s*/, '');
   if (!raw) return { out: [], ok: true };
-  w.events.push('$ ' + raw);
+  const r = exec(w, raw);
+  w.events.push((r.ok ? '$ ' : '! ') + raw); // «!»: команда ответила ошибкой, шаг задания она не закрывает (02.01)
+  return r;
+}
+function exec(w, raw) {
   // echo "текст" > файл — до разбора на слова: стрелка может стоять без пробелов
   const echo = /^echo\s+(?:"([^"]*)"|'([^']*)'|(\S.*?))\s*(>>?)\s*(\S+)$/.exec(raw);
   if (echo) return shell(w, 'echo>', [echo[1] ?? echo[2] ?? echo[3], echo[4], echo[5]]);
@@ -299,10 +305,17 @@ function git(w, [sub, ...a]) {
     case 'remote': {
       if (a[0] === 'add') {
         if (!a[1] || !a[2]) return err('→ git remote add origin https://github.com/логин/репозиторий.git');
-        if (r.remotes[a[1]]) return err(`error: remote ${a[1]} already exists.`);
+        if (r.remotes[a[1]]) return err([`error: remote ${a[1]} already exists.`, `→ поменять адрес: git remote set-url ${a[1]} ${a[2]}`]);
+        r.remotes[a[1]] = a[2]; return res([]);
+      }
+      if (a[0] === 'set-url' || a[0] === 'remove' || a[0] === 'rm') {
+        if (!r.remotes[a[1]]) return err([`error: No such remote '${a[1] || ''}'`, '→ какие адреса есть: git remote -v']);
+        if (a[0] !== 'set-url') { delete r.remotes[a[1]]; r.tracking = {}; r.remoteSeen = {}; return res([]); }
+        if (!a[2]) return err(`→ git remote set-url ${a[1]} https://github.com/${w.user}/имя.git`);
         r.remotes[a[1]] = a[2]; return res([]);
       }
       if (a[0] === '-v') return res(Object.entries(r.remotes).flatMap(([k, v]) => [`${k}\t${v} (fetch)`, `${k}\t${v} (push)`]));
+      if (a[0]) return err([`error: Unknown subcommand: ${a[0]}`, '→ адреса: git remote -v, добавить: git remote add, поменять: git remote set-url, убрать: git remote remove']);
       return res(Object.keys(r.remotes));
     }
     case 'push': return gitPush(w, a);
@@ -332,6 +345,17 @@ function gitStatus(w, a) {
   return res(out);
 }
 
+// файлы двух снимков вместе: правка одной стороны берётся, разные правки одного файла это конфликт
+function mergeTrees(base, O, T, b) {
+  const out = {}, conflicts = [];
+  for (const f of new Set([...Object.keys(O), ...Object.keys(T)])) {
+    if (O[f] === T[f] || T[f] === base[f]) { if (f in O) out[f] = O[f]; continue; }
+    if (O[f] === base[f]) { if (f in T) out[f] = T[f]; continue; }
+    conflicts.push(f);
+    out[f] = `<<<<<<< HEAD\n${O[f] ?? ''}\n=======\n${T[f] ?? ''}\n>>>>>>> ${b}`;
+  }
+  return { out, conflicts };
+}
 function gitMerge(w, b, pulling = false) {
   const p = project(w), r = p.repo;
   if (!b) return err('→ какую ветку влить? git merge feature/…');
@@ -346,13 +370,7 @@ function gitMerge(w, b, pulling = false) {
     const t = files(theirs); Object.assign(p.files, clone(t)); r.index = clone(t);
     return res([`Updating ${ours || '0000000'}..${theirs}`, 'Fast-forward']);
   }
-  const base = files(mergeBase(r, ours, theirs)), O = files(ours), T = files(theirs), out = {}, conflicts = [];
-  for (const f of new Set([...Object.keys(O), ...Object.keys(T)])) {
-    if (O[f] === T[f] || T[f] === base[f]) { if (f in O) out[f] = O[f]; continue; }
-    if (O[f] === base[f]) { if (f in T) out[f] = T[f]; continue; }
-    conflicts.push(f);
-    out[f] = `<<<<<<< HEAD\n${O[f] ?? ''}\n=======\n${T[f] ?? ''}\n>>>>>>> ${b}`;
-  }
+  const { out, conflicts } = mergeTrees(files(mergeBase(r, ours, theirs)), files(ours), files(theirs), b);
   Object.assign(p.files, clone(out));
   if (conflicts.length) {
     r.index = { ...clone(out) };
@@ -370,7 +388,7 @@ function remoteOf(w, name = 'origin') {
   const r = repoOf(w), url = r.remotes[name];
   if (!url) return { error: err([`fatal: '${name}' does not appear to be a git repository`, '→ сначала адрес: git remote add origin https://github.com/' + w.user + '/имя.git']) };
   const full = repoName(url), g = full && w.github[full];
-  if (!g) return { error: err([`remote: Repository not found.`, `fatal: repository '${url}' not found`, '→ репозитория нет на GitHub или опечатка в адресе. Создайте его справа: «Новый репозиторий»']) };
+  if (!g) return { error: err([`remote: Repository not found.`, `fatal: repository '${url}' not found`, '→ репозитория нет на GitHub: создайте его справа, «Новый репозиторий». Или в адресе опечатка: git remote set-url ' + name + ' https://github.com/' + w.user + '/имя.git']) };
   return { g, full, url };
 }
 function gitPush(w, a) {

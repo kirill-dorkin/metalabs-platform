@@ -2683,8 +2683,12 @@ ui('подсказки: прокрутка не сдвигает рамку, р�
 ui('тренажёр Git: команды в терминале, шаги засчитываются, файлы и история видны; на телефоне без прокрутки вбок', async () => {
   const me = await call('POST', `/api/teacher/students/${seed.g.students[0].id}/report-link`, { renew: false }); // кабинет на этом устройстве — тренажёр пишет за учеником
   await open('/gitsim/?m=git/01', { teacher: false });
-  await evaluate(`localStorage.removeItem('gitsim:git/01'); localStorage.setItem('mlp_me', ${JSON.stringify(me.token)})`);
-  await open('/gitsim/?m=git/01', { teacher: false });
+  // 02.01: на общем компьютере чужая пройденная работа следующему не достаётся, код урока остаётся в ссылках
+  await evaluate(`localStorage.setItem('gitsim:git/01', JSON.stringify({ world: { user: 'a', cwd: '', home: {}, github: {}, n: 0, events: [] }, done: Array(10).fill(true), log: [], complete: true })); localStorage.setItem('mlp_me', ${JSON.stringify(me.token)}); localStorage.setItem('mlp_who', 'proverka-git')`);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await open('/gitsim/?m=git/01&live=abcd', { teacher: false });
+  assert.ok(await waitFor("/Сделано 0 из 10/.test(document.getElementById('mission').innerText)"), 'чужой прогресс не показан');
+  assert.equal(await evaluate("[...document.querySelectorAll('.gs-tab')].every((a) => /live=abcd/.test(a.href))"), true, 'вкладки помнят урок');
   assert.ok(await waitFor("document.querySelector('#cmd') && document.querySelector('.gs-step.now')"), 'терминал и активный шаг');
   const type = async (c) => { await evaluate(`(() => { const i = document.getElementById('cmd'); i.value = ${JSON.stringify(c)}; document.getElementById('line').requestSubmit(); })()`); };
   await type('git status');
@@ -2701,6 +2705,14 @@ ui('тренажёр Git: команды в терминале, шаги зас�
   await tap('[data-edit="index.html"]');
   await evaluate("document.getElementById('editText').value += '\\n<p>Меню</p>'; document.getElementById('editForm').requestSubmit()");
   assert.ok(await waitFor("[...document.querySelectorAll('.gs-file')].some((f) => /index.html/.test(f.innerText) && /изменён/.test(f.innerText))"), 'правка в «редакторе» — файл изменён');
+  // 02.01: активный шаг, подсказка и итог видны в списке без ручной прокрутки; карточки справа не сжаты
+  const seen = (sel) => evaluate(`(() => { const a = document.getElementById('mission').getBoundingClientRect(), b = document.querySelector('${sel}').getBoundingClientRect(); return b.top >= a.top && b.bottom <= a.bottom; })()`);
+  for (const c of ['git diff', 'git commit -am "Меню"']) await type(c);
+  assert.ok(await waitFor("/Сделано 8 из 10/.test(document.getElementById('mission').innerText)")); assert.equal(await seen('.gs-step.now'), true, 'активный шаг виден');
+  for (const c of ['git log --oneline', 'echo "ой" > index.html', 'git restore index.html']) await type(c);
+  assert.ok(await waitFor("document.querySelector('.gs-done')")); assert.equal(await seen('.gs-done'), true, 'итог виден');
+  assert.equal(await evaluate("document.querySelectorAll('.gs-tab-ok').length"), 1, 'галочка появилась сразу');
+  assert.equal(await evaluate("[...document.querySelectorAll('.gs-side .gs-card')].every((c) => c.scrollHeight <= c.clientHeight)"), true, 'содержимое карточек внутри карточек');
   // на телефоне: всё в столбик, без прокрутки вбок
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   try {
@@ -2708,6 +2720,7 @@ ui('тренажёр Git: команды в терминале, шаги зас�
     assert.ok(await waitFor("document.querySelector('#cmd')"));
     assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок');
   } finally { await cdp('Emulation.clearDeviceMetricsOverride'); }
+  await evaluate("localStorage.removeItem('mlp_who')");
   assert.deepEqual(errors(), []);
 });
 

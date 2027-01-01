@@ -11,7 +11,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ls = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } } };
 const ids = Object.keys(MISSIONS);
 const mid = ids.includes(new URLSearchParams(location.search).get('m')) ? new URLSearchParams(location.search).get('m') : ids[0];
-const M = MISSIONS[mid], KEY = 'gitsim:' + mid;
+const LIVE = new URLSearchParams(location.search).get('live') || '', ME = ls.get('mlp_me') || '';
+// работа своя у каждого ученика (02.01): на общем компьютере чужой прогресс уходил на сервер за следующего. Ученик: постоянный отпечаток
+// из кабинета (mlp_who, как у черновиков практики), без входа: конец номера устройства, его стирает «Выйти»
+const OWNER = (ME && ls.get('mlp_who')) || (ls.get('mlp_device') || '').slice(-6);
+const M = MISSIONS[mid], keyOf = (id) => `gitsim:${OWNER || 'anon'}:${id}`, KEY = keyOf(mid);
+const href = (id) => `?m=${id}${LIVE ? '&live=' + encodeURIComponent(LIVE) : ''}`; // без live урок не узнаёт ученика и не записывает шаги
+const made = (id) => { try { return !!JSON.parse(ls.get(keyOf(id)) || 'null')?.complete; } catch { return false; } };
 let S = null, editing = null, hintOpen = -1, hist = [], histAt = -1;
 
 function fresh() { return { world: M.world(), done: [], log: [{ t: 'dim', s: 'Терминал тренажёра: набирайте команды, как в настоящем. help — список команд.' }] }; }
@@ -20,17 +26,19 @@ const save = () => ls.set(KEY, JSON.stringify(S));
 const promptText = () => `${S.world.user}@mac ${S.world.cwd || '~'} %`;
 
 function tabs() {
-  $('tabs').innerHTML = ids.map((id) => { let ok = false; try { ok = JSON.parse(ls.get('gitsim:' + id) || 'null')?.complete; } catch { /* */ }
-    return `<a class="gs-tab" href="?m=${id}"${id === mid ? ' aria-current="page"' : ''}>${esc(MISSIONS[id].title.split(' · ')[0])}${ok ? '<span class="gs-tab-ok" aria-label="сделано">✓</span>' : ''}</a>`; }).join('');
+  $('tabs').innerHTML = ids.map((id) => `<a class="gs-tab" href="${href(id)}"${id === mid ? ' aria-current="page"' : ''}>${esc(MISSIONS[id].title.split(' · ')[0])}${made(id) ? '<span class="gs-tab-ok" aria-label="сделано">✓</span>' : ''}</a>`).join('');
 }
 function missionHtml() {
   const p = progress(M, S.world, S.done);
   S.done = p.marks; S.complete = p.active === -1;
-  const n = p.marks.filter(Boolean).length, next = ids[ids.indexOf(mid) + 1];
+  const n = p.marks.filter(Boolean).length, next = ids[ids.indexOf(mid) + 1] || ids.find((id) => id !== mid && !made(id));
   $('mission').innerHTML = `<h2>${esc(M.title)}</h2><p class="gs-intro">${esc(M.intro)}</p><div class="gs-count">Сделано ${n} из ${M.steps.length}</div>
     <ol class="gs-steps">${M.steps.map((s, i) => `<li class="gs-step ${p.marks[i] ? 'done' : i === p.active ? 'now' : 'wait'}"${i === p.active ? ' aria-current="step"' : ''}><span class="n">${p.marks[i] ? '✓' : i + 1}</span><div>${esc(s.text)}
       ${i === p.active ? `<div class="gs-hint">${hintOpen === i ? `<pre class="code-dark">${highlight(s.hint, 'bash')}</pre>` : '<button type="button" class="gs-link" data-hint>Подсказка</button>'}</div>` : ''}</div></li>`).join('')}</ol>
-    ${S.complete ? `<div class="gs-done">Задание сделано! ${next ? `Дальше: <a href="?m=${next}">${esc(MISSIONS[next].title)}</a>` : 'Все четыре задания пройдены.'}</div>` : ''}`;
+    ${S.complete ? `<div class="gs-done">Задание сделано! ${next ? `Дальше: <a href="${href(next)}">${esc(MISSIONS[next].title)}</a>` : 'Все четыре задания пройдены.'}</div>` : ''}`;
+  // активный шаг (или итог) виден: список прокручивается сам, страница не двигается
+  const box = $('mission'), a = box.getBoundingClientRect(), b = box.querySelector('.gs-step.now, .gs-done').getBoundingClientRect();
+  if (b.bottom > a.bottom - 12) box.scrollTop += b.bottom - a.bottom + 12; else if (b.top < a.top + 12) box.scrollTop -= a.top - b.top + 12;
 }
 function folderHtml() {
   const w = S.world, p = project(w);
@@ -74,7 +82,7 @@ function render() {
   // команда в терминале перерисовывает всё: несохранённый текст открытого файла и имя репозитория остаются как были
   const text = $('editText')?.value, was = editing, repo = document.querySelector('#newRepo input');
   const name = repo && repo.value !== repo.defaultValue ? repo.value : null;
-  tabs(); missionHtml(); folderHtml(); historyHtml(); githubHtml(); outHtml(); save(); report();
+  missionHtml(); folderHtml(); historyHtml(); githubHtml(); outHtml(); save(); tabs(); report();
   if (text !== undefined && was && $('editText')) $('editText').value = text;
   tintEdit();
   if (name !== null) document.querySelector('#newRepo input').value = name;
@@ -83,12 +91,10 @@ function render() {
 // ───────── результат за учеником (29.11, Кирилл: «чтобы результаты тренажёра записывались за учеником»): сколько шагов сделано.
 // Ученика узнаём по личной ссылке кабинета на этом устройстве (mlp_me) или по ссылке урока группы (?live=…) и устройству (mlp_device).
 // Без них — только на этом устройстве. Отправляем, когда шагов стало больше
-const LIVE = new URLSearchParams(location.search).get('live') || '';
-const ME = ls.get('mlp_me') || '';
 let sent = -1;
 function report() {
   const done = S.done.filter(Boolean).length;
-  if (done <= sent || (!ME && !LIVE)) return;
+  if (done <= sent || (!ME && !LIVE) || !OWNER) return; // чья работа, неизвестно: за ученика не записываем
   sent = done;
   const url = ME ? '/api/me/' + encodeURIComponent(ME) + '/gitsim' : '/api/live/' + encodeURIComponent(LIVE) + '/gitsim';
   fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true, body: JSON.stringify({ mission: mid, done, total: M.steps.length, device: ls.get('mlp_device') || '' }) }).catch(() => { sent = -1; });

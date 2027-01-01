@@ -70,6 +70,41 @@ test('команды: ответы как у Git и пояснения нови�
   assert.match(run(w, 'git push').out[0], /To https:\/\/github.com\/aigul\/site.git/);
 });
 
+// 02.01: ошибка в адресе origin была навсегда, хотя урок Git #2 сам учит git remote set-url
+test('origin: неверный адрес исправляется, remove убирает, незнакомая подкоманда не молчит', () => {
+  const w = MISSIONS['git/02'].world();
+  ghCreate(w, 'coffee-site');
+  run(w, 'git remote add origin https://github.com/alina/coffee-site.git');
+  assert.match(run(w, 'git push -u origin main').out.join('\n'), /Repository not found[\s\S]*git remote set-url origin/);
+  assert.match(run(w, 'git remote add origin https://github.com/aigul/coffee-site.git').out.join('\n'), /already exists[\s\S]*git remote set-url origin https:\/\/github.com\/aigul\/coffee-site.git/);
+  assert.deepEqual(run(w, 'git remote set-url origin https://github.com/aigul/coffee-site.git'), { out: [], ok: true });
+  assert.match(run(w, 'git push -u origin main').out.join('\n'), /main -> main/);
+  assert.equal(run(w, 'git remote remove origin').ok, true); assert.deepEqual(run(w, 'git remote').out, []);
+  assert.equal(run(w, 'git remote rm origin').ok, false); assert.equal(run(w, 'git remote foo').ok, false);
+});
+test('шаг закрывает своя команда: git status с ошибкой и git status до правки не в счёт', () => {
+  const m = MISSIONS['git/01'], w = m.world(), n = (done) => progress(m, w, done).marks.filter(Boolean).length;
+  for (const c of ['cd coffee-site', 'git status', 'git init']) run(w, c);
+  assert.equal(n(), 2, 'git status ответил ошибкой: шаг 3 ещё ждёт');
+  for (const c of ['git status', 'git add .', 'git commit -m "Главная"', 'echo "<p>Меню</p>" >> index.html']) run(w, c);
+  assert.equal(n(), 6, 'шаг 7 ждёт git diff после правки');
+  run(w, 'git diff'); assert.equal(n(), 7);
+});
+test('Pull Request: правка напарника в main остаётся, разные правки одного файла это конфликт', () => {
+  const w = MISSIONS['git/04'].world(), gh = w.github['aigul/master-site'];
+  for (const c of ['git switch -c feature/contacts', 'echo "<h1>Контакты</h1>" > contacts.html', 'git add .', 'git commit -m "Контакты"', 'git push -u origin feature/contacts']) run(w, c);
+  ghEdit(w, 'aigul/master-site', 'README.md', '# Мастерская');
+  assert.equal(ghMergePR(w, 'aigul/master-site', 'feature/contacts'), '');
+  assert.deepEqual(Object.keys(gh.commits[gh.branches.main].tree).sort(), ['README.md', 'contacts.html', 'index.html', 'style.css']);
+  for (const c of ['echo "<h1>Мы тут</h1>" > contacts.html', 'git commit -am "Мы тут"', 'git push']) run(w, c);
+  ghEdit(w, 'aigul/master-site', 'contacts.html', '<h1>Где мы</h1>');
+  const main = gh.branches.main;
+  assert.match(ghMergePR(w, 'aigul/master-site', 'feature/contacts'), /Конфликт в contacts.html/); assert.equal(gh.branches.main, main);
+});
+test('вступление называет столько снимков, сколько в проекте', () => {
+  assert.match(MISSIONS['git/02'].intro, /один снимок/); assert.equal(run(MISSIONS['git/02'].world(), 'git log --oneline').out.length, 1);
+});
+
 // 29.11 (Кирилл: «чтобы результаты тренажёра записывались за учеником»)
 import { startServer } from './helpers.js';
 test('результат тренажёра записывается за учеником: из кабинета и со слайда урока; виден учителю и в кабинете', async () => {

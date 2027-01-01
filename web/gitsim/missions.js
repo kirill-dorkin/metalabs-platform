@@ -10,6 +10,8 @@ const repo = (w, name = 'coffee-site') => w.home[name]?.repo;
 const commits = (r) => { let n = 0; for (let id = r && headId(r); id; id = r.commits[id].parent) n++; return n; };
 const last = (r) => (r && headId(r) ? r.commits[headId(r)] : null);
 const ran = (w, re) => w.events.some((e) => re.test(e));
+// команда после первой правки файла: «Посмотрите, что изменилось» раньше засчитывал прежний git status (02.01)
+const ranAfterEdit = (w, re) => { const at = w.events.findIndex((e) => /^edit:|^\$ echo .*>/.test(e)); return at >= 0 && w.events.slice(at).some((e) => re.test(e)); };
 const tipHas = (r, b, file, re) => !!(r?.branches[b] && re.test(r.commits[r.branches[b]].tree[file] || ''));
 // снимок в main после того, как ветка b ушла вперёд, и не из неё (свой вариант той же строки)
 const mainOwn = (r, b) => { const t = r?.branches[b]; if (!t) return false; const A = ancestors(r, t), at = r.commits[t].at;
@@ -28,7 +30,7 @@ export const MISSIONS = {
       { text: 'Подготовьте все файлы к снимку', hint: 'git add .', done: (w) => repo(w) && (Object.keys(repo(w).index).length >= 2 || commits(repo(w)) > 0) },
       { text: 'Сделайте первый снимок с подписью', hint: 'git commit -m "Главная кофейни"', done: (w) => commits(repo(w)) >= 1 },
       { text: 'Измените index.html: допишите строку «Меню» (кнопка «Изменить» у файла или echo)', hint: 'echo "<p>Меню: латте, капучино</p>" >> index.html', done: (w) => commits(repo(w)) >= 2 || (repo(w) && w.home['coffee-site'].files['index.html'] !== SITE['index.html']) },
-      { text: 'Посмотрите, что изменилось', hint: 'git diff', done: (w) => ran(w, /^\$ git (diff|status)/) && commits(repo(w)) >= 1 && ran(w, /^edit:|^\$ echo/) },
+      { text: 'Посмотрите, что изменилось', hint: 'git diff', done: (w) => ranAfterEdit(w, /^\$ git (diff|status)/) && commits(repo(w)) >= 1 },
       { text: 'Сохраните изменение вторым снимком', hint: 'git add index.html\ngit commit -m "Меню"', done: (w) => commits(repo(w)) >= 2 },
       { text: 'Посмотрите журнал: два снимка', hint: 'git log --oneline', done: (w) => commits(repo(w)) >= 2 && ran(w, /^\$ git log/) },
       { text: 'Испортите файл и верните его, как в последнем снимке', hint: 'echo "ой" > index.html\ngit restore index.html', done: (w) => ran(w, /^\$ git restore/) && commits(repo(w)) >= 2 && clean(w) },
@@ -36,7 +38,7 @@ export const MISSIONS = {
   },
   'git/02': {
     title: 'Git #2 · GitHub',
-    intro: 'У проекта два снимка. Отправьте историю на GitHub, заберите правку напарника и скачайте проект как на новом ноутбуке.',
+    intro: 'У проекта один снимок. Отправьте историю на GitHub, заберите правку напарника и скачайте проект как на новом ноутбуке.',
     world: () => {
       const w = createWorld({ projects: { 'coffee-site': { files: { ...SITE }, repo: null } } });
       return prepared(w, ['Главная кофейни']);
