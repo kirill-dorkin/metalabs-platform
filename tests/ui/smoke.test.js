@@ -1316,7 +1316,10 @@ ui('вход ученика: кнопки гостя и кода нет, мен�
     assert.match(await evaluate("document.querySelector('.en-box a.action').href"), /wa\.me\/996990311113/);
     await crm.apply('students', 'student.unblocked', ev(900003, 'student.unblocked'));
     // 02.01: открытый экран отказа сам видит, что доступ вернули, когда ученик возвращается в окно
-    assert.ok(await waitFor("dispatchEvent(new Event('focus')) && /Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'разблокировали — кабинет снова открыт');
+    await sleep(5100); // чаще раза в 5 секунд экран сервер не спрашивает
+    await evaluate("dispatchEvent(new Event('focus'))");
+    await sleep(800); // кабинет открывается переходом
+    assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'разблокировали — кабинет снова открыт');
     // 5) преподаватель выдал новую ссылку: вход заново, а не тупик
     await evaluate("localStorage.removeItem('mlp_acc')");
     await call('POST', `/api/teacher/students/${nur.id}/report-link`, { renew: true });
