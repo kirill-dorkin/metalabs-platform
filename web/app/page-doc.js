@@ -2,7 +2,13 @@
 // и переходы по ссылкам рамка сообщает сообщениями { __mlp }. Нужна «Практике в браузере» (web/practice/practice.js) и проверке
 // работ (web/teacher/work.js). Рамка всегда без allow-same-origin: у кода ученика нет доступа к сайту, входу и кабинету
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const HOOK = `<script>(function(){var P=function(k,a){try{parent.postMessage({__mlp:1,k:k,t:Array.prototype.map.call(a,function(x){if(typeof x==='string')return x;try{return JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};
+// значение так, как его показала бы консоль браузера (02.01: undefined был пустой строкой, NaN превращался в null, элемент в {}). up: объекты выше, от кругов
+const SHOW = `var S=function(x,up){var t=typeof x,n;if(t==='string')return up?JSON.stringify(x):x;if(t==='bigint')return x+'n';if(t==='function')return 'ƒ '+(x.name||'')+'()';if(x===null||t!=='object')return String(x);
+if(x instanceof Element){n=x.outerHTML;return n.length>300?n.slice(0,300)+'…':n}if(x===window)return 'Window';if(x instanceof Node)return x.nodeName;if(x instanceof Error||x instanceof Date||x instanceof RegExp)return String(x);
+up=up||[];if(up.indexOf(x)>=0)return '[Circular]';up=up.concat([x]);n=x.constructor&&x.constructor.name||'Object';
+if(n!=='String'&&typeof x[Symbol.iterator]==='function'&&(x.length>=0||x.size>=0))return (n==='Array'?'':n+'('+(x.length>=0?x.length:x.size)+') ')+'['+Array.from(x,function(v){return S(v,up)}).join(',')+']';
+return (n==='Object'?'':n+' ')+'{'+Object.keys(x).map(function(k){return JSON.stringify(k)+':'+S(x[k],up)}).join(',')+'}'};`;
+const HOOK = `<script>(function(){${SHOW}var P=function(k,a){try{parent.postMessage({__mlp:1,k:k,t:Array.prototype.map.call(a,function(x){try{return S(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};
 ['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){P(k,arguments);if(o)o.apply(console,arguments)}});
 addEventListener('error',function(e){P('error',[e.message])});addEventListener('unhandledrejection',function(e){P('error',[String(e.reason)])});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^(https?:|mailto:|tel:|#|javascript:)/i.test(h))return;e.preventDefault();parent.postMessage({__mlp:1,go:h},'*')},true)})();<\/script>`;

@@ -3,7 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { parse, assemble, wanted, judge } from '../../web/project/parts.js';
+import vm from 'node:vm';
+import { parse, assemble, wanted, judge, needsRussian } from '../../web/project/parts.js';
+import { recordedPage } from '../../web/project/recorded.js';
+import { pageDoc } from '../../web/app/page-doc.js';
 import { rules } from '../../scripts/check-project.mjs';
 
 const C = new URL('../../course/', import.meta.url);
@@ -24,6 +27,36 @@ test('знак: «умная» кавычка телефона верна, ру�
   assert.equal(judge('a"б', 2, 'в'), 'bad', 'там, где в коде русская буква, неверная русская это ошибка');
   assert.equal(judge('a\nb', 2, ' '), '');
   assert.equal(judge('a b', 1, 'b'), 'bad');
+});
+
+test('в коде русское слово, а раскладка английская: сказать, что переключить (02.01)', () => {
+  assert.deepEqual([needsRussian('е', 'e'), needsRussian('й', ','), needsRussian('В', 'D')], [true, true, true]);
+  assert.deepEqual([needsRussian('В', 'в'), needsRussian('a', 'b'), needsRussian('В', ' '), needsRussian(undefined, 'a')], [false, false, false, false]);
+});
+
+test('записанные ответы сервера: «Отправить» второй раз ответ не прячет (02.01)', () => {
+  const on = new Set(), btn = {}, A = [{ classList: { add: (c) => on.add(c), toggle: (c) => (on.has(c) ? on.delete(c) : on.add(c)) }, querySelector: () => btn }];
+  const html = recordedPage('Т', { req: [{ method: 'GET', title: 'Кто здесь?', path: '/', status: 200, text: 'я' }], log: '' });
+  vm.runInNewContext(html.match(/<script>([\s\S]*)<\/script>/)[1], { document: { querySelectorAll: () => A }, window: {} });
+  btn.onclick(); btn.onclick();
+  assert.ok(on.has('on'));
+});
+
+test('консоль рамки показывает значения как браузер: undefined, NaN, элемент, список, вложенное (02.01)', () => {
+  class Node {} class Element extends Node { outerHTML = '<h1>Витрина</h1>'; } class NodeList extends Array {}
+  const out = [], ctx = { Node, Element, NodeList, parent: { postMessage: (m) => out.push(m.t) }, console: {}, addEventListener() {}, document: { addEventListener() {} } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(pageDoc({ files: { 'index.html': '<p>' }, name: 'index.html', base: '/' }).match(/<script>([\s\S]*?)<\/script>/)[1], ctx);
+  const log = (code) => { vm.runInContext(`console.log(${code})`, ctx); return out.pop(); };
+  assert.equal(log('undefined'), 'undefined');
+  assert.equal(log('Number("180 сом"), 1 / 0, null, true, "текст"'), 'NaN Infinity null true текст');
+  assert.equal(log('new Element()'), '<h1>Витрина</h1>');
+  assert.equal(log('NodeList.of(new Element(), new Element())'), 'NodeList(2) [<h1>Витрина</h1>,<h1>Витрина</h1>]');
+  assert.equal(log('[1, undefined, "x", NaN]'), '[1,undefined,"x",NaN]');
+  assert.equal(log('{ name: "Чай", price: undefined, f() {} }'), '{"name":"Чай","price":undefined,"f":ƒ f()}');
+  assert.equal(log('new Map([["a", 1]]), new Error("нет")'), 'Map(1) [["a",1]] Error: нет');
+  assert.equal(log('(() => { const a = { n: 1 }; a.me = a; return a; })()'), '{"n":1,"me":[Circular]}');
 });
 
 for (const id of ids) test(`проект ${id} по правилам docs/PRACTICE.md`, () => assert.deepEqual(rules(id).bad, []));

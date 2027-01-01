@@ -34,6 +34,9 @@ export function judge(want, at, ch) {
   return /[А-Яа-яЁё]/.test(c) && !/[А-Яа-яЁё]/.test(need || '') ? 'ru' : 'bad';
 }
 
+// в коде русская буква, а нажата не русская: вся строка ждёт другую раскладку («е» и «e» на вид одинаковы)
+export const needsRussian = (need, ch) => /[А-Яа-яЁё]/.test(need || '') && !/[А-Яа-яЁё\s]/.test(ch);
+
 // У рамки проекта нет адреса сайта, поэтому нет и localStorage, а fetch соседнего файла запрещён. Даём то и другое: хранилище
 // в памяти и файлы проекта. Скачанный проект работает с настоящими
 export const shim = (files) => `<script>(function(){var F=${JSON.stringify(files).replace(/</g, '\\u003c')},d={},f=window.fetch;

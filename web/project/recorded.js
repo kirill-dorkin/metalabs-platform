@@ -28,5 +28,5 @@ export function recordedPage(title, now, prev) {
     + `<section class="a">${r.body ? `<code>Отправили</code><pre>${tint(r.body)}</pre><br>` : ''}<span class="st ${r.status && r.status < 400 ? 'g' : 'b'}">${r.status || 'Сервер не отвечает'}</span>${prev && !same(prev.req[i], r) ? '<span class="new">новый ответ</span>' : ''}<pre>${tint(r.text)}</pre></section></article>`).join('')
     + term('Терминал сервера', esc(now.log)),
   `var R=${JSON.stringify(now.req.map((r) => ({ status: r.status, text: r.text }))).replace(/</g, '\\u003c')},A=document.querySelectorAll('.r');
-window.ask=function(n){for(var i=0;i<n;i++)A[i].classList.add('on');var r=R[n-1],b=r.text;try{b=JSON.parse(b)}catch(e){}return{status:r.status,body:b}};A.forEach(function(a,i){a.querySelector('button').onclick=function(){a.classList.toggle('on')}})`);
+window.ask=function(n){for(var i=0;i<n;i++)A[i].classList.add('on');var r=R[n-1],b=r.text;try{b=JSON.parse(b)}catch(e){}return{status:r.status,body:b}};A.forEach(function(a,i){a.querySelector('button').onclick=function(){a.classList.add('on')}})`);
 }
