@@ -23,7 +23,7 @@ const LOOK = new URLSearchParams(location.search).get('look') === '1';
 if (fromUrl && !LOOK) { if (ls.get('mlp_me') !== fromUrl) ls.set('mlp_who', ''); ls.set('mlp_me', fromUrl); }
 // ?staff=1 — вход сотрудника на общем экране (enter.js): кабинет ученика, запомненный на этом устройстве (компьютер класса), не рисуется
 // поверх формы (27.11)
-const key = new URLSearchParams(location.search).get('staff') === '1' ? '' : fromUrl || ls.get('mlp_me') || '';
+const key = new URLSearchParams(location.search).get('staff') === '1' || new URLSearchParams(location.search).has('reset') ? '' : fromUrl || ls.get('mlp_me') || '';
 const api = '/api/me/' + encodeURIComponent(key);
 // то же устройство, что запоминает страница урока (web/app/attend.js): «Не смогу быть» заодно узнаёт ученика на уроке
 const device = () => { let d = ls.get('mlp_device'); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); ls.set('mlp_device', d); } return d; };

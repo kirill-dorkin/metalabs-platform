@@ -53,3 +53,37 @@ test('оплаченный ученик: телефон и 0000 → свой п�
     assert.match(sb.reason, /оплат/);
   } finally { server.close(); }
 });
+
+// 02.01: помощники в роли учеников. Вход говорил «логин не подошёл» на пустую форму и тратил попытку, новый пароль по ссылке
+// менеджера не принимали до конца 15 минут, а вместо 0000 можно было поставить 00000000
+test('вход: пустое поле не попытка, ошибка у своего поля; пароль с лишним пробелом; новый пароль по ссылке открывает вход сразу', async () => {
+  const { call, server } = await startServer();
+  try {
+    await crm.apply('students', 'student.sale', ev(9411, 'Ph5Tl6', 'Асанова Алина', { phone: '+996 555 000 777' }));
+    const login = (login, password) => call('POST', '/api/account/login', { login, password });
+    const a = (await login('0555000777', ' 0000 ')).data.a;
+    assert.ok(a, 'пробел от вставки паролю не мешает');
+    for (const password of ['00000000', '        ', 'aaaaaaaaaa']) assert.equal((await call('POST', '/api/account/password', { a, password })).status, 400, 'легко угадать: ' + password);
+    assert.equal((await call('POST', '/api/account/password', { a, password: 'alina-2027 ' })).status, 200);
+    assert.equal((await login('0555000777', 'alina-2027')).status, 200, 'пробел в конце нового пароля не сохранился');
+    for (let i = 0; i < 10; i++) { const r = await login('0555000777', ''); assert.deepEqual([r.status, r.data.field], [400, 'password'], 'пустой пароль'); }
+    assert.deepEqual([(await login('', 'x')).data.field, (await login('', 'x')).status], ['login', 400], 'пустой номер');
+    assert.equal((await login('0555000777', 'alina-2027')).status, 200, 'пустые нажатия попыток не тратят');
+    const half = await login('05550007', 'alina-2027');
+    assert.deepEqual([half.status, half.data.field], [401, 'login'], 'номер не целиком: ошибка под номером');
+    const old = await login('0555000777', '0000');
+    assert.match(old.data.error, /0000 больше не подходит/);
+    assert.doesNotMatch((await login('0555000777', 'ne-tot-1')).data.error, /логин/i, 'поля «Логин» на экране нет');
+
+    // попытки кончились → ссылка менеджера → новый пароль работает сразу, и на другом устройстве
+    for (let i = 0; i < 8; i++) await login('0555000777', 'ne-tot-1');
+    assert.equal((await login('0555000777', 'alina-2027')).status, 429);
+    const { getDb } = await import('../../server/db.js'), { resetLink } = await import('../../server/services/accounts.js');
+    const { id } = await (await getDb()).get("SELECT id FROM student_accounts WHERE crm_code = 'Ph5Tl6'");
+    const reset = (await resetLink(id)).path.split('reset=')[1];
+    assert.equal((await call('POST', '/api/account/reset', { reset })).status, 400, 'ссылка живая: ждём пароль');
+    assert.equal((await call('POST', '/api/account/reset', { reset, password: 'alina-2028' })).status, 200);
+    assert.equal((await login('0555000777', 'alina-2028')).status, 200, 'вход открыт сразу');
+    assert.equal((await call('POST', '/api/account/reset', { reset })).status, 410, 'старая ссылка узнаётся до ввода пароля');
+  } finally { server.close(); }
+});

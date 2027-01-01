@@ -10,6 +10,8 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* приватный режим */ } },
 };
+// выход: и ключи, и номер устройства, по которому урок и тест узнают ученика: на общем компьютере следующий вошёл бы под чужим именем
+const forget = () => { ['mlp_me', 'mlp_acc', 'mlp_device'].forEach(ls.del); toApp({ type: 'signout' }); };
 const keyNow = () => new URLSearchParams(location.search).get('k') || ls.get('mlp_me') || '';
 // тот же номер устройства, что у страницы урока (web/app/attend.js): вошёл здесь по коду — на уроке код не спросят
 const device = () => { let d = ls.get('mlp_device'); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); ls.set('mlp_device', d); } return d; };
@@ -58,11 +60,17 @@ const MANAGER_WA = '996990311113';
 const waLink = (text) => `https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(text)}`;
 // tip — правило поля под ним; пока у поля ошибка, правило скрыто (enter.css), чтобы не писать одно и то же дважды (22.12)
 const field = (name, label, attrs = '', tip = '') => `<div class="en-f"><label class="field"><span>${label}</span><input class="input" name="${name}" ${attrs} aria-describedby="enErr_${name}${tip ? ` enTip_${name}` : ''}"></label><p class="en-err" id="enErr_${name}"></p>${tip ? `<p class="me-hint en-tip" id="enTip_${name}">${tip}</p>` : ''}</div>`;
+// пароль придумывают один раз, и опечатка закрывает вход: его можно увидеть до сохранения (02.01)
+const newField = (tip) => field('password', 'Новый пароль', 'type="password" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200"', tip)
+  + '<label class="check-row"><input type="checkbox" id="enSee">Показать пароль</label>';
 const PAUSE_MS = 1500;
+const EMPTY = { login: 'Введите номер телефона', password: 'Введите пароль', name: 'Напишите фамилию и имя' };
 function wire(box, onSubmit) {
   const f = box.querySelector('form'), btn = f.querySelector('button.action'), msg = box.querySelector('#enMsg'), label = btn.textContent;
   const clean = () => { box.querySelectorAll('.en-err').forEach((e) => { e.textContent = ''; }); f.querySelectorAll('[aria-invalid]').forEach((i) => i.removeAttribute('aria-invalid')); };
   f.addEventListener('input', clean);
+  const see = f.querySelector('#enSee');
+  if (see) see.onchange = () => { f.password.type = see.checked ? 'text' : 'password'; };
   // 26.12, урок 25.12 в 19:11 (журнал сайта): ответ «неверный пароль» приходит за 0,2 с, кнопка оживала сразу, и зажатая или
   // залипшая клавиша Enter отправляла тот же пароль каждые 0,2 с: 8 неверных за 2 секунды, вход закрыт на 15 минут в начале урока.
   // Повтор клавиши не отправляет форму; после отказа кнопка оживает через PAUSE_MS
@@ -70,7 +78,11 @@ function wire(box, onSubmit) {
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
-    clean(); btn.disabled = true; btn.textContent = 'Секунду…';
+    clean(); msg.textContent = '';
+    // пустое поле видно без сервера: говорим сразу и ставим курсор в него (02.01)
+    const empty = [...f.querySelectorAll('.en-f .input')].find((i) => !i.value.trim());
+    if (empty) { document.getElementById('enErr_' + empty.name).textContent = EMPTY[empty.name]; empty.setAttribute('aria-invalid', 'true'); empty.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Секунду…';
     try { await onSubmit(f); } catch (x) {
       await new Promise((r) => setTimeout(r, PAUSE_MS));
       btn.disabled = false; btn.textContent = label;
@@ -82,7 +94,7 @@ function wire(box, onSubmit) {
   if (FINE) f.querySelector('input:not([type=radio])')?.focus();
 }
 function signIn(box) {
-  box.onclick = null;
+  box.onclick = null; waits = null;
   title('Вход');
   sub('Ваша цель, уроки, тесты и домашние задания.');
   // 24.12, Кирилл: логин ученика — номер телефона, первый пароль 0000 (аккаунт создаётся сам, если оплачено).
@@ -102,23 +114,48 @@ function signIn(box) {
   });
   alt('<button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>', () => staff(box));
 }
+// Экран ждёт школу (оплата, группа): ученик вернулся в окно, и мы спрашиваем снова, раньше отказ висел до перезагрузки (02.01)
+let waits = null, askedAt = 0;
+const again = () => { if (waits && !document.hidden && Date.now() - askedAt > 5000) waits(); };
+document.addEventListener('visibilitychange', again); addEventListener('focus', again);
 // Шаги аккаунта по ответу сервера
 async function account(box, given) {
   let s = given;
+  askedAt = Date.now();
   if (!s) {
     if (!box.firstElementChild) box.innerHTML = waiting('Открываю кабинет…', true); // медленная сеть: карточка входа не стоит пустой
     try { s = await post('/api/account/state', { a: ls.get('mlp_acc'), device: device() }); } catch (x) {
       if (x.status === 401) { ls.del('mlp_acc'); return signIn(box); }
-      box.innerHTML = '<p class="en-err">Нет связи: обновите страницу.</p>'; return;
+      if (!waits) box.innerHTML = '<p class="en-err">Нет связи: обновите страницу.</p>'; return;
     }
   }
   if (!box.isConnected) return;
+  waits = ['blocked', 'group'].includes(s.step) ? () => account(box) : null;
   const me = `Здравствуйте! Я ${s.name || 'логин ' + s.login}${s.name && s.login ? ', ' + s.login : ''}.`; // имя и номер телефона; кода CRM ученик не знает (27.12)
-  alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); });
+  alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { forget(); signIn(box); });
   if (s.step === 'blocked') {
     title('Вход'); sub(s.name); // заголовок прошлого шага («Свой пароль», «Подтвердите почту») не остаётся
     box.innerHTML = `<h2 class="en-q">Доступ приостановлен</h2><p class="me-hint">Причина: ${esc(s.reason)}. Ваш прогресс сохранён: доступ вернётся, как только вопрос решится.</p>
       <a class="action" href="${waLink(me + ' Доступ к кабинету приостановлен.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
+    return;
+  }
+  if (s.newPassword) { // первый вход с 0000: свой пароль, иначе одноклассник войдёт по номеру. И пока ждёт группу тоже (02.01)
+    title('Свой пароль'); sub(s.name);
+    box.innerHTML = `<form class="en-form" id="enForm" novalidate>
+      <h2 class="en-q">Придумайте свой пароль вместо 0000</h2>
+      ${newField('Не короче 8 знаков. Дальше входите номером телефона и этим паролем.')}
+      <button class="action">Сохранить</button>
+      <p class="en-err" id="enMsg" aria-live="polite"></p>
+    </form>`;
+    wire(box, async (f) => {
+      let r;
+      // ответ потерялся, а пароль уже сменён: прежний ключ не подходит, и форма отвечала «Войдите заново» без поля входа (27.12)
+      try { r = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); } catch (x) {
+        if (x.status !== 401) throw x;
+        ls.del('mlp_acc'); signIn(box); box.querySelector('#enMsg').textContent = 'Похоже, пароль уже сохранён: войдите с новым паролем.'; return;
+      }
+      ls.set('mlp_acc', r.a); await account(box);
+    });
     return;
   }
   if (s.step === 'group') {
@@ -141,25 +178,6 @@ async function account(box, given) {
     box.querySelector('#enDone').onclick = () => account(box);
     return;
   }
-  if (s.newPassword) { // первый вход с 0000: свой пароль, иначе одноклассник войдёт по номеру
-    title('Свой пароль'); sub(s.name);
-    box.innerHTML = `<form class="en-form" id="enForm" novalidate>
-      <h2 class="en-q">Придумайте свой пароль вместо 0000</h2>
-      ${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"', 'Не короче 8 знаков. Дальше входите номером телефона и этим паролем.')}
-      <button class="action">Сохранить</button>
-      <p class="en-err" id="enMsg" aria-live="polite"></p>
-    </form>`;
-    wire(box, async (f) => {
-      let r;
-      // ответ потерялся, а пароль уже сменён: прежний ключ не подходит, и форма отвечала «Войдите заново» без поля входа (27.12)
-      try { r = await post('/api/account/password', { a: ls.get('mlp_acc'), password: f.password.value }); } catch (x) {
-        if (x.status !== 401) throw x;
-        ls.del('mlp_acc'); signIn(box); box.querySelector('#enMsg').textContent = 'Похоже, пароль уже сохранён: войдите с новым паролем.'; return;
-      }
-      ls.set('mlp_acc', r.a); await account(box);
-    });
-    return;
-  }
   if (s.step === 'name' || (s.step === 'ready' && s.needName)) { // needName (25.12): уже в группе под одним именем из CRM; в CRM только имя: фамилию дописать один раз (журнал группы — по фамилии)
     title('Вход'); sub('');
     box.innerHTML = `<form class="en-form" id="enForm" novalidate>
@@ -173,7 +191,7 @@ async function account(box, given) {
     return;
   }
   if (s.step === 'ready' && s.chooseMode) { // 24.12: формат обучения один раз выбирает сам ученик; поменять потом может менеджер
-    title('Как вы учитесь'); sub(s.name);
+    title('Вход'); sub(s.name);
     const opt = (v, b, t) => `<label class="en-mode"><input type="radio" name="mode" value="${v}"><b>${b}</b><small>${t}</small></label>`;
     box.innerHTML = `<form class="en-form" id="enForm" novalidate>
       <h2 class="en-q">Как вы будете учиться?</h2>
@@ -205,15 +223,27 @@ async function verifyLink(box, verify) {
   if (ls.get('mlp_acc')) return account(box);
   signIn(box); sub('Почта подтверждена. Войдите, чтобы продолжить.');
 }
-// Новый пароль по ссылке (/me/?reset=…): из письма или от менеджера
-function resetForm(box, reset) {
+// Новый пароль по ссылке (/me/?reset=…): из письма или от менеджера. Жива ли ссылка, видно сразу, а не после того, как пароль придуман (02.01)
+async function resetForm(box, reset) {
+  const dead = (x) => {
+    if (x.status !== 410) return false;
+    sub('');
+    box.innerHTML = `<h2 class="en-q">Ссылка больше не действует</h2><p class="me-hint">Уже меняли пароль по ней: войдите с новым. Не меняли: попросите у менеджера новую ссылку.</p>
+      <button type="button" class="action" id="enIn">Войти</button>
+      <a class="action secondary" href="${waLink('Здравствуйте! Ссылка для нового пароля от кабинета MetaLabs не действует.')}" target="_blank" rel="noopener">Написать менеджеру</a>`;
+    box.querySelector('#enIn').onclick = () => location.replace('/me/');
+    return true;
+  };
+  box.innerHTML = waiting('Проверяю ссылку…', true);
+  try { await post('/api/account/reset', { reset }); } catch (x) { if (dead(x)) return; } // 400: ссылка живая, не хватает пароля; нет связи: скажет отправка
   sub('Придумайте новый пароль.');
-  box.innerHTML = `<form class="en-form" id="enForm" novalidate>${field('password', 'Новый пароль', 'type="password" autocomplete="new-password" maxlength="200"', 'Не короче 8 знаков.')}
+  box.innerHTML = `<form class="en-form" id="enForm" novalidate>${newField('Не короче 8 знаков.')}
       <button class="action">Сохранить и войти</button><p class="en-err" id="enMsg" aria-live="polite"></p></form>`;
   wire(box, async (f) => {
-    const { a, p } = await post('/api/account/reset', { reset, password: f.password.value });
-    if (p) { ls.set('mlp_par', p); return location.replace('/parent/'); } // ссылка родителя (27.12)
-    ls.set('mlp_acc', a); history.replaceState(null, '', '/me/'); await account(box);
+    let r;
+    try { r = await post('/api/account/reset', { reset, password: f.password.value }); } catch (x) { if (dead(x)) return; throw x; }
+    if (r.p) { ls.set('mlp_par', r.p); return location.replace('/parent/'); } // ссылка родителя (27.12)
+    ls.set('mlp_acc', r.a); history.replaceState(null, '', '/me/'); await account(box);
   });
 }
 async function student(box) {
@@ -234,6 +264,7 @@ function alt(html, onClick) {
 // Сотрудник (27.11, Кирилл: «стартовый экран и отдельная страница входа для преподавателя не нужны… она же должна и для учителя
 // работать»): логин и пароль в той же карточке; после входа — туда, откуда пришли (/teacher/… или /manager/…), иначе в кабинет.
 // Вход учителя по одному короткому коду не сделан намеренно: учитель видит данные всех своих учеников (docs/UX.md §5я2)
+const RESET = () => new URLSearchParams(location.search).has('reset'); // ссылка нового пароля важнее открытого кабинета (me.js тоже её ждёт)
 const STAFF = () => new URLSearchParams(location.search).get('staff') === '1';
 function nextUrl() {
   const n = new URLSearchParams(location.search).get('next') || '';
@@ -243,7 +274,7 @@ async function staff(box) {
   box.onclick = null;
   document.title = 'Вход для сотрудников · MetaLabs';
   sub('Для сотрудников школы: преподавателя, менеджера, руководителя.');
-  alt('<button type="button" class="me-link en-staff" id="enStudent">Я ученик: войти по логину</button>', () => { history.replaceState(null, '', '/me/'); document.title = 'Вход · MetaLabs'; student(box); });
+  alt('<button type="button" class="me-link en-staff" id="enStudent">Я ученик: войти по номеру телефона</button>', () => { history.replaceState(null, '', '/me/'); document.title = 'Вход · MetaLabs'; student(box); });
   if (!STAFF()) history.replaceState(null, '', '/me/?staff=1');
   box.innerHTML = `<form class="en-form" id="loginForm" novalidate>
       <p class="me-hint" id="enLocal" hidden>Локальный режим: пароль по умолчанию <b>teacher</b>.</p>
@@ -293,7 +324,7 @@ const watcher = new MutationObserver(dead);
 
 function init() {
   if (new URLSearchParams(location.search).get('look') === '1') return; // просмотр преподавателем (me.js): без «Выйти» и без забывания ключа
-  if (!keyNow() || STAFF()) return show();
+  if (!keyNow() || STAFF() || RESET()) return show();
   // кабинет открыт: «Выйти» забывает ученика на этом устройстве — и ключ кабинета, и номер устройства, по которому его узнают без кода
   outBox.hidden = false;
   const out = outBox.querySelector('button'), hint = outBox.querySelector('p'), was = [out.textContent, hint.textContent];
@@ -301,11 +332,11 @@ function init() {
   out.onclick = () => {
     // выход — вторым нажатием: случайное касание внизу страницы стоило бы ученику входа заново по коду
     if (!armed) {
-      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобятся логин и пароль.';
+      out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобятся номер телефона и пароль.';
       armed = setTimeout(() => { armed = 0; [out.textContent, hint.textContent] = was; }, 6000);
       return;
     }
-    clearTimeout(armed); ls.del('mlp_me'); ls.del('mlp_acc'); ls.del('mlp_device'); toApp({ type: 'signout' }); location.replace('/me/');
+    clearTimeout(armed); forget(); location.replace('/me/');
   };
   watcher.observe(app, { childList: true }); dead();
 }

@@ -10,7 +10,8 @@ import { hash, verify } from './staff.js';
 import * as crmEvents from './crm-events.js';
 import { cabinet } from './cabinet.js';
 import { reportLink } from './summary.js';
-import { pick, FIRST_PASSWORD, MIN_PASSWORD, RESET_MS } from './accounts.js';
+import { pick, FIRST_PASSWORD, newPassword, loginKey, RESET_MS } from './accounts.js';
+import { clear } from '../limits.js';
 import { phoneDigits, samePhone } from '../../web/app/validate.js';
 
 const newToken = () => crypto.randomBytes(24).toString('base64url');
@@ -78,10 +79,9 @@ export async function state(p) {
 
 // свой пароль вместо 0000, как у ученика (accounts.setPassword): новый ключ закрывает входы, сделанные с 0000
 export async function setPassword(p, { password } = {}) {
-  const r = await need(p), pw = String(password || '');
+  const r = await need(p);
   if (!Number(r.pass_default)) throw new HttpError(403, 'Пароль уже задан. Новый пароль даёт менеджер.');
-  if (pw.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
-  const token = newToken();
+  const pw = newPassword(password), token = newToken();
   await (await getDb()).run('UPDATE parent_accounts SET pass_hash = ?, token = ?, pass_default = 0 WHERE id = ? AND pass_default = 1', [await hash(pw), token, r.id]);
   return { p: token };
 }
@@ -119,9 +119,10 @@ export async function resetLink(studentId, now = Date.now()) {
 }
 // { p } — новый ключ; прежние входы закрываются. null — такой ссылки у родителей нет или она устарела
 export async function reset(token, password, now = Date.now()) {
-  const db = await getDb(), r = await db.get('SELECT id, reset_until FROM parent_accounts WHERE reset_token = ?', [token]);
+  const db = await getDb(), r = await db.get('SELECT id, phone, reset_until FROM parent_accounts WHERE reset_token = ?', [token]);
   if (!r || Number(r.reset_until) < now) return null;
-  const p = newToken();
-  await db.run('UPDATE parent_accounts SET pass_hash = ?, token = ?, pass_default = 0, reset_token = NULL, reset_until = NULL, last_login_at = ? WHERE id = ?', [await hash(password), p, now, r.id]);
+  const pw = newPassword(password), p = newToken();
+  await db.run('UPDATE parent_accounts SET pass_hash = ?, token = ?, pass_default = 0, reset_token = NULL, reset_until = NULL, last_login_at = ? WHERE id = ?', [await hash(pw), p, now, r.id]);
+  await clear(loginKey(r.phone));
   return { p };
 }

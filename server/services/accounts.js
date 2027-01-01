@@ -32,15 +32,25 @@ export const RESET_MS = 3 * 24 * 3600_000;
 const newToken = () => crypto.randomBytes(24).toString('base64url');
 export const normEmail = (s) => String(s || '').trim().toLowerCase();
 const cut = (device) => String(device || '').trim().slice(0, 80);
+// счётчик подбора по последним 9 цифрам, как до 26.12: любая запись одного номера (+7…, 8…, без кода) тратит одни попытки
+export const loginKey = (e) => { const d = phoneDigits(e); return `acc:login:${d ? '996' + d.slice(-9) : e}`; };
+// Новый пароль (02.01): пробел по краям попадает от вставки и подсказки клавиатуры, частью пароля его не считаем.
+// Один знак подряд (00000000) одноклассник угадает так же, как 0000
+export function newPassword(raw) {
+  const p = String(raw ?? '').trim();
+  if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль: не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
+  if (/^(.)\1*$/.test(p)) throw new HttpError(400, 'Такой пароль легко угадать: возьмите разные знаки', { field: 'password' });
+  return p;
+}
 
 
 export async function register({ name, login, email, password } = {}) {
   // 22.12, Кирилл: ФИО не спрашиваем, оно приходит из CRM при активации (activate). Прежние клиенты могут прислать — берём
-  const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80), e = normEmail(login ?? email), p = String(password || '');
+  const n = String(name || '').trim().replace(/\s+/g, ' ').slice(0, 80), e = normEmail(login ?? email);
   if (!LOGIN_RE.test(e)) throw new HttpError(400, 'Логин: от 3 до 32 латинских букв и цифр, можно точку, дефис и подчёркивание', { field: 'login' });
   // номер телефона — логин того, у кого он в CRM: занять чужой нельзя (27.12)
   if (phoneDigits(e)) throw new HttpError(400, 'Номер телефона логином не выбирают: по номеру входят с паролем 0000, если номер есть у школы', { field: 'login' });
-  if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
+  const p = newPassword(password);
   const db = await getDb();
   if (await db.get('SELECT 1 AS x FROM student_accounts WHERE email = ?', [e])) throw new HttpError(409, 'Такой логин уже занят. Придумайте другой или войдите.', { field: 'login' });
   const a = { id: crypto.randomUUID(), token: newToken() }; // у логина почты нет: подтверждать нечего
@@ -152,17 +162,20 @@ async function fromPhone(db, full, now) {
 export async function login({ login, email, password } = {}, ip, now = Date.now(), io = {}) {
   const phone = phoneDigits(login ?? email); // полный номер
   const e = phone || normEmail(login ?? email); // телефон, логин или (у старых аккаунтов) почта
-  // счётчик подбора — по последним 9 цифрам, как до 26.12: любая запись одного номера (+7…, 8…, без кода) тратит одни попытки
-  const keys = [[`acc:login:${phone ? '996' + phone.slice(-9) : e}`, TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.IP]];
+  // пустое поле не попытка подбора: 8 пустых нажатий закрывали вход на 15 минут (02.01)
+  const pw = String(password ?? '').trim();
+  if (!e) throw new HttpError(400, 'Введите номер телефона', { field: 'login' });
+  if (!pw) throw new HttpError(400, 'Введите пароль', { field: 'password' });
+  const keys = [[loginKey(e), TRIES.login], [`acc:ip:${ip || 'x'}`, TRIES.IP]];
   for (const [k, max] of keys) if (await exhausted(k, max, TRIES.WINDOW, now)) throw new HttpError(429, 'Слишком много неверных попыток. Подождите 15 минут.');
   const db = await getDb();
   const same = phone ? await crmByPhone(db, phone) : [];
   let r = phone ? await accountByPhone(db, phone, same) : e ? await db.get('SELECT id, token, pass_hash FROM student_accounts WHERE email = ?', [e]) : null;
   // номер у брата и сестры один: по общему паролю 0000 не понять, кто входит, и второй попадал в кабинет первого (27.12). Свой пароль — вход
-  if (r && String(password) === FIRST_PASSWORD && !onePerson(same)) r = null;
-  if (!r && phone && String(password) === FIRST_PASSWORD) {
+  if (r && pw === FIRST_PASSWORD && !onePerson(same)) r = null;
+  if (!r && phone && pw === FIRST_PASSWORD) {
     let made = await fromPhone(db, phone, now);
-    // оплатили только что, а CRM забирали давно (25.12): вход сам забирает свежих учеников, иначе «Логин или пароль не подошли» до чужого входа.
+    // оплатили только что, а CRM забирали давно (25.12): вход сам забирает свежих учеников, иначе «Номер или пароль не подошли» до чужого входа.
     // Подбор номеров держат счётчики выше: неизвестный номер — неверная попытка
     if (!made && !(await parents.knows(db, phone))) {
       const synced = await crmEvents.sync(io).catch((e) => console.error('CRM sync', e.message));
@@ -173,10 +186,11 @@ export async function login({ login, email, password } = {}, ip, now = Date.now(
   }
   // ученика с этим номером нет: может быть, это родитель (24.12, parents.js). Номер ученика важнее, поэтому родитель — после
   if (!r && phone) {
-    const par = await parents.login(db, phone, password, now);
+    const par = await parents.login(db, phone, pw, now);
     if (par) { await clear(keys[0][0]); return par; }
   }
-  const ok = await verify(password, r?.pass_hash || 'scrypt$AAAA$AAAA');
+  // пароль, заданный до 02.01, мог сохраниться с пробелом по краям: сначала как ввели, потом без пробелов
+  const ok = await verify(password, r?.pass_hash || 'scrypt$AAAA$AAAA') || (pw !== password && await verify(pw, r?.pass_hash || 'scrypt$AAAA$AAAA'));
   if (!r || !ok) {
     for (const [k, max] of keys) await limit(k, max, TRIES.WINDOW, now);
     // первый вход, а номера в CRM нет (часто записан номер родителя): сказать прямо, иначе ученик подбирает пароль
@@ -184,9 +198,12 @@ export async function login({ login, email, password } = {}, ip, now = Date.now(
     // с паролем 0000 ответ тот же с 24.12. Номер родителя с неверным паролем — «не подошли».
     // Номер есть в CRM, а аккаунта ещё нет (ни разу не входил) — «не подошли» с подсказкой про 0000 (найдено проверкой 26.12)
     const inCrm = !r && phone && (await crmByPhone(db, phone)).length > 0;
-    if (inCrm) throw new HttpError(401, 'Логин или пароль не подошли. Первый вход — пароль 0000.', { field: 'password' });
-    if (!r && phone && (String(password) === FIRST_PASSWORD || !(await parents.knows(db, phone)))) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
-    throw new HttpError(401, 'Логин или пароль не подошли', { field: 'password' });
+    if (inCrm) throw new HttpError(401, 'Номер или пароль не подошли. Первый вход: пароль 0000.', { field: 'password' });
+    if (!r && phone && (pw === FIRST_PASSWORD || !(await parents.knows(db, phone)))) throw new HttpError(401, 'Этого номера нет в списке учеников. Введите номер, который вы оставили школе, или напишите менеджеру.', { field: 'login' });
+    // номер не целиком или с лишним знаком: ошибка под номером, иначе ученик перебирает пароль
+    if (!r && !phone && !e.includes('@') && e.replace(/\D/g, '').length >= 5) throw new HttpError(401, 'Проверьте номер: в нём не хватает цифр или есть лишние знаки. Пример: 0555 123 456', { field: 'login' });
+    if (r && pw === FIRST_PASSWORD) throw new HttpError(401, 'Пароль 0000 больше не подходит: вы уже задали свой', { field: 'password' });
+    throw new HttpError(401, 'Номер или пароль не подошли', { field: 'password' });
   }
   await clear(keys[0][0]);
   await db.run('UPDATE student_accounts SET last_login_at = ? WHERE id = ?', [now, r.id]);
@@ -459,10 +476,9 @@ async function closeCabinet(accountId) {
 // свой пароль вместо 0000 (newPassword в state). Только пока пароль 0000: иначе чужой ключ устройства менял бы пароль без старого.
 // Новый ключ устройства закрывает входы, сделанные с 0000 до этого (кто-то мог войти по чужому номеру)
 export async function setPassword(a, { password } = {}) {
-  const r = await need(a), p = String(password || '');
+  const r = await need(a);
   if (!Number(r.pass_default)) throw new HttpError(403, 'Пароль уже задан. Новый пароль даёт менеджер ссылкой.');
-  if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
-  const token = newToken();
+  const p = newPassword(password), token = newToken();
   const ch = await (await getDb()).run('UPDATE student_accounts SET pass_hash = ?, token = ?, pass_default = 0 WHERE id = ? AND pass_default = 1', [await hash(p), token, r.id]);
   if (!ch.changes) throw new HttpError(403, 'Пароль уже задан. Новый пароль даёт менеджер ссылкой.'); // второй запрос в ту же секунду: его ключ не сохранён (27.12)
   await closeCabinet(r.id);
@@ -470,16 +486,17 @@ export async function setPassword(a, { password } = {}) {
 }
 
 export async function resetPassword({ reset, password } = {}, now = Date.now()) {
-  const p = String(password || '');
-  if (p.length < MIN_PASSWORD) throw new HttpError(400, `Пароль — не короче ${MIN_PASSWORD} знаков`, { field: 'password' });
-  const db = await getDb();
-  const r = typeof reset === 'string' && reset.length >= 20 ? await db.get('SELECT id, reset_until FROM student_accounts WHERE reset_token = ?', [reset]) : null;
-  const parent = !r && typeof reset === 'string' && reset.length >= 20 ? await parents.reset(reset, p, now) : null;
+  const db = await getDb(), t = typeof reset === 'string' && reset.length >= 20 ? reset : '';
+  // сначала ссылка, потом пароль: страница спрашивает без пароля, жива ли ссылка (400), до того как ученик его придумает (02.01)
+  const r = t ? await db.get('SELECT id, email, reset_until FROM student_accounts WHERE reset_token = ?', [t]) : null;
+  const parent = !r && t ? await parents.reset(t, password, now) : null;
   if (parent) return parent;
-  if (!r || Number(r.reset_until) < now) throw new HttpError(410, mail.on() ? 'Ссылка устарела. Нажмите «Забыли пароль?» на странице входа: придёт новая.' : 'Ссылка устарела. Попросите менеджера прислать новую.');
+  if (!r || Number(r.reset_until) < now) throw new HttpError(410, 'Ссылка больше не действует');
+  const p = newPassword(password);
   // новый пароль закрывает входы на всех устройствах: ключ устройства меняется
   const token = newToken();
   await db.run('UPDATE student_accounts SET pass_hash = ?, token = ?, reset_token = NULL, reset_until = NULL, verify_token = NULL, pass_default = 0, last_login_at = ? WHERE id = ?', [await hash(p), token, now, r.id]);
+  await clear(loginKey(r.email)); // попытки со старым паролем не держат вход закрытым для нового (02.01)
   await closeCabinet(r.id);
   return { a: token };
 }

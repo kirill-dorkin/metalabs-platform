@@ -1301,7 +1301,7 @@ ui('вход ученика: кнопки гостя и кода нет, мен�
     assert.ok(await waitFor("document.querySelector('#meOutSlot #meOut') && !document.querySelector('#meOut').hidden"), 'в «Профиле» есть «Выйти на этом устройстве»');
     assert.doesNotMatch(await evaluate("document.querySelector('#app').innerText"), /личная ссылка|Не пересылайте/, '22.12: с аккаунтом вход по логину — про личную ссылку ни слова');
     await tap('#meOut button');
-    assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /логин и пароль/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
+    assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /номер телефона и пароль/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
     await tap('#meOut button');
     assert.ok(await waitFor("document.querySelector('#enForm [name=login]')"), 'после «Выйти» — вход');
     assert.equal(await evaluate("localStorage.getItem('mlp_me') || localStorage.getItem('mlp_acc') || localStorage.getItem('mlp_device')"), null, 'ключи забыты');
@@ -1315,8 +1315,8 @@ ui('вход ученика: кнопки гостя и кода нет, мен�
     assert.match(await evaluate("document.querySelector('.en-box').innerText"), /просрочена оплата/);
     assert.match(await evaluate("document.querySelector('.en-box a.action').href"), /wa\.me\/996990311113/);
     await crm.apply('students', 'student.unblocked', ev(900003, 'student.unblocked'));
-    await cdp('Page.reload');
-    assert.ok(await waitFor("/Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'разблокировали — кабинет снова открыт');
+    // 02.01: открытый экран отказа сам видит, что доступ вернули, когда ученик возвращается в окно
+    assert.ok(await waitFor("dispatchEvent(new Event('focus')) && /Токторов/.test(document.title) && !!document.querySelector('.me-in')"), 'разблокировали — кабинет снова открыт');
     // 5) преподаватель выдал новую ссылку: вход заново, а не тупик
     await evaluate("localStorage.removeItem('mlp_acc')");
     await call('POST', `/api/teacher/students/${nur.id}/report-link`, { renew: true });
@@ -1423,6 +1423,21 @@ ui('вход по телефону: свой пароль, затем форма
     assert.ok(await waitFor("localStorage.getItem('mlp_me') && !document.querySelector('#enForm .en-mode')"), 'выбрал — кабинет');
     const id = (await call('GET', `/api/manager/groups/${g.id}`)).students[0].id;
     assert.equal((await call('GET', `/api/manager/students/${id}`)).student.mode, 'hybrid');
+    // 02.01: ссылка нового пароля открывается и там, где кабинет уже открыт; использованная говорит об этом сразу и ведёт ко входу
+    const { path: link } = await call('POST', `/api/manager/accounts/${(await call('GET', `/api/manager/students/${id}`)).student.account?.id || (await (await (await import('../../server/db.js')).getDb()).get("SELECT id FROM student_accounts WHERE crm_code = 'Ui9Fm2'")).id}/reset`);
+    await open(link, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#enForm [name=password]')"), 'форма нового пароля, а не кабинет');
+    await tap('#enForm .action');
+    assert.equal(await evaluate("document.querySelector('#enErr_password').innerText"), 'Введите пароль', 'пустое поле: сказано сразу, под ним');
+    await evaluate("(() => { const i = document.querySelector('#enForm [name=password]'); i.value = 'alina-ui-2027'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
+    await tap('#enSee');
+    assert.equal(await evaluate("document.querySelector('#enForm [name=password]').type"), 'text', 'набранное можно увидеть');
+    await tap('#enForm .action');
+    assert.ok(await waitFor("!!document.querySelector('.me-in') && location.search === ''"), 'новый пароль: кабинет');
+    await open(link, { teacher: false });
+    assert.ok(await waitFor("/больше не действует/.test(document.querySelector('.en-q')?.innerText || '')"), 'старая ссылка: сказано до ввода пароля');
+    await tap('#enIn');
+    assert.ok(await waitFor("!!document.querySelector('.me-in')"), 'отсюда есть выход');
     assert.deepEqual(errors(), []);
   } finally {
     if (keep) await evaluate(`(() => { const [me, dev, acc] = ${keep}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev], ['mlp_acc', acc]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
