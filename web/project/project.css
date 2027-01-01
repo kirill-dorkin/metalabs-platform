@@ -16,6 +16,8 @@
 .pj-scroll pre { margin: 0; padding: 16px 18px 40px; font: 500 16px/1.7 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; color: var(--text); }
 .pj-scroll .rest, .pj-scroll .cur { color: var(--muted); }
 .pj-scroll .was { opacity: .55; }
+/* что печатать сейчас: полоса, иначе бледный образец не отличить от готового кода вокруг; inline-block: строки остаются на местах */
+.pj-scroll .now { display: inline-block; vertical-align: top; width: calc(100% + 36px); margin: 0 -18px; padding: 0 18px; background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .pj-scroll .cur { position: relative; box-shadow: -2px 0 0 var(--accent); }
 .pj-scroll .bad { border-radius: 4px; background: #c8364a; color: #fff; }
 .pj-scroll i { font-style: normal; opacity: .5; }
@@ -39,5 +41,6 @@
   .pj-step h2 { font-size: 18px; }
   .pj-pad { margin: 0 14px; }
   .pj-scroll pre { padding: 12px 12px 32px; font-size: 15px; }
+  .pj-scroll .now { width: calc(100% + 24px); margin: 0 -12px; padding: 0 12px; }
   .pj-bar { padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); min-height: 64px; }
 }

@@ -52,7 +52,7 @@ function draw() {
   $('in').disabled = end || wait;
   $('in').setAttribute('aria-label', `Наберите код: ${s.code}`);
   $('next').hidden = !wait;
-  note(wait ? s.try : end ? '' : 'Печатайте поверх бледного кода. Отступы ставить не нужно.');
+  note(wait ? s.try : end ? '' : 'Печатайте поверх выделенного кода, отступы не нужны.');
   paint();
   if (end) { $('zip').onclick = download; $('again').onclick = () => { S = { n: 0, at: 0, errors: 0, ms: 0, sent: true }; save(); draw(); show(); focus(); }; }
 }
@@ -67,7 +67,7 @@ function note(text, sec = 0) {
 // Код файла: собранное раньше приглушено, текущая часть бледная и загорается по мере набора. Будущие части не показываем
 function paint() {
   const k = wait || S.n >= steps.length ? S.n - 1 : S.n, s = steps[k];
-  $('code').innerHTML = parsed[s.file].filter((p) => !p.step || p.step <= k + 1).map((p) => (p.step !== k + 1 || S.n > k ? `<span class="${p.step === k + 1 ? '' : 'was'}">${highlight(p.text, lang(s.file))}</span>` : typed(p.text, s))).join('\n');
+  $('code').innerHTML = parsed[s.file].filter((p) => !p.step || p.step <= k + 1).map((p) => (p.step !== k + 1 || S.n > k ? `<span class="${p.step === k + 1 ? '' : 'was'}">${highlight(p.text, lang(s.file))}</span>` : `<span class="now">${typed(p.text, s)}</span>`)).join('\n');
   const cur = $('code').querySelector('.cur');
   if (cur) { const b = $('scroll'), top = cur.getBoundingClientRect().top - b.getBoundingClientRect().top; if (top < 40 || top > b.clientHeight - 90) b.scrollTop += top - b.clientHeight / 3; }
 }

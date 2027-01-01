@@ -1031,7 +1031,7 @@ window.addEventListener('message', (e) => {
 function projectView(s) {
   const go = '<a class="primary" href="/project/?l=' + LID + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">' + (typeLead() ? 'Посмотреть проект ↗' : 'Собрать проект ↗') + '</a>';
   if (typeLead() && liveRoom) return '<div class="tp-wrap tp-lead"><div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(projectSt(s)) + '</div><div class="buttons tp-bar">' + go + '</div></div>';
-  return '<div class="pj-card"><div><ol class="flow"><li>Печатайте код по шагам поверх бледного</li><li>Закончили шаг: он сразу работает справа</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
+  return '<div class="pj-card"><div><ol class="flow"><li>Печатайте код по шагам поверх образца</li><li>Закончили шаг: он сразу работает справа</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
     + (typeLead() ? '<p class="tp-hint">Начните урок группы: здесь появится, сколько собрал каждый.</p>' : '') + '</div><div class="browser pj-see"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">что получится</span></div><iframe sandbox="allow-scripts allow-modals allow-forms" title="Готовый проект"></iframe></div></div>';
 }
 function typeView(s, st) {
