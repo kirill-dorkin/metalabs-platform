@@ -124,7 +124,8 @@
     P.querySelector = function (sel) { const el = qs.call(this, sel); if (!el) look = named(sel); return el; };
   }
   const named = (sel) => (typeof sel !== 'string' ? 'этот элемент' : /^[a-z][a-z0-9]*$/.test(sel) ? '<' + sel + '>' : /^\.[\w-]+$/.test(sel) ? 'элемент className="' + sel.slice(1) + '"' : sel === 'title' ? 'заголовок вкладки' : 'элемент ' + sel);
-  const flat = (el) => (el.tagName === 'TITLE' ? document.title : el.textContent).replace(/\s+/g, ' ').trim();
+  // в body лежит и код ученика (script): его строки это не текст страницы, иначе «вопрос закрылся» не сошлось бы никогда (React #17)
+  const flat = (el) => (el.tagName === 'TITLE' ? document.title : el === document.body ? [...el.children].filter((x) => !/^(SCRIPT|STYLE)$/.test(x.tagName)).map((x) => x.textContent).join(' ') : el.textContent).replace(/\s+/g, ' ').trim();
   const short = (s) => (s.length > 120 ? s.slice(0, 117) + '…' : s) || '(пусто)';
   // :focus — по activeElement: настоящий фокус рамка не берёт
   const all = (sel, root) => (typeof sel !== 'string' ? [sel].filter(Boolean)
