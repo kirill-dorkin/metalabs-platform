@@ -4,6 +4,7 @@
 // закрыл вкладку — вернулся туда же; «Начать заново» — с начала задания.
 import { run, project, fileStates, graph, editFile, ghCreate, ghEdit, ghMergePR } from './git.js';
 import { MISSIONS, progress } from './missions.js';
+import { highlight, tintField, fileLang } from '/app/core.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,14 +29,14 @@ function missionHtml() {
   const n = p.marks.filter(Boolean).length, next = ids[ids.indexOf(mid) + 1];
   $('mission').innerHTML = `<h2>${esc(M.title)}</h2><p class="gs-intro">${esc(M.intro)}</p><div class="gs-count">Сделано ${n} из ${M.steps.length}</div>
     <ol class="gs-steps">${M.steps.map((s, i) => `<li class="gs-step ${p.marks[i] ? 'done' : i === p.active ? 'now' : 'wait'}"${i === p.active ? ' aria-current="step"' : ''}><span class="n">${p.marks[i] ? '✓' : i + 1}</span><div>${esc(s.text)}
-      ${i === p.active ? `<div class="gs-hint">${hintOpen === i ? `<pre>${esc(s.hint)}</pre>` : '<button type="button" class="gs-link" data-hint>Подсказка</button>'}</div>` : ''}</div></li>`).join('')}</ol>
+      ${i === p.active ? `<div class="gs-hint">${hintOpen === i ? `<pre class="code-dark">${highlight(s.hint, 'bash')}</pre>` : '<button type="button" class="gs-link" data-hint>Подсказка</button>'}</div>` : ''}</div></li>`).join('')}</ol>
     ${S.complete ? `<div class="gs-done">Задание сделано! ${next ? `Дальше: <a href="?m=${next}">${esc(MISSIONS[next].title)}</a>` : 'Все четыре задания пройдены.'}</div>` : ''}`;
 }
 function folderHtml() {
   const w = S.world, p = project(w);
   if (!p) {
     const names = Object.keys(w.home);
-    $('folder').innerHTML = `<h3>Папка /Users/${esc(w.user)} <small>вы здесь</small></h3>${names.length ? `<ul class="gs-files">${names.map((f) => `<li class="gs-file">${DIR}<span class="name">${esc(f)}/</span><span class="chip ${w.home[f].repo ? 'saved' : 'plain'}">${w.home[f].repo ? 'с историей Git' : 'без Git'}</span></li>`).join('')}</ul><p class="gs-empty" style="margin-top:8px">Войти в папку проекта: <code>cd ${esc(names[0])}</code></p>` : '<p class="gs-empty">Пусто</p>'}`;
+    $('folder').innerHTML = `<h3>Папка /Users/${esc(w.user)} <small>вы здесь</small></h3>${names.length ? `<ul class="gs-files">${names.map((f) => `<li class="gs-file">${DIR}<span class="name">${esc(f)}/</span><span class="chip ${w.home[f].repo ? 'saved' : 'plain'}">${w.home[f].repo ? 'с историей Git' : 'без Git'}</span></li>`).join('')}</ul><p class="gs-empty" style="margin-top:8px">Войти в папку проекта: <code>${highlight('cd ' + names[0], 'bash')}</code></p>` : '<p class="gs-empty">Пусто</p>'}`;
     return;
   }
   const LBL = { conflict: 'конфликт', new: 'новый', changed: 'изменён', staged: 'готов к снимку', saved: 'сохранён', ignored: 'не в Git', plain: 'без Git' };
@@ -44,9 +45,10 @@ function folderHtml() {
     <ul class="gs-files">${st.map(([f, k]) => `<li class="gs-file">${FILE}<span class="name">${esc(f)}</span><span class="chip ${k}">${LBL[k]}</span><button type="button" class="gs-link" data-edit="${esc(f)}">Изменить</button></li>`).join('') || '<li class="gs-empty">Файлов нет</li>'}</ul>
     ${editing ? `<form class="gs-edit" id="editForm"><label class="gs-empty" for="editText">${esc(editing)} — как в редакторе: поменяйте текст и сохраните файл</label><textarea id="editText" spellcheck="false">${esc(p.files[editing] ?? '')}</textarea><div class="row"><button class="gs-btn main">Сохранить файл</button><button type="button" class="gs-btn" data-cancel>Отмена</button></div></form>` : ''}`;
 }
+const tintEdit = () => { if ($('editText')) tintField($('editText'), () => fileLang(editing || '')); };
 function historyHtml() {
   const g = graph(S.world), p = project(S.world);
-  $('history').innerHTML = `<h3>История коммитов <small>${g.length ? g.length + ' ' + (g.length % 10 === 1 && g.length % 100 !== 11 ? 'снимок' : g.length % 10 >= 2 && g.length % 10 <= 4 && (g.length % 100 < 10 || g.length % 100 >= 20) ? 'снимка' : 'снимков') : ''}</small></h3>${!p?.repo ? '<p class="gs-empty">Истории нет: git init</p>' : g.length ? `<ul class="gs-commits">${g.map((c) => `<li class="gs-commit${c.head ? ' head' : ''}${c.merge ? ' merge' : ''}"><span class="dot"></span><div>${esc(c.msg)} <code>${c.id}</code><div>${c.branches.map((b) => `<span class="gs-tag${c.head && b === p.repo.head ? ' head' : ''}">${c.head && b === p.repo.head ? 'HEAD → ' : ''}${esc(b)}</span>`).join('')}${c.remote.map((b) => `<span class="gs-tag remote">${esc(b)}</span>`).join('')}</div></div></li>`).join('')}</ul>` : '<p class="gs-empty">Снимков ещё нет: git add и git commit -m "…"</p>'}`;
+  $('history').innerHTML = `<h3>История коммитов <small>${g.length ? g.length + ' ' + (g.length % 10 === 1 && g.length % 100 !== 11 ? 'снимок' : g.length % 10 >= 2 && g.length % 10 <= 4 && (g.length % 100 < 10 || g.length % 100 >= 20) ? 'снимка' : 'снимков') : ''}</small></h3>${!p?.repo ? '<p class="gs-empty">Истории нет: <code>' + highlight('git init', 'bash') + '</code></p>' : g.length ? `<ul class="gs-commits">${g.map((c) => `<li class="gs-commit${c.head ? ' head' : ''}${c.merge ? ' merge' : ''}"><span class="dot"></span><div>${esc(c.msg)} <code>${c.id}</code><div>${c.branches.map((b) => `<span class="gs-tag${c.head && b === p.repo.head ? ' head' : ''}">${c.head && b === p.repo.head ? 'HEAD → ' : ''}${esc(b)}</span>`).join('')}${c.remote.map((b) => `<span class="gs-tag remote">${esc(b)}</span>`).join('')}</div></div></li>`).join('')}</ul>` : '<p class="gs-empty">Снимков ещё нет: git add и git commit -m "…"</p>'}`;
 }
 function githubHtml() {
   const w = S.world, mine = Object.entries(w.github).filter(([k]) => k.startsWith(w.user + '/'));
@@ -63,7 +65,7 @@ const GH = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" f
 
 function outHtml() {
   const box = $('out');
-  box.innerHTML = S.log.map((x) => (x.t === 'cmd' ? `<div class="cmd"><b>${esc(x.p)}</b> ${esc(x.s)}</div>` : `<div class="${x.t}">${esc(x.s) || ' '}</div>`)).join('');
+  box.innerHTML = S.log.map((x) => (x.t === 'cmd' ? `<div class="cmd"><b>${esc(x.p)}</b> ${highlight(x.s, 'bash')}</div>` : `<div class="${x.t}">${esc(x.s) || ' '}</div>`)).join('');
   box.scrollTop = box.scrollHeight;
   $('prompt').textContent = promptText();
   $('termTitle').textContent = 'Терминал · ' + (S.world.cwd || '~');
@@ -74,6 +76,7 @@ function render() {
   const name = repo && repo.value !== repo.defaultValue ? repo.value : null;
   tabs(); missionHtml(); folderHtml(); historyHtml(); githubHtml(); outHtml(); save(); report();
   if (text !== undefined && was && $('editText')) $('editText').value = text;
+  tintEdit();
   if (name !== null) document.querySelector('#newRepo input').value = name;
 }
 
@@ -124,7 +127,7 @@ $('cmd').addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button, a'); if (!t) return;
   if (t.matches('[data-hint]')) { hintOpen = progress(M, S.world, S.done).active; missionHtml(); return; }
-  if (t.matches('[data-edit]')) { editing = t.dataset.edit; folderHtml(); $('editText')?.focus(); return; }
+  if (t.matches('[data-edit]')) { editing = t.dataset.edit; folderHtml(); tintEdit(); $('editText')?.focus(); return; }
   if (t.matches('[data-cancel]')) { editing = null; folderHtml(); return; }
   if (t.matches('[data-ghedit]')) { ghEdit(S.world, t.dataset.ghedit, 'README.md', '# Кофейня Утро\nСайт кофейни. Правка напарника.', 'Описание проекта'); S.log.push({ t: 'why', s: '→ напарник поправил README.md на GitHub. У вас этой правки ещё нет: git pull' }); render(); return; }
   if (t.matches('[data-pr]')) { const [full, b] = t.dataset.pr.split('|'); const er = ghMergePR(S.world, full, b); S.log.push({ t: er ? 'bad' : 'why', s: er ? '→ ' + er : `→ на GitHub Pull Request ${b} → main влит. У вас main ещё старый: git switch main и git pull` }); render(); return; }

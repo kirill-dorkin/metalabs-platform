@@ -69,7 +69,7 @@ function codeHtml(typed) {
       const color = ch === '\n' ? '' : tint[pos + k] || '';
       const st = at < t.length ? (t[at] === ch ? 'ok' : 'bad') : at === t.length ? (miss ? 'cur bad' : 'cur') : 'rest';
       at++;
-      return `<span class="${st}${st === 'ok' && color ? ' ' + esc(color) : ''}">${ch === '\n' ? '<i>↵</i>\n' : esc(ch)}</span>`;
+      return `<span class="${st}${st !== 'bad' && color ? ' ' + esc(color) : ''}">${ch === '\n' ? '<i>↵</i>\n' : esc(ch)}</span>`;
     }).join('');
     pos += [...line].length - pad + 1; // вся строка и её перевод
     return `${' '.repeat(pad)}${html}`;

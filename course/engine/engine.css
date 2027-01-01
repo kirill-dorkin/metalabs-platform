@@ -3,6 +3,7 @@
    Холст 1920×1080 масштабируется под любой экран (как Keynote).
    Светлая тема по умолчанию (body.light), тёмная — по кнопке.
    ═══════════════════════════════════════════════════════════════ */
+@import url("/app/code.css"); /* цвета кода: одни на всю платформу */
 @import url("/app/colors.css"); /* цвета компании: единственный источник */
 :root{
   /* фон, слои, линии и текст с оттенком фирменного цвета (web/app/colors.css): не серые и не чёрные */
@@ -2380,7 +2381,7 @@ body:not(.is-teacher) #notesBtn,body:not(.is-teacher) #safeBtn,body:not(.is-teac
 .self-scroll{padding:28px 30px 16px}
 .self-text p{margin:0 0 16px;font:400 17px/1.7 var(--sans);color:var(--ink);letter-spacing:.005em}
 .self-text code,.self-do code{font:500 .86em var(--mono);color:var(--accent-ink);background:var(--accent-soft);border:0;border-radius:5px;padding:.08em .38em;white-space:nowrap}
-.self-text code .token,.self-do code .token{color:inherit!important;font-weight:inherit}
+.self-text code .token,.self-do code .token{font-weight:inherit}
 .self-do{font:400 16px/1.6 var(--sans);padding:14px 16px;margin-top:18px}
 .self-do b{font-weight:700}
 .self-kicker{margin-bottom:16px}

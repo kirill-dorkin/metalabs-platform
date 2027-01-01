@@ -96,7 +96,7 @@ const span = (cls, text) => `<span class="tk-${cls}">${esc(text)}</span>`;
 
 function hlCssValue(v) {
   let out = '';
-  const re = /("[^"]*"|'[^']*')|(!important)|(#[0-9a-fA-F]{3,8}\b)|(-?\d*\.?\d+(?:px|%|em|rem|fr|vh|vw|ms|s|deg)?)\b|([(),/])|([^"'!#\d(),/-]+|-)/g;
+  const re = /("[^"]*"|'[^']*')|(!important)|(#[0-9a-fA-F]{3,8}\b)|(-?\d*\.?\d+(?:px|%|em|rem|fr|vh|vw|ms|s|deg)?)\b|([(),/])|([^"'!#\d(),/-]+|[\s\S])/g;
   let m;
   while ((m = re.exec(v))) {
     if (m[1]) out += span('str', m[1]);
@@ -198,6 +198,10 @@ export function hlHtml(code) {
         const j = end === -1 ? s.length : end;
         out += hlCss(s.slice(re.lastIndex, j));
         re.lastIndex = j;
+      } else if (/^<script\b/i.test(t)) {
+        const end = s.toLowerCase().indexOf('</script', re.lastIndex), j = end === -1 ? s.length : end;
+        out += hlJs(s.slice(re.lastIndex, j));
+        re.lastIndex = j;
       }
     }
     i = re.lastIndex;
@@ -231,14 +235,14 @@ export function hlTree(code) {
 
 // JS / TS / JSX / NestJS
 const JS_KW = new Set('const let var function return if else for while of in new class extends import export from default async await try catch finally throw typeof instanceof switch case break continue this null undefined true false type interface as readonly public private protected static implements enum void keyof'.split(' '));
-const JS_TOKEN = /(\/\/[^\n]*)|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\d_.]*\b)|(<\/?[A-Za-z][\w.]*)|(@\w+)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)/g;
+const JS_TOKEN = /(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|(`(?:\\.|[^`\\])*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\d_.]*\b)|(<\/?[A-Za-z][\w.]*)|(@\w+)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)|([+\-*/%=<>!?&|]+)/g;
 
 export function hlJs(code) {
   let out = '', last = 0;
   for (const m of String(code).matchAll(JS_TOKEN)) {
     out += esc(code.slice(last, m.index));
-    const [t, com, str, num, tag, deco, fn, word] = m;
-    const cls = com ? 'com' : str ? 'str' : num ? 'num' : tag ? 'tag' : deco ? 'dir' : fn ? (JS_KW.has(fn) ? 'imp' : 'sel') : JS_KW.has(word) ? 'imp' : word && /^[A-Z]/.test(word) ? 'attr' : '';
+    const [t, com, str, num, tag, deco, fn, word, op] = m;
+    const cls = com ? 'com' : str ? 'str' : num ? 'num' : tag ? 'tag' : deco ? 'dir' : fn ? (JS_KW.has(fn) ? 'imp' : 'sel') : JS_KW.has(word) ? 'imp' : word && /^[A-Z]/.test(word) ? 'attr' : op ? 'punc' : '';
     out += cls ? span(cls, t) : esc(t);
     last = m.index + t.length;
   }
@@ -280,6 +284,27 @@ export function highlight(code, lang) {
   return esc(code);
 }
 
+// язык по имени файла: одна таблица на практику, проект урока, просмотр задания и работы учеников
+const FILE_LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', json: 'js', prisma: 'js', sh: 'bash' };
+export const fileLang = (name) => FILE_LANG[String(name).split('.').pop().toLowerCase()] || 'text';
+
+// Код внутри русской фразы без кавычек-меток («Как: const a = 5; потом a + 1»): шаги заданий записаны так в комментариях файлов
+const CODE_RUN = /(?:"[^"\n]*"|`[^`\n]*`|[^а-яёА-ЯЁ«»"`—–→])+/g;
+const CODE_SIGN = /[<>{}=[\]]|\w\(|[a-z-]+:\s*\S|(?:^|\s)[.#@][a-z]|[a-z]\w*\.[a-z]/i, CODE_WORD = /\b(?:const|let|return|function|import|export|await) |\b[a-z]+[A-Z]\w*/; // const dishes, forEach
+export const codeInText = (t, lang) => {
+  const s = String(t ?? '');
+  let out = '', last = 0;
+  for (const m of s.matchAll(CODE_RUN)) {
+    const [, a, code, b] = m[0].match(/^((?:[\s,:;(]|\.(?![a-z]))*)([\s\S]*?)([\s,.:(]*)$/i);
+    if (!CODE_SIGN.test(code) && !CODE_WORD.test(code)) continue;
+    const l = lang || detectLang(code);
+    const html = highlight(code, l === 'mixed' ? 'html' : l !== 'text' ? l : /^(?:[.#@][a-z]|[\w-]+:\s)/i.test(code) ? 'css' : 'js');
+    out += esc(s.slice(last, m.index) + a) + `<code>${html.includes('<span') ? html : `<span class="tk-sel">${html}</span>`}</code>` + esc(b);
+    last = m.index + m[0].length;
+  }
+  return out + esc(s.slice(last));
+};
+
 const FILE_LABEL = { html: 'index.html', css: 'styles.css', mixed: 'index.html · styles.css', js: 'script.js', ts: 'index.ts', jsx: 'App.jsx', tsx: 'App.tsx', bash: 'Терминал', tree: 'Папка проекта', text: 'Схема' };
 
 export function codeWindow(code, { lang, label, extraClass = '' } = {}) {
@@ -292,6 +317,31 @@ export function inlineCode(text) {
   const l = detectLang(text);
   if (l === 'text') return esc(text);
   return highlight(text, l === 'mixed' ? 'html' : l);
+}
+
+// ───────────── Цветной код в обычном поле ввода: поверх поля раскрашенная копия (code.css). Раскладку не меняет: копия вне потока.
+// lang: язык или функция, которая его вернёт (у практики файл меняется). Возвращает «перерисовать»: звать после field.value = …
+export function tintField(field, lang) {
+  const pre = document.createElement('pre'), from = getComputedStyle(field);
+  pre.className = 'code-tint';
+  pre.setAttribute('aria-hidden', 'true');
+  for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'tabSize', 'textIndent', 'fontVariantLigatures', 'fontFeatureSettings', 'boxSizing']) pre.style[k] = from[k];
+  if (getComputedStyle(field.parentElement).position === 'static') field.parentElement.style.position = 'relative';
+  field.after(pre);
+  field.classList.add('code-over');
+  const place = () => {
+    const css = getComputedStyle(field), bar = field.offsetWidth - field.clientWidth - parseFloat(css.borderLeftWidth) - parseFloat(css.borderRightWidth);
+    Object.assign(pre.style, { left: field.offsetLeft + 'px', top: field.offsetTop + 'px', width: field.offsetWidth + 'px', height: field.offsetHeight + 'px', borderWidth: css.borderWidth,
+      whiteSpace: css.whiteSpace, overflowWrap: css.overflowWrap, padding: css.padding, paddingRight: parseFloat(css.paddingRight) + Math.max(0, bar) + 'px' });
+    sync();
+  };
+  const sync = () => { pre.scrollTop = field.scrollTop; pre.scrollLeft = field.scrollLeft; };
+  const paint = () => { pre.innerHTML = highlight(field.value, typeof lang === 'function' ? lang() : lang) + '\n'; place(); };
+  field.addEventListener('input', paint);
+  field.addEventListener('scroll', sync);
+  if (window.ResizeObserver) new ResizeObserver(place).observe(field);
+  paint();
+  return paint;
 }
 
 // ───────────── Редактор кода с подсветкой
@@ -472,7 +522,7 @@ export const creditLine = () => `<a class="credit quiet" href="${IG_URL}" target
 export const codeBlock = (code, lang) => `<pre class="qz-code"><code>${highlight(code, lang)}</code></pre>`;
 
 // `код` в тексте вопроса → инлайн-код
-export const rich = (s) => esc(s).replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+export const rich = (s) => String(s ?? '').split(/`([^`]+)`/).map((p, i) => (i % 2 ? `<code class="inline-code">${inlineCode(p)}</code>` : esc(p))).join('');
 
 export const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },

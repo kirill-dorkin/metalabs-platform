@@ -4,6 +4,7 @@
 // понимает, его вывод приходит с проверкой из песочницы сервера. «Проверить» — та же автопроверка, что у архива: шаги ✓ / ✗,
 // у первого несделанного что не совпало, подробная подсказка после трёх попыток; решения нет.
 import { pageDoc, rel } from '/app/page-doc.js';
+import { codeInText, fileLang, tintField } from '/app/core.js';
 const q = new URLSearchParams(location.search);
 const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
 const PART = ['joint', 'solo', 'homework'].includes(q.get('p')) ? q.get('p') : 'joint';
@@ -105,9 +106,10 @@ function pick() {
 function drawSteps() {
   $('steps').innerHTML = steps.length ? steps.map((s) => {
     const st = state[s.n] || '';
-    const more = [s.how && `<p><b>Как:</b> ${esc(s.how)}</p>`, s.hint && `<p><b>Подсказка:</b> ${esc(s.hint)}</p>`].filter(Boolean).join('');
+    const lang = track === 'html' ? undefined : 'js'; // в уроках HTML язык кусочка виден по нему самому
+    const more = [s.how && `<p><b>Как:</b> ${codeInText(s.how, lang)}</p>`, s.hint && `<p><b>Подсказка:</b> ${codeInText(s.hint, lang)}</p>`].filter(Boolean).join('');
     return `<li class="pr-step ${st ? 'pr-' + st : ''}" data-n="${s.n}"><i aria-hidden="true">${st === 'ok' ? '✓' : st === 'bad' ? '✗' : s.n}</i><div>
-      <b>Шаг ${s.n} · ${esc(cap(s.title))}</b>${s.what ? `<p>${esc(s.what)}</p>` : ''}${s.see ? `<p class="pr-see"><b>Проверьте:</b> ${esc(s.see)}</p>` : ''}
+      <b>Шаг ${s.n} · ${esc(cap(s.title))}</b>${s.what ? `<p>${codeInText(s.what, lang)}</p>` : ''}${s.see ? `<p class="pr-see"><b>Проверьте:</b> ${codeInText(s.see, lang)}</p>` : ''}
       ${!s.checked ? '<p class="pr-self">Этот шаг сверьте сами по строке «Проверьте»</p>' : ''}
       ${more ? `<details><summary>Подсказка</summary>${more}</details>` : ''}</div></li>`;
   }).join('') : '<li class="pr-wait">Шаги задания написаны в комментариях файла: откройте вкладку «Код».</li>';
@@ -120,6 +122,7 @@ function drawFiles() {
     + '<button type="button" class="pr-link" data-add>+ Файл</button>' + (current ? '<button type="button" class="pr-link" data-rename>Переименовать</button>' : '');
   $('editor').value = files[current] ?? '';
   $('editor').disabled = !current;
+  tint();
 }
 $('files').addEventListener('click', (e) => {
   const b = e.target.closest('button');
@@ -143,6 +146,7 @@ const clean = (p) => { const s = String(p || '').trim().replace(/\\/g, '/').repl
 // имя не подошло: сказать об этом, а не молчать (27.12)
 const asked = (p) => { const s = clean(p); $('res').innerHTML = String(p || '').trim() && !s ? '<p class="pr-err">Имя файла не подошло: латинские буквы без пробелов и окончание .html, .css или .js, например about.html</p>' : ''; return s; };
 let timer = 0;
+const tint = tintField($('editor'), () => fileLang(current));
 $('editor').addEventListener('input', () => { files[current] = $('editor').value; save(); clearTimeout(timer); timer = setTimeout(run, 700); });
 // Tab в редакторе — два пробела, как в заготовках; Shift+Tab — уйти из поля (клавиатура не ловится навсегда)
 $('editor').addEventListener('keydown', (e) => {

@@ -52,9 +52,12 @@
   --red: var(--bad); --red-soft: var(--bad-bg); --orange: var(--warn); --orange-soft: var(--warn-bg); --blue: var(--brand-text);
   --lime-line: color-mix(in srgb, var(--brand) 40%, var(--line));
   --sans: var(--font);
+  /* код на светлой подложке: контраст каждого цвета не ниже 4,5:1 (проверено в тренажёре) */
+  --tk-kw: #6d28d9; --tk-str: #0f6b63; --tk-num: #a14a07; --tk-tag: #b3123a; --tk-attr: #1a47c4; --tk-fn: #075f93; --tk-punc: var(--muted); --tk-com: #1c6b2d;
 }
 .dark {
   color-scheme: dark;
+  --tk-kw: #c4b5fd; --tk-str: #86efac; --tk-num: #fdba74; --tk-tag: #fda4af; --tk-attr: #93c5fd; --tk-fn: #7dd3fc; --tk-punc: var(--muted); --tk-com: #8fd694;
   --frame: #0d0d10;
   --side: #141418;
   --bg: #18181d;

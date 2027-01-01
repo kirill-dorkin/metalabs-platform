@@ -16,9 +16,10 @@
     .bar a{background:var(--accent);color:#101114;text-decoration:none;font-weight:800;padding:12px 18px;border-radius:12px}
     .bar a.sec{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
     h2{font:500 14px "JetBrains Mono",monospace;color:var(--muted);margin:26px 0 8px}
+    pre code{font:inherit;color:var(--ink)}
     pre{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:18px 20px;overflow:auto;font:500 14px/1.7 "JetBrains Mono",monospace;margin:0;white-space:pre-wrap;font-variant-ligatures:none}
-    .st{color:#7b45d6;font-weight:700}.lb{color:#1d7fb8;font-weight:700}.ok{color:#3f8a12;font-weight:700}.no{color:#c8364a;font-weight:700}.cd{color:#b8650e}.br{color:#a3a6af}
-    /* тёмная тема сайта — всегда */ .st{color:#c9a2ff}.lb{color:#6cc6ff}.ok{color:#b5e07a}.cd{color:#ffb86b}.br{color:#5f6680}
+    .st{color:#7b45d6;font-weight:700}.lb{color:#1d7fb8;font-weight:700}.ok{color:#3f8a12;font-weight:700}.no{color:#c8364a;font-weight:700}.br{color:#a3a6af}
+    /* тёмная тема сайта — всегда */ .st{color:#c9a2ff}.lb{color:#6cc6ff}.ok{color:#b5e07a}.br{color:#5f6680}
   </style>
 </head>
 <body>
@@ -30,7 +31,8 @@
   <div id="files"></div>
   <p style="margin-top:28px;text-align:center"><a href="https://www.instagram.com/microstudio_official/" target="_blank" rel="noopener" style="color:var(--muted);font-size:13px;text-decoration:none;opacity:.8">Разработано <b>MicroStudio</b></a></p>
 </main>
-<script>
+<script type="module">
+  import { esc, highlight, codeInText, fileLang } from '/app/core.js';
   const q = new URLSearchParams(location.search);
   // Git вынесен из HTML&CSS в свой курс: старые ссылки html/14–17 → git/01–04
   const LEGACY = { 'html/14': 'git/01', 'html/15': 'git/02', 'html/16': 'git/03', 'html/17': 'git/04' };
@@ -38,14 +40,17 @@
   const lesson = LEGACY[lesson0] || lesson0;
   const part = (q.get('p') || 'homework').replace(/[^a-z]/gi, '');
   const NAMES = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
-  const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  // подсветка ТЗ: шаги, метки «Что / Зачем / Проверка», код и рамки
-  const paint = (text) => esc(text)
-    .replace(/^(.*(═|&lt;!--|--&gt;|\/\*|\*\/).*)$/gm, '<span class="br">$1</span>')
-    .replace(/(── (?:ШАГ|БОНУС|ВОПРОСЫ)[^─\n]*)/g, '<span class="st">$1</span>')
-    .replace(/(^|\s)(Что|Зачем|Как|Действие|Повторяем|Подсказка):/gm, '$1<span class="lb">$2:</span>')
-    .replace(/(^|\s)(Проверка|Ответы|Вопрос):/gm, '$1<span class="ok">$2:</span>')
-    .replace(/(^|\s)(Нельзя|ВНИМАНИЕ):/gm, '$1<span class="no">$2:</span>');
+  // подсветка ТЗ внутри комментариев: шаги, метки «Что / Зачем / Проверка», рамки. Сам код раскрашен, как везде
+  const paint = (text, file) => (fileLang(file) === 'text' ? text.split('\n').map((l) => line(l)).join('\n') : highlight(text, fileLang(file)).replace(/<span class="tk-com">([\s\S]*?)<\/span>/g, (_, c) => '<span class="tk-com">' + unesc(c).split('\n').map((l) => line(l, fileLang(file) === 'js' ? 'js' : undefined)).join('\n') + '</span>'));
+  const unesc = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const LABEL = { Проверка: 'ok', Ответы: 'ok', Вопрос: 'ok', Нельзя: 'no', ВНИМАНИЕ: 'no' };
+  const line = (l, lang) => {
+    if (/═|^\s*(<!--|-->|\/\*|\*\/)\s*$/.test(l)) return '<span class="br">' + esc(l) + '</span>';
+    if (/── (?:ШАГ|БОНУС|ВОПРОСЫ)/.test(l)) return esc(l).replace(/(── (?:ШАГ|БОНУС|ВОПРОСЫ)[^─]*)/, '<span class="st">$1</span>');
+    // знак комментария, метка «Что / Как / Проверка», дальше текст: код в нём раскрашен, как в редакторе
+    const [, sign, label, rest] = l.match(/^(\s*(?:\/\/|\/\*|\*\/?|<!--|#)?\s*)((?:Что|Зачем|Как|Действие|Повторяем|Подсказка|Проверка|Проверьте|Ответы|Вопрос|Нельзя|ВНИМАНИЕ):)?([\s\S]*)$/);
+    return esc(sign) + (label ? '<span class="' + (LABEL[label.slice(0, -1)] || 'lb') + '">' + esc(label) + '</span>' : '') + codeInText(rest, lang);
+  };
   // домашнее задание лежит не на сайте, а у сервера (22.12, SPEC.md §7.35): ученику из кабинета (me=1) — после теста урока,
   // сотруднику — по входу в кабинет. Остальные задания — файлы урока, как раньше
   let me = ''; try { me = localStorage.getItem('mlp_me') || ''; } catch (e) { /* приватный режим */ }
@@ -70,7 +75,7 @@
       box.append(h, pre);
       try {
         const r = await fetch(BASE + f, { credentials: 'same-origin' });
-        pre.innerHTML = r.ok ? paint(await r.text()) : esc(r.status === 403 ? 'Домашнее задание откроется после теста урока: ответьте верно на все вопросы' : r.status === 401 ? 'Домашнее задание открывается в кабинете ученика' : 'Не удалось загрузить файл');
+        pre.innerHTML = r.ok ? paint(await r.text(), f) : esc(r.status === 403 ? 'Домашнее задание откроется после теста урока: ответьте верно на все вопросы' : r.status === 401 ? 'Домашнее задание открывается в кабинете ученика' : 'Не удалось загрузить файл');
       } catch (e) { pre.textContent = 'Не удалось загрузить файл'; }
     });
   };

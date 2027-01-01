@@ -1,7 +1,7 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc, highlight, detectLang, waiting, here, toApp } from '/app/core.js';
+import { esc, highlight, tintField, detectLang, waiting, here, toApp } from '/app/core.js';
 import { teaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -277,11 +277,12 @@ export function bind(root, view) {
   const area = input.tagName === 'TEXTAREA', go = root.querySelector('#trGo');
   const grow = () => { if (area) { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; } }; // поле растёт вместе с кодом
   grow();
+  const tint = area ? tintField(input, () => { const l = it.lang || detectLang(input.value); return l === 'mixed' ? 'html' : l; }) : null;
   if (res) return;
   const typed = () => {
     const at = input.selectionStart ?? input.value.length, a = untype(input.value.slice(0, at)), b = untype(input.value.slice(at));
     if (a + b !== input.value) { input.value = a + b; input.setSelectionRange(a.length, a.length); }
-    grow(); sel = input.value; go.disabled = !ready(it);
+    grow(); tint?.(); sel = input.value; go.disabled = !ready(it);
   };
   const put = (text) => { input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end'); typed(); };
   input.oninput = typed;

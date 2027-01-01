@@ -3,7 +3,7 @@
 // работает справа. Каждый идёт в своём темпе: преподаватель видит ход класса на слайде и никого не ждёт.
 // Код проекта открытый (/<урок>/project/), это не ответ к практике: практика и домашнее задание другие.
 // Страница собирается из файлов курса, а не из набранного текста, и всё равно живёт в рамке sandbox без доступа к сайту.
-import { esc, highlight } from '/app/core.js';
+import { esc, highlight, fileLang as lang } from '/app/core.js';
 import { assemble, wanted, judge } from '/project/parts.js';
 import { loadProject, pageAfter } from '/project/page.js';
 
@@ -41,7 +41,6 @@ async function start() {
 function say(text) { $('step').innerHTML = `<p>${esc(text)}</p>`; }
 
 // ───────── экран: шаг, код файла, подсказка внизу
-const lang = (f) => (/\.html?$/.test(f) ? 'html' : /\.css$/.test(f) ? 'css' : /\.sh$/.test(f) ? 'bash' : /\.[jt]sx?$/.test(f) ? 'js' : 'text');
 function draw() {
   const end = S.n >= steps.length && !wait, k = wait ? S.n - 1 : Math.min(S.n, steps.length - 1), s = steps[k];
   $('count').textContent = end ? 'Готово' : `Шаг ${k + 1} из ${steps.length}`;
@@ -64,7 +63,7 @@ function note(text, sec = 0) {
   $('note').textContent = text || was || '';
 }
 
-// Код файла: собранное раньше приглушено, текущая часть бледная и загорается по мере набора. Будущие части не показываем
+// Код файла всегда цветной: собранное раньше чуть тише, текущая часть бледная и загорается по мере набора. Будущие части не показываем
 function paint() {
   const k = wait || S.n >= steps.length ? S.n - 1 : S.n, s = steps[k];
   $('code').innerHTML = parsed[s.file].filter((p) => !p.step || p.step <= k + 1).map((p) => (p.step !== k + 1 || S.n > k ? `<span class="${p.step === k + 1 ? '' : 'was'}">${highlight(p.text, lang(s.file))}</span>` : `<span class="now">${typed(p.text, s)}</span>`)).join('\n');
@@ -87,7 +86,7 @@ function typed(code, s) {
         if (ch === '\n' && at >= s.want.length) break;
         const st = at < S.at ? 'ok' : at === S.at ? (miss ? 'cur bad' : 'cur') : 'rest';
         // знак Enter виден только там, где его сейчас нажимают
-        html += `<span class="${st === 'ok' ? esc(tint[pos + pad + i] || '') : st}">${ch === '\n' ? (at === S.at ? '<i>↵</i>' : '') : esc(ch)}</span>`;
+        html += `<span class="${st} ${esc(tint[pos + pad + i] || '')}">${ch === '\n' ? (at === S.at ? '<i>↵</i>' : '') : esc(ch)}</span>`;
         at++;
       }
     }

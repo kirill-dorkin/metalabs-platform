@@ -38,6 +38,7 @@ a.pr-primary { width: auto; }
 .pr-step p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--text); }
 .pr-step .pr-see { color: var(--soft); }
 .pr-step .pr-self { color: var(--muted); font-size: 13px; }
+.pr-step code { font: 500 13px "JetBrains Mono", monospace; font-variant-ligatures: none; overflow-wrap: anywhere; }
 .pr-step details { margin-top: 6px; font-size: 14px; }
 .pr-step summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; }
 .pr-ok { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }

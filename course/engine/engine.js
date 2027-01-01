@@ -690,7 +690,7 @@ function tryView(s, st) {
     + preview + check + (st.open && s.lines && !linesRight ? linesBox : '') + '</div>'
     + '<div class="pane right"><div class="pane-heading">' + (SELF ? 'Задание' : 'Что вписать вместо ___ — отвечаем вслух') + '</div><div class="try-what"><b>Что</b><p>' + rich(s.task) + '</p></div>'
     + '<div class="try-how' + (st.open ? ' try-answer' : '') + '"><div class="try-head"><b>' + (st.open ? '✓ Решение' : s.how ? 'Как — вместо ___ своё' : 'Решение') + '</b>' + (following ? '' : btn) + '</div>'
-    + (st.open && st.mine !== undefined ? '<div class="try-mine"><b>Ваш вариант</b><pre>' + esc(st.mine) + '</pre></div>' : '')
+    + (st.open && st.mine !== undefined ? '<div class="try-mine"><b>Ваш вариант</b><pre>' + String(st.mine).split('\n').map((l) => hl(l, lang)).join('\n') + '</pre></div>' : '')
     + (st.open ? codeWindow(s.answerNotes || s.answer, { caption: file, lang }) : s.how ? codeWindow(s.how, { caption: file, lang }) : '<div class="try-wait">' + (following ? 'Решение покажет преподаватель.' : SELF ? 'Сначала напишите сами в VS Code.' : 'Сначала ответы вслух.') + '</div>') + '</div>'
     // что сейчас на странице и почему — одна фраза под заготовкой (до / после решения)
     // после решения — что делает каждая строка (lines); у слайдов со страницей — справа, у остальных — слева, где есть место
@@ -3464,6 +3464,7 @@ function askAttempt({ title, prompt, value = '', multiline = false, code = false
     document.body.append(ov);
     const f = ov.querySelector('textarea, input');
     f.value = value;
+    if (code) import('/app/core.js').then((m) => { if (f.isConnected) m.tintField(f, () => (L.track === 'git' ? 'bash' : m.detectLang(f.value))); }).catch(() => {}); // цвет: мелочь, без него поле работает
     f.focus();
     const done = (v) => { ov.remove(); resolve(v); };
     const ok = () => {

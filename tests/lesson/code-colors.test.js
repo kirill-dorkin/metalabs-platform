@@ -1,0 +1,58 @@
+// Код везде цветной (01.01, Кирилл: «код обязательно везде цветным должен быть»; docs/UX.md §5з77).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { highlight, codeInText, rich, fileLang } from '../../web/app/core.js';
+
+const read = (f) => fs.readFileSync(f, 'utf8');
+// какие стили получает страница: её ссылки и всё, что они подключают через @import
+const styles = (html) => {
+  const seen = new Set(), add = (url) => {
+    const f = url.startsWith('/engine/') ? 'course' + url : 'web' + url;
+    if (seen.has(f) || !fs.existsSync(f)) return;
+    seen.add(f);
+    for (const m of read(f).matchAll(/@import url\("([^"]+)"\)/g)) add(m[1]);
+  };
+  for (const m of read(html).matchAll(/<link[^>]+href="(\/[^"?]+\.css)/g)) add(m[1]);
+  return [...seen];
+};
+
+test('каждая страница, где раскрашивается код, подключает цвета кода', () => {
+  const pages = [...fs.readdirSync('web').map((d) => `web/${d}/index.html`).filter((f) => fs.existsSync(f)), 'course/view/index.html'];
+  let n = 0;
+  for (const page of pages) {
+    const dir = path.dirname(page), code = [read(page), ...(dir.startsWith('web/') ? fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => read(path.join(dir, f))) : [])].join('\n');
+    if (!/\b(highlight|codeWindow|codeBlock|codeInText|tintField|inlineCode)\(/.test(code)) continue;
+    n++;
+    assert.ok(styles(page).includes('web/app/code.css'), `${page}: код размечен цветом, а цветов на странице нет`);
+  }
+  assert.ok(n >= 7, 'страницы с кодом нашлись: ' + n);
+});
+
+test('цвета кода описаны в одном файле', () => {
+  const css = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? css(path.join(d, x.name)) : x.name.endsWith('.css') ? [path.join(d, x.name)] : []));
+  assert.deepEqual(css('web').filter((f) => /\.tk-\w+[^{]*\{[^}]*color/.test(read(f))), ['web/app/code.css']);
+});
+
+test('каждый вид кода курса получает цвет, знаки не теряются', () => {
+  const plain = (h) => h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  let n = 0;
+  const walk = (d) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, x.name); if (x.isDirectory()) walk(f); else if (fileLang(f) !== 'text') {
+    const t = read(f), h = highlight(t, fileLang(f)); n++;
+    assert.equal(plain(h), t, f);
+    if (/[a-z]/i.test(t) && fileLang(f) !== 'bash') assert.match(h, /class="tk-/, f);
+  } } };
+  for (const t of ['html', 'js', 'ts', 'react', 'node', 'nest', 'git']) for (const l of fs.readdirSync(`course/${t}`)) for (const d of ['project', 'materials/homework', 'materials/joint']) if (fs.existsSync(`course/${t}/${l}/${d}`)) walk(`course/${t}/${l}/${d}`);
+  assert.ok(n > 200, 'файлов: ' + n);
+});
+
+test('код внутри фразы: окрашен только код, русский текст обычный', () => {
+  const codes = (h) => [...h.matchAll(/<code[^>]*>(.*?)<\/code>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
+  assert.deepEqual(codes(codeInText('у .gallery две колонки repeat(2, 1fr).')), ['.gallery', 'repeat(2, 1fr)']);
+  assert.deepEqual(codes(codeInText('const a = b ___ c; console.log(a);')), ['const a = b ___ c; console.log(a);']);
+  assert.deepEqual(codes(codeInText('Откройте VS Code в 12:30 и нажмите Enter.')), []);
+  assert.ok(!codeInText('<img src=x onerror=alert(1)>').includes('<img'), 'разметка из файла не исполняется');
+  assert.match(rich('что вернёт `return 5`?'), /<code class="inline-code"><span class="tk-/);
+  assert.ok(!rich('`<img src=x>`').includes('<img'));
+});

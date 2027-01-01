@@ -505,22 +505,6 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 /* код в строке текста: задание, объяснение, вариант ответа */
 .tr-task code, .tr-res p code, .tr-skills code { padding: 1px 5px; border-radius: 6px; background: color-mix(in srgb, var(--text) 8%, transparent); font-size: inherit; overflow-wrap: anywhere; }
 .me .tr-task code { font-size: 16px; font-weight: 400; letter-spacing: 0; }
-/* раскраска кода: у каждого цвета контраст с подложкой не ниже 4,5:1 в обеих темах; комментарий и знаки приглушены */
-.tr-card :is(.tk-kw, .tk-imp) { color: #6d28d9; }
-.tr-card .tk-str { color: #0f6b63; }
-.tr-card :is(.tk-num, .tk-flag) { color: #a14a07; }
-.tr-card .tk-tag { color: #b3123a; }
-.tr-card :is(.tk-attr, .tk-prop, .tk-dir) { color: #1a47c4; }
-.tr-card .tk-sel { color: #075f93; }
-.tr-card :is(.tk-punc, .tk-tree) { color: var(--muted); }
-.tr-card .tk-com { color: #1c6b2d; font-style: normal; } /* комментарий своим цветом, как в редакторе: в тексте задания он не теряется */
-.dark .tr-card :is(.tk-kw, .tk-imp) { color: #c4b5fd; }
-.dark .tr-card .tk-str { color: #86efac; }
-.dark .tr-card :is(.tk-num, .tk-flag) { color: #fdba74; }
-.dark .tr-card .tk-tag { color: #fda4af; }
-.dark .tr-card :is(.tk-attr, .tk-prop, .tk-dir) { color: #93c5fd; }
-.dark .tr-card .tk-sel { color: #7dd3fc; }
-.dark .tr-card .tk-com { color: #8fd694; }
 /* варианты ответа и строки кода: выбранное обведено цветом бренда */
 .tr-opts { display: grid; gap: 8px; }
 .tr-lines { display: grid; gap: 4px; }
@@ -671,9 +655,9 @@ textarea.tr-input { display: block; resize: none; overflow: hidden; line-height:
 .ty-bar { position: absolute; inset: 0 0 auto; height: 3px; }
 .ty-bar i { display: block; height: 100%; background: var(--brand); transform-origin: left; transform: scaleX(0); } /* без перехода: каждое нажатие сразу видно */
 .ty-code { margin: 0; padding: 22px 22px 24px; font-family: var(--mono); font-size: 18px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; transition: filter .2s ease, opacity .2s ease; }
-.ty-code .rest, .ty-code .cur { color: color-mix(in srgb, var(--muted) 70%, transparent); }
+.ty-code .rest, .ty-code .cur { opacity: .6; }
 .ty-code .ok:not([class*="tk-"]) { color: var(--text); }
-.ty-code .bad { border-radius: 4px; background: var(--bad-bg); color: var(--bad); }
+.ty-code .bad { opacity: 1; border-radius: 4px; background: var(--bad-bg); color: var(--bad); }
 .ty-code i { font-style: normal; opacity: .4; }
 .ty-code .cur { position: relative; }
 .ty-code .cur::before { content: ""; position: absolute; left: -1px; top: .2em; bottom: .2em; width: 2px; border-radius: 1px; background: var(--brand); animation: ty-blink 1s steps(1) infinite; }

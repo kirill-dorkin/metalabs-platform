@@ -1,0 +1,21 @@
+/* Цвета кода: одни на всю платформу (01.01, Кирилл: «код обязательно везде цветным должен быть»; docs/UX.md §5з77).
+   Палитра слайдов (course/engine/engine.css, .token): на уроке, в практике, дома и в тесте один и тот же код одного цвета.
+   Тёмная подложка обычная; светлая: класс light у страницы и тема кабинета (theme.css). code-dark: тёмное окно на светлой странице */
+:root, .code-dark {
+  --tk-kw: #c792ea; --tk-str: #c3e88d; --tk-num: #f78c6c; --tk-tag: #f07178; --tk-attr: #ffd479; --tk-fn: #82aaff; --tk-punc: #89ddff; --tk-com: #8f97a8;
+}
+body.light {
+  --tk-kw: #6d28d9; --tk-str: #0f6b63; --tk-num: #a14a07; --tk-tag: #b3123a; --tk-attr: #1a47c4; --tk-fn: #075f93; --tk-punc: #5d6475; --tk-com: #1c6b2d;
+}
+.tk-kw, .tk-imp { color: var(--tk-kw); }
+.tk-str { color: var(--tk-str); }
+.tk-num, .tk-flag { color: var(--tk-num); }
+.tk-tag { color: var(--tk-tag); }
+.tk-attr, .tk-prop, .tk-dir { color: var(--tk-attr); }
+.tk-sel { color: var(--tk-fn); }
+.tk-punc, .tk-tree { color: var(--tk-punc); }
+.tk-com { color: var(--tk-com); }
+/* Поле, где пишут код: буквы самого поля прозрачны, поверх лежит раскрашенная копия (tintField, core.js). Курсор и выделение от поля */
+.code-over { color: transparent !important; caret-color: var(--text, #e9ebf3) !important; }
+.code-over::placeholder { color: var(--muted, #8f97a8); opacity: 1; }
+.code-tint { position: absolute; z-index: 1; margin: 0; overflow: hidden; pointer-events: none; background: none; color: var(--text, #e9ebf3); border-style: solid; border-color: transparent; }

@@ -14,12 +14,13 @@
 .pj-file { padding: 8px 14px; border-bottom: 1px solid var(--line); font: 600 13px "JetBrains Mono", monospace; color: var(--muted); }
 .pj-scroll { flex: 1; min-height: 0; overflow: auto; }
 .pj-scroll pre { margin: 0; padding: 16px 18px 40px; font: 500 16px/1.7 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-ligatures: none; color: var(--text); }
-.pj-scroll .rest, .pj-scroll .cur { color: var(--muted); }
-.pj-scroll .was { opacity: .55; }
+.pj-scroll .rest, .pj-scroll .cur { opacity: .62; }
+.pj-scroll .was { opacity: .75; }
 /* что печатать сейчас: полоса, иначе бледный образец не отличить от готового кода вокруг; inline-block: строки остаются на местах */
 .pj-scroll .now { display: inline-block; vertical-align: top; width: calc(100% + 36px); margin: 0 -18px; padding: 0 18px; background: color-mix(in srgb, var(--accent) 15%, transparent); }
-.pj-scroll .cur { position: relative; box-shadow: -2px 0 0 var(--accent); }
-.pj-scroll .bad { border-radius: 4px; background: #c8364a; color: #fff; }
+.pj-scroll .cur { position: relative; }
+.pj-scroll .cur::before { content: ""; position: absolute; left: -2px; top: .1em; bottom: .1em; width: 2px; background: var(--accent); }
+.pj-scroll .bad { border-radius: 4px; background: #c8364a; color: #fff; opacity: 1; }
 .pj-scroll i { font-style: normal; opacity: .5; }
 /* невидимое поле поверх кода ловит клавиши; 16px: телефон не увеличивает страницу при касании */
 #in { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; resize: none; font-size: 16px; cursor: text; }

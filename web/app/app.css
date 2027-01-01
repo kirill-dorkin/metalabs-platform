@@ -1,5 +1,6 @@
 /* Платформа тестирования · дизайн-система: тёмная тема, акцент это цвет компании (web/app/colors.css) */
 @import url("/app/colors.css"); /* цвета компании: единственный источник */
+@import url("/app/code.css"); /* цвета кода: одни на всю платформу */
 @import url("/app/wait.css"); /* загрузка страницы и её частей: знак компании и что грузится */
 :root {
   color-scheme: dark;
@@ -176,16 +177,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .window-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font: 11px var(--mono); }
 .window-dots { color: var(--t-muted, #5c606b); letter-spacing: 4px; }
 .code-window pre { padding: 18px 20px; overflow: auto; font: 14px/1.75 var(--mono); tab-size: 2; color: var(--t-brand-text, #dce0e8); scrollbar-width: thin; scrollbar-color: var(--t-muted, #444751) transparent; }
-.tk-com { color: var(--t-muted, #7b8292); font-style: italic; }
-.tk-tag, .tk-kw { color: var(--t-brand-text, #c5a9ff); }
-.tk-attr, .tk-prop { color: var(--t-brand-text, #91d2f9); }
-.tk-str { color: var(--t-brand-text, #d7ed99); }
-.tk-num, .tk-flag { color: var(--t-warn-text, #ffcb8d); }
-.tk-punc { color: var(--t-muted, #8e95a5); }
-.tk-sel { color: var(--t-brand-text, var(--lime)); }
-.tk-imp { color: var(--t-bad-text, #ffa1aa); }
-.tk-dir { color: var(--t-brand-text, #8fcdff); }
-.tk-tree { color: var(--t-muted, #5c6170); }
 
 /* Редактор с подсветкой: прозрачная textarea поверх цветного pre */
 .editor { display: grid; grid-template-columns: auto minmax(0, 1fr); background: var(--t-surface, #13151a); height: min(52vh, 480px); min-height: 280px; }

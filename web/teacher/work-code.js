@@ -1,10 +1,8 @@
 // Код работы для быстрого просмотра (27.12): что ученик написал сам, под каким шагом. Текст задания (комментарии заготовки) убран,
 // от него остаётся строка шага; нетронутая заготовка серая, длинная свёрнута. Показ: web/teacher/work.js
-import { esc, highlight } from '/app/core.js';
+import { esc, highlight, fileLang as langOf } from '/app/core.js';
 
 const STEP = /ШАГ\s+(\d+)\s*[·.:—–-]?\s*([^─═]*)/;
-const LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', ts: 'js', jsx: 'js', tsx: 'js' };
-const langOf = (name) => LANG[name.split('.').pop().toLowerCase()] || 'text';
 
 // строки файла → [{ kind: 'step' | 'task' | 'old' | 'own' | 'gap', text, n? }]; start — та же заготовка (null: заготовки нет, всё своё)
 export function linesOf(text, start, name = '') {

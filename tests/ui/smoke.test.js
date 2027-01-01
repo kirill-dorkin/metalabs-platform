@@ -5391,6 +5391,29 @@ test('практика в браузере: правка сразу видна, 
   assert.deepEqual(errors(), []);
 });
 
+// 01.01 (Кирилл по снимку страницы проекта: «код обязательно везде цветным должен быть»; docs/UX.md §5з77)
+ui('код цветной: проект урока, поле практики, задание, тренажёр Git', async () => {
+  const hues = (sel) => `new Set([...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.textContent.trim()).map((e) => getComputedStyle(e).color)).size`;
+  await open('/project/?l=js/16', { teacher: false });
+  assert.ok(await waitFor(`${hues('#code .now [class*="tk-"]')} >= 3`), 'код, который печатают, цветной ещё до набора');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  await evaluate('localStorage.clear()');
+  await open('/practice/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor('document.querySelectorAll(".pr-step").length >= 5'), 'практика открылась');
+  await evaluate(`(() => { const ed = document.querySelector('#editor'); ed.value = 'const price = 150; // сом\\nconsole.log("Чай", price);\\n'.repeat(60); ed.dispatchEvent(new Event('input')); ed.scrollTop = 300; ed.dispatchEvent(new Event('scroll')); })()`);
+  assert.ok(await evaluate(`${hues('.code-tint [class*="tk-"]')} >= 4`), 'то, что ученик пишет сам, тоже цветное');
+  // раскрашенная копия лежит точно поверх поля: тот же текст, размеры и прокрутка, иначе курсор разошёлся бы с буквами
+  assert.deepEqual(await evaluate(`(() => { const a = document.querySelector('#editor'), b = document.querySelector('.code-tint'), x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
+    return [b.textContent === a.value + '\\n', Math.round(x.left - y.left), Math.round(x.top - y.top), a.scrollTop - b.scrollTop, Math.abs(a.scrollHeight - b.scrollHeight) <= 24, getComputedStyle(a).fontSize === getComputedStyle(b).fontSize]; })()`), [true, 0, 0, 0, true, true]);
+  await open('/view/?l=js/16&p=joint', { teacher: false });
+  assert.ok(await waitFor(`${hues('#files pre code [class*="tk-"]')} >= 3`), 'код внутри текста задания цветной');
+  await open('/gitsim/', { teacher: false });
+  assert.ok(await waitFor('document.querySelector("[data-hint]")'), 'тренажёр Git открылся');
+  await tap('[data-hint]');
+  assert.ok(await waitFor(`${hues('.gs-hint [class*="tk-"]')} >= 1`), 'подсказка-команда цветная');
+  assert.deepEqual(errors(), []);
+});
+
 // 26.12 (STATUS «Известные проблемы» 25.12): черновик практики свой у каждого ученика. Общий компьютер класса: ученица А набрала код
 // и вышла, вошёл ученик Б — у него заготовка, а не код А; А вернулась — её код на месте. Черновик в прежнем ключе (без ученика) переходит к первому
 ui('практика в браузере: на общем компьютере у каждого ученика свой черновик', async () => {

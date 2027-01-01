@@ -1,7 +1,7 @@
 // «Дерево навыков» (#/program/tree): раздел → урок → навык; у навыка видно, на чём он стоит и что открывает.
 // Данные считает движок (engine/kit/tree.js), страница их только показывает. Причины элементов: docs/UX.md §5з4.
 // Список, а не схема со стрелками: у навыка бывает две основы, а разделов восемь, схема на телефоне не читается.
-import { $, api, esc } from '/app/core.js';
+import { $, api, esc, inlineCode } from '/app/core.js';
 
 let T = null, tab = '';
 const STEPS = [['pick', 'узнать'], ['build', 'собрать'], ['write', 'написать']];
@@ -11,7 +11,7 @@ const line = (name, html) => (html ? `<dt>${name}</dt><dd>${html}</dd>` : '');
 
 export function skillHtml(s) {
   const stands = s.needs.map((r) => esc(r.title) + (r.lesson ? ` (${esc(r.lesson)})` : '')).join(', ');
-  const introduces = [...s.tags.map((t) => `<code class="mono">&lt;${esc(t)}&gt;</code>`), ...s.terms.map((t) => `<code class="mono">${esc(t)}</code>`)].join(' ');
+  const introduces = [...s.tags.map((t) => `<code class="mono">${inlineCode(`<${t}>`)}</code>`), ...s.terms.map((t) => `<code class="mono">${inlineCode(t)}</code>`)].join(' ');
   return `<details class="sk" data-id="${esc(s.id)}"><summary><b>${esc(s.title)}</b>
       <span>${s.extra ? '<i class="sk-extra">дополнительный</i> ' : ''}${s.needs.length ? `стоит на: ${stands}` : '<i class="sk-root">начальный навык</i> с него начинают'}</span></summary>
     <dl>${line('Умеет', esc(s.can || ''))}${line('Ошибка новичка', esc(s.trap || ''))}

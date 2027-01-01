@@ -4,7 +4,7 @@
 // Урок раскрывается на месте: шаги с действиями и материалы. Следующий шаг — одна яркая кнопка: на телефоне полосой у нижнего края окна,
 // на компьютере — первой в правой панели. Дела, прогресс (только свой, без сравнения с другими: docs/TZ.md [24]) и профиль — на одном листе.
 // Родитель ученика до 18 лет открывает ту же ссылку.
-import { esc, creditLine, themeTurn, waiting, cleanUrls, here, toApp } from '/app/core.js';
+import { esc, codeInText, creditLine, themeTurn, waiting, cleanUrls, here, toApp } from '/app/core.js';
 import { LEAVE, LEAVE_SELF } from '/app/validate.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
@@ -486,7 +486,7 @@ function fixHtml(a) {
   const f = a.fix, notes = (a.notes || []).filter((n) => !n.startsWith('Типы здесь не проверяются')).map((n) => `<p>${esc(n)}</p>`).join('');
   if (!f && !notes) return '';
   const code = (list) => list.map((x) => `<code>${esc(x)}</code>`).join(' ');
-  return `<div class="me-fix">${notes}${f ? `<p><b>Исправьте сначала шаг ${f.n}: ${esc(soft(f.title))}</b></p>${f.what ? `<p>${esc(f.what)}</p>` : ''}
+  return `<div class="me-fix">${notes}${f ? `<p><b>Исправьте сначала шаг ${f.n}: ${esc(soft(f.title))}</b></p>${f.what ? `<p>${codeInText(f.what)}</p>` : ''}
     ${f.labels.length ? `<p>Не совпало: ${esc(f.labels.join(', '))}</p>` : ''}${f.expected.length ? `<p>Должно быть: ${code(f.expected)}</p>` : ''}${f.mine.length ? `<p>У вас: ${code(f.mine)}</p>` : f.expected.length ? '<p>У вас: этого вывода нет</p>' : ''}` : ''}</div>`;
 }
 // Вопрос к заданию (27.12, Кирилл: «что бы предлагалось задать вопрос, который вместе с заданием пришел бы саппорту»; docs/UX.md §5з74).

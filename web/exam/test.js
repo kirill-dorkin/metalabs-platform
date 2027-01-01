@@ -1,4 +1,4 @@
-import { $, $$, api, esc, codeWindow, inlineCode, createEditor, toast, confirmDialog, fmtLeft, credit, store } from '/app/core.js';
+import { $, $$, api, esc, codeWindow, highlight, inlineCode, createEditor, toast, confirmDialog, fmtLeft, credit, store } from '/app/core.js';
 
 const LEVEL = {
   1: { title: 'База', long: 'Часть 1 · Базовые понятия', hint: 'определения и смысл' },
@@ -27,11 +27,10 @@ const lessonOf = (q) => q.lesson ?? Number(String(q.topic).replace(/\D/g, ''));
 const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 
 // Тексты вопросов: всё, что похоже на тег, показываем как код.
-const rich = (t) => esc(t).replace(/(&lt;\/?[!a-zA-Z][^&]*?&gt;)/g, '<code>$1</code>');
-const richReq = (t) => esc(t)
-  .replace(/(&lt;\/?[!a-zA-Z][^&]*?&gt;)/g, '<code>$1</code>')
-  .replace(/(^|[\s(«])(\.[a-z][\w-]*(?:\s[a-z]+)?)(?=[\s:,)»]|$)/g, '$1<code>$2</code>')
-  .replace(/(&quot;[^&]*?&quot;)/g, '<code>$1</code>');
+const rich = (t) => String(t ?? '').split(/(<\/?[!a-zA-Z][^<>]*>)/).map((p, i) => (i % 2 ? `<code>${highlight(p, 'html')}</code>` : esc(p))).join('');
+const richReq = (t) => String(t ?? '').split(/(<\/?[!a-zA-Z][^<>]*>)/).map((p, i) => (i % 2 ? `<code>${highlight(p, 'html')}</code>` : esc(p)
+  .replace(/(^|[\s(«])(\.[a-z][\w-]*(?:\s[a-z]+)?)(?=[\s:,)»]|$)/g, '$1<code class="tk-sel">$2</code>')
+  .replace(/(&quot;[^&]*?&quot;)/g, '<code class="tk-str">$1</code>'))).join('');
 
 function handleFatal(e) {
   if (e.status === 401) { ls.del('mlp_token'); location.replace('/exam/'); return true; }
