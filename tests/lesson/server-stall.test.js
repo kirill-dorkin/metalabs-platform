@@ -27,7 +27,8 @@ function makeZip(entries) {
 }
 
 // 27.12, рецензия дневных правок: проверка одной работы останавливала сервер для всех
-const ms = (f) => { const t = Date.now(); f(); return Date.now() - t; };
+// время процессора, а не часы: рядом с тестами идёт сборка (scripts/deploy.sh), и по часам тот же код впятеро дольше (01.01)
+const ms = (f) => { const t = process.cpuUsage(); f(); const u = process.cpuUsage(t); return (u.user + u.system) / 1000; };
 
 test('CSS: @import без точки с запятой и много скобок разбирается сразу', () => {
   const css = "@import url('https://x/css2?family=Inter:wght@400;700')\n" + '.a { background: rgb(1, 2, 3) }\n'.repeat(400);
