@@ -37,6 +37,9 @@ a.pr-primary { width: auto; }
 .pr-step b { font-size: 14px; }
 .pr-step p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--text); }
 .pr-step .pr-see { color: var(--soft); }
+.pr-step p, .pr-hint p { white-space: pre-line; } /* списки в ТЗ: строка под строкой */
+.pr-step pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--code); font: 500 13px/1.5 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pr-go { margin-top: 6px; padding: 4px 0; color: var(--accent-ink); text-align: left; }
 .pr-step .pr-self { color: var(--muted); font-size: 13px; }
 .pr-step code { font: 500 13px "JetBrains Mono", monospace; font-variant-ligatures: none; overflow-wrap: anywhere; }
 .pr-step details { margin-top: 6px; font-size: 14px; }
@@ -56,6 +59,7 @@ a.pr-primary { width: auto; }
 .pr-sent { margin: 8px 0 0; min-height: 40px; font-size: 14px; line-height: 20px; color: var(--soft); }
 .pr-sent a, .pr-wait a, .pr-res a { color: var(--accent-ink); font-weight: 600; }
 .pr-from { padding: 0 4px; }
+.pr-from .pr-note { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 .pr-from .pr-link { padding: 4px 0; color: var(--accent-ink); text-align: left; }
 .pr-res p { margin: 8px 0 0; }
 .pr-res > :first-child { margin-top: 0; }
@@ -72,6 +76,10 @@ a.pr-primary { width: auto; }
 .pr-files [role="tab"] { padding: 6px 10px; border-radius: 8px; border: 1px solid transparent; background: none; color: var(--muted); font: 600 13px "JetBrains Mono", monospace; cursor: pointer; }
 .pr-files [role="tab"][aria-selected="true"] { color: var(--text); background: var(--surface-2); border-color: var(--line-2); }
 #editor { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: none; padding: 14px 16px; background: var(--code); color: var(--text); font: 500 14px/1.6 "JetBrains Mono", monospace; tab-size: 2; white-space: pre; overflow: auto; }
+.pr-keys { margin: 0; padding: 6px 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+@media (hover: none) { .pr-keys { display: none; } }
+/* «=>» и «===» видны так, как их печатают: important, потому что сокращение font: возвращает лигатуры */
+pre, code, textarea, .pr-files { font-variant-ligatures: none !important; }
 #editor:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 
 .pr-pane-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font: 600 12px "JetBrains Mono", monospace; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }

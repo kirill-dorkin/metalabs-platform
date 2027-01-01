@@ -19,13 +19,23 @@ const SHIM = "(function(){const G=globalThis,L=G.__logs;"
 
 // Шаги ТЗ из script.js: «// ── ШАГ N · НАЗВАНИЕ ──», «// Что:», «// Как:», «// Подсказка:», «// Действие:», «// Проверка[ через N с]:» (+ строки-продолжения)
 const FIELD = /^(Что|Зачем|Как|Проверка|Действие|Действия|Страница|Подсказка|Нельзя|Ответы|Вопрос|Повторяем|ВНИМАНИЕ|Редактор)( через [\d.,]+ с)?:/;
+// Строка-продолжение ТЗ → к тексту поля (02.01: списки и код в ТЗ склеивались в одну строку). «Как» это код: строки и отступы как
+// в файле. В остальном новая строка, только если автор начал её сам: слово поместилось бы в прошлую (width — ширина комментария)
+// или стоит знак списка; обычный перенос по ширине остаётся пробелом. col — где в файле начинается текст поля
+export function specLine(text, key, line, prev, col, width) {
+  const body = line.replace(/^\s*(\/\/)?\s*/, '').trimEnd();
+  if (key === 'how') return text + '\n' + ' '.repeat(Math.max(0, line.indexOf(body) - col)) + body;
+  const own = /^(\d[.)]|[□·•])\s/.test(body) || (prev.trimEnd().length + 1 + body.split(/\s/)[0].length <= width && !/^[а-яё(,]/.test(body) && (!/^[#\d]/.test(body) || /[.:;]$/.test(prev.trimEnd())));
+  return text + (own ? '\n' : ' ') + body;
+}
+
 export function jsSpec(spec) {
   const steps = [], sync = [], timed = [];
   const lines = String(spec).split('\n');
-  let cur = null, key = null;
+  let cur = null, key = null, col = 0, width = 0;
   for (let i = 0; i < lines.length; i++) {
     const h = lines[i].match(/^\s*\/\/\s*──\s*ШАГ\s+(\d+)\s*·\s*(.+?)\s*─/);
-    if (h) { cur = { n: Number(h[1]), title: h[2].replace(/\s*\(.*\)\s*$/, '').trim(), what: '', how: '', hint: '', see: '', act: '' }; steps.push(cur); key = null; continue; }
+    if (h) { cur = { n: Number(h[1]), title: h[2].replace(/\s*\(.*\)\s*$/, '').trim(), what: '', how: '', hint: '', see: '', act: '' }; steps.push(cur); key = null; width = 0; for (let j = i + 1; /^\s*\/\/(?!\s*──)/.test(lines[j] || ''); j++) width = Math.max(width, lines[j].trimEnd().length); continue; }
     if (/^\s*\/\/\s*──\s*БОНУС/.test(lines[i])) { cur = null; key = null; continue; } // бонус по желанию: без него шаг 8 тоже полный (27.12)
     if (!cur) continue;
     const m = lines[i].match(/^\s*\/\/\s*Проверка(?: через ([\d.,]+) с)?:\s?(.*)$/);
@@ -47,9 +57,9 @@ export function jsSpec(spec) {
       continue;
     }
     const f = lines[i].match(/^\s*\/\/\s*(Что|Как|Подсказка|Действие|Действия):\s?(.*)$/);
-    if (f) { key = { 'Что': 'what', 'Как': 'how', 'Подсказка': 'hint', 'Действие': 'act', 'Действия': 'act' }[f[1]]; cur[key] = (cur[key] ? cur[key] + ' ' : '') + f[2].trim(); continue; }
+    if (f) { key = { 'Что': 'what', 'Как': 'how', 'Подсказка': 'hint', 'Действие': 'act', 'Действия': 'act' }[f[1]]; cur[key] = (cur[key] ? cur[key] + '\n' : '') + f[2].trim(); col = lines[i].indexOf(f[2], lines[i].indexOf(':') + 1); continue; }
     const c = lines[i].match(/^\s*\/\/\s{2,}(\S.*)$/);
-    if (key && c && !FIELD.test(c[1])) { cur[key] += ' ' + c[1].trim(); continue; }
+    if (key && c && !FIELD.test(c[1])) { cur[key] = specLine(cur[key], key, lines[i], lines[i - 1], col, width); continue; }
     key = null;
   }
   timed.sort((a, b) => a[0] - b[0] || a[1] - b[1]);

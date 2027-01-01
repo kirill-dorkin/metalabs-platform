@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { grade } from '../../server/services/practice.js';
+import { available, grade } from '../../server/services/practice.js';
 
 const checks = JSON.parse(fs.readFileSync('engine/practice-checks.json', 'utf8'));
 const dir = (d, o = {}, p = '') => { if (fs.existsSync(d)) for (const f of fs.readdirSync(d)) { const q = path.join(d, f); if (fs.statSync(q).isDirectory()) dir(q, o, p + f + '/'); else o[p + f] = /\.(html|css|js|ts|json|svg)$/.test(f) ? fs.readFileSync(q, 'utf8') : ''; } return o; };
@@ -175,4 +175,15 @@ test('HTML&CSS, самостоятельная: checkbox внутри label, р�
     ['html/02', 'index.html', /(<meta name="viewport"[^>]*>)(\s*)(<title>[^<]*<\/title>)/, '$3$2$1'],
   ];
   for (const [id, file, a, b] of list) await full(id, 'solo', swap(solution(id, 'solo'), file, a, b), String(a));
+});
+
+// 02.01: шаг ТЗ на странице практики читался одной сплошной строкой: пункты списка, код «Как» и вывод консоли склеивались
+test('шаги практики: списки и код построчно, файл шага назван, вывод консоли строка под строкой', async () => {
+  const memo = available('htmlx/24').homework.steps.find((s) => s.n === 5);
+  assert.equal(memo.file, 'thanks.html', 'шаг делают в другом файле: он назван');
+  assert.ok(memo.what.split('\n').includes('Глина домой: 2 кг за 1 100 сом'), 'пункт списка своей строкой: ' + memo.what);
+  assert.ok(memo.what.includes('пусть сразу узнает, как прийти готовым.'), 'перенос по ширине строкой не стал');
+  const how = available('js/05').joint.steps.find((s) => s.n === 4).how;
+  assert.ok(how.includes(') {\n  console.log("Нужен крем");\n} else {'), 'код с отступами: ' + how);
+  assert.equal(available('js/14').joint.steps.find((s) => s.n === 7).see, '2\nКакао\nКруассан', 'вывод построчно');
 });

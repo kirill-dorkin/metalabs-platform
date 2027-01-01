@@ -73,7 +73,7 @@ test('автопроверка практики: эталон ✓, загото�
     assert.equal(av.joint.steps.length, 7);
     // 28.11 (практика в браузере, SPEC.md §7.27): у шага его строки ТЗ из открытой заготовки (что, как, проверьте); эталона нет
     assert.deepEqual(Object.keys(av.joint).sort(), ['files', 'mode', 'steps'], 'эталонных значений нет');
-    assert.ok(av.joint.steps.every((x) => Object.keys(x).every((k) => ['n', 'title', 'checked', 'what', 'how', 'hint', 'see'].includes(k))));
+    assert.ok(av.joint.steps.every((x) => Object.keys(x).every((k) => ['n', 'title', 'checked', 'file', 'what', 'how', 'hint', 'see'].includes(k))));
     const starter = fs.readdirSync(C + 'materials/joint').map((f) => fs.readFileSync(C + 'materials/joint/' + f, 'utf8')).join('\n').replace(/\s+/g, ' ');
     assert.ok(av.joint.steps.every((x) => !x.what || starter.includes(x.what.split(' ').slice(0, 4).join(' '))), 'текст шага взят из ТЗ заготовки, она открыта всем');
 

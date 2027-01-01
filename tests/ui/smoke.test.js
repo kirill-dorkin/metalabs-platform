@@ -2567,6 +2567,17 @@ ui('проект урока: печатаю по шагам, собранное 
   assert.deepEqual(JSON.parse(zip), { name: 'js-16-project.zip', pk: 'PK', files: true, marks: false });
   assert.deepEqual(errors(), []);
 });
+// 02.01: рамка загружалась заново с верха, и то, о чём говорит подпись шага, оставалось ниже её края
+ui('проект урока: после шага рамка показывает то, что он добавил', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
+  await open('/project/?l=htmlx/24', { teacher: false });
+  await evaluate("localStorage.clear(); localStorage.setItem('ml-project:anon:htmlx/24', JSON.stringify({ n: 5, at: 0, errors: 0, ms: 0 }))"); await cdp('Page.reload');
+  assert.ok(await waitFor("/Шаг 6/.test(document.getElementById('count').textContent)"));
+  await sleep(800);
+  assert.equal(await inFrame("(() => { const r = document.querySelector('.bag').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()"), true, 'список «Что взять» виден');
+  await evaluate('localStorage.clear()');
+});
+
 ui('проект урока с телефона: код и проект вкладками, по ширине ничего не вылезает', async () => {
   const phone = (height) => cdp('Emulation.setDeviceMetricsOverride', { width: 375, height, screenWidth: 375, screenHeight: 740, deviceScaleFactor: 2, mobile: true });
   await phone(740); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
@@ -5638,6 +5649,7 @@ test('практика в браузере: правка сразу видна, 
   assert.match(await evaluate('document.querySelector("#title").innerText'), /^Корзина кофейни$/i);
   assert.ok(await evaluate('/ШАГ 1/.test(document.querySelector("#editor").value)'), 'в редакторе заготовка с ТЗ');
   assert.equal(await evaluate('document.querySelector("#zip").getAttribute("href")'), '/js/16/materials/joint.zip', 'архив остаётся запасным');
+  assert.deepEqual(await evaluate(`[document.querySelector('.pr-see').textContent, document.querySelector('.pr-see + pre').textContent, !!document.querySelector('.pr-step details pre .tk-str')]`), ['Должно появиться в консоли:', '3', true], '02.01: вывод назван, код «Как» цветной');
   await evaluate(`(() => { const ed = document.querySelector('#editor'); ed.value = ed.value.replace('// Проверка: 3\\n', '// Проверка: 3\\nconst buyButtons = document.querySelectorAll(".buy");\\nconsole.log(buyButtons.length);\\n'); ed.dispatchEvent(new Event('input')); })()`);
   assert.ok(await waitFor('document.querySelector("#console").innerText.trim() === "3"', 6000), 'консоль страницы ученика обновилась сама');
   await tap('#check');

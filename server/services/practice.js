@@ -52,8 +52,10 @@ function taskOf(lessonId, part) {
 // Какие практики урока проверяются (без эталона) — для кнопки «Проверить работу»
 export function available(lessonId) {
   const l = checks()[canon(lessonId)] || {};
-  // что сделать, как и что проверить: те же строки, что в ТЗ заготовки (она открыта всем), для страницы «Практика в браузере»
-  return Object.fromEntries(Object.entries(l).filter(([part]) => part !== BEFORE).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map(({ n, title, checked, what, how, hint, see }) => ({ n, title, checked, ...(what ? { what } : {}), ...(how ? { how } : {}), ...(hint ? { hint } : {}), ...(see ? { see } : {}) })), files: t.files }]));
+  // что сделать, как и что проверить: те же строки, что в ТЗ заготовки (она открыта всем), для страницы «Практика в браузере».
+  // У JavaScript и TypeScript «проверить» это вывод консоли: строка под строкой, как в самой консоли (02.01)
+  const seen = (t, s) => (t.mode === 'js' && t.want.filter((w) => w.step === s.n).map((w) => w.text).join('\n')) || s.see;
+  return Object.fromEntries(Object.entries(l).filter(([part]) => part !== BEFORE).map(([part, t]) => [part, { mode: t.mode || 'markup', steps: t.steps.map((s) => ({ ...s, see: seen(t, s) })).map(({ n, title, checked, what, how, hint, see, file }) => ({ n, title, checked, ...(file ? { file } : {}), ...(what ? { what } : {}), ...(how ? { how } : {}), ...(hint ? { hint } : {}), ...(see ? { see } : {}) })), files: t.files }]));
 }
 
 // сколько шагов проверяются сами: «сдано полностью» считают по ним, остальные ученик сверяет сам (27.12)

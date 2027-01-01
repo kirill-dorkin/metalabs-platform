@@ -150,8 +150,27 @@ $('next').addEventListener('click', () => { wait = false; tab('code'); draw(); i
 
 // ───────── проект справа, на весь экран, скачать
 async function show() {
-  const n = S.n, page = await pageAfter(pj, n);
-  if (n === S.n) $('view').srcdoc = page;
+  const n = S.n, page = await pageAfter(pj, n), sel = n ? await spot(n, page) : '';
+  // рамка загружается заново с верха, а новое бывает ниже её края: подводим к нему (02.01)
+  const go = sel && `<script>{ const e = document.querySelector(${JSON.stringify(sel).replace(/</g, '\\u003c')}); addEventListener('load', () => { const r = e?.getBoundingClientRect(); if (r && (r.bottom > innerHeight || r.top < 0)) e.scrollIntoView({ block: r.height > innerHeight ? 'start' : 'center' }); }); }<\/script>`;
+  if (n === S.n) $('view').srcdoc = page + go;
+}
+// что изменил шаг n: у стиля элемент его правила, у разметки новый элемент. Скрипты и записанные ответы: не знаем
+async function spot(n, page) {
+  const { file } = steps[n - 1], text = parsed[file].find((p) => p.step === n)?.text || '';
+  if (pj.run || pj.rec) return '';
+  if (/\.css$/.test(file)) return (text.match(/^\s*([.#\w*][^{}@;]*)\{/m)?.[1] || '').replace(/::?[\w-]+(\([^)]*\))?/g, '').trim();
+  if (!/\.html$/.test(file)) return '';
+  const body = (html) => new DOMParser().parseFromString(html, 'text/html').body;
+  let a = body(await pageAfter(pj, n - 1)), b = body(page), path = 'body';
+  for (;;) {
+    const i = [...b.children].findIndex((x, k) => x.outerHTML !== a.children[k]?.outerHTML);
+    if (i < 0) return path;
+    const more = b.children.length - a.children.length;
+    if (more) return path + ` > :nth-child(${i + Math.max(1, more)})`; // добавлено несколько подряд: к последнему
+    path += ` > :nth-child(${i + 1})`;
+    a = a.children[i]; b = b.children[i];
+  }
 }
 $('full').addEventListener('click', () => {
   const on = $('main').classList.toggle('pj-full');
@@ -177,7 +196,7 @@ if (TOUCH) visualViewport?.addEventListener('resize', () => {
   if (cur) toCursor(cur);
 });
 function download() {
-  const a = document.createElement('a'), dir = LESSON.replace('/', '-') + '-project';
+  const a = document.createElement('a'), dir = LESSON.replace('htmlx', 'html').replace('/', '-') + '-project'; // «HTML&CSS #24», слова htmlx ученик нигде не видит
   a.href = URL.createObjectURL(makeZip(Object.fromEntries(Object.entries(assemble(parsed, steps.length)).map(([f, t]) => [`${dir}/${f}`, t]))));
   a.download = dir + '.zip';
   a.click();

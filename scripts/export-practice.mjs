@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runMarkup } from '../engine/markup-check.js';
-import { jsSpec, runJs, alignSteps } from '../engine/js-check.js';
+import { jsSpec, runJs, alignSteps, specLine } from '../engine/js-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = path.join(ROOT, 'course');
@@ -38,13 +38,14 @@ function stepsOf(files) {
       const m = lines[i].match(/──\s*ШАГ\s+(\d+)\s*·\s*(.+?)\s*──/);
       if (!m) continue;
       const st = { n: Number(m[1]), title: m[2].trim(), file: name, line: i };
-      let key = null;
-      for (let j = i + 1; j < lines.length; j++) {
+      let key = null, col = 0, end = i + 1;
+      while (end < lines.length && !/-->|\*\/|──/.test(lines[end])) end++;
+      const width = Math.max(0, ...lines.slice(i + 1, end).map((l) => l.trimEnd().length));
+      for (let j = i + 1; j < end; j++) {
         const l = lines[j];
-        if (/-->|\*\/|──/.test(l)) break;
         const f = l.match(/^\s*(Что|Как|Подсказка|Проверьте|Зачем):\s?(.*)$/);
-        if (f) { key = FIELDS[f[1]]; st[key] = (st[key] ? st[key] + ' ' : '') + f[2].trim(); continue; }
-        if (key && l.trim()) st[key] += ' ' + l.trim();
+        if (f) { key = FIELDS[f[1]]; st[key] = (st[key] ? st[key] + '\n' : '') + f[2].trim(); col = l.indexOf(f[2], l.indexOf(':') + 1); continue; }
+        if (key && l.trim()) st[key] = specLine(st[key] || '', key, l, lines[j - 1], col, width).trimStart();
       }
       out.push(st);
     }
@@ -205,7 +206,7 @@ export async function exportJs({ log = console.log } = {}) {
       const done0 = new Set(startSteps.filter((x) => x.ok).map((x) => x.n));
       (out[id] ||= {})[part] = {
         mode: 'js', ...task,
-        steps: steps.map(({ n: k, title, what, how, hint, see, act }) => ({ n: k, title, what, how: [how, act && 'Действие: ' + act].filter(Boolean).join(' '), hint, see, file: entry || 'script.js', checked: want.some((w) => w.step === k) && !done0.has(k) })),
+        steps: steps.map(({ n: k, title, what, how, hint, see, act }) => ({ n: k, title, what, how: [how, act && 'Действие: ' + act].filter(Boolean).join('\n'), hint, see, file: entry || 'script.js', checked: want.some((w) => w.step === k) && !done0.has(k) })),
         want, files: entry ? Object.keys(jsFiles(mdir)) : ['script.js'],
       };
     }
