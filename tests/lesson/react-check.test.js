@@ -126,7 +126,7 @@ test('бесконечный цикл — ответ с объяснением, 
   const loop = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'const total', 'while (qty > 0) { PRICE; }\n  const total'));
   assert.deepEqual([states(loop, 'ok'), loop.crashed], [[], undefined]);
   assert.match(loop.notes.join(' '), /Бесконечный цикл/);
-  const chain = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'setSize("S")', '(async function f() { await 1; f(); })()'));
+  const chain = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'setColor(color === "синяя" ? "белая" : "синяя")', '(async function f() { await 1; f(); })()'));
   assert.ok(states(chain, 'bad').includes(3) && !chain.crashed, JSON.stringify(chain));
   const effect = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'const total', 'useEffect(() => { setQty(qty + 1); });\n  const total').constructor === Object
     ? { ...f, 'src/App.tsx': f['src/App.tsx'].replace('import { useState }', 'import { useEffect, useState }').replace('const total', 'useEffect(() => { setQty((q) => q + 1); });\n  const total') } : f);
@@ -144,11 +144,11 @@ test('бесконечный цикл — ответ с объяснением, 
 
 test('шаг ломает приложение: не сделан он, шаги после него проверены на свежей странице; объявлено дважды — сказано словами', async () => {
   const f = solution('react/03', 'homework');
-  const crash = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'setFav(!fav);', 'setFav({} as never); setCart(null as never);'));
-  assert.deepEqual(states(crash, 'bad'), [4], JSON.stringify(crash));
-  assert.equal(states(crash, 'ok').length, 9);
-  const twice = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'const total', 'const fav = 1;\n  const total'));
-  assert.match(twice.notes.join(' '), /«fav» объявлено дважды/);
+  const crash = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'setCart(cart.filter((l) => l.color !== "синяя"))', 'setCart(null as never)'));
+  assert.deepEqual(states(crash, 'bad'), [7], JSON.stringify(crash));
+  assert.deepEqual([states(crash, 'ok').length, states(crash, 'skip')], [7, [9]], 'шаг 8 проверен на свежей странице, шаг 9 опирается на седьмой');
+  const twice = await gradeReact('react/03', 'homework', swap(f, 'src/App.tsx', 'const total', 'const qty = 1;\n  const total'));
+  assert.match(twice.notes.join(' '), /«qty» объявлено дважды/);
 });
 
 test('подделать итог через прототипы нельзя: toJSON, push и свойства, добавленные всем объектам', async () => {

@@ -375,7 +375,7 @@ test('презентация урока, собранная движком: пр
     const html = (await run('html/01')).LESSON;
     assert.equal(html.slides.length, 21); // 23.12: пять тем вместо четырёх; 12.12: «Печатаем код» первым в практике; 26.11: перерыв не слайд, а кнопка; 28.11 по эталону TypeScript #1: две разминки, «без кода», вопрос после каждой темы, одна шпаргалка
     assert.equal(typeof html.views.stack, 'function', 'свои виды слайдов старой презентации доступны');
-    assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '5 + 25 + 17 + 0', 'задания третьего занятия шагами по навыкам: кофейня, визитка, домашнее');
+    assert.equal([...html.slides].filter((s) => s.section === 'Практика').map((s) => s.minutes).join(' + '), '9 + 23 + 15 + 0', 'проект урока, кофейня, визитка, домашнее: вместе 47 минут, как до проекта (01.01)');
     // занятие как нарезка темы: продолжить первый урок с табуляции
     const cont = (await run('start/01', '?from=html.indent')).LESSON;
     assert.deepEqual([[...cont.cover.skills].map((x) => x[0]).join(), /Продолжение темы/.test(cont.plan.why[0])], ['Табуляция', true]);
