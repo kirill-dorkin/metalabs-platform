@@ -13,7 +13,7 @@ let chosen = null;
 const G = new URLSearchParams(location.search).get('g') || '';
 let needCode = false, known = ''; // ссылка группы: нужен вход ученика / устройство уже привязано (ФИО ученика)
 // &me=1 — тест открыт из кабинета ученика (22.12): ученик уже известен по ключу кабинета на этом устройстве, кода и фамилии не нужно
-const ME = new URLSearchParams(location.search).get('me') === '1' ? store.get('mlp_me') || '' : '';
+let ME = new URLSearchParams(location.search).get('me') === '1' ? store.get('mlp_me') || '' : '';
 let meName = '';
 
 $('#fullName').value = store.get('mlq_name') || '';
@@ -60,11 +60,11 @@ $('#change').onclick = () => {
   renderList();
 };
 
-// Ученик группы: знакомое устройство — «Вы — ФИО», иначе поле для кода ученика
+// Ученик группы или кабинета: «Это вы — ФИО», иначе вход телефоном и паролем. Кто назван на экране, за того и записываются ответы (02.01)
 function renderMe(group, me) {
   needCode = group.needCode;
   if (!needCode) return;
-  $('#groupName').textContent = '· ' + group.title;
+  $('#groupName').textContent = group.title ? '· ' + group.title : '';
   $('#rosterBox').classList.remove('hidden');
   $('#nameField').classList.add('hidden');
   const lead = $('.join-hero .lead');
@@ -74,8 +74,8 @@ function renderMe(group, me) {
     $('.jn-who').firstChild.textContent = 'Это вы ';
     $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${esc(me.name)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
     $('#notMe').onclick = async () => {
-      try { await api('/api/live/' + G + '/forget', { method: 'POST', body: { device: deviceId() } }); } catch { /* всё равно спросим код */ }
-      known = ''; renderMe(group, null);
+      if (G) try { await api('/api/live/' + G + '/forget', { method: 'POST', body: { device: deviceId() } }); } catch { /* всё равно спросим вход */ }
+      meName = ''; renderMe(group, null);
     };
     if (lead) lead.textContent = 'Нажмите «Начать тест» — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
   } else {
@@ -83,7 +83,7 @@ function renderMe(group, me) {
     $('.jn-who').firstChild.textContent = 'Войдите ';
     $('#roster').innerHTML = accountBox() + '<small class="field-hint" style="display:block;margin-top:6px">Номер и пароль от кабинета MetaLabs. Спросим один раз на этом устройстве.</small>';
     $('#accGo').textContent = 'Войти и начать тест'; $('#accGo').classList.add('big');
-    wireAccountBox((st) => { renderMe(group, { name: st.name }); $('#join').requestSubmit(); }); // вошёл: устройство привязано
+    wireAccountBox((st) => { ME = st.k; meName = st.name; renderMe(group, { name: st.name }); $('#join').requestSubmit(); }); // вошёл: и тест, и кабинет на этом устройстве теперь его
     if (lead) lead.textContent = 'Войдите номером телефона и паролем — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
   }
 }
@@ -99,11 +99,7 @@ async function fromCabinet(lesson) {
   let w;
   try { w = await api('/api/me/' + encodeURIComponent(ME) + '/work/' + lesson.id); } catch (e) { if (e.status === 403) location.replace('/me/'); if (broke(e)) throw e; return; } // доступ закрыт: причина в кабинете; ключ устарел: обычный вход
   meName = w.who;
-  $('#rosterBox').classList.remove('hidden');
-  $('#nameField').classList.add('hidden');
-  $('.jn-who').firstChild.textContent = 'Это вы ';
-  $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${esc(meName)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
-  $('#notMe').onclick = () => { meName = ''; if (lesson.group?.needCode) renderMe(lesson.group, null); else { $('#go').classList.remove('hidden'); $('#rosterBox').classList.add('hidden'); $('#nameField').classList.remove('hidden'); } };
+  renderMe({ title: lesson.group?.title, needCode: true }, { name: meName });
   const lead = $('.join-hero .lead');
   if (lead) lead.textContent = w.homework && !w.test.ok
     ? 'Ответьте верно на все вопросы, и откроется домашнее задание. Ошиблись: посмотрите разбор и пройдите тест ещё раз.'

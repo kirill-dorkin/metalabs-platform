@@ -204,6 +204,37 @@ ui('ученик: тест урока по ссылке группы и отме
   assert.deepEqual(errors(), []);
 });
 
+// 02.01: вошёл в кабинет по личной ссылке (телефон к группе ещё не привязан): кнопки «Начать тест» не было, домашнее не открывалось.
+// «Не вы?» звал писать имя руками: попытка терялась, а кабинет на этом компьютере оставался прежнего ученика
+ui('тест урока из кабинета по личной ссылке: есть «Начать тест»; «Не вы?» ведёт ко входу, и тест с кабинетом уже другого ученика', async () => {
+  const crm = await import('../../server/services/crm-events.js'), acc = await import('../../server/services/accounts.js');
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI тест из кабинета', students: 'Асанова Жылдыз\nБеков Санжар', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  const [a, b] = [/Асанова/, /Беков/].map((re) => g.students.find((s) => re.test(s.fullName)));
+  const la = await call('POST', `/api/teacher/students/${a.id}/report-link`, { renew: false }), lb = await call('POST', `/api/teacher/students/${b.id}/report-link`, { renew: false });
+  await crm.apply('students', 'student.sale', { id: 900301, type: 'student.sale', at: '2027-01-02T01:00:00Z', code: 'Ui7Qz1', name: 'Санжар', phone: null, status: 'paid', reason: null });
+  const { a: key } = await acc.register({ name: 'Беков Санжар', login: 'sanzhar.ui', password: 'ui-quiz-1' });
+  assert.equal((await acc.activate(key, { code: 'Ui7Qz1', oldCode: b.pin }, '10.0.0.11')).step, 'ready');
+  const shown = 'document.querySelector("#go")?.getBoundingClientRect().height > 0';
+  try {
+    await open('/quiz/', { teacher: false });
+    for (const url of [`/quiz/?lesson=js/14&g=${room.code}&me=1`, '/quiz/?lesson=js/14&me=1']) {
+      await evaluate(`localStorage.clear(); localStorage.setItem('mlp_me', ${JSON.stringify(la.token)}); localStorage.setItem('mlq_name', 'Чужое Имя')`);
+      await open(url, { teacher: false });
+      assert.ok(await waitFor('/Асанова Жылдыз/.test(document.querySelector("#roster .session-chip")?.innerText || "")'), 'это вы');
+      assert.ok(await evaluate(shown), 'кнопка «Начать тест» видна: ' + url);
+      await tap('#notMe');
+      assert.ok(await waitFor('document.querySelector("#accMail")'), 'вход телефоном и паролем');
+      assert.deepEqual(await evaluate(`[${shown}, document.querySelector("#nameField").checkVisibility()]`), [false, false], 'имя руками не пишут');
+    }
+    await evaluate("(() => { document.querySelector('#accMail').value = 'sanzhar.ui'; document.querySelector('#accPass').value = 'ui-quiz-1'; document.querySelector('#accGo').click(); })()");
+    assert.ok(await waitFor('/Беков Санжар/.test(document.querySelector(".qz-title")?.innerText || "")'), 'тест начат за вошедшего');
+    assert.equal(await evaluate("localStorage.getItem('mlp_me')"), lb.token, 'и кабинет теперь его');
+    assert.equal((await (await import('../../server/db.js').then((m) => m.getDb())).get("SELECT student_id FROM quiz_attempts WHERE full_name = ? ORDER BY created_at DESC", ['Беков Санжар'])).student_id, b.id);
+    assert.deepEqual(errors(), []);
+  } finally { await evaluate('sessionStorage.clear(); localStorage.clear()'); }
+});
+
 // 22.12 (ночной проход): у новых учеников кода из 6 цифр нет — на уроке в чужом браузере они входят логином (до 23.12 почтой) и паролем кабинета,
 // телефон запоминается, урок засчитывается сам. Код из 6 цифр — свёрнутым запасным путём в том же окне
 ui('ученик с аккаунтом на новом телефоне: на уроке вход логином и паролем — «Вы на уроке», дальше без вопросов', async () => {
