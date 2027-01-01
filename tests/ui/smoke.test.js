@@ -889,6 +889,7 @@ ui('итоговый тест: связь пропала на «Завершит
       const o = document.querySelector('.options input, .options button, .options label'); if (o) o.click(); else { const t = document.querySelector('textarea, .q-body input'); t.value = 'x'; t.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
     assert.ok(await waitFor('window.__hung'), 'сохранение зависло');
     assert.ok(await waitFor("/^сохранено/.test(document.querySelector('#saveState').innerText.trim())", 25000), 'ответ сохранился со второй попытки');
+    assert.ok(await evaluate("document.querySelector('#saveState').getBoundingClientRect().height > 0"), 'на телефоне видно, что ответ сохранён');
     await evaluate("bad.push({ re: 'exam/' }); document.querySelector('#finishBtn').click()");
     await waitFor("document.querySelector('.overlay [data-r=\"1\"]')");
     await evaluate("document.querySelector('.overlay [data-r=\"1\"]').click()");

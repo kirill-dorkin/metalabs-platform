@@ -207,3 +207,28 @@ test('полный сценарий: учитель, ученики, тайме�
   cookie = '';
   assert.equal((await call('GET', `/api/teacher/sessions/${s.id}/report.pdf`, null, { raw: true })).status, 401);
 });
+
+// 02.01 (проход учеником): вход закрыт, а свой тест или разбор ученику нужен; учитель завершил тест, а страница ученика не знала
+test('вход закрыт: разбор и разрешённый второй телефон по тому же коду; завершил учитель: страница узнаёт; цикл без конца назван по-русски', async () => {
+  await call('POST', '/api/teacher/login', { password: 'secret-pass' });
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'Закрытый вход', durationMin: 60, block: 'js' })).data;
+  const who = { code: s.code, lastName: 'Беков', firstName: 'Тимур', confirm: true };
+  const check = async (device) => (await call('POST', '/api/exam/check-code', { code: s.code, device })).data;
+  const a = (await call('POST', '/api/exam/join', { ...who, device: 'one' })).data.token;
+  const st = (await call('POST', '/api/exam/start', {}, { token: a })).data, task = st.items.find((q) => q.runnable);
+  assert.equal((await call('POST', '/api/exam/run', { itemId: task.id, code: 'while (true) {}' }, { token: a })).data.error, 'Код выполнялся слишком долго (возможно, бесконечный цикл).');
+  assert.equal((await call('POST', '/api/exam/event', { type: 'ping' }, { token: a })).data.finished, undefined);
+  await call('PATCH', `/api/teacher/sessions/${s.id}`, { status: 'closed' });
+  assert.deepEqual([(await check('two')).open, (await check('two')).back, (await check('one')).back], [false, false, true], 'чужому телефону вход закрыт, своему нет');
+  const id = (await (await getDb()).get('SELECT id FROM exam_attempts WHERE token = ?', [a])).id;
+  await call('POST', `/api/teacher/exam-attempts/${id}/allow-relogin`, {});
+  assert.equal((await check('two')).back, true, 'учитель разрешил другое устройство');
+  const b = (await call('POST', '/api/exam/join', { ...who, device: 'two' })).data.token;
+  assert.ok(b);
+  await call('POST', `/api/teacher/sessions/${s.id}/finish-all`);
+  assert.equal((await call('POST', '/api/exam/event', { type: 'ping' }, { token: b })).data.finished, true);
+  assert.equal((await check('two')).back, false);
+  await call('PATCH', `/api/teacher/sessions/${s.id}`, { reviewOpen: true });
+  assert.equal((await check('three')).back, true, 'разбор открыт');
+  assert.equal((await call('POST', '/api/exam/join', { ...who, device: 'three' })).data.review, true);
+});

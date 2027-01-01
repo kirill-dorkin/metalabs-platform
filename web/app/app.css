@@ -480,15 +480,14 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .qnav-close { display: none; }
 @media (max-width: 980px) {
   .exam { grid-template-columns: minmax(0, 1fr); }
-  .qnav { position: fixed; inset: 0 auto 0 0; width: min(330px, 88vw); z-index: 60; transform: translateX(-102%); transition: transform .22s ease; box-shadow: 20px 0 60px var(--t-hover, #0009); }
-  .qnav.open { transform: none; }
+  .qnav { position: fixed; inset: 0 auto 0 0; width: min(330px, 88vw); z-index: 60; transform: translateX(-102%); transition: transform .22s ease; }
+  .qnav.open { transform: none; box-shadow: 20px 0 60px var(--t-hover, #0009); }
   .qnav-backdrop { position: fixed; inset: 0; background: var(--t-hover, #000a); z-index: 55; }
   .nav-toggle { display: inline-flex; }
   .qnav-close { display: grid; position: absolute; top: 12px; right: 12px; }
 }
 @media (max-width: 640px) {
   .exam-main .mini-bar .crumb { display: none; }
-  .exam-main .save-state { display: none; }
   .exam-main .mini-bar .action { min-height: 38px; padding: 8px 12px; font-size: 13px; }
   .exam-main .chapter { display: none; }
   .exam-main .flag-label { display: none; }
@@ -548,6 +547,12 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .away-meter.bad .dot, .away-meter.bad b { color: var(--red); }
 @media (max-width: 760px) { .away-meter { padding: 6px 8px; font-size: 10px; } .away-meter .lbl, .nav-toggle .lbl { display: none; } .exam-main .mini-bar { gap: 8px; } }
 @media (max-width: 480px) { .exam-main .mini-bar { gap: 5px; padding: 0 8px; } .exam-main .mini-bar .timer { min-width: 0; flex: none; font-size: 14px; padding: 8px; } .exam-main .mini-bar .spacer { display: none; } .exam-main .mini-bar .away-meter { white-space: normal; min-width: 0; margin-left: auto; line-height: 1.25; } .exam-main .mini-bar .action { flex: none; } } /* 25.12: на 320 «Завершить» уходило за край, а с «3 ухода» тем более */
+
+/* На телефоне в верхней полосе места нет: «сохранено» и «нет связи» внизу слева, напротив «Вернуться позже» (02.01: раньше их не было видно совсем) */
+@media (max-width: 900px) { .exam-main { position: relative; } .exam-main .save-state { position: absolute; z-index: 1; left: 16px; bottom: 16px; min-height: 33px; max-width: calc(100% - 200px); white-space: normal; line-height: 1.3; } .exam-main .save-state .label { display: inline; } }
+.exam .window-head > span { white-space: nowrap; }
+.exam .inline-code { white-space: pre-wrap; }
+@media (max-width: 640px), (hover: none) { .window-head .keys { display: none; } }
 
 /* Тест без давящих линий: разделение фоном, а не рамками */
 .exam .qnav { border-right: 0; background: var(--t-bg, #0c0d11); }
@@ -628,5 +633,6 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .console.has-error pre { color: var(--t-bad-text, #ffb4bd); }
 
 /* Код без лигатур: => и !== видны как есть, а не ⇒ и ≢ */
-pre, code, textarea, .editor, .code-window, .mono, kbd { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+/* important: сокращение font: у .code-window pre, .editor pre и других возвращало лигатуры (02.01) */
+pre, code, textarea, .editor, .code-window, .mono, kbd, .is-code, .order-item .txt, .match-row .left, .rv-opt .opt { font-variant-ligatures: none !important; font-feature-settings: "liga" 0, "calt" 0 !important; }
 .why-card b, .why-sum b { font-weight: 600; } /* шкала кабинета: 700 — только заголовки (tests/ui FONT_SCAN) */

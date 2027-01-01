@@ -15,11 +15,15 @@ const PRODUCTS = `const products = [
 export const LESSON_TASKS = [
   {
     id: 'l1-delivery', type: 'code', mode: 'js', title: 'Доставка из кафе', lessons: ['js/03', 'js/05', 'js/06'],
-    text: 'Напишите три функции для заказа с доставкой. Сумма заказа — число в сомах.',
-    starter: `// 1. deliveryPrice(sum) — цена доставки: заказ от 1000 сом — 0, от 500 до 999 — 100, меньше 500 — 200
-// 2. toPay(sum, isStudent) — к оплате: сумма + доставка. Студенту скидка 10% на сумму (не на доставку),
-//    доставка считается по сумме до скидки, итог округлён до целого
-// 3. status(minutes) — «скоро», если меньше 15 минут; «в пути» — от 15 до 44; «задерживается» — 45 и больше
+    text: `Напишите три функции для заказа с доставкой. Сумма заказа — число в сомах.
+1. \`deliveryPrice(sum)\`: цена доставки. Заказ от 1000 сом — 0, от 500 до 999 — 100, меньше 500 — 200.
+2. \`toPay(sum, isStudent)\`: к оплате, сумма + доставка. Студенту скидка 10% на сумму (не на доставку), доставка считается по сумме до скидки, итог округлён до целого.
+3. \`status(minutes)\`: «скоро», если меньше 15 минут; «в пути» — от 15 до 44; «задерживается» — 45 и больше.`,
+    starter: `// 1. deliveryPrice(sum)
+
+// 2. toPay(sum, isStudent)
+
+// 3. status(minutes)
 `,
     checks: [
       { id: 'free', label: 'deliveryPrice: от 1000 сом — 0', run: 'deliveryPrice(1000) === 0 && deliveryPrice(2500) === 0', skill: 'js.if' },
@@ -48,20 +52,27 @@ function status(minutes) {
   },
   {
     id: 'l2-guests', type: 'code', mode: 'js', title: 'Список гостей', lessons: ['js/08', 'js/09', 'js/10'],
-    text: 'Приведите в порядок список гостей. Массив guests уже есть: имена записаны как попало.',
+    text: `Приведите в порядок список гостей. Массив \`guests\` уже есть: имена записаны как попало.
+1. \`cleanName(name)\`: имя без пробелов по краям, первая буква заглавная, остальные строчные. \`'  айжан '\` → \`'Айжан'\`.
+2. \`countLong(list, min)\`: сколько имён (после \`cleanName\`) длиннее \`min\` букв.
+3. \`unique(list)\`: новый массив очищенных имён без повторов, в порядке появления. \`guests\` не меняется.
+4. \`badge(name, n)\`: строка «Гость №3: Айжан» (шаблонная строка).`,
     starter: `${GUESTS}
 
-// 1. cleanName(name) — без пробелов по краям, первая буква заглавная, остальные строчные: '  айжан ' → 'Айжан'
-// 2. countLong(list, min) — сколько имён (после cleanName) длиннее min букв
-// 3. unique(list) — НОВЫЙ массив очищенных имён без повторов, в порядке появления; guests не меняется
-// 4. badge(name, n) — строка «Гость №3: Айжан» (шаблонная строка)
+// 1. cleanName(name)
+
+// 2. countLong(list, min)
+
+// 3. unique(list)
+
+// 4. badge(name, n)
 `,
     checks: [
       { id: 'clean', label: "cleanName('  айжан ') → 'Айжан', cleanName('БЕКЗАТ') → 'Бекзат'", run: "cleanName('  айжан ') === 'Айжан' && cleanName('БЕКЗАТ') === 'Бекзат' && cleanName('н') === 'Н'", skill: 'js.string.methods' },
       { id: 'long', label: 'countLong(guests, 5) → 2, для пустого списка — 0', run: 'countLong(guests, 5) === 2 && countLong(guests, 4) === 4 && countLong([], 3) === 0', skill: 'js.for.of' },
       { id: 'unique', label: "unique(guests) → ['Айжан', 'Бекзат', 'Нурлан']", run: "__same(unique(guests), ['Айжан', 'Бекзат', 'Нурлан']) && __same(unique([]), [])", skill: 'js.array.search' },
       { id: 'badge', label: "badge('Айжан', 3) → «Гость №3: Айжан»", run: "badge('Айжан', 3) === 'Гость №3: Айжан'", skill: 'js.template' },
-      { id: 'pure', label: 'Массив guests не меняется', run: "typeof unique === 'function' && (() => { const b = JSON.stringify(guests); unique(guests); countLong(guests, 5); return JSON.stringify(guests) === b; })()", skill: 'js.array.mutate' },
+      { id: 'pure', label: 'Массив guests не меняется', run: "typeof unique === 'function' && __pure(guests, () => unique(guests), () => countLong(guests, 5))", skill: 'js.array.mutate' },
     ],
     solution: `${GUESTS}
 
@@ -94,13 +105,20 @@ function badge(name, n) {
   },
   {
     id: 'l3-stock', type: 'code', mode: 'js', title: 'Склад магазина', lessons: ['js/10', 'js/11'],
-    text: 'Посчитайте склад магазина канцтоваров. Массив products уже есть: товар — объект { name, price, stock }.',
+    text: `Посчитайте склад магазина канцтоваров. Массив \`products\` уже есть: товар — объект \`{ name, price, stock }\`.
+1. \`inStock(list)\`: массив названий товаров, которые есть на складе (\`stock\` больше 0).
+2. \`stockValue(list)\`: сколько стоит весь склад, сумма price × stock. Для пустого списка — 0.
+3. \`findByName(list, name)\`: объект товара с таким названием или \`null\`, если такого нет.
+4. \`restock(product, n)\`: увеличивает \`stock\` товара на \`n\` и возвращает новое количество.`,
     starter: `${PRODUCTS}
 
-// 1. inStock(list) — массив названий товаров, которые есть на складе (stock больше 0)
-// 2. stockValue(list) — сколько стоит весь склад: сумма price × stock (для пустого списка — 0)
-// 3. findByName(list, name) — объект товара с таким названием или null, если такого нет
-// 4. restock(product, n) — увеличивает stock товара на n и возвращает новое количество
+// 1. inStock(list)
+
+// 2. stockValue(list)
+
+// 3. findByName(list, name)
+
+// 4. restock(product, n)
 `,
     checks: [
       { id: 'in', label: "inStock(products) → ['Ручка', 'Рюкзак']", run: "__same(inStock(products), ['Ручка', 'Рюкзак']) && __same(inStock([]), [])", skill: 'js.object.list' },

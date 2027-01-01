@@ -1,4 +1,4 @@
-import { $, $$, api, esc, codeWindow, highlight, inlineCode, createEditor, toast, confirmDialog, fmtLeft, credit, store } from '/app/core.js';
+import { $, $$, api, esc, rich as tickRich, codeWindow, highlight, inlineCode, createEditor, toast, confirmDialog, fmtLeft, credit, store } from '/app/core.js';
 
 const LEVEL = {
   1: { title: 'База', long: 'Часть 1 · Базовые понятия', hint: 'определения и смысл' },
@@ -26,8 +26,10 @@ const backupKey = `mlp_ans_${token}`;
 const lessonOf = (q) => q.lesson ?? Number(String(q.topic).replace(/\D/g, ''));
 const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 
-// Тексты вопросов: всё, что похоже на тег, показываем как код.
-const rich = (t) => String(t ?? '').split(/(<\/?[!a-zA-Z][^<>]*>)/).map((p, i) => (i % 2 ? `<code>${highlight(p, 'html')}</code>` : esc(p))).join('');
+// Тексты вопросов: `код` в обратных кавычках (вопросы тестов уроков, 02.01) и всё, что похоже на тег, показываем как код.
+const rich = (t) => String(t ?? '').split(/(`[^`]+`|<\/?[!a-zA-Z][^<>]*>)/).map((p, i) => (!(i % 2) ? esc(p) : p[0] === '`' ? tickRich(p) : `<code>${highlight(p, 'html')}</code>`)).join('');
+// вариант ответа: в вопросах уроков кавычки обозначают код, в банках разделов это сам ответ (`Привет, ${name}!`)
+const optHtml = (o) => (S.state.parts && o.includes('`') ? rich(o) : inlineCode(o));
 const richReq = (t) => String(t ?? '').split(/(<\/?[!a-zA-Z][^<>]*>)/).map((p, i) => (i % 2 ? `<code>${highlight(p, 'html')}</code>` : esc(p)
   .replace(/(^|[\s(«])(\.[a-z][\w-]*(?:\s[a-z]+)?)(?=[\s:,)»]|$)/g, '$1<code class="tk-sel">$2</code>')
   .replace(/(&quot;[^&]*?&quot;)/g, '<code class="tk-str">$1</code>'))).join('');
@@ -105,9 +107,9 @@ function initTest(st) {
   setupAwayTracking();
   setupKeys();
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || S.finishing || !$('#timer')) return;
     api('/api/exam/event', { method: 'POST', token, body: { type: 'ping' } })
-      .then((r) => { if (r?.deadlineAt) S.state.deadlineAt = r.deadlineAt; if (r?.serverNow) S.offset = r.serverNow - Date.now(); })
+      .then((r) => { if (r?.finished) return renderDoneAfterFinish(); if (r?.deadlineAt) S.state.deadlineAt = r.deadlineAt; if (r?.serverNow) S.offset = r.serverNow - Date.now(); })
       .catch(() => {});
   }, 60_000);
   window.addEventListener('beforeunload', (e) => { if (S.dirty || S.saving) { e.preventDefault(); e.returnValue = ''; } });
@@ -227,6 +229,8 @@ function go(i) {
   ls.set(`mlp_cur_${token}`, String(i));
   renderQuestion();
   $('#stage').scrollTop = 0;
+  // нажатый вариант исчез вместе с прошлым вопросом: фокус на новый, иначе Tab начинал с начала страницы (02.01)
+  if (document.activeElement === document.body) { const h = $('#qHost h2'); h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
 }
 
 function toggleFlag() {
@@ -298,8 +302,8 @@ function answerArea(q) {
         const checked = multi ? Array.isArray(a) && a.includes(i) : a === i;
         const code = looksLikeCode(o);
         return `<button type="button" class="option ${multi ? 'multi' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${checked}" data-i="${i}">
-          <span class="key">${checked && multi ? '✓' : KEYS[i]}</span><span class="opt ${code ? 'is-code' : ''}">${code ? inlineCode(o) : esc(o)}</span></button>`;
-      }).join('')}</div>${multi ? doneBtn : ''}`;
+          <span class="key">${checked && multi ? '✓' : KEYS[i]}</span><span class="opt ${code ? 'is-code' : ''}">${code ? inlineCode(o) : optHtml(o)}</span></button>`;
+      }).join('')}</div>${multi ? doneBtn() : ''}`;
   }
   if (q.type === 'text') {
     return `<label class="field" style="max-width:560px"><span class="eyebrow dim" style="color:var(--muted);margin:0 0 10px">Ваш ответ</span>
@@ -311,7 +315,7 @@ function answerArea(q) {
     return `<div class="order-list">${seq.map((idx, pos) => `<div class="order-item"><span class="n">${String(pos + 1).padStart(2, '0')}</span><span class="txt">${inlineCode(q.items[idx])}</span>
         <button class="nav-button" data-up="${pos}" ${pos === 0 ? 'disabled' : ''} aria-label="Выше">↑</button>
         <button class="nav-button" data-down="${pos}" ${pos === seq.length - 1 ? 'disabled' : ''} aria-label="Ниже">↓</button></div>`).join('')}</div>
-      ${Array.isArray(a) ? doneBtn : '<div class="callout orange" style="max-width:760px">Ответ ещё не дан. Переставьте строки кнопками ↑ ↓ или, если порядок уже верный, подтвердите его. <button class="action sm" id="orderOk" style="margin-left:8px">Порядок верный</button></div>'}`;
+      ${Array.isArray(a) ? doneBtn() : '<div class="callout orange" style="max-width:760px">Ответ ещё не дан. Переставьте строки кнопками ↑ ↓ или, если порядок уже верный, подтвердите его. <button class="action sm" id="orderOk" style="margin-left:8px">Порядок верный</button></div>'}`;
   }
   if (q.type === 'match') {
     const cur = a && typeof a === 'object' ? a : {};
@@ -383,7 +387,7 @@ function autoNext(delay = 420) {
   if (from >= S.items.length - 1) return;
   autoTimer = setTimeout(() => { if (S.current === from && !S.finishing) go(from + 1); }, delay);
 }
-const doneBtn = '<div style="margin-top:14px"><button type="button" class="action sm secondary" data-done>Готово →</button></div>';
+const doneBtn = () => (S.current < S.items.length - 1 ? '<div style="margin-top:14px"><button type="button" class="action sm secondary" data-done>Готово →</button></div>' : '');
 
 function chooseOption(q, i) {
   if (i < 0 || i >= q.options.length) return;
@@ -446,7 +450,7 @@ function renderPractice(q, host) {
       </div>
       <div>
         <div class="code-window">
-          <div class="window-head"><span>${q.mode === 'css' ? 'styles.css' : 'index.html'} · ваш код</span><span><kbd>Tab</kbd> отступ · автосохранение</span></div>
+          <div class="window-head"><span>${q.mode === 'css' ? 'styles.css' : 'index.html'} · ваш код</span><span><span class="keys"><kbd>Tab</kbd> отступ · </span>автосохранение</span></div>
           <div id="editorHost"></div>
         </div>
         <div class="preview">
@@ -455,6 +459,7 @@ function renderPractice(q, host) {
           </div>
           <div class="frame-host" id="stageFrame"><iframe id="preview" sandbox title="Просмотр результата"></iframe></div>
         </div>
+        ${doneBtn()}
       </div>
     </div>`;
   let width = pw;
@@ -500,24 +505,26 @@ function renderCodePractice(q, host) {
   host.innerHTML = `<div>
       <span class="eyebrow">Практика ${k} / ${total} <span class="dim">· урок ${esc(String(lessonOf(q)))} · ~${q.minutes} мин · ${q.points} ${plural(q.points, "балл", "балла", "баллов")}</span></span>
       <h2 class="title">${esc(q.title)}</h2>
-      <p class="lead" style="margin-top:12px">${rich(q.text)}</p>
+      <p class="lead" style="margin-top:12px;white-space:pre-line">${rich(q.text)}</p>
     </div>
     <div class="practice">
       <div class="stack">
         <div><span class="eyebrow" style="color:var(--muted)">Требования · каждое — равная доля</span>
           <div class="req-list">${q.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><span>${richReq(r)}</span></div>`).join('')}</div>
         </div>
+        ${q.starter ? `<details><summary>Начальный код, если стёрли его в редакторе</summary>${codeWindow(q.starter, { lang: q.lang || 'js', label: fileOf(q) })}</details>` : ''}
         ${q.page ? `<details><summary>HTML страницы — уже готов</summary>${codeWindow(q.page, { lang: 'html', label: 'index.html · готово' })}</details>` : ''}
         ${q.server ? `<details><summary>Что отвечает сервер</summary>${q.server.map((r) => codeWindow(JSON.stringify(r.body, null, 2), { lang: 'js', label: `GET ${r.url} → ${r.status}` })).join('')}</details>` : ''}
       </div>
       <div>
         <div class="code-window">
-          <div class="window-head"><span>${fileOf(q)} · ваш код</span><span>${q.runnable ? '<kbd>Ctrl</kbd>+<kbd>Enter</kbd> запустить · ' : ''}автосохранение</span></div>
+          <div class="window-head"><span>${fileOf(q)} · ваш код</span><span>${q.runnable ? '<span class="keys"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> запустить · </span>' : ''}автосохранение</span></div>
           <div id="editorHost"></div>
         </div>
         ${q.runnable ? `<div class="run-bar"><button type="button" class="action" id="runBtn">▶ Запустить</button><span class="note" id="runNote">Запуск показывает вывод console.log и ошибки. Баллы считаются после завершения теста.</span></div>
         ${q.page ? `<div class="preview"><div class="preview-head"><span>СТРАНИЦА ПОСЛЕ ЗАПУСКА</span></div><div class="frame-host" style="height:220px"><iframe id="preview" sandbox title="Страница после запуска" style="width:100%;height:100%"></iframe></div></div>` : ''}
         <div class="console" id="console" aria-live="polite"><div class="console-head">КОНСОЛЬ</div><pre id="consoleOut">Нажмите «▶ Запустить», чтобы проверить код.</pre></div>` : '<p class="note" style="margin-top:12px">Этот код не запускается — исправьте ошибки прямо в нём. Проверка — по требованиям слева после завершения теста.</p>'}
+        ${doneBtn()}
       </div>
     </div>`;
   const frame = $('#preview');
@@ -544,6 +551,7 @@ function renderCodePractice(q, host) {
       box.classList.toggle('has-error', !!r.error);
       if (frame && r.html !== null) frame.srcdoc = pageDoc(r.html);
     } catch (e) {
+      if (e.finished) return renderDoneAfterFinish();
       out.textContent = e.message;
     }
     btn.disabled = false;
@@ -611,7 +619,7 @@ async function sendFinish() {
     } catch (e) {
       if (handleFatal(e)) return;
       if (e.finished) { renderDoneAfterFinish(); return; }
-      setSaveState('нет связи, пробуем снова…', 'err');
+      setSaveState('нет связи, ответы на устройстве: пробуем снова…', 'err');
       await new Promise((r) => setTimeout(r, 2500));
     }
   }
@@ -644,6 +652,8 @@ async function finishFlow() {
 
 async function renderDoneAfterFinish() {
   S.dirty = false;
+  S.finishing = true; // клавиши, таймер и отправка ответов больше не нужны
+  clearTimeout(S.saveTimer);
   try { S.state = await api('/api/exam/state', { token }); } catch { /* */ }
   renderDone();
 }
@@ -661,19 +671,23 @@ function renderDone() {
   const st = S.state, lost = unsent(st);
   if (!lost) ls.del(backupKey);
   if (st.review) { renderReview(st); return; }
+  const late = st.finishReason === 'timeout'; // продлить можно только тест, у которого вышло время
   const reason = { student: 'Вы завершили тест.', timeout: 'Время вышло — тест завершён автоматически.', teacher: 'Тест завершил преподаватель.', not_started: 'Тест закрыт преподавателем до начала.' }[st.finishReason] || 'Тест завершён.';
   document.querySelector('.qnav-backdrop')?.remove();
   app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="stage"><div class="stage-inner q-enter" style="max-width:900px">
       <div class="big-check">✓</div>
       <div><span class="eyebrow">Итоговый тест / готово</span><h1 class="display">Тест<br><span class="accent">завершён.</span></h1></div>
-      <p class="lead">${esc(reason)} ${lost ? `Без связи ${lost}. Они остались на этом устройстве: не нажимайте «Выйти» и позовите преподавателя, он может продлить время.` : 'Ответы сохранены — результаты сообщит преподаватель.'}</p>
+      <p class="lead">${esc(reason)} ${lost && late ? `Без связи ${lost}. Они остались на этом устройстве: не нажимайте «Выйти» и позовите преподавателя, он может продлить время. Продлит, и тест откроется здесь сам.` : lost ? `После этого ответы не принимаются (${lost}). Всё, что сохранилось раньше, у преподавателя.` : 'Ответы сохранены — результаты сообщит преподаватель.'}</p>
       <div class="row"><span class="pill lime">${esc(st.fullName)}</span>${st.answered !== undefined ? `<span class="pill">ответов: ${st.answered} из ${st.total}</span>` : ''}</div>
       <div><button class="action secondary" id="exit">Выйти</button></div>
     </div></main><footer class="site-footer">${credit()}</footer></div>`;
-  ls.del(`mlp_cur_${token}`);
-  ls.del(`mlp_flags_${token}`);
-  $('#exit').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
+  $('#exit').onclick = () => { for (const k of [`mlp_cur_${token}`, `mlp_flags_${token}`, 'mlp_token']) ls.del(k); location.replace('/exam/'); };
+  // преподаватель продлил время: возвращаемся в тест сами, ученик об этом не знает (02.01). Полчаса: дальше урок уже кончился
+  if (late && !S.wait) S.wait = setInterval(async () => {
+    if (Date.now() + S.offset - st.finishedAt > 30 * 60_000) return clearInterval(S.wait);
+    if (!document.hidden && (await api('/api/exam/state', { token }).catch(() => null))?.status === 'in_progress') { clearInterval(S.wait); location.reload(); }
+  }, 15_000);
 }
 
 // ───────────────────────── Разбор ошибок (только просмотр)
@@ -687,7 +701,7 @@ function reviewItem(it, show) {
       const hidden = o.correct === null; // правильные ответы скрыты преподавателем
       const mark = hidden ? (o.picked ? 'picked' : '') : o.correct ? (o.picked ? 'ok' : 'miss') : (o.picked ? 'bad' : '');
       const sign = hidden ? (o.picked ? '●' : KEYS[i]) : o.picked && o.correct ? '✓' : o.picked ? '✕' : o.correct ? '✓' : KEYS[i];
-      return `<div class="rv-opt ${mark}"><span class="key">${sign}</span><span class="opt">${inlineCode(o.text)}</span>${o.picked ? '<span class="tag">ваш ответ</span>' : o.correct ? '<span class="tag">правильно</span>' : ''}</div>`;
+      return `<div class="rv-opt ${mark}"><span class="key">${sign}</span><span class="opt">${optHtml(o.text)}</span>${o.picked ? '<span class="tag">ваш ответ</span>' : o.correct ? '<span class="tag">правильно</span>' : ''}</div>`;
     }).join('')}</div>`;
   } else if (it.type === 'code') {
     body = `${it.studentCode ? codeWindow(it.studentCode, { lang: modeLang(it.mode), label: 'ваш код' }) : '<p class="note">Задание не выполнено.</p>'}
@@ -703,7 +717,7 @@ function reviewItem(it, show) {
     <h3>${rich(it.text)}</h3>
     ${it.code ? codeWindow(it.code) : ''}
     ${body}
-    ${it.explain ? `<p class="rv-explain">💡 ${esc(it.explain)}</p>` : ''}
+    ${it.explain ? `<p class="rv-explain">💡 ${rich(it.explain)}</p>` : ''}
   </article>`;
 }
 
@@ -743,7 +757,7 @@ function renderReview(st) {
 // ───────────────────────── Уходы со вкладки
 function setupAwayTracking() {
   // Цифры считает сервер; здесь только показываем и сообщаем о событиях.
-  const apply = (r) => { if (r && Number.isFinite(r.blurCount)) { S.awayCount = r.blurCount; S.awayMs = r.blurMs; renderAway(); } };
+  const apply = (r) => { if (r?.finished && $('#timer') && !S.finishing) renderDoneAfterFinish(); else if (r && Number.isFinite(r.blurCount)) { S.awayCount = r.blurCount; S.awayMs = r.blurMs; renderAway(); } };
   // по очереди: «вернулся» раньше «ушёл» сервер пропускал, и уходом считалось всё время до следующего возвращения (27.12). Закрытие страницы не ждёт
   let queue = Promise.resolve();
   const post = (body) => api('/api/exam/event', { method: 'POST', token, body, keepalive: true, timeout: 10_000 }).then(apply).catch(() => {});

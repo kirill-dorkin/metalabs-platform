@@ -260,13 +260,15 @@ export async function checkCode(code, device) {
   const clean = String(code || '').replace(/\D/g, '');
   if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
   await closeDue();
-  const s = await db.get('SELECT id, title, status, duration_min, group_id, open_until, closed_at FROM exam_sessions WHERE code = ?', [clean]);
+  const s = await db.get('SELECT id, title, status, duration_min, group_id, open_until, closed_at, review_open FROM exam_sessions WHERE code = ?', [clean]);
   if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
   // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже привязано); список ФИО не показываем
   const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
   let me = null;
   if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { const m = await movedStudent(s.id, device); me = m ? { name: m.fullName } : null; } }
-  return { title: s.title, open: s.status === 'open', openUntil: s.status === 'open' && s.open_until ? Number(s.open_until) : null, timeUp: s.status !== 'open' && !!s.open_until && Number(s.closed_at) === Number(s.open_until), durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
+  // вход закрыт для новых, но разбор открыт, или тест у ученика ещё идёт (то же устройство, либо учитель разрешил другое): дальше решает join (02.01)
+  const back = s.status !== 'open' && (!!s.review_open || !!(await db.get("SELECT id FROM exam_attempts WHERE session_id = ? AND status <> 'submitted' AND (allow_relogin = 1 OR device = ?)", [s.id, String(device || '-').slice(0, 80)])));
+  return { title: s.title, open: s.status === 'open', back, openUntil: s.status === 'open' && s.open_until ? Number(s.open_until) : null, timeUp: s.status !== 'open' && !!s.open_until && Number(s.closed_at) === Number(s.open_until), durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
 }
 
 // Тестирование группы: ученик подтверждает себя (устройство привязано или pin — код ученика), ФИО берётся из его записи.
@@ -294,7 +296,7 @@ export async function join({ code, lastName, firstName, middleName, device, conf
   const dev = String(device || '').slice(0, 80);
 
   // назвался учеником группы, а не вошёл (27.12): по имени одноклассника тест не начать и чужой разбор не открыть
-  const LOGIN = () => new HttpError(409, 'Такой ученик есть в группе. Вернитесь назад и войдите номером телефона и паролем. Забыли пароль: новый даст менеджер.', { field: 'lastName' });
+  const LOGIN = () => new HttpError(409, 'Такой ученик есть в группе: войдите номером телефона и паролем. Забыли пароль: новый даст менеджер.', { field: 'lastName' });
   if (g && manual && matchRoster((await groups.withMate(g)).students.map((x) => x.fullName), key)) throw LOGIN();
   const existing = await db.all('SELECT * FROM exam_attempts WHERE session_id = ? ORDER BY created_at DESC', [s.id]);
   // узнанный ученик: его попытка по записи, а не по имени (дописал фамилию в кабинете; тёзка из второй группы) (27.12)
@@ -531,7 +533,7 @@ function openAway(events) {
 export async function logEvent(token, ev) {
   const db = await getDb();
   const a = await getAttemptByToken(token);
-  if (a.status !== 'in_progress') return { ok: true, blurCount: a.blur_count, blurMs: a.blur_ms };
+  if (a.status !== 'in_progress') return { ok: true, finished: a.status === 'submitted', blurCount: a.blur_count, blurMs: a.blur_ms }; // finished: учитель завершил тест, страница узнаёт об этом сама (02.01)
   const type = String(ev.type || '');
   const events = parse(a.events, []);
   const open = openAway(events);
@@ -579,7 +581,7 @@ export async function runCode(token, { itemId, code }) {
   runHits.set(a.id, rec);
   if (++rec.n > 20) throw new HttpError(429, 'Слишком часто. Подождите минуту.');
   const out = await runSandboxAsync({ key: 'run:' + item.id, lang: item.mode, code: String(code ?? '').slice(0, 20000), page: item.page, fetch: item.fetch, checks: [], snapshot: !!item.page });
-  return { logs: out.logs || [], error: out.error || null, html: out.html ?? null };
+  return { logs: out.logs || [], error: /timed out/i.test(out.error || '') ? 'Код выполнялся слишком долго (возможно, бесконечный цикл).' : out.error || null, html: out.html ?? null };
 }
 
 export async function finishByStudent(token) {

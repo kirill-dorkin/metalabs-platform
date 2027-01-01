@@ -470,6 +470,8 @@
   const sorted = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
   G.__same = (a, b) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
   // «×» и «—» на клавиатуре нет: x и дефис годятся (то же правило, что graders/plain.js)
+  // данные ученика не меняются от его функций; ненаписанная или сломанная функция проверяется своим критерием, здесь не мешает (02.01)
+  G.__pure = (data, ...calls) => { const was = JSON.stringify(data); return calls.filter((f) => { try { f(); return true; } catch { return false; } }).length > 0 && JSON.stringify(data) === was; };
   G.__plain = (s) => String(s ?? '').replace(/[—–−]/g, '-').replace(/[×xхХ]/gi, 'x').replace(/\s+/g, ' ').trim();
   G.__r = {};
   G.__rerr = {};

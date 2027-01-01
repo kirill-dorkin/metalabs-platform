@@ -44,7 +44,7 @@ export const PRACTICE = [
       { id: 'remove', topic: 'r03', label: 'removeItem(cart, 2) оставляет только Чай', run: "__same(removeItem(cart, 2).map((x) => x.id), [1])" },
       { id: 'qty', topic: 'r03', label: 'changeQty: +1 и −1 меняют qty, при qty < 1 строка удаляется', run: "changeQty(cart, 2, 1)[1].qty === 2 && changeQty(cart, 1, -1)[0].qty === 1 && __same(changeQty(cart, 2, -1).map((x) => x.id), [1])" },
       { id: 'total', topic: 'r03', label: 'cartTotal(cart) → 300, для пустой корзины — 0', run: 'cartTotal(cart) === 300 && cartTotal([]) === 0' },
-      { id: 'immutable', topic: 'r02', label: 'Исходный массив и объекты не меняются — возвращаются новые', run: "typeof addItem === 'function' && (() => { const before = JSON.stringify(cart); const a = addItem(cart, { id: 1, title: 'Чай', price: 50 }); const b = changeQty(cart, 2, 5); removeItem(cart, 1); return JSON.stringify(cart) === before && a !== cart && a[0] !== cart[0] && b !== cart; })()" },
+      { id: 'immutable', topic: 'r02', label: 'Исходный массив и объекты не меняются — возвращаются новые', run: "typeof addItem === 'function' && __pure(cart, () => addItem(cart, { id: 1, title: 'Чай', price: 50 }), () => changeQty(cart, 2, 5), () => removeItem(cart, 1)) && (() => { const a = addItem(cart, { id: 1, title: 'Чай', price: 50 }); return a !== cart && a[0] !== cart[0]; })()" },
     ],
   },
   {

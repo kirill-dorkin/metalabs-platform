@@ -22,6 +22,7 @@ const { EXAM_BY_ID } = await import('../../engine/banks/index.js');
 const { sampleLayout, gradeAttempt, publicItem } = await import('../../engine/exam.js');
 const { loadBank } = await import('../../engine/lessons.js');
 const { pack } = await import('../../server/services/learn.js');
+const { runPractice } = await import('../../engine/practice.js');
 await kitExamsReady();
 const KIT = ['t1', 't2', 't3', 't4', 't5', 't6', 't7'].map((id) => EXAM_BY_ID[id]);
 const P = await pack();
@@ -166,6 +167,20 @@ test('тестирование 3 открывается после 12 уроко
   assert.ok((await pdf.arrayBuffer()).byteLength > 2000, 'PDF собран');
   const csv = await (await fetch(`${base}/api/teacher/sessions/${s.id}/export.csv`, { headers: { Cookie: cookie } })).text();
   assert.ok(csv.includes('Асанова') && csv.includes('(из 5)') && csv.includes('(из 1)'), 'в таблице у задачи 5 баллов, у вопроса 1');
+});
+
+test('задачи на код: ненаписанная функция снимает только свой критерий; условие в тексте задачи, а не в редакторе (02.01)', () => {
+  const ok = (p, code) => Object.fromEntries(runPractice(p, code).results.map((x) => [x.id, x.ok]));
+  const without = (code, fn) => code.replace(new RegExp('(function|const) ' + fn + '\\b'), '$1 skipped_' + fn);
+  const task = (id) => EXAM_BY_ID[id === 'p1-cart' ? 'b3' : id.startsWith('p') ? 'b2' : 't3'], T = (id) => [task(id).itemById[id], task(id).solutions[id]];
+  for (const [id, fn, lost] of [['l2-guests', 'countLong', 'long'], ['l2-guests', 'unique', 'unique,pure'], ['p1-receipt', 'receiptLine', 'text'], ['p2-grades', 'failing', 'failing'], ['p1-cart', 'changeQty', 'qty']]) {
+    const [p, code] = T(id), cut = without(code, fn);
+    assert.notEqual(cut, code, id + ': в решении есть ' + fn);
+    assert.equal(Object.entries(ok(p, cut)).filter(([, v]) => !v).map(([k]) => k).join(), lost, id + ' без ' + fn);
+  }
+  const [guests, code] = T('l2-guests');
+  assert.equal(ok(guests, code.replace('const result = [];', "const result = []; list.push('x');")).pure, false, 'меняет массив: не засчитано');
+  for (const id of ['l1-delivery', 'l2-guests', 'l3-stock']) { const [p] = T(id); assert.match(p.text, /\n3\. /, id); assert.doesNotMatch(p.starter, / — /, id); }
 });
 
 // 26.11 (Кирилл: «чтобы учитывалось тестирование… после него пара уроков с повторением плохо усвоенных навыков… всё с одного

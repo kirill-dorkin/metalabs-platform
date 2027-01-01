@@ -34,7 +34,7 @@ export const PRACTICE = [
       { id: 'total', topic: 'j08', label: 'orderTotal(order) возвращает 970, для пустого массива — 0', run: "orderTotal(order) === 970 && orderTotal([]) === 0 && orderTotal([{ name: 'a', price: 5, qty: 4 }]) === 20" },
       { id: 'service', topic: 'j04', label: 'withService(970) → 1067, withService(1000, 15) → 1150; результат — целое число', run: 'withService(970) === 1067 && withService(1000, 15) === 1150 && withService(999) === 1099' },
       { id: 'text', topic: 'j05', label: 'receiptLine(item) → «Лагман × 2 = 700 сом» (шаблонная строка)', run: "__plain(receiptLine(order[0])) === __plain('Лагман × 2 = 700 сом') && __plain(receiptLine({ name: 'Чай', price: 60, qty: 3 })) === __plain('Чай × 3 = 180 сом')" },
-      { id: 'pure', topic: 'j08', label: 'Функции не меняют массив order', run: "typeof orderTotal === 'function' && typeof receiptLine === 'function' && (() => { const before = JSON.stringify(order); orderTotal(order); order.forEach(receiptLine); return JSON.stringify(order) === before; })()" },
+      { id: 'pure', topic: 'j08', label: 'Функции не меняют массив order', run: "__pure(order, () => orderTotal(order), () => order.forEach(receiptLine))" },
     ],
   },
   {
@@ -53,7 +53,7 @@ export const PRACTICE = [
       { id: 'best', topic: 'j08', label: 'best(students) → «Айжан»', run: "best(students) === 'Айжан' && best([{ name: 'A', grades: [3] }, { name: 'B', grades: [4] }]) === 'B'" },
       { id: 'failing', topic: 'j08', label: 'failing(students) → ["Нурлан"], для пустого списка — []', run: "__same(failing(students), ['Нурлан']) && __same(failing([]), [])" },
       { id: 'with-avg', topic: 'j07', label: 'withAverage(students) → [{ name: "Айжан", avg: 4.7 }, …]', run: "withAverage(students).map((s) => s.name + ':' + s.avg).join() === 'Айжан:4.7,Бекзат:3.3,Нурлан:2.3'" },
-      { id: 'pure', topic: 'j08', label: 'Исходный массив students не меняется', run: "typeof withAverage === 'function' && (() => { const b = JSON.stringify(students); withAverage(students); best(students); failing(students); return JSON.stringify(students) === b && withAverage(students) !== students; })()" },
+      { id: 'pure', topic: 'j08', label: 'Исходный массив students не меняется', run: "typeof withAverage === 'function' && __pure(students, () => withAverage(students), () => best(students), () => failing(students)) && withAverage(students) !== students" },
       { id: 'methods', topic: 'j08', label: 'Используются map / filter / reduce, а не цикл for', test: (c) => /\.(map|filter|reduce)\(/.test(c.code) && !/\b(for|while)\s*\(/.test(c.code) },
     ],
   },

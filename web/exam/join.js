@@ -13,7 +13,7 @@ if (store.get('mlp_token')) {
 
 const boxes = $$('#otp input');
 const otp = $('#otp');
-let step = 1;
+let step = 1, retry = false; // retry: код не подошёл, цифры набирают заново поверх старых
 function showStep(n) {
   $$('#steps [data-step]').forEach((el) => {
     const k = Number(el.dataset.step);
@@ -22,13 +22,14 @@ function showStep(n) {
   });
 }
 let code = '';
-let needCode = false, known = ''; // тестирование группы: нужен вход ученика / устройство уже знакомо (ФИО)
+let needCode = false, inGroup = false, known = ''; // тестирование группы: нужен вход ученика / устройство уже знакомо (ФИО)
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const getCode = () => boxes.map((b) => b.value).join('');
 function fillCode(str) {
   const digits = String(str).replace(/\D/g, '').slice(0, 6).split('');
+  retry = false;
   boxes.forEach((b, i) => { b.value = digits[i] || ''; });
   (boxes[Math.min(digits.length, 5)]).focus();
 }
@@ -40,7 +41,7 @@ boxes.forEach((box, i) => {
     box.value = v;
     otp.classList.remove('invalid');
     if (v && i < 5) boxes[i + 1].focus();
-    maybeSubmit();
+    if (!retry || i === 5) maybeSubmit(); // 02.01: старые цифры ещё на месте, и проверка шла после каждой новой
   });
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Backspace' && !box.value && i > 0) { boxes[i - 1].focus(); boxes[i - 1].value = ''; e.preventDefault(); }
@@ -71,7 +72,7 @@ async function checkCode() {
   $('#next').textContent = 'Проверяем…';
   try {
     const r = await api('/api/exam/check-code', { method: 'POST', body: { code: c, device: deviceId() } });
-    if (!r.open) throw new Error(r.timeUp ? 'Время на этот тест вышло. Напишите преподавателю.' : 'Вход в это тестирование закрыт преподавателем.');
+    if (!r.open && !r.back) throw new Error(r.timeUp ? 'Время на этот тест вышло. Напишите преподавателю.' : 'Вход в это тестирование закрыт преподавателем.');
     code = c;
     // можно пройти и позже, из дома — до конца срока (обычно 2 дня после урока)
     const until = r.openUntil ? new Date(r.openUntil).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
@@ -85,11 +86,12 @@ async function checkCode() {
     $('#step1').classList.add('hidden');
     $('#step2').classList.remove('hidden');
     // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже знакомо), иначе вводит ФИО
-    needCode = !!r.group?.needCode;
+    needCode = inGroup = !!r.group?.needCode;
     known = r.me?.name || '';
     showCode(needCode);
     if (!needCode) $('#lastName').focus();
   } catch (e) {
+    retry = true;
     otp.classList.add('invalid', 'shake');
     setTimeout(() => otp.classList.remove('shake'), 400);
     showError('#err1', e.message);
@@ -100,6 +102,9 @@ async function checkCode() {
 }
 
 function showCode(on) {
+  showError('#errR', ''); showError('#err2', '');
+  $('#goR').classList.toggle('hidden', !known); // кнопка на экране одна: не вошёл — «Войти в тест» входит и сразу открывает тест (02.01)
+  $('#toPhone').classList.toggle('hidden', !inGroup);
   $('#rosterBox').classList.toggle('hidden', !on);
   $('#manualBox').classList.toggle('hidden', on);
   $('#step2Label').textContent = on ? '02 · Вход' : '02 · ФИО';
@@ -113,11 +118,13 @@ function showCode(on) {
     // 26.12: старый код из 6 цифр убран — только номер телефона и пароль кабинета
     $('#rosterBox .jn-who').textContent = 'Номер телефона и пароль от кабинета MetaLabs';
     $('#roster').innerHTML = accountBox();
-    wireAccountBox((st) => { known = st.name; showCode(true); }); // вошёл: устройство привязано — «Это вы», вход на тест
+    $('#accGo').textContent = 'Войти в тест ↗'; $('#accGo').classList.add('big');
+    wireAccountBox((st) => { known = st.name; showCode(true); joinPicked(); }); // вошёл: устройство привязано
     $('#accMail').focus();
   }
 }
 $('#manual').onclick = () => { needCode = false; showCode(false); $('#lastName').focus(); };
+$('#phoneIn').onclick = () => { needCode = true; showCode(true); };
 
 async function joinPicked() {
   if (!known) { showError('#errR', 'Сначала войдите номером телефона и паролем.'); return; }
