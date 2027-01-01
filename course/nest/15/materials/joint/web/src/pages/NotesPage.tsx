@@ -1,4 +1,4 @@
-// Страница заметок — готова. ШАГ 3: шапка с именем и кнопкой «Выйти»
+// Страница заметок готова. ШАГ 3: шапка с именем и кнопкой «Выйти»
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../api";

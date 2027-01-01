@@ -1,4 +1,4 @@
-// Адреса: /login — всем; внутри Layout — после входа; /admin — только роли admin
+// Адреса: /login открыт всем, страницы внутри Layout после входа, /admin только для роли admin
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, RequireAuth, RequireRole } from "./auth";
 import AdminPage from "./pages/AdminPage";

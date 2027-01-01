@@ -5,7 +5,7 @@ import { CurrentUser, TokenUser } from "../auth/current-user.decorator";
 import { PrismaService } from "../prisma/prisma.service";
 
 export class NoteDto {
-  @IsString() @Length(1, 200) text: string;
+  @IsString() @Length(1, 200, { message: "Напишите заметку: от 1 до 200 символов" }) text: string;
 }
 
 @Injectable()

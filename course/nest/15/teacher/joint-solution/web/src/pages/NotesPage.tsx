@@ -6,7 +6,7 @@ import { useAuth, useMe } from "../auth";
 export default function NotesPage() {
   const { logout } = useAuth();
   const queryClient = useQueryClient();
-  const me = useMe(); // уже в кэше — RequireAuth загрузил, второго запроса не будет
+  const me = useMe(); // уже в кэше: RequireAuth загрузил, второго запроса не будет
   const notes = useQuery({ queryKey: ["notes"], queryFn: api.notes });
   const [text, setText] = useState("");
   const add = useMutation({ mutationFn: api.addNote, onSuccess: () => { setText(""); queryClient.invalidateQueries({ queryKey: ["notes"] }); } });

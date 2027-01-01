@@ -1,4 +1,4 @@
-// Клиент API: ОДИН токен (как на совместной). ШАГИ 3–4: пара токенов, refresh, выход на сервере
+// Клиент API, как в практике урока: один токен. Каждый запрос печатает строку в консоль
 import type { Note, Pair, User } from "./types";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:3000/api";
@@ -20,7 +20,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (token) headers.Authorization = "Bearer " + token; // как в Thunder Client на уроке 12
   const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   console.log("API: " + method + " " + path + " → " + res.status);
-  // токен был, но сервер его не принял (истёк, подделан) — сессии больше нет
+  // токен был, но сервер его не принял (истёк, подделан): сессии больше нет
   if (res.status === 401 && token) {
     setToken(null);
     window.dispatchEvent(new Event("auth:expired"));
@@ -35,6 +35,5 @@ export const api = {
   login: (email: string, password: string) => request<Pair>("POST", "/auth/login", { email, password }), // refreshToken пока не храним
   me: () => request<User>("GET", "/me"),
   notes: () => request<Note[]>("GET", "/notes"),
-  addNote: (text: string) => request<Note>("POST", "/notes", { text }),
   users: () => request<User[]>("GET", "/admin/users"),
 };

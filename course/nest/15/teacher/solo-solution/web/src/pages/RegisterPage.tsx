@@ -1,8 +1,8 @@
-// Регистрация: создать аккаунт — и сразу войти (два запроса подряд)
+// Регистрация: создать аккаунт и сразу войти (два запроса подряд)
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { api } from "../api";
+import { api, ApiError } from "../api";
 import { useAuth } from "../auth";
 
 export default function RegisterPage() {
@@ -14,7 +14,7 @@ export default function RegisterPage() {
   const signUp = useMutation({
     mutationFn: async () => {
       await api.register(name, email, password);
-      return api.login(email, password); // пароль уже знаем — входим за пользователя
+      return api.login(email, password); // пароль уже знаем: входим за пользователя
     },
     onSuccess: (data) => { login(data.accessToken); navigate("/", { replace: true }); },
   });
@@ -32,6 +32,7 @@ export default function RegisterPage() {
         <button disabled={signUp.isPending}>Создать аккаунт</button>
       </form>
       {signUp.isError && <p className="error">{signUp.error.message}</p>}
+      {signUp.error instanceof ApiError && signUp.error.status === 409 && <p><Link to="/login" state={{ email }}>Войти с этим email</Link></p>}
       <p>Уже есть аккаунт? <Link to="/login">Войти</Link></p>
     </main>
   );

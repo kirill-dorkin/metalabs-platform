@@ -20,7 +20,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (token) headers.Authorization = "Bearer " + token; // как в Thunder Client на уроке 12
   const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   console.log("API: " + method + " " + path + " → " + res.status);
-  // токен был, но сервер его не принял (истёк, подделан) — сессии больше нет
+  // токен был, но сервер его не принял (истёк, подделан): сессии больше нет
   if (res.status === 401 && token) {
     setToken(null);
     window.dispatchEvent(new Event("auth:expired"));

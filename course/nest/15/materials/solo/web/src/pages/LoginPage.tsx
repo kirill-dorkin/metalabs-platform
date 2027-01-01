@@ -1,4 +1,4 @@
-// Страница входа — готова. ШАГ 1: внизу ссылка <Link to="/register">Регистрация</Link>
+// Страница входа готова. ШАГ 1: внизу ссылка на регистрацию. ШАГ 3: email приходит со страницы регистрации
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
@@ -15,7 +15,7 @@ export default function LoginPage() {
     onSuccess: (data) => { login(data.accessToken); navigate("/", { replace: true }); },
   });
 
-  if (token) return <Navigate to="/" replace />; // уже вошли — на страницу входа незачем
+  if (token) return <Navigate to="/" replace />; // уже вошли: на страницу входа незачем
 
   function submit(e: FormEvent) { e.preventDefault(); enter.mutate(); }
   return (

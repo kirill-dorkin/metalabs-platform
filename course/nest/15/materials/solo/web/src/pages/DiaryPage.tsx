@@ -1,9 +1,12 @@
-// Страница дневника — готова. ШАГ 3: шапка с именем (useMe) и кнопкой «Выйти» (useAuth().logout)
+// Страница дневника готова, с шапкой и кнопкой «Выйти»
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
+import { useAuth, useMe } from "../auth";
 
 export default function DiaryPage() {
+  const { logout } = useAuth();
+  const me = useMe();
   const queryClient = useQueryClient();
   const entries = useQuery({ queryKey: ["entries"], queryFn: api.entries });
   const [text, setText] = useState("");
@@ -14,6 +17,10 @@ export default function DiaryPage() {
   const list = entries.data ?? [];
   return (
     <main>
+      <header>
+        <span className="user">{me.data?.name}</span>
+        <button onClick={() => logout()}>Выйти</button>
+      </header>
       <h1>Мой дневник</h1>
       <form onSubmit={submit}>
         <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Как прошёл день?" />

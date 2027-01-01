@@ -21,7 +21,7 @@ export class ApiError extends Error {
   }
 }
 
-// Один refresh на всех: если три запроса получили 401 одновременно — обновляем пару ОДИН раз
+// Один refresh на всех: если три запроса получили 401 одновременно, обновляем пару ОДИН раз
 // (сервер делает ротацию: второй refresh тем же токеном получил бы 401)
 let refreshing: Promise<boolean> | null = null;
 function refreshOnce(): Promise<boolean> {
@@ -45,7 +45,7 @@ async function request<T>(method: string, path: string, body?: unknown, retry = 
   const res = await fetch(API + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   console.log("API: " + method + " " + path + " → " + res.status);
   if (res.status === 401 && access) {
-    // access не подошёл — пробуем обновить пару и повторить запрос ОДИН раз
+    // access не подошёл: пробуем обновить пару и повторить запрос ОДИН раз
     if (retry && (await refreshOnce())) return request<T>(method, path, body, false);
     setSession(null);
     window.dispatchEvent(new Event("auth:expired"));
@@ -58,13 +58,13 @@ async function request<T>(method: string, path: string, body?: unknown, retry = 
 
 export const api = {
   login: (email: string, password: string) => request<Pair>("POST", "/auth/login", { email, password }),
-  // выход на сервере: refresh удаляется из базы — им больше не войти
+  // выход на сервере: refresh удаляется из базы, им больше не войти
   logout: () => {
     const refreshToken = getRefresh();
     return refreshToken ? request<void>("POST", "/auth/logout", { refreshToken }) : Promise.resolve();
   },
   me: () => request<User>("GET", "/me"),
   notes: () => request<Note[]>("GET", "/notes"),
-  addNote: (text: string) => request<Note>("POST", "/notes", { text }),
+  removeNote: (id: number) => request<void>("DELETE", "/notes/" + id),
   users: () => request<User[]>("GET", "/admin/users"),
 };

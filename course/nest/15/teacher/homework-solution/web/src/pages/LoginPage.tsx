@@ -7,7 +7,7 @@ import { useAuth } from "../auth";
 export default function LoginPage() {
   const { signedIn, notice, login } = useAuth();
   const navigate = useNavigate();
-  // откуда нас выгнали на вход — туда и вернём
+  // откуда нас выгнали на вход: туда и вернём
   const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

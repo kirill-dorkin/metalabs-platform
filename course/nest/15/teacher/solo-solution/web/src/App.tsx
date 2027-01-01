@@ -1,4 +1,4 @@
-// Адреса: /login и /register — для всех, / — только после входа
+// Адреса: /login и /register для всех, / только после входа
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, RequireAuth } from "./auth";
 import DiaryPage from "./pages/DiaryPage";

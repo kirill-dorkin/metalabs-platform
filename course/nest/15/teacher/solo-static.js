@@ -1,5 +1,5 @@
 // Nest #15, самостоятельно: проверка по коду (engine/code-check.js), код не выполняется
-const reg = c.page('RegisterPage'), diary = c.page('DiaryPage');
+const reg = c.page('RegisterPage');
 step(1);
 need('App: Route для /login, /register и /', () => c.tag('Route').says(/^\/?login$/, /^\/?register$/, /^\/$/));
 need('страница / внутри RequireAuth, остальные адреса: Navigate', () => c.page('App').tag('RequireAuth').ok && c.tag('Route').says(/^\*$/) && c.page('App').tag('Navigate').ok);
@@ -10,5 +10,5 @@ need('RegisterPage: useMutation, api.register, потом api.login', () => reg.
 need('после входа navigate("/"), уже вошли: Navigate на /', () => reg.calls('useNavigate').ok && reg.tag('Navigate').ok);
 need('RegisterPage: текст ошибки и ссылка «Войти» на /login', () => (reg.uses('error') || reg.tag(/./).says(/\berror\b/)) && reg.tag('Link').says(/^\/login$/));
 step(3);
-need('DiaryPage: header с именем (useMe)', () => diary.tag('header').ok && diary.uses('useMe'));
-need('DiaryPage: кнопка «Выйти», logout()', () => diary.tag('button').says('Выйти') && diary.uses('logout'));
+need('RegisterPage: ответ 409, ссылка «Войти с этим email»', () => (reg.code(409) || reg.says(/уже занят/i)) && reg.tag('Link').says(/Войти с этим email/i));
+need('LoginPage: email из useLocation().state', () => c.page('LoginPage').calls('useLocation').ok);

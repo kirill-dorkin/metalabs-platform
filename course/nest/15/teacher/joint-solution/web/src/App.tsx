@@ -1,4 +1,4 @@
-// Адреса приложения: /login — открыт всем, / — только после входа
+// Адреса приложения: /login открыт всем, / только после входа
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, RequireAuth } from "./auth";
 import LoginPage from "./pages/LoginPage";

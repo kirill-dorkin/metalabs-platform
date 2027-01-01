@@ -31,7 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => { await api.logout().catch(() => undefined); end(""); };
 
   useEffect(() => {
-    const expired = () => end("Сессия истекла — войдите снова");
+    const expired = () => end("Сессия истекла, войдите снова");
     window.addEventListener("auth:expired", expired);
     return () => window.removeEventListener("auth:expired", expired);
   }, [end]);
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const auth = useContext(AuthContext);
-  if (!auth) throw new Error("useAuth — только внутри <AuthProvider>");
+  if (!auth) throw new Error("useAuth: только внутри <AuthProvider>");
   return auth;
 }
 
@@ -50,7 +50,7 @@ export function useMe() {
   return useQuery({ queryKey: ["me"], queryFn: api.me, enabled: signedIn, staleTime: Infinity });
 }
 
-// нет входа — на /login, но запоминаем, куда хотели (state.from)
+// нет входа: на /login, но запоминаем, куда хотели (state.from)
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { signedIn } = useAuth();
   const location = useLocation();
@@ -61,7 +61,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-// страница только для роли — остальным «Нет доступа» (сервер всё равно проверит сам: 403)
+// страница только для роли: остальным «Нет доступа» (сервер всё равно проверит сам: 403)
 export function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
   const me = useMe();
   if (me.data?.role !== role) return <p className="forbidden">Нет доступа</p>;
