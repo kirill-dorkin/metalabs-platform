@@ -3809,6 +3809,42 @@ test('кабинет учителя: свой логин, в меню «Сего
   assert.ok(await waitFor('window.MLU?.role === "owner" && document.querySelector("#newGroupBox #newGroup")'), 'владелец заводит группы: «Новая группа» на месте');
 });
 
+// 02.01 (находки «учеников»): на телефоне верх слайдов был срезан, форма промпта сжата в полоску 22 px, карточки уходили за край
+ui('пробный урок с телефона: слайды видны целиком, промпт заполняется; другой файл заменяет сайт; ссылка с ошибкой названа', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  try {
+    await open('/free/01/', { teacher: false });
+    for (const n of [2, 8, 9, 10, 14, 15, 16, 17, 18, 19]) {
+      await evaluate(`location.hash = '#slide-${n}'`);
+      assert.ok(await waitFor(`document.querySelector('.slide.is-active')?.dataset.slide === '${n}'`), 'слайд ' + n);
+      await sleep(500);
+      const r = JSON.parse(await evaluate(`(() => { const s = document.querySelector('.slide.is-active'), seen = (e) => { const b = e.getBoundingClientRect(); return b.width > 1 && b.height > 1; };
+        const text = [...s.querySelectorAll('h2, h3, p, b, strong, input, button')].filter(seen).filter((e) => !e.closest('.live-site, .lab-macbook')).map((e) => e.getBoundingClientRect());
+        return JSON.stringify({ top: Math.min(...text.map((b) => b.top)), right: Math.max(...text.map((b) => b.right)), end: Math.max(...text.map((b) => b.bottom)) <= innerHeight || getComputedStyle(s).overflowY === 'auto' }); })()`));
+      assert.ok(r.top >= 0 && r.right <= 391 && r.end, `слайд ${n}: ${JSON.stringify(r)}`);
+    }
+    assert.ok(await evaluate(`(() => { const i = document.querySelector('#briefForm [name=theme]'); i.scrollIntoView({ block: 'center' }); const b = i.getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === i; })()`), 'в поле «Тема сайта» можно попасть пальцем');
+    await evaluate(`location.hash = '#slide-20'`);
+    const put = (title) => evaluate(`(() => { const d = new DataTransfer(); d.items.add(new File(['<!doctype html><html><body><h1>${title}</h1></body></html>'], 'index.html', { type: 'text/html' })); const i = document.querySelector('.slide-publish-container input[type=file]'); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    const link = () => evaluate('document.querySelector("#publishResultLink").href');
+    await put('Первый');
+    assert.ok(await waitFor('!document.querySelector("#publishSuccessLayer").hidden && document.querySelector("#publishResultLink").href'), 'опубликован');
+    const first = await link();
+    await evaluate('Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => {} } }); document.querySelector("#publishResultCopyBtn").click()');
+    assert.ok(await waitFor('document.querySelector("#publishResultCopyBtn").textContent === "Скопировано"'), 'кнопка отвечает сама');
+    await evaluate('document.querySelector("#publishResultResetBtn").click()');
+    assert.equal((await fetch(first)).status, 200, 'пока нового нет, прежний открыт');
+    await put('Второй');
+    assert.ok(await waitFor('/Прежний сайт закрыт/.test(document.querySelector("#publishResultMessage").textContent)'), 'сказано, что с прежним');
+    assert.equal((await fetch(first)).status, 404);
+    assert.equal((await fetch(await link())).status, 200);
+    await evaluate('localStorage.clear()');
+    assert.deepEqual(errors(), []);
+    await open('/p/zzzzzzzz', { teacher: false });
+    assert.ok(await waitFor('/Такого урока нет/.test(document.querySelector(".ml-free-wrong")?.textContent || "")'), 'ссылка с ошибкой названа');
+  } finally { await wide(); }
+});
+
 // 22.12 (SPEC.md §7.35; Кирилл: «у саппорта что бы отображалось что вот какие студенты были на урооке и он проерял и поддтверждал
 // правильно ли работает система»): кабинет саппорта — «Проверить посещаемость»; «Исправить» с причиной из окна, «Всё верно».
 // Заодно окно подтверждения: до 22.12 оно убиралось раньше, чем прочитана причина, и ручная отметка уходила пустой

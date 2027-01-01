@@ -10,8 +10,9 @@ export const MAX = 2 * 1024 * 1024;
 export const DAYS = 14;
 const ID_RE = /^[A-Za-z0-9_-]{12}$/;
 const sha = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+// allow-popups: ссылка target="_blank" (Instagram, WhatsApp, карта) открывается; новая вкладка это обычный чужой сайт, без песочницы (02.01)
 export const CSP = ["default-src 'none'", "script-src 'unsafe-inline'", "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:', 'media-src data: blob:',
-  "connect-src 'none'", "object-src 'none'", "frame-src 'none'", "form-action 'none'", "base-uri 'none'", "frame-ancestors 'self'", 'sandbox allow-scripts'].join('; ');
+  "connect-src 'none'", "object-src 'none'", "frame-src 'none'", "form-action 'none'", "base-uri 'none'", "frame-ancestors 'self'", 'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox'].join('; ');
 
 // файл из multipart/form-data (поле file) — один файл, без библиотеки: презентация шлёт ровно его
 export function filePart(buf, type) {

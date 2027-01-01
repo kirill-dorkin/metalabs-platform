@@ -160,6 +160,8 @@ test('Сайт гостя с практики: .html до 2 МБ → ссылк�
     assert.match(page.headers.get('content-type'), /text\/html/);
     assert.match(page.headers.get('content-security-policy'), /sandbox allow-scripts/, 'чужой HTML — в песочнице, без доступа к платформе');
     assert.match(page.headers.get('content-security-policy'), /connect-src 'none'/);
+    assert.match(page.headers.get('content-security-policy'), /allow-popups allow-popups-to-escape-sandbox/, 'ссылка на Instagram в новой вкладке открывается (02.01)');
+    assert.doesNotMatch(page.headers.get('content-security-policy'), /allow-same-origin/);
     assert.equal(await page.text(), html);
 
     // удалить: чужой ключ — нет, свой — да; удалённый не открывается

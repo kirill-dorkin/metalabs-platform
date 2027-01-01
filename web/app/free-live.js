@@ -15,6 +15,42 @@
   css.rel = 'stylesheet'; css.href = '/app/colors.css'; // цвета окон входа гостя и экрана ссылки — те же, что на уроках
   document.head.append(css);
 
+  // ───────── телефон (02.01): у ml-free длинный слайд обрезан сверху и справа, поля промпта сжаты в полоску. Здесь слайд прокручивается
+  // целиком, а карточки стоят в один столбец. Правила живут тут, а не в web/free/01: следующая сборка презентации их не сотрёт
+  const phone = document.createElement('style');
+  phone.textContent = '@media (max-width:900px),(max-height:500px){'
+    + '.lesson-body .slide.is-active{overflow:hidden auto;justify-content:safe center;padding-bottom:150px}.lesson-body .slide.is-active>*{flex-shrink:0}'
+    + '.lesson-body .slide :is(.ai-chapter,.wheel2,.brief-layout--five,.brief-form,.brief-panel,.slide-publish-container){height:auto;max-height:none;overflow:visible}'
+    + '.lesson-body .slide>:is(.ai-chapter,.wheel2,.route-showcase){height:auto;max-height:none;overflow:visible}'
+    + '.lesson-body .live-prompt{height:auto;max-height:none}}'
+    + '@media (max-width:900px){.lesson-body .slide :is(.fs-scope-cards,.fs-specialize-clean,.fs-specialize-paths,.technology-cards,.lab-layout){grid-template-columns:minmax(0,1fr)}}';
+  document.head.append(phone);
+
+  // ───────── публикация сайта гостя (02.01)
+  const copy = document.getElementById('publishResultCopyBtn'), said = document.getElementById('publishResultMessage');
+  const fresh = document.getElementById('publishResultLink'), other = document.getElementById('publishResultResetBtn');
+  if (copy && said && fresh && other) {
+    // ответ на «Скопировать ссылку» презентация пишет под карточкой, на телефоне его не видно: говорит сама кнопка
+    const label = copy.textContent;
+    new MutationObserver(() => {
+      if (!said.textContent.startsWith('✓')) { if (said.textContent) said.scrollIntoView({ block: 'nearest' }); return; }
+      copy.textContent = 'Скопировано'; setTimeout(() => { copy.textContent = label; }, 2000);
+    }).observe(said, { childList: true });
+    // «Загрузить другой файл» заменяет сайт: прежний закрываем, когда новый уже опубликован (раньше он оставался открытым, и удалить его было нечем)
+    let old = null;
+    const saved = () => { // запись презентации о публикации: ключ удаления есть только в ней
+      try { for (let i = 0; i < localStorage.length; i++) { const v = localStorage.getItem(localStorage.key(i)); if (v && v.includes('"deleteToken"')) return JSON.parse(v); } } catch (e) { /* хранилище закрыто */ }
+      return null;
+    };
+    other.addEventListener('click', () => { old = saved() || old; }, true);
+    new MutationObserver(() => {
+      if (!old || !fresh.getAttribute('href') || fresh.href === old.url) return;
+      const { publicationId, deleteToken } = old; old = null;
+      fetch('/api/free/delete', { ...opts, method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ publicationId, deleteToken }) })
+        .then((r) => { said.textContent = r.ok ? 'Прежний сайт закрыт, работает эта ссылка.' : 'Прежний сайт пока открыт по старой ссылке.'; }, () => { said.textContent = 'Прежний сайт пока открыт по старой ссылке.'; });
+    }).observe(fresh, { attributes: true, attributeFilter: ['href'] });
+  }
+
   // ───────── слайд знакомства: имя, подпись, рассказ, ссылки — того, кто ведёт; пустое имя — слайд как в ml-free
   function mentor(m) {
     const card = document.querySelector('.speaker-bio-card');
@@ -149,8 +185,21 @@
     poll();
   }
 
+  // ссылка с ошибкой (02.01): раньше молча открывалась обложка, и гость не знал, что за учителем не идёт
+  function wrong() {
+    const d = document.createElement('div');
+    d.className = 'ml-free-wrong'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9800;background:#0d0e12;color:#f1f2f4;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;font-family:Inter,system-ui,sans-serif';
+    d.innerHTML = '<h2 style="margin:0;color:inherit;font-size:clamp(26px,5vw,44px);line-height:1.1">Такого урока нет</h2><p style="margin:0;font-size:18px;line-height:1.5;color:#c9ccd5">Проверьте ссылку: в ней восемь букв и цифр после /p/.<br>Если не открывается, спросите её у преподавателя ещё раз.</p>';
+    document.body.append(d);
+  }
+
   const begin = () => fetch('/api/live/' + encodeURIComponent(code) + '/trial-guests', { ...opts, signal: limit() })
-    .then((r) => { if (r.ok) lead(); else if ([401, 403, 404].includes(r.status)) follow(); else throw new Error('сервер ' + r.status); })
+    .then((r) => { if (r.ok) return lead();
+      if (![401, 403, 404].includes(r.status)) throw new Error('сервер ' + r.status);
+      // гость (или чужой учитель): есть ли такой показ, отвечает сам показ
+      return fetch('/api/live/' + encodeURIComponent(code), { ...opts, signal: limit() }).then((x) => { if (x.status === 404) wrong(); else follow(); });
+    })
     .catch(() => setTimeout(begin, 3000));
   begin();
 })();
