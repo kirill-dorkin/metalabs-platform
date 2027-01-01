@@ -125,3 +125,38 @@ test('сдача: чужой архив и .rar не оценка, прежня�
     assert.equal(w.homework.current.grade, 5, 'лучше — оценка растёт');
   } finally { done(server); }
 });
+
+test('ссылки на слайды из разбора теста: с кодом ссылки урока и номером из файла урока', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { token } = await setup(call);
+    const r = await takeTest(call, token, 0);
+    assert.equal(r.cabinet, true, 'ученик известен: с разбора ведём в кабинет');
+    assert.match(r.lessonUrl, /\/js\/14\/\?live=[a-z0-9]+$/);
+    for (const x of [...r.review.items, ...r.review.repeat].filter((i) => i.slide)) assert.match(x.slideUrl, new RegExp(`/js/14/\\?live=[a-z0-9]+#s?${x.slide}$`));
+    assert.ok(r.review.items.some((i) => /#s\d+$/.test(i.slideUrl)));
+  } finally { done(server); }
+});
+
+test('презентация: #s10 это десятый слайд файла урока, даже когда впереди вставлена разминка по ошибкам группы', () => {
+  const src = fs.readFileSync(path.join(C, 'engine/engine.js'), 'utf8'), body = src.slice(src.indexOf('function fromHash()'), src.indexOf('\nfunction go('));
+  const at = (hash, L = {}) => { const s = [...'123456789'].map((n) => ({ id: 'a' + n })); if (L.warmupCount) s.splice(L.warmupAt, 0, {}, {}); return s[new Function('location', 'slides', 'L', body + '; return fromHash();')({ hash }, s, L)].id; };
+  const warm = { warmupAt: 3, warmupCount: 2 };
+  assert.deepEqual([at('#s3'), at('#s7')], ['a3', 'a7']);
+  assert.deepEqual([at('#s3', warm), at('#s4', warm), at('#s7', warm)], ['a3', 'a4', 'a7']);
+  assert.deepEqual([at('#7'), at('#7', warm), at('#s99'), at('#a5', warm)], ['a7', 'a5', 'a1', 'a5'], 'номер на экране, имя слайда и чужой номер работают как раньше');
+});
+
+test('доступ закрыт: презентация и практика ведут на понятный экран', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, db, token } = await setup(call);
+    await db.run("INSERT INTO crm_codes (code, name, phone, stage, blocked, reason, updated_at) VALUES ('Zk1', 'Асанова Алина', NULL, 'paid', 1, 'payment_overdue', ?)", [Date.now()]);
+    await db.run("INSERT INTO student_accounts (id, name, email, pass_hash, token, crm_code, student_id, created_at) VALUES ('zk1', 'Асанова Алина', 'zk1@x.test', 'x', 'tok-zk1xxxxxxxxxxxxxxxxxxxx', 'Zk1', ?, ?)", [g.students[0].id, Date.now()]);
+    const open = await fetch(`http://localhost:${server.address().port}/api/me/${token}/open/js/14`, { redirect: 'manual' });
+    assert.deepEqual([open.status, open.headers.get('location')], [302, '/me/']);
+    const hw = await call('GET', `/api/me/${token}/homework/js/14/script.js`);
+    assert.deepEqual([hw.status, hw.data.blocked], [403, true]);
+    assert.match(hw.data.error, /Доступ приостановлен/);
+  } finally { done(server); }
+});

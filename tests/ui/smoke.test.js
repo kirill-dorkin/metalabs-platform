@@ -734,6 +734,11 @@ ui('тест урока с телефона 320: «Пропустить» во �
     await sleep(1800);
     assert.match(await evaluate("document.querySelector('.qz-num').innerText"), /вопрос 2/i, 'остался на втором вопросе');
     assert.deepEqual(JSON.parse(await evaluate("JSON.stringify([document.querySelectorAll('.qz-dot.done').length, document.querySelectorAll('.qz-opt.on').length])")), [1, 1], 'первый ответ отмечен, выбор на втором цел');
+    // 02.01: Ctrl+C копирует, а не выбирает C; русская раскладка выбирает; неотправленная отметка остаётся при переходе
+    const qzKey = (key, more = '') => evaluate(`document.querySelector('.qz-opt').dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', bubbles: true${more} })); [...document.querySelectorAll('.qz-opt')].findIndex((b) => b.classList.contains('on'))`);
+    assert.deepEqual([await qzKey('b', ', ctrlKey: true'), await qzKey('и')], [0, 1]);
+    await evaluate("document.querySelectorAll('.qz-dot')[2].click(); document.querySelectorAll('.qz-dot')[1].click()");
+    assert.equal(await evaluate("[...document.querySelectorAll('.qz-opt')].findIndex((b) => b.classList.contains('on'))"), 1, 'отметка на месте');
     const n = await evaluate("document.querySelectorAll('.qz-dot:not(.fin)').length");
     for (let i = 0; i < n; i++) { await evaluate(`document.querySelectorAll('.qz-dot')[${i}].click()`); assert.equal(await fits(), true, `вопрос ${i + 1} на 320 — без прокрутки вбок`); }
     await evaluate("document.querySelector('.qz-dot.fin').click()");
@@ -3314,6 +3319,8 @@ test('запись урока у ученика: по ссылке урока и
   await open(`/js/14/?live=${room.code}`, { teacher: false });
   assert.ok(await waitFor('document.querySelector(".att-rec") && /Запись урока/.test(document.querySelector(".att-rec").textContent) && document.querySelectorAll(".att-rec a").length === 2'), 'ссылки на 2 части');
   assert.equal(await evaluate('document.querySelector(".att-rec a").href'), 'https://www.youtube.com/watch?v=AAAAAAAAAAA');
+  // 02.01: плашка записи закрывала «← Назад»
+  assert.ok(await evaluate('["#selfPrev", "#selfNext"].every((s) => { const b = document.querySelector(s), r = b.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === b; })'), 'кнопки слайдов не закрыты');
   // личная страница ученика (урок проведён: занятие 80 минут)
   const { getDb } = await import('../../server/db.js');
   const st = Date.now() - 5 * 3600_000;
@@ -5605,9 +5612,13 @@ ui('работа из браузера сдаётся одной кнопкой,
   await open('/practice/?l=js/16&p=joint&me=1', { teacher: false });
   assert.ok(await waitFor('document.querySelectorAll(".pr-step").length >= 5 && !document.querySelector("#check").disabled'));
   await tap('#check');
-  assert.ok(await waitFor('document.querySelector("#send") && /ещё не сдача/.test(document.querySelector("#res").innerText)', 10000), 'под результатом — «Сдать работу»');
+  // 02.01: «Сдать работу» и оценка вне прокрутки результата; при сдаче ничего не сдвигается
+  assert.ok(await waitFor('!document.querySelector("#send").disabled && /ещё не сдача/.test(document.querySelector("#sendRes").innerText)', 10000), 'после проверки — «Сдать работу»');
+  const sendAt = '["#check", "#send", "#sendRes"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)).join()', wasAt = await evaluate(sendAt);
   await tap('#send');
   assert.ok(await waitFor('/Принято, оценка \\d/.test(document.querySelector("#sendRes").innerText)', 10000), 'сдано и оценено автопроверкой');
+  assert.equal(await evaluate(sendAt), wasAt);
+  assert.ok(await evaluate('document.querySelector("#sendRes").getBoundingClientRect().bottom <= innerHeight'), 'оценка на экране');
   const w = await db.get('SELECT id, grade FROM work_submissions WHERE student_id = ?', [st.id]);
   assert.ok(w, 'работа на сервере');
   await evaluate('localStorage.clear()');

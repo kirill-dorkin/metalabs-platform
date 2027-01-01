@@ -604,6 +604,7 @@ export function createApi() {
   // блокировка из CRM закрывает весь кабинет ученика (ТЗ CRM §3: приостановить доступ, прогресс не трогать)
   api.use('/me/:token', wrap(async (req, res, next) => {
     const why = await accounts.blockedByStudentToken(req.params.token);
+    if (why && req.path.startsWith('/open/')) return res.redirect(302, '/me/'); // это переход, а не запрос: в кабинете причина и кнопка к менеджеру (02.01)
     if (why) throw new HttpError(403, `Доступ приостановлен: ${why}. Напишите менеджеру.`, { blocked: true });
     next();
   }));

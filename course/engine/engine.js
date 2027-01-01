@@ -258,7 +258,7 @@ function selfPanel(s) {
   if (s.type === 'summary') links.push(['Шпаргалка целиком', '/' + LID + '/materials/SUMMARY.md']);
   if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
   if (s.type === 'end') links.push(['Домашнее задание в кабинете', CABINET]);
-  const text = (s.type === 'type' && !s.project ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Справа — пояснение к каждому слайду. Листайте кнопкой «Дальше» или стрелкой →.' : '');
+  const text = (s.type === 'type' && !s.project ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Рядом со слайдом его пояснение. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
   const hint = text || (steps > 0
@@ -3234,9 +3234,12 @@ if (document.fonts) document.fonts.ready.then(fitCode);
 // шрифты теперь приходят после первого показа (27.12, scripts/build-site.mjs): замерить ещё раз, когда пришли
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => { remeasure(); fitCode(); }, { once: true });
 
-// #7 — номер слайда; #media — слайд по id, метке или разделу (так ссылается тест урока: «к слайду» по теме вопроса; 16.11 вело на обложку)
+// #7 — номер слайда на экране; #media — слайд по id, метке или разделу (так ссылается тест урока: «к слайду» по теме вопроса; 16.11 вело на обложку)
 function fromHash() {
   const raw = decodeURIComponent(location.hash.replace('#', '')).trim(), h = Number(raw);
+  // #s7 — слайд 7 из файла урока (ссылки из теста): у группы с разминкой по ошибкам номера на экране сдвинуты (02.01)
+  const own = /^s(\d+)$/.exec(raw);
+  if (own) { const i = own[1] - 1 + (L.warmupCount && own[1] > L.warmupAt ? L.warmupCount : 0); return slides[i] ? i : 0; }
   if (Number.isInteger(h) && h >= 1 && h <= slides.length) return h - 1;
   const k = raw.toLowerCase();
   if (k) for (const f of ['id', 'tag', 'section']) { const i = slides.findIndex((x) => String(x[f] || '').toLowerCase() === k); if (i >= 0) return i; }

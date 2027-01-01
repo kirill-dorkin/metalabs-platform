@@ -86,7 +86,7 @@ function renderMe(group, me) {
 // из кабинета: «Это вы — ФИО»; «Не вы?» — обычный вход (телефон и пароль)
 async function fromCabinet(lesson) {
   let w;
-  try { w = await api('/api/me/' + encodeURIComponent(ME) + '/work/' + lesson.id); } catch { return; } // ключ устарел — обычный вход
+  try { w = await api('/api/me/' + encodeURIComponent(ME) + '/work/' + lesson.id); } catch (e) { if (e.status === 403) location.replace('/me/'); return; } // доступ закрыт: причина в кабинете; ключ устарел: обычный вход
   meName = w.who;
   $('#rosterBox').classList.remove('hidden');
   $('#nameField').classList.add('hidden');

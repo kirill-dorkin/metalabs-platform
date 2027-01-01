@@ -139,3 +139,17 @@ test('батлы: в первую неделю курса дуэлей нет; �
     assert.equal((await call('POST', `/api/me/${g.alina}/battles`, { opponent: early.ids[1] }, stu)).status, 400, 'ученик другой группы');
   } finally { server.close(); }
 });
+
+// 02.01: соперник с закрытым доступом в кабинет не войдёт, и вызов пропадал впустую
+test('доступ закрыт из CRM: в соперниках этого ученика нет, вызвать его нельзя', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { alina, ids } = await setup(call), db = await getDb();
+    await db.run("INSERT INTO crm_codes (code, name, phone, stage, blocked, reason, updated_at) VALUES ('Bt1', 'Беков Тимур', NULL, 'paid', 1, 'payment_overdue', ?)", [Date.now()]);
+    await db.run("INSERT INTO student_accounts (id, name, email, pass_hash, token, crm_code, student_id, created_at) VALUES ('bt1', 'Беков Тимур', 'bt1@x.test', 'x', 'tok-bt1xxxxxxxxxxxxxxxxxxxx', 'Bt1', ?, ?)", [ids[1], Date.now()]);
+    const home = (await call('GET', `/api/me/${alina}/battles`, undefined, stu)).data;
+    assert.deepEqual(home.opponents.map((o) => o.id), [ids[2]]);
+    const r = await call('POST', `/api/me/${alina}/battles`, { opponent: ids[1] }, stu);
+    assert.equal(r.status, 409); assert.match(r.data.error, /не может ответить/);
+  } finally { server.close(); }
+});

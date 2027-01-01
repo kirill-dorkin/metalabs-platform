@@ -31,10 +31,11 @@ export function setBankForTests(bank) {
 
 export const correctSet = (q) => [].concat(q.correct).sort((a, b) => a - b);
 
-// Ссылка на слайд урока: /js/14/#5 (курс на том же сайте) или https://…/js/14/#5
-export function slideUrl(lessonId, slide) {
+// Ссылка на слайд урока: /js/14/#s5 (курс на том же сайте) или https://…/js/14/#s5. Номер из файла урока, поэтому «s» (engine.js, fromHash)
+// path — адрес урока для этого ученика, с кодом ссылки (cabinet.selfLink): без кода презентация на новом устройстве не открывается (02.01)
+export function slideUrl(lessonId, slide, path = `/${lessonId}/`) {
   const base = loadBank().slidesUrl.replace(/\/$/, '');
-  return base + '/' + lessonId + '/' + (slide ? '#' + slide : '');
+  return base + path + (slide ? '#' + (Number(slide) ? 's' : '') + slide : '');
 }
 
 export function gradeQuestion(q, chosen) {

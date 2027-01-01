@@ -202,12 +202,23 @@ async function history(a) {
   return rows.map((r) => r.percent);
 }
 
+// Уроки разбора → адрес презентации для этого ученика. Ученик известен: открываем, как «Открыть презентацию» в кабинете
+async function studentPaths(a, lesson) {
+  const s = a.student_id && await (await getDb()).get('SELECT report_token FROM students WHERE id = ?', [a.student_id]);
+  if (!s?.report_token) return {};
+  const { selfLink } = await import('./cabinet.js');
+  const out = {};
+  for (const id of new Set(lesson.review ? lesson.questions.map((q) => q.from) : [lesson.id])) out[id] = await selfLink(s.report_token, id).catch(() => undefined);
+  return out;
+}
+
 export async function studentState(token) {
   const a = await attemptByToken(token);
   const lesson = await lessonOf(a.lesson_id);
   // homework: у урока есть домашнее задание — после разбора тест говорит, открыто ли оно (нужны все верные, SPEC.md §7.35)
-  const base = { name: a.full_name, title: lesson.title, lessonId: lesson.id, lessonUrl: lesson.review ? null : slideUrl(lesson.id), homework: !lesson.review && !!partsOf(lesson.id).homework };
-  if (a.status === 'done') return { ...base, status: 'done', review: buildReview(a, lesson), history: await history(a) };
+  const paths = a.status === 'done' ? await studentPaths(a, lesson) : {};
+  const base = { name: a.full_name, cabinet: !!a.student_id, title: lesson.title, lessonId: lesson.id, lessonUrl: lesson.review ? null : slideUrl(lesson.id, null, paths[lesson.id]), homework: !lesson.review && !!partsOf(lesson.id).homework };
+  if (a.status === 'done') return { ...base, status: 'done', review: buildReview(a, lesson, paths), history: await history(a) };
   const qs = qById(lesson);
   const answers = JSON.parse(a.answers);
   const questions = inBank(JSON.parse(a.layout), qs).map(({ id, perm }) => {
@@ -244,7 +255,7 @@ export async function finish(token) {
 }
 
 // Разбор: варианты в исходном порядке, что выбрал, что верно, объяснение, слайд
-function buildReview(a, lesson) {
+function buildReview(a, lesson, paths = {}) {
   const result = JSON.parse(a.result);
   const qs = qById(lesson);
   const skills = lesson.skills || {};
@@ -254,7 +265,7 @@ function buildReview(a, lesson) {
     return {
       id: it.id, text: q.text, code: q.code || null, options: q.options,
       chosen: it.chosen, correct: correctSet(q), ok: it.correct,
-      explain: q.explain || '', skill: skills[q.skill] || q.skill, slide: q.slide || null, slideUrl: slideUrl(q.from || lesson.id, q.slide), from: q.fromTitle || null,
+      explain: q.explain || '', skill: skills[q.skill] || q.skill, slide: q.slide || null, slideUrl: slideUrl(q.from || lesson.id, q.slide, paths[q.from || lesson.id]), from: q.fromTitle || null,
     };
   }).filter(Boolean);
   // что повторить: темы с ошибками, по числу ошибок

@@ -49,6 +49,14 @@ a.pr-primary { width: auto; }
 /* результат проверки над кнопкой, с прокруткой: кнопка не уезжает, сколько бы ни было текста */
 .pr-res { max-height: 38vh; overflow: auto; font-size: 14px; line-height: 1.45; }
 .pr-res:not(:empty) { margin-bottom: 10px; }
+/* «Сдать работу» и ответ на сдачу вне прокрутки, место под них занято сразу (02.01: оценка пряталась под краем) */
+.pr-do { display: flex; gap: 8px; }
+.pr-do .pr-primary { flex: 1; width: auto; white-space: nowrap; }
+.pr-do .pr-btn:disabled { color: var(--muted); cursor: default; border-color: var(--line); }
+.pr-sent { margin: 8px 0 0; min-height: 40px; font-size: 14px; line-height: 20px; color: var(--soft); }
+.pr-sent a { color: var(--accent-ink); font-weight: 600; }
+.pr-from { padding: 0 4px; }
+.pr-from .pr-link { padding: 4px 0; color: var(--accent-ink); text-align: left; }
 .pr-res p { margin: 8px 0 0; }
 .pr-res > :first-child { margin-top: 0; }
 .pr-res pre, .pr-hint pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--code); font: 500 13px/1.5 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -87,5 +95,6 @@ a.pr-primary { width: auto; }
   .pr-main > section { border-right: 0; display: none; grid-column: 1; grid-row: 1; }
   .pr-check { grid-column: 1; grid-row: 2; border-right: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .pr-res { max-height: 30vh; }
+  #editor { white-space: pre-wrap; overflow-wrap: anywhere; } /* строки задания в файле видны целиком */
   .pr-main[data-tab="task"] .pr-task, .pr-main[data-tab="code"] .pr-code, .pr-main[data-tab="out"] .pr-out { display: flex; }
 }

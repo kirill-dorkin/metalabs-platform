@@ -68,7 +68,11 @@ async function load() {
   const names = (set.files || []).filter((f) => TEXT.test(f));
   if (PART === 'homework' && names.length) {
     const r = await fetch(FILES + names[0], { signal: limit() }).catch(() => null);
-    if (r?.status === 403) return fail('Домашнее задание откроется после теста урока: ответьте верно на все вопросы.');
+    if (r?.status === 403) {
+      const no = await r.json().catch(() => ({}));
+      if (no.blocked) return location.replace('/me/'); // доступ закрыт: причина и кнопка к менеджеру на экране кабинета
+      return fail(no.error || 'Домашнее задание откроется после теста урока: ответьте верно на все вопросы.');
+    }
     if (r?.status === 401) return fail('Домашнее задание открывается из кабинета ученика.');
   }
   let lost = false;
@@ -84,6 +88,7 @@ async function load() {
   drawSteps();
   drawFiles();
   $('check').disabled = !steps.length;
+  $('send').hidden = $('sendRes').hidden = !(ME && PART !== 'solo');
   if (!steps.length) $('res').innerHTML = '<p class="pr-note">У этого задания нет автопроверки: сверяйте шаги по строке «Проверьте» в ТЗ.</p>';
   // 27.12: цикл без конца вешал страницу на телефоне, и при каждом открытии задание зависало снова: до «Начать заново» не добраться
   if (ls.get(KEY + ':run') && track !== 'ts') { ls.del(KEY + ':run'); log('В прошлый раз страница зависла: похоже, в коде цикл без конца. Исправьте код, и страница запустится сама.', 'error'); } else run();
@@ -94,7 +99,7 @@ function fail(text, archive = false) {
   $('editor').disabled = true; $('reset').hidden = true; // файлов нет: набранное здесь сохранилось бы вместо задания
   $('steps').innerHTML = `<li class="pr-wait">${esc(text)}</li>`;
   if (archive) $('zip').classList.add('pr-primary');
-  $('check').hidden = true;
+  $('check').hidden = true; $('send').hidden = $('sendRes').hidden = true;
 }
 // первым открывается файл, где ТЗ: главный файл практики (script.js, src/main.ts, index.html)
 function pick() {
@@ -104,7 +109,10 @@ function pick() {
 
 // ───────── шаги задания: что сделать и что должно получиться; «Как» и «Подсказка» — по запросу ученика
 function drawSteps() {
-  $('steps').innerHTML = steps.length ? steps.map((s) => {
+  // исходные данные и правила стоят в файле над шагом 1, а ученик читает эту вкладку (02.01)
+  const head = Object.keys(start).find((f) => /ШАГ 1\b/.test(start[f]));
+  const from = head && steps.length ? `<li class="pr-from"><button type="button" class="pr-link" data-head="${esc(head)}">Данные и правила задания: в начале файла ${esc(head)} →</button></li>` : '';
+  $('steps').innerHTML = steps.length ? from + steps.map((s) => {
     const st = state[s.n] || '';
     const lang = track === 'html' ? undefined : 'js'; // в уроках HTML язык кусочка виден по нему самому
     const more = [s.how && `<p><b>Как:</b> ${codeInText(s.how, lang)}</p>`, s.hint && `<p><b>Подсказка:</b> ${codeInText(s.hint, lang)}</p>`].filter(Boolean).join('');
@@ -114,6 +122,13 @@ function drawSteps() {
       ${more ? `<details><summary>Подсказка</summary>${more}</details>` : ''}</div></li>`;
   }).join('') : '<li class="pr-wait">Шаги задания написаны в комментариях файла: откройте вкладку «Код».</li>';
 }
+
+$('steps').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-head]');
+  if (!b || files[b.dataset.head] === undefined) return;
+  current = b.dataset.head; drawFiles(); tab('code');
+  $('editor').scrollTop = 0;
+});
 
 // ───────── редактор: вкладки файлов, сохранение в браузере, «+ Файл» и «Переименовать» (TypeScript #1: cart.js → cart.ts)
 function drawFiles() {
@@ -225,7 +240,7 @@ function cooldown(sec) {
   wait = sec;
   const tick = () => {
     $('check').disabled = wait > 0;
-    $('check').textContent = wait > 0 ? `Проверить через ${wait} с` : 'Проверить';
+    $('check').textContent = wait > 0 ? `Через ${wait} с` : 'Проверить';
     if (wait-- > 0) setTimeout(tick, 1000);
   };
   tick();
@@ -248,12 +263,12 @@ function show(d) {
   if (d.notes?.length) h += `<ul class="pr-notes">${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
   if ((LIVE || FROM_CABINET) && !d.saved) h += '<p class="pr-note">Попытка не записана за вами: войдите номером телефона и паролем на странице урока.</p>';
   // проверка ещё не сдача (27.12: все шаги сделаны, а через неделю «не сдано»): сдать отсюда же, теми же файлами
-  if (ME && PART !== 'solo') h += '<div class="pr-send"><p>Проверка ещё не сдача: отправьте работу, чтобы получить оценку.</p><button type="button" class="action sm" id="send">Сдать работу</button><p class="pr-note" id="sendRes" aria-live="polite"></p></div>';
+  $('send').disabled = false;
   $('res').innerHTML = h;
-  if ($('send')) $('send').onclick = send;
   if (track === 'ts' && Array.isArray(d.logs)) { $('console').textContent = ''; d.logs.forEach((t) => log(t)); if (!d.logs.length) log('Программа ничего не вывела'); }
 }
 
+$('send').onclick = send;
 async function send() {
   const b = $('send'), out = $('sendRes');
   b.disabled = true; out.textContent = 'Отправляю…';
@@ -263,17 +278,16 @@ async function send() {
     const x = await r.json().catch(() => ({}));
     if (!r.ok) { out.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; b.disabled = false; return; }
     const cur = x[PART]?.current;
-    out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}.` : 'Отправлено. Оценка появится в кабинете.';
-    if (cur) out.insertAdjacentHTML('beforeend', ` <a href="/me/#/lesson/${LESSON}">Не получается? Задайте вопрос</a>`);
+    out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}${cur.shift < 0 ? ': сдано позже срока, на балл ниже' : ''}.` : 'Отправлено. Оценка появится в кабинете.';
+    if (cur) out.insertAdjacentHTML('beforeend', ` <a href="/me/lesson/${LESSON}">${cur.grade === 5 || cur.status !== 'graded' ? 'Вернуться к уроку' : 'Не получается? Задайте вопрос'}</a>`);
   } catch { out.textContent = 'Нет связи: попробуйте ещё раз'; b.disabled = false; }
 }
 
 // ───────── телефон: три вкладки вместо трёх колонок
-document.querySelector('.pr-tabs').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tab]');
-  if (!b) return;
-  $('main').dataset.tab = b.dataset.tab;
-  document.querySelectorAll('.pr-tabs [data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-});
+document.querySelector('.pr-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); });
+function tab(name) {
+  $('main').dataset.tab = name;
+  document.querySelectorAll('.pr-tabs [data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.tab === name)));
+}
 
 load();

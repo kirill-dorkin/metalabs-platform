@@ -92,6 +92,10 @@ function view(d, me, plays, names, now) {
 }
 
 // Экран «Батлы»: можно ли играть, с кем, вызовы мне, мои вызовы, итоги
+// доступ закрыт из CRM: в кабинет не войти, на вызов не ответить (02.01)
+const blockedIn = async (db, groupId) => new Set((await db.all(`SELECT s.id FROM students s JOIN student_accounts a ON a.student_id = s.id
+  JOIN crm_codes c ON c.code = a.crm_code WHERE s.group_id = ? AND c.blocked = 1`, [groupId])).map((r) => r.id));
+
 export async function home(token, now = Date.now()) {
   const c = await ctx(token, now), db = await getDb(), me = c.st.id;
   const names = new Map(c.group.students.map((s) => [s.id, shortName(s)]));
@@ -104,7 +108,8 @@ export async function home(token, now = Date.now()) {
     const lv = await levels(c, now), mine = lv.get(me) ?? 0;
     const today = dayOf(now);
     const busy = new Set(rows.filter((d) => dayOf(Number(d.created_at)) === today || statusOf(d, now) === 'open').map((d) => (d.a_id === me ? d.b_id : d.a_id)));
-    opponents = c.group.students.filter((s) => s.id !== me)
+    const shut = await blockedIn(db, c.group.id);
+    opponents = c.group.students.filter((s) => s.id !== me && !shut.has(s.id))
       .map((s) => ({ id: s.id, name: shortName(s), near: Math.abs((lv.get(s.id) ?? 0) - mine), free: !busy.has(s.id) }))
       .sort((a, b) => Number(b.free) - Number(a.free) || a.near - b.near)
       .map((o, i) => ({ id: o.id, name: o.name, free: o.free, suggested: o.free && i < 3 }));
@@ -136,6 +141,7 @@ export async function challenge(token, opponentId, now = Date.now()) {
   if (why) throw new HttpError(409, why);
   const them = c.group.students.find((s) => s.id === String(opponentId || ''));
   if (!them || them.id === me) throw new HttpError(400, 'Соперник из вашей группы', { field: 'opponent' });
+  if ((await blockedIn(db, c.group.id)).has(them.id)) throw new HttpError(409, `${them.firstName} сейчас не может ответить на вызов: выберите другого соперника`);
   const today = dayOf(now);
   const recent = await duelRows(db, them.id, now - DAY_MS * 2);
   if (recent.some((d) => (d.a_id === me || d.b_id === me) && (dayOf(Number(d.created_at)) === today || statusOf(d, now) === 'open'))) throw new HttpError(409, 'С этим одноклассником сегодня уже есть батл');

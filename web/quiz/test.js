@@ -1,5 +1,5 @@
 // Тест ученика: вопрос → ответ → следующий. В конце — разбор и «Пройти ещё раз».
-import { $, $$, api, esc, rich, codeBlock, store, confirmDialog, toast } from '/app/core.js';
+import { $, $$, api, esc, rich, codeInText, codeBlock, store, confirmDialog, toast } from '/app/core.js';
 
 let token = store.get('mlq_token');
 if (!token) location.replace('/quiz/');
@@ -8,6 +8,9 @@ let state = null;
 let index = 0;
 let draft = []; // выбранные варианты текущего вопроса
 const lang = () => (/^(html|review)\//.test(String(state?.lessonId)) ? undefined : 'js'); // подсветка кода по треку урока
+// вариант или пояснение: код в банке чаще без обратных кавычек, узнаём его сами (02.01)
+const text = (s) => (String(s).includes('`') || /[а-яё]/i.test(s) && /…|\.{3}/.test(s) ? rich(s) // код с многоточием внутри фразы порвался бы на куски
+  : codeInText(s, lang()).replaceAll('<code>', '<code class="inline-code">'));
 
 async function load() {
   try {
@@ -39,16 +42,16 @@ function header() {
 function render() {
   if (index >= state.questions.length) return renderFinish();
   const q = state.questions[index];
-  draft = [...q.choice];
+  draft = [...(q.draft || q.choice)]; // отмечено, но не отправлено: при возврате к вопросу отметка на месте (02.01)
   const multi = q.type === 'multi';
-  const last = index === state.questions.length - 1;
+  const last = state.questions.every((x) => x === q || x.choice.length);
   $('#app').innerHTML = header() + `<main class="qz-main">
     <div class="qz-card">
       <div class="qz-num">Вопрос ${index + 1} из ${state.questions.length}${multi ? ' · <b>выберите все верные</b>' : ''}</div>
       <h1 class="qz-q">${rich(q.text)}</h1>
       ${q.code ? codeBlock(q.code, lang()) : ''}
       <div class="qz-options" role="${multi ? 'group' : 'radiogroup'}">
-        ${q.options.map((o, i) => `<button class="qz-opt" data-opt="${i}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="false"><span class="qz-mark">${multi ? '' : String.fromCharCode(65 + i)}</span><span>${rich(o)}</span></button>`).join('')}
+        ${q.options.map((o, i) => `<button class="qz-opt" data-opt="${i}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="false"><span class="qz-mark">${multi ? '' : String.fromCharCode(65 + i)}</span><span>${text(o)}</span></button>`).join('')}
       </div>
       <div class="qz-nav">
         <button class="action ghost" data-go="${index - 1}" ${index === 0 ? 'disabled' : ''}>← Назад</button>
@@ -63,6 +66,7 @@ function render() {
     const i = Number(b.dataset.opt);
     if (multi) draft = draft.includes(i) ? draft.filter((x) => x !== i) : [...draft, i];
     else draft = [i];
+    q.draft = draft;
     paintOptions();
   }));
   $('#answer').onclick = () => save(q);
@@ -89,6 +93,7 @@ async function save(q) {
     await api('/api/lesson/answer', { method: 'PUT', token, timeout: 12_000, body: { id: q.id, choice } });
     saving = false;
     q.choice = choice;
+    if (String(q.draft) === String(choice)) q.draft = null;
     if (state.questions[index] !== q || String(draft) !== String(choice)) { repaintDots(); return; } // уже на другом вопросе или передумал: остаёмся здесь
     // следующий вопрос без ответа (или финиш)
     const next = state.questions.findIndex((x, i) => i > index && !x.choice.length);
@@ -112,9 +117,9 @@ function repaintDots() {
 function renderFinish() {
   const left = state.questions.map((q, i) => (q.choice.length ? null : i + 1)).filter(Boolean);
   $('#app').innerHTML = header() + `<main class="qz-main"><div class="qz-card qz-finish">
-    <span class="eyebrow">Почти всё</span>
+    <span class="eyebrow">Завершение теста</span>
     <h1 class="qz-q">Отвечено ${answered()} из ${state.questions.length}</h1>
-    ${left.length ? `<p class="lead">Без ответа: ${left.map((n) => `<button class="text-btn" data-go="${n - 1}">вопрос ${n}</button>`).join(', ')}.</p>` : '<p class="lead">Все ответы сохранены. Завершите тест — сразу увидите разбор.</p>'}
+    ${left.length ? `<p class="lead qz-left">Без ответа: ${left.map((n) => `<button class="text-btn" data-go="${n - 1}">вопрос ${n}</button>`).join('')}</p>` : '<p class="lead">Все ответы сохранены. Завершите тест — сразу увидите разбор.</p>'}
     <button class="action big" id="finish" style="margin-top:20px">Завершить и посмотреть разбор</button>
   </div></main>`;
   bindCommon();
@@ -152,12 +157,12 @@ function renderReview() {
   const hist = state.history || [];
   const trail = hist.length > 1 ? `<p class="qz-trail">Попытка ${hist.length}: ${hist.map((p, i) => `<span class="${i === hist.length - 1 ? 'now' : ''}">${p}%</span>`).join(' → ')}</p>` : '';
   const repeat = r.repeat.length
-    ? `<section class="qz-repeat"><h2>Повторите</h2>${r.repeat.map((w) => `<a class="qz-rep" href="${esc(w.slideUrl || state.lessonUrl || '#')}" target="_blank" rel="noopener"><span>${esc(w.skill)}</span><b>${w.slide ? 'слайд ' + w.slide + ' →' : 'урок →'}</b></a>`).join('')}</section>`
+    ? `<section class="qz-repeat"><h2>Повторите</h2>${r.repeat.map((w) => `<a class="qz-rep" href="${esc(w.slideUrl || state.lessonUrl || '#')}" target="_blank" rel="noopener"><span>${esc(w.skill)}</span><b>${w.slide ? 'слайд →' : 'урок →'}</b></a>`).join('')}</section>`
     : '<section class="qz-repeat"><h2>Отлично!</h2><p class="note">Всё верно. Так держать.</p></section>';
   const items = r.items.map((it, n) => {
     const opts = it.options.map((o, i) => {
       const right = it.correct.includes(i), chosen = it.chosen.includes(i);
-      return `<div class="qz-ropt${right ? ' right' : ''}${chosen && !right ? ' wrong' : ''}"><span>${right ? '✓' : chosen ? '✗' : ''}</span><span>${rich(o)}</span>${chosen ? '<em>ваш ответ</em>' : ''}</div>`;
+      return `<div class="qz-ropt${right ? ' right' : ''}${chosen && !right ? ' wrong' : ''}"><span>${right ? '✓' : chosen ? '✗' : ''}</span><span>${text(o)}</span>${chosen ? '<em>ваш ответ</em>' : right && it.chosen.length && it.correct.length > 1 ? '<em>вы не отметили</em>' : ''}</div>`;
     }).join('');
     const cls = it.ok ? 'good' : 'bad';
     return `<article class="qz-ritem ${cls}">
@@ -165,14 +170,20 @@ function renderReview() {
       <h3>${rich(it.text)}</h3>
       ${it.code ? codeBlock(it.code, lang()) : ''}
       <div class="qz-ropts">${opts}</div>
-      ${it.explain ? `<p class="qz-explain">${rich(it.explain)}</p>` : ''}
-      ${it.slideUrl && !it.ok ? `<a class="text-btn" href="${esc(it.slideUrl)}" target="_blank" rel="noopener">Открыть слайд ${it.slide} — ${esc(it.skill)} →</a>` : ''}
+      ${it.explain ? `<p class="qz-explain">${text(it.explain)}</p>` : ''}
+      ${it.slideUrl && !it.ok ? `<a class="text-btn" href="${esc(it.slideUrl)}" target="_blank" rel="noopener">Открыть слайд: ${esc(it.skill)} →</a>` : ''}
     </article>`;
   }).join('');
-  const again = `<div class="qz-again"><button class="action big" data-retake>Пройти ещё раз</button><a class="action secondary big" href="/quiz/">Другой урок</a></div>`;
+  // ученик вошёл: дальше в кабинет, там его уроки; /quiz/ забыл бы, кто он (02.01). Домашнее открывает лучшая попытка
+  const lesson = `/me/lesson/${esc(state.lessonId)}`, home = /^review/.test(state.lessonId) ? '/me/' : lesson;
+  const open = Math.max(r.percent, ...hist) >= 100, ready = state.cabinet && state.homework && open;
+  const again = ready
+    ? `<div class="qz-again"><a class="action big" href="${lesson}">Открыть домашнее задание</a><button class="action secondary big" data-retake>Пройти ещё раз</button></div>`
+    : `<div class="qz-again"><button class="action big" data-retake>Пройти ещё раз</button><a class="action secondary big" href="${state.cabinet ? home : '/quiz/'}">${state.cabinet ? 'В кабинет' : 'Другой урок'}</a></div>`;
   // тест урока открывает домашнее задание, когда все ответы верные (22.12, SPEC.md §7.35): ученик сразу видит, открыто ли оно
-  const hw = !state.homework ? '' : r.percent >= 100
-    ? `<p class="qz-hw open">Все ответы верные: домашнее задание открыто. <a href="/me/lesson/${esc(state.lessonId)}">Открыть в кабинете →</a></p>`
+  const hw = !state.homework ? '' : ready
+    ? `<p class="qz-hw open">${r.percent >= 100 ? 'Все ответы верные: домашнее задание открыто.' : 'Домашнее задание уже открыто: засчитана ваша лучшая попытка.'}</p>`
+    : open ? `<p class="qz-hw">Все ответы верные. Домашнее задание ждёт в кабинете. Если оно там закрыто, пройдите тест из кабинета: так результат точно запишется вам. <a href="${lesson}">Открыть кабинет →</a></p>`
     : '<p class="qz-hw">Домашнее задание откроется, когда ответите верно на все вопросы. Посмотрите разбор ниже и пройдите тест ещё раз.</p>';
   $('#app').innerHTML = `<main class="qz-review">
     <header class="qz-score ${grade}">
@@ -202,12 +213,14 @@ async function retake() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (!state || state.status === 'done' || e.target.closest('input, textarea')) return;
+  if (!state || state.status === 'done' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea')) return; // Ctrl+C это «скопировать», а не вариант C (02.01)
   const q = state.questions[index];
   if (!q) return;
-  const n = 'abcdef'.indexOf(e.key.toLowerCase());
+  const key = e.key.toLowerCase(), n = key.length === 1 ? Math.max('abcdef'.indexOf(key), 'фисвуа'.indexOf(key)) : -1; // те же клавиши в русской раскладке
   if (n >= 0 && n < q.options.length) $$('.qz-opt')[n]?.click();
-  if (e.key === 'Enter' && draft.length && !e.target.closest('button')) $('#answer')?.click();
+  // Enter на отмеченном варианте отвечает, на неотмеченном отмечает его: так работает сама кнопка
+  const on = e.target.closest('button');
+  if (e.key === 'Enter' && draft.length && (!on || on.matches('.qz-opt.on'))) { e.preventDefault(); $('#answer')?.click(); }
 });
 
 document.addEventListener('click', (e) => { if (e.target.closest('#qzHelp') && window.mlTour) window.mlTour.show(); });

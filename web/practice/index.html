@@ -39,7 +39,8 @@
     <!-- «Проверить» видна на любой вкладке телефона: под шагами на компьютере, внизу экрана на телефоне -->
     <div class="pr-check">
       <div class="pr-res" id="res" aria-live="polite"></div>
-      <button type="button" class="pr-primary" id="check" disabled>Проверить</button>
+      <div class="pr-do"><button type="button" class="pr-primary" id="check" disabled>Проверить</button><button type="button" class="pr-btn" id="send" disabled hidden>Сдать работу</button></div>
+      <p class="pr-sent" id="sendRes" aria-live="polite" hidden>Проверка ещё не сдача: проверьте и сдайте работу, чтобы получить оценку.</p>
     </div>
     <section class="pr-code" aria-label="Файлы">
       <div class="pr-files" id="files" role="tablist"></div>

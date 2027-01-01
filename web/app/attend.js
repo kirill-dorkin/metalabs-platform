@@ -10,15 +10,17 @@
   const script = document.currentScript;
   const code = script && script.dataset.code;
   const mode = script && script.dataset.mode; // ready | live | free | closed — на момент открытия
-  // урок прошёл — запись урока, если преподаватель её добавил (22.11, docs/TZ.md 3.5): ссылки на части внизу слева
+  // урок прошёл — запись урока, если преподаватель её добавил (22.11, docs/TZ.md 3.5): ссылки на части в панели над «Назад / Дальше» (02.01: плашка внизу закрывала «Назад»)
   if (code && mode === 'closed') {
     fetch('/api/live/' + encodeURIComponent(code) + '/recording', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((d) => {
       if (!d || !d.parts || !d.parts.length) return;
       const el = document.createElement('div');
       el.className = 'att-rec';
-      el.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:50;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 32px);padding:10px 14px;border-radius:12px;background:#1f2028;color:#fff;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 24px rgb(0 0 0 / .25)';
-      el.innerHTML = '<b>Запись урока</b>' + d.parts.map((p) => '<a style="color:#c9c2ff" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + encodeURIComponent(p.videoId) + '">' + (d.parts.length > 1 ? 'часть ' + Number(p.part) : 'смотреть') + '</a>').join('');
-      document.body.append(el);
+      const nav = document.querySelector('#selfPanel .self-nav');
+      el.style.cssText = 'display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;font:500 14px/1.4 Inter,system-ui,sans-serif;' + (nav ? 'flex:none;padding:10px 24px 6px'
+        : 'position:fixed;left:16px;bottom:16px;z-index:50;max-width:calc(100% - 32px);padding:10px 14px;border-radius:12px;background:#1f2028;color:#fff;box-shadow:0 6px 24px rgb(0 0 0 / .25)');
+      el.innerHTML = '<b>Запись урока</b>' + d.parts.map((p) => '<a style="padding:6px 0;color:' + (nav ? 'var(--accent-ink)' : '#c9c2ff') + '" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + encodeURIComponent(p.videoId) + '">' + (d.parts.length > 1 ? 'часть ' + Number(p.part) : 'смотреть') + '</a>').join('');
+      if (nav) nav.before(el); else document.body.append(el);
     }).catch(() => {});
   }
   if (!code) return;
@@ -306,6 +308,7 @@
     chip.classList.toggle('on', state === 'on');
     const who = '<span>' + esc(me.name) + '</span>';
     const help = ' <button type="button" data-a="help" aria-label="Подсказки: что здесь и зачем">?</button>';
+    const you = ' <span style="white-space:nowrap"><button type="button" data-a="me">не вы?</button>' + help + '</span>'; // «?» не остаётся одна на второй строке (02.01)
     chip.onclick = chipClick; // и у гостя: «не вы?» и «?» (до 28.11 у гостя кнопки не отвечали)
     // гость на идущем уроке (24.12) — как ученик: «✋ Вопрос», голосования, печать; без «Перерыва» и «Не смогу быть»
     if (me.guest && !(state === 'on' && !group.trial)) { chip.innerHTML = '<i></i><span>Вы гость урока</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
@@ -315,9 +318,9 @@
     if (state === 'on' && q.status === 'now') chip.innerHTML = '<i></i><span>Преподаватель слушает вас — включите микрофон в Meet и говорите</span> <button type="button" data-a="qx">готово</button>' + help;
     else if (state === 'on' && q.status === 'wait') chip.innerHTML = '<i></i><span>✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ' — преподаватель позовёт</span> <button type="button" data-a="qx">снять</button>' + help;
     else if (state === 'on') chip.innerHTML = '<i></i><span>' + (me.guest ? 'Вы гость урока' : 'Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' · онлайн' : '')) + '</span><span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial || me.guest ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + ' <button type="button" data-a="me">не вы?</button>' + help;
-    else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help;
-    else if (over) chip.innerHTML = '<i></i><span>Урок закончен</span> · ' + who + ' <button type="button" data-a="me">не вы?</button>' + help; // 27.12: было «Урок скоро начнётся» и «Не смогу быть» сразу после конца урока
+      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial || me.guest ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + you;
+    else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + you;
+    else if (over) chip.innerHTML = '<i></i><span>Урок закончен</span> · ' + who + you; // 27.12: было «Урок скоро начнётся» и «Не смогу быть» сразу после конца урока
     else chip.innerHTML = '<i></i><span>Урок скоро начнётся</span> · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
   }
   async function chipClick(e) {

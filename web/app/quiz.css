@@ -3,6 +3,11 @@
 
 /* ── Код в вопросах */
 .qz-code { margin: 14px 0 4px; padding: 14px 16px; border-radius: 12px; background: var(--t-brand-bg, #0b0c10); border: 1px solid var(--line); font: 14px/1.6 var(--mono); overflow-x: auto; white-space: pre; }
+.qz-code code { font: inherit; }
+.qz-code, .qz-main code, .qz-review code { font-variant-ligatures: none; } /* «=>» так, как его набирают, а не стрелкой */
+.qz-opt code, .qz-ropt code { white-space: normal; overflow-wrap: anywhere; }
+.qz-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@media (max-width: 720px) { .qz-code { white-space: pre-wrap; overflow-wrap: anywhere; } } /* как на слайдах: длинная строка переносится (02.01) */
 
 /* ── Шапка теста */
 .qz-help { order: 1; flex: none; width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: none; color: inherit; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
