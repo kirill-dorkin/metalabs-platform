@@ -1,0 +1,7 @@
+[
+  "return document.body.dataset.color === 'ginger'",
+  "return document.body.dataset.mood === 'sleep'",
+  "return document.querySelector('#bubble').textContent === 'Сплю ещё 8 ч'",
+  "const [eat, sleep] = document.querySelectorAll('#buttons button'), b = document.querySelector('#bubble'), d = document.body.dataset; eat.click(); const ate = d.mood === 'eat' && b.textContent === 'Ем рыбку'; sleep.click(); return ate && d.mood === 'sleep' && b.textContent === 'Сплю ещё 3 ч'",
+  "const c = document.querySelector('#cat'), d = document.body.dataset; c.click(); const woke = d.mood === 'angry'; c.click(); return woke && d.mood === 'happy' && document.querySelector('#bubble').textContent === 'Мур-мур'"
+]

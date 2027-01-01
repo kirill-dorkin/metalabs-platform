@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Кино под открытым небом</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1 id="name">Кинотеатр</h1>
+      <p id="about">Название и описание ещё лежат на сервере</p>
+    </div>
+    <div class="screen" id="screen"><p>Экран пока погашен</p></div>
+  </header>
+  <main>
+    <div class="days" role="radiogroup" aria-label="День">
+      <label><input type="radio" name="day" value="today.json" checked><span>Сегодня</span></label>
+      <label><input type="radio" name="day" value="saturday.json"><span>Суббота</span></label>
+      <label><input type="radio" name="day" value="sunday.json"><span>Воскресенье</span></label>
+    </div>
+    <p id="text" role="status">Афиша пустая: фильмы ещё на сервере</p>
+    <ul id="films"></ul>
+  </main>
+</body>
+</html>

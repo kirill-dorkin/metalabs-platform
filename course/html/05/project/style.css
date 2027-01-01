@@ -1,0 +1,74 @@
+/* Готово: кирпичная стена, рамка вывески и свечение. Свечение берёт цвет текста. */
+* { box-sizing: border-box; }
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 16px;
+  background-color: #b9a9b4;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='64'%3E%3Cpath d='M0 2h72M0 34h72M2 2v32M38 34v32' stroke='black' stroke-opacity='.3' stroke-width='3'/%3E%3C/svg%3E");
+}
+main {
+  width: 100%;
+  max-width: 460px;
+  padding: 32px 24px;
+  border: 5px solid;
+  border-radius: 32px;
+  color: #857a9f;
+  background-color: #1d162e;
+  box-shadow: 0 0 24px -4px, inset 0 0 24px -8px;
+}
+h1, h2, p { margin: 0; }
+h1, h2, span { text-shadow: 0 0 6px, 0 0 22px; }
+h1 { line-height: 1.2; animation: flicker 0.9s; }
+h2 { margin: 4px 0 24px; font-weight: normal; }
+svg { max-width: 100%; filter: drop-shadow(0 0 6px); }
+@keyframes flicker { 0%, 40% { opacity: 0.2; } 20%, 60% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { h1 { animation: none; } }
+
+/* Дальше ваши правила */
+/* ▸ 2 */
+body {
+  background-color: #1b1236;
+  font-family: Verdana, sans-serif;
+}
+/* ◂ */
+
+/* ▸ 3 */
+h1 {
+  color: #ff5cad;
+  font-size: 56px;
+}
+/* ◂ */
+
+/* ▸ 4 */
+main {
+  color: #4fe3ff;
+  text-align: center;
+}
+h2 {
+  font-size: 28px;
+}
+/* ◂ */
+
+/* ▸ 5 */
+p {
+  color: #f1ecff;
+  font-size: 18px;
+  line-height: 1.8;
+}
+/* ◂ */
+
+/* ▸ 6 */
+span {
+  color: #7dff8a;
+  font-weight: bold;
+}
+/* ◂ */
+
+/* ▸ 7 */
+h1 {
+  color: #ffc23d;
+}
+/* ◂ */

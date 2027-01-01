@@ -1,0 +1,6 @@
+[
+  { "title": "Тайна старой юрты", "genre": "детектив", "price": 250, "rating": 8.4, "times": ["19:30", "22:00"], "picture": "⛺", "colors": ["#f2b45a", "#9c3f4f"] },
+  { "title": "Кот-космонавт", "genre": "мультфильм", "price": 180, "rating": 7.9, "times": ["19:00", "20:45"], "picture": "🐈", "colors": ["#6fc2d8", "#2b4a9b"] },
+  { "title": "Последний троллейбус", "genre": "драма", "price": 250, "rating": 8.1, "times": ["21:15"], "picture": "🚎", "colors": ["#e58a7b", "#5b2f6b"] },
+  { "title": "Робот на даче", "genre": "комедия", "price": 220, "rating": 7.6, "times": ["20:00", "22:30"], "picture": "🤖", "colors": ["#b6d77a", "#2f6b56"] }
+]

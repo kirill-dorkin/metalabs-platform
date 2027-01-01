@@ -1,0 +1,9 @@
+[
+  "return getComputedStyle(document.querySelector('main')).borderRadius === '32px'",
+  "const s = getComputedStyle(document.body); return s.backgroundColor === 'rgb(27, 18, 54)' && s.fontFamily.includes('Verdana')",
+  "const s = getComputedStyle(document.querySelector('h1')); return s.color === 'rgb(255, 92, 173)' && s.fontSize === '56px'",
+  "const s = getComputedStyle(document.querySelector('main')); return s.borderTopColor === 'rgb(79, 227, 255)' && s.textAlign === 'center' && getComputedStyle(document.querySelector('h2')).color === 'rgb(79, 227, 255)'",
+  "const s = getComputedStyle(document.querySelector('p')); return s.color === 'rgb(241, 236, 255)' && s.lineHeight === '32.4px'",
+  "const s = getComputedStyle(document.querySelector('span')); return s.color === 'rgb(125, 255, 138)' && getComputedStyle(document.querySelector('p')).color === 'rgb(241, 236, 255)'",
+  "const s = getComputedStyle(document.querySelector('h1')); return s.color === 'rgb(255, 194, 61)' && s.fontSize === '56px'"
+]

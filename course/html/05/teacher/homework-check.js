@@ -1,11 +1,25 @@
-// Итоговые стили — по шагам ТЗ (шаг 7 — в index.html, проверка в конце файла ТЗ)
+// Итоговые стили по шагам ТЗ. Шаги 7-9 меняют два файла, поэтому номера шагов названы явно
+step(1);
 log('стили подключены: ' + attr('link[rel="stylesheet"]', 'href'));
-log('h3: ' + css('h3', 'color'));
-log('стилей в атрибуте style: ' + count('[style]'));
+step(2);
 log('шрифт: ' + css('body', 'font-family'));
 log('цвет текста: ' + css('body', 'color'));
 log('фон: ' + css('body', 'background-color'));
+step(3);
 log('h1: ' + css('h1', 'font-size') + ' · ' + css('h1', 'color') + ' · ' + css('h1', 'text-align'));
-log('h2: ' + css('h2', 'font-size') + ' · ' + css('h2', 'color'));
+step(4);
+log('h2, размер: ' + css('h2', 'font-size'));
+step(5);
 log('пункт: ' + css('li', 'font-size') + ' · ' + css('li', 'line-height'));
-log('важное: ' + css('strong', 'color'));
+step(6);
+log('h2, цвет: ' + css('h2', 'color'));
+step(7);
+log('в span: ' + $$('ul li span').map((el) => el.textContent.trim()).join(' · '));
+log('span: ' + css('ul li span', 'font-weight') + ' · ' + css('ul li span', 'color'));
+step(8);
+log('h3: ' + css('h3', 'color'));
+log('стилей в атрибуте style: ' + count('[style]'));
+step(9);
+log('подвалов: ' + count('body > footer'));
+log('звонок: ' + attr('footer a', 'href').replace(/[\s()-]/g, ''));
+log('подвал: ' + css('footer', 'font-size') + ' · ' + css('footer', 'text-align') + ' · ' + css('footer', 'color'));

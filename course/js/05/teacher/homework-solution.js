@@ -1,15 +1,12 @@
-// JavaScript #5 · Домашнее задание · Тарифы такси — решение
+// JavaScript #5 · Домашнее задание · Тарифы такси: решение
 const carClass = "comfort";
 const distance = 14;
 const hour = 23;
 const promo = "ML10";
-const minPrice = 150;
+console.log("Заказ: " + distance + " км");
 
 let perKm;
 switch (carClass) {
-  case "economy":
-    perKm = 20;
-    break;
   case "comfort":
     perKm = 28;
     break;
@@ -37,29 +34,24 @@ console.log(discount);
 price = Math.round(price - price * discount / 100);
 console.log(price);
 
+const promoOff = promo ? 50 : 0;
+price -= promoOff;
+console.log(price);
+
 if (hour >= 22 || hour < 6) {
   price = Math.round(price * 1.2);
 }
-console.log(price);
+console.log("Итого: " + price + " сом");
 
-const promoOff = promo === "ML10" ? 0.1 : 0;
-price = Math.round(price * (1 - promoOff));
-console.log(price);
+// ОТВЕТЫ
+// 1) 40 км больше и 30, и 10: сработало бы первое true. Если «больше 10» стоит выше, скидка 15% никогда не наступит.
+// 2) Выполнение пойдёт в следующий case и перезапишет значение.
+// 3) switch: одно значение сравниваем с конкретными вариантами. if: для диапазонов (больше, меньше) и сложных условий.
 
+// ── БОНУС ──
+const minPrice = 150;
 if (price < minPrice) {
   price = minPrice;
 }
-console.log("Итого: " + price + " сом");
-
-if (!promo) {
-  console.log("Без промокода");
-} else {
-  console.log("Промокод: " + promo);
-}
-
+console.log(price);
 console.log(carClass === "business" ? "бизнес" : "обычный");
-
-// ОТВЕТЫ
-// 1) 40 км больше и 30, и 10 — сработало бы первое true. Строгое условие выше, иначе скидка 15% никогда не наступит.
-// 2) Выполнение «провалится» в следующий case и перезапишет значение.
-// 3) switch — когда одно значение сравниваем с конкретными вариантами. if — для диапазонов и сложных условий.

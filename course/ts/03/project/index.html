@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Карманный кот</title>
+</head>
+<body>
+  <h1>Карманный кот</h1>
+  <p id="bubble" role="status"></p>
+  <button id="cat" type="button" aria-label="Погладить кота">
+    <svg viewBox="0 0 320 300" aria-hidden="true">
+      <defs>
+        <clipPath id="above"><rect x="0" y="-40" width="320" height="246" /></clipPath>
+      </defs>
+
+      <g class="moon">
+        <path d="M36 6a26 26 0 1 0 14 42a22 22 0 0 1-14-42z" />
+        <circle cx="292" cy="96" r="3" /><circle cx="128" cy="14" r="2" /><circle cx="210" cy="10" r="2.5" /><circle cx="22" cy="104" r="2" />
+      </g>
+
+      <path class="box-in" d="M44 176h232l-14 40H58z" />
+
+      <g clip-path="url(#above)">
+        <g class="cat">
+          <path class="fur" d="M96 214c0-46 20-74 64-74s64 28 64 74z" />
+          <g class="ear left"><path class="fur" d="M88 92L82 26q0-8 8-4l50 32z" /><path class="pink" d="M97 74L95 42l26 17z" /></g>
+          <g class="ear right"><path class="fur" d="M232 92l6-66q0-8-8-4l-50 32z" /><path class="pink" d="M223 74l2-32-26 17z" /></g>
+          <ellipse class="fur" cx="160" cy="112" rx="82" ry="66" />
+          <path class="stripe" d="M160 50v24M140 53l3 19M180 53l-3 19M84 104l16 4M84 124l15-1M236 104l-16 4M236 124l-15-1" />
+          <ellipse class="light" cx="160" cy="142" rx="34" ry="25" />
+          <circle class="cheek" cx="104" cy="140" r="11" /><circle class="cheek" cx="216" cy="140" r="11" />
+
+          <g class="face open">
+            <ellipse class="ink" cx="124" cy="112" rx="13" ry="16" /><ellipse class="ink" cx="196" cy="112" rx="13" ry="16" />
+            <circle fill="#fff" cx="129" cy="106" r="5" /><circle fill="#fff" cx="201" cy="106" r="5" />
+          </g>
+          <path class="face closed line" d="M108 113q16 13 32 0M180 113q16 13 32 0" />
+          <path class="face joy line" d="M108 118q16-20 32 0M180 118q16-20 32 0" />
+          <g class="face cross">
+            <circle fill="#fff" cx="124" cy="114" r="15" /><circle fill="#fff" cx="196" cy="114" r="15" />
+            <circle class="ink" cx="128" cy="117" r="6" /><circle class="ink" cx="192" cy="117" r="6" />
+            <path class="fur" d="M102 92l46 8v10l-46-8zM218 92l-46 8v10l46-8z" />
+            <path class="line" d="M106 98l38 14M214 98l-38 14" />
+          </g>
+
+          <path class="pink" d="M152 130h16q3 0 1 3l-7 7q-2 2-4 0l-7-7q-2-3 1-3z" />
+          <path class="mouth smile line" d="M160 141q-2 12-16 9M160 141q2 12 16 9" />
+          <path class="mouth grump line" d="M145 156q15-13 30 0" />
+          <path class="mouth yum" d="M146 146h28q0 20-14 20t-14-20z" />
+          <path class="whisker" d="M92 148l-32-5M92 157l-31 6M228 148l32-5M228 157l31 6" />
+        </g>
+      </g>
+
+      <g class="box">
+        <path class="flap" d="M50 200L14 232l10 14 30-18zM270 200l36 32-10 14-30-18z" />
+        <rect class="front" x="48" y="200" width="224" height="88" rx="6" />
+        <path class="tape" d="M144 200h32v30h-32z" />
+        <path class="lid" d="M40 178q0-6 6-6h228q6 0 6 6v24q0 6-6 6H46q-6 0-6-6zM144 172h32v36h-32z" />
+        <text x="160" y="266">?</text>
+      </g>
+
+      <g class="paws">
+        <rect class="fur" x="88" y="186" width="44" height="34" rx="17" /><rect class="fur" x="188" y="186" width="44" height="34" rx="17" />
+        <path class="stripe thin" d="M103 208v9M117 208v9M203 208v9M217 208v9" />
+      </g>
+
+      <g class="thing fish">
+        <path d="M118 190q36-34 72 0l20-16q-5 16 0 32l-20-16q-36 34-72 0z" /><circle cx="136" cy="186" r="3.5" />
+      </g>
+      <g class="thing ball"><circle cx="262" cy="168" r="22" /><path d="M242 160q20 12 40 0M244 180q18-12 36 0" /></g>
+      <g class="zzz"><text x="250" y="66" font-size="32">Z</text><text x="276" y="36" font-size="24">z</text></g>
+    </svg>
+  </button>
+  <div id="buttons"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

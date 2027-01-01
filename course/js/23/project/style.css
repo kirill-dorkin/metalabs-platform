@@ -1,0 +1,42 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: "Avenir Next", "Segoe UI", Arial, sans-serif; background: #11162b; color: #f7efdf; }
+
+/* вечернее небо, горы и экран */
+header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px max(24px, calc((100% - 852px) / 2)) 64px; overflow: hidden; background: linear-gradient(#171d3c, #4a3566 62%, #c8645a); }
+header::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: -1px; height: 52px; background: #11162b; clip-path: polygon(0 70%, 12% 30%, 22% 58%, 36% 8%, 50% 62%, 63% 26%, 76% 66%, 88% 20%, 100% 55%, 100% 100%, 0 100%); }
+h1 { margin: 0 0 8px; font-size: 44px; line-height: 1; letter-spacing: -1px; }
+#about { margin: 0; max-width: 230px; font-size: 16px; line-height: 1.4; }
+.screen { position: relative; z-index: 1; flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; width: 300px; height: 150px; padding: 16px; border: 5px solid #0b0e1c; border-radius: 6px; background: #2a2745; color: #d5cfe6; text-align: center; transition: background 0.4s, color 0.4s, box-shadow 0.4s; }
+.screen p { margin: 0; font-size: 16px; }
+.screen.on { background: #fff1cf; color: #2a1c33; text-align: left; box-shadow: 0 0 60px 14px rgba(255, 226, 150, 0.55); }
+.screen.on b { font-size: 60px; }
+.screen.on strong { display: block; margin: 2px 0; font-size: 22px; line-height: 1.1; }
+
+main { max-width: 900px; margin: 0 auto; padding: 12px 24px 32px; }
+.days { display: flex; flex-wrap: wrap; gap: 8px; }
+.days input { position: absolute; opacity: 0; }
+.days span { display: block; padding: 12px 18px; border-radius: 99px; background: #232a4a; font-size: 16px; cursor: pointer; }
+.days input:checked + span { background: #ffd27a; color: #2a1c33; font-weight: 700; }
+.days input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+#text { margin: 20px 0 0; font-size: 18px; }
+#text:empty { display: none; }
+
+#films { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px 14px; margin: 20px 0 0; padding: 0; list-style: none; }
+#films:empty { height: 184px; background: linear-gradient(90deg, #1b2242 calc(100% - 14px), transparent 0) 0 0 / calc((100% + 14px) / 4) 100%; }
+.poster { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; border-radius: 10px; font-size: 64px; }
+.poster i { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 99px; background: #11162b; color: #ffd27a; font: 700 15px Arial, sans-serif; }
+#films h2 { margin: 10px 0 4px; font-size: 17px; line-height: 1.2; }
+#films p { margin: 0; font-size: 15px; line-height: 1.4; color: #c3c7de; }
+#films .time { color: #ffd27a; font-weight: 700; }
+
+@media (max-width: 560px) {
+  header { flex-direction: column; align-items: stretch; gap: 18px; padding: 22px 16px 60px; }
+  #about { max-width: none; }
+  .screen { width: 100%; height: 130px; }
+  main { padding: 12px 16px 28px; }
+  .days { gap: 6px; }
+  .days span { padding: 12px; }
+  #films { grid-template-columns: repeat(2, 1fr); }
+  #films:empty { background-size: calc((100% + 14px) / 2) 100%; }
+  .poster { aspect-ratio: 1; }
+}

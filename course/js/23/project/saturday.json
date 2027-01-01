@@ -1,0 +1,6 @@
+[
+  { "title": "Снежный барс", "genre": "приключения", "price": 300, "rating": 8.8, "times": ["19:30", "21:45"], "picture": "🐆", "colors": ["#d9e6f2", "#4a6f9c"] },
+  { "title": "Полночный лагман", "genre": "комедия", "price": 250, "rating": 8.2, "times": ["20:00", "23:59"], "picture": "🍜", "colors": ["#f6c667", "#b5402f"] },
+  { "title": "Город под озером", "genre": "фантастика", "price": 300, "rating": 8.5, "times": ["21:00"], "picture": "🌊", "colors": ["#63d0c0", "#1f4f78"] },
+  { "title": "Кот-космонавт", "genre": "мультфильм", "price": 180, "rating": 7.9, "times": ["19:00"], "picture": "🐈", "colors": ["#6fc2d8", "#2b4a9b"] }
+]

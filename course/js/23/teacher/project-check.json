@@ -1,0 +1,7 @@
+[
+  "const c = await getJSON('cinema.json'); return c.name === 'Кино «Луч»'",
+  "const until = async (ok) => { for (let i = 0; i < 20 && !ok(); i++) await new Promise((r) => setTimeout(r, 100)); return ok(); }; const $ = (s) => document.querySelector(s); return until(() => $('#name').textContent === 'Кино «Луч»' && $('#about').textContent.includes('плед'))",
+  "const until = async (ok) => { for (let i = 0; i < 20 && !ok(); i++) await new Promise((r) => setTimeout(r, 100)); return ok(); }; const $ = (s) => document.querySelector(s); return until(() => document.querySelectorAll('#films li').length === 4 && $('#films h2').textContent === 'Тайна старой юрты' && $('#text').textContent === '')",
+  "const until = async (ok) => { for (let i = 0; i < 20 && !ok(); i++) await new Promise((r) => setTimeout(r, 100)); return ok(); }; const $ = (s) => document.querySelector(s); await until(() => $('#films li')); $('[value=\"saturday.json\"]').click(); const sat = await until(() => $('#films h2')?.textContent === 'Снежный барс'); $('[value=\"sunday.json\"]').click(); return sat && until(() => !$('#films li') && $('#text').textContent === 'Афиши на этот день пока нет')",
+  "const until = async (ok) => { for (let i = 0; i < 20 && !ok(); i++) await new Promise((r) => setTimeout(r, 100)); return ok(); }; const $ = (s) => document.querySelector(s); return until(() => $('#screen').classList.contains('on') && $('#screen').textContent.includes('Снежный барс'))"
+]

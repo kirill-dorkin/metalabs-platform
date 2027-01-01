@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Умный светофор</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Умный светофор</h1>
+    <button id="time" aria-label="Который час, нажмите и поменяйте">14:00</button>
+  </header>
+
+  <main>
+    <section class="signals" aria-live="polite">
+      <div class="light" id="light" role="img" aria-label="Светофор не горит"><i class="red"></i><i class="yellow"></i><i class="green"></i></div>
+      <div class="board"><small>Водителям</small><b id="board"></b></div>
+      <div class="sign" id="sign"></div>
+      <div class="board small"><small>Пешеходам</small><b id="walkBoard"></b></div>
+    </section>
+
+    <svg class="street" viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <radialGradient id="glow"><stop offset="0" stop-color="#ffe3a0" stop-opacity=".95"/><stop offset=".35" stop-color="#ffd27a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
+        <g id="tree"><circle r="21" fill="#4f9a63"/><circle cx="-5" cy="-6" r="13" fill="#68b57b"/></g>
+      </defs>
+      <rect width="600" height="300" fill="#a9d3a4"/>
+      <path d="M0 62H600V238H0Z" fill="#d9d6cf"/>
+      <path d="M318 0h84v300h-84z" fill="#d9d6cf"/>
+      <path d="M0 84H600V216H0Z" fill="#434a59"/>
+      <path d="M0 150H300M420 150H600" stroke="#fff" stroke-width="4" stroke-dasharray="26 20" opacity=".75"/>
+      <path d="M304 88V212" stroke="#fff" stroke-width="6"/>
+      <path d="M322 94H398M322 118H398M322 142H398M322 166H398M322 190H398M322 210H398" stroke="#fff" stroke-width="12"/>
+      <use href="#tree" x="60" y="30"/><use href="#tree" x="180" y="26"/><use href="#tree" x="490" y="30"/><use href="#tree" x="120" y="272"/><use href="#tree" x="250" y="270"/><use href="#tree" x="465" y="272"/><use href="#tree" x="560" y="268"/>
+      <g id="beams"></g>
+      <g id="walkersArt"></g>
+      <g id="carsArt"></g>
+      <rect class="dark" width="600" height="300"/>
+      <g class="lamps"><circle cx="130" cy="74" r="66" fill="url(#glow)"/><circle cx="290" cy="74" r="66" fill="url(#glow)"/><circle cx="450" cy="74" r="66" fill="url(#glow)"/><circle cx="200" cy="226" r="66" fill="url(#glow)"/><circle cx="410" cy="226" r="66" fill="url(#glow)"/></g>
+    </svg>
+
+    <section class="controls">
+      <div><span>Машины</span><button data-of="cars" data-add="-1" aria-label="Меньше машин">−</button><output id="cars">6</output><button data-of="cars" data-add="1" aria-label="Больше машин">+</button></div>
+      <div><span>Пешеходы</span><button data-of="walkers" data-add="-1" aria-label="Меньше пешеходов">−</button><output id="walkers">2</output><button data-of="walkers" data-add="1" aria-label="Больше пешеходов">+</button></div>
+      <button id="special" aria-pressed="false">Скорая</button>
+    </section>
+  </main>
+
+  <script src="city.js"></script>
+  <script id="brain" src="script.js"></script>
+  <script src="view.js"></script>
+</body>
+</html>
