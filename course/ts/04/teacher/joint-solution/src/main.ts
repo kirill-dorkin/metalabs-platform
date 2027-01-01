@@ -1,4 +1,4 @@
-// TypeScript #4 · Вместе · Утилиты каталога — решение
+// TypeScript #4 · Практика урока · Утилиты каталога: решение
 interface Product { id: number; title: string; price: number; category: string }
 const products: Product[] = [
   { id: 1, title: "Uno", price: 450, category: "игры" },
@@ -40,16 +40,6 @@ function column<T>(items: T[], key: keyof T) {
 }
 console.log(column(products, "price").join(", "));
 
-function groupBy<T>(items: T[], key: keyof T): Record<string, T[]> {
-  const groups: Record<string, T[]> = {};
-  for (const item of items) {
-    const k = String(item[key]);
-    groups[k] = [...(groups[k] ?? []), item];
-  }
-  return groups;
-}
-console.log(Object.keys(groupBy(products, "category")).join(", "));
-
 type NewProduct = Omit<Product, "id">;
 function addProduct(list: Product[], data: NewProduct): Product[] {
   const id = Math.max(0, ...list.map((p) => p.id)) + 1;
@@ -58,3 +48,14 @@ function addProduct(list: Product[], data: NewProduct): Product[] {
 const next = addProduct(products, { title: "Пазл", price: 650, category: "игры" });
 const added = next[next.length - 1];
 console.log(added.id, added.title);
+
+function groupBy<T>(items: T[], key: keyof T): Record<string, T[]> {
+  const result: Record<string, T[]> = {};
+  for (const item of items) {
+    const k = String(item[key]);
+    if (!result[k]) result[k] = [];
+    result[k].push(item);
+  }
+  return result;
+}
+console.log(Object.keys(groupBy(products, "category")).join(", "));

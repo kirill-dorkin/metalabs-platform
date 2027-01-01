@@ -15,7 +15,10 @@
 
 
 // ── ШАГ 1 · КОНТЕКСТ ЯЗЫКА ─────────────────────────────────────
-// Что: src/LangContext.tsx:
+// Что: новый файл src/LangContext.tsx. Сначала импорт, сразу для шагов 1 и 2:
+//        import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+//        import { texts, type Lang, type TextKey } from "./texts";
+//
 //        type LangValue = { lang: Lang; setLang: (l: Lang) => void; t: (key: TextKey) => string };
 //        const LangContext = createContext<LangValue | null>(null);
 
@@ -25,6 +28,7 @@
 // Что: LangProvider — состояние lang ("ru"), функция t(key) => texts[lang][key],
 //      useEffect: console.log("Язык: " + lang), зависимость [lang].
 //      useLang() — useContext + ошибка вне провайдера.
+//      В App.tsx сверху: import { LangProvider } from "./LangContext";
 //      В App: <LangProvider><Shop /></LangProvider>.
 // Проверка: Язык: ru
 
@@ -64,8 +68,11 @@
 
 
 // ── ШАГ 7 · ЯЗЫК ЗАПОМИНАЕТСЯ ──────────────────────────────────
-// Что: начальный lang из localStorage (useState с функцией),
-//      сохранение — localStorage.setItem в том же эффекте.
+// Что: в LangProvider начальный lang берём из localStorage:
+//        useState<Lang>(() => (localStorage.getItem("lang") ?? "ru") as Lang)
+//      Язык хранится строкой, поэтому JSON.parse не нужен. В первый раз там
+//      ничего нет: берём "ru". Запись as Lang та же, что в шаге 4.
+//      В том же эффекте сохраняем: localStorage.setItem("lang", lang).
 // Действие: выберите Кыргызча, потом обновите страницу (F5).
 // Проверка: Язык: ky
 // Страница: Дүкөн

@@ -1,0 +1,8 @@
+[
+  "const cat = ask(1), wall = ask(6); return cat.status === 201 && cat.body.from === 'Бегимай' && cat.body.sent.startsWith('cat.gif') && wall.body.length === 5",
+  "const a = ask(1), b = ask(2); return a.body.url === '/files/cat.gif' && b.body.url === '/files/cat.gif' && ask(6).body.length === 5",
+  "const photo = ask(3), joker = ask(4); return photo.status === 400 && photo.body.message.includes('/gif/') && joker.status === 201 && ask(6).body.length === 4",
+  "const joker = ask(4); return joker.status === 400 && joker.body.message === 'Внутри файла не гифка' && ask(1).status === 201 && ask(6).body.length === 3",
+  "const last = ask(5); return last.status === 429 && ask(6).body.length === 2",
+  "const a = ask(1).body.url, b = ask(2).body.url, log = document.querySelector('.t').textContent; return /^\\/files\\/[0-9a-f-]{36}\\.gif$/.test(a) && a !== b && log.includes('Бегимай: гифка лежит в файле ' + a.slice(7)) && log.includes('Нурлан: гифка лежит в файле ' + b.slice(7))"
+]

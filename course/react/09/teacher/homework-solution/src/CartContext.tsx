@@ -2,18 +2,25 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Product } from "./products";
 
+// строка корзины: товар и сколько его штук
 type CartItem = { product: Product; qty: number };
 type CartValue = {
   items: CartItem[];
   count: number;
   total: number;
-  add: (p: Product) => void;
-  changeQty: (id: number, delta: number) => void;
-  remove: (id: number) => void;
-  clear: () => void;
+  add: (product: Product) => void;
+  remove: (product: Product) => void;
+  changeQty: (product: Product, delta: number) => void; // бонус
+  clear: () => void; // бонус
 };
 
 const CartContext = createContext<CartValue | null>(null);
+
+export function useCart() {
+  const value = useContext(CartContext);
+  if (!value) throw new Error("useCart нужен внутри CartProvider");
+  return value;
+}
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => JSON.parse(localStorage.getItem("cart") ?? "[]"));
@@ -22,36 +29,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
     localStorage.setItem("cart", JSON.stringify(items));
   }, [items]);
 
-  // вычисляем — не храним
-  const count = items.reduce((s, i) => s + i.qty, 0);
-  const total = items.reduce((s, i) => s + i.qty * i.product.price, 0);
+  // вычисляем, не храним
+  const count = items.reduce((sum, i) => sum + i.qty, 0);
+  const total = items.reduce((sum, i) => sum + i.qty * i.product.price, 0);
 
-  function add(p: Product) {
-    const exists = items.some((i) => i.product.id === p.id);
-    setItems(exists ? items.map((i) => (i.product.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...items, { product: p, qty: 1 }]);
-    console.log("Добавлен: " + p.title);
+  function add(product: Product) {
+    const inCart = items.some((i) => i.product.id === product.id);
+    if (inCart) setItems(items.map((i) => (i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i)));
+    else setItems([...items, { product, qty: 1 }]);
+    console.log("Добавлен: " + product.title);
   }
 
-  function remove(id: number) {
-    const item = items.find((i) => i.product.id === id);
-    setItems(items.filter((i) => i.product.id !== id));
-    console.log("Удалён: " + item?.product.title);
+  function remove(product: Product) {
+    setItems(items.filter((i) => i.product.id !== product.id));
+    console.log("Удалён: " + product.title);
   }
 
-  function changeQty(id: number, delta: number) {
-    const item = items.find((i) => i.product.id === id);
-    if (!item) return;
-    if (item.qty + delta <= 0) return remove(id);
-    setItems(items.map((i) => (i.product.id === id ? { ...i, qty: i.qty + delta } : i)));
+  // ── БОНУС · КОЛИЧЕСТВО И ЗАКАЗ ──
+  function changeQty(product: Product, delta: number) {
+    const next = items.map((i) => (i.product.id === product.id ? { ...i, qty: i.qty + delta } : i));
+    if (next.some((i) => i.qty === 0)) remove(product);
+    else setItems(next);
   }
 
   const clear = () => setItems([]);
 
-  return <CartContext.Provider value={{ items, count, total, add, changeQty, remove, clear }}>{children}</CartContext.Provider>;
-}
-
-export function useCart() {
-  const value = useContext(CartContext);
-  if (!value) throw new Error("useCart — только внутри CartProvider");
-  return value;
+  return (
+    <CartContext.Provider value={{ items, count, total, add, remove, changeQty, clear }}>
+      {children}
+    </CartContext.Provider>
+  );
 }

@@ -1,0 +1,7 @@
+[
+  "",
+  "return document.querySelectorAll('.house .window').length === 6",
+  "const tick = async () => { for (let k = 0; k < 5; k++) await null; }, n = (s) => document.querySelectorAll(s).length, before = n('.light'); document.querySelector('.light').click(); await tick(); return before === 6 && n('.light') === 5 && n('.dark') === 1",
+  "const tick = async () => { for (let k = 0; k < 5; k++) await null; }, text = () => document.querySelector('.counter').textContent, before = text(); document.querySelector('.light').click(); await tick(); return before === 'Не спят: 6' && text() === 'Не спят: 5'",
+  "const tick = async () => { for (let k = 0; k < 5; k++) await null; }, n = (s) => document.querySelectorAll(s).length, early = n('.morning'); while (n('.light')) { document.querySelector('.light').click(); await tick(); } const night = n('.night') === 1 && n('.dark') === 6; document.querySelector('.morning').click(); await tick(); return early === 0 && night && n('.light') === 6 && n('.night') === 0"
+]

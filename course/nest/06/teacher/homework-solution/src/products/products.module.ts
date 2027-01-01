@@ -1,9 +1,9 @@
 import {
-  BadRequestException, Controller, Delete, FileTypeValidator, Get, HttpCode, Injectable, MaxFileSizeValidator, Module,
-  NotFoundException, Param, ParseFilePipe, ParseIntPipe, Post, UploadedFile, UploadedFiles, UseInterceptors,
+  BadRequestException, CanActivate, Controller, Delete, ExecutionContext, FileTypeValidator, ForbiddenException, Get, HttpCode,
+  Injectable, MaxFileSizeValidator, Module, NotFoundException, Param, ParseFilePipe, ParseIntPipe, Post, UnauthorizedException,
+  UploadedFile, UploadedFiles, UseGuards, UseInterceptors,
 } from "@nestjs/common";
 import { FileInterceptor, FilesInterceptor } from "@nestjs/platform-express";
-import { Throttle } from "@nestjs/throttler";
 import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
@@ -19,6 +19,17 @@ const imagePipe = () => new ParseFilePipe({
   ],
 });
 
+// менять магазин можно только с ключом
+@Injectable()
+export class ApiKeyGuard implements CanActivate {
+  canActivate(context: ExecutionContext): boolean {
+    const key = context.switchToHttp().getRequest().headers["x-api-key"];
+    if (!key) throw new UnauthorizedException("Нужен ключ API");
+    if (key !== "secret") throw new ForbiddenException("Неверный ключ API");
+    return true;
+  }
+}
+
 @Injectable()
 export class ProductsService {
   private products: Product[] = [
@@ -32,10 +43,15 @@ export class ProductsService {
     return p;
   }
 
-  private async store(file: Express.Multer.File) {
+  // расширение по первым байтам файла
+  private ext(file: Express.Multer.File) {
     const ext = imageExt(file.buffer);
     if (!ext) throw new BadRequestException("Файл не похож на картинку");
-    const name = randomUUID() + ext;
+    return ext;
+  }
+
+  private async store(file: Express.Multer.File) {
+    const name = randomUUID() + this.ext(file);
     await mkdir(IMAGES, { recursive: true });
     await writeFile(join(IMAGES, name), file.buffer);
     return "/images/" + name;
@@ -61,6 +77,7 @@ export class ProductsService {
 
   async addGallery(id: number, files: Express.Multer.File[]) {
     const p = this.find(id);
+    for (const f of files) this.ext(f); // сначала проверяем все файлы, потом сохраняем
     for (const f of files) p.gallery.push(await this.store(f));
     return p;
   }
@@ -73,13 +90,14 @@ export class ProductsController {
   @Get(":id") one(@Param("id", ParseIntPipe) id: number) { return this.products.find(id); }
 
   @Post(":id/image")
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor("file"))
   setImage(@Param("id", ParseIntPipe) id: number, @UploadedFile(imagePipe()) file: Express.Multer.File) {
     return this.products.setImage(id, file);
   }
 
-  @Delete(":id/image") @HttpCode(204)
+  @Delete(":id/image")
+  @HttpCode(204)
+  @UseGuards(ApiKeyGuard)
   async removeImage(@Param("id", ParseIntPipe) id: number) { await this.products.removeImage(id); }
 
   @Post(":id/gallery")

@@ -1,7 +1,9 @@
 // ═══════════════════════════════════════════════════════════════
-//  NestJS #8 · Практика вместе · ТЗ: склад в базе
+//  NestJS #8 · Практика · ТЗ: склад в базе
 //
-//  Запуск: один раз «npm install», потом «npm start» — создаст базу prisma/dev.db и запустит сервер.
+//  Начало: один раз «npm install», потом шаг 1. Пока в схеме нет моделей, «npm run db», «npm start» и проверки
+//  остановятся с ошибкой «You don't have any models defined».
+//  Запуск после шага 1: «npm start», он создаст базу prisma/dev.db и запустит сервер.
 //  Посмотреть таблицы: «npm run studio» — откроется Prisma Studio в браузере.
 //  Проверка: «npm run check:api» — ОЧИЩАЕТ базу и печатает ответы по шагам.
 //  Проверка типов: «npm run check».
@@ -14,9 +16,8 @@
 // ── ШАГ 1 · СХЕМА ──────────────────────────────────────────────
 // Что: prisma/schema.prisma —
 //        model Category { id Int @id @default(autoincrement())  name String  slug String @unique  products Product[] }
-//        model Product  { id Int @id @default(autoincrement())  title String  price Int  stock Int @default(0)
-//                         categoryId Int  category Category @relation(fields: [categoryId], references: [id])
-//                         createdAt DateTime @default(now()) }
+//        model Product  { id Int @id @default(autoincrement())  title String  price Int
+//                         categoryId Int  category Category @relation(fields: [categoryId], references: [id]) }
 //      В терминале: npm run db — создаст таблицы и TypeScript-клиент.
 // Итог: npm run studio — две пустые таблицы.
 // Подсказка: каждое поле — с новой строки. @unique — в таблице не будет двух одинаковых slug.
@@ -31,6 +32,7 @@
 //        @Global() @Module({ providers: [PrismaService], exports: [PrismaService] }) export class PrismaModule {}
 //      AppModule — imports: [PrismaModule, CatalogModule]. CatalogService — constructor(private readonly prisma: PrismaService).
 // Подсказка: PrismaClient — из "@prisma/client". Он знает ваши модели: this.prisma.category, this.prisma.product.
+//            onModuleDestroy Nest вызывает, когда сервер закрывают: отключаемся от базы ($disconnect).
 
 
 
@@ -53,10 +55,11 @@
 
 // ── ШАГ 4 · ЧИТАТЬ ─────────────────────────────────────────────
 // Что: products — findMany({ where: categoryId ? { categoryId } : {}, orderBy: { id: "asc" } }).
-//      product — findUnique({ where: { id }, include: { category: true } }) — нет → 404 «Нет товара 1».
+//      product — findUnique({ where: { id }, include: { category: true } }) — нет → 404 «Нет товара 99» (номер из адреса).
 //      categories — findMany({ include: { _count: { select: { products: true } } } }).
 // Проверка: GET /products?categoryId=1 → 200 · 2 шт.
 //           GET /products/1 → 200 · #1 Чай · 60 сом · Напитки
+//           GET /products/99 → 404 · Нет товара 99
 //           GET /categories → 200 · Напитки (2), Снеки (1)
 // Подсказка: include — «приложи связанную запись», _count — «посчитай связанные».
 

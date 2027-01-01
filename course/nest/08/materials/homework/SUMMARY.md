@@ -17,6 +17,7 @@
 
 ## Запросы (queries)
 - `findMany({ where, orderBy, skip, take })`.
+- `orderBy`: `"asc"` по возрастанию, `"desc"` по убыванию.
 - `findUnique` → null, `create`, `update`, `delete`.
 - `count`, `aggregate`, `$transaction([…])`.
 

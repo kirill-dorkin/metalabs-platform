@@ -11,6 +11,8 @@
 //  сначала. Это нормально: повторите действия.
 //
 //  Сегодня появятся новые файлы: src/ThemeContext.tsx и src/UserContext.tsx.
+//  На уроке нужны шаги 1–5. Шаги 6–8 по желанию: в классе, если осталось
+//  время, или дома.
 // ═══════════════════════════════════════════════════════════════
 
 
@@ -26,7 +28,10 @@
 
 
 // ── ШАГ 2 · КОНТЕКСТ (новое: createContext) ────────────────────
-// Что: новый файл src/ThemeContext.tsx:
+// Что: новый файл src/ThemeContext.tsx. Первая строка с импортом сразу для
+//      шагов 2–4. ReactNode это тот же тип, что React.ReactNode из React #2:
+//        import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+//
 //        type Theme = "light" | "dark";
 //        type ThemeValue = { theme: Theme; toggle: () => void };
 //        const ThemeContext = createContext<ThemeValue | null>(null);
@@ -39,6 +44,7 @@
 //        useEffect: document.body.className = theme;
 //                   console.log("Тема: " + theme);   — зависимость [theme]
 //        return <ThemeContext.Provider value={{ theme, toggle }}>{children}</ThemeContext.Provider>
+//      В App.tsx сверху: import { ThemeProvider } from "./ThemeContext";
 //      В App оберните всё: <ThemeProvider><Layout /></ThemeProvider>.
 // Проверка: Тема: light
 
@@ -57,6 +63,7 @@
 // ── ШАГ 5 · БЕЗ ПЕРЕДАЧИ ───────────────────────────────────────
 // Что: уберите theme/onToggle из Layout и Header.
 //      ThemeButton: const { theme, toggle } = useTheme().
+//      useTheme допишите в импорт рядом с ThemeProvider.
 //      Карточка <div className={"card " + theme}>Меню дня: латте</div> в Layout —
 //      тоже через useTheme.
 // Действие: нажмите «Тёмная».
@@ -65,9 +72,15 @@
 
 
 // ── ШАГ 6 · ВТОРОЙ КОНТЕКСТ: ПОЛЬЗОВАТЕЛЬ ──────────────────────
-// Что: src/UserContext.tsx — так же: { user: string | null; login(name); logout() },
-//      UserProvider, useUser(). login: console.log("Вход: " + name),
-//      logout: console.log("Выход").
+// Что: новый файл src/UserContext.tsx, устроен как ThemeContext.tsx: импорт,
+//      тип, контекст, UserProvider и useUser(). Тип значения:
+//        type UserValue = {
+//          user: string | null;
+//          login: (name: string) => void;
+//          logout: () => void;
+//        };
+//      login: запоминает имя и console.log("Вход: " + name),
+//      logout: user снова null и console.log("Выход").
 //      В Header: <span className="user">{user ?? "Гость"}</span> и кнопка «Выйти»
 //      (только если user есть). В Layout — LoginForm: input + «Войти».
 //      Провайдеры можно вкладывать: <ThemeProvider><UserProvider>…
@@ -85,8 +98,11 @@
 
 
 // ── ШАГ 8 · ТЕМА ЗАПОМИНАЕТСЯ ──────────────────────────────────
-// Что: в ThemeProvider: начальное значение из localStorage
-//      (useState с функцией), в эффекте — localStorage.setItem("theme", theme).
+// Что: в ThemeProvider начальное значение темы берём из localStorage:
+//        useState<Theme>(() => localStorage.getItem("theme") === "dark" ? "dark" : "light")
+//      Тема хранится строкой, поэтому JSON.parse не нужен. После сравнения
+//      может получиться только "dark" или "light", поэтому TypeScript согласен.
+//      В эффекте сохраняем: localStorage.setItem("theme", theme).
 // Действие: сохраните файл (тема снова светлая), нажмите «Тёмная»,
 //           обновите страницу (F5).
 // Проверка: Тема: light

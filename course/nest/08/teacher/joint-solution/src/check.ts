@@ -48,6 +48,7 @@ async function main() {
   await show("POST", "/products", { title: "Чипсы", price: 80, categoryId: 2 }, product);
   await show("GET", "/products?categoryId=1");
   await show("GET", "/products/1", undefined, product);
+  await show("GET", "/products/99", undefined, product);
   await show("GET", "/categories", undefined, counts);
 
   // перезапуск сервера: память пропала, а база — нет

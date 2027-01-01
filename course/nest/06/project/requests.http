@@ -1,0 +1,17 @@
+### Бегимай шлёт рыжего кота
+POST http://localhost:3000/friends/begimai
+
+### Нурлан шлёт чёрного кота
+POST http://localhost:3000/friends/nurlan
+
+### Айбек шлёт фото
+POST http://localhost:3000/friends/aibek
+
+### Шутник шлёт текст под видом гифки
+POST http://localhost:3000/friends/joker
+
+### Тимур шлёт пятый файл за минуту
+POST http://localhost:3000/friends/timur
+
+### Стена
+GET http://localhost:3000/gifs

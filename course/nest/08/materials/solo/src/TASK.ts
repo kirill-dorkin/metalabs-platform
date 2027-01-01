@@ -1,7 +1,9 @@
 // ═══════════════════════════════════════════════════════════════
 //  NestJS #8 · Самостоятельно · ТЗ: библиотека в базе
 //
-//  Запуск: «npm install» один раз, потом «npm start». Таблицы: «npm run studio».
+//  Начало: один раз «npm install», потом шаг 1. Пока в схеме нет моделей, «npm run db», «npm start» и проверки
+//  остановятся с ошибкой «You don't have any models defined».
+//  Запуск после шага 1: «npm start». Таблицы: «npm run studio».
 //  Проверка: «npm run check:api» — ОЧИЩАЕТ базу. Проверка типов: «npm run check».
 //
 //  Готово: PrismaService и PrismaModule (как на складе), LibraryController (пути), заготовка LibraryService.
@@ -23,9 +25,11 @@
 // ── ШАГ 2 · АВТОРЫ ─────────────────────────────────────────────
 // Что: LibraryService — constructor(private readonly prisma: PrismaService).
 //      createAuthor — author.create. author(id) — findUnique + include: { books: { orderBy: { year: "asc" } } },
-//      нет → 404 «Нет автора 1».
+//      нет → 404 «Нет автора 99» (номер из адреса).
 // Проверка: POST /authors → 201 · #1 Айтматов
 //           POST /authors → 201 · #2 Булгаков
+//           GET /authors/99 → 404 · Нет автора 99
+// Подсказка: автора вместе с книгами (include и orderBy) проверите в шаге 3, строкой GET /authors/1: книг пока нет.
 
 
 

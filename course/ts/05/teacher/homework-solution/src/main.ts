@@ -1,4 +1,5 @@
-// TypeScript #5 · Домашнее задание · Корзина и заказ — решение
+// TypeScript #5 · Домашнее задание · Корзина и заказ: решение
+// Шаги 1 и 2
 class Product {
   constructor(
     public readonly id: number,
@@ -7,90 +8,122 @@ class Product {
     private discount = 0,
   ) {}
 
-  getPriceWithDiscount(): number {
+  get finalPrice(): number {
     return this.price - (this.price * this.discount) / 100;
   }
 }
 
 const headphones = new Product(1, "Наушники", 2500, 10);
-console.log(headphones.getPriceWithDiscount());
-const lamp = new Product(2, "Лампа", 900);
-console.log(lamp.getPriceWithDiscount());
+console.log(headphones.title, headphones.price);
 
+const lamp = new Product(2, "Лампа", 900);
+console.log(headphones.finalPrice, lamp.finalPrice);
+
+// Шаги 3 и 4
 class Cart {
   private items: { product: Product; qty: number }[] = [];
 
   add(product: Product, qty = 1): void {
-    const line = this.items.find((l) => l.product.id === product.id);
-    if (line) line.qty += qty;
+    const item = this.items.find((i) => i.product.id === product.id);
+    if (item) item.qty += qty;
     else this.items.push({ product, qty });
   }
 
   get count(): number {
-    return this.items.reduce((s, l) => s + l.qty, 0);
-  }
-
-  total(): number {
-    return this.items.reduce((s, l) => s + l.product.getPriceWithDiscount() * l.qty, 0);
+    return this.items.reduce((sum, i) => sum + i.qty, 0);
   }
 
   lines(): string[] {
-    return this.items.map((l) => l.product.title + " × " + l.qty);
+    return this.items.map((i) => i.product.title + ": " + i.qty + " шт");
   }
 
-  remove(id: number): void {
-    this.items = this.items.filter((l) => l.product.id !== id);
+  get total(): number {
+    return this.items.reduce((sum, i) => sum + i.product.finalPrice * i.qty, 0);
   }
 }
 
 const cart = new Cart();
 cart.add(headphones);
 cart.add(lamp, 2);
-cart.add(headphones);
+cart.add(headphones, 2);
 console.log(cart.count);
-console.log(cart.total());
+
 console.log(cart.lines().join(", "));
-cart.remove(2);
-console.log(cart.total());
+console.log(cart.total);
 
-interface Logger {
-  log(message: string): void;
+// Шаг 5
+interface Delivery {
+  cost(total: number): number;
 }
 
-class ConsoleLogger implements Logger {
-  log(message: string): void {
-    console.log("[LOG] " + message);
+class Courier implements Delivery {
+  cost(total: number): number {
+    return total >= 3000 ? 0 : 200;
   }
 }
 
-class MemoryLogger implements Logger {
-  messages: string[] = [];
-  log(message: string): void {
-    this.messages.push(message);
+class Pickup implements Delivery {
+  cost(total: number): number {
+    return 0;
   }
 }
 
-new ConsoleLogger().log("старт");
+const courier = new Courier();
+console.log(courier.cost(2999), courier.cost(3000), new Pickup().cost(500));
 
-class OrderService {
-  constructor(private logger: Logger) {}
+// Шаги 6 и 7
+class Order {
+  constructor(private cart: Cart, private delivery: Delivery) {}
 
-  checkout(cart: Cart): number {
-    const sum = cart.total();
-    this.logger.log("Заказ на " + sum + " сом");
-    return sum;
+  get sum(): number {
+    return this.cart.total + this.delivery.cost(this.cart.total);
+  }
+
+  receipt(): string[] {
+    const cost = this.delivery.cost(this.cart.total);
+    return [
+      ...this.cart.lines(),
+      "Доставка: " + (cost === 0 ? "бесплатно" : cost + " сом"),
+      "Итого: " + this.sum + " сом",
+    ];
   }
 }
 
-new OrderService(new ConsoleLogger()).checkout(cart);
+const order = new Order(cart, courier);
+console.log(order.sum);
 
-const memory = new MemoryLogger();
-new OrderService(memory).checkout(cart);
-console.log(memory.messages.length, memory.messages[0]);
+const small = new Cart();
+small.add(lamp);
+const smallOrder = new Order(small, courier);
+console.log(smallOrder.sum, new Order(small, new Pickup()).sum);
 
-console.log(headphones instanceof Product, memory instanceof ConsoleLogger);
+smallOrder.receipt().forEach((line) => console.log(line));
+order.receipt().forEach((line) => console.log(line));
+
+// БОНУС
+class Express implements Delivery {
+  constructor(private price: number) {}
+
+  cost(total: number): number {
+    return this.price;
+  }
+}
+console.log(new Order(cart, new Express(350)).sum);
+
+class TestDelivery implements Delivery {
+  asked: number[] = [];
+
+  cost(total: number): number {
+    this.asked.push(total);
+    return 0;
+  }
+}
+const test = new TestDelivery();
+console.log(new Order(cart, test).sum === cart.total ? test.asked[0] : "сумма не та");
+
+console.log(headphones instanceof Product, new Pickup() instanceof Courier);
 
 // ОТВЕТЫ
-// 1) Класс — чертёж: по нему через new создаётся сколько угодно объектов с одинаковыми полями и методами.
-// 2) Чтобы список меняли только методы корзины — никто не положит туда неправильные данные в обход add.
-// 3) Сервис зависит только от интерфейса: в приложении даём ConsoleLogger, в тестах — MemoryLogger. Это внедрение зависимостей.
+// 1) Класс это чертёж: по нему через new создают сколько угодно объектов с одинаковыми полями и методами.
+// 2) Чтобы список меняли только методы корзины: никто не положит туда лишнее в обход add.
+// 3) Заказ знает только интерфейс: курьера, самовывоз или доставку для проверки подставляют снаружи, а код Order не меняется. Это внедрение зависимостей.

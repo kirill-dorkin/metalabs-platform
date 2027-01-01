@@ -1,0 +1,29 @@
+### Айдана заказывает песню
+POST http://localhost:3000/tracks
+Content-Type: application/json
+
+{ "title": "Огни Иссык-Куля", "cover": "🌊", "guestId": 1 }
+
+### Тимур заказывает ту же песню
+POST http://localhost:3000/tracks
+Content-Type: application/json
+
+{ "title": "Огни Иссык-Куля", "cover": "🔥", "guestId": 4 }
+
+### Тимур заказывает другую
+POST http://localhost:3000/tracks
+Content-Type: application/json
+
+{ "title": "Танцуй, маршрутка", "cover": "🚌", "guestId": 4 }
+
+### Заказ от гостя 9, которого не звали
+POST http://localhost:3000/tracks
+Content-Type: application/json
+
+{ "title": "Песня без приглашения", "cover": "👻", "guestId": 9 }
+
+### Весь плейлист
+GET http://localhost:3000/tracks
+
+### Кто сколько заказал
+GET http://localhost:3000/guests

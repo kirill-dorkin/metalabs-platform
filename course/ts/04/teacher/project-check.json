@@ -1,0 +1,6 @@
+[
+  "const c = document.querySelectorAll('#cards li'); return c.length === 6 && c[0].textContent.includes('Мафия') && c[0].textContent.includes('до 12 человек')",
+  "const [games, food] = document.querySelectorAll('#tabs button'), list = document.querySelector('#cards'); food.click(); const ate = list.children.length === 6 && list.textContent.includes('Лагман') && list.textContent.includes('280 сом') && !list.textContent.includes('Мафия'); games.click(); return ate && list.children.length === 6 && list.textContent.includes('до 12 человек')",
+  "const g = document.querySelector('#game.open small'), f = document.querySelector('#food.open small'); return Boolean(g && f) && /^до \\d+ человек$/.test(g.textContent) && /^\\d+ сом$/.test(f.textContent)",
+  "const [game, food] = document.querySelectorAll('#buttons button'), see = (g, f) => document.querySelector('#game b').textContent === g && document.querySelector('#food b').textContent === f; Math.random = () => 0; game.click(); food.click(); const first = see('Мафия', 'Пицца'); Math.random = () => 0.99; game.click(); const half = see('Караоке', 'Пицца'); food.click(); return first && half && see('Караоке', 'Арбуз')"
+]

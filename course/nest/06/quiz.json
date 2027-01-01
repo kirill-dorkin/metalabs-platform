@@ -31,7 +31,7 @@
     { "id": "magic", "skill": "validate", "slide": "magic", "type": "single",
       "text": "Почему FileTypeValidator недостаточно?",
       "options": ["Он смотрит mimetype от клиента, его легко подделать", "Он слишком медленный для больших файлов", "Он не работает с png", "Он удаляет файл после проверки"],
-      "correct": 0, "explain": "В NestJS 10 FileTypeValidator сверяет mimetype, а его пишет клиент. Настоящий формат выдают первые байты файла, подпись формата." },
+      "correct": 0, "explain": "До версии NestJS 10.4.16 FileTypeValidator сверял только mimetype, а его пишет клиент. Настоящий формат выдают первые байты файла, подпись формата." },
     { "id": "name", "skill": "storage", "slide": "store", "type": "single",
       "text": "Как правильно назвать файл на диске?",
       "options": ["randomUUID() + расширение по подписи", "file.originalname, как прислал клиент", "\"avatar.png\" для всех файлов", "Имя из тела запроса"],

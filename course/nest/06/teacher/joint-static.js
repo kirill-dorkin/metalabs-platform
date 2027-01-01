@@ -15,6 +15,7 @@ need('POST /avatar: @UploadedFile с проверкой', () => own.decorated('U
 need('размер до 100 КБ, «Файл больше 100 КБ»', () => save.says('Файл больше 100 КБ') && (save.num(100 * 1024) || save.num(100000)));
 need('только картинки: png и jpeg', () => save.says(/png/, /jpe?g/) && (save.news('FileTypeValidator').ok || save.calls('addFileTypeValidator').ok));
 step(5);
+need('проверка первых байтов: не картинка, и ответ 400 «Файл не похож на картинку»', () => save.news('BadRequestException', (e) => e.deep().says('Файл не похож на картинку')));
 need('имя файла случайное: randomUUID()', () => save.calls(/^(randomUUID|uuid|v4|nanoid|randomBytes)$/));
 need('папка и файл создаются: mkdir и writeFile', () => save.calls(/^mkdir/).ok && save.calls(/^writeFile/).ok);
 need('ответ с полями url, size, type', () => save.uses('url', 'size', 'type'));

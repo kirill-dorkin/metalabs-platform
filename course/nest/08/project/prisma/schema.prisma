@@ -1,0 +1,25 @@
+// База вечеринки: один файл prisma/party.db
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./party.db"
+}
+
+model Guest {
+  id   Int    @id @default(autoincrement())
+  name String
+  // ▸ 1
+  tracks Track[]
+}
+
+model Track {
+  id Int @id @default(autoincrement())
+  title String @unique
+  cover String
+  guestId Int
+  guest Guest @relation(fields: [guestId], references: [id])
+  // ◂
+}

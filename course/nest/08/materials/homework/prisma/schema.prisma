@@ -1,4 +1,4 @@
-// Схема «Кинотеки». После изменений: npm run db
+// Схема «Кинотеки». После каждого изменения: npm run db
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,4 +8,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ШАГ 1: модели Movie, Review и Favorite
+model Movie {
+  id    Int    @id @default(autoincrement())
+  title String
+  // ШАГ 1: год year и жанр genre
+}
+
+// ШАГ 3: модель Review
+
+// ШАГ 5: модель Favorite

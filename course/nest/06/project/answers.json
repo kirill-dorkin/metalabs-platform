@@ -1,0 +1,334 @@
+{
+ "src": "bdb2b714b1e2",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Бегимай шлёт рыжего кота",
+     "method": "POST",
+     "path": "/friends/begimai",
+     "status": 404,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"message\":\"Cannot POST /gifs\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Нурлан шлёт чёрного кота",
+     "method": "POST",
+     "path": "/friends/nurlan",
+     "status": 404,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"message\":\"Cannot POST /gifs\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Айбек шлёт фото",
+     "method": "POST",
+     "path": "/friends/aibek",
+     "status": 404,
+     "text": "{\"sent\":\"photo.png, тип image/png, первые байты 89 50 4e\",\"message\":\"Cannot POST /gifs\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Шутник шлёт текст под видом гифки",
+     "method": "POST",
+     "path": "/friends/joker",
+     "status": 404,
+     "text": "{\"sent\":\"dance.gif, тип image/gif, первые байты 48 65 6c\",\"message\":\"Cannot POST /gifs\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Тимур шлёт пятый файл за минуту",
+     "method": "POST",
+     "path": "/friends/timur",
+     "status": 404,
+     "text": "{\"sent\":\"fish.gif, тип image/gif, первые байты 47 49 46\",\"message\":\"Cannot POST /gifs\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Стена",
+     "method": "GET",
+     "path": "/gifs",
+     "status": 200,
+     "text": "[]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] ThrottlerModule dependencies initialized +229ms\nLOG [InstanceLoader] AppModule dependencies initialized +3ms\nLOG [RoutesResolver] PageController {/}: +34ms\nLOG [RouterExplorer] Mapped {/, GET} route +4ms\nLOG [RouterExplorer] Mapped {/page.js, GET} route +1ms\nLOG [RoutesResolver] WallController {/gifs}: +82ms\nLOG [RouterExplorer] Mapped {/gifs, GET} route +8ms\nLOG [RoutesResolver] FriendsController {/friends}: +102ms\nLOG [RouterExplorer] Mapped {/friends/:name, POST} route +3ms\nLOG [NestApplication] Nest application successfully started +15ms\nСтена гифок: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Бегимай шлёт рыжего кота",
+     "method": "POST",
+     "path": "/friends/begimai",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":1,\"from\":\"Бегимай\",\"url\":null}"
+    },
+    {
+     "title": "Нурлан шлёт чёрного кота",
+     "method": "POST",
+     "path": "/friends/nurlan",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":2,\"from\":\"Нурлан\",\"url\":null}"
+    },
+    {
+     "title": "Айбек шлёт фото",
+     "method": "POST",
+     "path": "/friends/aibek",
+     "status": 201,
+     "text": "{\"sent\":\"photo.png, тип image/png, первые байты 89 50 4e\",\"id\":3,\"from\":\"Айбек\",\"url\":null}"
+    },
+    {
+     "title": "Шутник шлёт текст под видом гифки",
+     "method": "POST",
+     "path": "/friends/joker",
+     "status": 201,
+     "text": "{\"sent\":\"dance.gif, тип image/gif, первые байты 48 65 6c\",\"id\":4,\"from\":\"Шутник\",\"url\":null}"
+    },
+    {
+     "title": "Тимур шлёт пятый файл за минуту",
+     "method": "POST",
+     "path": "/friends/timur",
+     "status": 201,
+     "text": "{\"sent\":\"fish.gif, тип image/gif, первые байты 47 49 46\",\"id\":5,\"from\":\"Тимур\",\"url\":null}"
+    },
+    {
+     "title": "Стена",
+     "method": "GET",
+     "path": "/gifs",
+     "status": 200,
+     "text": "[{\"id\":1,\"from\":\"Бегимай\",\"url\":null},{\"id\":2,\"from\":\"Нурлан\",\"url\":null},{\"id\":3,\"from\":\"Айбек\",\"url\":null},{\"id\":4,\"from\":\"Шутник\",\"url\":null},{\"id\":5,\"from\":\"Тимур\",\"url\":null}]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] ThrottlerModule dependencies initialized +168ms\nLOG [InstanceLoader] AppModule dependencies initialized +1ms\nLOG [RoutesResolver] PageController {/}: +38ms\nLOG [RouterExplorer] Mapped {/, GET} route +13ms\nLOG [RouterExplorer] Mapped {/page.js, GET} route +1ms\nLOG [RoutesResolver] WallController {/gifs}: +1ms\nLOG [RouterExplorer] Mapped {/gifs, GET} route +4ms\nLOG [RouterExplorer] Mapped {/gifs, POST} route +3ms\nLOG [RoutesResolver] FriendsController {/friends}: +8ms\nLOG [RouterExplorer] Mapped {/friends/:name, POST} route +3ms\nLOG [NestApplication] Nest application successfully started +4ms\nСтена гифок: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Бегимай шлёт рыжего кота",
+     "method": "POST",
+     "path": "/friends/begimai",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Нурлан шлёт чёрного кота",
+     "method": "POST",
+     "path": "/friends/nurlan",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Айбек шлёт фото",
+     "method": "POST",
+     "path": "/friends/aibek",
+     "status": 201,
+     "text": "{\"sent\":\"photo.png, тип image/png, первые байты 89 50 4e\",\"id\":3,\"from\":\"Айбек\",\"url\":\"/files/photo.png\"}"
+    },
+    {
+     "title": "Шутник шлёт текст под видом гифки",
+     "method": "POST",
+     "path": "/friends/joker",
+     "status": 201,
+     "text": "{\"sent\":\"dance.gif, тип image/gif, первые байты 48 65 6c\",\"id\":4,\"from\":\"Шутник\",\"url\":\"/files/dance.gif\"}"
+    },
+    {
+     "title": "Тимур шлёт пятый файл за минуту",
+     "method": "POST",
+     "path": "/friends/timur",
+     "status": 201,
+     "text": "{\"sent\":\"fish.gif, тип image/gif, первые байты 47 49 46\",\"id\":5,\"from\":\"Тимур\",\"url\":\"/files/fish.gif\"}"
+    },
+    {
+     "title": "Стена",
+     "method": "GET",
+     "path": "/gifs",
+     "status": 200,
+     "text": "[{\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"},{\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"},{\"id\":3,\"from\":\"Айбек\",\"url\":\"/files/photo.png\"},{\"id\":4,\"from\":\"Шутник\",\"url\":\"/files/dance.gif\"},{\"id\":5,\"from\":\"Тимур\",\"url\":\"/files/fish.gif\"}]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] ThrottlerModule dependencies initialized +19ms\nLOG [InstanceLoader] AppModule dependencies initialized +2ms\nLOG [RoutesResolver] PageController {/}: +7ms\nLOG [RouterExplorer] Mapped {/, GET} route +6ms\nLOG [RouterExplorer] Mapped {/page.js, GET} route +0ms\nLOG [RoutesResolver] WallController {/gifs}: +0ms\nLOG [RouterExplorer] Mapped {/gifs, GET} route +1ms\nLOG [RouterExplorer] Mapped {/gifs, POST} route +1ms\nLOG [RoutesResolver] FriendsController {/friends}: +0ms\nLOG [RouterExplorer] Mapped {/friends/:name, POST} route +0ms\nLOG [NestApplication] Nest application successfully started +8ms\nСтена гифок: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Бегимай шлёт рыжего кота",
+     "method": "POST",
+     "path": "/friends/begimai",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Нурлан шлёт чёрного кота",
+     "method": "POST",
+     "path": "/friends/nurlan",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Айбек шлёт фото",
+     "method": "POST",
+     "path": "/friends/aibek",
+     "status": 400,
+     "text": "{\"sent\":\"photo.png, тип image/png, первые байты 89 50 4e\",\"message\":\"Validation failed (expected type is /gif/)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Шутник шлёт текст под видом гифки",
+     "method": "POST",
+     "path": "/friends/joker",
+     "status": 201,
+     "text": "{\"sent\":\"dance.gif, тип image/gif, первые байты 48 65 6c\",\"id\":3,\"from\":\"Шутник\",\"url\":\"/files/dance.gif\"}"
+    },
+    {
+     "title": "Тимур шлёт пятый файл за минуту",
+     "method": "POST",
+     "path": "/friends/timur",
+     "status": 201,
+     "text": "{\"sent\":\"fish.gif, тип image/gif, первые байты 47 49 46\",\"id\":4,\"from\":\"Тимур\",\"url\":\"/files/fish.gif\"}"
+    },
+    {
+     "title": "Стена",
+     "method": "GET",
+     "path": "/gifs",
+     "status": 200,
+     "text": "[{\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"},{\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"},{\"id\":3,\"from\":\"Шутник\",\"url\":\"/files/dance.gif\"},{\"id\":4,\"from\":\"Тимур\",\"url\":\"/files/fish.gif\"}]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] ThrottlerModule dependencies initialized +18ms\nLOG [InstanceLoader] AppModule dependencies initialized +2ms\nLOG [RoutesResolver] PageController {/}: +39ms\nLOG [RouterExplorer] Mapped {/, GET} route +20ms\nLOG [RouterExplorer] Mapped {/page.js, GET} route +1ms\nLOG [RoutesResolver] WallController {/gifs}: +1ms\nLOG [RouterExplorer] Mapped {/gifs, GET} route +2ms\nLOG [RouterExplorer] Mapped {/gifs, POST} route +5ms\nLOG [RoutesResolver] FriendsController {/friends}: +6ms\nLOG [RouterExplorer] Mapped {/friends/:name, POST} route +4ms\nLOG [NestApplication] Nest application successfully started +23ms\nСтена гифок: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Бегимай шлёт рыжего кота",
+     "method": "POST",
+     "path": "/friends/begimai",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Нурлан шлёт чёрного кота",
+     "method": "POST",
+     "path": "/friends/nurlan",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Айбек шлёт фото",
+     "method": "POST",
+     "path": "/friends/aibek",
+     "status": 400,
+     "text": "{\"sent\":\"photo.png, тип image/png, первые байты 89 50 4e\",\"message\":\"Validation failed (expected type is /gif/)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Шутник шлёт текст под видом гифки",
+     "method": "POST",
+     "path": "/friends/joker",
+     "status": 400,
+     "text": "{\"sent\":\"dance.gif, тип image/gif, первые байты 48 65 6c\",\"message\":\"Внутри файла не гифка\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Тимур шлёт пятый файл за минуту",
+     "method": "POST",
+     "path": "/friends/timur",
+     "status": 201,
+     "text": "{\"sent\":\"fish.gif, тип image/gif, первые байты 47 49 46\",\"id\":3,\"from\":\"Тимур\",\"url\":\"/files/fish.gif\"}"
+    },
+    {
+     "title": "Стена",
+     "method": "GET",
+     "path": "/gifs",
+     "status": 200,
+     "text": "[{\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"},{\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"},{\"id\":3,\"from\":\"Тимур\",\"url\":\"/files/fish.gif\"}]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] ThrottlerModule dependencies initialized +14ms\nLOG [InstanceLoader] AppModule dependencies initialized +2ms\nLOG [RoutesResolver] PageController {/}: +7ms\nLOG [RouterExplorer] Mapped {/, GET} route +5ms\nLOG [RouterExplorer] Mapped {/page.js, GET} route +0ms\nLOG [RoutesResolver] WallController {/gifs}: +0ms\nLOG [RouterExplorer] Mapped {/gifs, GET} route +1ms\nLOG [RouterExplorer] Mapped {/gifs, POST} route +1ms\nLOG [RoutesResolver] FriendsController {/friends}: +0ms\nLOG [RouterExplorer] Mapped {/friends/:name, POST} route +0ms\nLOG [NestApplication] Nest application successfully started +3ms\nСтена гифок: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Бегимай шлёт рыжего кота",
+     "method": "POST",
+     "path": "/friends/begimai",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Нурлан шлёт чёрного кота",
+     "method": "POST",
+     "path": "/friends/nurlan",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"}"
+    },
+    {
+     "title": "Айбек шлёт фото",
+     "method": "POST",
+     "path": "/friends/aibek",
+     "status": 400,
+     "text": "{\"sent\":\"photo.png, тип image/png, первые байты 89 50 4e\",\"message\":\"Validation failed (expected type is /gif/)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Шутник шлёт текст под видом гифки",
+     "method": "POST",
+     "path": "/friends/joker",
+     "status": 400,
+     "text": "{\"sent\":\"dance.gif, тип image/gif, первые байты 48 65 6c\",\"message\":\"Внутри файла не гифка\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Тимур шлёт пятый файл за минуту",
+     "method": "POST",
+     "path": "/friends/timur",
+     "status": 429,
+     "text": "{\"sent\":\"fish.gif, тип image/gif, первые байты 47 49 46\",\"statusCode\":429,\"message\":\"ThrottlerException: Too Many Requests\"}"
+    },
+    {
+     "title": "Стена",
+     "method": "GET",
+     "path": "/gifs",
+     "status": 200,
+     "text": "[{\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/cat.gif\"},{\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/cat.gif\"}]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] ThrottlerModule dependencies initialized +16ms\nLOG [InstanceLoader] AppModule dependencies initialized +1ms\nLOG [RoutesResolver] PageController {/}: +7ms\nLOG [RouterExplorer] Mapped {/, GET} route +4ms\nLOG [RouterExplorer] Mapped {/page.js, GET} route +1ms\nLOG [RoutesResolver] WallController {/gifs}: +0ms\nLOG [RouterExplorer] Mapped {/gifs, GET} route +1ms\nLOG [RouterExplorer] Mapped {/gifs, POST} route +1ms\nLOG [RoutesResolver] FriendsController {/friends}: +0ms\nLOG [RouterExplorer] Mapped {/friends/:name, POST} route +0ms\nLOG [NestApplication] Nest application successfully started +2ms\nСтена гифок: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Бегимай шлёт рыжего кота",
+     "method": "POST",
+     "path": "/friends/begimai",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/81c8a6ca-f213-4d95-b753-1480d1b4fc30.gif\"}"
+    },
+    {
+     "title": "Нурлан шлёт чёрного кота",
+     "method": "POST",
+     "path": "/friends/nurlan",
+     "status": 201,
+     "text": "{\"sent\":\"cat.gif, тип image/gif, первые байты 47 49 46\",\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/684d3f56-2116-498f-b8de-7c6f9013ad1c.gif\"}"
+    },
+    {
+     "title": "Айбек шлёт фото",
+     "method": "POST",
+     "path": "/friends/aibek",
+     "status": 400,
+     "text": "{\"sent\":\"photo.png, тип image/png, первые байты 89 50 4e\",\"message\":\"Validation failed (expected type is /gif/)\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Шутник шлёт текст под видом гифки",
+     "method": "POST",
+     "path": "/friends/joker",
+     "status": 400,
+     "text": "{\"sent\":\"dance.gif, тип image/gif, первые байты 48 65 6c\",\"message\":\"Внутри файла не гифка\",\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+     "title": "Тимур шлёт пятый файл за минуту",
+     "method": "POST",
+     "path": "/friends/timur",
+     "status": 429,
+     "text": "{\"sent\":\"fish.gif, тип image/gif, первые байты 47 49 46\",\"statusCode\":429,\"message\":\"ThrottlerException: Too Many Requests\"}"
+    },
+    {
+     "title": "Стена",
+     "method": "GET",
+     "path": "/gifs",
+     "status": 200,
+     "text": "[{\"id\":1,\"from\":\"Бегимай\",\"url\":\"/files/81c8a6ca-f213-4d95-b753-1480d1b4fc30.gif\"},{\"id\":2,\"from\":\"Нурлан\",\"url\":\"/files/684d3f56-2116-498f-b8de-7c6f9013ad1c.gif\"}]"
+    }
+   ],
+   "log": "LOG [NestFactory] Starting Nest application...\nLOG [InstanceLoader] ThrottlerModule dependencies initialized +33ms\nLOG [InstanceLoader] AppModule dependencies initialized +1ms\nLOG [RoutesResolver] PageController {/}: +11ms\nLOG [RouterExplorer] Mapped {/, GET} route +11ms\nLOG [RouterExplorer] Mapped {/page.js, GET} route +4ms\nLOG [RoutesResolver] WallController {/gifs}: +0ms\nLOG [RouterExplorer] Mapped {/gifs, GET} route +0ms\nLOG [RouterExplorer] Mapped {/gifs, POST} route +7ms\nLOG [RoutesResolver] FriendsController {/friends}: +0ms\nLOG [RouterExplorer] Mapped {/friends/:name, POST} route +0ms\nLOG [NestApplication] Nest application successfully started +3ms\nСтена гифок: http://localhost:3000\nБегимай: гифка лежит в файле 81c8a6ca-f213-4d95-b753-1480d1b4fc30.gif\nНурлан: гифка лежит в файле 684d3f56-2116-498f-b8de-7c6f9013ad1c.gif"
+  }
+ ]
+}

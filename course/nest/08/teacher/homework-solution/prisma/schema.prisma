@@ -1,4 +1,4 @@
-// Схема «Кинотеки». После изменений: npm run db
+// Схема «Кинотеки». После каждого изменения: npm run db
 generator client {
   provider = "prisma-client-js"
 }

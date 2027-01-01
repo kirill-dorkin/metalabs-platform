@@ -1,0 +1,311 @@
+{
+ "src": "25093d7681ba",
+ "steps": [
+  {
+   "req": [
+    {
+     "title": "Айдана заказывает песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🌊\", \"guestId\": 1 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Тимур заказывает ту же песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🔥\", \"guestId\": 4 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Тимур заказывает другую",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Танцуй, маршрутка\", \"cover\": \"🚌\", \"guestId\": 4 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Заказ от гостя 9, которого не звали",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Песня без приглашения\", \"cover\": \"👻\", \"guestId\": 9 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Весь плейлист",
+     "method": "GET",
+     "path": "/tracks",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Кто сколько заказал",
+     "method": "GET",
+     "path": "/guests",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Таблица Guest: id, name\nПульт диджея: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана заказывает песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🌊\", \"guestId\": 1 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Тимур заказывает ту же песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🔥\", \"guestId\": 4 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Тимур заказывает другую",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Танцуй, маршрутка\", \"cover\": \"🚌\", \"guestId\": 4 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Заказ от гостя 9, которого не звали",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Песня без приглашения\", \"cover\": \"👻\", \"guestId\": 9 }",
+     "status": 201,
+     "text": ""
+    },
+    {
+     "title": "Весь плейлист",
+     "method": "GET",
+     "path": "/tracks",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Кто сколько заказал",
+     "method": "GET",
+     "path": "/guests",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Таблица Guest: id, name\nТаблица Track: id, title, cover, guestId\nПульт диджея: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана заказывает песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🌊\", \"guestId\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"title\":\"Огни Иссык-Куля\",\"cover\":\"🌊\",\"guestId\":1}"
+    },
+    {
+     "title": "Тимур заказывает ту же песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🔥\", \"guestId\": 4 }",
+     "status": 500,
+     "text": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+    },
+    {
+     "title": "Тимур заказывает другую",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Танцуй, маршрутка\", \"cover\": \"🚌\", \"guestId\": 4 }",
+     "status": 201,
+     "text": "{\"id\":2,\"title\":\"Танцуй, маршрутка\",\"cover\":\"🚌\",\"guestId\":4}"
+    },
+    {
+     "title": "Заказ от гостя 9, которого не звали",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Песня без приглашения\", \"cover\": \"👻\", \"guestId\": 9 }",
+     "status": 500,
+     "text": "{\"statusCode\":500,\"message\":\"Internal server error\"}"
+    },
+    {
+     "title": "Весь плейлист",
+     "method": "GET",
+     "path": "/tracks",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Кто сколько заказал",
+     "method": "GET",
+     "path": "/guests",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Таблица Guest: id, name\nТаблица Track: id, title, cover, guestId\nПульт диджея: http://localhost:3000\nERROR [ExceptionsHandler] \nInvalid `prisma.track.create()` invocation:\n\n\nUnique constraint failed on the fields: (`title`)\nPrismaClientKnownRequestError: \nInvalid `prisma.track.create()` invocation:\n\n\nUnique constraint failed on the fields: (`title`)\nERROR [ExceptionsHandler] \nInvalid `prisma.track.create()` invocation:\n\n\nForeign key constraint violated: `foreign key`\nPrismaClientKnownRequestError: \nInvalid `prisma.track.create()` invocation:\n\n\nForeign key constraint violated: `foreign key`"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана заказывает песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🌊\", \"guestId\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"title\":\"Огни Иссык-Куля\",\"cover\":\"🌊\",\"guestId\":1}"
+    },
+    {
+     "title": "Тимур заказывает ту же песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🔥\", \"guestId\": 4 }",
+     "status": 409,
+     "text": "{\"message\":\"Эта песня уже в плейлисте\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Тимур заказывает другую",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Танцуй, маршрутка\", \"cover\": \"🚌\", \"guestId\": 4 }",
+     "status": 201,
+     "text": "{\"id\":2,\"title\":\"Танцуй, маршрутка\",\"cover\":\"🚌\",\"guestId\":4}"
+    },
+    {
+     "title": "Заказ от гостя 9, которого не звали",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Песня без приглашения\", \"cover\": \"👻\", \"guestId\": 9 }",
+     "status": 404,
+     "text": "{\"message\":\"Такого гостя нет в списке\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Весь плейлист",
+     "method": "GET",
+     "path": "/tracks",
+     "status": 200,
+     "text": ""
+    },
+    {
+     "title": "Кто сколько заказал",
+     "method": "GET",
+     "path": "/guests",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Таблица Guest: id, name\nТаблица Track: id, title, cover, guestId\nПульт диджея: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана заказывает песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🌊\", \"guestId\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"title\":\"Огни Иссык-Куля\",\"cover\":\"🌊\",\"guestId\":1}"
+    },
+    {
+     "title": "Тимур заказывает ту же песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🔥\", \"guestId\": 4 }",
+     "status": 409,
+     "text": "{\"message\":\"Эта песня уже в плейлисте\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Тимур заказывает другую",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Танцуй, маршрутка\", \"cover\": \"🚌\", \"guestId\": 4 }",
+     "status": 201,
+     "text": "{\"id\":2,\"title\":\"Танцуй, маршрутка\",\"cover\":\"🚌\",\"guestId\":4}"
+    },
+    {
+     "title": "Заказ от гостя 9, которого не звали",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Песня без приглашения\", \"cover\": \"👻\", \"guestId\": 9 }",
+     "status": 404,
+     "text": "{\"message\":\"Такого гостя нет в списке\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Весь плейлист",
+     "method": "GET",
+     "path": "/tracks",
+     "status": 200,
+     "text": "[{\"id\":1,\"title\":\"Огни Иссык-Куля\",\"cover\":\"🌊\",\"guestId\":1,\"guest\":{\"id\":1,\"name\":\"Айдана\"}},{\"id\":2,\"title\":\"Танцуй, маршрутка\",\"cover\":\"🚌\",\"guestId\":4,\"guest\":{\"id\":4,\"name\":\"Тимур\"}}]"
+    },
+    {
+     "title": "Кто сколько заказал",
+     "method": "GET",
+     "path": "/guests",
+     "status": 200,
+     "text": ""
+    }
+   ],
+   "log": "Таблица Guest: id, name\nТаблица Track: id, title, cover, guestId\nПульт диджея: http://localhost:3000"
+  },
+  {
+   "req": [
+    {
+     "title": "Айдана заказывает песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🌊\", \"guestId\": 1 }",
+     "status": 201,
+     "text": "{\"id\":1,\"title\":\"Огни Иссык-Куля\",\"cover\":\"🌊\",\"guestId\":1}"
+    },
+    {
+     "title": "Тимур заказывает ту же песню",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Огни Иссык-Куля\", \"cover\": \"🔥\", \"guestId\": 4 }",
+     "status": 409,
+     "text": "{\"message\":\"Эта песня уже в плейлисте\",\"error\":\"Conflict\",\"statusCode\":409}"
+    },
+    {
+     "title": "Тимур заказывает другую",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Танцуй, маршрутка\", \"cover\": \"🚌\", \"guestId\": 4 }",
+     "status": 201,
+     "text": "{\"id\":2,\"title\":\"Танцуй, маршрутка\",\"cover\":\"🚌\",\"guestId\":4}"
+    },
+    {
+     "title": "Заказ от гостя 9, которого не звали",
+     "method": "POST",
+     "path": "/tracks",
+     "body": "{ \"title\": \"Песня без приглашения\", \"cover\": \"👻\", \"guestId\": 9 }",
+     "status": 404,
+     "text": "{\"message\":\"Такого гостя нет в списке\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+     "title": "Весь плейлист",
+     "method": "GET",
+     "path": "/tracks",
+     "status": 200,
+     "text": "[{\"id\":1,\"title\":\"Огни Иссык-Куля\",\"cover\":\"🌊\",\"guestId\":1,\"guest\":{\"id\":1,\"name\":\"Айдана\"}},{\"id\":2,\"title\":\"Танцуй, маршрутка\",\"cover\":\"🚌\",\"guestId\":4,\"guest\":{\"id\":4,\"name\":\"Тимур\"}}]"
+    },
+    {
+     "title": "Кто сколько заказал",
+     "method": "GET",
+     "path": "/guests",
+     "status": 200,
+     "text": "[{\"id\":1,\"name\":\"Айдана\",\"_count\":{\"tracks\":1}},{\"id\":2,\"name\":\"Бекзат\",\"_count\":{\"tracks\":0}},{\"id\":3,\"name\":\"Нурай\",\"_count\":{\"tracks\":0}},{\"id\":4,\"name\":\"Тимур\",\"_count\":{\"tracks\":1}}]"
+    }
+   ],
+   "log": "Таблица Guest: id, name\nТаблица Track: id, title, cover, guestId\nПульт диджея: http://localhost:3000"
+  }
+ ]
+}

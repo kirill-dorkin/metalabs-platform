@@ -18,7 +18,7 @@
 ## Ограничения (extends · keyof)
 - `T extends { id: number }`: у T есть id.
 - `key: keyof T`: только имена полей.
-- Опечатку в имени поля видно.
+- Массив сложного типа со скобками: `(string | number)[]`.
 
 ## Служебные типы (utility types)
 - `Partial<T>`: все поля с ?.

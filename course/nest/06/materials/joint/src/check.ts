@@ -70,8 +70,11 @@ async function main() {
   await upload("/avatar", { name: "big.png", type: "image/png", bytes: png(200 * 1024) });
   let url = "";
   await upload("/avatar", { name: "me.png", type: "image/png", bytes: png(1024) }, (d, r) => { url = d.url; return saved(d, r); });
-  const r = await fetch(base + url);
-  console.log("GET " + hideId(url) + " → " + r.status + " · " + r.headers.get("content-type") + " · " + (await r.arrayBuffer()).byteLength + " байт");
+  if (url) {
+    const r = await fetch(base + url);
+    console.log("GET " + hideId(url) + " → " + r.status + " · " + r.headers.get("content-type") + " · " + (await r.arrayBuffer()).byteLength + " байт");
+  } else console.log("GET картинки: адреса пока нет");
+  await upload("/avatar", { name: "fake.png", type: "image/png", bytes: new TextEncoder().encode("это текст, а не картинка") }, saved);
   await upload("/avatar", { name: "../../server.png", type: "image/png", bytes: png(512) }, saved);
 
   await app.close();

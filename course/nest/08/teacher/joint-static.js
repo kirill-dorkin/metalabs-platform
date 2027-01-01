@@ -3,7 +3,6 @@ const cat = c.route('POST', '/categories'), prod = c.route('POST', '/products');
 step(1);
 need('модель Category: id, name, slug с @unique, products', () => /@id/.test(c.model('Category', 'id')) && /^name String/.test(c.model('Category', 'name')) && /@unique/.test(c.model('Category', 'slug')) && /Product\[\]/.test(c.model('Category', 'products')));
 need('модель Product: id, title, price', () => /@id/.test(c.model('Product', 'id')) && /^title String/.test(c.model('Product', 'title')) && /^price Int/.test(c.model('Product', 'price')));
-need('модель Product: stock Int @default(0), createdAt DateTime @default(now())', () => /Int.*@default\(0\)/.test(c.model('Product', 'stock')) && /DateTime.*@default\(now\(\)\)/.test(c.model('Product', 'createdAt')));
 need('связь: categoryId и category с @relation', () => /^categoryId Int/.test(c.model('Product', 'categoryId')) && /@relation/.test(c.model('Product', 'category')));
 step(2);
 need('PrismaService extends PrismaClient', () => c.cls('PrismaService').uses('PrismaClient'));

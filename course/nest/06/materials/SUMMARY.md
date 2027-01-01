@@ -35,12 +35,13 @@
 2. ThrottlerModule без APP_GUARD ничего не ограничивает.
 3. Лимит считает и неудачные запросы.
 4. originalname и mimetype присылает клиент: им нельзя верить.
-5. FileTypeValidator в NestJS 10 смотрит только mimetype: нужна подпись файла.
+5. FileTypeValidator в NestJS 10.4.5 смотрит только mimetype, с версии 10.4.16 ещё и первые байты. Расширение берите из подписи.
 6. MaxFileSizeValidator проверяет уже принятый файл. Предел в памяти: FileInterceptor("file", { limits: { fileSize } }), ответ 413.
 7. Имя на диске только своё: randomUUID() + ext.
-8. Заменили картинку: удалите старый файл.
-9. Для Express.Multer.File нужен @types/multer в tsconfig types.
-10. helmet по умолчанию не даёт показывать картинки на другом origin: настройка crossOriginResourcePolicy.
+8. Папки для файлов сначала нет: mkdir(UPLOADS, { recursive: true }) перед writeFile, иначе ответ 500.
+9. Заменили картинку: удалите старый файл.
+10. Для Express.Multer.File нужен @types/multer в tsconfig types.
+11. helmet по умолчанию не даёт показывать картинки на другом origin: настройка crossOriginResourcePolicy.
 
 ## Словарь разработчика
 | Термин | English | Как говорят | Пример |

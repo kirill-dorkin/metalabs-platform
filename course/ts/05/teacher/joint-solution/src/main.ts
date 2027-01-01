@@ -1,82 +1,82 @@
-// TypeScript #5 · Вместе · Корзина-класс — решение
-class Product {
+// TypeScript #5 · Практика урока · Плейлист на классах: решение
+class Song {
   id: number;
   title: string;
-  price: number;
+  seconds: number;
 
-  constructor(id: number, title: string, price: number) {
+  constructor(id: number, title: string, seconds: number) {
     this.id = id;
     this.title = title;
-    this.price = price;
+    this.seconds = seconds;
   }
 
-  priceWith(discount: number): number {
-    return this.price - (this.price * discount) / 100;
+  left(played: number): number {
+    return this.seconds - played;
   }
 }
 
-const tea = new Product(1, "Чай", 180);
-console.log(tea.title, tea.price);
-console.log(tea.priceWith(10));
+const morning = new Song(1, "Утро", 200);
+console.log(morning.title, morning.seconds);
+console.log(morning.left(45));
 
-class Cart {
-  private items: Product[] = [];
+class Playlist {
+  private songs: Song[] = [];
 
-  add(p: Product): void {
-    this.items.push(p);
+  add(song: Song): void {
+    this.songs.push(song);
   }
 
   get count(): number {
-    return this.items.length;
+    return this.songs.length;
   }
 
   total(): number {
-    return this.items.reduce((sum, p) => sum + p.price, 0);
+    return this.songs.reduce((sum, s) => sum + s.seconds, 0);
   }
 
   remove(id: number): void {
-    this.items = this.items.filter((p) => p.id !== id);
+    this.songs = this.songs.filter((s) => s.id !== id);
   }
 }
 
-const coffee = new Product(2, "Кофе", 250);
-const cart = new Cart();
-cart.add(tea);
-cart.add(coffee);
-console.log(cart.count);
-console.log(cart.total());
-cart.remove(1);
-console.log(cart.total());
+const evening = new Song(2, "Вечер", 180);
+const playlist = new Playlist();
+playlist.add(morning);
+playlist.add(evening);
+console.log(playlist.count);
+console.log(playlist.total());
+playlist.remove(1);
+console.log(playlist.total());
 
-interface Logger {
-  log(message: string): void;
+interface Speaker {
+  play(text: string): void;
 }
 
-class ConsoleLogger implements Logger {
-  log(message: string): void {
-    console.log("[LOG] " + message);
+class PhoneSpeaker implements Speaker {
+  play(text: string): void {
+    console.log("Телефон играет: " + text);
   }
 }
 
-new ConsoleLogger().log("Корзина готова");
+new PhoneSpeaker().play("Вечер");
 
-class OrderService {
-  constructor(private logger: Logger) {}
+class Player {
+  constructor(private speaker: Speaker) {}
 
-  checkout(total: number): void {
-    this.logger.log("Заказ на " + total + " сом");
+  start(song: Song): void {
+    this.speaker.play(song.title + ", " + song.seconds + " сек");
   }
 }
 
-new OrderService(new ConsoleLogger()).checkout(cart.total());
+new Player(new PhoneSpeaker()).start(evening);
 
-class MemoryLogger implements Logger {
-  messages: string[] = [];
-  log(message: string): void {
-    this.messages.push(message);
+class SilentSpeaker implements Speaker {
+  played: string[] = [];
+  play(text: string): void {
+    this.played.push(text);
   }
 }
 
-const memory = new MemoryLogger();
-new OrderService(memory).checkout(cart.total());
-console.log(memory.messages.length, memory.messages[0]);
+const silent = new SilentSpeaker();
+new Player(silent).start(evening);
+console.log(silent.played.length, silent.played[0]);

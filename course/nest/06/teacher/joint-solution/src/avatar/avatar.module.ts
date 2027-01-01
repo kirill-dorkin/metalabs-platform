@@ -1,15 +1,23 @@
-import { Controller, Injectable, MaxFileSizeValidator, Module, ParseFilePipe, FileTypeValidator, Post, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Controller, Injectable, MaxFileSizeValidator, Module, ParseFilePipe, FileTypeValidator, Post, UploadedFile, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { UPLOADS } from "../setup";
 
+// расширение по первым байтам файла: имя и тип пишет клиент
+export function imageExt(b: Buffer) {
+  if (b[0] === 0x89 && b[1] === 0x50) return ".png";
+  if (b[0] === 0xff && b[1] === 0xd8) return ".jpg";
+  return null;
+}
+
 @Injectable()
 export class AvatarService {
-  // имя от клиента НЕ используем: только наше случайное + расширение по типу
+  // имя от клиента НЕ используем: только наше случайное + расширение по подписи
   async save(file: Express.Multer.File) {
-    const ext = file.mimetype === "image/png" ? ".png" : ".jpg";
+    const ext = imageExt(file.buffer);
+    if (!ext) throw new BadRequestException("Файл не похож на картинку");
     const name = randomUUID() + ext;
     await mkdir(UPLOADS, { recursive: true });
     await writeFile(join(UPLOADS, name), file.buffer);

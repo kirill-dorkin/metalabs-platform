@@ -1,5 +1,11 @@
-// Товары — заготовка. Дорабатываем по ТЗ (src/TASK.ts).
+// Товары, заготовка. Дописывайте по ТЗ (src/TASK.ts): шаги с 3 по 6
 import { Controller, Get, Injectable, Module, NotFoundException, Param, ParseIntPipe } from "@nestjs/common";
+// понадобятся для файлов: имя, запись, удаление, путь
+import { randomUUID } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { IMAGES } from "../setup";
+import { imageExt } from "./images";
 
 type Product = { id: number; title: string; image: string | null; gallery: string[] };
 

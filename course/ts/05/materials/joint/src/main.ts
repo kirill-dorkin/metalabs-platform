@@ -1,72 +1,79 @@
 // ═══════════════════════════════════════════════════════════════
-//  TypeScript #5 · Практика вместе · ТЗ: корзина-класс
+//  TypeScript #5 · Практика урока · ТЗ: плейлист на классах
 //
+//  Каждый делает сам по шагам.
 //  Запуск: в терминале VS Code один раз «npm install»,
-//  потом «npm start» — вывод появится в терминале.
-//  Проверка типов: «npm run check» — должно быть 0 ошибок.
-//  Красное подчёркивание в редакторе — наведите мышь и прочтите.
+//  потом «npm start»: вывод появится в терминале.
+//  Проверка типов: «npm run check», должно быть 0 ошибок.
+//  Красное подчёркивание в редакторе: наведите мышь и прочтите.
 //  Классы не «поднимаются»: сначала объявляем класс, потом new.
 // ═══════════════════════════════════════════════════════════════
 
 
-// ── ШАГ 1 · ТОВАР (новое: class, constructor, new) ─────────────
-// Что: class Product — поля id, title, price; конструктор их заполняет.
-//      const tea = new Product(1, "Чай", 180). Вывести название и цену.
-// Проверка: Чай 180
+// ── ШАГ 1 · ПЕСНЯ (новое: class, constructor, new) ─────────────
+// Что: class Song с полями id, title, seconds (сколько секунд
+//      идёт песня); конструктор их заполняет.
+//      const morning = new Song(1, "Утро", 200).
+//      Вывести название и секунды.
+// Проверка: Утро 200
 
 
 
-// ── ШАГ 2 · СКИДКА (новое: метод и this) ───────────────────────
-// Что: метод priceWith(discount: number): number — цена минус процент.
-//      Вывести tea.priceWith(10).
-// Проверка: 162
+// ── ШАГ 2 · ОСТАЛОСЬ (новое: метод и this) ─────────────────────
+// Что: метод left(played: number): number. Он возвращает, сколько
+//      секунд осталось, если played секунд уже прозвучало.
+//      Вывести morning.left(45).
+// Проверка: 155
 
 
 
-// ── ШАГ 3 · КОРЗИНА (новое: private и геттер get) ──────────────
-// Что: class Cart — private items: Product[] = []; метод
-//      add(p: Product): void и геттер get count(): number.
-//      coffee = new Product(2, "Кофе", 250). Добавить оба,
-//      вывести cart.count (без скобок).
-//      Попробуйте cart.items — прочитайте ошибку и удалите строку.
-// Редактор: Property 'items' is private and only accessible within class 'Cart'.
+// ── ШАГ 3 · ПЛЕЙЛИСТ (новое: private и геттер get) ─────────────
+// Что: class Playlist, в нём private songs: Song[] = []; метод
+//      add(song: Song): void и геттер get count(): number.
+//      evening = new Song(2, "Вечер", 180). Создать playlist,
+//      добавить обе песни, вывести playlist.count (без скобок).
+//      Попробуйте playlist.songs: прочитайте ошибку и удалите строку.
+// Редактор: Property 'songs' is private and only accessible within class 'Playlist'.
 // Проверка: 2
 
 
 
-// ── ШАГ 4 · ИТОГ ───────────────────────────────────────────────
-// Что: метод total(): number — сумма цен (reduce).
-// Проверка: 430
+// ── ШАГ 4 · ДЛИТЕЛЬНОСТЬ ───────────────────────────────────────
+// Что: метод total(): number, сумма секунд всех песен (reduce).
+//      Вывести playlist.total().
+// Проверка: 380
 
 
 
 // ── ШАГ 5 · УДАЛИТЬ ────────────────────────────────────────────
-// Что: метод remove(id: number): void (filter). Удалить чай,
+// Что: метод remove(id: number): void (filter). Удалить «Утро»,
 //      вывести total().
-// Проверка: 250
+// Проверка: 180
 
 
 
-// ── ШАГ 6 · ЛОГГЕР (новое: interface + implements) ─────────────
-// Что: interface Logger { log(message: string): void }.
-//      class ConsoleLogger implements Logger — печатает «[LOG] сообщение».
-//      Вызвать new ConsoleLogger().log("Корзина готова").
-// Проверка: [LOG] Корзина готова
+// ── ШАГ 6 · КОЛОНКА (новое: interface + implements) ────────────
+// Что: interface Speaker { play(text: string): void }.
+//      class PhoneSpeaker implements Speaker печатает
+//      «Телефон играет: » и текст.
+//      Вызвать new PhoneSpeaker().play("Вечер").
+// Проверка: Телефон играет: Вечер
 
 
 
-// ── ШАГ 7 · СЕРВИС ЗАКАЗА (новое: помощник через конструктор) ──
-// Что: class OrderService — constructor(private logger: Logger) {}.
-//      checkout(total: number): void — пишет в логгер «Заказ на N сом».
-//      new OrderService(new ConsoleLogger()).checkout(cart.total()).
-// Проверка: [LOG] Заказ на 250 сом
+// ── ШАГ 7 · ПЛЕЕР (новое: помощник через конструктор) ──────────
+// Что: class Player, в нём constructor(private speaker: Speaker) {}.
+//      start(song: Song): void передаёт колонке строку
+//      «название, N сек».
+//      new Player(new PhoneSpeaker()).start(evening).
+// Проверка: Телефон играет: Вечер, 180 сек
 
 
 
-// ── ШАГ 8 · ДРУГОЙ ЛОГГЕР ──────────────────────────────────────
-// Что: class MemoryLogger implements Logger — публичный массив
-//      messages: string[] = [], log кладёт сообщение в массив.
-//      const memory = new MemoryLogger(); new OrderService(memory)
-//      .checkout(cart.total()) — OrderService не меняли!
-//      Вывести количество сообщений и первое сообщение.
-// Проверка: 1 Заказ на 250 сом
+// ── ШАГ 8 · ТИХАЯ КОЛОНКА ──────────────────────────────────────
+// Что: class SilentSpeaker implements Speaker: публичный массив
+//      played: string[] = [], play кладёт текст в массив.
+//      const silent = new SilentSpeaker(); new Player(silent)
+//      .start(evening). Класс Player не меняли!
+//      Вывести, сколько строк в массиве, и первую строку.
+// Проверка: 1 Вечер, 180 сек

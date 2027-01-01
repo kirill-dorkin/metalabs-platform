@@ -1,15 +1,10 @@
-// React #9 · Домашнее задание · Корзина через контекст — решение
+// React #9 · Домашнее задание · Корзина через контекст: решение
 import { CartProvider, useCart } from "./CartContext";
-import { products } from "./products";
+import { products, type Product } from "./products";
 
-function Header() {
+function CartBadge() {
   const { count } = useCart();
-  return (
-    <header>
-      <span className="logo">Магазин</span>
-      <span className="badge">🛒 {count}</span>
-    </header>
-  );
+  return <span className="badge">🛒 {count}</span>;
 }
 
 function ProductList() {
@@ -18,10 +13,10 @@ function ProductList() {
     <>
       <h2>Каталог</h2>
       <ul className="catalog">
-        {products.map((p) => (
-          <li key={p.id}>
-            <span>{p.title} — {p.price} сом</span>
-            <button onClick={() => add(p)}>В корзину</button>
+        {products.map((product) => (
+          <li key={product.id}>
+            <span>{product.title}: {product.price} сом</span>
+            <button onClick={() => add(product)}>В корзину</button>
           </li>
         ))}
       </ul>
@@ -30,36 +25,24 @@ function ProductList() {
 }
 
 function CartPanel() {
-  const { items, count, total, changeQty, remove, clear } = useCart();
-
-  function checkout() {
-    console.log("Заказ: " + count + " шт. на " + total + " сом");
-    clear();
-  }
-
+  const { items, total, remove } = useCart();
   return (
     <>
       <h2>Корзина</h2>
-      {items.length === 0 ? (
-        <p className="empty">Корзина пуста</p>
-      ) : (
-        <>
-          <ul className="cart">
-            {items.map((i) => (
-              <li key={i.product.id}>
-                <span>{i.product.title} × {i.qty}</span>
-                <div className="row">
-                  <button className="secondary" onClick={() => changeQty(i.product.id, -1)}>−</button>
-                  <button className="secondary" onClick={() => changeQty(i.product.id, 1)}>+</button>
-                  <button className="secondary" onClick={() => remove(i.product.id)}>✕</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <p className="total">Итого: {total} сом</p>
-          <button onClick={checkout}>Оформить</button>
-        </>
-      )}
+      {items.length === 0 && <p className="empty">Корзина пуста</p>}
+      <ul className="cart">
+        {items.map(({ product, qty }) => (
+          <li key={product.id}>
+            <span>{product.title} × {qty}</span>
+            <div className="row">
+              <QtyButtons product={product} />
+              <button onClick={() => remove(product)}>✕</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="total">Итого: {total} сом</p>
+      <Checkout />
     </>
   );
 }
@@ -68,10 +51,36 @@ export default function App() {
   return (
     <CartProvider>
       <main>
-        <Header />
+        <header>
+          <h1>Магазин</h1>
+          <CartBadge />
+        </header>
         <ProductList />
         <CartPanel />
       </main>
     </CartProvider>
   );
+}
+
+// ── БОНУС · КОЛИЧЕСТВО И ЗАКАЗ ──
+function QtyButtons({ product }: { product: Product }) {
+  const { changeQty } = useCart();
+  return (
+    <>
+      <button onClick={() => changeQty(product, -1)}>−</button>
+      <button onClick={() => changeQty(product, 1)}>+</button>
+    </>
+  );
+}
+
+function Checkout() {
+  const { count, total, clear } = useCart();
+  if (count === 0) return null;
+
+  function checkout() {
+    console.log("Заказ: " + count + " шт. на " + total + " сом");
+    clear();
+  }
+
+  return <button onClick={checkout}>Оформить</button>;
 }

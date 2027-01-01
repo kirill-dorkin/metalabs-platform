@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Умный список: что делаем вечером?</title>
+</head>
+<body>
+  <main>
+    <h1>Что делаем вечером?</h1>
+
+    <section class="plan" aria-label="План вечера" aria-live="polite">
+      <div class="big left" id="game"></div>
+      <div class="big right" id="food"></div>
+    </section>
+    <div id="buttons"></div>
+
+    <section class="list" aria-label="Список">
+      <div id="tabs"></div>
+      <ul id="cards"></ul>
+    </section>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

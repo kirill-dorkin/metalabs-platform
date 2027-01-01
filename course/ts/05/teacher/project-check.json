@@ -1,0 +1,7 @@
+[
+  "const w = document.querySelectorAll('.weapon'); w[0].click(); return w.length === 1 && w[0].textContent === 'ЛазерУрон 18'",
+  "const w = document.querySelectorAll('.weapon')[1], t = []; for (const r of [0.1, 0.9]) { Math.random = () => r; w.click(); t.push(w.textContent); } return t.join() === 'МолотУрон 40,МолотУрон 0'",
+  "return document.querySelector('#left .name').textContent === 'Искра' && document.querySelector('#left .hp').textContent === '100' && !document.querySelector('#right.ready')",
+  "return document.querySelector('#right .name').textContent === 'Гром' && document.querySelector('#right .hp').textContent === '100'",
+  "const $ = (s) => document.querySelector(s), hp = () => $('#left .hp').textContent + ' ' + $('#right .hp').textContent, t = []; Math.random = () => 0.9; $('#left-attack').click(); $('#left-attack').click(); t.push(hp()); $('#right-attack').click(); t.push(hp()); Math.random = () => 0.1; $('#left-attack').click(); $('#right-attack').click(); t.push(hp()); for (let i = 0; i < 2; i++) { $('#left-attack').click(); $('#right-attack').click(); } t.push(hp()); const end = $('#status').textContent; $('#again').click(); t.push(hp()); return t.join() === '100 82,100 82,60 64,0 28,100 100' && end === 'Победа! Гром' && $('#status').textContent === 'Ходит Искра'"
+]

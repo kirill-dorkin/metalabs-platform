@@ -19,8 +19,6 @@ model Product {
   id         Int      @id @default(autoincrement())
   title      String
   price      Int
-  stock      Int      @default(0)
   categoryId Int
   category   Category @relation(fields: [categoryId], references: [id])
-  createdAt  DateTime @default(now())
 }

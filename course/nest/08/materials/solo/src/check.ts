@@ -40,6 +40,7 @@ async function main() {
   base = "http://localhost:" + (app.getHttpServer().address() as AddressInfo).port;
   await show("POST", "/authors", { name: "Айтматов" }, author);
   await show("POST", "/authors", { name: "Булгаков" }, author);
+  await show("GET", "/authors/99", undefined, author);
   await show("POST", "/books", { title: "Джамиля", year: 1958, authorId: 1 }, book);
   await show("POST", "/books", { title: "Джамиля", year: 1958, authorId: 1 }, book);
   await show("POST", "/books", { title: "Сказки", year: 2000, authorId: 7 }, book);

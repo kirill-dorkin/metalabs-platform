@@ -1,0 +1,7 @@
+[
+  "const t = document.body.textContent; return t.includes('Таблица Guest: id, name') && t.includes('Таблица Track: id, title, cover, guestId')",
+  "const first = ask(1), same = ask(2), other = ask(3); return first.status === 201 && first.body.id === 1 && first.body.title === 'Огни Иссык-Куля' && same.status >= 400 && other.status === 201 && other.body.guestId === 4",
+  "const same = ask(2), nobody = ask(4); return same.status === 409 && same.body.message === 'Эта песня уже в плейлисте' && nobody.status === 404 && nobody.body.message === 'Такого гостя нет в списке'",
+  "const list = ask(5); return list.status === 200 && list.body.length === 2 && list.body[0].guest.name === 'Айдана' && list.body[1].guest.name === 'Тимур'",
+  "const list = ask(6); return list.status === 200 && list.body.map((g) => g.name + g._count.tracks).join() === 'Айдана1,Бекзат0,Нурай0,Тимур1'"
+]
