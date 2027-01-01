@@ -160,9 +160,9 @@ test('кабинет: новичок в идущей группе — уроки
     c = await cab(nikToken);
     assert.equal(c.house.lessonsMine, 1);
     assert.ok(!c.blocks.flatMap((b) => b.lessons).find((l) => l.id === 'js/15').before);
-    // ученик, который в группе с начала: всё пройденное группой — его
+    // ученик, который в группе с начала: всё пройденное группой — его, кроме пропущенного урока (js/14), пока не сдан его тест (02.01)
     const a = await cab(token);
-    assert.equal(a.house.lessonsMine, a.house.lessonsDone);
+    assert.equal(a.house.lessonsMine, a.house.lessonsDone - 1);
     assert.ok(!a.blocks.flatMap((b) => b.lessons).some((l) => l.before));
   } finally { server.close(); }
 });
@@ -205,5 +205,38 @@ test('кабинет: группа заведена с местом в прог�
     const c = (await call('GET', `/api/me/${token}/cabinet`, undefined, { cookie: '' })).data;
     assert.ok(c.house.lessonsDone >= 9, 'группа на 10-м уроке JS');
     assert.equal(c.house.lessonsMine, c.house.lessonsDone, 'не «0 уроков пройдено»');
+  } finally { server.close(); }
+});
+
+// 02.01: помощники в роли учеников. «Путь» писал «Всё сделано», пока самостоятельное не сдано; пропущенный урок стоял в «пройдено»;
+// отправленное «Не смогу быть» забывалось при переходе в другой раздел; «Записи нет» от учителя до ученика не доходило
+test('кабинет: шаги урока как в «Заданиях», пропуск не «пройден», причина пропуска помнится, «записи нет» известна', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, token } = await setup(call);
+    (await import('../../server/services/work.js')).setWorkSince(0);
+    await (await getDb()).run('UPDATE students SET created_at = 1 WHERE group_id = ?', [g.id]);
+    const get = async () => (await call('GET', `/api/me/${token}/cabinet`, undefined, { cookie: '' })).data;
+    let c = await get(), l = c.lessons.find((x) => x.lessonId === 'js/14');
+    assert.equal(l.att.status, 'absent');
+    assert.equal(c.house.lessonsMine, c.house.lessonsDone - 1, 'пропущенный урок засчитается после теста');
+    assert.equal(l.noRecording, undefined);
+    assert.equal(c.next.excuse, undefined);
+    const db = await getDb(), [st] = g.students;
+    const pass = (id, percent) => db.run("INSERT INTO quiz_attempts (id, lesson_id, token, full_name, name_key, status, created_at, layout, answers, percent, result, student_id, group_id) VALUES (?, 'js/14', ?, 'x', 'x', 'done', ?, '[]', '{}', ?, '{\"items\":[]}', ?, ?)", [id + g.id, id + g.id, Date.now(), percent, st.id, g.id]);
+    await pass('p75', 75);
+    c = await get(); l = c.lessons.find((x) => x.lessonId === 'js/14');
+    assert.deepEqual([l.steps.lesson, l.steps.test, l.steps.joint, l.steps.hw], [1, 0, 0, 0], 'домашнее закрыто, пока тест не на все верно: шаг «тест» остался');
+    assert.equal(c.house.lessonsMine, c.house.lessonsDone, 'сдал тест: урок засчитан');
+    await pass('p100', 100);
+    l = (await get()).lessons.find((x) => x.lessonId === 'js/14');
+    assert.deepEqual([l.steps.test, l.steps.joint], [1, 0], 'самостоятельное не сдано: «Всё сделано» рано');
+    // причина
+    await call('POST', `/api/me/${token}/excuse`, { reason: 'Заболел', device: 'cab-dev-9' }, { cookie: '' });
+    assert.equal((await get()).next.excuse, 'Заболел');
+    // запись
+    await db.run("DELETE FROM lesson_recordings WHERE group_id = ?", [g.id]);
+    await (await import('../../server/services/recordings.js')).markNone(g.id, 'js/14');
+    assert.equal((await get()).lessons.find((x) => x.lessonId === 'js/14').noRecording, true);
   } finally { server.close(); }
 });

@@ -6,6 +6,7 @@ import * as groups from './groups.js';
 import * as live from './live.js';
 import * as sessions from './sessions.js';
 import * as practice from './practice.js';
+import * as recordings from './recordings.js';
 import { program, passedLinks, lessonName, lessonTitle, heldLessons, isIntro } from './program.js';
 
 // тема урока без «JavaScript #14.» (название показывается отдельно)
@@ -77,6 +78,9 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   // ученик видит хотя бы время занятия (soonAt), а не «Уроков по расписанию пока нет»
   const on = await live.liveOf([group.id, group.jointWith].filter(Boolean), now);
   if (on) next = { at: next && next.lessonId === on.lessonId ? next.at : now, lessonId: on.lessonId, name: lessonName(on.lessonId), title: topic(on.lessonId), path: `/${on.lessonId}/?live=${on.code}`, live: true };
+  // причина, уже отправленная на это занятие: раньше кабинет забывал её при первом же переходе, и ученик не знал, дошла ли (02.01)
+  const ex = next && await (await getDb()).get('SELECT reason FROM attendance_excuses WHERE student_id = ? AND for_at = ? ORDER BY created_at DESC LIMIT 1', [st.id, next.at]);
+  if (ex) next.excuse = ex.reason;
   const soonAt = !next && plan[0] ? plan[0].at : null;
   const passed = Object.fromEntries((await passedLinks(group.id, now)).map((x) => [x.lesson, x]));
   // оценки и работы (22.12, SPEC.md §7.35): тест урока обязателен и открывает ДЗ; оценки уроков и модулей; что подтянуть
@@ -93,13 +97,15 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   const onPlat = (l) => l.done && l.date && ['meeting', 'nobroadcast', 'joined'].includes(l.source);
   const activeBefore = p.tracks.some((t) => t.lessons.some((l) => onPlat(l) && l.date + DAY < joined));
   const before = (l) => !!(l.done && joined > full.createdAt + DAY && (onPlat(l) ? l.date + DAY < joined : activeBefore));
-  const lessonsMine = p.tracks.reduce((s, t) => s + t.lessons.filter((l) => l.done && !before(l)).length, 0);
   // дом (docs/UX.md §5ч): этап — по шагам ученика; не уменьшается, даже если расчёт стал меньше (поменяли место группы, добавили проверки ДЗ)
   const house = houseOf(p, rep.lessons);
+  // пройден самим учеником: пропущенный урок в счёт не идёт, пока не сдан его тест, как и обещают «Задания» (02.01)
+  const mine = (l) => l.done && !before(l) && house.steps[l.id].lesson > 0;
+  const lessonsMine = p.tracks.reduce((s, t) => s + t.lessons.filter(mine).length, 0);
   const stage = Math.max(house.stage, Number(st.house_stage) || 0);
   if (stage > (Number(st.house_stage) || 0)) await (await getDb()).run('UPDATE students SET house_stage = ? WHERE id = ?', [stage, st.id]);
   // уроки кабинета — только те, что группа проходила и что есть на её карте курса (22.12): тест или практика впрок не долг и не задание
-  const held = await heldLessons(group.id, now);
+  const held = await heldLessons(group.id, now), rec = await recordings.byGroup(group.id);
   // и те, по которым ученик сдал работу (перевели в группу, которая до урока ещё не дошла: оценку и «исправьте» он обязан увидеть), и уроки
   // без единой записи об ученике (проведён без трансляции): иначе «Заданий» нет, а через неделю двойка (27.12)
   const sent = (x) => ['joint', 'homework'].some((k) => x?.parts[k] && !x.parts[k].missing);
@@ -119,7 +125,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
       lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link && !isIntro(l.lessonId) ? `/quiz/?lesson=${l.lessonId}&g=${link.code}&me=1` : null,
       // работы урока: тест (ok — все ответы верные, открыто ДЗ), самостоятельное и домашнее (сдано, оценка), оценка за урок
       work,
-      testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [],
+      testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [], ...(rec[l.lessonId] === 'none' ? { noRecording: true } : {}),
       homework: hw ? { total: Math.min(practice.checkedOf(hw), l.practice?.homework?.total || Infinity), done: // прежнее домашнее могло быть короче: сдано всё значит всё
         Math.max(best('homework'), l.practice?.homework?.best || 0), // и сданное архивом
         task: `/view/?l=${l.lessonId}&p=homework&me=1` } : null,
@@ -139,7 +145,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     // mine у блока и lessonsMine у дома — пройденные без «до вас» (счёт ученика)
     // stageEnd — этап картинки цели, когда сделаны все шаги по конец блока: «Путь» показывает у главы, что будет построено к её концу
     blocks: p.blocks.map((b) => { const ls = b.tracks.flatMap((id) => p.tracks.find((t) => t.id === id).lessons);
-      return { id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done, mine: ls.filter((l) => l.done && !before(l)).length, stageEnd: house.ends[ls.at(-1)?.id] ?? stage,
+      return { id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done, mine: ls.filter(mine).length, stageEnd: house.ends[ls.at(-1)?.id] ?? stage,
         // пройденный урок открывается со страницы урока с кодом группы, даже если прошёл до платформы (02.12, Кирилл: «чтобы автоматически
         // код группы, всё как надо было»): та же ссылка «сам», что у преподавателя в «Ссылках на пройденные уроки»
         lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done, ...(before(l) ? { before: true } : {}),
@@ -201,9 +207,11 @@ function workOf(x) {
   };
 }
 
-// шаг «домашнее задание» на «Пути» — то же, что в «Заданиях» (web/me/me.js tasksOf): закрыт, когда работа сдана и не оценена на 3 или 2.
-// Раньше считались шаги автопроверки: учитель поставил 5, а «Путь» писал «осталось: домашнее задание» (27.12)
-const stepsLeft = (s, w) => (s && w?.homework ? { ...s, hw: w.homework.sent && (w.homework.pending || w.homework.grade > 3) ? 1 : 0 } : s || null);
+// шаги урока на «Пути»: то же, что в «Заданиях» (web/me/me.js tasksOf). Домашнее закрыто, когда сдано и не оценено на 3 или 2: раньше
+// считались шаги автопроверки, учитель поставил 5, а «Путь» писал «осталось: домашнее задание» (27.12). Тест остаётся, пока он не открыл
+// домашнее; самостоятельное тоже шаг: без него «Путь» писал «Всё сделано», а в «Заданиях» оно висело (02.01)
+const stepsLeft = (s, w) => (s && w ? { ...s, ...(w.homework ? { hw: w.homework.sent && (w.homework.pending || w.homework.grade > 3) ? 1 : 0 } : {}),
+  ...(w.homework?.locked ? { test: 0 } : {}), ...(w.joint ? { joint: w.joint.sent ? 1 : 0 } : {}) } : s || null);
 
 // картинка цели ученика: пока не выбирал (или в базе что-то незнакомое) — дом
 const kindOf = (st) => (KINDS.includes(st.goal_kind) ? st.goal_kind : KINDS[0]);

@@ -108,14 +108,14 @@ test('сдано позже: на балл ниже и пометка; испр�
     assert.deepEqual([w.homework.mark.grade, w.homework.mark.late, w.homework.deadline], [5, false, THU]);
     // после срока прислал пустую заготовку: оценка, полученная вовремя, остаётся
     w = await work.submit(token, 'js/14', 'homework', HW, THU + H);
-    assert.deepEqual([w.homework.mark.grade, w.homework.mark.late], [5, true]);
+    assert.deepEqual([w.homework.mark.grade, w.homework.mark.late, w.homework.mark.shift], [5, true, 3], 'осталась прежняя оценка: не «на балл ниже» (02.01)');
     // другой ученик той же группы: первый раз сдал уже после начала следующего урока
     await call('POST', '/api/teacher/login', { password: 'secret' });
     const second = (await call('POST', `/api/teacher/students/${g.students[1].id}/report-link`, {})).data.token;
     await call('POST', '/api/teacher/logout');
     await takeTest(call, second, 3);
     w = await work.submit(second, 'js/14', 'homework', await zip(SOLVED), THU + H);
-    assert.deepEqual([w.homework.mark.grade, w.homework.mark.late], [4, true], 'всё сделано, но позже: 4 вместо 5');
+    assert.deepEqual([w.homework.mark.grade, w.homework.mark.late, w.homework.mark.shift], [4, true, -1], 'всё сделано, но позже: 4 вместо 5');
     // самостоятельное с урока срока не имеет
     const joint = await work.submit(second, 'js/14', 'joint', fs.readFileSync(new URL('../../course/js/14/materials/joint.zip', import.meta.url)), THU + 10 * DAY);
     assert.equal(joint.joint.mark.late, false);

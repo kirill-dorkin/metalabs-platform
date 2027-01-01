@@ -17,13 +17,13 @@ export function teaser(r) {
   const score = r.score || 0;
   const [head, sub] = r.out ? ['Рейтинг группы', 'Вы не участвуете']
     : r.on && r.place ? [`${place(r.place)} в группе`, `${pts(score)} на этой неделе${r.gap ? ` · до ${r.place - 1}-го места ${r.gap}` : r.place === 1 ? ' · вы первый в списке' : ''}`]
-      : ['Рейтинг группы', score ? `${pts(score)} на этой неделе` : 'На этой неделе очков пока нет: начните с теста урока или тренажёра'];
+      : ['Рейтинг группы', score ? `${pts(score)} на этой неделе` : 'На этой неделе очков пока нет'];
   return `<a class="rt-tease" href="#/rating"><b>${esc(head)}</b><span>${esc(sub)}</span><i aria-hidden="true">›</i></a>`;
 }
 
 // за что очки: числа приходят с сервера (rules), слова и куда идти здесь
 const WAYS = [
-  ['test', 'Тест урока', (R) => `до ${R.first} с первой попытки и ещё ${R.all}, когда все ответы верные`, '#/tasks', 'К заданиям'],
+  ['test', 'Тест урока', (R) => `до ${R.first} с первой попытки и ещё ${R.all}, когда все ответы верные; не больше ${R.day} новых тестов в день`, '#/tasks', 'К заданиям'],
   ['homework', 'Домашнее задание', (R) => `до ${R.work} за сделанные шаги и ещё ${R.inTime}, если сдать до следующего урока`, '#/tasks', 'К заданиям'],
   ['joint', 'Самостоятельное с урока', (R) => `до ${R.max} за сделанные шаги`, '#/tasks', 'К заданиям'],
   ['solo', 'Дополнительное задание', (R) => `до ${R.max}, по желанию: на странице урока`, '#/path', 'К урокам'],
@@ -42,17 +42,17 @@ export function html() {
   const head = r.out ? ['Вы не участвуете', 'Очки видите только вы. Одноклассники вас в списке не видят.']
     : r.on && r.place ? [place(r.place), r.place === 1 ? 'Выше вас никого. Счёт до воскресенья, в понедельник все начнут с нуля.' : r.gap ? `До ${r.place - 1}-го места ${pts(r.gap)}.` : `Столько же очков, как у ${r.place - 1}-го места: наберите ещё одно.`]
       : m.score ? ['Место появится скоро', r.small ? 'Рейтинг бывает, когда в нём участвуют хотя бы трое из группы.' : 'Когда очки наберут хотя бы трое из группы.']
-        : ['Пока без места', 'Наберите первые очки на этой неделе, и вы появитесь в списке.'];
+        : ['Пока без места', r.small ? 'Рейтинг бывает, когда в нём участвуют хотя бы трое из группы.' : 'Наберите первые очки на этой неделе, и вы появитесь в списке.'];
   const list = r.on ? `<ol class="rt-list">${r.top.map(row).join('')}${r.near.length ? `${r.near[0].place > 4 ? '<li class="gap" aria-hidden="true">…</li>' : ''}${r.near.map(row).join('')}` : ''}</ol>` : '';
   return `<div class="rt">
     <section class="me-card rt-top"><h1 class="me-cap">Рейтинг группы · эта неделя</h1>
       <div class="rt-hero"><div><p class="rt-place">${esc(head[0])}</p><p class="me-hint">${esc(head[1])}</p></div>
         <p class="rt-score"><b>${m.score}</b><span>${plural(m.score, 'очко', 'очка', 'очков')} за неделю</span></p></div>
       ${list}
-      ${r.on ? `<p class="me-hint">Видны первые трое и ваши соседи. Весь список не видит никто из учеников.</p>` : ''}</section>
+      ${r.on && r.top.length + r.near.length < r.total ? `<p class="me-hint">Видны первые трое и ваши соседи. Весь список не видит никто из учеников.</p>` : ''}</section>
     <section class="me-card"><h2>Как получить очки</h2>
       <ul class="rt-ways">${WAYS.map(([k, name, how, href, go]) => `<li><div><b>${name}</b><span>${esc(how(R[k]))}</span></div><em${m.by[k] ? ' class="on"' : ''}>${m.by[k] ? '+' + m.by[k] : '0'}</em><a class="me-link" href="${href}">${go}</a></li>`).join('')}</ul>
-      <p class="me-hint">Неделя с понедельника: каждую все начинают с нуля. Пересдали лучше, добавится разница. За весь курс у вас ${pts(m.total)}.</p></section>
+      <p class="me-hint">Неделя с понедельника: каждую все начинают с нуля. Домашнее сдали лучше, добавится разница. За весь курс у вас ${pts(m.total)}.</p></section>
     ${r.last ? `<section class="me-card"><h2>Прошлая неделя</h2>${r.last.place ? `<p class="me-hint">Вы были на ${r.last.place}-м месте из ${r.last.total}.</p>` : ''}<ol class="rt-list">${r.last.top.map(row).join('')}</ol></section>` : ''}
     ${io.look ? '' : `<p class="rt-out">${r.out ? '<button type="button" class="me-link" data-rate="on">Участвовать в рейтинге</button>' : '<button type="button" class="me-link" data-rate="off">Не участвовать в рейтинге</button>'}${fail ? `<span class="me-hint" role="alert">${esc(fail)}</span>` : ''}</p>`}
   </div>`;

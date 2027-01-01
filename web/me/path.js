@@ -207,9 +207,9 @@ export function stop(kind, { left = 0, done = false, ahead = false, plain = fals
   return frame('me-isl ' + kind + cls, -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s) + body);
 }
 
-// сколько шагов урока осталось (steps из кабинета: lesson, test, hw — доля 0…1 или null, если шага у урока нет)
+// сколько шагов урока осталось (steps из кабинета: lesson, test, joint, hw — доля 0…1 или null, если шага у урока нет)
 export function leftOf(l) {
   const s = l.steps;
   if (!s) return 0;
-  return [s.lesson, s.test, s.hw].filter((x) => x !== null && !(x >= 1)).length;
+  return [s.lesson, s.test, s.joint ?? null, s.hw].filter((x) => x !== null && !(x >= 1)).length;
 }

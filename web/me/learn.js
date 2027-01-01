@@ -344,7 +344,10 @@ async function act(b) {
   else if (b.dataset.row !== undefined) row = n('row');
   else if (b.dataset.shift !== undefined) sel = sel.map((x, i) => (i === row ? Math.max(0, Math.min(5, x + n('shift'))) : x));
   else return;
+  const k = Object.keys(b.dataset)[0], v = b.dataset[k];
   io.render();
+  // экран нарисован заново: с клавиатуры ученик остаётся на том же варианте, а не в начале страницы (02.01)
+  (document.querySelector(`.tr-card [data-${k}="${v}"]:not(:disabled)`) || document.querySelector('.tr-card [data-pick]:not(:disabled), .tr-card .action:not(:disabled)'))?.focus({ preventScroll: true });
 }
 export const reset = () => { D = null; SK = null; BH = null; res = null; shown = null; fail = ''; gate = false; };
 
@@ -400,7 +403,7 @@ function battlesHtml() {
       <h2 class="tr-task">${esc(d.opponent.name)}</h2><p class="me-hint">${d.questions} вопросов по пройденным темам. Побеждает больше верных.</p>
       <a class="action" href="#/train/battle/${esc(d.id)}">${d.me ? 'Продолжить' : 'Играть'}</a>${d.mine === 'received' && !d.me ? ` <button type="button" class="me-link" data-decline="${esc(d.id)}">Не сейчас</button>` : ''}</section>`).join('')}
     <section class="tr-card"><h2 class="tr-task">Вызвать одноклассника</h2>
-      ${h.open ? `<p class="me-hint">Сначала те, кто сейчас примерно на вашем уровне.</p><ul class="tr-battle">${h.opponents.map((o) => `<li><span>${esc(o.name)}</span>${o.free ? `<button type="button" class="action secondary" data-challenge="${esc(o.id)}">Вызвать</button>` : '<em>уже сегодня</em>'}</li>`).join('')}</ul>`
+      ${h.open && !h.opponents.length ? '<p class="me-hint">Вызвать пока некого: в группе больше никого нет.</p>' : h.open ? `<p class="me-hint">Сначала те, кто сейчас примерно на вашем уровне.</p><ul class="tr-battle">${h.opponents.map((o) => `<li><span>${esc(o.name)}</span>${o.free ? `<button type="button" class="action secondary" data-challenge="${esc(o.id)}">Вызвать</button>` : '<em>уже сегодня</em>'}</li>`).join('')}</ul>`
         : `<p class="me-hint">${esc(h.why || 'Пока батлов нет')}</p>`}
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>
     ${h.waiting.length || h.done.length ? `<section class="tr-card"><h2 class="tr-task">Итоги</h2>${h.week && h.week.played ? `<p class="me-hint" id="trWeek">За 7 дней: сыграно ${h.week.played}, побед ${h.week.wins}.</p>` : ''}<ul class="tr-battle">${h.waiting.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>ждём соперника · у вас ${d.me.right} из ${d.questions}</em></li>`).join('')}${h.done.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>${res2(d)}</em></li>`).join('')}</ul></section>` : ''}

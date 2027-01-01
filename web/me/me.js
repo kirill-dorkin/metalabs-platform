@@ -37,6 +37,8 @@ const when = (ms) => {
   return (in_(0) ? 'сегодня' : in_(1) ? 'завтра' : DAYS[d.getDay()] + ', ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })) + ' в\u00a0' + d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 };
 // срок домашнего (27.12, server/services/deadlines.js): до начала следующего урока группы; позже сдать можно, оценка на балл ниже
+// у теста срока нет: в его строке сказано, что срок и балл у домашнего (02.01)
+const hwUntil = (t) => (t > Date.now() ? `домашнее сдайте до следующего урока: ${when(t)}` : 'срок домашнего прошёл: за него будет на балл ниже');
 const untilText = (t) => (t > Date.now() ? `сдайте до следующего урока: ${when(t)}` : 'срок прошёл: сдать можно, оценка будет на балл ниже');
 const absent = (a) => a && (a.status === 'absent' || a.status === 'excused');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -57,10 +59,11 @@ const houseSvg = (n, o) => goalOf(kind).scene.svg(n, o);
 
 // цель: записанную цель учатся достигать лучше (docs/UX.md §5ч). На главной у картинки подписей нет (§5д2): цель и картинку меняют
 // нажатием на саму картинку или в «Профиле». Окно выбора: три картинки, слова подставляются сами (wish), свои слова — по желанию
+const goalLabel = (k) => (goalOf(k).wish ? 'Своими словами, если хотите' : 'Напишите свою цель');
 const goalDlg = (goal) => `<dialog class="me-dlg" id="goalDlg" aria-labelledby="goalDlgT"><form id="goalForm">
     <div class="me-line"><h2 id="goalDlgT">Ради чего вы учитесь?</h2><button type="button" class="me-link" data-goal-close>Закрыть</button></div>
     <div id="goalPick"></div>
-    <label class="me-label" for="goal">Своими словами, если хотите</label>
+    <label class="me-label" for="goal">${goalLabel(kind)}</label>
     <input class="input" id="goal" name="goal" maxlength="80" value="${esc(goal)}" placeholder="${esc(goalOf(kind).wish || 'Моя цель')}" autocomplete="off" enterkeyhint="done">
     <p class="me-hint" id="goalMsg" aria-live="polite">Цель видна только в этом кабинете.</p>
     <button class="action">Сохранить</button></form></dialog>`;
@@ -77,11 +80,11 @@ function tasksOf(c) {
     if (missed && see) out.push({ title: 'Урок без вас: ' + l.name, sub: 'Посмотрите и сдайте тест: урок засчитается', href: see, blank: !!l.recording[0], btn: l.recording[0] ? 'Смотреть запись' : 'Повторить урок' });
     // 22.12 (SPEC.md §7.35): тест урока обязателен и открывает домашнее задание, когда все ответы верные; работы сдаются в кабинете
     const w = l.work, locked = w?.homework?.locked, soon = i === 0 && c.next ? ' · до урока ' + when(c.next.at) : '';
-    if (l.test && (!passed || locked)) out.push({ title: 'Тест: ' + l.name, sub: locked ? (l.testResult ? `лучший результат ${l.testResult.best}%: ответьте верно на все вопросы, и откроется домашнее задание` : 'ответьте верно на все вопросы, и откроется домашнее задание') + (w.homework.deadline ? ' · ' + untilText(w.homework.deadline) : soon) : l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : i === 0 && c.next ? 'до урока ' + when(c.next.at) : '', href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
+    if (l.test && (!passed || locked)) out.push({ title: 'Тест: ' + l.name, sub: locked ? (l.testResult ? `лучший результат ${l.testResult.best}%: ответьте верно на все вопросы, и откроется домашнее задание` : 'ответьте верно на все вопросы, и откроется домашнее задание') + (w.homework.deadline ? ' · ' + hwUntil(w.homework.deadline) : soon) : l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : i === 0 && c.next ? 'до урока ' + when(c.next.at) : '', href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
     if (w) {
-      if (w.joint && !w.joint.sent) out.push({ title: 'Самостоятельное задание: ' + l.name, sub: 'задание с урока: сдайте архивом или файлами', hw: l.lessonId, btn: 'Сдать самостоятельное', short: 'Сдать' });
+      if (w.joint && !w.joint.sent) out.push({ title: 'Самостоятельное задание: ' + l.name, sub: 'задание с урока: сдайте архивом или файлами', hw: l.lessonId, part: 'joint', btn: 'Сдать самостоятельное', short: 'Сдать' });
       if (w.homework && !locked && !w.homework.sent) out.push({ title: 'Домашнее задание: ' + l.name, sub: w.homework.deadline ? untilText(w.homework.deadline) : 'скачайте задание и сдайте архивом или файлами' + soon, hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
-      if (w.homework?.grade !== null && w.homework?.grade <= 3 && !w.homework.pending) out.push({ title: 'Исправить домашнее задание: ' + l.name, sub: `оценка ${w.homework.grade}: прочитайте комментарий и сдайте снова`, hw: l.lessonId, btn: 'Исправить', short: 'Исправить' });
+      if (w.homework?.grade !== null && w.homework?.grade <= 3 && !w.homework.pending) out.push({ title: 'Исправить домашнее задание: ' + l.name, sub: `оценка ${w.homework.grade}: ${w.homework.comment ? 'прочитайте комментарий' : 'посмотрите, что исправить'}${w.homework.deadline ? ' · ' + untilText(w.homework.deadline) : ' и сдайте снова'}`, hw: l.lessonId, btn: 'Исправить', short: 'Исправить' });
     } else {
       const hw = l.homework; // уроки до сдачи в кабинете (до 22.12): шаги автопроверки, как раньше
       if (hw && hw.done < hw.total) out.push({ title: 'Домашнее задание: ' + l.name, sub: `сдано шагов ${hw.done} из ${hw.total}` + soon, hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
@@ -100,7 +103,7 @@ function tasksOf(c) {
   if (x) out.push({ title: x.title, sub: (x.left ? `тестирование через ${x.left} ${plural(x.left, 'урок', 'урока', 'уроков')}` : 'уроки пройдены: тестирование на любом занятии') + ' · вопросы из тренажёра', href: '#/train/testing', btn: 'Подготовиться' });
   return out;
 }
-const act = (t, cls = '', text = t.btn) => (t.hw ? `<button type="button" class="action${cls}" data-hw="${esc(t.hw)}">${text}</button>`
+const act = (t, cls = '', text = t.btn) => (t.hw ? `<button type="button" class="action${cls}" data-hw="${esc(t.hw)}"${t.part ? ` data-part="${t.part}"` : ''}>${text}</button>`
   : `<a class="action${cls}" href="${esc(t.href)}"${t.blank ? ' target="_blank" rel="noopener"' : ''}${t.missed ? ` data-missed="${esc(t.missed)}"` : ''}>${text}</a>`);
 // «Повторить, что прошло без вас» открыли — дело больше не показываем
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-missed]'); if (a && !LOOK) ls.set('mlp_missed_' + a.dataset.missed, '1'); });
@@ -151,10 +154,10 @@ function notesOf(S) {
   else if (c.next) out.push({ text: 'Следующий урок: ' + when(c.next.at), sub: c.next.name + (c.next.title ? '. ' + c.next.title : '') });
   else if (c.soonAt) out.push({ text: 'Следующий урок: ' + when(c.soonAt) });
   (c.extra || []).forEach((x) => out.push({ text: extraText(x) }));
-  S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' }));
-  (c.answers || []).forEach((x) => out.push({ text: 'Ответ на ваш вопрос: ' + x.name, sub: x.text.length > 90 ? x.text.slice(0, 90) + '…' : x.text, href: '#/lesson/' + x.lessonId, go: 'Читать' })); // 27.12: вопрос к заданию
-  newReplies(c).forEach((x) => out.push({ text: 'Менеджер ответил на ваш отзыв', sub: x.reply.text.length > 90 ? x.reply.text.slice(0, 90) + '…' : x.reply.text, href: '#/profile', go: 'Читать' })); // 26.12: ответ на отзыв, пока не открыл «Профиль»
+  (c.answers || []).forEach((x) => out.push({ text: 'Ответ на ваш вопрос: ' + x.name, sub: x.text.length > 90 ? x.text.slice(0, 90) + '…' : x.text, href: '#/lesson/' + x.lessonId, go: 'Читать', want: '.me-ask .is-new' })); // 27.12: вопрос к заданию
+  newReplies(c).forEach((x) => out.push({ text: 'Менеджер ответил на ваш отзыв', sub: x.reply.text.length > 90 ? x.reply.text.slice(0, 90) + '…' : x.reply.text, href: '#/profile', go: 'Читать', want: '.me-rv .is-new' })); // 26.12: ответ на отзыв, пока не показался на экране
   learn.pending(S.duels).slice(0, 2).forEach((d) => out.push({ text: 'Вас вызвали на батл', sub: d.opponent.name + ': 5 вопросов по пройденному', href: '#/train/battle/' + d.id, go: 'Играть' })); // батлы (30.11)
+  S.tasks.slice(0, 3).forEach((t) => out.push({ text: t.title, sub: t.sub, href: '#/tasks', go: 'К заданиям' })); // долги последними: ответ людей под ними терялся (02.01)
   return out;
 }
 // Переключатель «Тренажёр · Батлы» вверху страницы на телефоне: там оба раздела под одним пунктом «Практика» (docs/UX.md §5з46)
@@ -167,7 +170,7 @@ function segHtml(r) {
 }
 // полоса меню (docs/UX.md §5д2): слева знак, по центру разделы (у «Заданий» — сколько их), справа в одном стиле — дни подряд, уведомления, смена темы, профиль
 function barHtml(S) {
-  const c = S.c, r = route(), sec = section(r), notes = notesOf(S), fresh = S.live || S.tasks.length > 0 || newReplies(c).length > 0 || c.answers?.length > 0, duels = learn.pending(S.duels).length;
+  const c = S.c, r = route(), sec = section(r), notes = notesOf(S), duels = learn.pending(S.duels).length, fresh = S.live || newReplies(c).length > 0 || c.answers?.length > 0 || duels > 0; // точка: есть новое. У долгов своё число в меню, с ними она горела всегда (02.01)
   const badge = (n, label, cls = '') => (n ? `<span class="me-badge${cls}" aria-label="${label}: ${n}">${n}</span>` : '');
   const days = c.streak ? `<span class="me-streak" title="Дни подряд, когда вы открывали кабинет. Один пропущенный день счёт не обнуляет">${FLAME}<b>${c.streak}</b><span class="me-streak-w">${plural(c.streak, 'день', 'дня', 'дней')} подряд</span></span>` : '';
   return `<div class="me-bar"><header class="me-top"><a class="me-brand" href="#/" translate="no"><img src="/app/logo.svg" alt="" width="22" height="22">MetaLabs</a>
@@ -176,17 +179,21 @@ function barHtml(S) {
         <button type="button" class="me-tool" id="themeBtn" aria-label="Сменить тему: светлая или тёмная">${icon('sun')}${icon('moon')}</button>
         <a class="me-tool me-ava" href="#/profile" aria-label="Профиль: ${esc(c.student.name)}"${r === 'profile' ? ' aria-current="page"' : ''}>${esc(initials(c.student.name))}</a></span></header>
     <nav class="me-nav" aria-label="Разделы кабинета">${MENU.map(([k, t, g]) => `${g ? `<small class="me-nav-g">${g}</small>` : ''}<a href="#/${k}"${k.startsWith('train/') ? ' class="wide"' : ''}${k === sec ? ' aria-current="page"' : k === 'train' && sec.startsWith('train/') ? ' data-in' : ''}>${icon(k)}${k === 'train' ? `<span class="wide">${t}</span><span class="narrow">Практика</span>` : `<span>${t}</span>`}${k === 'tasks' ? badge(S.tasks.length, 'несделанных') : k === 'train/battles' ? badge(duels, 'вызовов на батл') : k === 'train' ? badge(duels, 'вызовов на батл', ' narrow') : ''}</a>`).join('')}</nav>
-    <div class="me-notes" id="notes" popover><h2>Уведомления</h2>${notes.length ? `<ul>${notes.map((n) => `<li><div><b>${esc(n.text)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ''}</div>${n.href ? `<a class="me-link" href="${esc(n.href)}">${n.go}</a>` : ''}</li>`).join('')}</ul>` : '<p class="me-hint">Новых уведомлений нет.</p>'}</div></div>`;
+    <div class="me-notes" id="notes" popover><h2>Уведомления</h2>${notes.length ? `<ul>${notes.map((n) => `<li><div><b>${esc(n.text)}</b>${n.sub ? `<span>${esc(n.sub)}</span>` : ''}</div>${n.href ? `<a class="me-link" href="${esc(n.href)}"${n.want ? ` data-want="${n.want}"` : ''}>${n.go}</a>` : ''}</li>`).join('')}</ul>` : '<p class="me-hint">Новых уведомлений нет.</p>'}</div></div>`;
 }
 
+// «Не смогу быть»: одна форма на «Сегодня» и на «Пути». Причина уже отправлена: это видно, и её можно заменить (02.01)
+const exBtn = (c) => `<button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">${c.next.excuse ? 'Изменить причину' : 'Не смогу быть'}</button>`;
+const exForm = (c) => `${c.next.excuse ? `<p class="me-hint">Вы предупредили, что вас не будет: ${esc(c.next.excuse)}</p>` : ''}<form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
+      <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form>`;
 // следующий урок: когда и какой; «Не смогу быть» — поле причины открывается здесь же. На главной — блоком, на «Пути» — остановкой с флажком
 function nextInner(c) {
   if (!c.next && c.soonAt) return `<span class="me-cap">Следующий урок</span><b>${esc(cap(when(c.soonAt)))}</b>`;
   if (!c.next) return '<span class="me-cap">Следующий урок</span><b>Уроков по расписанию пока нет</b>';
-  return `<div class="me-line"><span class="me-cap">Следующий урок</span><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
+  if (c.next.live) return `<span class="me-cap">Урок идёт</span><b>${esc(c.next.name + (c.next.title ? '. ' + c.next.title : ''))}</b><a class="action" href="${esc(c.next.path)}">Подключиться к уроку</a>`; // начался, а занятия ученика ещё нет в «Моих уроках»
+  return `<div class="me-line"><span class="me-cap">Следующий урок</span>${exBtn(c)}</div>
     <b>${esc(cap(when(c.next.at)))}</b><p>${esc(c.next.name + (c.next.title ? '. ' + c.next.title : ''))}</p>
-    <form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
-      <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form>`;
+    ${exForm(c)}`;
 }
 
 // ───────── главная (docs/UX.md §5д2). Небо экрана входа — фон страницы на всю высоту окна. Слева урок (статус и «Подключиться к уроку»),
@@ -217,10 +224,9 @@ function nextHtml(S) {
   if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
   return `<section class="me-do"><div class="me-do-head">${stop('next')}<div><span class="me-label">Следующий урок${inDays(n.at)}</span><h2>${esc(cap(when(n.at)))}</h2></div></div>
     <p class="me-do-sub">${esc(name)}</p>
-    <div class="me-join"><button type="button" class="action secondary" disabled><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.2l2.8 1.8"/></svg>Подключиться к уроку</button><button type="button" class="me-link" data-excuse aria-expanded="false" aria-controls="exForm">Не смогу быть</button></div>
+    <div class="me-join"><button type="button" class="action secondary" disabled><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.2l2.8 1.8"/></svg>Подключиться к уроку</button>${exBtn(S.c)}</div>
     <p class="me-hint">Кнопка включится, когда урок начнётся.</p>
-    <form class="me-ex" id="exForm" hidden><div class="me-row"><input class="input" name="reason" aria-label="Причина, почему не сможете быть" placeholder="Причина" maxlength="200" autocomplete="off" enterkeyhint="send" required><button class="action secondary">Отправить</button></div>
-      <p class="me-hint" id="exMsg" aria-live="polite">Преподаватель увидит причину.</p></form>${extraHtml(S.c)}</section>`;
+    ${extraHtml(S.c)}${exForm(S.c)}</section>`;
 }
 // уроки курса: крупное число и дорожка из отрезков по блокам (ширина отрезка — число уроков блока), под каждым — название и счёт; ниже — следующая ступень работы
 function progHtml(c) {
@@ -273,7 +279,7 @@ function payNote(inc) {
 // задание): сделали шаг — кирпич ушёл в дом; всё сделано — зелёный знак. По нажатию — шаги с действиями, всегда в одном порядке, и материалы.
 function lessonHtml(l) {
   const hw = l.homework, s = l.steps, passed = l.testResult?.passed, hwLeft = hw && hw.done < hw.total;
-  const left = s ? [l.test && !s.test ? 'тест' : '', s.hw !== null && s.hw < 1 ? 'домашнее задание' : ''].filter(Boolean) : [];
+  const left = s ? [l.test && !s.test ? 'тест' : '', s.joint === 0 ? 'самостоятельное' : '', s.hw !== null && s.hw < 1 ? 'домашнее задание' : ''].filter(Boolean) : [];
   const state = l.live ? 'идёт сейчас' : !s ? '' : [s.lesson ? '' : 'пропущен', left.length ? 'осталось: ' + left.join(', ') : s.lesson ? 'всё сделано' : ''].filter(Boolean).join(' · ');
   const n = leftOf(l);
   const link = (href, text, cls = '', blank = true) => `<a class="action secondary${cls}" href="${esc(href)}"${blank ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
@@ -281,13 +287,13 @@ function lessonHtml(l) {
   const hwState = !hw ? '' : !hwLeft ? '<span class="sm-pill good">сдано</span>' : hw.done ? `<span class="sm-pill mid">сдано шагов ${hw.done} из ${hw.total}</span>` : '<span class="muted">не сдавали</span>';
   const { homework: _, ...inClass } = l.practice || {}; // домашнее задание — своей строкой, в «Практике на уроке» его нет
   const materials = l.recording.map((u, i) => link(u, 'Запись урока' + (l.recording.length > 1 ? ', часть ' + (i + 1) : ''))).join('')
-    + (l.repeat ? link(l.repeat, 'Повторить урок', '', false) : '') + (l.cheat ? link(l.cheat, 'Шпаргалка') : '');
-  return `<details class="me-st me-l" data-lesson="${esc(l.lessonId)}" data-left="${n}"><summary>${stop(l.live ? 'next' : 'lesson', { left: n, plain: !s, id: l.lessonId })}<span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span>
+    + (l.repeat ? link(l.repeat, l.live ? 'Подключиться к уроку' : 'Повторить урок', '', false) : '') + (l.cheat ? link(l.cheat, 'Шпаргалка') : '');
+  return `<details class="me-st me-l${l.live ? ' me-live' : ''}" data-lesson="${esc(l.lessonId)}" data-left="${n}"><summary>${stop(l.live ? 'next' : 'lesson', { left: n, plain: !s, id: l.lessonId })}<span class="me-cap">${esc(l.name)} · ${esc(day(l.date))}</span>
       <h3>${esc(l.title || l.name)}</h3>${state ? `<span class="me-state ${l.live ? 'live' : n ? 'left' : 'fine'}">${esc(cap(state))}</span>` : ''}${openBtn(l.lessonId)}</summary>
     <div class="me-l-body"><dl class="me-grid">
       ${row('Урок', attCell(l.att, l.live))}
       ${l.test ? row('Тест', testCell(l.testResult), link(l.test, passed ? 'Пройти ещё раз' : l.testResult ? 'Пересдать тест' : 'Пройти тест', passed ? '' : ' todo', false)) : ''}
-      ${l.work ? workRows(l, row) : hw ? row('Домашнее задание', hwState, link(hw.task, 'Открыть задание') + `<button type="button" class="action secondary${hwLeft ? ' todo' : ''}" data-hw="${esc(l.lessonId)}">${hwLeft ? 'Сдать' : 'Сдать ещё раз'}</button>`) : ''}
+      ${l.work ? workRows(l, row) : hw && !l.live /* урок идёт: домашнее ещё закрыто */ ? row('Домашнее задание', hwState, link(hw.task, 'Открыть задание') + `<button type="button" class="action secondary${hwLeft ? ' todo' : ''}" data-hw="${esc(l.lessonId)}">${hwLeft ? 'Сдать' : 'Сдать ещё раз'}</button>`) : ''}
       ${row('Материалы', '', materials)}
       ${l.polls && (l.polls.scored || l.polls.none) ? row('Вопросы на уроке', pollCell(l.polls)) : ''}
       ${l.self?.count ? row('«Сам»', selfCell(l.self)) : ''}
@@ -302,9 +308,9 @@ function lessonHtml(l) {
 const partWord = (p, locked) => (locked ? '<span class="muted">откроется после теста на все верные ответы</span>' : !p.sent ? '<span class="muted">не сдано</span>'
   : p.pending ? `<span class="sm-pill mid">на проверке</span>${p.grade !== null ? ` <small>прежняя оценка ${p.grade}</small>` : ''}` : `<span class="sm-pill ${p.grade >= 4 ? 'good' : p.grade === 3 ? 'mid' : 'bad'}">оценка ${p.grade}</span>${p.late ? ' <small>сдано позже срока</small>' : ''}`);
 function workRows(l, row) {
-  const w = l.work, go = (text, todo) => `<button type="button" class="action secondary${todo ? ' todo' : ''}" data-hw="${esc(l.lessonId)}">${text}</button>`;
+  const w = l.work, go = (text, todo, part = '') => `<button type="button" class="action secondary${todo ? ' todo' : ''}" data-hw="${esc(l.lessonId)}" data-part="${part}">${text}</button>`;
   const g = w.grade;
-  return (w.joint ? row('Самостоятельное', partWord(w.joint), go(w.joint.sent ? 'Открыть' : 'Сдать', !w.joint.sent)) : '')
+  return (w.joint ? row('Самостоятельное', partWord(w.joint), go(w.joint.sent ? 'Открыть' : 'Сдать', !w.joint.sent, 'joint')) : '')
     + (w.homework ? row('Домашнее задание', partWord(w.homework, w.homework.locked) + (!w.homework.sent && w.homework.deadline ? ` <small>${esc(untilText(w.homework.deadline))}</small>` : ''), go(w.homework.locked ? 'Открыть' : w.homework.sent ? 'Открыть' : 'Сдать', !w.homework.locked && !w.homework.sent)) : '')
     + (g ? row('Оценка за урок', g.mark !== null ? `<b class="me-mark-n">${g.mark}</b>${g.state === 'debt' ? ' <small>несданное за неделю считается двойкой</small>' : ''}` : `<span class="muted">${g.state === 'wait' ? 'работы на проверке' : 'появится, когда всё будет сдано'}</span>`) : '');
 }
@@ -314,12 +320,12 @@ function pathHtml(S) {
   const c = S.c, mine = Object.fromEntries(c.lessons.map((l) => [l.lessonId, l]));
   const cur = c.blocks.find((b) => b.done < b.total);
   // «вы здесь»: следующий урок по расписанию; расписания нет — первый непройденный урок идущего блока
-  const nowId = S.live ? null : c.next ? c.next.lessonId : cur ? cur.lessons.find((l) => !l.done)?.id : null;
+  const nowId = S.live && mine[c.next.lessonId] ? null : c.next ? c.next.lessonId : cur ? cur.lessons.find((l) => !l.done)?.id : null;
   const nowRow = `<div class="me-st me-now">${stop('next')}${nextInner(c)}</div>`;
   const items = []; // по порядку программы: { block, type: 'past' | 'now' | 'soon', html, open }
   for (const b of c.blocks) for (const l of b.lessons) {
     if (l.id === nowId) items.push({ block: b, type: 'now', html: nowRow, open: true });
-    if (mine[l.id]) items.push({ block: b, type: 'past', html: lessonHtml(mine[l.id]) });
+    if (mine[l.id]) items.push({ block: b, type: mine[l.id].live ? 'now' : 'past', open: true, html: lessonHtml(mine[l.id]) });
     else if (l.id !== nowId || !c.next) items.push({ block: b, type: l.done ? 'past' : 'soon', html: plainRow(l) });
   }
   // остановки стоят волной, как тропа на карте: сдвиг вправо 0 · ½ · 1 · ½ (--dx), подпись идёт сразу за своей остановкой
@@ -340,7 +346,7 @@ function pathHtml(S) {
   return `<section class="me-way">${fxHtml()}
       <h1 class="sr">Путь курса</h1>
       <div class="me-pathcol"><h2 class="sr">Мои уроки</h2><div class="me-sc">${html}
-        <div class="me-foot"><p class="me-hint">Кирпичи на остановке: шаги урока, которые ещё не сделаны (урок, тест, домашнее задание). Пропустили урок: сдайте его тест, и урок засчитается.</p>
+        <div class="me-foot"><p class="me-hint">Пропустили урок: сдайте его тест, и урок засчитается.</p>
           <p class="me-hint">${payNote(c.income)}</p></div></div></div></section>`;
 }
 
@@ -348,19 +354,13 @@ function pathHtml(S) {
 const PART = { joint: 'Практика урока', solo: 'Дополнительное задание', homework: 'Домашнее задание' };
 const ytId = (u) => (String(u).match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/) || [])[1] || '';
 const YT_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="play" d="M6 4v12l10-6z"/><path class="pause" d="M6 4h3v12H6zM11 4h3v12h-3z"/></svg>';
-// описание задания лежит в шапке его стартового файла (между линейками «═══»): первая строка — тема, дальше — что дано и как проверять
+// тема задания лежит в шапке его главного файла (первая строка между линейками «═══»). Остальное в шапке про работу в редакторе
+// («Код пишете сами, под каждым шагом», «npm install»): на странице урока оно ничего не объясняло (02.01)
+const headFile = (files = []) => files.find((f) => /TASK\.ts$/.test(f)) || files.find((f) => /(^|\/)(index\.html|script\.js|main\.[jt]s|App\.tsx|app\.ts)$/.test(f));
 function headOf(text) {
-  const out = [];
-  let on = false;
-  for (const raw of text.split('\n').slice(0, 40)) {
-    const x = raw.replace(/^\s*(\/\/|<!--|\/\*|\*)?\s?/, '').trim();
-    if (/^[═=]{6,}/.test(x)) { on = true; continue; }
-    if (!on) continue;
-    if (/-->|\*\/|^──|ШАГ\s*1/.test(raw)) break;
-    if (x) out.push(x); else if (out.length > 1) break;
-  }
-  const title = (out.shift() || '').split(' · ').pop().replace(/^ТЗ:\s*/, '');
-  return { title: title ? title[0].toUpperCase() + title.slice(1) : '', text: out.join(' ').slice(0, 360) };
+  const lines = text.split('\n').slice(0, 40).map((x) => x.replace(/^\s*(\/\/|<!--|\/\*|\*)?\s?/, '').trim());
+  const t = (lines[lines.findIndex((x) => /^[═=]{6,}/.test(x)) + 1] || '').split(' · ').pop().replace(/^ТЗ:\s*/, '');
+  return lines.some((x) => /^[═=]{6,}/.test(x)) ? cap(t) : '';
 }
 // названия шагов в заданиях набраны заглавными («НАЗВАНИЕ КАФЕ»): русские буквы — строчными, латиница (HTML, DOM) как есть
 const soft = (t) => String(t).replace(/[А-ЯЁ]/g, (ch, i) => (i ? ch.toLowerCase() : ch));
@@ -371,9 +371,10 @@ function stateChip(a, total) {
 }
 // как сдать: в браузере (проверка сама, попытка записывается за учеником, SPEC.md §7.27) или архивом из редактора на компьютере.
 // Задание с Git в браузере не сделать: тогда сразу путь через компьютер
+const zipName = (id, part) => `${id.replace('/', '-')}-${part}.zip`; // как у домашнего: через неделю по имени видно, от какого урока архив
 function howTo(id, part, browser, small) {
   const pc = `<p class="me-job-text">Скачайте файлы, сделайте шаги в редакторе, сожмите папку в архив .zip и отправьте его сюда.</p>
-    <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/${part}.zip" download>Скачать файлы</a><label class="action secondary me-file">Отправить архив .zip<input type="file" class="sr" accept=".zip,application/zip"></label></div>`;
+    <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/${part}.zip" download="${zipName(id, part)}">Скачать файлы</a><label class="action secondary me-file">Отправить архив .zip<input type="file" class="sr" accept=".zip,application/zip"></label></div>`;
   const res = '<div class="me-hw-res" aria-live="polite"></div>';
   if (!browser) return `<div class="me-job-how">${pc}${res}</div>`;
   return `<div class="me-job-how"><a class="action${small ? ' secondary' : ''}" href="/practice/?l=${esc(id)}&p=${part}&me=1" target="_blank" rel="noopener">Делать в браузере</a>
@@ -393,12 +394,12 @@ function lessonPageHtml(S) {
       <div class="me-yt-bar" hidden><button type="button" data-yt="toggle" aria-label="Пауза">${YT_ICON}</button><input type="range" data-yt="seek" min="0" max="1000" value="0" aria-label="Перемотка записи"><span class="me-yt-time">0:00 / 0:00</span>
         <button type="button" data-yt="rate" aria-label="Скорость">1×</button><button type="button" data-yt="full" aria-label="Во весь экран"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
       ${vids.length > 1 ? `<div class="me-yt-parts">${vids.map((_, i) => `<button type="button" class="me-link" data-yt-part="${i}"${i ? '' : ' aria-current="true"'}>Часть ${i + 1}</button>`).join('')}</div>` : ''}`
-    : `<p class="me-lp-novid">${l ? 'Записи урока пока нет: она появится здесь, когда преподаватель её добавит.' : info?.done ? 'У этого урока записи нет.' : 'Запись появится здесь после урока в вашей группе.'}</p>`; // без записи окно не занимает полэкрана: задание выше
+    : `<p class="me-lp-novid">${l && !l.noRecording ? 'Записи урока пока нет: она появится здесь, когда преподаватель её добавит.' : l || info?.done ? 'У этого урока записи нет.' : 'Запись появится здесь после урока в вашей группе.'}</p>`; // без записи окно не занимает полэкрана: задание выше
 
   return `<section class="me-lp">${back}
     <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${l ? `${esc(l.name)} · ${esc(day(l.date))}` : `${esc(info.name)} · ${info.before ? 'до вас' : info.done ? 'пройден' : 'ещё впереди'}`}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
     ${player}
-    <div class="me-acts me-lp-acts">${pres ? `<a class="action" href="${esc(pres)}">Открыть презентацию</a>` : '<p class="me-lp-soon">Презентация откроется после урока в вашей группе</p>'}${test ? `<a class="action secondary" href="${esc(test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}<a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a></div>
+    <div class="me-acts me-lp-acts">${pres ? `<a class="action" href="${esc(pres)}">Открыть презентацию</a>` : '<p class="me-lp-soon">Презентация откроется после урока в вашей группе</p>'}${test ? `<a class="action secondary" href="${esc(test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : ''}${id.startsWith('start/') ? '' /* у вводного занятия шпаргалки нет (program.js isIntro) */ : `<a class="action secondary" href="/${esc(id)}/materials/SUMMARY.md" target="_blank" rel="noopener">Шпаргалка</a>`}</div>
     ${gradeLine(l)}
     <section class="me-card me-job" id="lpParts" aria-label="Задания с урока" hidden></section>
     <section class="me-card me-job" id="lpHw" aria-label="Домашнее задание" data-test="${esc(test || '')}"><h2>Домашнее задание</h2>${waiting('Загружаю задание…', true)}</section></section>`;
@@ -422,7 +423,7 @@ function bindLesson() {
   const box = document.getElementById('yt');
   if (!box) return;
   const ids = box.dataset.ids.split(','), view = box.querySelector('.me-yt-view'), bar = box.querySelector('.me-yt-bar'), seek = bar.querySelector('[data-yt="seek"]'), toggle = bar.querySelector('[data-yt="toggle"]');
-  let player = null, at = 0;
+  let player = null, at = 0, rate = 1;
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const src = (id, controls) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&controls=${controls}&rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
   const tick = () => {
@@ -440,7 +441,7 @@ function bindLesson() {
     f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.src = src(ids[i], 0); f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = 'Запись урока';
     view.replaceChildren(f); bar.hidden = false;
-    loadYt().then(() => { player = new window.YT.Player(f, { events: { onReady: () => { ytTimer = setInterval(tick, 500); } } }); })
+    loadYt().then(() => { player = new window.YT.Player(f, { events: { onReady: () => { player.setPlaybackRate(rate); ytTimer = setInterval(tick, 500); } } }); })
       .catch(() => { f.src = src(ids[i], 1); bar.hidden = true; });
   };
   box.onclick = (e) => {
@@ -450,7 +451,7 @@ function bindLesson() {
     if (b.dataset.yt === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else box.requestFullscreen?.(); return; }
     if (!player?.getPlayerState) return;
     if (b.dataset.yt === 'toggle') { if (player.getPlayerState() === 1) player.pauseVideo(); else player.playVideo(); }
-    if (b.dataset.yt === 'rate') { const r = [1, 1.25, 1.5, 2], n = r[(r.indexOf(player.getPlaybackRate()) + 1) % r.length]; player.setPlaybackRate(n); b.textContent = String(n).replace('.', ',') + '×'; }
+    if (b.dataset.yt === 'rate') { const r = [1, 1.25, 1.5, 2]; rate = r[(r.indexOf(rate) + 1) % r.length]; player.setPlaybackRate(rate); b.textContent = String(rate).replace('.', ',') + '×'; }
   };
   seek.oninput = () => { if (player?.getDuration) player.seekTo(player.getDuration() * seek.value / 1000, true); };
   app.querySelectorAll('[data-yt-part]').forEach((b) => { b.onclick = () => { app.querySelectorAll('[data-yt-part]').forEach((x) => x.removeAttribute('aria-current')); b.setAttribute('aria-current', 'true'); start(Number(b.dataset.ytPart)); }; });
@@ -458,41 +459,51 @@ function bindLesson() {
 // задания урока и что сдано; снова, когда ученик вернулся из вкладки «Делать в браузере»: там шаги засчитываются сами
 let jobsBack = false;
 addEventListener('click', (e) => { if (e.target.closest('.me-job a[href^="/practice/"]')) jobsBack = true; });
-document.addEventListener('visibilitychange', () => {
-  const hw = document.getElementById('lpHw');
-  if (document.hidden || !jobsBack || !hw) return;
-  jobsBack = false; loadJobs(lessonId(), hw, document.getElementById('lpParts'));
-  load('data'); // и «Задания» с «Путём»: сданное там оставалось долгом до перезагрузки (27.12)
-});
+// Ученик вернулся в окно: вчерашнее «Завтра в 19:00», сданное с ноутбука и ответ на вопрос стояли старыми до перезагрузки (02.01).
+// Страница урока остаётся на месте (запись, прокрутка, набранный вопрос), меняются только карточки заданий
+async function back() {
+  const hw = document.getElementById('lpHw'), parts = document.getElementById('lpParts');
+  if (document.hidden || !S) return;
+  if (jobsBack && hw) { jobsBack = false; loadJobs(lessonId(), hw, parts); return load('data'); } // сданное в практике уходит из «Заданий» и «Пути» (27.12)
+  if (Date.now() - loadedAt < 30_000) return;
+  if (!hw) return load(true);
+  await load('data');
+  if (hw.isConnected && !busy() && S.c.answers?.some((x) => x.lessonId === lessonId()) && !hw.parentNode.querySelector('.me-ask .is-new')) loadJobs(lessonId(), hw, parts);
+}
+document.addEventListener('visibilitychange', back); addEventListener('focus', back);
 // оценка работы и что с ней сейчас: «Не сдано», «Проверяется», «Оценка 4»
 function chipOf(p, locked) {
   if (locked) return '<span class="me-state wait">Откроется после теста</span>';
   if (!p?.current) return '<span class="me-state wait">Не сдано</span>';
   if (p.current.status === 'sent') return '<span class="me-state left">Проверяется</span>';
-  return `<span class="me-state fine">Оценка ${p.mark.grade}</span>`;
+  return `<span class="me-state ${p.mark.grade > 3 ? 'fine' : 'left'}">Оценка ${p.mark.grade}</span>`; // галочка только у того, что исправлять не зовём
 }
 function markHtml(p) {
   const m = p?.mark;
   const wait = p?.current?.status === 'sent' ? `<p class="me-job-note">Отправлено ${esc(day(p.current.at))}. Оценка появится здесь.</p>` : '';
   if (!m) return wait;
   const who = m.byRole === 'auto' ? `Автопроверка: сделано шагов ${m.auto?.done ?? 0} из ${m.auto?.total ?? 0}` : `${esc(m.by || 'Преподаватель')}, ${esc(day(m.gradedAt))}`;
-  const late = m.late ? ` · сдано позже срока${m.byRole === 'auto' ? ', на балл ниже' : ''}` : '';
-  const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : m.auto?.done < m.auto?.total ? 'Код не запускается: исправьте ошибку' : 'Все шаги выполнены') : 'Без комментария';
-  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}${late}</span></div></div>${p.current?.id === m.id && m.auto && m.grade < 5 ? fixHtml(m.auto) : ''}${wait}`;
+  const late = m.late ? ` · сдано позже срока${m.shift < 0 ? ', на балл ниже' : m.shift > 0 ? ', прежняя оценка осталась' : ''}` : ''; // shift: work.js
+  const notes = notesOfAuto(m.auto);
+  const note = m.comment ? esc(m.comment) : m.byRole === 'auto' ? (m.auto?.first ? `Следующий шаг: ${esc(soft(m.auto.first))}` : m.auto?.done < m.auto?.total ? 'Код не запускается: исправьте ошибку' : notes.length ? 'Все шаги сделаны, но в коде есть ошибка' : 'Все шаги выполнены') : 'Без комментария';
+  return `<div class="me-mark" data-g="${m.grade}"><b>${m.grade}</b><div><p>${note}</p><span>${who}${late}</span></div></div>${p.current?.id === m.id && m.auto && (m.grade < 5 || notes.length) ? fixHtml(m.auto) : ''}${wait}`;
 }
 // ответ автопроверки (27.12, Кирилл: «оценка и проверка будут автоматическими полностью»): что исправить первым и что в этом шаге
 // не совпало. Решения нет. Исправил — сдаёт снова, оценка обновляется сразу. Общая заметка про типы сюда не идёт: первой строкой должно стоять, что исправить
+const notesOfAuto = (a) => (a?.notes || []).filter((n) => !n.startsWith('Типы здесь не проверяются'));
 function fixHtml(a) {
-  const f = a.fix, notes = (a.notes || []).filter((n) => !n.startsWith('Типы здесь не проверяются')).map((n) => `<p>${esc(n)}</p>`).join('');
+  const f = a.fix, notes = notesOfAuto(a).map((n) => `<p>${esc(n)}</p>`).join('');
   if (!f && !notes) return '';
   const code = (list) => list.map((x) => `<code>${esc(x)}</code>`).join(' ');
-  return `<div class="me-fix">${notes}${f ? `<p><b>Исправьте сначала шаг ${f.n}: ${esc(soft(f.title))}</b></p>${f.what ? `<p>${codeInText(f.what)}</p>` : ''}
+  return `<div class="me-fix">${notes}${f ? `<p><b>Исправьте сначала шаг ${f.n}: ${esc(soft(f.title))}</b></p>${f.what ? `<p>${codeInText(cap(f.what))}</p>` : ''}
     ${f.labels.length ? `<p>Не совпало: ${esc(f.labels.join(', '))}</p>` : ''}${f.expected.length ? `<p>Должно быть: ${code(f.expected)}</p>` : ''}${f.mine.length ? `<p>У вас: ${code(f.mine)}</p>` : f.expected.length ? '<p>У вас: этого вывода нет</p>' : ''}` : ''}</div>`;
 }
 // Вопрос к заданию (27.12, Кирилл: «что бы предлагалось задать вопрос, который вместе с заданием пришел бы саппорту»; docs/UX.md §5з74).
 // Черновик переживает перерисовку страницы
 const askDraft = {};
-const askListHtml = (list) => (list.length ? `<ul class="me-rv-list">${list.map((x) => `<li><p>${esc(x.text)}</p>${x.reply ? `<div class="me-rv-reply${x.reply.seen ? '' : ' is-new'}"><span class="me-label">Ответ${x.reply.by ? ', ' + esc(x.reply.by) : ''}</span><p>${esc(x.reply.text)}</p></div>` : '<p class="me-hint">Ответа пока нет. Он придёт сюда и в уведомления.</p>'}</li>`).join('')}</ul>` : '');
+// код в ответе цветной, ссылка нажимается (02.01)
+const replyText = (t) => String(t).split(/(https?:\/\/[^\s<>«»"]*[^\s<>«»".,;:!?)])/).map((x, i) => (i % 2 ? `<a class="me-link" href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(x)}</a>` : codeInText(x))).join('');
+const askListHtml = (list) => (list.length ? `<ul class="me-rv-list">${list.map((x) => `<li><p>${esc(x.text)}</p>${x.reply ? `<div class="me-rv-reply${x.reply.seen ? '' : ' is-new'}"><span class="me-label">Ответ${x.reply.by ? ', ' + esc(x.reply.by) : ''}</span><p>${replyText(x.reply.text)}</p></div>` : '<p class="me-hint">Ответа пока нет. Он придёт сюда и в уведомления.</p>'}</li>`).join('')}</ul>` : '');
 const askHtml = (id, part, p) => `<div class="me-ask">${askListHtml(p.questions || [])}${LOOK ? '' : `<form novalidate><label class="me-label" for="ask-${part}">Не получается? Задайте вопрос</label>
     <textarea class="input" id="ask-${part}" rows="2" maxlength="1000" placeholder="Что вы сделали и что не выходит">${esc(askDraft[id + part] || '')}</textarea>
     <p class="me-hint" aria-live="polite">${p.current ? 'Саппорт увидит вопрос вместе с вашей работой.' : 'Сначала сдайте работу, даже недоделанную: саппорт увидит ваш код.'}</p><button class="action secondary">Задать вопрос</button></form>`}</div>`;
@@ -516,14 +527,14 @@ function bindAsk(box, id, part) {
   };
 }
 // сдать: один архив .zip или файлы задания (страница сама складывает их в архив, web/app/zip-make.js)
-const sendHtml = (part, sent) => `<div class="me-send"><p class="me-job-text">${sent ? 'Исправили? Сдайте новую версию: архивом .zip или файлами.' : 'Сдайте работу: архив .zip или файлы задания, до 3 МБ.'}</p>
+const sendHtml = (part, sent) => `<div class="me-send"><p class="me-job-text">${sent ? 'Исправили? Сдайте работу заново целиком: архив .zip или все файлы задания. Новая сдача заменяет прежнюю.' : 'Сдайте работу: архив .zip или файлы задания, до 3 МБ.'}</p>
   <div class="me-acts"><label class="action${sent ? ' secondary' : ''} me-file">Отправить архив .zip<input type="file" class="sr" accept=".zip,application/zip" data-send="${part}"></label><label class="action secondary me-file">Отправить файлы<input type="file" class="sr" multiple data-send="${part}"></label></div>
   <p class="me-hw-res" aria-live="polite"></p></div>`;
 const MAX_SEND = 3 * 1024 * 1024, TOO_BIG = 'Файлы больше 3 МБ: уберите лишнее (видео, большие картинки) и отправьте снова';
 let flash = null; // сообщение после отправки: страница перерисовывается, а слова остаются у своей карточки
 function bindSend(box, id, part) {
   const res = box.querySelector('.me-hw-res');
-  if (flash?.part === part && flash.id === id) { res.textContent = flash.text; flash = null; }
+  if (flash?.part === part && flash.id === id) { res.textContent = flash.text; flash = null; (box.querySelector('.me-mark') || res).scrollIntoView({ block: 'start', behavior: smooth() }); }
   const inputs = box.querySelectorAll(`input[data-send="${part}"]`), lock = (on) => inputs.forEach((x) => { x.disabled = on; });
   inputs.forEach((input) => {
     input.onchange = async () => {
@@ -538,15 +549,19 @@ function bindSend(box, id, part) {
         if (!r.ok) { res.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; return; }
         const cur = x[part]?.current;
         flash = { id, part, text: x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято. Автопроверка: сделано шагов ${cur.auto?.done ?? 0} из ${cur.auto?.total ?? 0}, оценка ${cur.grade}.` : 'Работа отправлена. Оценка появится здесь.' };
-        // кабинет заново: задания, оценки, кирпичи на пути. Он не ответил, а работа уже принята: сказать об этом на месте
-        if (await load() === false) { res.textContent = flash.text; flash = null; }
+        // меняются карточки заданий, а страница стоит: раньше она рисовалась заново, прыгала в самый верх, и ни «Принято», ни оценки,
+        // ни что исправить ученик не видел, а запись урока начиналась сначала (02.01)
+        load('data');
+        await loadJobs(id, document.getElementById('lpHw'), document.getElementById('lpParts'), x).catch(() => { /* ниже: слова на месте */ });
+        if (flash) { res.textContent = flash.text; flash = null; } // карточки не обновились, а работа уже принята
       } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; lock(false); }
     };
   });
 }
 const inBrowser = (t) => !!t && ['markup', 'js'].includes(t.mode); // «Делать в браузере»: Git, React, Node и Nest делают у себя на компьютере
-function loadJobs(id, hwBox, partsBox) {
-  Promise.all([fetch('/api/practice/' + id, { signal: AbortSignal.timeout?.(35_000) }).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} })), get(api + '/work/' + id).catch(() => null),
+// given: работы урока, пришедшие ответом на сдачу
+function loadJobs(id, hwBox, partsBox, given) {
+  return Promise.all([fetch('/api/practice/' + id, { signal: AbortSignal.timeout?.(35_000) }).then((r) => r.json()), get(api + '/practice/' + id).catch(() => ({ parts: {} })), given || get(api + '/work/' + id).catch(() => null),
     fetch(`/${id}/project/project.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(async ([{ parts = {} }, mine, w, project]) => {
     if (!hwBox.isConnected) return; // ученик уже ушёл со страницы
     const got = mine.parts || {}, hw = parts.homework, test = hwBox.dataset.test;
@@ -556,7 +571,7 @@ function loadJobs(id, hwBox, partsBox) {
       const jointHtml = joint ? `<li class="me-part" data-part="joint"><div class="me-part-head"><b>Самостоятельное задание</b>${chipOf(joint)}</div>
           <p class="me-job-text">Делаете на уроке и сдаёте здесь. ${parts.joint ? 'Автопроверка сразу ставит оценку по сделанным шагам.' : 'Оценка появится здесь.'}</p>
           ${markHtml(joint)}
-          <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download>Скачать файлы</a>${inBrowser(parts.joint) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
+          <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download="${zipName(id, 'joint')}">Скачать файлы</a>${inBrowser(parts.joint) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
           ${sendHtml('joint', !!joint.current)}${askHtml(id, 'joint', joint)}</li>` : '';
       const soloHtml = solo ? `<li class="me-part" data-part="solo"><div class="me-part-head"><b>Дополнительно, по желанию</b>${stateChip(got.solo, solo.steps.filter((s) => s.checked).length)}</div><p class="me-job-text">Для тех, кто хочет больше практики. На оценку не влияет, но даёт до 15 очков в рейтинге группы.</p>${howTo(id, 'solo', inBrowser(solo), true)}</li>` : '';
       // проект урока (01.01, SPEC.md §7.40): не успел собрать в классе или хочет скачать ещё раз
@@ -569,10 +584,11 @@ function loadJobs(id, hwBox, partsBox) {
         if (so) bindUpload(so.querySelector('input[type=file]'), so.querySelector('.me-hw-res'), id, 'solo');
       }
     }
-    // срок (27.12): пока не сдано — до какого времени; сдано вовремя — напоминать нечего
-    const due = w?.homework?.deadline, dueHtml = !due || w.homework.current ? '' : `<p class="me-due${due > Date.now() ? '' : ' past'}">${due > Date.now() ? `Сдайте до следующего урока: <b>${esc(when(due))}</b>. Позже оценка будет на балл ниже.` : 'Срок прошёл, но сдать можно: оценка будет на балл ниже.'}</p>`;
+    // срок (27.12): пока не сдано или зовём исправить (02.01) — до какого времени; сдано и исправлять нечего — не напоминаем
+    const due = w?.homework?.deadline, dueHtml = !due || (w.homework.current && (w.homework.current.status === 'sent' || w.homework.mark.grade > 3)) ? '' : `<p class="me-due${due > Date.now() ? '' : ' past'}">${due > Date.now() ? `Сдайте до следующего урока: <b>${esc(when(due))}</b>. Позже оценка будет на балл ниже.` : 'Срок прошёл, но сдать можно: оценка будет на балл ниже.'}</p>`;
     if (!w) hwBox.innerHTML = '<h2>Домашнее задание</h2><p class="me-job-text">Не получилось загрузить задание: обновите страницу.</p>';
     else if (!w.homework) hwBox.innerHTML = '<h2>Домашнее задание</h2><p class="me-job-text">У этого урока нет домашнего задания.</p>';
+    else if (w.homework.locked && !test) hwBox.innerHTML = '<h2>Домашнее задание</h2><p class="me-job-text">Тест и домашнее задание откроются после урока в вашей группе.</p>';
     else if (w.homework.locked) {
       // 22.12 (Кирилл: «Пока ученик не ответит на всё правильно, что бы не мог дойти до дз»): задание закрыто и на сервере
       hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${chipOf(null, true)}</div>
@@ -581,33 +597,32 @@ function loadJobs(id, hwBox, partsBox) {
         ${test ? `<div class="me-acts"><a class="action" href="${esc(test)}">${w.test.tries ? 'Пройти тест ещё раз' : 'Пройти тест'}</a></div>` : ''}`;
     } else {
       const file = (f) => `${api}/homework/${id}/${f.split('/').map(encodeURIComponent).join('/')}`;
-      let head = { title: '', text: '' };
-      try { if (hw?.files?.[0]) head = headOf(await (await fetch(file(hw.files[0]))).text()); } catch { /* без шапки останутся шаги */ }
+      let title = '';
+      try { if (headFile(hw?.files)) title = headOf(await (await fetch(file(headFile(hw.files)))).text()); } catch { /* без шапки останутся шаги */ }
       if (!hwBox.isConnected) return;
       // сделанные шаги: по сданной работе; ещё не сдавал — по проверке в браузере
       const sent = w.homework.current?.auto?.steps;
       const ok = new Set(sent ? sent.filter((x) => x.state === 'ok').map((x) => x.n) : got.homework?.okSteps || []);
-      // первое предложение шапки: что сделать. Остальное в ней (Ctrl+S, F5, SUMMARY.md) про работу в редакторе
-      const what = (head.text.match(/^[^]*?[.!?](?=\s)/) || [head.text])[0];
       hwBox.innerHTML = `<div class="me-job-head"><h2>Домашнее задание</h2>${chipOf(w.homework)}</div>${dueHtml}
-        ${head.title ? `<p class="me-job-title">${esc(head.title)}</p>` : ''}${what ? `<p class="me-job-text">${esc(what)}</p>` : ''}
+        ${title ? `<p class="me-job-title">${esc(title)}</p>` : ''}<p class="me-job-text">Что сделать в каждом шаге, написано ${inBrowser(hw) ? 'в «Делать в браузере» и ' : ''}в файлах задания.${hw?.mode === 'static' ? ' Автопроверка читает код, но не запускает его: перед сдачей запустите у себя «npm run check».' : ''}</p>
         ${hw ? `<ol class="me-job-steps">${hw.steps.map((x, i) => `<li${ok.has(x.n ?? i + 1) ? ' class="ok"' : ''}>${esc(soft(x.title))}${ok.has(x.n ?? i + 1) ? '<span class="sr"> (сделано)</span>' : sent?.some((s) => s.n === x.n && s.state === 'skip') ? ' <span class="me-job-note">(сверьте сами)</span>' : ''}</li>`).join('')}</ol>` : ''}
         ${markHtml(w.homework)}
         <div class="me-job-how"><div class="me-acts"><a class="action secondary" href="${file('homework.zip')}" download>Скачать задание (.zip)</a>${inBrowser(hw) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=homework&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
         ${sendHtml('homework', !!w.homework.current)}${askHtml(id, 'homework', w.homework)}</div>`;
       bindSend(hwBox, id, 'homework'); bindAsk(hwBox, id, 'homework');
     }
-    // ответы на вопросы показаны: в колокольчике их больше нет (отметка «новый» видна, пока он на странице)
-    if (!LOOK && S?.c.answers?.some((x) => x.lessonId === id)) post('/ask-seen/' + id, {}).then((x) => { if (x.ok) S.c.answers = S.c.answers.filter((a) => a.lessonId !== id); }, () => {});
-    if (wantHw === id) { wantHw = ''; hwBox.scrollIntoView({ block: 'start', behavior: smooth() }); } // пришли из «Заданий» по «Сдать»
-  }).catch(() => { if (hwBox.isConnected) hwBox.innerHTML = '<p class="me-job-text">Не получилось загрузить задание: обновите страницу.</p>'; });
+    // ответ на вопрос показался на экране: в колокольчике их больше нет (отметка «новый» видна, пока он на странице)
+    if (!LOOK && S?.c.answers?.some((x) => x.lessonId === id)) whenSeen('.me-ask .is-new', () => post('/ask-seen/' + id, {}).then((x) => { if (x.ok) { S.c.answers = S.c.answers.filter((a) => a.lessonId !== id); bar(); } }, () => {}));
+    toWant(); // пришли из «Заданий» по «Сдать» или из уведомления по «Читать»
+  }).catch((e) => { if (given) throw e; if (hwBox.isConnected) hwBox.innerHTML = '<p class="me-job-text">Не получилось загрузить задание: обновите страницу.</p>'; });
 }
 
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
 function tasksHtml(S) {
   return `<section class="me-card me-todo"><h1 class="me-h1">Задания</h1>${S.tasks.length
     ? `<p class="me-hint">Тесты и домашние задания, которые ещё не сданы. Каждый шаг достраивает картинку вашей цели.</p><ul class="me-tasks">${S.tasks.map((t, i) => taskLi(t, !i)).join('')}</ul>`
-    : `<p class="me-done">Все шаги сделаны</p><p class="me-hint">${S.c.lessons.length ? 'Новые появятся после следующего урока.' : 'Задания появятся после первого урока: тест и домашнее задание.'}</p>`}</section>`;
+    : S.c.lessons.some((l) => l.test || l.work || l.homework) ? '<p class="me-done">Все шаги сделаны</p><p class="me-hint">Новые появятся после следующего урока.</p>'
+      : '<p class="me-hint">Заданий пока нет. Они появятся после первого урока, у которого есть тест и домашнее задание.</p>'}</section>`;
 }
 
 // «Оценки» (22.12, SPEC.md §7.35; Кирилл: «если всё сдал, то молодец и оценка за модуль. Что бы рекомендации были»): оценка блока
@@ -624,6 +639,7 @@ function gradesHtml(c) {
 
 // Менеджер MetaLabs для учеников (21.12, Кирилл: «если какие проблемы, чтобы менеджеру писали, а не учителю»; номер — его слова)
 const MANAGER_WA = '996990311113';
+const waOf = (c) => `https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(`Здравствуйте! Я ${c.student.name}, группа ${c.student.group}. `)}`;
 // «Оплата» в «Профиле» (25.12, Кирилл: «студент видит, когда платить и сколько осталось»): взносы из напоминаний CRM, сумма крупно,
 // под ней срок и сколько дней осталось. Сведений нет (CRM не прислала) — карточки нет; блокировку показывает вход (enter.js)
 const daysTo = (due, now = Date.now()) => Math.round((Date.parse(due + 'T00:00:00+06:00') - Date.parse(new Date(now + 6 * 3_600_000).toISOString().slice(0, 10) + 'T00:00:00+06:00')) / 86_400_000);
@@ -633,17 +649,18 @@ function payHtml(c) {
   const when = (r) => { const d = daysTo(r.due), on = new Date(r.due + 'T12:00:00+06:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
     return d < 0 ? `срок был ${on}: прошло ${-d} ${plural(-d, 'день', 'дня', 'дней')}` : d === 0 ? `до ${on}: сегодня последний день` : `до ${on}: осталось ${d} ${plural(d, 'день', 'дня', 'дней')}`; };
   return `<section class="me-card"><h2>Оплата</h2><div class="me-kpis me-pay">${rs.map((r) => `<div class="me-kpi"><b>${Number(r.amount).toLocaleString('ru-RU')} сом</b><span>${esc(r.title)}, ${when(r)}</span></div>`).join('')}</div>
-    <p class="me-hint">Уже оплатили: это напоминание можно не учитывать, оно пришло раньше. Нужна отсрочка или что-то не так: напишите менеджеру.</p></section>`;
+    <p class="me-hint">Уже оплатили: это напоминание можно не учитывать, оно пришло раньше. Нужна отсрочка или что-то не так: <a class="me-link" href="${waOf(c)}" target="_blank" rel="noopener">напишите менеджеру</a>.</p></section>`;
 }
 
 // Отзыв о курсе (26.12, Кирилл: «что бы ученики оставлять могли… и им в платформе приходил ответ»; docs/UX.md §5з73):
 // оценка звёздами и текст; ниже свои отзывы, под каждым ответ менеджера. Отзыв видит менеджер школы, учитель его не правит
 const starLine = (n) => `<span class="me-stars-v" role="img" aria-label="оценка ${n} из 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+let rvDraft = { rating: 0, text: '' }; // набранный отзыв переживает переход в другой раздел, как вопрос к заданию (askDraft)
 function reviewsHtml(c) {
   const mine = c.reviews || [];
   return `<section class="me-card me-rv"><h2>Отзыв о курсе</h2>
-    <form id="rvForm" class="me-ex" novalidate><fieldset class="me-stars"><legend class="me-label">Оценка</legend>${[1, 2, 3, 4, 5].map((n) => `<input type="radio" name="rating" value="${n}" id="rv${n}" class="sr"><label for="rv${n}" title="${n} из 5"><span aria-hidden="true">★</span><span class="sr">${n} из 5</span></label>`).join('')}</fieldset>
-      <label class="me-label" for="rvText">Что нравится, что мешает учиться</label><textarea class="input" id="rvText" name="text" rows="3" maxlength="1000"></textarea>
+    <form id="rvForm" class="me-ex" novalidate><fieldset class="me-stars"><legend class="me-label">Оценка</legend>${[1, 2, 3, 4, 5].map((n) => `<input type="radio" name="rating" value="${n}" id="rv${n}" class="sr"${n === rvDraft.rating ? ' checked' : ''}><label for="rv${n}" title="${n} из 5"><span aria-hidden="true">★</span><span class="sr">${n} из 5</span></label>`).join('')}</fieldset>
+      <label class="me-label" for="rvText">Что нравится, что мешает учиться</label><textarea class="input" id="rvText" name="text" rows="3" maxlength="1000">${esc(rvDraft.text)}</textarea>
       <p class="me-hint" aria-live="polite">Отзыв прочитает менеджер школы. Ответ придёт сюда и в уведомления.</p><button class="action secondary">Отправить отзыв</button></form>
     ${mine.length ? `<ul class="me-rv-list">${mine.map((x) => `<li><div class="me-line">${starLine(x.rating)}<span class="me-hint">${esc(day(x.at))}</span></div><p>${esc(x.text)}</p>${x.reply ? `<div class="me-rv-reply${x.reply.seen ? '' : ' is-new'}"><span class="me-label">Ответ школы${x.reply.by ? ', ' + esc(x.reply.by) : ''}</span><p>${esc(x.reply.text)}</p></div>` : '<p class="me-hint">Ответа пока нет.</p>'}</li>`).join('')}</ul>` : ''}</section>`;
 }
@@ -657,7 +674,7 @@ function profileHtml(S) {
     <section class="me-card"><h2>Мой прогресс</h2>
       <div class="me-kpis">
         <div class="me-kpi"><b>${p.attendance !== null ? p.attendance + '%' : '—'}</b><span>посещаемость</span></div>
-        <div class="me-kpi"><b>${p.lessons ? `${p.passed} из ${p.lessons}` : '—'}</b><span>тестов сдано: от ${p.passPercent}% верных</span></div>
+        <div class="me-kpi"><b>${p.lessons ? `${p.passed} из ${p.lessons}` : '—'}</b><span>тестов с результатом от ${p.passPercent}%</span></div>
         ${c.gitsim && c.gitsim.length ? `<div class="me-kpi"><b>${c.gitsim.filter((x) => x.completed).length} из 4</b><span>заданий тренажёра Git: ${c.gitsim.map((x) => 'Git #' + Number(x.mission.slice(-2)) + ' ' + x.done + '/' + x.total).join(', ')}</span></div>` : ''}
         ${c.typing && c.typing.length ? `<div class="me-kpi"><b>${c.typing.at(-1).cpm}</b><span>знаков в минуту: скорость печати${c.typing.length > 1 ? `, на первом уроке ${c.typing[0].cpm}` : ''}</span></div>` : ''}
       </div>
@@ -667,7 +684,7 @@ function profileHtml(S) {
     ${gradesHtml(c)}
     ${payHtml(c)}
     ${reviewsHtml(c)}
-    <section class="me-card"><h2>Если что-то мешает учиться</h2><p class="me-hint">Вопрос по оплате, расписанию или учёбе: пишите менеджеру, он ответит и, если нужно, передаст преподавателю.</p><p><a class="me-link" href="https://wa.me/${MANAGER_WA}?text=${encodeURIComponent(`Здравствуйте! Я ${c.student.name}, группа ${c.student.group}. `)}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>
+    <section class="me-card"><h2>Если что-то мешает учиться</h2><p class="me-hint">Вопрос по оплате, расписанию или учёбе: пишите менеджеру, он ответит и, если нужно, передаст преподавателю.</p><p><a class="me-link" href="${waOf(c)}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a></p></section>
     <section class="me-card">${ls.get('mlp_acc') /* с аккаунтом вход по логину и паролю: про пересылку ссылки ученику говорить нечего (22.12) */ ? '' : '<p class="me-note">Это личная ссылка: по ней видно только ваши уроки и результаты. Не пересылайте её другим.</p>'}<div id="meOutSlot"></div></section>
     <p class="me-by">${creditLine()}</p>
     ${goalDlg(c.student.goal)}`;
@@ -681,7 +698,27 @@ learn.init(only((h) => /^(train|skills)/.test(h) && h !== 'train/typing')); typi
 rank.init({ ...only((h) => h === 'rating'), data: () => S?.rank, set: (r) => { if (S) S.rank = r; } });
 let tick = 0;     // таймер: с начала урока проверять, идёт ли он
 let S = null;       // данные кабинета и то, что из них посчитано один раз
-let wantHw = '';    // урок, у которого после перехода на страницу урока надо показать домашнее задание («Сдать» в «Заданиях»)
+let want = '';      // место на следующей странице, к которому её прокрутить: карточка задания («Сдать» в «Заданиях»), ответ («Читать» в уведомлениях)
+const toWant = () => { const el = want && document.querySelector(want); if (el) { want = ''; el.scrollIntoView({ block: 'start', behavior: smooth() }); } };
+// прочитано, когда ответ показался на экране, а не когда открылась страница: он бывает на два экрана ниже (02.01)
+function whenSeen(sel, done) {
+  const el = document.querySelector(sel);
+  if (el) new IntersectionObserver((list, o) => { if (list.some((x) => x.isIntersecting)) { o.disconnect(); done(); } }).observe(el);
+}
+const warn = (el, text) => { el.dataset.was ??= el.textContent; el.textContent = text; el.classList.add('bad'); };
+// меню и колокольчик без перерисовки страницы: после сдачи число у «Заданий» оставалось прежним (02.01)
+const bar = () => { if (!document.querySelector('#notes:popover-open')) app.querySelector('.me-bar').outerHTML = barHtml(S); };
+// место на «Пути»: что раскрыто и где стояла страница. Вернулся из урока или теста: то же место, а не снова «вы здесь» (02.01)
+const PATH_KEY = 'mlp_path';
+let pathAt = null;
+try { if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') pathAt = JSON.parse(sessionStorage.getItem(PATH_KEY)); } catch { /* приватный режим: откроется на «вы здесь» */ }
+const folds = () => [...app.querySelectorAll('.me-way details')].map((d, i) => [d.dataset.lesson || 'all' + i, d]);
+function keepPath() {
+  if (app.dataset.view !== 'path') return;
+  pathAt = { y: scrollY, open: folds().filter(([, d]) => d.open).map(([k]) => k) };
+  try { sessionStorage.setItem(PATH_KEY, JSON.stringify(pathAt)); } catch { /* приватный режим */ }
+}
+addEventListener('pagehide', keepPath);
 const outBox = () => document.getElementById('meOut');
 
 // «Выйти на этом устройстве» (enter.js) живёт в «Профиле»: перед перерисовкой возвращаем его на место, чтобы он не пропал вместе со страницей
@@ -693,10 +730,11 @@ function busy(live) {
   return !!document.querySelector('dialog[open], #notes:popover-open, .me-file input:disabled') || route() === 'train'
     || !!why && (why === document.activeElement || !live && !!why.value.trim()); // урок начался: кнопка «Подключиться» важнее брошенной причины
 }
-let asked = 0, drawn = ''; // номер последнего запроса кабинета (ответ старого не нужен); данные, по которым нарисована страница
+let asked = 0, loadedAt = 0, drawn = ''; // номер последнего запроса кабинета (ответ старого не нужен); данные, по которым нарисована страница
 // quiet: опрос раз в полминуты; 'data' — только обновить данные, открытую страницу не перерисовывать (прокрутка и видео на месте). Вернёт false, если сервер не ответил, а открытый кабинет остался как был
 async function load(quiet = false) {
   const n = ++asked, from = hashPath();
+  loadedAt = Date.now();
   if (!key) { app.innerHTML = top() + '<section class="me-card"><h1 class="me-h1">Мой кабинет</h1><p>Откройте личную ссылку из WhatsApp: её присылает школа. Дальше кабинет будет открываться на этом устройстве сам.</p></section>'; return; }
   let c;
   try { c = await get(api + '/cabinet' + (LOOK ? '?look=1' : '')); } catch (e) {
@@ -717,17 +755,17 @@ async function load(quiet = false) {
   if (!LOOK) ls.set(seenKey, mine);
   // один следующий шаг: урок идёт → войти; иначе первое несделанное. Остальное — «Что ещё сделать» и раздел «Задания»
   const live = c.next?.live;
-  if (live) c.lessons.forEach((l) => { if (l.lessonId === c.next.lessonId) l.live = true; }); // урок идёт — его тест и домашнее задание ещё впереди
+  if (live) c.lessons.forEach((l) => { if (l.lessonId === c.next.lessonId) { l.live = true; l.repeat = c.next.path; } }); // урок идёт — его тест и домашнее задание ещё впереди
   const tasks = tasksOf(c);
   const [duels, rating] = await Promise.all([LOOK ? [] : get(api + '/battles/incoming').catch(() => []), get(api + '/rating').catch(() => null)]); // вызовы на батл — в колокольчик; рейтинг группы — на «Сегодня»
   if (n !== asked) return;
-  const now = raw + JSON.stringify(duels) + JSON.stringify(rating), away = !!S && from !== hashPath();
+  const now = raw + JSON.stringify(duels) + JSON.stringify(rating) + new Date().toDateString(), away = !!S && from !== hashPath();
   if (quiet && now === drawn) return; // нового нет: страница, фокус и набранное остаются
   S = { c, live, tasks, mine, seen, duels, rank: rating || S?.rank };
-  if (quiet === 'data') return;
+  if (quiet === 'data') { bar(); const g = app.querySelector('.me-lp-grade'); if (g) g.outerHTML = gradeLine(c.lessons.find((l) => l.lessonId === lessonId())); return; }
   if ((quiet || away) && busy(live)) return; // свежие данные покажет следующий опрос или переход
   drawn = now;
-  render();
+  keepPath(); render();
 }
 
 // Ученик ушёл из группы (29.11): кабинет сначала спрашивает, почему. Ответ видит преподаватель в карточке ученика.
@@ -776,20 +814,27 @@ function render() {
   if (r === 'rating' && from !== 'rating') rank.open(); // свежие очки: ученик мог прийти из тренажёра
   from = r;
   if (r === '') S.seen = S.mine; // вернулись на главную из другого раздела — стройка заново не проигрывается
-  if (r === 'path') app.querySelector('.me-now')?.scrollIntoView({ block: 'center' }); // «Путь» открывается на «вы здесь»
-  // открыл «Профиль» — ответы на отзывы прочитаны: в колокольчике их больше нет (отметка «новый» у ответа видна, пока он на странице)
-  if (r === 'profile' && !LOOK && newReplies(c).length) post('/reviews/seen', {}).then((x) => { if (x.ok) c.reviews.forEach((v) => { if (v.reply) v.reply.seen = true; }); }, () => {});
+  if (r === 'path') { // «Путь» открывается на «вы здесь» (идёт урок: на нём), при возврате из урока там, где ученик был
+    if (pathAt) { folds().forEach(([k, d]) => { d.open = pathAt.open.includes(k); }); scrollTo(0, pathAt.y); } else app.querySelector('.me-now, .me-live')?.scrollIntoView({ block: 'center' });
+  } else if (r !== 'lesson') pathAt = null;
+  // ответ на отзыв показался на экране — прочитан: в колокольчике их больше нет (отметка «новый» у ответа видна, пока он на странице)
+  if (r === 'profile' && !LOOK && newReplies(c).length) whenSeen('.me-rv .is-new', () => post('/reviews/seen', {}).then((x) => { if (x.ok) { S.c.reviews.forEach((v) => { if (v.reply) v.reply.seen = true; }); bar(); } }, () => {}));
   app.classList.toggle('me-still', still());
-  // настало время урока — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
+  // скоро урок (за 15 минут: преподаватель начинает и раньше времени) — раз в полминуты спрашиваем сервер, не начался ли он: «Подключиться к уроку» включится сама, без обновления страницы
   clearTimeout(tick); clearInterval(tick);
-  if (r === '' && (c.next || c.soonAt) && !S.live) tick = setTimeout(() => { tick = setInterval(() => { if (!document.hidden) load(true); }, 30000); }, Math.max(0, (c.next?.at || c.soonAt) - Date.now()));
+  if (r === '' && (c.next || c.soonAt) && !S.live) tick = setTimeout(() => { tick = setInterval(() => { if (!document.hidden) load(true); }, 30000); }, Math.max(0, (c.next?.at || c.soonAt) - 15 * 60_000 - Date.now()));
   // в окне цели: слова меняются вместе с картинкой
-  const dlg = document.getElementById('goalDlg');
-  if (dlg) dlg.onchange = (e) => {
+  app.onchange = (e) => {
     if (e.target.name !== 'kind') return;
+    document.querySelector('#goalDlg [for="goal"]').textContent = goalLabel(e.target.value);
     const field = document.getElementById('goal');
     if (Object.values(GOALS).some((g) => g.wish === field.value.trim())) field.value = ''; // слова прежней картинки не остаются при новой: «Купить машину» под вершиной
     field.placeholder = goalOf(e.target.value).wish || 'Моя цель';
+  };
+  app.oninput = (e) => {
+    const f = e.target.form, bad = f?.querySelector('.bad');
+    if (bad) { bad.classList.remove('bad'); bad.textContent = bad.dataset.was; } // исправляет: просьба уходит, на её месте прежняя подсказка
+    if (f?.id === 'rvForm') rvDraft = { rating: Number(f.rating.value), text: f.text.value };
   };
   app.onsubmit = async (e) => {
     e.preventDefault();
@@ -800,12 +845,13 @@ function render() {
     try {
       // цель: слова ученика или, если поле пустое, слова выбранной картинки; у «Другой цели» своих слов нет — их надо написать
       const goal = f.id === 'goalForm' && (f.goal.value.trim() || goalOf(f.kind.value).wish);
-      if (f.id === 'goalForm' && !goal) { msg.textContent = 'Напишите цель своими словами'; f.goal.focus(); send.disabled = false; return; }
+      if (f.id === 'goalForm' && !goal) { warn(msg, 'Напишите цель своими словами'); f.goal.focus(); send.disabled = false; return; }
       const res = await (f.id === 'goalForm' ? post('/goal', { goal, kind: f.kind.value }) : post('/excuse', { reason: f.reason.value, device: device() }));
       const x = await res.json().catch(() => ({}));
-      if (!res.ok) msg.textContent = x.error || 'Не получилось: попробуйте ещё раз';
+      if (!res.ok) warn(msg, x.error || 'Не получилось: попробуйте ещё раз');
       else if (f.id === 'goalForm') { if (x.kind !== kind) S.seen = 0; S.c.student.goal = x.goal; S.c.student.goalKind = kind = x.kind; render(); return; } // картинку сменили — она собирается заново до своего этапа
       else { // отправлено — поле больше не нужно: остаётся подтверждение на его месте
+        S.c.next.excuse = f.reason.value.trim();
         f.querySelector('.me-row').remove(); msg.textContent = 'Отправлено. Преподаватель увидит причину.';
         document.querySelector('[data-excuse]').hidden = true;
       }
@@ -815,40 +861,42 @@ function render() {
   app.onclick = (e) => {
     if (r === 'train' && hashPath() === 'train/typing') { if (typing.click(e)) return; } else if ((r === 'train' || r === 'skills') && learn.click(e)) return;
     if (r === 'rating' && rank.click(e)) return;
-    if (e.target.closest('[data-goal-edit]')) { document.getElementById('goalPick').innerHTML = pickHtml(kind); document.getElementById('goalDlg').showModal(); return; } // три готовые картинки рисуются, только когда окно открывают
+    if (e.target.closest('[data-goal-edit]')) { document.getElementById('goalDlg').outerHTML = goalDlg(S.c.student.goal); /* отменённое в прошлый раз не остаётся */ document.getElementById('goalPick').innerHTML = pickHtml(kind); document.getElementById('goalDlg').showModal(); return; } // три готовые картинки рисуются, только когда окно открывают
     // смена темы: как в кабинете преподавателя (web/app/shell.js), выбор запоминается на устройстве
     if (e.target.closest('#themeBtn')) { if (!themeTurn()) return; /* пауза между сменами темы (web/app/core.js) */ const h = document.documentElement, next = h.classList.contains('dark') ? 'light' : 'dark'; h.classList.remove('dark', 'light'); h.classList.add(next); ls.set('ml_theme', next); return; }
-    if (e.target.closest('.me-notes a')) document.getElementById('notes').hidePopover?.();
+    const note = e.target.closest('.me-notes a');
+    if (note) { document.getElementById('notes').hidePopover?.(); want = note.dataset.want || ''; }
+    if (e.target.closest('.me-nav a')) pathAt = null; // «Путь» из меню открывается на «вы здесь»
     const mb = e.target.closest('#motionBtn');
     if (mb) { const off = !still(); ls.set('mlp_motion', off ? 'off' : 'on'); app.classList.toggle('me-still', off); mb.setAttribute('aria-pressed', off); mb.setAttribute('aria-label', off ? 'Включить движение' : 'Остановить движение'); return; }
     if (e.target.closest('[data-goal-close]') || e.target.id === 'goalDlg') { document.getElementById('goalDlg').close(); return; } // «Закрыть» или нажатие мимо окна
     const ex = e.target.closest('[data-excuse]');
     if (ex) { const f = document.getElementById('exForm'); f.hidden = !f.hidden; ex.setAttribute('aria-expanded', !f.hidden); if (!f.hidden) f.reason.focus(); return; }
     const b = e.target.closest('[data-hw]');
-    if (b) openHw(b.dataset.hw);
+    if (b) openHw(b.dataset.hw, b.dataset.part);
   };
 }
 
 // отзыв: оценка обязательна, текст тоже; сервер проверяет то же самое. Отправлен — список своих отзывов обновился, форма пустая
 async function sendReview(f, send, msg) {
   const rating = Number(f.rating.value), text = f.text.value.trim();
-  if (!rating) { msg.textContent = 'Поставьте оценку от 1 до 5'; f.querySelector('input[name=rating]').focus(); return; }
-  if (!text) { msg.textContent = 'Напишите пару слов: что нравится или что мешает'; f.text.focus(); return; }
+  if (!rating) { warn(msg, 'Поставьте оценку от 1 до 5'); f.querySelector('input[name=rating]').focus(); return; }
+  if (!text) { warn(msg, 'Напишите пару слов: что нравится или что мешает'); f.text.focus(); return; }
   send.disabled = true;
   try {
     const res = await post('/reviews', { rating, text }), x = await res.json().catch(() => ({}));
     if (!res.ok) { msg.textContent = x.error || 'Не получилось: попробуйте ещё раз'; send.disabled = false; return; }
-    S.c.reviews = x.reviews; render();
+    S.c.reviews = x.reviews; rvDraft = { rating: 0, text: '' }; render();
     const m = document.querySelector('#rvForm [aria-live]'); if (m) m.textContent = 'Спасибо! Отзыв отправлен менеджеру школы.';
   } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; send.disabled = false; }
 }
 
 // ?k= (ключ у браузера без памяти) и ?look=1 остаются в адресе при переходах
-cleanUrls(() => { if (S) { learn.moved(); typing.moved(); render(); if (route() !== 'path') scrollTo(0, 0); } }, { keep: true });
+cleanUrls(() => { if (S) { learn.moved(); typing.moved(); keepPath(); if (route() === 'path' && app.dataset.view === 'path') pathAt = null; render(); if (route() !== 'path') scrollTo(0, 0); if (route() !== 'lesson') toWant(); } }, { keep: true });
 
 // «Сдать домашнее задание»: архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а)
-function openHw(lessonId) {
-  wantHw = lessonId; // страница урока прокрутится к домашнему заданию, когда оно загрузится (bindLesson)
+function openHw(lessonId, part) {
+  want = part === 'joint' ? '#lpParts [data-part="joint"]' : '#lpHw'; // страница урока прокрутится к этой карточке, когда она загрузится (loadJobs)
   location.hash = '#/lesson/' + lessonId;
 }
 // архив → автопроверка → шаги ✓ / ○, у первого несделанного — что проверить (решения нет, docs/TZ.md 3.5а). part — вид практики: joint, solo, homework
@@ -866,7 +914,8 @@ function bindUpload(input, res, lessonId, part) {
       if (!r.ok) { res.textContent = x.error || 'Не получилось проверить'; return; }
       // отзыв по делу: что получилось (шаги ✓), один следующий шаг и что в нём проверить; без похвалы «ты молодец» (docs/TZ.md 3.5а)
       const steps = (x.steps || []).filter((s) => s.state !== 'skip' || s.after); // after — шаг ждёт более раннего (React)
-      res.innerHTML = `${(x.notes || []).map((n) => `<p class="me-next">${esc(n)}</p>`).join('')}<p><b>Сделано шагов: ${x.done} из ${x.total}</b></p><ul class="me-steps">${steps.map((s) => `<li class="${s.state === 'ok' ? 'ok' : 'no'}">${s.state === 'ok' ? '✓' : '○'} ${esc(s.title || '')}</li>`).join('')}</ul>${x.first ? `<p class="me-next">Следующий шаг: <b>${esc(x.first.title || '')}</b>${x.first.what ? '. Проверьте: ' + esc(x.first.what) : ''}${x.first.more?.hint ? '. Подсказка: ' + esc(x.first.more.hint) : ''}</p>` : x.total && x.done >= x.total ? '<p class="me-next">Все шаги выполнены и проверены. <button type="button" class="me-link" data-reload>${esc(goalOf(kind).look)}</button></p>' : ''}`;
+      res.innerHTML = `${(x.notes || []).map((n) => `<p class="me-next">${esc(n)}</p>`).join('')}<p><b>Сделано шагов: ${x.done} из ${x.total}</b></p><ul class="me-steps">${steps.map((s) => `<li class="${s.state === 'ok' ? 'ok' : 'no'}">${s.state === 'ok' ? '✓' : '○'} ${esc(s.title || '')}</li>`).join('')}</ul>${x.first ? `<p class="me-next">Следующий шаг: <b>${esc(x.first.title || '')}</b>${x.first.what ? '. Проверьте: ' + esc(x.first.what) : ''}${x.first.labels?.length ? '. Не совпало: ' + esc(x.first.labels.join(', ')) : ''}${x.first.more?.hint ? '. Подсказка: ' + esc(x.first.more.hint) : ''}</p>` : x.total && x.done >= x.total ? `<p class="me-next">Все шаги выполнены и проверены. <button type="button" class="me-link" data-reload>${esc(goalOf(kind).look)}</button></p>` : ''}`;
+      if (x.total && x.done >= x.total) input.closest('.me-part').querySelector('.me-state').outerHTML = stateChip(x, x.total); // метка наверху карточки оставалась «Не сдано»
       res.querySelector('[data-reload]')?.addEventListener('click', () => { location.hash = '#/'; load(); }); // на главную: картинка цели достраивается на глазах
     } catch { res.textContent = 'Нет связи: попробуйте ещё раз'; } finally { input.value = ''; input.disabled = false; } // тот же исправленный архив можно выбрать снова
   };

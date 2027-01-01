@@ -3792,8 +3792,14 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await waitFor('/youtube-nocookie\\.com\\/embed\\/AAAAAAAAAAA\\?autoplay=1&controls=[01]/.test(document.querySelector(".me-yt iframe")?.src || "")'), 'по нажатию — ролик YouTube в рамке без cookie');
     assert.equal(await evaluate('document.querySelector(".me-yt iframe").referrerPolicy'), 'strict-origin-when-cross-origin', 'рамка плеера сообщает YouTube только сайт (без пути и ключа): иначе ролик не показывается, ошибка 153');
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'страница урока — без прокрутки вбок');
+    // 02.01: «назад» со страницы урока — туда же, где был: урок раскрыт, прокрутка на месте
     await evaluate('history.back()');
     assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), '«назад» со страницы урока — на «Путь»');
+    await evaluate(`scrollTo(0, 900); ${card}.open = true; ${card}.querySelector("summary a.me-open").click()`);
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "lesson"'));
+    await evaluate('history.back()');
+    assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}.open && Math.abs(scrollY - 900) < 60`), 'то же место «Пути»');
+    await evaluate(`${card}.open = false`);
     // открыть можно любой урок: строка урока без своих данных (пройден до платформы или ещё впереди) — ссылка на его страницу с презентацией и шпаргалкой
     assert.ok(await evaluate('(() => { const rows = [...document.querySelectorAll(".me-pl")]; return rows.length > 10 && rows.every((e) => { const b = e.querySelector("a.me-open"); return b && b.textContent === "Открыть урок" && /^\\/me\\/lesson\\/[a-z]+\\/\\d+$/.test(b.getAttribute("href")) && (!b.checkVisibility() || b.getBoundingClientRect().height >= 44); }); })()'), 'у каждого урока без данных — кнопка «Открыть урок» на его страницу, не ниже 44');
     await evaluate('location.hash = "#/lesson/html/03"');
@@ -3834,6 +3840,15 @@ test('кабинет ученика: меню разделов, главная �
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты «Пути» (урок раскрыт)');
     await tap('.me-nav a[href="/me/"]');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "home" && document.querySelector("[data-goal-edit]")'), 'снова главная');
+    assert.ok(await evaluate('/Вы предупредили, что вас не будет: Заболел/.test(document.querySelector(".me-do").textContent) && document.querySelector("[data-excuse]").textContent === "Изменить причину"'), 'отправленная причина не забыта (02.01)');
+    // компьютер: поле причины широкое, кнопка той же высоты рядом, при нажатии ничего не сдвигается
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1024, height: 768, deviceScaleFactor: 1, mobile: false });
+    await sleep(200);
+    const exAt = 'Math.round(document.querySelector("[data-excuse]").getBoundingClientRect().top)', exWas = await evaluate(exAt);
+    await tap('[data-excuse]');
+    assert.deepEqual(await evaluate(`(() => { const i = document.querySelector("#exForm input").getBoundingClientRect(), b = document.querySelector("#exForm button").getBoundingClientRect(); return [i.width > 150, Math.abs(i.top - b.top) < 2, Math.abs(i.bottom - b.bottom) < 2, ${exAt}]; })()`), [true, true, true, exWas]);
+    await tap('[data-excuse]');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
     // цель и картинку можно сменить позже: «Изменить» → то же окно
     await tap('[data-goal-edit]');
     assert.ok(await waitFor('document.querySelector("#goalDlg").open && document.querySelectorAll("#goalForm input[name=kind]").length === 3 && document.querySelector("#goalForm input[name=kind]:checked").value === "house" && document.querySelector("#goal").value === "Купить дом родителям"'), 'окно цели — три картинки, выбран дом, слова на месте');
@@ -5491,7 +5506,7 @@ ui('домашняя работа: долг уходит сразу после �
   assert.ok(await waitFor('document.getElementById("app").dataset.view === "tasks"'));
   assert.equal(await evaluate('/Самостоятельное задание: JavaScript #15/.test(document.querySelector("#app").textContent)'), false, 'долга в «Заданиях» больше нет');
   assert.ok(await evaluate('/Исправить домашнее задание: JavaScript #15/.test(document.querySelector("#app").textContent)'), 'оценка 3: «Исправить»');
-  // ученик исправил и сдал снова: автопроверка сразу поставила оценку, у родителя новая, а не прежняя тройка
+  // ученик исправил и сдал снова: автопроверка насчитала меньше, но оценку учителя не опускает (02.01); родитель видит то же
   await send('homework', 'let a = 3;');
   await db.run('UPDATE students SET parent_phone = ? WHERE id = ?', ['+996 700 454 545', st.id]);
   const p0 = (await call('POST', '/api/account/login', { login: '+996 700 454 545', password: '0000' })).p;
@@ -5499,7 +5514,7 @@ ui('домашняя работа: долг уходит сразу после �
   await evaluate(`localStorage.clear(); localStorage.setItem("mlp_par", ${JSON.stringify(p)})`);
   await open('/parent/', { teacher: false });
   assert.ok(await waitFor('document.querySelector(".pa-ls")'), 'кабинет родителя');
-  assert.match(await evaluate('document.querySelector(".pa-ls").innerText'), /домашнее оценка 2/);
+  assert.match(await evaluate('document.querySelector(".pa-ls").innerText'), /домашнее оценка 3/);
   await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });
@@ -5530,6 +5545,12 @@ ui('домашняя работа: оценка сразу, ученик зад�
   await lesson(tokens[0]);
   assert.match(await evaluate('document.querySelector("#lpHw").innerText'), /Оценка 2[^]*Исправьте сначала шаг 2/, 'оценка сразу и что исправить');
   assert.equal(await evaluate('document.querySelectorAll("#lpHw .me-job-steps .ok").length'), 1, 'сделанный шаг зачёркнут');
+  // 02.01: сдал заново со страницы урока: страница на месте, «Принято» и оценка на экране
+  const again = start.replace(/(\/\/ ── ШАГ 2)/, step1 + '\n$1');
+  await evaluate(`(() => { document.querySelector(".me-lp").dataset.same = 1; const i = document.querySelector("input[data-send=homework][multiple]"), d = new DataTransfer(); d.items.add(new File([${JSON.stringify(again)}], "script.js")); i.files = d.files; i.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  assert.ok(await waitFor('/Принято/.test(document.querySelector("#lpHw .me-hw-res")?.textContent || "")', 10000), 'принято');
+  assert.ok(await waitFor('(() => { const b = document.querySelector("#lpHw .me-mark").getBoundingClientRect(); return b.top >= 0 && b.top < innerHeight; })()'), 'оценка на экране');
+  assert.ok(await evaluate('!!document.querySelector(".me-lp[data-same]")'), 'страница не перерисована: запись урока продолжает идти');
   await tap('#lpHw .me-ask button');
   assert.match(await evaluate('document.querySelector("#lpHw .me-ask .me-hint").textContent'), /Напишите/, 'пустой вопрос не уходит');
   await evaluate('(() => { const t = document.querySelector("#lpHw .me-ask textarea"); t.value = "Шаг 2: кнопка <b>минус</b> молчит"; t.dispatchEvent(new Event("input")); })()');
@@ -5560,8 +5581,10 @@ ui('домашняя работа: оценка сразу, ученик зад�
   // ответ у ученика
   await open('/me/?k=' + tokens[0], { teacher: false });
   assert.ok(await waitFor('/Ответ на ваш вопрос: JavaScript #16/.test(document.querySelector("#notes")?.textContent || "")'), 'в уведомлениях');
-  await lesson(tokens[0]);
-  assert.match(await evaluate('document.querySelector("#lpHw .me-ask").innerText'), /Повесьте обработчик на #minus/);
+  // 02.01: «Читать» ведёт к самому ответу, и прочитан он, когда показался на экране
+  await evaluate("[...document.querySelectorAll('#notes a')].find((a) => a.textContent === 'Читать').click()");
+  const answer = 'document.querySelector("#lpHw .me-ask .is-new")';
+  assert.ok(await waitFor(`/Повесьте обработчик на #minus/.test(${answer}?.innerText || "") && ${answer}.getBoundingClientRect().top >= 0 && ${answer}.getBoundingClientRect().bottom <= innerHeight`, 10000), 'ответ на экране');
   await sleep(300);
   assert.equal((await db.get('SELECT COUNT(*) AS n FROM work_questions WHERE reply_seen_at IS NOT NULL')).n, 1, 'прочитано только своё');
   await evaluate('localStorage.clear()');
