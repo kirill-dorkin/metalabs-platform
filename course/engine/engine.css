@@ -4003,14 +4003,14 @@ body:not(.light) .is-text .tx-time{color:var(--accent-ink)}
 body:not(.light) .cp-err.good .cp-msg b{background:var(--ml-good-fill)}
 body:not(.light) .rl-matrix td.no i{background:var(--ml-bad-fill)}
 /* 02.01: светлая тема, проверена скриптом на каждом шаге всех уроков. Общий белый фон карточек был сильнее цвета активной (белым по белому),
-   зелёные, серые и цветные подписи на белом бледнели. На чёрном терминале цвета прежние */
+   зелёные, серые и цветные подписи на белом бледнели. На чёрном терминале цвета прежние. Правила с body без .light для обеих тем: там карточки и метки одинаковые */
 body.light .cy-node.on{background:var(--accent)}
 body.light .mg-cols span.fresh,body.light .di-item.new{background:#087ea4}
 body.light :is(.nd-arrow.read,.di-item:not(.new) i,.vp-flow span.ok,.lc-stage.ok,.hk-time.past,.hk-check.done,.mg-item.ok,.tx-log.ok,.hs-step.ok b,.hs-table td.hashed,.rl-gate.ok b,.fs-node.ok b,.fs-net tr.ok td:last-child){color:#3d7a30}
-body.light :is(.hp-step i,.rl-matrix td i:not(.no i)){background:#3d7a30}
-body.light :is(.cf-input i,.rt-head em,.rt-tag,.mv-todo,.mv-filters .search,.th-idle,.pt-white){color:#5c6270}
+body :is(.hp-step i,.rl-matrix td i:not(.no i)){background:#3d7a30}
+body :is(.cf-input i,.rt-head em,.rt-tag,.mv-todo,.mv-filters .search,.th-idle,.pt-white){color:#5c6270}
 body.light :is(.hp-msg .caps,.ls-row code,.ls-head b,.nw-chip code,.nw-chip span,.up-cell.on i){color:color-mix(in srgb,var(--c) 62%,#000)}
-body.light :is(.m-ref,.m-obj-head,.up-var){background:color-mix(in srgb,var(--c) 76%,#000)}
+body :is(.m-ref,.m-obj-head,.up-var){background:color-mix(in srgb,var(--c) 76%,#000)}
 body.light .cs-decl em{color:#a85400}
 /* iOS 15 не знает color-mix: те же цвета готовыми числами, как в web/app/colors.css. Меняете цвет выше, поправьте и здесь */
 @supports not (color:color-mix(in srgb,red,red)){
