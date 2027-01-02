@@ -160,20 +160,47 @@ $('next').addEventListener('click', () => { wait = false; tab('code'); draw(); i
 async function show() {
   const n = S.n, page = await pageAfter(pj, n), sel = n ? await spot(n, page) : '';
   // рамка загружается заново с верха, а новое бывает ниже её края: подводим к нему (02.01)
-  // скрипт меняет страницу сам, его место не найти: подводим к кнопке, которую подсказка называет в «кавычках». React рисует чуть позже загрузки,
-  // а размер рамки приходит к первому кадру. Элемент по месту в разметке (at) ищем до скриптов страницы: они её перестраивают
-  const words = n && !sel ? [...steps[n - 1].try.matchAll(/«([^»]+)»/g)].map((m) => m[1]) : [], json = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
-  const go = (sel || words.length) && `<script>{ const at = ${sel ? `document.querySelector(${json(sel)})` : 'null'}; addEventListener('load', () => { let k = 0; const go = () => { const w = ${json(words)}, e = ${sel ? 'at' : "[...document.querySelectorAll('button, a, label, summary, input')].find((x) => w.includes((x.textContent || x.value || x.placeholder || '').trim()))"};
-    if (!e) return ++k < 20 && setTimeout(go, 50); const r = e.getBoundingClientRect(); if (e.id === 'new' || r.bottom > innerHeight || r.top < 0) e.scrollIntoView({ block: e.id === 'new' || r.height > innerHeight ? 'start' : 'center' }); }; requestAnimationFrame(() => requestAnimationFrame(go)); }); }<\/script>`;
-  if (n === S.n) showDoc($('view'), page + (go || ''));
+  const words = n ? [...steps[n - 1].try.matchAll(/«([^»]+)»/g)].map((m) => m[1]) : [], json = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
+  // элемент по месту в разметке (at) ищем до скриптов страницы: они её перестраивают
+  const go = `<script>{ const at = ${sel ? `document.querySelector(${json(sel)})` : 'null'}; addEventListener('load', () => (${look})(at, ${json({ see: (n && steps[n - 1].see) || (sel && /\.css$/.test(steps[n - 1].file) ? sel : ''), words, old: n && shot?.n === n - 1 ? shot.list : null })})); }<\/script>`;
+  if (n === S.n) { showing = n; showDoc($('view'), page + go); }
 }
-// что изменил шаг n: у стиля элемент его правила, у разметки новый элемент. Скрипты: не знаем
+// Работает внутри рамки. Ждём, пока страница успокоится (React и скрипты рисуют после загрузки), и подводим к тому, что назвал автор (see),
+// к новому элементу разметки (at), к кнопке, которую подсказка называет в «кавычках», а у скриптов к тому, чего на прошлом шаге не было:
+// снимок страницы (тег, атрибуты, свой текст каждого элемента) рамка отдаёт наружу для следующего шага. Новое уже видно: не двигаем
+const look = async (at, { see, words, old }) => {
+  const own = (e) => [...e.childNodes].map((x) => (x.nodeType === 3 ? x.data.trim() : '')).join(''), all = () => [...document.body.querySelectorAll('*')].filter((e) => !/^(SCRIPT|STYLE)$/.test(e.tagName));
+  const list = () => all().map((e) => e.cloneNode(false).outerHTML + own(e)), box = (e) => e.getBoundingClientRect();
+  let now = list();
+  for (let k = 0, was = ''; k < 8 && was !== String(now); k++) { was = String(now); await new Promise((r) => setTimeout(r, 250)); now = list(); }
+  parent.postMessage({ mlShot: now }, '*');
+  const inView = (e) => { const r = box(e); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) >= Math.min(r.height, innerHeight) / 2; };
+  // «Нравится» это и кнопка «Нравится 0»
+  const same = (ok) => [...document.querySelectorAll('button, a, label, summary, input')].find((x) => words.some((w) => ok((x.textContent || x.value || x.placeholder || '').trim(), w)));
+  let e = see ? document.querySelector(see) : at || (same((t, w) => t === w) || same((t, w) => t.startsWith(w)));
+  if (!e && old) {
+    const left = {}; for (const s of old) left[s] = (left[s] || 0) + 1;
+    const fresh = all().filter((x, i) => !(left[now[i]] > 0 && left[now[i]]--) && box(x).height > 0);
+    if (!fresh.some(inView)) e = fresh.find((x) => words.some((w) => own(x).includes(w))) || fresh[0];
+  }
+  if (!e) return;
+  let y = 0;
+  const go = () => {
+    if (scrollY !== y) return; // ученик уже листает сам
+    const r = box(e);
+    if (e.id === 'new' || r.bottom > innerHeight || r.top < 0) e.scrollIntoView({ block: e.id === 'new' || r.height > innerHeight ? 'start' : 'center' });
+    y = scrollY;
+  };
+  go(); setTimeout(go, 1500); // страница дорисовалась позже (картинка, fetch): поправить место
+};
+let shot = null, showing = 0; // снимок страницы после шага n
+addEventListener('message', (e) => { if (e.source === $('view').contentWindow && Array.isArray(e.data?.mlShot)) shot = { n: showing, list: e.data.mlShot }; });
+// что изменил шаг n: у стиля элемент его правила, у разметки новый элемент. Скрипты: скажет сама страница (look)
 async function spot(n, page) {
   const { file } = steps[n - 1], text = parsed[file].find((p) => p.step === n)?.text || '';
-  if (pj.run) return '';
   if (pj.rec) return '#new'; // первый новый ответ: recorded.js
   if (/\.css$/.test(file)) return (text.match(/^\s*([.#\w*][^{}@;]*)\{/m)?.[1] || '').replace(/::?[\w-]+(\([^)]*\))?/g, '').trim();
-  if (!/\.html$/.test(file)) return '';
+  if (pj.run || !/\.html$/.test(file)) return '';
   const body = (html) => new DOMParser().parseFromString(html, 'text/html').body;
   let a = body(await pageAfter(pj, n - 1)), b = body(page), path = 'body';
   for (;;) {

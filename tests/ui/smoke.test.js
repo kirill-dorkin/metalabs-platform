@@ -3049,7 +3049,8 @@ const inFrame = async (expr) => { // страница ученика в рамк
   const { executionContextId } = await cdp('Page.createIsolatedWorld', { frameId: f.id });
   return (await cdp('Runtime.evaluate', { expression: expr, contextId: executionContextId, returnByValue: true })).result.value;
 };
-const steps16 = async () => { const { parse, wanted } = await import('../../web/project/parts.js'); return parse(fs.readFileSync(path.join(ROOT, 'course/js/16/project/script.js'), 'utf8')).filter((p) => p.step).sort((a, b) => a.step - b.step).map((p) => wanted(p.text)); };
+const projectSteps = async (l) => { const { parse, wanted } = await import('../../web/project/parts.js'), dir = path.join(ROOT, 'course', l, 'project'); return JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')).files.flatMap((f) => parse(fs.readFileSync(path.join(dir, f), 'utf8'))).filter((p) => p.step).sort((a, b) => a.step - b.step).map((p) => wanted(p.text)); };
+const steps16 = () => projectSteps('js/16');
 ui('проект урока: печатаю по шагам, собранное сразу работает, перезагрузка не теряет, в конце скачиваю', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await open('/project/?l=js/16', { teacher: false });
@@ -3107,6 +3108,28 @@ ui('проект урока: после шага рамка показывает
   await sleep(800);
   assert.equal(await inFrame("(() => { const r = document.querySelector('.bag').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()"), true, 'список «Что взять» виден');
   await evaluate('localStorage.clear()');
+});
+
+// 02.01, третья волна: у скриптов новое рисует сама страница, и на телефоне оно стояло ниже края; «Нравится 0» не находилось по слову «Нравится»
+ui('проект урока с телефона: после шага скрипта видно то, что изменилось, и кнопка, которую просят нажать', async () => {
+  const phone = { width: 360, height: 640, deviceScaleFactor: 1, mobile: true }, at = async (l, n) => {
+    await open('/project/?l=' + l, { teacher: false });
+    await evaluate(`localStorage.clear(); localStorage.setItem('ml-project:anon:${l}', JSON.stringify({ n: ${n}, at: 0, errors: 0, ms: 0 }))`); await cdp('Page.reload');
+    assert.ok(await waitFor(`/Шаг ${n + 1} /.test(document.getElementById('count').textContent)`));
+  };
+  const seen = (sel) => inFrame(`(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`);
+  await cdp('Emulation.setDeviceMetricsOverride', phone);
+  try {
+    await at('js/14', 0); await sleep(1500);
+    await typeKeys((await projectSteps('js/14'))[0]);
+    assert.ok(await waitFor("!document.getElementById('next').hidden")); await sleep(2500);
+    assert.equal(await seen('#voice'), true, 'js/14, шаг 1: слова диктора под табло видны');
+    await at('react/12', 2); await sleep(1500);
+    await typeKeys((await projectSteps('react/12'))[2]);
+    assert.ok(await waitFor("!document.getElementById('next').hidden")); await sleep(2500);
+    assert.equal(await seen('.cats button'), true, 'react/12, шаг 3: «Нравится» видна');
+  } finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
 });
 
 ui('проект урока с телефона: код и проект вкладками, по ширине ничего не вылезает', async () => {
