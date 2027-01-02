@@ -120,6 +120,8 @@
   let look = null; // что искали последним: для слов «не нашли кнопку „+“»
   const near = (test) => (a, b) => { look = '«' + b + '»'; return test(norm(a), norm(b)); };
   const has = (a, b) => a.includes(b);
+  // «✓ Только в наличии» и «🛒 В корзину» это те же кнопки: значок рядом с надписью не мешает, лишнее слово или число мешает (02.01)
+  const WORD = /[a-wyzа-я0-9]/, alike = (a, b) => a === b || (WORD.test(b) && has(a, b) && !WORD.test(a.replace(b, '')));
   const owner = (o) => (Object.hasOwn(o, 'querySelectorAll') ? o : owner(Object.getPrototypeOf(o))); // в песочнице сервера это не Document.prototype
   for (const P of [owner(document), Element.prototype]) {
     const qs = P.querySelector, qsa = P.querySelectorAll;
@@ -143,7 +145,7 @@
   const local = Number.prototype.toLocaleString;
   Number.prototype.toLocaleString = function (l, o) { return local.call(this, l ?? 'ru-RU', o); };
   const verbs = {
-    __expect: (sel, text) => { const el = all(sel)[0]; return { ok: !!el && norm(flat(el)) === norm(text), want: text, mine: el ? short(flat(el)) : found(sel) }; },
+    __expect: (sel, text) => { const el = all(sel)[0]; return { ok: !!el && (el.tagName === 'BUTTON' ? alike : Object.is)(norm(flat(el)), norm(text)), want: text, mine: el ? short(flat(el)) : found(sel) }; },
     __first: (sel, text) => { const el = all(sel)[0]; return { ok: !!el && has(norm(flat(el)), norm(text)), want: 'первым: ' + text, mine: el ? short(flat(el)) : found(sel) }; },
     __see: (sel, text) => ({ ok: all(sel).some((el) => has(norm(flat(el)), norm(text))), want: text, mine: found(sel) }),
     __count: (sel, n, text = '', root) => { const c = all(sel, root).filter((el) => has(norm(flat(el)), norm(text))).length; const w = named(sel) + (text ? ' с текстом «' + text + '»' : '') + ': '; return { ok: c === n, want: w + n + ' шт.', mine: w + c + ' шт.' }; },
@@ -154,7 +156,7 @@
     __nowarn: (text) => { const hit = warnings.find((w) => w.includes(text)); return { ok: !hit, want: 'в консоли нет предупреждения ' + text, mine: hit ? short(hit.split('\n')[0]) : '' }; },
     __ok: (text, fn) => { let r; try { r = fn(); } catch (e) { return lost(fn, e, text); } return { ok: r === true, want: text, mine: r === true ? '' : short(String(r)) }; },
   };
-  const scope = { ...verbs, __slow: (path, ms) => { slow[path] = ms; }, __mod: load, __same: near((a, b) => a === b), __starts: near((a, b) => a.startsWith(b)), __has: near(has) };
+  const scope = { ...verbs, __slow: (path, ms) => { slow[path] = ms; }, __mod: load, __same: near(alike), __starts: near((a, b) => a.startsWith(b) || (WORD.test(b[0]) && a.replace(/^[^a-zа-я0-9]+/, '').startsWith(b))), __has: near(has) };
 
   // ── ход проверки
   const root = () => document.getElementById('root'), empty = () => !!root() && !root().firstChild && !S.console;

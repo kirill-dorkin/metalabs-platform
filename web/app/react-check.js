@@ -96,6 +96,9 @@ export const broken = ({ errors }, spec) => ({
   ...(errors.some((e) => e.file) ? {} : { empty: true }), // ошибка в коде ученика — работа есть: её принимают, иначе вопрос саппорту придёт без кода
 });
 
+// Что-то не засчитано, а нужный файл не прислан: просим файл, оценка не ставится (02.01)
+export const orLack = (r, files) => (files.lack && r.steps.some((s) => s.state === 'bad') ? broken({ errors: [{ file: '', text: files.lack }] }, files.spec) : r);
+
 export async function checkReact({ files, spec, mount = null }) {
   if (mount) mount.replaceChildren();
   if (files.errors?.length) return broken(files, spec);
@@ -116,7 +119,7 @@ export async function checkReact({ files, spec, mount = null }) {
   const result = await new Promise((resolve) => {
     let timer;
     const next = (o) => { frame?.remove(); frame = open({ id, ...o }); };
-    const end = (late) => { clearTimeout(timer); removeEventListener('message', hear); resolve(verdict(spec, last.state, last.at, late)); };
+    const end = (late) => { clearTimeout(timer); removeEventListener('message', hear); resolve(orLack(verdict(spec, last.state, last.at, late), files)); };
     const hear = (e) => {
       if (e.source !== frame?.contentWindow || e.data?.mlReact !== id) return;
       last = { at: e.data.at, state: e.data.state };

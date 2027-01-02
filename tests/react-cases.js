@@ -35,6 +35,33 @@ export function cases(test, run) {
   }
 
   if (process.env.REACT_ONLY) return;
+
+  // 02.01: значок у надписи кнопки («✓ Только в наличии») ронял этот шаг и следующий
+  test('значок рядом с надписью кнопки не мешает, другая надпись мешает', async () => {
+    const all = (files, from, to) => { let n = 0; const out = Object.fromEntries(Object.entries(files).map(([f, x]) => [f, /\.tsx$/.test(f) ? x.replaceAll(from, () => { n++; return to; }) : x])); assert.ok(n, 'нет «' + from + '»'); return out; };
+    const r = await run('react/04', 'homework', all(solution('react/04', 'homework'), />(\s*)Только в наличии/g, '>✓ Только в наличии'));
+    assert.equal(r.first, null, JSON.stringify(r.first));
+    const other = await run('react/04', 'homework', all(solution('react/04', 'homework'), />(\s*)Только в наличии/g, '>Показать все'));
+    assert.ok(states(other, 'bad').includes(6), JSON.stringify(other.first));
+  });
+
+  // 02.01: прислали один App.tsx из двух файлов: ставилась двойка за пустую заготовку вместо второго файла
+  test('нужный файл не прислан: просим его, а не ставим оценку; ошибка в import при целой папке это работа', async () => {
+    const src = solution('react/09', 'homework'), only = (...names) => Object.fromEntries(names.map((f) => [f, src[f]]));
+    const r = await run('react/09', 'homework', only('src/App.tsx'));
+    assert.ok(r.empty, JSON.stringify(r.notes));
+    assert.match(r.notes[0], /^Не хватает файла src\/CartContext\.tsx\. Пришлите все файлы/);
+    const part = await run('react/09', 'homework', { ...only('src/CartContext.tsx'), 'src/App.tsx': 'import { Panel } from "./components/Panel";\n' + src['src/App.tsx'].replace('<main', '<Panel /><main') });
+    assert.ok(part.empty, JSON.stringify(part.notes));
+    assert.match(part.notes[0], /src\/components\/Panel/);
+    const css = solution('react/02', 'homework');
+    assert.match((await run('react/02', 'homework', Object.fromEntries(Object.entries(css).filter(([f]) => /\.tsx$/.test(f))))).notes[0], /^Не хватает файла src\/components\/ProductCard\.module\.css/);
+    const two = await run('react/09', 'homework', only('src/App.tsx', 'src/CartContext.tsx'));
+    assert.deepEqual([two.empty, two.done], [undefined, two.total], 'этих двух файлов хватает');
+    const typo = await run('react/09', 'homework', { ...starter('react/09', 'homework'), ...src, 'src/App.tsx': src['src/App.tsx'].replace('./CartContext', './CartContex') });
+    assert.ok(!typo.empty, 'папка целая: это ошибка в коде, работу принимаем');
+    assert.match(typo.notes[0], /^src\/App\.tsx, строка \d+: import ведёт к файлу/);
+  });
   // [урок, часть, файл, что испортили, шаг, который должен упасть]
   const BROKEN = [
     ['react/03', 'homework', 'src/App.tsx', 'Math.max(1, qty - 1)', 'qty - 1', 2],

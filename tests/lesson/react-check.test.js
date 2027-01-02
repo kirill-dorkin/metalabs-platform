@@ -44,7 +44,9 @@ test('код ученика на сервере не выполняется, в 
 test('ошибка: файл, строка и что проверить; неподключённый черновик не мешает', async () => {
   const errors = async (files) => (await prepare('react/03', 'homework', files)).errors;
   assert.deepEqual(await errors({ 'src/App.tsx': 'export default function App() {\n  return (\n    <main>\n      <p>x\n    </main>\n  );\n}' }), [{ file: 'src/App.tsx', line: 4, text: 'тег <p> не закрыт' }]);
-  assert.match((await errors({ 'src/App.tsx': `import A from "./A";\nexport default () => <A />;` }))[0].text, /«\.\/A», а его нет/);
+  const lost = `import A from "./A";\nexport default () => <A />;`;
+  assert.match((await errors({ ...read(path.join(ROOT, 'course/react/03/materials/homework')), 'src/App.tsx': lost }))[0].text, /«\.\/A», а его нет/);
+  assert.match((await errors({ 'src/App.tsx': lost }))[0].text, /^Не хватает файла src\/A\./); // прислан один App.tsx (02.01)
   assert.deepEqual(await errors({ 'src/App.tsx': APP, 'src/old.tsx': 'const (' }), []);
   assert.match((await errors({ 'readme.md': 'x' }))[0].text, /Не нашли src\/App\.tsx/);
 });
@@ -184,4 +186,16 @@ test('верная работа, написанная иначе, получае
     const r = await gradeReact(id, part, now);
     assert.equal(r.first, null, `${id} ${part}: ` + JSON.stringify({ first: r.first, notes: r.notes }));
   }
+});
+
+test('во всех уроках значок перед надписью любой кнопки ничего не меняет', async () => {
+  let seen = 0;
+  for (const [id, parts] of Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'engine', 'react-checks.json'), 'utf8')))) for (const part of Object.keys(parts)) {
+    const was = solution(id, part), now = Object.fromEntries(Object.entries(was).map(([f, x]) => [f, /\.tsx$/.test(f) ? x.replace(/(<button(?:[^<>]|=>)*>\s*)([А-Я][^<{}]*)(?=\s*<\/button>)/g, '$1✓ $2') : x]));
+    if (JSON.stringify(was) === JSON.stringify(now)) continue;
+    seen++;
+    const r = await gradeReact(id, part, now);
+    assert.equal(r.first, null, `${id} ${part}: ` + JSON.stringify(r.first));
+  }
+  assert.ok(seen > 30, String(seen));
 });

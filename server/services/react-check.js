@@ -3,10 +3,11 @@
 // добавляется счётчик __tick() — защита страницы от бесконечного цикла. Шаги и сценарий: engine/react-checks.json
 // (scripts/export-react.mjs), решений учителя там нет. Подробно: docs/code/07b-proverki-i-pesochnica.md, раздел 7б.7а.
 import fs from 'node:fs';
+import path from 'node:path';
 import { HttpError } from '../http.js';
 import { canon } from '../../engine/lessons.js';
 import { runReact } from '../../engine/sandbox/index.js';
-import { programOf, verdict, broken } from '../../web/app/react-check.js';
+import { programOf, verdict, broken, orLack } from '../../web/app/react-check.js';
 
 export const LIMITS = { files: 120, file: 300 * 1024, total: 1024 * 1024 };
 const CODE = /\.(tsx?|jsx?|mjs)$/i;
@@ -115,7 +116,13 @@ export async function prepare(lessonId, part, files) {
     if ((total += v.length) > LIMITS.total) throw new HttpError(413, 'Файлы слишком большие');
   }
 
-  return { spec, ...(await compile(all, t.spec.entry)) };
+  // прислана не вся папка (02.01): файл, который пишет ученик, нужен коду, а вместо него пустая заготовка. Это не ошибка кода, просим файл
+  const built = await compile(all, t.spec.entry), sent = (k) => have.has(stem(k)), partial = Object.keys(t.base).some((k) => k.startsWith('src/') && !/TASK\.ts$/.test(k) && !sent(k));
+  const gone = partial ? [...new Set(built.errors.map((e) => e.lost).filter(Boolean))] : [];
+  const need = (list) => `Не хватает ${list.length > 1 ? 'файлов' : 'файла'} ${list.join(', ')}. Пришлите все файлы, которые вы писали, или сожмите папку задания в .zip без node_modules`;
+  if (gone.length && gone.length === built.errors.length) return none(need(gone) + '. Если файл прислан, проверьте имя в import');
+  const lack = (t.own || []).filter((k) => !sent(k) && (k in built.js || k in built.css));
+  return { spec, ...built, ...(lack.length ? { lack: need(lack) } : {}) };
 }
 
 // Файлы проекта { путь: текст } → то, что понимает рамка: { js, css, public, errors }. Отдельно от prepare, потому что так же собираются
@@ -148,7 +155,7 @@ export async function compile(all, entry) {
       if (hit) { if (!seen.has(hit)) { seen.add(hit); queue.push(hit); } return `require(${JSON.stringify(hit)})`; }
       if (!/\.(png|jpe?g|gif|webp|ico|svg)$/i.test(spec)) {
         const at = text.split('\n').findIndex((l) => l.includes(`"${spec}"`) || l.includes(`'${spec}'`)) + 1;
-        errors.push({ file: name, line: at, text: `import ведёт к файлу «${spec}», а его нет: проверьте имя и папку` });
+        errors.push({ file: name, line: at, lost: path.posix.join(path.posix.dirname(name), spec), text: `import ведёт к файлу «${spec}», а его нет: проверьте имя и папку` });
       }
       return '""';
     });
@@ -174,5 +181,5 @@ export async function gradeReact(lessonId, part, files) {
   if (out.loop) st.loop = true;
   const r = verdict(spec, st, out.at || 0, late);
   if (r.first) r.first.file = spec.entry === 'src/main.tsx' ? 'src/App.tsx' : spec.entry;
-  return late && !st.loop ? { ...r, crashed: true, notes: ['Проверка не закончилась: код занял слишком много памяти или времени. Запустите её ещё раз.'] } : r;
+  return late && !st.loop ? { ...r, crashed: true, notes: ['Проверка не закончилась: код занял слишком много памяти или времени. Запустите её ещё раз.'] } : orLack(r, p);
 }

@@ -205,6 +205,9 @@ test('работа: файлы без папок проверяются как �
   const react = { 'App.tsx': 'import Layout from "./pages/Layout";\nimport { Card } from "./Card";', 'Layout.tsx': 'import { Menu } from "./Menu";\nimport type { Movie } from "../types";', 'Menu.tsx': '', 'Card.tsx': '', 'types.ts': '' };
   const put = Object.keys(work.placeFiles(react, ['src/App.tsx', 'src/types.ts', 'src/main.tsx']));
   for (const f of ['src/App.tsx', 'src/types.ts', 'src/Card.tsx', 'src/pages/Layout.tsx', 'src/pages/Menu.tsx']) assert.ok(put.includes(f), f);
+  // 02.01: рядом со старым product.js новый product.ts: оба в src, как в папке ученика, и import берёт новый
+  const moved = work.placeFiles({ 'main.ts': 'import { mean } from "./product";', 'product.ts': 'new', 'product.js': 'old' }, ['src/main.ts', 'src/product.js']);
+  assert.deepEqual([moved['src/product.ts'], moved['src/product.js']], ['new', 'old']);
   assert.equal(safePath('./index.html'), 'index.html'); assert.equal(safePath('./../a.html'), null);
   const boom = { key: 'n27-crash', lang: 'js', code: 'const a = []; for (;;) a.push(new Array(1e6).fill(1));', checks: [] };
   const [x, y] = [await runSandboxAsync(boom), await runSandboxAsync(boom)];

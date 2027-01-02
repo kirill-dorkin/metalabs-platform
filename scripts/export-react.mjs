@@ -1,6 +1,6 @@
 // Автопроверка практики React: ТЗ из materials/<часть>/src и сценарий teacher/<часть>-actions.js → engine/react-checks.json.
 // Код ученика выполняется в его браузере (web/app/react-check.js), поэтому сюда попадает только то, что ученику можно видеть:
-// шаги ТЗ, строки «Проверка», действия и ожидания на странице, файлы заготовки. Решения учителя этот скрипт не читает.
+// шаги ТЗ, строки «Проверка», действия и ожидания на странице, файлы заготовки. Из решения учителя берутся только имена файлов, которые пишет ученик (own).
 // Метки в сценарии (для verify.mjs это обычные комментарии):
 //   «// ── STEP 3 ──»           действия, проверки и вывод консоли ниже относятся к шагу 3 (можно несколько: STEP 6 7);
 //   «// ── STEP 7 AFTER 5 6 ──» без шагов 5 и 6 шаг 7 проверить нельзя: если они не сделаны, он «не проверен», а не «не сделан»;
@@ -103,7 +103,7 @@ export function exportReact({ log = console.log } = {}) {
   for (const n of fs.readdirSync(REACT).sort()) {
     for (const part of ['joint', 'solo', 'homework']) {
       const mdir = path.join(REACT, n, 'materials', part), src = readDir(path.join(mdir, 'src'), 'src/');
-      const id = 'react/' + n;
+      const id = 'react/' + n, solved = readDir(path.join(REACT, n, 'teacher', part + '-solution', 'src'), 'src/');
       const specFile = Object.keys(src).find((f) => /^\/\/ ── ШАГ 1 /m.test(src[f]));
       if (!specFile) { if (fs.existsSync(mdir)) log(`· ${id} ${part} — пропуск: в заготовке нет кода с шагами`); continue; }
       const { steps, want: lines } = jsSpec(src[specFile]);
@@ -127,6 +127,7 @@ export function exportReact({ log = console.log } = {}) {
         })),
         files: Object.keys(src), ...askOf(src),
         base: { ...src, ...readDir(path.join(mdir, 'public'), 'public/') },
+        own: Object.keys(src).filter((f) => f in solved && solved[f] !== src[f] && f !== 'src/TASK.ts'), // эти файлы пишет ученик: не прислал нужный, просим файл, а не ставим оценку
         spec: {
           entry, libs: [...new Set(['core', ...Object.keys(pkg).map((k) => LIBS[k]).filter(Boolean)])], ...(console_ ? { console: true } : {}),
           title: (html.match(/<title>([^<]*)/) || [])[1] || '', body: ((html.match(/<body[^>]*>([\s\S]*)<\/body>/) || [])[1] || '').replace(/<script[\s\S]*?<\/script>/g, '').trim(),

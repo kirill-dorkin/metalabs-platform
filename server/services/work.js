@@ -163,7 +163,11 @@ export function placeFiles(files, want = []) {
   const links = Object.values(files).flatMap((t) => [...String(t || '').matchAll(/["'(](?:\.{1,2}\/)*((?:[^"'()\s/:]+\/)+[^"'()\s/:]+)["')]/g)].map((m) => m[1]));
   for (const p of [...want, ...links]) {
     const name = p.split('/').pop();
-    if (name && p.includes('/') && !(p in out) && name in files && !want.includes(name)) out[p] = files[name];
+    if (!name || !p.includes('/') || want.includes(name)) continue;
+    if (!(p in out) && name in files) out[p] = files[name];
+    // рядом со старым product.js ученик создал product.ts: оба лежат в одной папке, как у него (02.01)
+    const stem = name.replace(/\.[jt]sx?$/, '');
+    if (stem !== name) for (const f of Object.keys(files)) if (f !== name && f.replace(/\.[jt]sx?$/, '') === stem && !want.includes(f)) out[p.slice(0, -name.length) + f] ??= files[f];
   }
   // 02.01: страницы React в своих файлах: import пишут без расширения («./Layout»), а папку видно только от файла, который уже на месте
   const dir = path.posix, queue = Object.keys(out).filter((f) => f.includes('/'));
