@@ -20,7 +20,7 @@ const href = (id) => `?m=${id}${LIVE ? '&live=' + encodeURIComponent(LIVE) : ''}
 const made = (id) => { try { return !!JSON.parse(ls.get(keyOf(id)) || 'null')?.complete; } catch { return false; } };
 let S = null, editing = null, hintOpen = -1, hist = [], histAt = -1;
 
-function fresh() { return { world: M.world(), done: [], log: [{ t: 'dim', s: 'Терминал тренажёра: набирайте команды, как в настоящем. help — список команд.' }] }; }
+function fresh() { return { world: M.world(), done: [], log: [{ t: 'dim', s: 'Терминал тренажёра: набирайте команды, как в настоящем. help покажет список команд.' }] }; }
 function load() { try { S = JSON.parse(ls.get(KEY) || 'null'); } catch { S = null; } if (!S || !S.world) S = fresh(); }
 const save = () => ls.set(KEY, JSON.stringify(S));
 const promptText = () => `${S.world.user}@mac ${S.world.cwd || '~'} %`;
@@ -51,7 +51,7 @@ function folderHtml() {
   const st = fileStates(w);
   $('folder').innerHTML = `<h3>${DIR} ${esc(w.cwd)}/ <small>${p.repo ? 'ветка ' + esc(p.repo.head) : 'истории Git нет'}</small></h3>
     <ul class="gs-files">${st.map(([f, k]) => `<li class="gs-file">${FILE}<span class="name">${esc(f)}</span><span class="chip ${k}">${LBL[k]}</span><button type="button" class="gs-link" data-edit="${esc(f)}">Изменить</button></li>`).join('') || '<li class="gs-empty">Файлов нет</li>'}</ul>
-    ${editing ? `<form class="gs-edit" id="editForm"><label class="gs-empty" for="editText">${esc(editing)} — как в редакторе: поменяйте текст и сохраните файл</label><textarea id="editText" spellcheck="false">${esc(p.files[editing] ?? '')}</textarea><div class="row"><button class="gs-btn main">Сохранить файл</button><button type="button" class="gs-btn" data-cancel>Отмена</button></div></form>` : ''}`;
+    ${editing ? `<form class="gs-edit" id="editForm"><label class="gs-empty" for="editText">${esc(editing)}: как в редакторе, поменяйте текст и сохраните файл</label><textarea id="editText" spellcheck="false">${esc(p.files[editing] ?? '')}</textarea><div class="row"><button class="gs-btn main">Сохранить файл</button><button type="button" class="gs-btn" data-cancel>Отмена</button></div></form>` : ''}`;
 }
 const tintEdit = () => { if ($('editText')) tintField($('editText'), () => fileLang(editing || '')); };
 function historyHtml() {
@@ -151,6 +151,11 @@ document.addEventListener('submit', (e) => {
     render();
   }
 });
+
+// в соседней вкладке вышли или вошёл другой ученик: страница открывается заново, за него (02.01)
+addEventListener('storage', (e) => { if (e.key === 'mlp_me' || e.key === 'mlp_who') location.reload(); });
+// чья это работа: на общем компьютере мог остаться другой ученик
+if (ME) fetch(`/api/me/${encodeURIComponent(ME)}/work/${mid}`).then((r) => r.json()).then((x) => { $('who').textContent = x.who || ''; }).catch(() => {});
 
 load();
 render();

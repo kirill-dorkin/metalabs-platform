@@ -29,6 +29,54 @@ for (const [id, m] of Object.entries(MISSIONS)) {
   });
 }
 
+// 02.01: верные команды в другом порядке или со своими словами застревали навсегда
+const OTHER_WAY = {
+  'git/01': ['cd coffee-site', 'git init', 'git status', 'git add index.html', 'git commit -m "Главная"', 'git add style.css', 'git commit -m "Стили"', 'echo "<p>Меню</p>" >> index.html', 'git status --short', 'git commit -am "Меню"', 'git log', 'touch notes.txt', 'echo "ой" > index.html', 'echo "ой" > style.css', 'git restore .'],
+  'git/02': ['Новый репозиторий', 'git remote add origin https://github.com/aigul/coffee-site', 'git push --set-upstream origin main', 'Правка на GitHub', 'git fetch', 'git merge origin/main', 'git log --format=%s', 'cd ..', 'git clone https://github.com/aigul/coffee-site.git coffee-copy'],
+  'git/03': ['git branch', 'git branch feature/footer', 'git switch feature/footer', 'echo "<footer>Ош</footer>" >> index.html', 'git commit -am "Подвал"', 'git checkout main', 'git merge feature/footer', 'git branch -d feature/footer', 'git checkout -b feature/hours',
+    'echo "<p>Открыты с 10:00</p>" > index.html', 'git add .', 'git commit -m "Часы с 10"', 'git switch main', 'echo "<p>Открыты с 9:00</p>" > index.html', 'git add .', 'git commit -m "Часы с 9"', 'git merge feature/hours', 'echo "<p>Открыты с 9:30</p>" > index.html', 'git commit -am "Решили"'],
+  'git/04': ['git branch feature/contacts', 'git switch feature/contacts', 'echo "<h1>Контакты</h1>" > kontakty.html', 'git add .', 'git commit -m "Контакты"', 'git push -u origin feature/contacts', 'Pull Request', 'git push origin --delete feature/contacts', 'git switch main', 'git pull', 'git branch -d feature/contacts'],
+};
+for (const [id, lines] of Object.entries(OTHER_WAY)) test(`${MISSIONS[id].title}: другим путём`, () => {
+  const m = MISSIONS[id], w = m.world();
+  let p = progress(m, w);
+  for (const l of lines) { const r = act(w, l, m); if (!/^git merge feature\/hours/.test(l)) assert.notEqual(r?.ok, false, `${l}: ${r?.out}`); p = progress(m, w, p.marks); }
+  assert.equal(p.active, -1, `${id}: остался шаг «${m.steps[p.active]?.text}»`);
+});
+test('снимок одного файла: ждёт шаг про оба файла, а не последний; тренажёр проходится до конца', () => {
+  const m = MISSIONS['git/01'], w = m.world(); let p = progress(m, w);
+  const go = (...a) => { for (const l of a) { run(w, l); p = progress(m, w, p.marks); } return p.active; };
+  assert.equal(go('cd coffee-site', 'git init', 'git status', 'git add index.html', 'git commit -m "Главная"'), 3);
+  assert.equal(go('git add .'), 5);
+  assert.equal(go('echo "<p>Меню</p>" >> index.html', 'git diff', 'git add index.html', 'git commit -m "Меню"', 'git log', 'echo "ой" > index.html', 'git restore index.html'), -1);
+});
+// 02.01: команды со слайдов Git #1–4 отвечают так, как учит урок
+test('ветки на GitHub: push --delete удаляет, branch -r показывает; status -sb знает, что на GitHub новее', () => {
+  const w = MISSIONS['git/04'].world(), out = (l) => run(w, l).out.join('\n'), gh = w.github['aigul/master-site'];
+  for (const c of ['git switch -c feature/contacts', 'echo "к" > contacts.html', 'git add .', 'git commit -m "К"', 'git push -u origin feature/contacts']) run(w, c);
+  assert.equal(out('git branch -r'), '  origin/feature/contacts\n  origin/main');
+  assert.match(out('git push origin --delete feature/contacts'), / - \[deleted\] +feature\/contacts/);
+  assert.deepEqual([Object.keys(gh.branches), out('git branch -r')], [['main'], '  origin/main']);
+  assert.match(out('git push origin --delete feature/contacts'), /remote ref does not exist/);
+  assert.equal(run(w, 'git push origin --delete main').ok, false); assert.ok(gh.branches.main);
+  run(w, 'git switch main'); ghEdit(w, 'aigul/master-site', 'README.md', '#'); run(w, 'git fetch');
+  assert.equal(out('git status -sb'), '## main...origin/main [behind 1]');
+  assert.match(out('git status'), /behind 'origin\/main' by 1 commit/);
+  run(w, 'echo "x" > a.txt'); run(w, 'git add .'); run(w, 'git commit -m "a"');
+  assert.equal(out('git status -sb'), '## main...origin/main [ahead 1, behind 1]');
+  run(w, 'git pull'); run(w, 'git push'); assert.equal(out('git status -sb'), '## main...origin/main');
+});
+test('конфликт: UU, после решения журнал с обеими сторонами и линиями --graph, как на слайде 17', () => {
+  const w = MISSIONS['git/03'].world(), out = (l) => run(w, l).out.join('\n');
+  for (const c of ['git switch -c b', 'echo "Время" > index.html', 'git commit -am "Время в заголовке"', 'git switch main', 'echo "Кофе" > index.html', 'git commit -am "Кофе в заголовке"', 'git merge b']) run(w, c);
+  assert.equal(out('git status --short'), 'UU index.html'); assert.match(out('git status'), /both modified: +index.html/);
+  run(w, 'echo "Кофе и время" > index.html'); assert.equal(out('git status --short'), 'UU index.html');
+  run(w, 'git add .'); assert.equal(out('git status --short'), 'M  index.html');
+  run(w, 'git commit -m "Объединили"');
+  assert.equal(out('git log --format=%s --graph'), ['*   Объединили', '|\\', '* | Кофе в заголовке', '| * Время в заголовке', '|/', '* Главная кофейни'].join('\n'));
+  assert.equal(run(w, 'git log --oneline').out.length, 4);
+});
+
 test('команды: ответы как у Git и пояснения новичку', () => {
   const w = createWorld({ projects: { site: { files: { 'index.html': '<h1>Hi</h1>' }, repo: null } } });
   assert.match(run(w, 'git status').out.join('\n'), /not a git repository[\s\S]*→ вы не в папке проекта/);

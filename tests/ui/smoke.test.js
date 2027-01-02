@@ -3066,6 +3066,10 @@ ui('тренажёр Git: команды в терминале, шаги зас�
   assert.ok(await waitFor("document.querySelector('.gs-done')")); assert.equal(await seen('.gs-done'), true, 'итог виден');
   assert.equal(await evaluate("document.querySelectorAll('.gs-tab-ok').length"), 1, 'галочка появилась сразу');
   assert.equal(await evaluate("[...document.querySelectorAll('.gs-side .gs-card')].every((c) => c.scrollHeight <= c.clientHeight)"), true, 'содержимое карточек внутри карточек');
+  // 02.01: имя на экране; в соседней вкладке вошёл другой: эта открывается за него, а не пишет ему чужие шаги
+  assert.ok(await waitFor(`document.getElementById('who').textContent === ${JSON.stringify(seed.g.students[0].fullName || seed.g.students[0].name)}`), 'чья работа, видно: ' + await evaluate("document.getElementById('who').textContent"));
+  await evaluate("window.__old = 1; localStorage.setItem('mlp_who', 'drugoy'); dispatchEvent(new StorageEvent('storage', { key: 'mlp_me', newValue: 'x' }))");
+  assert.ok(await waitFor("!window.__old && /Сделано 0 из 10/.test(document.getElementById('mission')?.innerText || '')"), 'страница открылась заново, чужих шагов нет');
   // на телефоне: всё в столбик, без прокрутки вбок
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   try {

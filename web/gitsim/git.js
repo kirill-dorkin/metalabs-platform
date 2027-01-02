@@ -50,6 +50,27 @@ const isAncestor = (r, a, b) => !a || ancestors(r, b).has(a); // a — пред�
 const mergeBase = (r, a, b) => { const A = ancestors(r, a); const q = [b], seen = new Set(); while (q.length) { const x = q.shift(); if (!x || seen.has(x)) continue; seen.add(x); if (A.has(x)) return x; const c = r.commits[x]; if (c) q.push(c.parent, c.parent2); } return null; };
 const dirty = (w) => { const s = status(w); return s && (s.staged.length || s.changed.length || s.deleted.length); };
 const short = (msg) => msg.split('\n')[0];
+// насколько ветка впереди своей копии на GitHub и позади неё (по последнему git fetch); не связана — null
+function drift(r) {
+  const far = r.tracking[r.head] && r.remoteSeen[r.head];
+  if (!far) return null;
+  const A = ancestors(r, headId(r)), B = ancestors(r, far);
+  return { ahead: [...A].filter((x) => !B.has(x)).length, behind: [...B].filter((x) => !A.has(x)).length };
+}
+// git log --graph: слева от каждого коммита дорожки веток. shortcut: соседние две дорожки рисуются как у Git, три и больше упрощённо; хватит, пока в заданиях две ветки
+function drawGraph(r, list, text) {
+  const out = []; let lanes = [];
+  for (const id of list) {
+    if (!lanes.includes(id)) lanes.push(id);
+    const at = lanes.indexOf(id), { parent, parent2 } = r.commits[id], [first, ...rest] = text(id), fork = parent2 && !lanes.includes(parent2);
+    out.push(lanes.map((_, i) => (i === at ? '*' : '|')).join(' ') + (fork ? '   ' : ' ') + first);
+    if (parent) lanes[at] = parent; else lanes.splice(at, 1);
+    if (fork) { lanes.splice(at + 1, 0, parent2); out.push('| '.repeat(at) + '|\\  ' + '| '.repeat(lanes.length - at - 2)); }
+    for (const line of rest) out.push('| '.repeat(lanes.length) + line);
+    for (let k; (k = lanes.findIndex((x, i) => lanes.indexOf(x) < i)) > 0;) { lanes.splice(k, 1); out.push('| '.repeat(k - 1) + '|/  ' + '| '.repeat(lanes.length - k)); }
+  }
+  return out.map((l) => l.trimEnd());
+}
 
 function commitObj(w, r, msg, tree, parent, parent2 = null) {
   const id = newId(w);
@@ -224,20 +245,23 @@ function git(w, [sub, ...a]) {
     }
     case 'log': {
       const oneline = a.includes('--oneline'), subj = a.some((x) => x === '--format=%s' || x === '--pretty=%s');
-      const out = [];
-      for (let id = headId(r); id; id = r.commits[id].parent) {
+      const text = (id) => {
         const c = r.commits[id], dec = Object.entries(r.branches).filter(([, v]) => v === id).map(([b]) => (b === r.head ? 'HEAD -> ' + b : b));
         for (const [b, v] of Object.entries(r.remoteSeen)) if (v === id) dec.push('origin/' + b);
-        if (subj) out.push(short(c.msg));
-        else if (oneline) out.push(`${id}${dec.length ? ` (${dec.join(', ')})` : ''} ${short(c.msg)}`);
-        else out.push(`commit ${id}${dec.length ? ` (${dec.join(', ')})` : ''}`, `    ${c.msg}`, '');
-      }
+        if (subj) return [short(c.msg)];
+        if (oneline) return [`${id}${dec.length ? ` (${dec.join(', ')})` : ''} ${short(c.msg)}`];
+        return [`commit ${id}${dec.length ? ` (${dec.join(', ')})` : ''}`, `    ${c.msg}`, ''];
+      };
+      // обе стороны слияния, новые сверху (02.01: шли только по первому родителю, и коммиты влитой ветки пропадали)
+      const list = [...ancestors(r, headId(r))].sort((x, y) => r.commits[y].at - r.commits[x].at);
+      const out = a.includes('--graph') ? drawGraph(r, list, text) : list.flatMap(text);
       return out.length ? res(out) : err([`fatal: your current branch '${r.head}' does not have any commits yet`, '→ сначала первый снимок: git add . и git commit -m "…"']);
     }
     case 'diff': {
       const staged = a.includes('--staged') || a.includes('--cached');
       const A = staged ? headTree(r) : r.index, B = staged ? r.index : p.files, out = [];
       for (const f of Object.keys(B)) if (f in A && A[f] !== B[f]) {
+        if (a.includes('--name-only')) { out.push(f); continue; }
         out.push(`diff --git a/${f} b/${f}`);
         const x = A[f].split('\n'), y = B[f].split('\n');
         for (const l of x) if (!y.includes(l)) out.push('-' + l);
@@ -248,7 +272,7 @@ function git(w, [sub, ...a]) {
     case 'restore': {
       const staged = a.includes('--staged'), files = a.filter((x) => !x.startsWith('-'));
       if (!files.length) return err('→ какой файл вернуть? git restore index.html');
-      for (const f of files) {
+      for (const f of files.includes('.') ? Object.keys({ ...r.index, ...(staged && headTree(r)) }) : files) {
         if (staged) { if (f in headTree(r)) r.index[f] = headTree(r)[f]; else delete r.index[f]; continue; }
         if (!(f in r.index)) return err(`error: pathspec '${f}' did not match any file(s) known to git`);
         p.files[f] = r.index[f];
@@ -260,8 +284,12 @@ function git(w, [sub, ...a]) {
         const b = a[1];
         if (!(b in r.branches)) return err(`error: branch '${b}' not found.`);
         if (b === r.head) return err(`error: Cannot delete branch '${b}' checked out`);
-        if (a[0] === '-d' && !isAncestor(r, r.branches[b], headId(r))) return err([`error: The branch '${b}' is not fully merged.`, '→ ветку ещё не влили: сначала git merge ' + b]);
+        if (a[0] === '-d' && !isAncestor(r, r.branches[b], headId(r))) return err([`error: The branch '${b}' is not fully merged.`, r.remoteSeen[b] ? '→ влили на GitHub? Сначала заберите это себе: git pull' : '→ ветку ещё не влили: сначала git merge ' + b]);
         delete r.branches[b]; return res(`Deleted branch ${b}.`);
+      }
+      if (/^(-r|-a|--remotes|--all)$/.test(a[0])) {
+        const far = Object.keys(r.remoteSeen).sort().map((b) => 'origin/' + b);
+        return res(/r/.test(a[0]) ? far.map((b) => '  ' + b) : [...[...new Set([...Object.keys(r.branches), r.head])].sort().map((b) => (b === r.head ? '* ' : '  ') + b), ...far.map((b) => '  remotes/' + b)]);
       }
       if (a[0] === '-c' || a[0] === '-C' || a[0] === '-m' || a[0] === '-M') {
         // -c — копия текущей ветки под новым именем, -m — переименовать; перейти в ветку они не переходят
@@ -284,8 +312,8 @@ function git(w, [sub, ...a]) {
     case 'switch': case 'checkout': {
       const create = a[0] === '-c' || a[0] === '-b', b = create ? a[1] : a[0];
       if (!b) return err('→ куда переключиться? git switch main');
-      if (b.startsWith('-')) return err([`error: unknown switch '${b.replace(/^-+/, '')}'`, '→ создать ветку и перейти: git switch -c имя, перейти: git switch имя']);
       if (b === '--') return err('→ так возвращают файл: git restore имя-файла');
+      if (b.startsWith('-')) return err([`error: unknown switch '${b.replace(/^-+/, '')}'`, '→ создать ветку и перейти: git switch -c имя, перейти: git switch имя']);
       if (create) { if (b in r.branches) return err(`fatal: a branch named '${b}' already exists`); if (!headId(r)) return err('→ ветку делают от снимка: сначала первый коммит'); r.branches[b] = headId(r); }
       else if (!(b in r.branches)) {
         if (r.remoteSeen[b]) { r.branches[b] = r.remoteSeen[b]; r.tracking[b] = true; }
@@ -326,22 +354,31 @@ function git(w, [sub, ...a]) {
 }
 
 function gitStatus(w, a) {
-  const r = repoOf(w), s = status(w), short = a.includes('--short') || a.includes('-s') || a.includes('-sb');
+  const r = repoOf(w), s = status(w), d = drift(r), short = a.includes('--short') || a.includes('-s') || a.includes('-sb');
+  // конфликт: пока в подготовленном файле метки, он не «готов», а «правили обе стороны»
+  const both = (r.merging?.conflicts || []).filter((f) => /^<<<<<<< /m.test(r.index[f] || ''));
+  s.staged = s.staged.filter(([f]) => !both.includes(f)); s.changed = s.changed.filter((f) => !both.includes(f));
   if (short) {
-    const out = a.includes('-sb') ? ['## ' + r.head + (r.tracking[r.head] ? '...origin/' + r.head : '')] : [];
-    for (const [f, k] of s.staged) out.push((k === 'new file' ? 'A ' : k === 'deleted' ? 'D ' : 'M ') + (s.changed.includes(f) ? 'M' : ' ') + ' ' + f);
+    const off = d && [d.ahead && 'ahead ' + d.ahead, d.behind && 'behind ' + d.behind].filter(Boolean).join(', ');
+    const out = a.includes('-sb') ? ['## ' + r.head + (r.tracking[r.head] ? '...origin/' + r.head : '') + (off ? ` [${off}]` : '')] : [];
+    for (const f of both) out.push('UU ' + f);
+    for (const [f, k] of s.staged) out.push((k === 'new file' ? 'A' : k === 'deleted' ? 'D' : 'M') + (s.changed.includes(f) ? 'M' : ' ') + ' ' + f);
     for (const f of s.changed) if (!s.staged.some(([x]) => x === f)) out.push(' M ' + f);
     for (const f of s.deleted) out.push(' D ' + f);
     for (const f of s.untracked) out.push('?? ' + f);
     return res(out);
   }
-  const out = [`On branch ${r.head}`];
-  if (r.merging) out.push('You have unmerged paths.', '  (fix conflicts and run "git commit")');
+  const out = [`On branch ${r.head}`], far = `'origin/${r.head}'`, many = (n) => `${n} commit${n === 1 ? '' : 's'}`;
+  if (d) out.push(...(d.ahead && d.behind ? [`Your branch and ${far} have diverged,`, `and have ${d.ahead} and ${d.behind} different commits each, respectively.`]
+    : d.behind ? [`Your branch is behind ${far} by ${many(d.behind)}, and can be fast-forwarded.`, '  (use "git pull" to update your local branch)']
+      : d.ahead ? [`Your branch is ahead of ${far} by ${many(d.ahead)}.`, '  (use "git push" to publish your local commits)'] : [`Your branch is up to date with ${far}.`]));
+  if (r.merging) out.push(...(both.length ? ['You have unmerged paths.', '  (fix conflicts and run "git commit")'] : ['All conflicts fixed but you are still merging.', '  (use "git commit" to conclude merge)']));
   if (!headId(r)) out.push('', 'No commits yet');
   if (s.staged.length) out.push('', 'Changes to be committed:', ...s.staged.map(([f, k]) => `\t${k}:   ${f}`));
+  if (both.length) out.push('', 'Unmerged paths:', ...both.map((f) => `\tboth modified:   ${f}`));
   if (s.changed.length || s.deleted.length) out.push('', 'Changes not staged for commit:', ...s.changed.map((f) => `\tmodified:   ${f}`), ...s.deleted.map((f) => `\tdeleted:    ${f}`));
   if (s.untracked.length) out.push('', 'Untracked files:', ...s.untracked.map((f) => `\t${f}`));
-  if (!s.staged.length && !s.changed.length && !s.untracked.length && !s.deleted.length) out.push(headId(r) ? 'nothing to commit, working tree clean' : 'nothing to commit (create/copy files and use "git add" to track)');
+  if (!both.length && !s.staged.length && !s.changed.length && !s.untracked.length && !s.deleted.length) out.push(headId(r) ? 'nothing to commit, working tree clean' : 'nothing to commit (create/copy files and use "git add" to track)');
   return res(out);
 }
 
@@ -394,6 +431,15 @@ function remoteOf(w, name = 'origin') {
 function gitPush(w, a) {
   const r = repoOf(w), rest = a.filter((x) => !x.startsWith('-')), setUp = a.includes('-u') || a.includes('--set-upstream');
   const remote = rest[0] || 'origin', b = rest[1] || r.head;
+  if (a.some((x) => x === '--delete' || x === '-d')) {
+    const { g, url, error } = remoteOf(w, remote), b = rest[1];
+    if (error) return error;
+    if (!b) return err('→ какую ветку удалить на GitHub? git push origin --delete feature/…');
+    if (!g.branches[b]) return err([`error: unable to delete '${b}': remote ref does not exist`, `error: failed to push some refs to '${url}'`, '→ на GitHub такой ветки нет']);
+    if (b === 'main') return err([`To ${url}`, ' ! [remote rejected] main (refusing to delete the current branch: refs/heads/main)', '→ main на GitHub главная: её не удаляют']);
+    delete g.branches[b]; delete r.remoteSeen[b]; delete r.tracking[b];
+    return res([`To ${url}`, ` - [deleted]         ${b}`]);
+  }
   if (!rest[1] && !r.tracking[r.head] && !setUp) return err([`fatal: The current branch ${r.head} has no upstream branch.`, `→ первый раз ветку отправляют с -u: git push -u origin ${r.head}`]);
   const { g, url, error } = remoteOf(w, remote);
   if (error) return error;

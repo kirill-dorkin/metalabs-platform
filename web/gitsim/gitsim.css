@@ -5,6 +5,7 @@ body { background: var(--frame); color: var(--text); font-family: var(--font); m
 .gs-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .gs-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--text); text-decoration: none; }
 .gs-top h1 { font-size: 18px; margin: 0; }
+.gs-who { font-size: 14px; color: var(--muted); text-decoration: none; }
 .gs-tabs { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
 .gs-tab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 600 14px var(--font); text-decoration: none; }
 .gs-tab[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: var(--ml-on-brand); }
