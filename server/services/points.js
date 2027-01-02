@@ -9,6 +9,7 @@ import { rating, weekStart } from '../../engine/kit/index.js';
 import * as groups from './groups.js';
 import { heldLessons, passedBefore } from './program.js';
 import { outcome } from './battles.js';
+import * as contest from './contest.js';
 
 const TZ_HOURS = 6, DAY = 864e5, WEEK = 7 * DAY;
 const dayOf = (ms) => Math.floor((ms + TZ_HOURS * 3600e3) / DAY);
@@ -47,8 +48,7 @@ export function pointsOf(rows, held) {
     if (x.counts && !x.all && p >= 100) { x.all = true; add('test', at, RULES.test.all); }
   }
   for (const w of byTime(rows.works)) {
-    const id = canon(w.lesson_id); let a = null;
-    try { a = JSON.parse(w.auto || 'null'); } catch { /* без разбора */ }
+    const id = canon(w.lesson_id), m = /"done":(\d+),"total":(\d+)/.exec(w.auto || ''), a = m && { done: Number(m[1]), total: Number(m[2]) }; // из базы только начало разбора (rowsOf)
     // доля сделанного: по автопроверке; человек поправил оценку — по его оценке
     const share = w.graded_role && w.graded_role !== 'auto' && w.grade ? (Number(w.grade) - 1) / 4 : a?.total ? a.done / a.total : w.grade ? (Number(w.grade) - 1) / 4 : 0;
     if (w.part === 'homework') upTo('homework', id, w.at, Math.round(share * RULES.homework.work) + (!Number(w.late) && share >= 0.5 ? RULES.homework.inTime : 0));
@@ -68,7 +68,7 @@ export function pointsOf(rows, held) {
 
 // строки базы по ученикам, для очков начиная с since. У тестов и работ очки это разница с прежним итогом, поэтому прошлое нужно, но только
 // по тем урокам, где с since что-то сдавали: за весь курс у группы это 7 МБ на каждое открытие кабинета (27.12)
-async function rowsOf(ids, since) {
+export async function rowsOf(ids, since) {
   const by = new Map(ids.map((id) => [id, { tests: [], works: [], solo: [], answers: [], typing: [], wins: [] }]));
   if (!ids.length) return by;
   const db = await getDb(), q = ids.map(() => '?').join(', ');
@@ -77,7 +77,7 @@ async function rowsOf(ids, since) {
   const put = (rows, key) => { for (const r of rows) by.get(r.student_id)?.[key].push(r); };
   const [tests, works, solo, answers, speed, typing, plays] = await Promise.all([
     db.all(`SELECT student_id, lesson_id, percent, ${ENDED} AS at FROM quiz_attempts WHERE ${DONE} AND ${touched('quiz_attempts', ENDED, DONE)}`, [since, ...ids]),
-    db.all(`SELECT student_id, lesson_id, part, auto, grade, graded_role, late, created_at AS at FROM work_submissions WHERE ${touched('work_submissions', 'created_at', '1 = 1')}`, [since, ...ids]),
+    db.all(`SELECT student_id, lesson_id, part, substr(auto, 1, 60) AS auto, grade, graded_role, late, created_at AS at FROM work_submissions WHERE ${touched('work_submissions', 'created_at', '1 = 1')}`, [since, ...ids]),
     db.all(`SELECT student_id, lesson_id, done, total, at FROM practice_attempts WHERE ${SOLO} AND ${touched('practice_attempts', 'at', SOLO)}`, [since, ...ids]),
     db.all(`SELECT student_id, item_id, how, at FROM kit_answers WHERE ok = 1 AND retry = 0 AND at >= ? AND student_id IN (${q})`, [since, ...ids]),
     db.all(`SELECT student_id, at FROM speed_results WHERE counted = 1 AND at >= ? AND student_id IN (${q})`, [since, ...ids]),
@@ -111,10 +111,12 @@ export async function ratingOf({ group, st }, now = Date.now(), { full = false }
   const mine = between(events.get(st.id) || [], monday), week = { ...table(monday), score: total(mine) };
   if (!full) return week;
   const last = table(monday - WEEK, monday);
+  const race = await contest.of(group.id, now).catch((e) => { console.error('group_months', e); return null; }); // соревнование групп не посчиталось: свой рейтинг ученик всё равно видит
   const all = pointsOf((await rowsOf([st.id], 0)).get(st.id), new Set([...held.keys(), ...(await passedBefore(st.id, now)).keys()])); // и за уроки прежней группы (02.01)
   return {
     ...week, gone: !list.some((s) => s.id === st.id), monday, until: monday + WEEK, people: list.length, rules: RULES,
     mine: { score: total(mine), total: total(all), by: Object.fromEntries(KINDS.map((k) => [k, total(mine.filter((x) => x.kind === k))])) },
+    race: race && { ...race, mine: total(between(all, contest.startOf(race.month))) },
     last: last.on ? { total: last.total, place: last.place, top: last.top } : null,
   };
 }

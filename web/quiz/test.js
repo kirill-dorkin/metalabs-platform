@@ -19,7 +19,7 @@ const text = (s) => textHtml(s, { lang: lang() });
 const options = (list) => { const a = answersHtml(list, { lang: lang() }); return a.code ? a.html.map((h) => `<code class="inline-code">${h}</code>`) : a.html; };
 
 // «Назад» вернуло страницу из памяти браузера, а ученик за это время вышел или вошёл другой: чужой тест не показываем (02.01)
-const reopen = () => { mine.set(''); if (state?.lessonId) location.replace(`/quiz/?lesson=${state.lessonId}&me=1`); else location.reload(); };
+const reopen = () => { mine.set(''); if (state?.lessonId) location.replace(`/quiz/?lesson=${state.lessonId}&me=1&ask=1`); else location.reload(); };
 addEventListener('pageshow', (e) => { if (e.persisted) { if (gone()) reopen(); else if (mine.get() !== token) location.reload(); } });
 // то же в соседней вкладке, пока эта открыта. Разбор сданного теста остаётся на экране
 addEventListener('storage', () => { if (token && state?.status !== 'done' && gone()) reopen(); });
@@ -50,12 +50,19 @@ async function sync() {
   for (const q of now.questions) { const old = state.questions.find((x) => x.id === q.id); if (old && String(old.choice) !== String(q.choice)) { old.choice = q.choice; changed = true; } }
   if (changed && index >= state.questions.length) renderFinish();
 }
+// общий компьютер: тест открылся сразу, а сидит другой ученик. Ответы уже есть: поздно менять, кто их дал
+const notMe = () => {
+  if (!state.cabinet || answered()) return '';
+  let from = ''; try { from = sessionStorage.getItem('mlq_from') || ''; } catch { /* приватный режим */ }
+  const q = new URLSearchParams(from); q.set('lesson', state.lessonId); if (!q.get('g')) q.set('me', '1'); q.set('ask', 'who');
+  return `<a class="qz-not" href="/quiz/?${esc(String(q))}">Не вы?</a>`;
+};
 const answered = () => state.questions.filter((q) => q.choice.length).length;
 
 function header() {
   const tiles = state.questions.map((q, i) => `<button class="qz-dot${q.choice.length ? ' done' : ''}${i === index ? ' now' : ''}" data-go="${i}" aria-label="Вопрос ${i + 1}">${i + 1}</button>`).join('');
   return `<header class="qz-top">
-    <div class="qz-title"><span class="eyebrow" style="margin:0">${esc(state.title)}</span><b>${esc(state.name)}</b></div>
+    <div class="qz-title"><span class="eyebrow" style="margin:0">${esc(state.title)}</span><span class="qz-who"><b>${esc(state.name)}</b>${notMe()}</span></div>
     <button type="button" class="qz-help" id="qzHelp" aria-label="Подсказки: что здесь и зачем">?</button>
     <div class="qz-dots">${tiles}<button class="qz-dot fin${index === state.questions.length ? ' now' : ''}" data-go="${state.questions.length}" aria-label="Завершение">✓</button></div>
   </header>`;

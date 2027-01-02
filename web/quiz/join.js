@@ -1,4 +1,6 @@
 // Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
+// Урок в ссылке и ученик известен (кабинет или знакомое устройство): этой страницы нет, сразу первый вопрос (02.01.2027, Кирилл).
+// &ask=1 — показать «Это вы — ФИО» и ждать кнопки; &ask=who — «Не вы?» со страницы теста: сразу вход телефоном и паролем
 // ?g=<код ссылки урока группы> (кнопка «Тест урока» в конце презентации) — ученик группы: устройство уже знакомо («Вы — ФИО»)
 // или один раз входит номером телефона и паролем кабинета (core.js accountBox; старый код из 6 цифр убран 26.12). Список ФИО группы не показывается.
 import { $, $$, api, esc, credit, store, deviceId, accountBox, wireAccountBox, busy } from '/app/core.js';
@@ -15,6 +17,28 @@ let needCode = false, known = ''; // ссылка группы: нужен вх�
 // &me=1 — тест открыт из кабинета ученика (22.12): ученик уже известен по ключу кабинета на этом устройстве, кода и фамилии не нужно
 let ME = new URLSearchParams(location.search).get('me') === '1' ? store.get('mlp_me') || '' : '';
 let meName = '';
+const WANTED = new URLSearchParams(location.search).get('lesson'), ASK = new URLSearchParams(location.search).get('ask');
+
+// true — тест открывается, форма не нужна
+async function straight() {
+  const on = document.documentElement.classList; // jn-quick ставит index.html ещё до загрузки: форма не мелькает
+  if (!on.contains('jn-quick')) return false;
+  if (ME || G) try {
+    enter(await api('/api/lesson/start', { method: 'POST', body: { lessonId: WANTED, device: deviceId(), ...(ME ? { me: ME } : { g: G }) } }), true);
+    return true;
+  } catch (e) {
+    if (ME && e.status === 403) { location.replace('/me/'); return true; } // доступ закрыт: причина в кабинете
+    // не узнали или нет связи: обычный вход, он и скажет, что не так
+  }
+  on.remove('jn-quick');
+  return false;
+}
+// quiet — страницу входа не видели: «Назад» из теста ведёт туда, откуда пришли
+function enter(r, quiet) {
+  store.set('mlq_token', r.token);
+  try { sessionStorage.setItem('mlq_token', r.token); sessionStorage.setItem('mlq_from', location.search); } catch { /* приватный режим */ }
+  location[quiet ? 'replace' : 'assign']('/quiz/test');
+}
 
 $('#fullName').value = store.get('mlq_name') || '';
 
@@ -110,7 +134,7 @@ async function load() {
   try {
     lessons = await api('/api/lesson/lessons');
   } catch (e) { return lost(e); }
-  const wanted = new URLSearchParams(location.search).get('lesson');
+  const wanted = WANTED;
   let fromLink = lessons.find((l) => l.id === wanted);
   // набор «возврата» (review/…) в общем списке не показывается — берём его по ссылке; со ссылкой группы — ещё и список группы
   if (wanted && (!fromLink || G)) {
@@ -121,6 +145,7 @@ async function load() {
   if (ME && fromLink) try { await fromCabinet(fromLink); } catch (e) { return lost(e); }
   renderTracks();
   renderList();
+  if (ASK === 'who') $('#notMe')?.click();
 }
 
 $('#join').addEventListener('submit', async (e) => {
@@ -134,9 +159,7 @@ $('#join').addEventListener('submit', async (e) => {
       : { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}) };
     const r = await api('/api/lesson/start', { method: 'POST', body });
     if (!needCode && !meName) store.set('mlq_name', $('#fullName').value.trim());
-    store.set('mlq_token', r.token);
-    try { sessionStorage.setItem('mlq_token', r.token); } catch { /* приватный режим */ }
-    location.href = '/quiz/test';
+    enter(r);
   } catch (err) {
     if (err.field === 'pin') { known = ''; renderMe({ needCode: true, title: $('#groupName').textContent.replace('· ', '') }, null); showError('Войдите номером телефона и паролем.'); }
     else if (err.field) $('#fullName').classList.add('invalid');
@@ -145,4 +168,4 @@ $('#join').addEventListener('submit', async (e) => {
 });
 $('#fullName').addEventListener('input', (e) => e.target.classList.remove('invalid'));
 
-load();
+if (!(await straight())) load();

@@ -239,3 +239,17 @@ async function importCode() {
   const url = new URL('../../web/teacher/work-code.js', import.meta.url), core = new URL('../../web/app/core.js', import.meta.url);
   return import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(url, 'utf8').replace("'/app/core.js'", JSON.stringify(core.href))));
 }
+
+// 02.01.2027 (docs/UX.md §5з80): ученик сдаёт папкой, файлами или архивом; скачанные библиотеки и служебные файлы не отправляем
+test('выбранное учеником: папка без библиотек, архив как есть, пусто и слишком много', async () => {
+  const { zipOfPicked, makeZip } = await import('../../web/app/zip-make.js'), { readZip } = await import('../../server/zip.js');
+  const file = (path, text = 'x') => Object.defineProperty(new File([text], path.split('/').pop()), 'webkitRelativePath', { value: path });
+  const names = async (zip) => Object.keys(readZip(Buffer.from(await zip.arrayBuffer()))).sort();
+  const dir = [file('dz/a.js'), file('dz/node_modules/b/index.js'), file('dz/.DS_Store'), file('dz/.git/HEAD')];
+  assert.deepEqual(await names(await zipOfPicked(dir)), ['dz/a.js']);
+  assert.deepEqual(await names(await zipOfPicked(dir, { git: true })), ['dz/.git/HEAD', 'dz/a.js'], 'в уроках Git проверяют саму папку .git');
+  assert.equal(await zipOfPicked([file('dz/node_modules/b/index.js')]), null);
+  const zip = new File([await makeZip({ 'a.js': '1' })], 'a.zip');
+  assert.equal(await zipOfPicked([zip]), zip);
+  assert.ok((await zipOfPicked([{ name: 'v.mp4', size: 30 * 1024 * 1024 }])).size > 20 * 1024 * 1024, 'видео в память не читаем: размер скажет страница');
+});

@@ -11,6 +11,7 @@ import * as accounts from './accounts.js';
 import * as crmEvents from './crm-events.js';
 import * as history from './history.js';
 import * as groups from './groups.js';
+import * as contest from './contest.js';
 import * as staff from './staff.js';
 import { openDeletionRequests } from './push.js';
 import * as work from './work.js';
@@ -38,10 +39,11 @@ export async function list(now = Date.now()) {
   // вопросы учеников к заданиям (27.12) и работы, которые автопроверка не смогла оценить: одним делом на все группы
   const asks = (await workQuestions.open()).length;
   if (asks) out.push({ kind: 'work', group: null, groupTitle: '', text: `Вопросы учеников к заданиям: ${asks}`, label: 'Ответить', href: '/teacher/work' });
+  for (const x of await contest.prizes(now)) out.push({ kind: 'prize', group: x.group, groupTitle: x.title, text: `Лучшая группа за ${x.month}. Приз: ${x.prize}`, label: 'Открыть группу', href: '/teacher/groups/' + x.group });
   const wait = (await work.queue()).length;
   if (wait) out.push({ kind: 'work', group: null, groupTitle: '', text: `Работы без оценки: ${wait}`, label: 'Проверить', href: '/teacher/work' });
   // сначала то, что срочнее: просьбы учеников → оценки работ → после урока → ученики → настройка
-  const ORDER = ['ready', 'data', 'work', 'record', 'care', 'schedule', 'program'];
+  const ORDER = ['ready', 'data', 'work', 'prize', 'record', 'care', 'schedule', 'program'];
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
 }
 
@@ -92,5 +94,6 @@ export async function manager(now = Date.now()) {
     if (list.length === 1) add('setup', `${list[0].title}: ${what}`, why, label, MGR + 'groups/' + list[0].id, list[0].title);
     else if (list.length) add('setup', `${what[0].toUpperCase() + what.slice(1)}: ${list.length} ${list.length < 5 ? 'группы' : 'групп'}`, names(list.map((g) => g.title)), 'Открыть группы', MGR + 'groups');
   }
+  for (const x of await contest.prizes(now)) add('prize', `${x.title}: лучшая группа за ${x.month}`, `Приз: ${x.prize}. Договоритесь с учителем, на каком занятии вручить`, 'Открыть группу', MGR + 'groups/' + x.group, x.title);
   return out; // по срочности: подмены → оплата → без группы → заморозка → настройка групп
 }

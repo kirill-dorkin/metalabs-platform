@@ -38,7 +38,7 @@ export function pastSteps(l, tasks, now, when) {
   if (w?.joint) add('joint', 'Самостоятельное', w.joint.sent, w.joint.sent ? work(w.joint) : w.joint.free ? 'по желанию' : 'с урока');
   if (w?.homework) {
     const t = open('homework'), h = w.homework;
-    add('homework', 'Домашнее', h.sent && !t, h.sent ? work(h) + (t ? ', исправьте' : '') : h.free ? 'по желанию' : h.locked ? 'после теста' : !h.deadline ? '' : h.deadline > Date.now() ? by(when(h.deadline)) : 'срок прошёл');
+    add('homework', 'Домашнее', h.sent && !t, h.sent ? work(h) + (t ? ', исправьте' : '') : h.free ? 'по желанию' : !h.deadline ? (h.locked ? 'после теста' : '') : h.deadline > Date.now() ? by(when(h.deadline)) : 'срок прошёл');
   } else if (l.homework) add('homework', 'Домашнее', !open('homework'), open('homework') ? `шагов ${l.homework.done} из ${l.homework.total}` : 'сдано');
   const s = soloOf(l);
   if (s) add('solo', 'Дополнительное', s.left <= 0, s.left <= 0 ? `+${s.got} очков` : s.got ? `ещё до ${s.left} очков` : `до ${SOLO} очков`);
@@ -51,17 +51,19 @@ export function nextSteps(next, when) {
     h.homework && step('homework', 'Домашнее', h.test ? 'после теста' : 'после урока'), h.solo && step('solo', 'Дополнительное', `до ${SOLO} очков`)].filter(Boolean);
 }
 
-// Слова дела: что сделать (заголовок) и надпись на кнопке. Нет своих — берутся из самого дела
+// Слова дела: что сделать (head), одна строка как (say) и надпись на кнопке (go). Только про этот шаг: срок и следующие шаги видны
+// на дорожке, повторять их незачем (docs/UX.md §5з80). Нет своих — берутся из самого дела
 const DO = {
-  lesson: { head: 'Посмотрите урок, который прошёл без вас' },
-  test: { head: 'Пройдите тест', again: 'Пройдите тест ещё раз' },
-  joint: { head: 'Сдайте самостоятельное задание', go: 'Открыть задание' },
-  homework: { head: 'Сделайте домашнее задание', again: 'Исправьте домашнее задание', go: 'Открыть задание' },
+  lesson: { head: 'Посмотрите урок, который прошёл без вас', say: 'Чтобы дальше всё было понятно.' },
+  test: { head: 'Пройдите тест', again: 'Пройдите тест ещё раз', say: 'Ответьте верно на все вопросы. Попыток сколько угодно, в оценку идёт первая.' },
+  joint: { head: 'Сдайте самостоятельное задание', say: 'Доделайте то, что начали на уроке.', go: 'Открыть задание' },
+  homework: { head: 'Сделайте домашнее задание', again: 'Исправьте домашнее задание', say: 'В браузере или в своём редакторе, как удобнее.', go: 'Открыть задание' },
   missed: { head: 'Повторите, что прошло без вас' },
 };
-export const wordsOf = (t) => { const d = DO[t.step] || {}; return { head: (t.again && d.again) || d.head || t.title, go: d.go || t.btn }; };
+export const wordsOf = (t) => { const d = DO[t.step] || {}, big = (s) => s && s[0].toUpperCase() + s.slice(1); return { head: (t.again && d.again) || d.head || t.title, go: d.go || t.btn, say: t.free ? 'По желанию: в первую неделю не обязательно.' : t.again || !d.say ? big(t.say || t.sub || '') : d.say }; };
 
 const MARK = { done: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="m3.5 8.4 3 3 6-6.6"/></svg>', next: '<svg viewBox="0 0 16 16" width="14" height="14"><path d="M4.5 14V2.5H12l-2 2.8 2 2.8H4.5"/></svg>' };
 const SAY = { done: 'сделано', now: 'сейчас', todo: 'потом' };
-// steps → список; строки уже безопасны: свои слова, даты и числа. tail: что под подписью последней остановки (ссылка «Не смогу быть»)
-export const trackHtml = (steps, tail = '') => `<ol class="me-track" aria-label="Шаги урока">${steps.map((s, i) => `<li data-s="${s.state}"${s.state === 'now' ? ' aria-current="step"' : ''}><i aria-hidden="true">${MARK[s.state] || ''}</i><b>${s.name}</b><span>${s.note || ''}${SAY[s.state] ? `<span class="sr"> (${SAY[s.state]})</span>` : ''}</span>${i === steps.length - 1 ? tail : ''}</li>`).join('')}</ol>`;
+// steps → список; строки уже безопасны: свои слова, даты и числа. tail: что под подписью последней остановки (ссылка «Не смогу быть»).
+// open: какой шаг открыт под дорожкой (страница урока): тогда остановки нажимаются
+export const trackHtml = (steps, tail = '', open = '') => `<ol class="me-track" aria-label="Шаги урока">${steps.map((s, i) => `<li data-s="${s.state}"${s.state === 'now' ? ' aria-current="step"' : ''}><i aria-hidden="true">${MARK[s.state] || ''}</i><b>${open ? `<button type="button" data-step="${s.k}" aria-pressed="${s.k === open}">${s.name}</button>` : s.name}</b><span>${s.note || ''}${SAY[s.state] ? `<span class="sr"> (${SAY[s.state]})</span>` : ''}</span>${i === steps.length - 1 ? tail : ''}</li>`).join('')}</ol>`;

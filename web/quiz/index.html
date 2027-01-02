@@ -3,23 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101115">
+  <meta name="theme-color" content="#cfe5fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171b3a" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='20' fill='%23d7ff6a'/%3E%3Ctext x='40' y='54' text-anchor='middle' font-family='monospace' font-weight='700' font-size='38' fill='%23101115'%3E%3F%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/app/app.css">
   <link rel="stylesheet" href="/app/quiz.css">
+  <link rel="stylesheet" href="/app/theme.css">
+  <link rel="stylesheet" href="/app/sky.css">
+  <script src="/app/theme-init.js"></script>
   <title>Тест после урока</title>
   <script>/* файл скрипта не загрузился: форма не молчит (02.01) */
-    addEventListener('error', function (e) { var b = e.target.type === 'module' && document.querySelector('#err'); if (b) { b.classList.remove('hidden'); b.innerHTML = 'Не получилось загрузить: проверьте интернет <button type="button" class="link-btn" onclick="location.reload()">Обновить</button>'; } }, true);</script>
+    addEventListener('error', function (e) { var b = e.target.type === 'module' && document.querySelector('#err'); if (b) { document.documentElement.classList.remove('jn-quick'); b.classList.remove('hidden'); b.innerHTML = 'Не получилось загрузить: проверьте интернет <button type="button" class="link-btn" onclick="location.reload()">Обновить</button>'; } }, true);</script>
 </head>
 <body>
+  <script>if (/[?&]lesson=/.test(location.search) && /[?&](g|me)=/.test(location.search) && !/[?&]ask=/.test(location.search)) document.documentElement.classList.add('jn-quick');</script>
+  <div class="ml-boot jn-boot" role="status"><img src="/app/logo.svg" alt="" width="44" height="47">Загружаю тест…</div>
   <div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="join-hero">
       <section>
         <span class="eyebrow">Тест после урока</span>
-        <h1 class="display hero-title">Что понятно,<br><span class="accent">а&nbsp;что&nbsp;нет?</span></h1>
+        <h1 class="display hero-title">Что понятно, <br><span class="accent">а&nbsp;что&nbsp;нет?</span></h1>
         <p class="lead" style="margin-top:22px">Выберите урок, напишите фамилию и имя — и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на&nbsp;нужные слайды. Проходить можно сколько угодно раз.</p>
       </section>
 

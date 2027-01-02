@@ -27,6 +27,7 @@
 //   push_tokens, push_prefs, push_log — уведомления на телефон: ключи устройств, настройки ученика, журнал (server/services/push.js)
 //   class_battles, class_battle_answers — батл группы на уроке: вопросы с проектора, ответы с телефонов (server/services/classbattle.js)
 //   typing_results, typing_live — «Печатаем код»: итог набора ученика и ход набора на трансляции (server/services/typing.js)
+//   group_months               — «Группа месяца»: счёт групп за месяц и окончательный итог (services/contest.js)
 //   speed_results            — «Скорость кода» в приложении: набор куска кода, свой рекорд (server/services/speed.js)
 //   work_submissions         — сданные работы: самостоятельное с урока и домашнее, архивом; оценка 2–5 и комментарий (server/services/work.js)
 //   student_contacts         — «связался»: кто из сотрудников и когда связался с учеником (server/services/contacts.js)
@@ -390,6 +391,17 @@ const SCHEMA = (big) => [
     PRIMARY KEY (student_id, at)
   )`,
   `CREATE INDEX IF NOT EXISTS student_moves_from ON student_moves(from_group)`,
+  // «Группа месяца» (02.01.2027, server/services/contest.js): счёт групп за месяц; строка с пустым group_id — когда считали и окончателен ли итог
+  `CREATE TABLE IF NOT EXISTS group_months (
+    month TEXT NOT NULL,
+    group_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    score REAL NOT NULL,
+    people INTEGER NOT NULL,
+    at ${big} NOT NULL,
+    final INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (month, group_id)
+  )`,
   // наблюдения преподавателя о группе (SPEC.md, модуль 13) — с датой, профиль не меняют
   `CREATE TABLE IF NOT EXISTS group_notes (
     id TEXT PRIMARY KEY,

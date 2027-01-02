@@ -37,8 +37,9 @@ test('остановки урока: сделано, сейчас, потом; �
   assert.equal(pastSteps(noDue, [{ lesson: 'js/15', step: 'homework' }], 'homework', when)[2].note, '', 'срока нет: не «срок прошёл»');
   assert.deepEqual(pastSteps(les('js/15'), [], 'missed', when)[0], { k: 'lesson', name: 'Урок', state: 'now', note: 'часть без вас' });
   assert.equal(pastSteps(les('js/15', { att: { status: 'absent' }, testResult: null }), [{ lesson: 'js/15', step: 'test' }], 'test', when)[0].state, 'todo', 'урок пропущен');
-  assert.deepEqual(wordsOf({ step: 'homework', again: true, btn: 'x' }), { head: 'Исправьте домашнее задание', go: 'Открыть задание' });
-  assert.deepEqual(wordsOf({ title: 'Тестирование', btn: 'Подготовиться' }), { head: 'Тестирование', go: 'Подготовиться' });
+  assert.deepEqual(wordsOf({ step: 'homework', again: true, btn: 'x' }), { head: 'Исправьте домашнее задание', go: 'Открыть задание', say: '' });
+  assert.deepEqual(wordsOf({ title: 'Тестирование', btn: 'Подготовиться' }), { head: 'Тестирование', go: 'Подготовиться', say: '' });
+  assert.equal(wordsOf({ step: 'test', sub: 'ещё и срок' }).say, 'Ответьте верно на все вопросы. Попыток сколько угодно, в оценку идёт первая.', 'про свой шаг, срок на дорожке');
 });
 test('урок впереди: показаны только шаги, которые у него есть', () => {
   assert.deepEqual(nextSteps({ at: now, has: {} }, when).map((s) => s.k), ['lesson'], 'вводное занятие');

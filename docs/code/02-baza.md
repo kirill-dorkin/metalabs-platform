@@ -158,6 +158,7 @@ const VERSION = crypto.createHash('sha1').update(JSON.stringify([SCHEMA('X'), MI
 | `student_moves` | переход ученика между группами | `from_group`, `to_group`, `from_since`, `at` |
 | `group_merges` | объединение групп (можно отменить) | `from_group`, `into_group`, `students`, `rooms` (JSON: что перенесено), `undone_at`. Доб.: `sessions`, `aliases` |
 | `group_notes` | заметки учителя о группе | `group_id`, `text`, `at` |
+| `group_months` | «Группа месяца» (02.01.2027): счёт групп за месяц | ключ `(month, group_id)`, `title`, `score` (среднее на ученика), `people`, `at`; строка с пустым `group_id`: когда считали и окончателен ли итог (`final`) |
 | `group_lessons` | отметки программы группы: урок пройден или нет | ключ `(group_id, lesson_id)`, `state`, `source` (откуда отметка), `at` |
 | `enroll_invites` | личная ссылка анкеты, разосланная по WhatsApp | `token`, `group_id`, `hint_name`, `phone`, `sent_at`, `reminded_at`, `opened_at`, `done_at`, `student_id`, `revoked` |
 | `staff` | сотрудник со своим входом | `name`, `login` (уникальный), `role`, `pass_hash` (отпечаток пароля `scrypt$соль$отпечаток`, самого пароля нет), `active`, `last_login_at`; с 24.12 `crm_id` (сотрудник CRM, глава 6б.9б) |

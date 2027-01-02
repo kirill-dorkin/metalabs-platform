@@ -2,6 +2,7 @@
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
 import { esc, highlight, codeInText, textHtml, tintField, detectLang, waiting, here, toApp, busy as waitOn } from '/app/core.js';
+import { headHtml } from '/me/path.js';
 import { teaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -269,18 +270,19 @@ function testingHtml(x) {
 export function trainHtml(duels) {
   if (modeOf() === 'battles') return battlesHtml();
   if (D && D.battle && !cur()) return battleEnd();
-  if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>${battleOf() ? '<a class="action secondary" href="#/train/battles">К батлам</a>' : modeOf() ? '<a class="action secondary" href="#/train">Обычная тренировка</a>' : ''}` : waiting('Загружаю упражнения…')}`;
+  const head = modeOf() ? '<h1 class="sr">Тренажёр</h1>' : headHtml('p/train', 'Тренажёр'); // в тесте, практике урока и батле одно дело: шапки нет
+  if (!D) return `${head}${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>${battleOf() ? '<a class="action secondary" href="#/train/battles">К батлам</a>' : modeOf() ? '<a class="action secondary" href="#/train">Обычная тренировка</a>' : ''}` : waiting('Загружаю упражнения…')}`;
   const it = cur();
-  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${D.lesson || D.battle ? '' : battlesRow(pending(duels)) + restRow()}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing)}`;
+  return `${head}${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${D.lesson || D.battle ? '' : battlesRow(pending(duels)) + restRow()}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing)}`;
 }
 
 // ───────── «Навыки»: что умею, что пора подтвердить, до какого дня навык годен
 const LEVEL_ORDER = ['weak', 'new', 'seen', 'intro', 'consolidating', 'mastered'];
 export function skillsHtml() {
-  if (!SK) return `<h1 class="sr">Мои навыки</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>` : waiting('Загружаю навыки…')}`;
+  if (!SK) return `${headHtml('ts/03', 'Мои навыки')}${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>` : waiting('Загружаю навыки…')}`;
   const s = SK.summary;
   const note = (k) => (k.due ? (k.level === 'weak' ? ' · потренируйте' : ' · пора подтвердить') : k.validUntil ? ' · годен до ' + date(k.validUntil) : k.level === 'seen' ? ' · подтвердите сборкой или кодом' : '');
-  return `<section class="tr-card tr-skills"><h1 class="tr-task">Мои навыки</h1>
+  return `${headHtml('ts/03', 'Мои навыки')}<section class="tr-card tr-skills">
     ${s.total ? `<p class="tr-count"><b>${s.confirmed} из ${s.total}</b> подтверждено${s.due ? ` · пора подтвердить: ${s.due}` : ''}</p>
       <p class="me-hint">У навыка есть срок годности. Подтвердили в срок: следующий срок длиннее. Не подтвердили: навык ждёт вас в тренажёре.</p>
       ${s.due && !SK.open ? `<p class="me-hint">${SK.more ? 'Дневная порция готова, на сегодня хватит. Остальные навыки придут завтра.' : WAIT}</p>` : ''}
@@ -426,10 +428,10 @@ function battlesRow(list) {
   return `<a class="tr-duel on" href="${many ? '#/train/battles' : '#/train/battle/' + esc(d.id)}"><b>${many ? 'Вас вызвали на батл: ' + list.length : esc(d.opponent.name) + ' вызывает на батл'}</b><span>${many ? esc(list.map((x) => x.opponent.name).join(', ')) : '5 вопросов · осталось ' + left(d.expiresAt) + ' ч'}</span><i aria-hidden="true">${many ? '›' : 'Играть ›'}</i></a>`;
 }
 function battlesHtml() {
-  if (!BH) return `<h1 class="sr">Батлы</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>` : waiting('Загружаю батлы…')}`;
+  if (!BH) return `${headHtml('p/battles', 'Батлы')}${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>` : waiting('Загружаю батлы…')}`;
   const h = BH;
   const res2 = (d) => (d.status === 'expired' || d.status === 'declined' ? (d.status === 'declined' ? 'сейчас не играет' : d.me?.finished ? 'соперник не ответил за сутки' : 'не успели сыграть') + (d.me?.finished ? ` · у вас ${d.me.right} из ${d.questions}` : '') : d.result === 'win' ? `победа ${d.me.right}:${d.them.right}${byTime(d) ? ', по времени' : ''}` : d.result === 'draw' ? `ничья ${d.me.right}:${d.them.right}` : d.result === 'loss' ? `в этот раз ${d.them.right}:${d.me.right} у соперника${byTime(d) ? ', по времени' : ''}` : '');
-  return `<h1 class="sr">Батлы</h1>
+  return `${headHtml('p/battles', 'Батлы')}
     ${h.toPlay.map((d) => `<section class="tr-card"><span class="me-cap">${d.mine === 'received' ? 'Вас вызвали' : 'Ваш вызов'} · осталось ${left(d.expiresAt)} ${plural(left(d.expiresAt), 'час', 'часа', 'часов')}</span>
       <h2 class="tr-task">${esc(d.opponent.name)}</h2><p class="me-hint">${d.questions} вопросов по пройденным темам. Побеждает больше верных, поровну: кто отвечал быстрее.</p>
       <a class="action" href="#/train/battle/${esc(d.id)}">${d.me ? 'Продолжить' : 'Играть'}</a>${d.mine === 'received' && !d.me ? ` <button type="button" class="me-link" data-decline="${esc(d.id)}">Не сейчас</button>` : ''}</section>`).join('')}

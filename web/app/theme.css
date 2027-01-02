@@ -35,6 +35,7 @@
   --paper: var(--surface); --ink: var(--text); --hover: #f4f4f7; --code: #f7f7f9;
   --shadow: 0 1px 2px rgb(23 23 28 / .04), 0 2px 8px rgb(23 23 28 / .04);
   --glass: rgb(255 255 255 / .86);
+  --sky: linear-gradient(180deg, #cfe5fb 0%, #e6e3ff 28%, #efe9ff 62%, #d9e8fb 100%); /* небо ученика: кабинет (me.css), тест и практика (sky.css) */
   /* закругления (docs/UX.md «Закругления»): внутренний = внешний − отступ между краями (концентрические углы);
      панель 16 → внутри с отступом 8 — 8; карточка 12; кнопки и поля — 8; мелкое — 6; метки статусов — капсула */
   --r-panel: 16px; --r-card: 12px; --r-ctl: 8px; --r-sm: 6px; --well-pad: 8px; /* 21.11, Кирилл: «сильные закругления дешевят» — шкала вдвое спокойнее */
@@ -61,6 +62,12 @@
 }
 .dark {
   color-scheme: dark;
+  --sky: radial-gradient(circle, rgb(255 255 255 / .7) 0 1px, transparent 1.7px) 40px 90px / 610px 610px,
+    radial-gradient(circle, rgb(255 255 255 / .45) 0 1px, transparent 1.7px) 210px 30px / 430px 430px,
+    radial-gradient(circle, rgb(255 255 255 / .55) 0 1.2px, transparent 1.9px) 320px 400px / 770px 770px,
+    radial-gradient(circle, rgb(255 255 255 / .35) 0 1px, transparent 1.7px) 130px 260px / 520px 520px,
+    radial-gradient(circle, rgb(200 190 255 / .5) 0 1.3px, transparent 2px) 480px 150px / 890px 890px,
+    linear-gradient(180deg, #171b3a 0%, #2a2350 28%, #211b45 62%, #151833 100%);
   --tk-kw: #c4b5fd; --tk-str: #86efac; --tk-num: #fdba74; --tk-tag: #fda4af; --tk-attr: #93c5fd; --tk-fn: #7dd3fc; --tk-punc: var(--muted); --tk-com: #8fd694;
   --frame: #0d0d10;
   --side: #141418;
