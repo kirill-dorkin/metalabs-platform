@@ -6493,6 +6493,34 @@ ui('практика: про F12 на телефоне сказано, шпар�
   finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
 
+// 02.01, третья волна: цикл без конца давал белую страницу без слов, а причина в результате проверки стояла последней, ниже края панели
+ui('практика: цикл без конца назван на странице, причина стоит раньше шага', async () => {
+  const code = (c) => evaluate(`(() => { const e = document.querySelector('#editor'); e.value = ${JSON.stringify(c)}; e.dispatchEvent(new Event('input')); })()`);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 1, mobile: true });
+  try {
+    // Chrome тестов держит рамку в одном процессе со страницей, настоящий цикл остановил бы и её: глушим ответы рамки
+    const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "addEventListener('message', (e) => window.__deaf && e.data.pong && e.stopImmediatePropagation())" });
+    await open('/practice/?l=js/10&p=joint', { teacher: false });
+    await evaluate('localStorage.clear()'); await cdp('Page.reload');
+    assert.ok(await waitFor('document.querySelectorAll(".pr-step").length && !document.querySelector("#check").disabled'));
+    await tap('[data-tab="out"]');
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    await evaluate('window.__deaf = true');
+    await code('console.log("до");');
+    assert.ok(await waitFor('/цикл без конца/.test(document.querySelector("#console").innerText)', 20_000), 'в консоли сказано про цикл');
+    assert.match(await evaluate('document.querySelector("#view").srcdoc'), /цикл без конца/, 'и на самой странице, белой она не остаётся');
+    await evaluate('window.__deaf = false');
+    await code('const rest = 5;\nrest.go();');
+    await tap('#check');
+    assert.ok(await waitFor('document.querySelector("#res .pr-notes")', 20_000), 'проверка ответила');
+    await tap('[data-why]'); // «Что не так →» ведёт на «Задание»
+    const place = await evaluate(`(() => { const n = document.querySelector('.pr-notes'), h = document.querySelector('.pr-hint'), r = n.getBoundingClientRect(), b = document.querySelector('#res').getBoundingClientRect(); return { first: !h || !!(n.compareDocumentPosition(h) & 4), seen: r.top >= b.top && r.bottom <= b.bottom + 1, text: n.innerText }; })()`);
+    assert.match(place.text, /строка 2/); assert.deepEqual([place.first, place.seen], [true, true], 'причина видна без прокрутки, раньше шага');
+    await code('console.log("ок");');
+    assert.ok(await waitFor('document.querySelector("#console").innerText.trim() === "ок"', 6000), 'исправили: страница запустилась сама');
+  } finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
+
 // 01.01 (Кирилл по снимку страницы проекта: «код обязательно везде цветным должен быть»; docs/UX.md §5з77)
 ui('код цветной: проект урока, поле практики, задание, тренажёр Git', async () => {
   const hues = (sel) => `new Set([...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.textContent.trim()).map((e) => getComputedStyle(e).color)).size`;
@@ -6704,11 +6732,15 @@ ui('работа из браузера сдаётся одной кнопкой,
   await tap('#check');
   // 02.01: «Сдать работу» и оценка вне прокрутки результата; при сдаче ничего не сдвигается
   assert.ok(await waitFor('!document.querySelector("#send").disabled && /ещё не сдача/.test(document.querySelector("#sendRes").innerText)', 10000), 'после проверки — «Сдать работу»');
+  // 02.01, третья волна: телефон боком прокручивает всю страницу, итог сданной работы другой высоты, и кнопки уезжали (575 → 363)
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 1, mobile: true });
+  await evaluate(`document.querySelector('#res').innerHTML = ''; document.documentElement.style.overflowAnchor = 'none'; document.querySelector('#send').scrollIntoView({ block: 'center' })`); // как в Safari: прокрутку сам не держит
   const sendAt = '["#check", "#send", "#sendRes"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)).join()', wasAt = await evaluate(sendAt);
   await tap('#send');
   assert.ok(await waitFor('/Принято, оценка \\d/.test(document.querySelector("#sendRes").innerText)', 10000), 'сдано и оценено автопроверкой');
   assert.equal(await evaluate(sendAt), wasAt);
   assert.ok(await evaluate('document.querySelector("#sendRes").getBoundingClientRect().bottom <= innerHeight'), 'оценка на экране');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   const w = await db.get('SELECT id, grade FROM work_submissions WHERE student_id = ?', [st.id]);
   assert.ok(w, 'работа на сервере');
   await evaluate('localStorage.clear()');
@@ -6734,6 +6766,26 @@ ui('работа из браузера сдаётся одной кнопкой,
   await exam.teacherAction(at.id, 'extend', { minutes: 10 }); // страница о продлении ещё не знает
   assert.ok(await waitFor('/(^|:)(0?9|10):[0-9]{2}$/.test(document.querySelector("#timer")?.textContent.trim() || "")', 12000), 'время вышло на экране, но тест идёт дальше');
   assert.equal((await db.get('SELECT status FROM exam_attempts WHERE id = ?', [at.id])).status, 'in_progress');
+  await evaluate('localStorage.clear()');
+  assert.deepEqual(errors(), []);
+});
+
+// 02.01, третья волна: на заморозке практика звала «Сдать работу», а сервер отвечал отказом
+ui('практика на заморозке: проверить можно, вместо «Сдать работу» причина', async () => {
+  const { getDb } = await import('../../server/db.js'), db = await getDb();
+  const g = await call('POST', '/api/teacher/groups', { title: 'Практика на заморозке', position: 'js/16', students: 'Снегова Асель' }), st = g.students[0];
+  const { token } = await call('POST', `/api/teacher/students/${st.id}/report-link`, {});
+  await db.run("UPDATE students SET archived = 1, left_reason = 'freeze' WHERE id = ?", [st.id]);
+  await open('/practice/?l=js/16&p=joint&me=1', { teacher: false });
+  await evaluate(`localStorage.clear(); localStorage.setItem("mlp_me", ${JSON.stringify(token)})`);
+  await open('/practice/?l=js/16&p=joint&me=1', { teacher: false });
+  assert.ok(await waitFor('/Обучение заморожено: сдавать не нужно/.test(document.querySelector("#sendRes").innerText)'), 'причина под кнопкой');
+  const gone = () => evaluate('document.querySelector("#send").getBoundingClientRect().width');
+  assert.equal(await gone(), 0);
+  await tap('#check');
+  assert.ok(await waitFor('/из \\d+ шагов сделано/.test(document.querySelector("#res").innerText)', 10000), 'проверка работает');
+  await evaluate("(() => { const e = document.querySelector('#editor'); e.value += ' '; e.dispatchEvent(new Event('input')); })()");
+  assert.equal(await gone(), 0, 'и после правки кнопки нет');
   await evaluate('localStorage.clear()');
   assert.deepEqual(errors(), []);
 });

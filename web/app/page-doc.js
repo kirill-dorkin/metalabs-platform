@@ -11,6 +11,7 @@ return (n==='Object'?'':n+' ')+'{'+Object.keys(x).map(function(k){return JSON.st
 const HOOK = `<script>(function(){${SHOW}var P=function(k,a){try{parent.postMessage({__mlp:1,k:k,t:Array.prototype.map.call(a,function(x){try{return S(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};
 ['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){P(k,arguments);if(o)o.apply(console,arguments)}});
 addEventListener('error',function(e){P('error',[e.message+(/^data:/.test(e.filename)?' (строка '+e.lineno+')':'')])});addEventListener('unhandledrejection',function(e){P('error',[String(e.reason)])});
+addEventListener('message',function(e){if(e.data==='mlp-ping')parent.postMessage({__mlp:1,pong:1},'*')});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^(https?:|mailto:|tel:|#|javascript:)/i.test(h))return;e.preventDefault();parent.postMessage({__mlp:1,go:h},'*')},true)})();<\/script>`;
 export const rel = (from, href) => { // ссылка из файла from → имя файла в папке практики
   if (!href || /^([a-z]+:|\/\/|\/|#)/i.test(href)) return '';

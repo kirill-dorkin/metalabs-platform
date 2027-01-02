@@ -94,7 +94,7 @@ async function load() {
   if (!$('send').hidden) was();
   if (!steps.length) $('res').innerHTML = '<p class="pr-note">У этого задания нет автопроверки: сверяйте шаги по строке «Проверьте».</p>';
   // 27.12: цикл без конца вешал страницу на телефоне, и при каждом открытии задание зависало снова: до «Начать заново» не добраться
-  if (ls.get(KEY + ':run') && track !== 'ts') { ls.del(KEY + ':run'); log('В прошлый раз страница зависла: похоже, в коде цикл без конца. Исправьте код, и страница запустится сама.', 'error'); } else run();
+  if (ls.get(KEY + ':run') && track !== 'ts') { ls.del(KEY + ':run'); stuck('В прошлый раз страница зависла: похоже, в коде цикл без конца. Исправьте код, и страница запустится сама.'); } else run();
 }
 const limit = () => AbortSignal.timeout?.(35_000); // запрос завис: ученик видит «нет связи», а не вечное «Проверяю…»
 const LOST = 'Не получилось загрузить задание: проверьте интернет и обновите страницу.';
@@ -234,14 +234,29 @@ function run() {
     return;
   }
   $('pageName').textContent = page ? `Страница · ${page}` : 'Страница';
-  ls.set(KEY + ':run', '1'); ranAt = Date.now();
-  showDoc($('view'), pageDoc({ files, name: page, base: location.origin + FILES })).onload = () => ls.del(KEY + ':run');
+  ls.set(KEY + ':run', '1'); ranAt = Date.now(); silent = 0;
+  let loaded = false;
+  showDoc($('view'), pageDoc({ files, name: page, base: location.origin + FILES })).onload = () => { ls.del(KEY + ':run'); if (loaded) silent = -1; loaded = true; }; // второй раз: страница сама ушла (форма без preventDefault), отвечать некому
 }
+// Цикл без конца: рамка белая и молчит. Спрашиваем её каждые полторы секунды; не ответила четыре раза подряд: убираем её и говорим почему (02.01)
+const LOOP = 'Страница не отвечает: похоже, в коде цикл без конца. Проверьте, меняется ли внутри него переменная из условия.';
+const stuck = (text) => { showDoc($('view'), `<body style="margin:16px;font:16px/1.5 system-ui,sans-serif">${text}`); log(text, 'error'); }; // белой страницы без слов нет
+let silent = -1; // -1: рамка не запущена
+setInterval(() => {
+  if (silent < 0) return;
+  if (document.hidden) { silent = 0; return; }
+  if (silent++ < 4) return $('view').contentWindow?.postMessage('mlp-ping', '*');
+  silent = -1;
+  // открытое окно alert тоже молчит, а убрать рамку под ним нельзя: Chrome закрывается целиком
+  if (/\b(alert|confirm|prompt)\s*\(/.test(Object.values(files).join('\n'))) log('Страница не отвечает: закройте окно с сообщением. Если его нет, в коде цикл без конца.', 'error');
+  else stuck(LOOP);
+}, 1500);
 // обновили, пока страница ещё грузилась: она не зависла. Дольше 5 секунд — похоже на цикл без конца, пометка остаётся (27.12)
 addEventListener('pagehide', () => { if (Date.now() - ranAt < 5000) ls.del(KEY + ':run'); });
 addEventListener('message', (e) => {
   const m = e.data;
   if (!m || !m.__mlp || e.source !== $('view').contentWindow) return;
+  if (m.pong) { if (silent > 0) silent = 0; return; }
   if (m.go) { const f = rel(page, m.go); if (files[f] !== undefined && /\.html?$/i.test(f)) { page = f; run(); } return; }
   log(m.t, m.k);
 });
@@ -291,23 +306,27 @@ function show(d) {
   const more = st?.how || st?.hint || (mode !== 'js' && st?.see); // подсказки у шага нет: не обещаем её (02.01)
   // на телефоне у кода и результата только эта строка, подробности на вкладке «Задание»: иначе от кода оставалась одна строка (02.01)
   let h = `<p class="pr-sum"><b>${d.done} из ${d.total}</b> шагов сделано${d.done < d.total ? '<button type="button" class="pr-link pr-why" data-why>Что не так →</button>' : ''}</p>`;
+  // ошибка в коде и цикл без конца: настоящая причина, она раньше шага (02.01: на телефоне стояла ниже края панели)
+  const notes = (list) => (list.length ? `<ul class="pr-notes">${list.map((n) => `<li>${esc(n).replace(/([\w./-]+\.(?:m?js|ts)), строка (\d+)/, (m, file, line) => (files[file] === undefined ? m : `<button type="button" class="pr-link" data-head="${file}" data-line="${line}">${m}</button>`))}</li>`).join('')}</ul>` : '');
+  const aside = (n) => n.startsWith('Типы здесь не проверяются');
+  h += notes((d.notes || []).filter((n) => !aside(n)));
   if (f) {
     h += `<div class="pr-hint"><b>Шаг ${f.n} · ${esc(cap(f.title))}</b>`
       + (f.labels?.length ? `<p>Не совпало: ${f.labels.map((x) => '«' + esc(x) + '»').join(', ')}.</p>` : '')
       + (f.expected?.length ? `<p>Ждали в консоли:</p><pre>${f.expected.map(esc).join('\n')}</pre><p>${f.mine?.length ? 'У вас на этом месте:' : 'У вас этих строк нет.'}</p>${f.mine?.length ? `<pre>${f.mine.map(esc).join('\n')}</pre>` : ''}` : '')
       + (!f.expected?.length && f.mine?.length ? `<p>Сейчас у вас:</p><pre>${f.mine.map(esc).join('\n')}</pre>` : '')
-      + (!more ? `<p class="pr-note">${ME ? `Не получается? <a href="/me/lesson/${LESSON}${ANCHOR}">Задайте вопрос</a>` : 'Не получается? Спросите преподавателя.'}</p>` : f.more ? `<details open><summary>Подробнее</summary>${howHtml(f.more.how, lang) || ''}${f.more.hint ? `<p><b>Подсказка:</b> ${codeInText(f.more.hint, lang)}</p>` : ''}${mode === 'js' ? '' : seeHtml(f.more.see, lang)}</details>`
+      + (!more ? `<p class="pr-note">${ME && !left ? `Не получается? <a href="/me/lesson/${LESSON}${ANCHOR}">Задайте вопрос</a>` : 'Не получается? Спросите преподавателя.'}</p>` : f.more ? `<details open><summary>Подробнее</summary>${howHtml(f.more.how, lang) || ''}${f.more.hint ? `<p><b>Подсказка:</b> ${codeInText(f.more.hint, lang)}</p>` : ''}${mode === 'js' ? '' : seeHtml(f.more.see, lang)}</details>`
         : '<p class="pr-note">Не получится с трёх попыток: откроется подсказка подробнее.</p>')
       + '</div>';
     const box = $('steps').parentElement; // на телефоне боком прокручивается вся страница: от кнопки она не уезжает
     if (box.scrollHeight > box.clientHeight) document.querySelector(`.pr-step[data-n="${f.n}"]`)?.scrollIntoView({ block: 'nearest' });
   } else if (d.total && d.done === d.total) h += `<div class="pr-hint pr-good"><b>${steps.every((s) => s.checked) ? 'Все шаги сделаны.</b>' : 'Все проверяемые шаги сделаны.</b><p>Шаги без автопроверки сверьте сами.</p>'}</div>`;
-  if (d.notes?.length) h += `<ul class="pr-notes">${d.notes.map((n) => `<li>${esc(n).replace(/([\w./-]+\.(?:m?js|ts)), строка (\d+)/, (m, file, line) => (files[file] === undefined ? m : `<button type="button" class="pr-link" data-head="${file}" data-line="${line}">${m}</button>`))}</li>`).join('')}</ul>`;
+  h += notes((d.notes || []).filter(aside));
   if ((LIVE || FROM_CABINET) && !d.saved) h += '<p class="pr-note">Попытка не записана за вами: войдите номером телефона и паролем на странице урока.</p>';
   else if (LIVE && !ME && PART !== 'solo') h += `<p class="pr-note">Проверка ещё не сдача: сдайте работу <a href="/me/lesson/${LESSON}">в кабинете</a>.</p>`;
   // проверка ещё не сдача (27.12: все шаги сделаны, а через неделю «не сдано»): сдать отсюда же, теми же файлами
   $('send').disabled = false;
-  $('res').innerHTML = h;
+  $('res').innerHTML = h; $('res').scrollTop = 0;
   if (track === 'ts' && Array.isArray(d.logs)) { $('console').textContent = ''; d.logs.forEach((t) => log(t)); if (!d.logs.length) log('Программа ничего не вывела'); }
 }
 
@@ -316,10 +335,18 @@ const ANCHOR = PART === 'homework' ? '#homework' : '';
 let who = '', sent = null; // sent: последняя сдача { status, grade, shift, auto }
 const say = (text, link = '') => { $('sendRes').innerHTML = (who ? `<b>${esc(who)}</b> · ` : '') + esc(text) + link; };
 const mark = () => (sent.status === 'graded' ? `оценка ${sent.grade}` : 'оценка появится в кабинете');
+// заморозка, выпуск или не в группе: сервер работу не примет. Проверять код можно, вместо «Сдать работу» причина, как на странице урока (02.01)
+let left = '';
 async function was() {
-  const x = await fetch(`/api/me/${encodeURIComponent(ME)}/work/${LESSON}`, { cache: 'no-store', signal: limit() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const get = (path) => fetch(`/api/me/${encodeURIComponent(ME)}/${path}`, { cache: 'no-store', signal: limit() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const [x, c] = await Promise.all([get(`work/${LESSON}`), get('cabinet?look=1')]); // look: за посещение кабинета не считается
   if (!x || sent) return; // пока спрашивали, работу уже сдали
   who = x.who || ''; sent = x[PART]?.current || null;
+  if (c?.left) {
+    left = c.left.why === 'done' ? 'Курс пройден' : c.left.why === 'freeze' ? 'Обучение заморожено' : 'Вы сейчас не в группе';
+    $('send').hidden = true;
+    return say(`${sent ? `Сдано, ${mark()}. ` : ''}${left}: сдавать не нужно, проверить код можно.`);
+  }
   say(sent ? `Сдано, ${mark()}. Исправите код: сдайте работу снова.` : 'Проверка ещё не сдача: проверьте и сдайте работу.');
 }
 // код после сдачи изменился: прежняя оценка не про него, сдать можно сразу
@@ -340,7 +367,9 @@ async function send() {
     if (!r.ok) { say(x.error || 'Не получилось отправить: попробуйте ещё раз', r.status === 404 ? ' <a href="/me/">Войти</a>' : ''); b.disabled = false; return; }
     who = x.who || who; sent = x[PART]?.current || null;
     // шаги и ошибки сданной работы, а не прошлой проверки
+    const y = b.getBoundingClientRect().top;
     if (sent?.auto?.total) show({ ...sent.auto, first: sent.auto.fix, saved: true }); else $('res').innerHTML = '';
+    scrollBy(0, b.getBoundingClientRect().top - y); // телефон боком: итог над кнопками стал другой высоты, а кнопки стоят где были (02.01)
     if (JSON.stringify(files) !== body) return changed(); // пока работа уходила, код дописали
     b.disabled = true;
     const fine = !sent || sent.status !== 'graded' || sent.grade === 5;
