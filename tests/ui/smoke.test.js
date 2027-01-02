@@ -4129,6 +4129,12 @@ ui('пробный урок с телефона: слайды видны цел�
         return JSON.stringify({ top: Math.min(...text.map((b) => b.top)), right: Math.max(...text.map((b) => b.right)), end: Math.max(...text.map((b) => b.bottom)) <= innerHeight || getComputedStyle(s).overflowY === 'auto' }); })()`));
       assert.ok(r.top >= 0 && r.right <= 391 && r.end, `слайд ${n}: ${JSON.stringify(r)}`);
     }
+    // 02.01: главная практика была набрана 7-10 пикселями, а дом на слайдах HTML, CSS и JavaScript стоял с ноготь
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('.slide.is-active .brief-layout--five :is(label, input, textarea, button, a, em, pre, span, b)')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80))"), [], 'промпт читается');
+    await evaluate("location.hash = '#slide-13'");
+    assert.ok(await waitFor("document.querySelector('.slide.is-active .house-media img')?.getBoundingClientRect().width > 250"), 'дом во всю ширину');
+    await evaluate("location.hash = '#slide-19'");
+    await waitFor("document.querySelector('.slide.is-active')?.dataset.slide === '19'"); await sleep(500);
     assert.ok(await evaluate(`(() => { const i = document.querySelector('#briefForm [name=theme]'); i.scrollIntoView({ block: 'center' }); const b = i.getBoundingClientRect(); return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === i; })()`), 'в поле «Тема сайта» можно попасть пальцем');
     await evaluate(`location.hash = '#slide-20'`);
     const put = (title) => evaluate(`(() => { const d = new DataTransfer(); d.items.add(new File(['<!doctype html><html><body><h1>${title}</h1></body></html>'], 'index.html', { type: 'text/html' })); const i = document.querySelector('.slide-publish-container input[type=file]'); i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
@@ -4190,12 +4196,6 @@ ui('общий компьютер на уроке: «не вы?» вторым �
     assert.match(await evaluate(chip), /Беков[\s\S]*выйти\?/, 'спрашиваем ещё раз');
     assert.equal(await evaluate(box), was, 'плашка не сдвинулась');
     await sleep(700); await tap('[data-a=me]');
-    // 02.01: главная практика была набрана 7-10 пикселями, а дом на слайдах HTML, CSS и JavaScript стоял с ноготь
-    assert.deepEqual(await evaluate("[...document.querySelectorAll('.slide.is-active .brief-layout--five :is(label, input, textarea, button, a, em, pre, span, b)')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80))"), [], 'промпт читается');
-    await evaluate("location.hash = '#slide-13'");
-    assert.ok(await waitFor("document.querySelector('.slide.is-active .house-media img')?.getBoundingClientRect().width > 250"), 'дом во всю ширину');
-    await evaluate("location.hash = '#slide-19'");
-    await waitFor("document.querySelector('.slide.is-active')?.dataset.slide === '19'"); await sleep(500);
     assert.ok(await waitFor('document.querySelector("#attMail")'), 'вход заново');
     assert.deepEqual(await evaluate("['mlp_me', 'mlp_acc', 'mlp_who'].map((k) => localStorage.getItem(k))"), [null, null, null], 'кабинет и практика тоже забыли');
     // «онлайн» в плашке: снова «Где вы на уроке?», и код с экрана для ноутбука
@@ -4206,8 +4206,40 @@ ui('общий компьютер на уроке: «не вы?» вторым �
     await tap('[data-a=cc]'); await tap('#attCode');
     await evaluate(`document.querySelector('#attCc').value = '${att.classCode(room.code, Math.floor(Date.now() / att.QR_STEP_MS))}'; document.querySelector('#attCcOk').click()`);
     assert.ok(await waitFor(`/в классе/.test(${chip})`), 'отмечен в классе: ' + await evaluate(chip));
+    // второе касание двойного нажатия по «Вопрос» попадает в фон окна: оно не закрывается; отдельное касание мимо закрывает
+    const beside = async () => { for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: 4, y: 4, button: 'left', clickCount: 1 }); };
+    await tap('[data-a=q]'); await beside();
+    assert.ok(await evaluate('!!document.querySelector("#attQText")'), 'окно вопроса осталось');
+    await sleep(700); await beside();
+    assert.ok(await waitFor('!document.querySelector("#attQText")'), 'касание мимо окна закрывает');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Network.setExtraHTTPHeaders', { headers: {} }); await evaluate('localStorage.clear()'); }
+});
+
+// 02.01: презентация дома. Движок не дошёл (обрыв) — на белой странице не было ни слова; пояснение рядом с вопросом называло ответ до нажатия;
+// телефон боком: панель закрывала низ слайда, прокрутить было нельзя
+ui('презентация дома: обрыв назван, пояснение вопроса после ответа, телефон боком прокручивается', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI дома', students: 'Домашов Тилек', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  await call('POST', `/api/live/${room.code}/mode`, { mode: 'free' });
+  const url = `/js/14/?live=${room.code}`, text = '(document.querySelector("#selfText")?.innerText || "")';
+  try {
+    await open(url, { teacher: false });
+    await evaluate(`localStorage.clear(); localStorage.setItem('mlp_device', 'ui-doma'); fetch('/api/live/${room.code}/beat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: '${g.students[0].pin}', device: 'ui-doma', visible: true }) })`);
+    await cdp('Network.setBlockedURLs', { urls: ['*engine/engine.js*'] });
+    await open(url, { teacher: false });
+    assert.ok(await waitFor('/Урок не загрузился/.test(document.body.innerText) && !!document.querySelector("#boot button")'), 'сказано, что делать');
+    await cdp('Network.setBlockedURLs', { urls: [] });
+    await open(url + '&r=1#2', { teacher: false }); // другой адрес: смена одного «#» страницу не открывает заново
+    assert.ok(await waitFor(`document.body.classList.contains('self-mode') && ${text}.length > 10`), 'ученик листает сам');
+    const why = 'slides[current].self.split(/[.\\n]/)[0].replace(/`/g, "")';
+    assert.equal(await evaluate(`${text}.includes(${why})`), false, 'до ответа пояснения нет');
+    await tap('.answer-option');
+    assert.ok(await waitFor(`${text}.includes(${why})`), 'после ответа есть');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 2, mobile: true });
+    assert.ok(await waitFor('document.body.classList.contains("m-flow")'), 'боком тот же столбик');
+  } finally { await cdp('Network.setBlockedURLs', { urls: [] }); await cdp('Emulation.clearDeviceMetricsOverride'); await evaluate('localStorage.clear()'); }
 });
 
 // 22.12 (SPEC.md §7.35; Кирилл: «у саппорта что бы отображалось что вот какие студенты были на урооке и он проерял и поддтверждал
@@ -4267,12 +4299,6 @@ test('кабинет ученика: меню разделов, главная �
   try {
     await open(link.path, { teacher: false });
     assert.ok(await waitFor('document.querySelector(".me-home .me-do") && document.querySelector(".me-prog")'), 'главная: урок и уроки курса');
-    // второе касание двойного нажатия по «Вопрос» попадает в фон окна: оно не закрывается; отдельное касание мимо закрывает
-    const beside = async () => { for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: 4, y: 4, button: 'left', clickCount: 1 }); };
-    await tap('[data-a=q]'); await beside();
-    assert.ok(await evaluate('!!document.querySelector("#attQText")'), 'окно вопроса осталось');
-    await sleep(700); await beside();
-    assert.ok(await waitFor('!document.querySelector("#attQText")'), 'касание мимо окна закрывает');
     // главная без карточек (docs/UX.md §5д2): четыре вещи — дело, уроки, картинка цели, следующий урок; расписания и списка заданий на ней нет
     assert.ok(await evaluate('document.querySelectorAll(".me-page .me-card, .me-sched, .me-todo").length === 0 && /Следующий урок/.test(document.querySelector(".me-do .me-label").textContent) && /JavaScript #15/.test(document.querySelector(".me-do-sub").textContent)'), 'на главной нет карточек, расписания и списка заданий; урок — главным в сцене');
     // полоса меню (docs/UX.md §5д2): по центру три раздела, текущий отмечен, у «Заданий» — сколько их; справа в одном стиле — дни подряд, уведомления, смена темы, профиль
@@ -4283,32 +4309,6 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('(() => { const t = [...document.querySelectorAll(".me-side > *")]; return !!document.querySelector(".me-side .me-streak") && !!document.querySelector("#bellBtn") && !!document.querySelector("#themeBtn") && /Асанова/.test(document.querySelector(".me-side a.me-ava").getAttribute("aria-label")) && t.every((e) => Math.round(e.getBoundingClientRect().height) === 44) && t.at(-1).getBoundingClientRect().right <= innerWidth; })()'), 'справа в полосе: дни подряд, уведомления, смена темы, профиль — одной высоты 44 и помещаются в строку');
     // уведомления — из того, что кабинет уже знает: следующий урок и несданное
     await tap('#bellBtn');
-// 02.01: презентация дома. Движок не дошёл (обрыв) — на белой странице не было ни слова; пояснение рядом с вопросом называло ответ до нажатия;
-// телефон боком: панель закрывала низ слайда, прокрутить было нельзя
-ui('презентация дома: обрыв назван, пояснение вопроса после ответа, телефон боком прокручивается', async () => {
-  const g = await call('POST', '/api/teacher/groups', { title: 'UI дома', students: 'Домашов Тилек', position: 'js/14' });
-  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
-  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
-  await call('POST', `/api/live/${room.code}/mode`, { mode: 'free' });
-  const url = `/js/14/?live=${room.code}`, text = '(document.querySelector("#selfText")?.innerText || "")';
-  try {
-    await open(url, { teacher: false });
-    await evaluate(`localStorage.clear(); localStorage.setItem('mlp_device', 'ui-doma'); fetch('/api/live/${room.code}/beat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: '${g.students[0].pin}', device: 'ui-doma', visible: true }) })`);
-    await cdp('Network.setBlockedURLs', { urls: ['*engine/engine.js*'] });
-    await open(url, { teacher: false });
-    assert.ok(await waitFor('/Урок не загрузился/.test(document.body.innerText) && !!document.querySelector("#boot button")'), 'сказано, что делать');
-    await cdp('Network.setBlockedURLs', { urls: [] });
-    await open(url + '&r=1#2', { teacher: false }); // другой адрес: смена одного «#» страницу не открывает заново
-    assert.ok(await waitFor(`document.body.classList.contains('self-mode') && ${text}.length > 10`), 'ученик листает сам');
-    const why = 'slides[current].self.split(/[.\\n]/)[0].replace(/`/g, "")';
-    assert.equal(await evaluate(`${text}.includes(${why})`), false, 'до ответа пояснения нет');
-    await tap('.answer-option');
-    assert.ok(await waitFor(`${text}.includes(${why})`), 'после ответа есть');
-    await cdp('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 2, mobile: true });
-    assert.ok(await waitFor('document.body.classList.contains("m-flow")'), 'боком тот же столбик');
-  } finally { await cdp('Network.setBlockedURLs', { urls: [] }); await cdp('Emulation.clearDeviceMetricsOverride'); await evaluate('localStorage.clear()'); }
-});
-
     assert.ok(await waitFor('document.querySelector("#notes").matches(":popover-open") && /Следующий урок/.test(document.querySelector("#notes").textContent) && /Тест: JavaScript #14/.test(document.querySelector("#notes").textContent)'), 'колокольчик: следующий урок и несданный тест');
     await evaluate('document.querySelector("#notes").hidePopover()');
     // смена темы: переключается сразу и запоминается на устройстве
