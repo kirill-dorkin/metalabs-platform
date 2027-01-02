@@ -1,0 +1,14 @@
+{
+ "id": "plus/01",
+ "no": 1,
+ "name": "Docker #1",
+ "title": "Первый контейнер",
+ "hw": "Первый контейнер",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "docker.stub1"
+ ],
+ "items": [],
+ "scenes": []
+}

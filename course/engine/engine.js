@@ -39,8 +39,9 @@ const TRACKS = {
   react: { name: 'React', brand: 'react lab', file: 'App.tsx', lang: 'js' },
   node: { name: 'Node.js', brand: 'node lab', file: 'server.ts', lang: 'js' },
   nest: { name: 'NestJS', brand: 'nest lab', file: 'app.module.ts', lang: 'js' },
+  plus: { name: 'По выбору', brand: 'plus lab', file: 'main.ts', lang: 'js' }, // уроки по выбору группы: имя темы в LESSON.tech
 };
-const TR = TRACKS[L.track] || TRACKS.js;
+const TR = { ...(TRACKS[L.track] || TRACKS.js), ...(L.tech ? { name: L.tech, brand: L.tech.toLowerCase() + ' lab' } : {}) };
 // NO — номер урока у группы для показа: у второго занятия растянутой группы свой (14), материалы и адреса — урока L.n (27.11)
 const NO = L.no || L.n;
 const FULL = TR.name + ' #' + NO + '. ' + L.title;
@@ -355,6 +356,17 @@ function hlCSS(line) {
 // на элементах sel — на проекторе видно, что делает :hover и как работает transition, без мыши
 const hoverDemo = (sel) => '<script>(()=>{const sel=' + JSON.stringify(String(sel)) + ';addEventListener("load",()=>{for(const sh of document.styleSheets){const add=[];for(const r of sh.cssRules){if(r.selectorText&&r.selectorText.includes(":hover"))add.push(r.cssText.replace(/:hover/g,".ml-hover"))}add.forEach((t)=>sh.insertRule(t,sh.cssRules.length))}let on=false;const tick=()=>{on=!on;document.querySelectorAll(sel).forEach((e)=>e.classList.toggle("ml-hover",on));setTimeout(tick,on?1700:1300)};setTimeout(tick,700)})})()<\/script>';
 const scrollDemo = (y) => '<script>(()=>{const y=' + Number(y) + ',go=(t)=>scrollTo({top:t,behavior:"smooth"});let d=0;const tick=()=>{d=!d;go(d?y:0);setTimeout(tick,d?3200:1800)};addEventListener("load",()=>setTimeout(tick,900))})()<\/script>';
+// Dockerfile и compose.yaml (02.01, уроки по выбору; то же в web/app/core.js hlConf)
+function hlConf(line) {
+  let out = '', last = 0;
+  for (const m of String(line).matchAll(/^(\s*)([A-Z]{2,})(?=\s)|^(\s*(?:- )?)([\w.-]+)(:)(?=\s|$)|(\s#.*$|^\s*#.*$)|("[^"]*"|'[^']*')|(\s--?[\w-]+)|(\$\{[^}]*\})|(?<![\w.-])(\d+(?:[.:]\d+)*)(?![\w-])/g)) {
+    out += esc(line.slice(last, m.index)); last = m.index + m[0].length;
+    if (m[2]) out += m[1] + tok(m[2], 'keyword');
+    else if (m[4]) out += esc(m[3]) + tok(m[4], 'method') + tok(m[5], 'operator');
+    else out += m[6] ? tok(m[6], 'comment') : m[7] ? tok(m[7], 'string') : m[8] ? m[8][0] + tok(m[8].slice(1), 'number') : tok(m[0], m[9] ? 'method' : 'number');
+  }
+  return out + esc(String(line).slice(last));
+}
 // Терминал (уроки Git, 23.11): «$» — приглашение, первое слово — команда, у git второе — что сделать, -флаги, "строки",
 // «# …» — комментарий; строка без «$» — вывод команды, как есть
 function hlSH(line) {
@@ -372,9 +384,9 @@ function hlSH(line) {
     return n === 2 && first === 'git' ? tok(t, 'method') : esc(t);
   }).join('') + note;
 }
-const hl = (line, lang) => (lang === 'sh' ? hlSH(line) : lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
+const hl = (line, lang) => (lang === 'sh' ? hlSH(line) : lang === 'conf' ? hlConf(line) : lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
 // команда терминала в тексте («git add», «cd ..») — как в окне терминала, без «$»
-const SH_RE = /^(git|cd|pwd|ls|echo|mkdir|grep)( |$)/;
+const SH_RE = /^(git|cd|pwd|ls|echo|mkdir|grep|docker|curl)( |$)/;
 function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^…?<[a-zA-Zа-яА-ЯёЁ/!]/.test(t) ? hlHTML(t) : SH_RE.test(t) ? hlSH('$ ' + t).replace(/^<span class="token operator">\$<\/span> /, '') : hlJS(t)) + '</code>'; }
 // вариант ответа и пояснение батла (02.01, правило «код везде цветной»): обычная фраза, код в ней без кавычек. Меняется только цвет:
 // латиница со знаком кода, со строчной буквы или числом с единицей («px») это код; «React», «VS Code», «2 раза» нет

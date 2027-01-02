@@ -984,6 +984,7 @@ export function createApi() {
     if (b.done) return res.json(await program.markDone(req.params.id, b.done));
     if (b.joined) return res.json(await program.markDone(req.params.id, b.joined, Date.now(), 'joined')); // две темы за одно занятие
     if (b.stretch !== undefined) return res.json(await program.setStretch(req.params.id, !!b.stretch));
+    if (b.plus !== undefined) return res.json(await program.setPlus(req.params.id, b.plus)); // уроки по выбору группы
     throw new HttpError(400, 'Что изменить в программе?');
   }));
   // проверка урока по правилам презентации — отчёт собирается при сборке сайта (engine/lesson-rules.json)

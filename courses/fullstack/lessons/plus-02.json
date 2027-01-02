@@ -1,0 +1,14 @@
+{
+ "id": "plus/02",
+ "no": 2,
+ "name": "Docker #2",
+ "title": "Свой образ: Dockerfile",
+ "hw": "Свой образ: Dockerfile",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "docker.stub2"
+ ],
+ "items": [],
+ "scenes": []
+}

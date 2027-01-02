@@ -1,0 +1,10 @@
+[
+ {
+  "id": "tests.stub3",
+  "title": "Тесты сервера NestJS",
+  "can": "Делает: Тесты сервера NestJS",
+  "kind": "rule",
+  "needs": [],
+  "items": []
+ }
+]

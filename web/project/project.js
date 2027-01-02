@@ -36,7 +36,7 @@ async function start() {
   steps = P.steps.map((s, i) => ({ ...s, ...code[i + 1] }));
   try { const old = JSON.parse(get(KEY)); if (old && old.n <= steps.length && old.at <= (steps[old.n]?.want.length ?? 0)) S = { ...S, ...old }; } catch { /* начинаем сначала */ }
   const [track, n] = LESSON.split('/');
-  $('kicker').innerHTML = `${esc(NAMES[track] || track)} #${Number(n)}<span> · Проект урока</span>`; // на телефоне остаётся урок и имя, одной строкой
+  $('kicker').innerHTML = `${esc(P.lesson || `${NAMES[track] || track} #${Number(n)}`)}<span> · Проект урока</span>`; // на телефоне остаётся урок и имя, одной строкой
   $('title').textContent = P.title;
   document.title = `${P.title} · Проект урока`;
   // чья работа: на общем компьютере мог остаться другой ученик (02.01)

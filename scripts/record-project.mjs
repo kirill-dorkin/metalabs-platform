@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { parse, assemble } from '../web/project/parts.js';
 import { locked } from './prisma-lock.mjs';
 
-const COURSE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'course'), BIN = path.join(COURSE, 'node_modules', '.bin');
+const COURSE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'course'), // RECORD_LAB: папка со своим node_modules (уроки по выбору: vitest, next, socket.io); без неё пакеты из course/
+  LAB = process.env.RECORD_LAB || COURSE, BIN = path.join(LAB, 'node_modules', '.bin');
 const dirOf = (id) => path.join(COURSE, id, 'project');
 const sources = (dir) => { const P = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')); return { P, files: Object.fromEntries(P.files.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])) }; };
 export const recorded = (P) => P.files.includes('requests.http') || !!P.commands || !!P.shell;
@@ -84,7 +85,7 @@ export async function record(id, log = console.log) {
   const dir = dirOf(id), { P, files } = sources(dir), parsed = Object.fromEntries(Object.entries(files).map(([f, t]) => [f, parse(t)])), steps = [];
   // серверу нужны пакеты из course/node_modules, поэтому его черновик внутри course/. Git туда нельзя: до «git init» команды
   // ученика достались бы хранилищу самого проекта
-  const root = P.shell ? os.tmpdir() : path.join(COURSE, '.verify-tmp'); fs.mkdirSync(root, { recursive: true });
+  const root = P.shell ? os.tmpdir() : path.join(LAB, '.verify-tmp'); fs.mkdirSync(root, { recursive: true });
   for (let k = 0; k <= P.steps.length; k++) {
     const tmp = fs.mkdtempSync(path.join(root, 'project-')), now = assemble(parsed, k);
     try {

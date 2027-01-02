@@ -9,7 +9,7 @@ import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as live from './live.js';
 import { meetingsEndedSince } from './attendance.js';
-import { ORDER, isLesson, lessonTitle, program } from './program.js';
+import { ORDER, PLUS, isLesson, lessonTitle, program } from './program.js';
 import * as sessions from './sessions.js';
 import { lessonFile } from '../slides/index.js';
 
@@ -59,7 +59,7 @@ const groupLinksOf = async (id, base) => {
     .map((r) => ({ groupId: r.group, url: `${base}/${id}/?live=${r.code}`, test: `${base}/quiz/?lesson=${id}&g=${r.code}` }));
 };
 
-export const lessons = () => ({ lessons: ORDER.map((l) => ({ id: l.id, title: lessonTitle(l.id) })) });
+export const lessons = () => ({ lessons: [...ORDER.map((l) => l.id), ...Object.keys(PLUS)].map((id) => ({ id, title: lessonTitle(id) })) });
 
 // Материалы урока — те же поля, что «Для CRM» в кабинете (web/teacher/lesson.js, loadCrm)
 export async function lesson(id, base) {

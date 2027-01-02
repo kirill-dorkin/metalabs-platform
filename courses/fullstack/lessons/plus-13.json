@@ -1,0 +1,14 @@
+{
+ "id": "plus/13",
+ "no": 2,
+ "name": "WebSocket #2",
+ "title": "Чат: комнаты и кто в сети",
+ "hw": "Чат: комнаты и кто в сети",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "websocket.stub2"
+ ],
+ "items": [],
+ "scenes": []
+}

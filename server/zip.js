@@ -8,7 +8,7 @@ import { HttpError } from './http.js';
 
 export const LIMITS = { zip: 4 * 1024 * 1024, entries: 2000, files: 200, total: 20 * 1024 * 1024, file: 2 * 1024 * 1024 };
 export const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|ico)$/i;
-export const TEXT_EXT = /\.(html?|css|js|mjs|ts|tsx|jsx|json|md|txt|svg|prisma)$/i;
+export const TEXT_EXT = /\.(html?|css|js|mjs|ts|tsx|jsx|json|md|txt|svg|prisma|ya?ml)$|(^|\/)(Dockerfile|\.dockerignore)$/i;
 
 // Путь из архива → безопасный относительный путь или null (отбросить)
 export function safePath(name) {
@@ -17,7 +17,7 @@ export function safePath(name) {
   const parts = p.split('/');
   if (parts.some((x) => x === '..' || x === '' || x === '.')) return null;
   // скрытые — нет, кроме .gitignore и папки .git (практики Git: история читается из неё; служебное в ней — hooks, logs, info — не нужно)
-  if (parts.some((x) => x === 'node_modules' || x === '__MACOSX' || (x.startsWith('.') && x !== '.git' && x !== '.gitignore'))) return null;
+  if (parts.some((x) => x === 'node_modules' || x === '__MACOSX' || (x.startsWith('.') && x !== '.git' && x !== '.gitignore' && x !== '.dockerignore'))) return null;
   const gi = parts.indexOf('.git');
   if (gi >= 0 && (gi === parts.length - 1 || ['hooks', 'logs', 'info'].includes(parts[gi + 1]) || parts[gi + 1] === 'index')) return null;
   return parts.join('/');

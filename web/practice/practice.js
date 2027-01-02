@@ -53,8 +53,8 @@ async function load() {
   const set = meta?.materials?.[PART];
   if (!set) return fail('Задание не найдено');
   track = meta.track;
-  const full = `${NAMES[track] || track} #${meta.n}. ${meta.title}`;
-  $('kicker').innerHTML = `${esc(NAMES[track] || track)} #${meta.n}<span>. ${esc(meta.title)}</span> · ${PARTS[PART]}`; // тема урока на телефоне спрятана: место для кода
+  const name = `${meta.tech || NAMES[track] || track} #${meta.no || meta.n}`, full = `${name}. ${meta.title}`; // tech, no: урок по выбору («Docker #1»)
+  $('kicker').innerHTML = `${esc(name)}<span>. ${esc(meta.title)}</span> · ${PARTS[PART]}`; // тема урока на телефоне спрятана: место для кода
   const name = String(set.title || PARTS[PART]).replace(/^(Практика|Самостоятельно|Дополнительно|Домашнее задание):\s*/i, '');
   $('title').textContent = /^[а-яё]/.test(name) ? name.charAt(0).toUpperCase() + name.slice(1) : name; // код в начале названия остаётся как есть
   document.title = `${$('title').textContent} · ${full}`;

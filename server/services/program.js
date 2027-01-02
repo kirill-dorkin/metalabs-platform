@@ -50,13 +50,22 @@ export const isLesson = (id) => INDEX[canon(id)] !== undefined;
 export const SECOND = COURSE.second || {};
 const STRETCH_AFTER = [...new Set(Object.values(SECOND).map((s) => s.after))];
 
+// ───────── Уроки по выбору группы (02.01, SPEC.md §7.43): прошли всю программу, и учитель выбирает, что провести ещё, до PLUS_MAX уроков.
+// Темы и уроки даёт движок (engine/course.json, electives), выбор группы лежит в study_groups.plus по порядку уроков
+const ELECTIVES = COURSE.electives || { max: 0, topics: [] };
+export const PLUS_MAX = ELECTIVES.max;
+export const PLUS = Object.fromEntries(ELECTIVES.topics.flatMap((t) => t.lessons.map((l) => [l.id, { ...l, topic: t.id }])));
+const plusOf = (row) => { try { return JSON.parse(row?.plus || '[]').filter((id) => PLUS[id]); } catch { return []; } };
+
 export const lessonName = (id) => {
+  if (PLUS[id]) return PLUS[id].name;
   const s = SECOND[id];
   if (s) return BY_TRACK[s.track].prefix + ' #' + s.n;
   const l = ORDER[INDEX[canon(id)]];
   return l ? BY_TRACK[l.track].prefix + ' #' + l.n : String(id);
 };
 export const lessonTitle = (id) => {
+  if (PLUS[id]) return PLUS[id].name + '. ' + PLUS[id].title;
   const s = SECOND[id];
   if (s) return lessonName(id) + '. ' + s.title;
   const l = ORDER[INDEX[canon(id)]];
@@ -67,9 +76,10 @@ const DATE = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', 
 // ───────── Состояние программы группы
 // Занятия группы → минуты по урокам; отметки → итог по каждому уроку
 async function load(db, groupId, now) {
-  const row = await db.get('SELECT program_at, stretch FROM study_groups WHERE id = ?', [groupId]);
+  const row = await db.get('SELECT program_at, stretch, plus FROM study_groups WHERE id = ?', [groupId]);
   const stretch = (() => { try { return JSON.parse(row?.stretch || '[]').filter((a) => STRETCH_AFTER.includes(a)); } catch { return []; } })();
   const seconds = Object.entries(SECOND).filter(([, s]) => stretch.includes(s.after)).map(([id]) => ({ id }));
+  const plus = plusOf(row);
   const marks = new Map((await db.all('SELECT lesson_id, state, source, at FROM group_lessons WHERE group_id = ?', [groupId])).map((m) => [m.lesson_id, m]));
   const meetings = await db.all('SELECT lesson_id, started_at, ended_at, last_teacher_at, paused_ms, end_reason FROM class_meetings WHERE group_id = ? OR joint_group = ? ORDER BY started_at', [groupId, groupId]); // и совместные (25.12)
   const byLesson = new Map();
@@ -83,7 +93,7 @@ async function load(db, groupId, now) {
     byLesson.set(id, x);
   }
   const lessons = new Map();
-  for (const l of [...ORDER, ...seconds]) {
+  for (const l of [...ORDER, ...seconds, ...plus.map((id) => ({ id }))]) {
     const mark = marks.get(l.id);
     // «не пройден» перекрывает занятия до отметки; занятия после неё считаются. Занятие, которое в этот момент шло, считается с минуты отметки
     // (27.12: место группы поправили в начале урока, и проведённый урок не засчитался)
@@ -105,7 +115,7 @@ async function load(db, groupId, now) {
   // иначе её следующий урок сменился бы на «Старт #1»
   const further = ORDER.some((l) => !INTRO.has(l.track) && lessons.get(l.id).done);
   for (const l of ORDER) if (INTRO.has(l.track) && further && !marks.has(l.id) && !lessons.get(l.id).done) lessons.set(l.id, { ...lessons.get(l.id), done: true, source: 'start', date: null });
-  return { set: !!(row && row.program_at), lessons, stretch };
+  return { set: !!(row && row.program_at), lessons, stretch, plus };
 }
 
 function shape(st) {
@@ -116,10 +126,14 @@ function shape(st) {
     const done = ls.filter((l) => l.done).length;
     return { id: t.id, name: t.name, prefix: t.prefix, short: t.short, color: t.color, total: ls.length, done, lessons: ls };
   });
+  if (st.plus.length) {
+    const ls = st.plus.map((id) => ({ id, n: PLUS[id].n, title: PLUS[id].title, name: PLUS[id].name, ...st.lessons.get(id) }));
+    tracks.push({ ...ELECTIVES.track, total: ls.length, done: ls.filter((l) => l.done).length, lessons: ls });
+  }
   const byId = Object.fromEntries(tracks.map((t) => [t.id, t]));
   for (const t of tracks) {
     const complete = t.done === t.total;
-    const open = AFTER[t.id].every((p) => byId[p].done === byId[p].total);
+    const open = (AFTER[t.id] || t.after).every((p) => byId[p].done === byId[p].total);
     t.status = complete ? 'done' : open ? 'open' : 'locked';
     const next = complete ? null : t.lessons.find((l) => !l.done);
     t.next = next ? { id: next.id, n: next.n, title: next.title, name: lessonName(next.id) } : null;
@@ -127,7 +141,8 @@ function shape(st) {
     const lastDone = [...t.lessons].reverse().find((l) => l.done) || null;
     t.last = lastDone ? { id: lastDone.id, name: lessonName(lastDone.id), source: lastDone.source, date: lastDone.date, lastMeeting: lastDone.lastMeeting } : null;
   }
-  const blocks = COURSE.blocks.map((b) => {
+  const main = tracks.filter((t) => t.id !== 'plus');
+  const blocks = [...COURSE.blocks, ...(st.plus.length ? [{ n: COURSE.blocks.length + 1, title: 'Уроки по выбору', tracks: ['plus'] }] : [])].map((b) => {
     const ts = b.tracks.map((id) => byId[id]);
     const total = ts.reduce((s, t) => s + t.total, 0), done = ts.reduce((s, t) => s + t.done, 0);
     return { n: b.n, id: 'b' + b.n, title: b.title, tracks: b.tracks, total, done, complete: done === total };
@@ -135,7 +150,9 @@ function shape(st) {
   const current = tracks.filter((t) => t.status === 'open' && t.next).map((t) => ({ ...t.next, track: t.id, color: t.color }));
   const doneAll = tracks.reduce((s, t) => s + t.done, 0);
   // stretch: растянута ли группа и на сколько занятий второй месяц (кнопка «Растянуть HTML&CSS» на странице группы)
-  return { set: st.set, tracks, blocks, current, done: doneAll, total: tracks.reduce((s, t) => s + t.total, 0), stretch: { on: st.stretch.length > 0, add: Object.keys(SECOND).length } };
+  return { set: st.set, tracks, blocks, current, done: doneAll, total: tracks.reduce((s, t) => s + t.total, 0), stretch: { on: st.stretch.length > 0, add: Object.keys(SECOND).length },
+    // open: вся программа пройдена, учитель может выбирать
+    plus: { open: st.set && main.every((t) => t.done === t.total), on: st.plus, max: PLUS_MAX } };
 }
 
 // Уроки, которые группа уже проходила (22.12): проведён на платформе (было занятие, в том числе идёт сейчас), отмечен пройденным
@@ -188,12 +205,12 @@ export function lessonStatus(p, group, lessonId, now = Date.now()) {
   const id = canon(lessonId);
   // урок ищем в программе этой группы: второе занятие (htmlx/02) есть только у растянутой
   const t = p.tracks.find((x) => x.lessons.some((y) => y.id === id));
-  if (!t) return { state: 'none', canLink: false, canTeach: false, message: SECOND[id] ? `${group.title}: второй месяц ${BY_TRACK[SECOND[id].track].name} только у растянутой группы. Растянуть можно на странице группы.` : 'Такого урока нет в программе курса' };
+  if (!t) return { state: 'none', canLink: false, canTeach: false, message: PLUS[id] ? `${group.title}: урок «${lessonName(id)}» по выбору группы. Его ставят на странице группы, когда пройдена вся программа.` : SECOND[id] ? `${group.title}: второй месяц ${BY_TRACK[SECOND[id].track].name} только у растянутой группы. Растянуть можно на странице группы.` : 'Такого урока нет в программе курса' };
   const me = t.lessons.find((x) => x.id === id);
   const where = p.current.length ? p.current.map((c) => c.name).join(' и ') : 'все уроки курса пройдены';
   if (!p.set) return { state: 'unset', canLink: false, canTeach: false, message: `${group.title}: место в программе ещё не задано. Укажите его на странице группы — без этого платформа не знает, какой урок у группы следующий.` };
   if (t.status === 'locked') {
-    const need = AFTER[t.id].map((x) => p.tracks.find((y) => y.id === x)).filter((y) => y.status !== 'done');
+    const need = (AFTER[t.id] || t.after).map((x) => p.tracks.find((y) => y.id === x)).filter((y) => y.status !== 'done');
     return { state: 'locked', canLink: false, canTeach: false, message: `${group.title}: до этого направления группа ещё не дошла — сначала ${need.map((y) => `${y.name} (пройдено ${y.done} из ${y.total})`).join(', ')}. Сейчас у группы: ${where}.` };
   }
   if (t.next && t.next.id === id) return { state: 'next', canLink: true, canTeach: true, message: `${group.title}: следующий урок группы.` };
@@ -203,7 +220,7 @@ export function lessonStatus(p, group, lessonId, now = Date.now()) {
     return { state: 'done', canLink: true, canTeach: false, message: `${group.title}: этот урок уже пройден${me.date ? ' ' + DATE(me.date) : ''}. Трансляцию для группы повторно не ведём — следующий урок группы: ${where}. Ссылка на пройденный урок открывает его ученикам «сам», для повторения; все такие ссылки — на странице группы: «Ссылки на пройденные уроки».` };
   }
   if (t.after && t.after.id === id) return { state: 'soon', canLink: true, canTeach: false, message: `${group.title}: ссылку можно подготовить заранее, но вести урок — после ${t.next.name}: он у группы следующий.` };
-  const gap = t.lessons.filter((x) => !x.done && x.n < me.n).length;
+  const gap = t.lessons.slice(0, t.lessons.indexOf(me)).filter((x) => !x.done).length;
   return { state: 'later', canLink: false, canTeach: false, message: `${group.title}: рано — сейчас у группы ${where}, до этого урока ещё ${gap} ${plural(gap, 'урок', 'урока', 'уроков')}.` };
 }
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -379,6 +396,27 @@ export async function setStretch(groupId, on, now = Date.now()) {
     await upsertMany(db, group.id, past, 'start', now);
   }
   forgetPassed(group.id);
+  return program(group.id, now);
+}
+
+// Уроки по выбору группы: list, номера уроков по порядку. Только когда программа пройдена; уроки темы идут подряд с первого (второй
+// стоит на первом), проведённый урок из списка не убрать. Группы, которые занимаются вместе, получают один список
+export async function setPlus(groupId, list, now = Date.now()) {
+  const group = await groups.get(groupId), db = await getDb();
+  const ids = Array.isArray(list) ? [...new Set(list.map(String))] : null;
+  if (!ids || ids.some((id) => !PLUS[id])) throw new HttpError(400, 'Такого урока по выбору нет', { field: 'plus' });
+  if (ids.length > PLUS_MAX) throw new HttpError(400, `По выбору не больше ${PLUS_MAX} уроков, отмечено ${ids.length}`, { field: 'plus' });
+  for (const t of ELECTIVES.topics) {
+    const mine = ids.filter((id) => PLUS[id].topic === t.id);
+    if (mine.some((id, i) => id !== t.lessons[i].id)) throw new HttpError(400, `«${t.title}»: уроки темы идут по порядку, начиная с первого`, { field: 'plus' });
+  }
+  const p = await program(group.id, now);
+  if (!p.plus.open) throw new HttpError(409, `${group.title}: уроки по выбору открываются, когда пройдена вся программа`, { reason: 'program' });
+  const held = (p.tracks.find((t) => t.id === 'plus')?.lessons || []).filter((l) => l.done || l.minutes > 0);
+  const lost = held.find((l) => !ids.includes(l.id));
+  if (lost) throw new HttpError(409, `${group.title}: урок «${lessonName(lost.id)}» уже провели, убрать его нельзя`, { reason: 'program' });
+  const mate = group.jointWith && (await program(group.jointWith, now)).plus.open ? [group.jointWith] : [];
+  for (const id of [group.id, ...mate]) { await db.run('UPDATE study_groups SET plus = ? WHERE id = ?', [ids.length ? JSON.stringify(ids) : null, id]); forgetPassed(id); }
   return program(group.id, now);
 }
 

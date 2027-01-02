@@ -1,0 +1,14 @@
+{
+ "id": "plus/05",
+ "no": 2,
+ "name": "Тесты кода #2",
+ "title": "Тесты компонентов React",
+ "hw": "Тесты компонентов React",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "tests.stub2"
+ ],
+ "items": [],
+ "scenes": []
+}

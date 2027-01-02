@@ -1,0 +1,14 @@
+{
+ "id": "plus/10",
+ "no": 2,
+ "name": "Next.js #2",
+ "title": "Данные на сервере",
+ "hw": "Данные на сервере",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "next.stub2"
+ ],
+ "items": [],
+ "scenes": []
+}

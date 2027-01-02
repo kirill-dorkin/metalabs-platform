@@ -1,0 +1,10 @@
+[
+ {
+  "id": "tests.stub1",
+  "title": "Первые тесты с Vitest",
+  "can": "Делает: Первые тесты с Vitest",
+  "kind": "rule",
+  "needs": [],
+  "items": []
+ }
+]

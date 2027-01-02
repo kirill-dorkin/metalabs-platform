@@ -1,0 +1,14 @@
+{
+ "id": "plus/03",
+ "no": 3,
+ "name": "Docker #3",
+ "title": "Compose: сервер и база одной командой",
+ "hw": "Compose: сервер и база одной командой",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "docker.stub3"
+ ],
+ "items": [],
+ "scenes": []
+}

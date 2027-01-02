@@ -1,0 +1,14 @@
+{
+ "id": "plus/12",
+ "no": 1,
+ "name": "WebSocket #1",
+ "title": "Сервер пишет первым",
+ "hw": "Сервер пишет первым",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "websocket.stub1"
+ ],
+ "items": [],
+ "scenes": []
+}

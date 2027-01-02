@@ -265,7 +265,8 @@ export function detectLang(code) {
   // дерево отступами (bereg/ ↵  img/logo.svg): только имена и пути, хотя бы одна папка «…/» — не код (29.11, как в презентации)
   { const ls = s.split('\n').filter((l) => l.trim()).map((l) => l.trim().split(/\s+(?:←|✓|✗|#\s|\/\/)|\s{2,}/)[0]);
     if (ls.length > 1 && ls.some((l) => l.endsWith('/')) && ls.every((l) => /^[\wа-яё.\-/]+$/i.test(l))) return 'tree'; }
-  if (/^\s*(git|npm|npx|gh|node)\s/m.test(s) && !/[<{]/.test(s)) return 'bash';
+  if (/^(FROM|WORKDIR|COPY|RUN|CMD|EXPOSE|ENV|USER)\s/m.test(s) || (/^\s*[\w-]+:\s*$/m.test(s) && !/[;{}<()]/.test(s))) return 'conf';
+  if (/^\s*(git|npm|npx|gh|node|docker|curl)\s/m.test(s) && !/[<{]/.test(s)) return 'bash';
   if (looksLikeJs(s)) return 'js';
   const hasTag = /<\/?[a-zA-Zа-яА-ЯёЁ!]/.test(s);
   const hasCss = /[{}]/.test(s) || /^\s*[\w-]+\s*:\s*[^;]+;\s*$/m.test(s);
@@ -276,11 +277,27 @@ export function detectLang(code) {
 }
 
 // Смешанные фрагменты (HTML + CSS в одном вопросе): подсвечиваем блоками по пустым строкам.
+// Dockerfile и compose.yaml (02.01, уроки по выбору): команда заглавными, ключ с двоеточием, строки, числа, заметки после #
+export function hlConf(code) {
+  return String(code).split('\n').map((line) => {
+    let out = '', last = 0;
+    for (const m of line.matchAll(/^(\s*)([A-Z]{2,})(?=\s)|^(\s*(?:- )?)([\w.-]+)(:)(?=\s|$)|(\s#.*$|^\s*#.*$)|("[^"]*"|'[^']*')|(\s--?[\w-]+)|(\$\{[^}]*\})|(?<![\w.-])(\d+(?:[.:]\d+)*)(?![\w-])/g)) {
+      out += esc(line.slice(last, m.index)); last = m.index + m[0].length;
+      if (m[2]) out += m[1] + span('kw', m[2]);
+      else if (m[4]) out += esc(m[3]) + span('attr', m[4]) + span('punc', m[5]);
+      else if (m[6]) { out += span('com', m[6]); }
+      else out += m[7] ? span('str', m[7]) : m[8] ? m[8][0] + span('flag', m[8].slice(1)) : span(m[9] ? 'attr' : 'num', m[0]);
+    }
+    return out + esc(line.slice(last));
+  }).join('\n');
+}
+
 export function highlight(code, lang) {
   const l = lang || detectLang(code);
   if (l === 'css') return hlCss(code);
   if (l === 'html') return hlHtml(code);
   if (l === 'bash') return hlBash(code);
+  if (l === 'conf') return hlConf(code);
   if (l === 'tree') return hlTree(code);
   if (l === 'js' || l === 'ts' || l === 'jsx' || l === 'tsx') return hlJs(code);
   if (l === 'mixed') {
@@ -293,8 +310,8 @@ export function highlight(code, lang) {
 }
 
 // язык по имени файла: одна таблица на практику, проект урока, просмотр задания и работы учеников
-const FILE_LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', json: 'js', prisma: 'js', sh: 'bash' };
-export const fileLang = (name) => FILE_LANG[String(name).split('.').pop().toLowerCase()] || 'text';
+const FILE_LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', json: 'js', prisma: 'js', sh: 'bash', dockerfile: 'conf', dockerignore: 'conf', yaml: 'conf', yml: 'conf', env: 'conf' };
+export const fileLang = (name) => FILE_LANG[String(name).split(/[./]/).pop().toLowerCase()] || 'text';
 
 // Код внутри русской фразы без кавычек-меток («Как: const a = 5; потом a + 1»): так записаны шаги заданий, вопросы, варианты и пояснения.
 // Кусок фразы без русских букв делится на предложения и «слово: значение», дальше решает вид куска, а не список слов (02.01):

@@ -3,7 +3,7 @@
   "title": "MetaLabs · FullStack",
   "lesson": { "minutes": 90, "test": 10, "testHome": true, "break": 10, "practiceMin": 30 },
   "week": 3,
-  "total": 112,
+  "total": 105,
   "memory": { "days": [7, 21, 63, 189] },
   "daily": { "minutes": 10 },
   "rating": true,
@@ -22,7 +22,8 @@
     { "id": "ts", "name": "TypeScript", "short": "TS", "color": "#3178c6", "months": "Месяц 3, недели 1–2", "about": "Типы находят ошибки до запуска. Мост между JavaScript и React.", "lang": "ts", "goal": "Итоговая работа: страница на TypeScript. Данные с сервера описаны типами, ошибки видны до запуска", "after": ["js"] },
     { "id": "react", "name": "React", "short": "React", "color": "#61dafb", "months": "Месяцы 3–4", "about": "Компоненты, состояние и данные. Сразу на TypeScript.", "lang": "ts", "goal": "Итоговая работа: командное приложение на React. Несколько страниц, данные с сервера, защита на показе", "after": ["ts"] },
     { "id": "node", "name": "Node.js", "short": "Node", "color": "#5fa04e", "months": "Месяц 5, недели 1–2", "about": "Как устроен сервер и HTTP. Express руками — чтобы понимать, что делает Nest.", "lang": "js", "goal": "Итоговая работа: свой сервер. Маршруты, проверка данных, обработка ошибок", "after": ["react"] },
-    { "id": "nest", "name": "NestJS", "short": "Nest", "color": "#e0234e", "months": "Месяцы 5–6", "about": "Архитектура бэкенда как в компаниях: модули, сервисы, DTO, Prisma, JWT.", "lang": "ts", "goal": "Итоговая работа: командный проект целиком. Страница на React и сервер на NestJS с базой, входом и правами", "after": ["node"] }
+    { "id": "nest", "name": "NestJS", "short": "Nest", "color": "#e0234e", "months": "Месяцы 5–6", "about": "Архитектура бэкенда как в компаниях: модули, сервисы, DTO, Prisma, JWT.", "lang": "ts", "goal": "Итоговая работа: командный проект целиком. Страница на React и сервер на NestJS с базой, входом и правами", "after": ["node"] },
+    { "id": "plus", "name": "По выбору", "short": "Выбор", "color": "#0f8a7e", "months": "После программы", "about": "Технологии, которые группа выбирает вместе с учителем, когда вся программа пройдена.", "lang": "ts", "after": ["nest"] }
   ],
   "modules": [
     { "title": "Знакомство", "lessons": ["start/01..02", "html/01"], "result": "страница с текстом: заголовок, абзацы, выделение" },
@@ -56,15 +57,26 @@
     { "n": 4, "title": "Node.js и NestJS", "tracks": ["node", "nest"] }
   ],
   "roadmap": [
-    "start/01..02", "html/01..13", "exam t1", "review t1", "review t1",
-    "git/01..04", "exam t2", "review t2", "review t2",
-    "js/01..12", "exam t3", "review t3", "review t3",
-    "js/13..24", "exam t4", "review t4", "review t4",
-    "ts/01..06", "exam t5", "review t5", "review t5",
-    "react/01..18", "exam t6", "review t6", "review t6",
-    "node/01..05", "nest/01..16", "exam t7", "review t7", "review t7",
-    "reserve 3"
+    "start/01..02", "html/01..13", "exam t1",
+    "git/01..04", "exam t2",
+    "js/01..12", "exam t3",
+    "js/13..24", "exam t4",
+    "ts/01..06", "exam t5",
+    "react/01..18", "exam t6",
+    "node/01..05", "nest/01..16", "exam t7",
+    "elective 10"
   ],
+  "electives": {
+    "max": 10,
+    "after": "nest/16",
+    "topics": [
+      { "id": "docker", "title": "Docker", "about": "Программа вместе со всем, что ей нужно, запускается одной командой на любом компьютере", "lessons": ["plus/01..03"] },
+      { "id": "tests", "title": "Тесты кода", "about": "Код сам проверяет код: поменяли одно и сразу видно, что сломалось другое", "lessons": ["plus/04..06"] },
+      { "id": "tailwind", "title": "Tailwind", "about": "Оформление страницы готовыми классами, без своего файла стилей", "lessons": ["plus/07..08"] },
+      { "id": "next", "title": "Next.js", "about": "React, в котором страницы собирает сервер: быстрый сайт, который находят в поиске", "lessons": ["plus/09..11"] },
+      { "id": "websocket", "title": "WebSocket", "about": "Сообщения приходят сами, без обновления страницы: чат, уведомления, игра", "lessons": ["plus/12..13"] }
+    ]
+  },
   "stretch": [
     { "after": "html/13", "lessons": ["htmlx/14..26"], "why": "Второй месяц HTML&CSS: группу растягивают, чтобы с ней совместить группу, которая начала на месяц позже. Тринадцать уроков HTML&CSS #14–26 по сквозному проекту (лендинг); потом тестирование 1 вместе" }
   ],

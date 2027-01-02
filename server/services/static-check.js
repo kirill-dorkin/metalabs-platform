@@ -17,7 +17,8 @@ export async function gradeStatic(lessonId, part, files) {
   await loadParser();
   const full = fillIn(files, t), got = runStatic(full.files, t.check);
   const none = (note) => ({ steps: t.steps.map((s) => ({ n: s.n, title: s.title, state: s.checked ? 'bad' : 'skip' })), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: [note], empty: true });
-  if (!got.files.length) return none('Не нашли файлов с кодом (.ts): откройте папку src и выберите файлы из неё или сожмите папку задания в .zip без node_modules');
+  // урок Docker по выбору: работа это Dockerfile или compose.yaml, своих .ts в ней может не быть
+  if (!got.files.length && !Object.keys(files).some((f) => /(^|\/)Dockerfile$|\.ya?ml$/i.test(f))) return none('Не нашли файлов с кодом (.ts): откройте папку src и выберите файлы из неё или сожмите папку задания в .zip без node_modules');
   const lack = () => none(`Не хватает ${full.lack.length > 1 ? 'файлов' : 'файла'} ${full.lack.join(', ')}. Пришлите все файлы, которые вы писали, или сожмите папку задания в .zip без node_modules`);
   if (t.files.some((f) => /\.prisma$/.test(f)) && !Object.keys(files).some((f) => /\.prisma$/i.test(f))) got.notes.push('В работе нет файла schema.prisma. Пришлите всю папку задания архивом .zip: в ней папки src и prisma');
   const missing = (n) => got.steps.get(n).filter((x) => x.ok === false).map((x) => x.label);

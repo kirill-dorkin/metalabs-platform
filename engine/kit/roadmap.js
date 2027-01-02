@@ -1,5 +1,5 @@
 // Карта курса (docs/ENGINE-TZ.md, раздел 12): уроки, тестирования, уроки повторения и резерв одной линией.
-// В паспорте курса карта записана коротко: "html/01..13", "exam t1", "review t1", "reserve 5".
+// В паспорте курса карта записана коротко: "html/01..13", "exam t1", "review t1", "elective 10", "reserve 5".
 
 // "html/01..13" → ['html/01', …, 'html/13']; "html/05" → ['html/05']; не ссылка на урок → null
 export function expand(ref) {
@@ -11,19 +11,23 @@ export function expand(ref) {
 }
 export const expandAll = (refs = []) => refs.flatMap((r) => expand(r) || []);
 
-// Запись карты → пункты: { kind: 'lesson', lesson } | { kind: 'exam' | 'review', exam } | { kind: 'reserve' }
+// Запись карты → пункты: { kind: 'lesson', lesson } | { kind: 'exam' | 'review', exam } | { kind: 'elective' | 'reserve' }
 export function points(list = []) {
   const out = [], bad = [];
   for (const raw of list) {
     const s = String(raw).trim();
-    const m = /^(exam|review|reserve)\s+(\S+)$/.exec(s);
-    if (m && m[1] === 'reserve' && /^\d+$/.test(m[2])) for (let i = 0; i < Number(m[2]); i++) out.push({ kind: 'reserve' });
-    else if (m && m[1] !== 'reserve') out.push({ kind: m[1], exam: m[2] });
+    const m = /^(exam|review|elective|reserve)\s+(\S+)$/.exec(s);
+    const many = m && /^(elective|reserve)$/.test(m[1]); // урок по выбору группы (SPEC.md §7.43) и резерв записывают числом
+    if (many && /^\d+$/.test(m[2])) for (let i = 0; i < Number(m[2]); i++) out.push({ kind: m[1] });
+    else if (m && !many) out.push({ kind: m[1], exam: m[2] });
     else if (expand(s)) for (const lesson of expand(s)) out.push({ kind: 'lesson', lesson });
     else bad.push(s);
   }
   return { points: out, bad };
 }
+
+// Уроки вне карты, которые идут после своего урока только у части групп: растяжка (второй месяц) и темы по выбору группы
+export const branches = (c) => [...(c.stretch || []), ...(c.electives?.topics || []).map((t) => ({ after: c.electives.after, lessons: t.lessons, topic: t.id }))];
 
 // Дни занятий: start 'ГГГГ-ММ-ДД', days: дни недели (1 понедельник … 7 воскресенье), count: сколько занятий
 export function classDays(start, days, count) {
@@ -41,7 +45,7 @@ const titleOf = (pack, p) => {
   if (p.kind === 'lesson') { const l = pack.lessons[p.lesson]; return l ? `${l.name}. ${l.title}` : p.lesson; }
   if (p.kind === 'exam') return pack.exams[p.exam]?.title || p.exam;
   if (p.kind === 'review') return 'Повторение: ' + (pack.exams[p.exam]?.title || p.exam).replace(/^Тестирование\s+\d+\.\s*/, '');
-  return 'Резерв';
+  return p.kind === 'elective' ? 'Урок по выбору группы' : 'Резерв';
 };
 
 // Карта для показа: номер, название, неделя, дата (если известно расписание группы).

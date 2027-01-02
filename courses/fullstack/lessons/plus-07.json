@@ -1,0 +1,14 @@
+{
+ "id": "plus/07",
+ "no": 1,
+ "name": "Tailwind #1",
+ "title": "Классы вместо файла стилей",
+ "hw": "Классы вместо файла стилей",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "tailwind.stub1"
+ ],
+ "items": [],
+ "scenes": []
+}

@@ -183,7 +183,7 @@ async function checkTask(ctx) {
       const p = path.join(d, f), r = rel ? rel + '/' + f : f, st = fs.statSync(p);
       if (st.isDirectory()) walk(p, r);
       else if (git) git[r] = fs.readFileSync(p);
-      else if (Object.keys(files).length < 200) files[r] = /\.(html?|css|svg|m?js|jsx|tsx?|json|prisma)$/i.test(f) && st.size < 2e6 ? fs.readFileSync(p, 'utf8') : '';
+      else if (Object.keys(files).length < 200) files[r] = /\.(html?|css|svg|m?js|jsx|tsx?|json|prisma|ya?ml)$|^(Dockerfile|\.dockerignore)$/i.test(f) && st.size < 2e6 ? fs.readFileSync(p, 'utf8') : '';
     }
   };
   walk(t.dir, '');

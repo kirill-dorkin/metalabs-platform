@@ -1,0 +1,14 @@
+{
+ "id": "plus/08",
+ "no": 2,
+ "name": "Tailwind #2",
+ "title": "Адаптив, тёмная тема и свои цвета",
+ "hw": "Адаптив, тёмная тема и свои цвета",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "tailwind.stub2"
+ ],
+ "items": [],
+ "scenes": []
+}

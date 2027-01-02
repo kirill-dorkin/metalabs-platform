@@ -32,7 +32,7 @@ export function compile(source, opts = {}) {
     const [idTrack, n] = l.id.split('/'), track = l.track || idTrack;
     lessons[l.id] = {
     // hw: название домашнего задания (список уроков кабинета, scripts/export-course.mjs)
-      id: l.id, track, n: Number(n), name: l.name || l.id, title: l.title, ...(l.hw ? { hw: l.hw } : {}), ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}), ...(intro.has(l.id) ? { intro: true } : {}), ...(moduleOf.has(l.id) ? { module: moduleOf.get(l.id) } : {}),
+      id: l.id, track, n: Number(n), ...(l.no ? { no: l.no } : {}), name: l.name || l.id, title: l.title, ...(l.hw ? { hw: l.hw } : {}), ...(l.legacy ? { legacy: true } : {}), ...(l.draft ? { draft: true } : {}), ...(intro.has(l.id) ? { intro: true } : {}), ...(moduleOf.has(l.id) ? { module: moduleOf.get(l.id) } : {}),
       skills: l.skills,
       scenes: (l.scenes || []).map((s) => ({ ...s, skills: s.skills || [], must: !!s.must })),
       items: (l.items || []).map((it) => itemId(l.id, it.id)),
@@ -58,6 +58,8 @@ export function compile(source, opts = {}) {
     // идут после урока after только у растянутой группы (27.11 днём: настоящие уроки, а не вторые занятия, Кирилл: «идея со вторым
     // занятием фигня»). В карту курса и в total они не входят: обычный путь от них не длиннее
     ...(course.stretch?.length ? { stretch: course.stretch.map((s) => ({ after: s.after, lessons: expandAll(s.lessons) })) } : {}),
+    // уроки по выбору группы (02.01, SPEC.md §7.43): темы, из которых учитель набирает группе до max уроков после урока after
+    ...(course.electives ? { electives: { ...course.electives, topics: course.electives.topics.map((t) => ({ ...t, lessons: expandAll(t.lessons) })) } } : {}),
     ...(course.tools ? { tools: course.tools } : {}), // чем ученики делают задания практики
     ...(course.testing ? { testing: course.testing } : {}), // правило тестирования: сколько вопросов и задач, минут на каждое (SPEC.md §7.25)
     ...(src.pool ? { pool: src.pool } : {}),

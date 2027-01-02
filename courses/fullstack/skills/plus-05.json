@@ -1,0 +1,10 @@
+[
+ {
+  "id": "tests.stub2",
+  "title": "Тесты компонентов React",
+  "can": "Делает: Тесты компонентов React",
+  "kind": "rule",
+  "needs": [],
+  "items": []
+ }
+]

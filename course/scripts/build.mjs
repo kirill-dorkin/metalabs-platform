@@ -12,17 +12,17 @@ import { execFileSync } from 'node:child_process';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const BASE = process.env.COURSE_URL || 'https://metalabs-platform.vercel.app'; // сайт курса — платформа (старый metalabs-course не обновляется)
 // htmlx: уроки второго месяца HTML&CSS (#14–26) для растянутой группы, свой адрес htmlx/14 (27.11)
-const NAMES = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const NAMES = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS', plus: 'По выбору' };
 // теги (<em>, <b>) убираем только вне `кода`: иначе `<form action="…">` превращался в пустые `` (18.11)
 const md = (s) => String(s).split('`').map((p, i) => (i % 2 ? p : p.replace(/<[^>]+>/g, ''))).join('`');
 
-const lessons = [];
+const lessons = [], only = process.argv.slice(2); // node scripts/build.mjs plus/01: только эти уроки
 for (const track of Object.keys(NAMES)) {
   const dir = path.join(ROOT, track);
   if (!fs.existsSync(dir)) continue;
   for (const n of fs.readdirSync(dir).sort()) {
     const file = path.join(dir, n, 'lesson.js');
-    if (fs.existsSync(file)) lessons.push({ track, n, dir: path.join(dir, n), file });
+    if (fs.existsSync(file) && (!only.length || only.includes(track + '/' + n))) lessons.push({ track, n, dir: path.join(dir, n), file });
   }
 }
 
@@ -34,7 +34,7 @@ for (const l of lessons) {
   const ctx = { window: {} };
   vm.runInNewContext(fs.readFileSync(l.file, 'utf8'), ctx);
   const L = ctx.window.LESSON;
-  const full = NAMES[L.track] + ' #' + L.n + '. ' + L.title;
+  const full = (L.tech || NAMES[L.track]) + ' #' + (L.no || L.n) + '. ' + L.title; // tech, no: урок по выбору («Docker #1»)
   const url = BASE + '/' + l.track + '/' + l.n + '/';
   const mat = path.join(l.dir, 'materials');
 
@@ -81,7 +81,7 @@ for (const l of lessons) {
 
   // слайды отдаёт сервер прямо из lesson.js (server/slides); версию без ответов он делает сам
   // открытые сведения для страницы «ТЗ онлайн»: название и файлы заданий, без слайдов
-  fs.writeFileSync(path.join(l.dir, 'meta.js'), 'window.LESSON = ' + JSON.stringify({ track: L.track, n: L.n, title: L.title, materials: L.materials || {} }) + ';\n');
+  fs.writeFileSync(path.join(l.dir, 'meta.js'), 'window.LESSON = ' + JSON.stringify({ track: L.track, n: L.n, ...(L.tech ? { no: L.no, tech: L.tech } : {}), title: L.title, materials: L.materials || {} }) + ';\n');
 
   // шпаргалка
   let s = '# ' + full + ' — шпаргалка\n\n';

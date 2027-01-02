@@ -9,7 +9,7 @@ import { jsSpec } from '../engine/js-check.js';
 import { loadParser, runStatic } from '../engine/code-check.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TEXT = /\.(tsx?|jsx?|mjs|json|prisma|html|css|md)$/i;
+const TEXT = /\.(tsx?|jsx?|mjs|json|prisma|html|css|md|ya?ml)$|(^|\/)(Dockerfile|\.dockerignore)$/i;
 
 export function readProject(dir) {
   const out = {};
@@ -37,7 +37,7 @@ export function forgotOk(src) {
 export async function exportStatic() {
   await loadParser();
   const out = {}, problems = [];
-  for (const track of ['node', 'nest']) for (const n of fs.readdirSync(path.join(ROOT, 'course', track)).sort()) for (const part of ['joint', 'solo', 'homework']) {
+  for (const track of ['node', 'nest', 'plus']) for (const n of fs.readdirSync(path.join(ROOT, 'course', track)).sort()) for (const part of ['joint', 'solo', 'homework']) {
     const dir = path.join(ROOT, 'course', track, n), mdir = path.join(dir, 'materials', part), file = path.join(dir, 'teacher', part + '-static.js');
     if (!fs.existsSync(mdir)) continue;
     const id = track + '/' + n, where = id + ' ' + part;
@@ -50,7 +50,7 @@ export async function exportStatic() {
     for (const k of [...run.steps.keys(), ...run.skipped.keys()]) if (!steps.some((s) => s.n === k)) problems.push(where + ': шага ' + k + ' нет в ТЗ');
     // заготовка: код, на который ссылается работа, а файл не прислали (engine/code-check.js fillIn); own: что правит ученик.
     // Решение учителя добавило в файл только бонус: файл считается готовым
-    const base = Object.fromEntries(Object.entries(readProject(mdir)).filter(([f]) => /\.ts$/.test(f) && !/(^|\/)(check|TASK)\.ts$/.test(f)));
+    const base = Object.fromEntries(Object.entries(readProject(mdir)).filter(([f]) => /\.tsx?$/.test(f) && !/(^|\/)(check|TASK)\.ts$/.test(f)));
     const sol = readProject(path.join(dir, 'teacher', part + '-solution'));
     const own = Object.keys(base).filter((f) => { const was = new Set(base[f].split('\n')), add = (sol[f] ?? '').split('\n').find((l) => l.trim() && !was.has(l)); return add && !/БОНУС/.test(add); });
     (out[id] ||= {})[part] = {

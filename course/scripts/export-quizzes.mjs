@@ -11,7 +11,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // ml-quiz лежит внутри папки курса (с 30.10.2026); старое место — рядом с ней
 const OUT = process.argv[2] || [path.join(ROOT, 'ml-quiz'), path.join(ROOT, '..', 'ml-quiz')].map((d) => path.join(d, 'bank', 'quizzes.json')).find((f) => fs.existsSync(path.dirname(f))) || path.join(ROOT, 'ml-quiz', 'bank', 'quizzes.json');
 // htmlx: уроки второго месяца HTML&CSS (#14–26), адрес htmlx/14 (27.11)
-const TRACKS = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const TRACKS = { html: 'HTML&CSS', htmlx: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS', plus: 'По выбору' };
 
 
 const lessons = [];
@@ -51,7 +51,7 @@ for (const track of Object.keys(TRACKS)) {
       if (new Set(q.options).size !== q.options.length) problems.push(where + ': одинаковые варианты');
       return { ...q, slide: slideOf(q.slide) };
     });
-    lessons.push({ id, track, n: L.n, title: TRACKS[track] + ' #' + L.n + '. ' + L.title, skills: quiz.skills, questions });
+    lessons.push({ id, track, n: L.n, title: (L.tech || TRACKS[track]) + ' #' + (L.no || L.n) + '. ' + L.title, skills: quiz.skills, questions });
   }
 }
 

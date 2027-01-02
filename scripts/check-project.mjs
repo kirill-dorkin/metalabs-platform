@@ -16,7 +16,7 @@ import { recorded, sourceHash } from './record-project.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CHROME = [process.env.CHROME_PATH, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome'].find((f) => f && fs.existsSync(f));
 // сколько знаков печатают на уроке: новичок набирает 60–85 в минуту, на проект 10–15 минут вместе с просмотром
-export const SIZE = { start: [60, 300], html: [150, 750], htmlx: [250, 800], git: [150, 700], js: [250, 900], ts: [400, 1100], react: [500, 1200], node: [500, 1200], nest: [500, 1300] };
+export const SIZE = { start: [60, 300], html: [150, 750], htmlx: [250, 800], git: [150, 700], js: [250, 900], ts: [400, 1100], react: [500, 1200], node: [500, 1200], nest: [500, 1300], plus: [350, 1200] };
 
 // правила, которые видны без браузера → список нарушений
 export function rules(id) {

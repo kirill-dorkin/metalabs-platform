@@ -38,7 +38,7 @@ async function copy(text, btn) {
 function courseLesson(id) {
   // урок второго месяца растянутой группы (htmlx/14, /course.js: COURSE_SECOND): в карте курса его нет, номер и название свои
   const s = window.COURSE_SECOND?.[id];
-  if (s) { const t = (window.COURSE?.tracks || []).find((x) => x.id === s.track); return t && { t, l: { n: s.n, title: s.title }, title: (t.prefix || t.name) + ' #' + s.n + '. ' + s.title }; }
+  if (s) { const t = (window.COURSE?.tracks || []).find((x) => x.id === s.track) || { id: s.track, name: 'По выбору', color: '#0f8a7e' }; return { t, l: { n: s.n, title: s.title }, title: (s.name || (t.prefix || t.name) + ' #' + s.n) + '. ' + s.title }; } // name: урок по выбору («Docker #1»)
   const [tid, nn] = id.split('/');
   const t = (window.COURSE?.tracks || []).find((x) => x.id === tid);
   const l = t?.lessons.find((x) => x.n === Number(nn));

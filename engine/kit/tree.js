@@ -1,11 +1,12 @@
 import { deck } from './deck.js';
+import { branches } from './roadmap.js';
 
 // Дерево развития (docs/STANDARD.md, 2.8 и 2.9): раздел → урок → навык и связи навыков «стоит на» / «открывает».
 // Чистые функции от пакета курса: их показывают страницы «Дерево навыков» и «Навыки урока» в кабинете преподавателя.
 
 function maker(pack) {
   // уроки карты; уроки растяжки (второй месяц HTML&CSS) стоят сразу после своего урока after: их навыки тоже в дереве
-  const lessonIds = pack.roadmap.filter((p) => p.kind === 'lesson').flatMap((p) => [p.lesson, ...(pack.stretch || []).filter((s) => s.after === p.lesson).flatMap((s) => s.lessons)]);
+  const lessonIds = pack.roadmap.filter((p) => p.kind === 'lesson').flatMap((p) => [p.lesson, ...branches(pack).filter((s) => s.after === p.lesson).flatMap((s) => s.lessons)]);
   const order = new Map(lessonIds.flatMap((l) => pack.lessons[l].skills).map((id, i) => [id, i]));
   const byOrder = (a, b) => order.get(a) - order.get(b);
   const opens = new Map();
@@ -86,9 +87,17 @@ export function program(pack) {
         cur.points.push({ kind: 'second', id, n: S.n, name: S.name, title: S.title, ...(S.draft ? { draft: true } : {}) });
       });
     } else if (p.kind === 'reserve') reserve++;
+    else if (p.kind === 'elective') cur = null; // темы по выбору стоят своим блоком, ниже
     else if (cur) { seen[p.kind + p.exam] = (seen[p.kind + p.exam] || 0) + 1; cur.points.push({ kind: p.kind, exam: p.exam, title: pack.exams[p.exam]?.title || p.exam, ...(p.kind === 'review' ? { n: seen[p.kind + p.exam] } : {}) }); }
   }
-  return { blocks: blocks.filter((b) => b.points.length), reserve };
+  // уроки по выбору группы (SPEC.md §7.43): темы, из которых учитель выбирает на странице группы
+  const plus = blocks.find((b) => b.id === 'plus');
+  for (const t of (plus && pack.electives?.topics) || []) for (const id of t.lessons) {
+    const L = pack.lessons[id];
+    plus.lessons++;
+    plus.points.push({ kind: 'lesson', id, n: L.no || L.n, name: L.name, title: L.title, topic: t.title, core: L.skills.length, extra: 0, entry: entry(id).length });
+  }
+  return { blocks: blocks.filter((b) => b.points.length), reserve, ...(pack.electives ? { electives: pack.electives.max } : {}) };
 }
 
 // Навыки одного урока: обязательные, дополнительные и порог входа.

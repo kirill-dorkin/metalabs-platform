@@ -9,7 +9,7 @@ import * as groups from './groups.js';
 const TTL_MS = 6 * 3600_000; // через 6 часов без обновлений трансляция считается законченной
 // htmlx/NN — второе занятие урока HTML&CSS у растянутой группы (server/services/program.js, SECOND)
 // free/01 — пробный урок по презентации ml-free (28.11, server/services/trials.js)
-const LESSON_RE = /^(start|html|git|js|ts|react|node|nest|htmlx|free)\/\d{2}$/;
+const LESSON_RE = /^(start|html|git|js|ts|react|node|nest|htmlx|plus|free)\/\d{2}$/;
 // Git вынесен из HTML&CSS в свой курс: старые ссылки групп (html/14–17) — те же уроки git/01–04
 const LEGACY = { 'html/14': 'git/01', 'html/15': 'git/02', 'html/16': 'git/03', 'html/17': 'git/04' };
 const canon = (id) => LEGACY[id] || id;

@@ -1,0 +1,14 @@
+{
+ "id": "plus/06",
+ "no": 3,
+ "name": "Тесты кода #3",
+ "title": "Тесты сервера NestJS",
+ "hw": "Тесты сервера NestJS",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "tests.stub3"
+ ],
+ "items": [],
+ "scenes": []
+}

@@ -1,0 +1,10 @@
+[
+ {
+  "id": "docker.stub2",
+  "title": "Свой образ: Dockerfile",
+  "can": "Делает: Свой образ: Dockerfile",
+  "kind": "rule",
+  "needs": [],
+  "items": []
+ }
+]

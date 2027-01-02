@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const C = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'course');
 export const PLAN = JSON.parse(fs.readFileSync(path.join(C, 'scripts', 'practice-plan.json'), 'utf8'));
-const CODE = /\.(html|css|js|ts|tsx|prisma)$/;
+const CODE = /\.(html|css|js|ts|tsx|prisma|ya?ml)$|(^|\/)(Dockerfile|\.dockerignore)$/;
 const files = (d, pre = '') => (fs.existsSync(path.join(d, pre)) ? fs.readdirSync(path.join(d, pre), { withFileTypes: true }).flatMap((e) => (e.name === 'node_modules' ? [] : e.isDirectory() ? files(d, pre + e.name + '/') : CODE.test(e.name) ? [pre + e.name] : [])) : []);
 const noBonus = (t) => t.split(/^.*БОНУС.*$/m)[0];
 

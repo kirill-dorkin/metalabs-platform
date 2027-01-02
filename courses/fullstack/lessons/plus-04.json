@@ -1,0 +1,14 @@
+{
+ "id": "plus/04",
+ "no": 1,
+ "name": "Тесты кода #1",
+ "title": "Первые тесты с Vitest",
+ "hw": "Первые тесты с Vitest",
+ "draft": true,
+ "practice": [],
+ "skills": [
+  "tests.stub1"
+ ],
+ "items": [],
+ "scenes": []
+}

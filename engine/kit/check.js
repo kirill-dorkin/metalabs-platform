@@ -3,7 +3,7 @@
 // Старые уроки (legacy: из lesson.js и quiz.json) проверяются мягче: вместо ошибок предупреждения «что мешает стандарту».
 import { HOW, KINDS, ROLES, EXPLAINS, STEPS, ITEMS, proofOf, strength, sum, round1 } from './standard.js';
 import { frame, fit, explainRuns } from './plan.js';
-import { points, expand, expandAll } from './roadmap.js';
+import { points, expand, expandAll, branches } from './roadmap.js';
 import { shape, prove, lengthCue } from './items.js';
 import { withScenes, explainIssues } from './explain.js';
 
@@ -81,7 +81,8 @@ export function check(source, { run } = {}) {
   // уроки растяжки (второй месяц HTML&CSS, 27.11) в карте не стоят, но идут сразу после своего урока after: для проверок
   // «что уже пройдено» у них своё место. inMap: уроки самой карты
   const inMap = new Set(order.keys()), stretchOf = new Map();
-  for (const s of course.stretch || []) if (order.has(s.after)) expandAll(s.lessons).forEach((id, k) => { if (!order.has(id)) { order.set(id, order.get(s.after) + (k + 1) / 1000); stretchOf.set(id, s.after); } });
+  const side = branches(course);
+  for (const s of side) if (order.has(s.after)) expandAll(s.lessons).forEach((id, k) => { if (!order.has(id)) { order.set(id, order.get(s.after) + (k + 1) / 1000); stretchOf.set(id, s.after); } });
   for (const l of lessons) if (!order.has(l.id)) err(l.id, 'урока нет в карте курса (roadmap)');
   // этапы раздела (docs/STANDARD.md, 2.11): несколько уроков подряд с результатом в конце. Начало этапа это точка входа для новичка
   if (course.modules !== undefined) {
@@ -102,7 +103,6 @@ export function check(source, { run } = {}) {
     if (!e.title) err(`тестирование ${id}`, 'нет названия (title)');
     if (at < 0) { err(`тестирование ${id}`, 'нет в карте курса: добавьте "exam ' + id + '"'); continue; }
     if (pts.filter((p) => p.kind === 'exam' && p.exam === id).length > 1) err(`тестирование ${id}`, 'стоит в карте дважды');
-    if (pts[at + 1]?.kind !== 'review' || pts[at + 1].exam !== id) err(`тестирование ${id}`, `сразу после него в карте нужен урок повторения: "review ${id}"`);
     if (pts.filter((p) => p.kind === 'review' && p.exam === id).length > 2) err(`тестирование ${id}`, 'уроков повторения после тестирования не больше двух: движок делит слабые навыки на два урока');
     for (const key of ['lessons', 'again']) for (const ref of e[key] || []) {
       const ids = expand(ref);
@@ -122,8 +122,8 @@ export function check(source, { run } = {}) {
   }
   // растяжка: после урока карты свои уроки (второй месяц HTML&CSS, 27.11): у каждого урока свой файл, в карте его нет,
   // и навык урока растяжки стоит только на навыках карты до after или на навыках уроков растяжки раньше него
-  for (const s of course.stretch || []) {
-    const w = `course.json · stretch после ${s.after}`;
+  for (const s of side) {
+    const w = s.topic ? `course.json · electives ${s.topic}` : `course.json · stretch после ${s.after}`;
     if (!order.has(s.after)) { err(w, `урока ${s.after} нет в карте`); continue; }
     const list = expandAll(s.lessons), place = new Map(list.map((id, i) => [id, i]));
     for (const id of list) {
@@ -132,7 +132,7 @@ export function check(source, { run } = {}) {
       if (inMap.has(id)) err(w, `урок ${id} уже стоит в карте: урок растяжки идёт только у растянутой группы`);
       for (const k of l.skills || []) for (const n of skillById.get(k)?.needs || []) {
         const from = home.get(n)?.[0];
-        if (place.has(from) ? place.get(from) > place.get(id) : inMap.has(from) && order.get(from) > order.get(s.after)) err(w, `навык «${k}» урока ${id} стоит на «${n}», который проходят позже`);
+        if (place.has(from) ? place.get(from) > place.get(id) : inMap.has(from) ? order.get(from) > order.get(s.after) : s.topic && from) err(w, `навык «${k}» урока ${id} стоит на «${n}», который проходят позже`);
       }
     }
   }
