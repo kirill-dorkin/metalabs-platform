@@ -116,16 +116,23 @@ test('итоговый тест: «вернулся» уходит на серв
   const src = fs.readFileSync(new URL('../../web/exam/test.js', import.meta.url), 'utf8');
   const fn = /function setupAwayTracking\(\) \{[\s\S]*?\n\}/.exec(src)[0];
   const on = {}, log = [];
-  const api = (path, { body }) => new Promise((ok) => { log.push('→' + body.type); setTimeout(() => { log.push('✓' + body.type); ok({}); }, 10); });
+  let off = 0;
+  const api = (path, { body }) => new Promise((ok, no) => { log.push('→' + body.type); setTimeout(() => { if (off-- > 0) return no(Object.assign(new Error('нет связи'), { network: true })); log.push('✓' + body.type); ok({}); }, 10); });
   const target = { addEventListener: (n, f) => { on[n] = f; } };
   const doc = { ...target, hidden: false, hasFocus: () => true };
-  new Function('api', 'token', 'S', 'renderAway', 'toast', 'fmtAway', 'window', 'document', fn + '\nsetupAwayTracking();')(api, 't', { awayCount: 0 }, () => {}, () => {}, String, target, doc);
+  new Function('api', 'token', 'S', 'renderAway', 'toast', 'fmtAway', 'window', 'document', 'active', 'reopen', 'setTimeout', fn + '\nsetupAwayTracking();')(api, 't', { awayCount: 0, queued: 0 }, () => {}, () => {}, String, target, doc, () => true, () => {}, (f) => setTimeout(f, 5));
   await new Promise((ok) => setTimeout(ok, 30));
   log.length = 0;
   doc.hidden = true; on.visibilitychange();
   doc.hidden = false; on.visibilitychange();
   await new Promise((ok) => setTimeout(ok, 60));
   assert.deepEqual(log, ['→away', '✓away', '→back', '✓back']);
+  // 02.01: связи нет, «вернулся» повторяется, пока не дойдёт, и порядок тот же
+  log.length = 0; off = 2;
+  doc.hidden = true; on.visibilitychange();
+  doc.hidden = false; on.visibilitychange();
+  await new Promise((ok) => setTimeout(ok, 150));
+  assert.deepEqual(log, ['→away', '→away', '→away', '✓away', '→back', '✓back']);
   // страница закрывается: ждать нечего, сигнал уходит сразу
   log.length = 0;
   on.pagehide();
