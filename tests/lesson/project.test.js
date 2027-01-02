@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { parse, assemble, wanted, judge, needsRussian } from '../../web/project/parts.js';
+import { parse, assemble, wanted, judge, needsRussian, added, nameSet, markNames } from '../../web/project/parts.js';
 import { recordedPage } from '../../web/project/recorded.js';
 import { pageDoc } from '../../web/app/page-doc.js';
 import { rules } from '../../scripts/check-project.mjs';
@@ -27,6 +27,28 @@ test('знак: «умная» кавычка телефона верна, ру�
   assert.equal(judge('a"б', 2, 'в'), 'bad', 'там, где в коде русская буква, неверная русская это ошибка');
   assert.equal(judge('a\nb', 2, ' '), '');
   assert.equal(judge('a b', 1, 'b'), 'bad');
+});
+
+test('набор не встаёт: лишний Enter в начале строки, «е» за «ё», курсор не в конце поля, правка телефона (02.01)', () => {
+  assert.deepEqual([judge('a\nb', 2, '\n'), judge('ab', 1, '\n'), judge('тяжёлое', 3, 'е'), judge('Ёлка', 0, 'Е'), judge('ёж', 0, 'я')], ['', 'bad', 'ok', 'ok', 'bad']);
+  assert.equal(added('let ', 'let c', 'c'), 'c');
+  assert.equal(added('let col', 'olet col', 'o'), 'o', 'Ctrl+A на Mac: знак встал в начало поля');
+  assert.equal(added('let col', 'o', 'o'), 'o', 'Ctrl+A на Windows: знак заменил всё поле');
+  assert.equal(added('let ', 'let. ', '. '), '', 'два пробела телефон превратил в «. »: правка отброшена');
+  assert.equal(added('let c', 'let', null), '');
+});
+
+test('имена из кода в пояснении цветные, в том числе с дефисом; русский текст и названия программ обычные (02.01)', () => {
+  const names = nameSet(['.a { flex-wrap: wrap; order: 1; }', 'function say(t) {} // React']), paint = (w) => `[${w}]`;
+  assert.equal(markNames('Функция say готова, flex-wrap переносит, у соседей order 0. React и Enter.', names, paint), 'Функция [say] готова, [flex-wrap] переносит, у соседей [order] 0. React и Enter.');
+  assert.equal(markNames('<code><span class="t">say</span></code> &amp; say', names, paint), '<code><span class="t">say</span></code> &amp; [say]');
+});
+
+test('записанные ответы: новое помечено, страница подъедет к нему (02.01)', () => {
+  const c = (line) => ({ line, out: 'ok' }), a = { cmd: [c('git init')], graph: '' }, b = { cmd: [c('git init'), c('git status')], graph: '' };
+  assert.match(recordedPage('Т', b, a), /id="new">\$<\/span> [^$]*status/);
+  const r = (text) => ({ method: 'GET', title: 't', path: '/', status: 200, text });
+  assert.match(recordedPage('Т', { req: [r('1'), r('3')], log: '' }, { req: [r('1'), r('2')] }).split('<article').at(-1), /^ class="r" id="new"/);
 });
 
 test('в коде русское слово, а раскладка английская: сказать, что переключить (02.01)', () => {

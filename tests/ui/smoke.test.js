@@ -2717,7 +2717,10 @@ ui('проект урока: печатаю по шагам, собранное 
   assert.match(await text('note'), /Русская раскладка/);
   await cdp('Input.insertText', { text: S[0].slice(4, 20) });
   assert.match(await text('note'), /Вставлять нельзя/);
-  await typeKeys(S[0].slice(4, 30));
+  // 02.01: курсор в невидимом поле увели (Ctrl+A, стрелки), следующий знак всё равно встаёт на своё место
+  await typeKeys(S[0].slice(4, 12));
+  await evaluate("document.getElementById('in').select()"); await typeKeys(S[0].slice(12, 20));
+  await evaluate("document.getElementById('in').setSelectionRange(0, 0)"); await typeKeys(S[0].slice(20, 30));
   await cdp('Page.reload');
   assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"));
   assert.equal(await evaluate(`JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('ml-project:')))).at`), 30, 'после перезагрузки продолжаю с того же знака');
@@ -2739,8 +2742,8 @@ ui('проект урока: печатаю по шагам, собранное 
   assert.ok(await waitFor("document.getElementById('zip')"), 'в конце «Скачать проект»');
   assert.match(await text('step'), /Проект собран/);
   assert.equal(await text('note'), '', '02.01: подсказки прошлого шага под собранным проектом нет');
-  await tap('#again');
-  assert.deepEqual([await text('again'), await text('count')], ['Точно? Всё сотрётся', 'Готово'], '02.01: одно нажатие собранное не стирает');
+  await tap('#again'); await tap('#again');
+  assert.deepEqual([await text('again'), await text('count')], ['Точно? Всё сотрётся', 'Готово'], '02.01: одно нажатие, даже двойное, собранное не стирает');
   // скачанное — настоящий архив с файлами проекта без меток
   const zip = await evaluate(`(async () => { let b; const o = URL.createObjectURL; URL.createObjectURL = (x) => { b = x; return o(x); }; HTMLAnchorElement.prototype.click = function () { window.__name = this.download; }; document.getElementById('zip').click();
     for (let i = 0; i < 40 && !b; i++) await new Promise((r) => setTimeout(r, 50)); const t = new TextDecoder().decode(await b.arrayBuffer()); return JSON.stringify({ name: window.__name, pk: t.slice(0, 2), files: ['index.html', 'style.css', 'script.js'].every((f) => t.includes('js-16-project/' + f)), marks: /[▸◂]/.test(t) }); })()`);
@@ -2778,6 +2781,8 @@ ui('проект урока с телефона: код и проект вкла
     for (let i = 0; i < first.length; i += 9) { assert.ok(await evaluate(seen), 'виден знак ' + i); await typeKeys(first.slice(i, i + 9)); }
     await phone(740);
     assert.deepEqual([await vis('.pj-code'), await vis('.pj-out'), await vis('#next')], [false, true, true], '02.01: шаг закончен, на экране результат и «Дальше»');
+    await sleep(700);
+    assert.ok(await inFrame("innerWidth > 300 && document.body.innerText.trim().length > 0 && document.body.getBoundingClientRect().height > 50"), 'в рамке собранная страница, а не белый экран');
     await tap('#next');
     assert.deepEqual([await vis('.pj-code'), await vis('.pj-out')], [true, false], '«Дальше» возвращает к коду');
     assert.ok(await evaluate("parseFloat(getComputedStyle(document.getElementById('in')).fontSize) >= 16"), 'айфон не приближает страницу при наборе');

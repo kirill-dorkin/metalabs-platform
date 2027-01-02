@@ -10,6 +10,7 @@
 .pj-step h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; line-height: 1.25; }
 .pj-step p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
 .pj-step code, .pj-bar code { font: 500 .94em "JetBrains Mono", monospace; font-variant-ligatures: none; overflow-wrap: anywhere; }
+.pj-name { white-space: nowrap; } /* flex-wrap не рвётся по дефису */
 .pj-step .pr-btn, .pj-step .pr-primary { display: inline-block; width: auto; margin: 14px 8px 0 0; }
 #again { min-width: 196px; } /* «Точно? Всё сотрётся» не меняет ширину */
 .pj-pad { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 0 20px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--code); overflow: hidden; }
@@ -37,7 +38,7 @@
 .pj-out iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
 .pj-main.pj-full .pj-out { position: fixed; inset: 0; z-index: 5; background: var(--bg); }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) {
   .pr-top { flex-direction: row; align-items: flex-end; }
   .pr-tabs.pj-tabs { grid-template-columns: repeat(2, 1fr); }
   .pj-main { grid-template-columns: 1fr; }
@@ -51,4 +52,16 @@
   .pj-scroll .now { width: calc(100% + 24px); margin: 0 -12px; padding: 0 12px; }
   .pj-bar { padding: 8px 14px calc(8px + env(safe-area-inset-bottom)); min-height: 64px; border-right: 0; }
   .pj-kb .pr-top, .pj-kb .pj-tabs, .pj-kb .pj-file { display: none; }
+}
+/* телефон боком: шапка в одну строку, высота остаётся коду; пока печатают, пояснение шага спрятано, оно прочитано */
+@media (max-height: 500px) {
+  html, body { height: 100%; }
+  .pr-kicker, .pj-file { display: none; }
+  .pr-top h1 { margin: 0; }
+  .pj-step { padding: 6px 14px; min-height: 0; }
+  .pj-step h2 { font-size: 16px; }
+  .pj-step p { margin-top: 2px; font-size: 14px; }
+  .pj-bar { min-height: 56px; padding-top: 4px; padding-bottom: 4px; }
+  .pj-scroll pre { padding-top: 6px; }
+  .pj-kb .pj-step { display: none; }
 }

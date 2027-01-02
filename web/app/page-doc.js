@@ -10,7 +10,7 @@ if(n!=='String'&&typeof x[Symbol.iterator]==='function'&&(x.length>=0||x.size>=0
 return (n==='Object'?'':n+' ')+'{'+Object.keys(x).map(function(k){return JSON.stringify(k)+':'+S(x[k],up)}).join(',')+'}'};`;
 const HOOK = `<script>(function(){${SHOW}var P=function(k,a){try{parent.postMessage({__mlp:1,k:k,t:Array.prototype.map.call(a,function(x){try{return S(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}};
 ['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){P(k,arguments);if(o)o.apply(console,arguments)}});
-addEventListener('error',function(e){P('error',[e.message])});addEventListener('unhandledrejection',function(e){P('error',[String(e.reason)])});
+addEventListener('error',function(e){P('error',[e.message+(/^data:/.test(e.filename)?' (строка '+e.lineno+')':'')])});addEventListener('unhandledrejection',function(e){P('error',[String(e.reason)])});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href');if(/^(https?:|mailto:|tel:|#|javascript:)/i.test(h))return;e.preventDefault();parent.postMessage({__mlp:1,go:h},'*')},true)})();<\/script>`;
 export const rel = (from, href) => { // ссылка из файла from → имя файла в папке практики
   if (!href || /^([a-z]+:|\/\/|\/|#)/i.test(href)) return '';
@@ -26,6 +26,8 @@ function moduleUrl(files, f, seen = new Set()) {
   const code = String(files[f]).replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\2/g, (m, a, qt, spec) => { const g = rel(f, spec); return files[g] !== undefined ? a + qt + moduleUrl(files, g, new Set(seen)) + qt : m; });
   return dataUrl(code);
 }
+// новая рамка вместо нового srcdoc у прежней: тот добавлял запись в историю браузера, и «назад» не уводило со страницы (02.01)
+export function showDoc(frame, html) { const f = frame.cloneNode(); f.srcdoc = html; frame.replaceWith(f); return f; }
 // images: картинки работы готовыми адресами data: (у проверяющего рамка не имеет входа и сама их не загрузит); policy: правила рамки (CSP)
 export function pageDoc({ files, name, base, images = null, policy = '' }) {
   const pic = (from, href) => { const f = rel(from, href); return !images || !f ? '' : images[f] || (/\.svg$/i.test(f) && files[f] ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(files[f]).replace(/'/g, '%27') : ''); };

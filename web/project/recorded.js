@@ -20,11 +20,12 @@ export function recordedPage(title, now, prev) {
   const page = (say, body, js = '') => `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><h1>${esc(title)}</h1><p class="say">${say}</p>${body}${js && `<script>${js}</script>`}</body></html>`;
   const term = (name, html) => (html ? `<section class="t"><h2>${name}</h2><pre>${html}</pre></section>` : '');
   if (now.cmd) return page(`Вывод записан: эти команды выполнил настоящий ${now.graph === undefined ? 'компьютер' : 'Git'}.`,
-    term('Терминал', now.cmd.map((c) => `<span class="c">$</span> ${cmd(c.line)}\n${c.out ? esc(c.out) + '\n' : ''}`).join('') || 'Здесь появится вывод ваших команд')
+    term('Терминал', now.cmd.map((c, i) => `<span class="c"${i === (prev?.cmd.length || 0) ? ' id="new"' : ''}>$</span> ${cmd(c.line)}\n${c.out ? esc(c.out) + '\n' : ''}`).join('') || 'Здесь появится вывод ваших команд')
     + (now.graph ? term('История проекта', esc(now.graph)) : ''));
   const same = (a, b) => a && a.status === b.status && a.text === b.text;
+  const first = prev ? now.req.findIndex((r, i) => !same(prev.req[i], r)) : -1; // к нему страница прокрутится сама (project.js, spot)
   // запросы идут по порядку: ответ следующего зависит от прошлых (сначала создали, потом читаем)
-  return page('Ответы записаны с настоящего сервера, который запускали с этим кодом. Нажмите «Отправить».', now.req.map((r, i) => `<article class="r"><header><b class="m">${esc(r.method)}</b><div><p>${esc(r.title)}</p><code>${esc(r.path)}</code></div><button type="button" aria-label="Отправить: ${esc(r.title)}">Отправить</button></header>`
+  return page('Ответы записаны с настоящего сервера, который запускали с этим кодом. Нажмите «Отправить».', now.req.map((r, i) => `<article class="r"${i === first ? ' id="new"' : ''}><header><b class="m">${esc(r.method)}</b><div><p>${esc(r.title)}</p><code>${esc(r.path)}</code></div><button type="button" aria-label="Отправить: ${esc(r.title)}">Отправить</button></header>`
     + `<section class="a">${r.body ? `<code>Отправили</code><pre>${tint(r.body)}</pre><br>` : ''}<span class="st ${r.status && r.status < 400 ? 'g' : 'b'}">${r.status || 'Сервер не отвечает'}</span>${prev && !same(prev.req[i], r) ? '<span class="new">новый ответ</span>' : ''}<pre>${tint(r.text)}</pre></section></article>`).join('')
     + term('Терминал сервера', esc(now.log)),
   `var R=${JSON.stringify(now.req.map((r) => ({ status: r.status, text: r.text }))).replace(/</g, '\\u003c')},A=document.querySelectorAll('.r');

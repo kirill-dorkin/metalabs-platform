@@ -5,8 +5,9 @@
 // Страница собирается из файлов курса, а не из набранного текста, и всё равно живёт в рамке sandbox без доступа к сайту.
 import { esc, highlight, codeInText, fileLang as lang } from '/app/core.js';
 import { makeZip } from '/app/zip-make.js'; // сразу, а не по нажатию: «Скачать проект» работает и без сети
-import { assemble, wanted, judge, needsRussian } from '/project/parts.js';
+import { assemble, wanted, judge, needsRussian, added, nameSet, markNames } from '/project/parts.js';
 import { loadProject, pageAfter } from '/project/page.js';
+import { showDoc } from '/app/page-doc.js';
 
 const q = new URLSearchParams(location.search);
 const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, ''), LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
@@ -18,7 +19,7 @@ const KEY = `ml-project:${get('mlp_who') || 'anon'}:${LESSON}`; // на обще
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const lost = 'Не получилось загрузить проект: проверьте интернет и обновите страницу.';
 
-let pj = null, P = null, parsed = {}, steps = []; // steps: { title, why, try, file, code, want }
+let pj = null, P = null, parsed = {}, names = new Set(), steps = []; // steps: { title, why, try, file, code, want }
 let S = { n: 0, at: 0, errors: 0, ms: 0, sent: '' }; // n — сколько шагов собрано, at — сколько знаков текущего набрано, ms — время набора, sent — трансляция, куда ушёл итог
 let miss = false, last = 0, wait = false; // wait: шаг собран, ученик смотрит, что получилось
 
@@ -29,14 +30,18 @@ async function start() {
   try {
     pj = await loadProject(LESSON); ({ P, parsed } = pj);
   } catch (e) { return say(e.message === '404' ? 'У этого урока проекта пока нет.' : lost); }
+  names = nameSet(Object.entries(parsed).filter(([f]) => !/\.md$/.test(f)).flatMap(([, parts]) => parts.map((p) => p.text)));
   const code = {};
   for (const [file, parts] of Object.entries(parsed)) for (const p of parts) if (p.step) code[p.step] = { file, code: p.text, want: wanted(p.text) };
   steps = P.steps.map((s, i) => ({ ...s, ...code[i + 1] }));
   try { const old = JSON.parse(get(KEY)); if (old && old.n <= steps.length && old.at <= (steps[old.n]?.want.length ?? 0)) S = { ...S, ...old }; } catch { /* начинаем сначала */ }
   const [track, n] = LESSON.split('/');
-  $('kicker').textContent = `${NAMES[track] || track} #${Number(n)} · Проект урока`;
+  $('kicker').innerHTML = `${esc(NAMES[track] || track)} #${Number(n)}<span> · Проект урока</span>`; // на телефоне остаётся урок и имя, одной строкой
   $('title').textContent = P.title;
   document.title = `${P.title} · Проект урока`;
+  // чья работа: на общем компьютере мог остаться другой ученик (02.01)
+  const me = get('mlp_me');
+  if (me) fetch(`/api/me/${encodeURIComponent(me)}/work/${LESSON}`).then((r) => r.json()).then((x) => { if (x.who) $('kicker').append(` · ${x.who}`); }).catch(() => {});
   $('pad').hidden = false;
   draw(); show();
   if (!TOUCH) focus(); // на ноутбуке печатать можно сразу; на телефоне клавиатура открывается только по касанию
@@ -45,14 +50,15 @@ async function start() {
 function say(text) { $('step').innerHTML = `<p>${esc(text)}</p>`; }
 
 // ───────── экран: шаг, код файла, подсказка внизу
-const inText = (t, s) => codeInText(t, !s || /^(html|css)$/.test(lang(s.file)) ? undefined : lang(s.file)); // код в пояснении цветной, как в файле
+const paintName = (w) => { const h = highlight(w, 'js'); return `<code class="pj-name">${h.includes('<span') ? h : `<span class="tk-sel">${h}</span>`}</code>`; };
+const inText = (t, s) => markNames(codeInText(t, !s || /^(html|css)$/.test(lang(s.file)) ? undefined : lang(s.file)), names, paintName); // код в пояснении цветной, как в файле
 const ask = (on) => note(on ? 'Печатайте поверх выделенного кода, отступы не нужны.' : TOUCH ? 'Коснитесь кода и печатайте, отступы не нужны.' : 'Нажмите на код и печатайте, отступы не нужны.');
 function draw() {
   const end = S.n >= steps.length && !wait, k = wait ? S.n - 1 : Math.min(S.n, steps.length - 1), s = steps[k];
   $('count').textContent = end ? 'Готово' : `Шаг ${k + 1} из ${steps.length}`;
   $('step').innerHTML = end
     ? `<h2>Проект собран</h2><p>Вы напечатали его целиком. ${esc(P.open || 'Скачайте, распакуйте и откройте index.html: он работает и без интернета.')}</p>${P.own ? `<p>${inText(P.own)}</p>` : ''}<button type="button" class="pr-primary" id="zip">Скачать проект</button><button type="button" class="pr-btn" id="again">Напечатать ещё раз</button>`
-    : `<h2>${esc(s.title)}</h2><p>${inText(s.why, s)}</p>`;
+    : `<h2>${esc(s.title)}</h2><p>${inText(s.why, s)}</p>${k ? '' : '<p>Начали на другом устройстве? Продолжайте там: набранное хранится на нём.</p>'}`;
   $('file').textContent = s.file;
   $('in').disabled = end || wait;
   $('in').setAttribute('aria-label', `Наберите код: ${s.code}`);
@@ -65,8 +71,10 @@ function draw() {
 let sure = 0;
 function again() {
   const b = $('again');
-  if (Date.now() - sure > 4000) { sure = Date.now(); b.textContent = 'Точно? Всё сотрётся'; setTimeout(() => { b.textContent = 'Напечатать ещё раз'; }, 4000); return; }
-  S = { n: 0, at: 0, errors: 0, ms: 0, sent: S.sent }; save(); draw(); show(); focus();
+  const gap = Date.now() - sure;
+  if (gap < 600) return; // второе касание того же двойного нажатия (02.01)
+  if (gap > 4000) { sure = Date.now(); b.textContent = 'Точно? Всё сотрётся'; setTimeout(() => { b.textContent = 'Напечатать ещё раз'; }, 4000); return; }
+  sure = 0; S = { n: 0, at: 0, errors: 0, ms: 0, sent: S.sent }; save(); draw(); show(); focus();
 }
 let noteT = 0;
 function note(html, sec = 0) {
@@ -122,10 +130,9 @@ $('pad').addEventListener('mousedown', (e) => { if (!box.disabled) e.preventDefa
 $('pad').addEventListener('click', () => { if (!box.disabled) focus(); });
 const layout = (text) => note(text + (TOUCH ? '.' : ' (Windows: Alt+Shift, Mac: Ctrl+Пробел).'), 4);
 let good = '';
-box.addEventListener('input', () => {
-  const s = steps[S.n], v = box.value;
-  const fresh = v.startsWith(good) ? v.slice(good.length) : '';
-  if (!fresh) { if (v.length < good.length) box.value = good; return; } // стирать нечего: неверное в код не попадает
+box.addEventListener('input', (e) => {
+  const s = steps[S.n], fresh = added(good, box.value, e.data);
+  if (!fresh) { if (box.value !== good) box.value = good; return; } // стирать нечего: неверное в код не попадает
   if (fresh.length > 3) { box.value = good; note('Вставлять нельзя: печатайте сами.', 3); return; }
   const now = Date.now();
   if (last && now - last < 10_000) S.ms += now - last; // паузы дольше 10 секунд в скорость не идут
@@ -135,11 +142,12 @@ box.addEventListener('input', () => {
     const r = judge(s.want, S.at, ch);
     if (r === 'ok') { S.at++; good += ch; }
     else if (r === 'ru') { miss = true; layout('Русская раскладка: переключите на английскую'); break; }
-    else if (r === 'bad') { S.errors++; miss = true; if (needsRussian(s.want[S.at], ch)) layout('Здесь русские буквы: переключите раскладку на русскую'); break; }
+    else if (r === 'bad') { S.errors++; miss = true; if (needsRussian(s.want[S.at], ch)) layout('Здесь русские буквы: переключите раскладку на русскую'); else if (ch === '\n') note('Строка ещё не закончилась, она только перенеслась: Enter здесь не нужен.', 4); break; }
   }
   if (box.value !== good) box.value = good;
-  if (S.at >= s.want.length) { S.n++; S.at = 0; wait = true; good = box.value = ''; last = 0; save(); draw(); show(); send(S.n >= steps.length);
-    tab('out'); // на телефоне сразу видно, что заработало; «Дальше» вернёт к коду
+  if (S.at >= s.want.length) { S.n++; S.at = 0; wait = true; good = box.value = ''; last = 0; save();
+    tab('out'); // на телефоне сразу видно, что заработало; «Дальше» вернёт к коду. До show(): в скрытой рамке страница не раскладывалась (02.01)
+    draw(); show(); send(S.n >= steps.length);
     // Enter по привычке после последней строки не уводит с шага: «Дальше» принимает его через секунду
     setTimeout(() => { if (wait && document.activeElement === document.body) $('next').focus({ preventScroll: true }); }, 1000);
     return;
@@ -152,13 +160,18 @@ $('next').addEventListener('click', () => { wait = false; tab('code'); draw(); i
 async function show() {
   const n = S.n, page = await pageAfter(pj, n), sel = n ? await spot(n, page) : '';
   // рамка загружается заново с верха, а новое бывает ниже её края: подводим к нему (02.01)
-  const go = sel && `<script>{ const e = document.querySelector(${JSON.stringify(sel).replace(/</g, '\\u003c')}); addEventListener('load', () => { const r = e?.getBoundingClientRect(); if (r && (r.bottom > innerHeight || r.top < 0)) e.scrollIntoView({ block: r.height > innerHeight ? 'start' : 'center' }); }); }<\/script>`;
-  if (n === S.n) $('view').srcdoc = page + go;
+  // скрипт меняет страницу сам, его место не найти: подводим к кнопке, которую подсказка называет в «кавычках». React рисует чуть позже загрузки,
+  // а размер рамки приходит к первому кадру. Элемент по месту в разметке (at) ищем до скриптов страницы: они её перестраивают
+  const words = n && !sel ? [...steps[n - 1].try.matchAll(/«([^»]+)»/g)].map((m) => m[1]) : [], json = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
+  const go = (sel || words.length) && `<script>{ const at = ${sel ? `document.querySelector(${json(sel)})` : 'null'}; addEventListener('load', () => { let k = 0; const go = () => { const w = ${json(words)}, e = ${sel ? 'at' : "[...document.querySelectorAll('button, a, label, summary, input')].find((x) => w.includes((x.textContent || x.value || x.placeholder || '').trim()))"};
+    if (!e) return ++k < 20 && setTimeout(go, 50); const r = e.getBoundingClientRect(); if (e.id === 'new' || r.bottom > innerHeight || r.top < 0) e.scrollIntoView({ block: e.id === 'new' || r.height > innerHeight ? 'start' : 'center' }); }; requestAnimationFrame(() => requestAnimationFrame(go)); }); }<\/script>`;
+  if (n === S.n) showDoc($('view'), page + (go || ''));
 }
-// что изменил шаг n: у стиля элемент его правила, у разметки новый элемент. Скрипты и записанные ответы: не знаем
+// что изменил шаг n: у стиля элемент его правила, у разметки новый элемент. Скрипты: не знаем
 async function spot(n, page) {
   const { file } = steps[n - 1], text = parsed[file].find((p) => p.step === n)?.text || '';
-  if (pj.run || pj.rec) return '';
+  if (pj.run) return '';
+  if (pj.rec) return '#new'; // первый новый ответ: recorded.js
   if (/\.css$/.test(file)) return (text.match(/^\s*([.#\w*][^{}@;]*)\{/m)?.[1] || '').replace(/::?[\w-]+(\([^)]*\))?/g, '').trim();
   if (!/\.html$/.test(file)) return '';
   const body = (html) => new DOMParser().parseFromString(html, 'text/html').body;
@@ -179,7 +192,7 @@ $('full').addEventListener('click', () => {
 });
 // проект открыт в двух вкладках: продолжаем с того места, что напечатано в другой, а не затираем его. Вошёл другой ученик: его место
 addEventListener('storage', (e) => {
-  if (e.key === 'mlp_who') return location.reload();
+  if (e.key === 'mlp_who' || e.key === 'mlp_me') return location.reload();
   if (e.key !== KEY || !e.newValue || !steps.length) return;
   const was = wait ? -1 : S.n;
   S = JSON.parse(e.newValue); wait = miss = false; good = box.value = '';
