@@ -880,7 +880,7 @@ export async function renderGroups(id) {
   if (!here()) return;
   const now = d.groups.filter((g) => !g.planned), soon = d.groups.filter((g) => g.planned), rows = (l) => l.map((g) => groupRow(g, d)).join('');
   app.innerHTML = `<main class="tq-page mg-page" id="mgGroups">
-    <section class="pairs-card mg-g"><div class="mg-h"><h2>Группы <span>${now.length}</span></h2><button type="button" class="btn" id="mgNew">Создать группу</button></div>
+    <section class="pairs-card mg-g"><div class="mg-h"><h2>Группы <span>${now.length}</span></h2><button type="button" class="text-btn" id="mgHolGo">Каникулы</button><button type="button" class="btn" id="mgNew">Создать группу</button></div>
       ${now.length ? GROUP_COLS + rows(now) : `<p class="mg-none">${soon.length ? 'Сейчас ни одна группа не учится.' : 'Групп пока нет. Они сами появятся здесь из CRM.'}</p>`}
     </section>
     ${soon.length ? `<section class="pairs-card mg-g" id="mgSoon"><div class="mg-h"><h2>Ещё не начались <span>${soon.length}</span></h2></div>${now.length ? '' : GROUP_COLS}${rows(soon)}</section>` : ''}
@@ -888,6 +888,8 @@ export async function renderGroups(id) {
     <details class="pairs-card mg-g mg-fold" id="mgArch"><summary><b>Архив</b></summary><div><p class="mg-none">Загрузка…</p></div></details>
   </main>`;
   $('#mgNew').onclick = () => newGroupDialog(d);
+  // блок «Каникулы» стоит под всеми группами, его не находили (02.01): сверху переход к нему
+  $('#mgHolGo').onclick = () => { $('#mgHol').scrollIntoView({ block: 'center' }); $('#mgHolF').from.focus({ preventScroll: true }); };
   holidayClicks(hol.list, onPage(() => renderGroups()));
   // архив последним на странице: раскрывается вниз и ничего не сдвигает; грузится, только когда его открыли
   const arch = $('#mgArch');

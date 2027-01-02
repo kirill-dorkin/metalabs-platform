@@ -119,3 +119,10 @@ test('class="…" в разметке не делает её JavaScript', () => 
   assert.equal(detectLang('<h2 class="title">Акция</h2>\n\n.title { color: red; }'), 'mixed');
   assert.equal(detectLang('class Cart { }'), 'js');
 });
+
+// 02.01, уроки Tailwind: строки без скобок оставались без цвета
+test('CSS: @import и @custom-variant подряд, у каждой строки свой цвет', () => {
+  const h = highlight('@import "tailwindcss";\n@custom-variant dark (&:where(.dark));\n\n@theme {\n  --color-brand: #7c3aed;\n}', 'css');
+  for (const w of ['@import', '@custom-variant', '@theme']) assert.ok(h.includes(`<span class="tk-kw">${w}</span>`), w);
+  assert.match(h, /tk-prop">--color-brand/);
+});

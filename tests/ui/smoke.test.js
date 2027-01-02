@@ -5201,6 +5201,17 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     assert.deepEqual(await evaluate("[...document.querySelector('#mgGroups .mg-cols').children].map((x) => x.textContent)"), ['Группа', 'Преподаватель', 'Расписание', 'Старт', 'Окончание', 'Следующий урок', 'Ученики']);
     assert.equal(await evaluate(rowOf('UI группа менеджера') + ".querySelectorAll('.mg-g-d').length"), 2, 'старт и окончание в строке');
     assert.match(await evaluate("document.querySelector('#mgHol').innerText"), /Каникулы[\s\S]*Добавить/, 'блок каникул');
+    // 02.01 (Кирилл: «надо, что бы такие каникулы менеджер мог добавлять в lms»): «Каникулы» наверху ведёт к форме; добавил — окончание группы
+    // сдвинулось, убрал — вернулось
+    const endOf = () => evaluate(rowOf('UI группа менеджера') + ".querySelectorAll('.mg-g-d')[1].textContent"), ends = await endOf(), iso = (k) => new Date(Date.now() + k * 864e5 + 6 * 36e5).toISOString().slice(0, 10);
+    await tap('#mgHolGo');
+    assert.equal(await evaluate("document.activeElement === document.querySelector('#mgHolF').from && document.querySelector('#mgHolF').getBoundingClientRect().bottom <= innerHeight"), true, 'форма каникул на экране');
+    await evaluate(`(() => { const f = document.querySelector('#mgHolF'); f.from.value = '${iso(7)}'; f.to.value = '${iso(20)}'; f.title.value = 'Нооруз'; f.requestSubmit(); })()`);
+    assert.ok(await waitFor("/Нооруз/.test(document.querySelector('#mgHol .mg-row')?.innerText || '')"), 'каникулы в списке');
+    assert.notEqual(await endOf(), ends, 'окончание группы сдвинулось: ' + ends);
+    await tap('#mgHol [data-hol]');
+    assert.ok(await waitFor("document.querySelector('#mgHol') && !document.querySelector('#mgHol .mg-row')"), 'каникулы убраны');
+    assert.equal(await endOf(), ends, 'окончание вернулось');
     assert.equal(await evaluate(`!!(${rowOf('UI в архиве')})`), false, 'архивной группы в списке нет');
     await tap('#mgArch > summary');
     assert.ok(await waitFor(rowOf('UI в архиве')), 'архив раскрылся');

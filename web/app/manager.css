@@ -242,6 +242,8 @@ span.mg-tel { color: var(--muted); font-weight: 400; white-space: normal; overfl
 .mg-cols .mg-g-n { font-size: 13px; }
 .mg-g-n i, .mg-g-d i { display: none; font-style: normal; } /* подпись «старт», «окончание» — только когда колонок нет */
 .mg-g-d > span { font-variant-numeric: tabular-nums; }
+#mgHolGo { margin-left: auto; } /* рядом с «Создать группу», а не посреди шапки */
+.mg-g .mg-who > .pill { white-space: normal; text-align: left; } /* «назначьте преподавателя» в узкой колонке: две строки, а не поверх расписания (02.01) */
 /* каникулы (26.12): даты и название одной строкой, «Добавить» справа */
 .mg-hol-f { display: grid; grid-template-columns: 160px 160px minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; padding: 12px 16px 0; }
 .mg-hol-f .field { margin: 0; }

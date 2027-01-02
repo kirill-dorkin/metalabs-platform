@@ -147,7 +147,8 @@ export function hlCss(code) {
     // селектор или @-правило до «{»
     const brace = s.indexOf('{', i);
     const close = s.indexOf('}', i);
-    const stop = brace === -1 ? s.length : (close !== -1 && close < brace ? close : brace);
+    const semi = ch === '@' ? s.indexOf(';', i) : -1; // @import "…"; без скобок кончается точкой с запятой, дальше другое правило (02.01, Tailwind)
+    const stop = semi !== -1 && (brace === -1 || semi < brace) ? semi + 1 : brace === -1 ? s.length : (close !== -1 && close < brace ? close : brace);
     const pre = s.slice(i, stop);
     lastPrelude = pre;
     if (/^\s*@/.test(pre)) {

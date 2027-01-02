@@ -340,6 +340,9 @@ function hlCSS(line) {
   const comment = ci >= 0 ? line.slice(ci) : '';
   let html = '';
   const bi = rest.indexOf('{');
+  // строка-правило без скобок: @import "tailwindcss"; @custom-variant dark (…); (02.01, Tailwind)
+  const at = bi < 0 && rest.match(/^(\s*)(@[\w-]+)(.*)$/);
+  if (at) return at[1] + tok(at[2], 'keyword') + at[3].split(/("[^"]*")/).map((x, i) => (i % 2 ? tok(x, 'string') : esc(x))).join('') + tok(comment, 'comment');
   if (bi >= 0) { html += tok(rest.slice(0, bi), 'keyword') + tok('{', 'operator'); rest = rest.slice(bi + 1); }
   const re = /([a-z-]+)(\s*:\s*)([^;}]*)(;?)|(\})/g;
   let last = 0, m;
