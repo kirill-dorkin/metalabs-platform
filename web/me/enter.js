@@ -33,7 +33,7 @@ function open(k) {
   location.replace((ls.get('mlp_me') === k ? location.pathname : location.pathname + '?k=' + encodeURIComponent(k)) + location.hash); // раздел, с которым пришли (#/train/start/01), сохраняется
 }
 
-async function show(note = '', fresh = false) {
+async function show(note = '', fresh = false, stopped = '') {
   watcher.disconnect();
   outBox.hidden = true;
   if (app.contains(outBox)) app.after(outBox); // «Выйти» кабинет ставит в конец своего листа (me.js): забираем обратно, пока страницу не перерисовали
@@ -52,6 +52,7 @@ async function show(note = '', fresh = false) {
     </section>`;
   const box = document.getElementById('enBox');
   if (STAFF()) return staff(box);
+  if (stopped && !ls.get('mlp_acc')) return blocked(box, stopped); // есть аккаунт: причину, имя и номер для менеджера даст его экран
   if (fresh || note && !ls.get('mlp_acc')) return signIn(box); // ссылка не того, кто запомнен здесь: ни его кабинет, ни кабинет родителя не открываем
   student(box);
 }
@@ -117,6 +118,17 @@ function signIn(box) {
   });
   alt('<button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>', () => staff(box));
 }
+function blockedHtml(box, reason, me) {
+  box.innerHTML = `<h2 class="en-q">Доступ приостановлен</h2><p class="me-hint">Причина: ${esc(reason)}. Ваш прогресс сохранён: доступ вернётся, как только вопрос решится.</p>
+      <a class="action" href="${waLink(me + ' Доступ к кабинету приостановлен.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
+}
+// то же по личной ссылке, без номера и пароля (02.01). Ключ остаётся: доступ вернули, и кабинет откроется сам
+function blocked(box, reason) {
+  sub('');
+  blockedHtml(box, reason, 'Здравствуйте!');
+  alt('<button type="button" class="me-link" id="enLeave">Войти по номеру и паролю</button>', () => { forget(); signIn(box); });
+  waits = async () => { askedAt = Date.now(); const r = await fetch('/api/me/' + encodeURIComponent(keyNow()) + '/cabinet', { cache: 'no-store' }).catch(() => null); if (waits && (r?.ok || r?.status === 404)) location.reload(); };
+}
 // Экран ждёт школу (оплата, группа): ученик вернулся в окно, и мы спрашиваем снова, раньше отказ висел до перезагрузки (02.01)
 let waits = null, askedAt = 0;
 const again = () => { if (waits && !document.hidden && Date.now() - askedAt > 5000) waits(); };
@@ -139,9 +151,7 @@ async function account(box, given) {
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { forget(); signIn(box); });
   if (s.step === 'blocked') {
     title('Вход'); sub(s.name); // заголовок прошлого шага («Свой пароль», «Подтвердите почту») не остаётся
-    box.innerHTML = `<h2 class="en-q">Доступ приостановлен</h2><p class="me-hint">Причина: ${esc(s.reason)}. Ваш прогресс сохранён: доступ вернётся, как только вопрос решится.</p>
-      <a class="action" href="${waLink(me + ' Доступ к кабинету приостановлен.')}" target="_blank" rel="noopener">Написать менеджеру в WhatsApp</a>`;
-    return;
+    return blockedHtml(box, s.reason, me);
   }
   if (s.newPassword) { // первый вход с 0000: свой пароль, иначе одноклассник войдёт по номеру. И пока ждёт группу тоже (02.01)
     title('Свой пароль'); sub(s.name);
@@ -318,10 +328,17 @@ async function dead() {
   asking = false;
   if (r?.status !== 404 && r?.status !== 403) return;
   const mine = ls.get('mlp_me') === keyNow() || !ls.get('mlp_me') && !ls.get('mlp_acc');
-  if (mine) { lost = ls.get('mlp_who') || ''; ls.del('mlp_me'); }
+  if (mine) lost = ls.get('mlp_who') || '';
+  if (mine && r.status === 403) {
+    const k = keyNow(), why = (await r.json().catch(() => ({}))).error || ''; // «Доступ приостановлен: просрочена оплата. Напишите менеджеру.» (server/api.js)
+    ls.set('mlp_me', k);
+    if (ls.get('mlp_me') === k) history.replaceState(null, '', location.pathname); // браузер без памяти: ключ остаётся в адресе
+    return show('', false, /: (.+?)\. /.exec(why)?.[1] || 'её назовёт менеджер');
+  }
+  if (mine) ls.del('mlp_me');
   history.replaceState(null, '', location.pathname); // негодный ключ из адреса тоже убрать; раздел остаётся: после входа откроется он (02.01)
   if (r.status === 404) return show('Прежняя ссылка больше не действует. Войдите заново.', !mine);
-  show(mine ? '' : 'Доступ к этому кабинету приостановлен. Войдите, чтобы узнать причину.', !mine); // блокировка из CRM: причину скажет экран аккаунта
+  show('Доступ к этому кабинету приостановлен. Войдите, чтобы узнать причину.', true); // чужая ссылка
 }
 const watcher = new MutationObserver(dead);
 

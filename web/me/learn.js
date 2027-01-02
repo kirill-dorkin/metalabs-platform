@@ -1,7 +1,7 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc, highlight, codeInText, tintField, detectLang, waiting, here, toApp, busy as waitOn } from '/app/core.js';
+import { esc, highlight, codeInText, textHtml, tintField, detectLang, waiting, here, toApp, busy as waitOn } from '/app/core.js';
 import { teaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -13,8 +13,8 @@ const hl = (t, lang) => { const l = lang || detectLang(t); return highlight(t, l
 // Текст задания, варианта и объяснения не сплошной: код в нём показан кодом и раскрашен. Кодом считается кусочек в обратных
 // кавычках и то, что кодом является само: тег или комментарий (в старых тестах уроков они записаны без кавычек).
 const IN_TEXT = /(`[^`]+`|<!--[\s\S]*?-->|<\/?[a-zA-Zа-яА-ЯёЁ][^<>`]*>)/;
-// одно имя («forEach», «item.price») само язык не выдаёт: берём язык упражнения (02.01)
-const inl = (t) => { const l = detectLang(t); return hl(t, l === 'text' ? cur()?.lang : l); };
+// одно имя («forEach», «item.price») само язык не выдаёт: берём язык упражнения, а нет и его (вопрос из теста урока), красим как тест (02.01)
+const inl = (t) => textHtml('`' + t + '`', { lang: detectLang(t) === 'text' ? cur()?.lang : '' }).replace(/^<code[^>]*>|<\/code>$/g, '');
 const edge = (c) => !c || !/[\p{L}\d]/u.test(c);
 // готовый текст из задания («Разметьте абзац: Свежий кофе каждый день.») отмечен: это материал, а не часть указания
 function markGiven(html, given) {
@@ -65,9 +65,19 @@ const battleOf = () => (H().match(/^#\/train\/battle\/([\w-]{6,40})$/) || [])[1]
 const modeOf = () => lessonOf() || (H() === '#/train/testing' ? 'testing' : H() === '#/train/battles' ? 'battles' : battleOf() ? 'battle:' + battleOf() : '');
 let BH = null;      // экран «Батлы» с сервера
 let mode = '';      // урок, для которого загружен экран, или 'testing'; пусто: обычная тренировка
+let rest = null;    // начатый, но не законченный в тренажёре вводный урок: строка «Продолжить» над обычной тренировкой
 let gate = false;   // тест урока только что сдан: показываем его итог, практика начнётся по кнопке
 
 export const init = (x) => { io = x; };
+// тест или практика вводного урока начаты и не закончены: прямой адрес продолжал с того же места, но ссылка была только на слайде (02.01)
+async function restOf() {
+  for (const id of io.intros?.() || []) {
+    const x = await io.get('/learn?lesson=' + encodeURIComponent(id)).catch(() => null), l = x?.lesson;
+    if (l && x.today.items.length && (l.stage === 'practice' || l.test.left < l.test.total)) return l;
+  }
+  return null;
+}
+const restRow = () => (!rest || modeOf() ? '' : `<a class="tr-duel" href="#/train/${esc(rest.id)}"><b>${esc(rest.name)}: ${rest.stage === 'test' ? 'тест урока' : 'практика урока'}</b><span>${rest.stage === 'test' ? `отвечено ${rest.test.total - rest.test.left} из ${rest.test.total}` : `решено ${rest.practice.solved} из ${rest.practice.total}`}</span><i>Продолжить ›</i></a>`);
 export const count = () => (D ? D.today.items.length : 0);
 const cur = () => shown || D?.today.items[0] || null;
 
@@ -101,7 +111,7 @@ export async function load(what) {
     if (what === 'skills') { const x = await io.get('/learn/skills'); if (n !== turn) return; SK = x; }
     else if (modeOf() === 'battles') { mode = 'battles'; const x = await io.get('/battles'); if (n !== turn) return; BH = x; D = null; }
     else if (modeOf().startsWith('battle:')) { mode = modeOf(); gate = false; made = 0; await battlePlay(mode.slice(7), () => n === turn); if (n !== turn) return; }
-    else { mode = modeOf(); gate = false; const x = await io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')); if (n !== turn) return; D = x; extra = what === 'more' && !mode; shown = null; res = null; sel = fresh(cur()); }
+    else { mode = modeOf(); gate = false; const [x, y] = await Promise.all([io.get('/learn' + (mode === 'testing' ? '?testing=1' + (what === 'more' ? '&more=1' : '') : mode ? '?lesson=' + encodeURIComponent(mode) : what === 'more' ? '?more=1' : '')), mode ? null : restOf()]); if (n !== turn) return; D = x; rest = y; extra = what === 'more' && !mode; shown = null; res = null; sel = fresh(cur()); }
   } catch (e) { if (n !== turn) return; fail = e.message || 'Нет связи: попробуйте ещё раз'; }
   io.render();
 }
@@ -261,7 +271,7 @@ export function trainHtml(duels) {
   if (D && D.battle && !cur()) return battleEnd();
   if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>${battleOf() ? '<a class="action secondary" href="#/train/battles">К батлам</a>' : modeOf() ? '<a class="action secondary" href="#/train">Обычная тренировка</a>' : ''}` : waiting('Загружаю упражнения…')}`;
   const it = cur();
-  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${D.lesson || D.battle ? '' : battlesRow(pending(duels))}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing)}`;
+  return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${D.lesson || D.battle ? '' : battlesRow(pending(duels)) + restRow()}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing)}`;
 }
 
 // ───────── «Навыки»: что умею, что пора подтвердить, до какого дня навык годен
