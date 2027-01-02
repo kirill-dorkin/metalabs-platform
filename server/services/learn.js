@@ -232,9 +232,11 @@ async function testingView(c, answers, now, more = false) {
   const bySkill = new Map();
   for (const it of pool) if (!rightToday.has(it.id)) bySkill.set(it.skill, [...(bySkill.get(it.skill) || []), it]);
   for (const list of bySkill.values()) list.sort((a, b) => (seen[a.id] ?? -1) - (seen[b.id] ?? -1) || hash(seed + a.id) - hash(seed + b.id));
-  const rank = (sid) => { const x = states[sid]; return !x?.tries ? 1 : got.has(sid) ? 2 : 0; };
+  const ids = new Set(pool.map((it) => it.id)), asked = answers.filter((a) => a.item && !a.exam && ids.has(a.item) && dayOf(a.at) === today), done = asked.length;
+  // тема уже была в этой порции: в конец. Ошибка возвращала её сразу же, и вся порция уходила на две темы (02.01); первой она станет в следующей
+  const now10 = new Set(done % PREP ? asked.slice(-(done % PREP)).map((a) => a.skill) : []);
+  const rank = (sid) => { const x = states[sid]; return now10.has(sid) ? 3 : !x?.tries ? 1 : got.has(sid) ? 2 : 0; };
   const order = [...bySkill.keys()].sort((a, b) => rank(a) - rank(b) || (states[a]?.due ?? 0) - (states[b]?.due ?? 0) || hash(seed + a) - hash(seed + b));
-  const ids = new Set(pool.map((it) => it.id)), done = answers.filter((a) => a.item && !a.exam && ids.has(a.item) && dayOf(a.at) === today).length;
   const size = more ? PREP : done && done % PREP === 0 ? 0 : PREP - (done % PREP);
   const items = order.slice(0, size).map((sid) => bySkill.get(sid)[0]);
   const skills = new Set(pool.map((it) => it.skill));
@@ -333,7 +335,7 @@ export async function skills(token, now = Date.now()) {
   const c = await ctx(token, now);
   const { states, summary, today } = queue(c, own(c, (await answersOf([c.st.id])).get(c.st.id)), now, false);
   return {
-    summary, open: !today.done, // open: сегодня в тренажёре ещё есть упражнения; нет — звать туда незачем (02.01)
+    summary, open: today.items.length > 0, // open: сегодня в тренажёре ещё есть упражнения; нет — звать туда незачем (02.01)
     levels: kit.LEVELS,
     lessons: [...c.taught].reverse().map((id) => {
       const l = c.P.lessons[id];

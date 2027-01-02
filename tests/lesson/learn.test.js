@@ -85,13 +85,13 @@ test('тренажёр: подготовка к тестированию — р�
     assert.deepEqual([...new Set(p.today.items.map((i) => i.id.split('#')[0]))].sort(), ['js/13', 'js/14'], 'только пройденные уроки тестирования');
     assert.equal(new Set(p.today.items.map((i) => i.skill)).size, p.today.items.length, 'по одному вопросу на тему: темы вперемешку');
     assert.ok(!JSON.stringify(p).includes('"correct"'), 'верного ответа до ответа нет');
-    // ответ идёт в тот же навык, что тест урока и тренировка; тема с ошибкой поднимается первой, с другим вопросом
+    // ответ идёт в тот же навык, что тест урока и тренировка; тема с ошибкой уходит в конец порции, с другим вопросом (02.01: сразу же она съедала всю порцию)
     const it = p.today.items.find((i) => i.skill === 'js/14:find');
     const r = (await call('POST', `/api/me/${token}/learn/answer`, { item: it.id, answer: 'неверно', testing: 1 }, stu)).data;
     assert.equal(r.ok, false);
     assert.equal(r.prep.id, 't1');
-    assert.equal(r.today.items[0].skill, 'js/14:find', 'тема с ошибкой — первой');
-    assert.notEqual(r.today.items[0].id, it.id, 'другой вопрос той же темы');
+    assert.equal(r.today.items.at(-1).skill, 'js/14:find', 'тема с ошибкой в конце порции');
+    assert.notEqual(r.today.items.at(-1).id, it.id, 'другой вопрос той же темы');
     assert.equal(r.today.items.length, Math.min(9, p.today.items.length), 'порция идёт до конца: ответил — вопросов на один меньше');
     assert.equal((await call('POST', `/api/me/${token}/learn/answer`, { item: 'js/15#h1', answer: 'верно', testing: 1 }, stu)).status, 403, 'урок 15 не пройден');
     assert.equal((await call('GET', `/api/me/${token}/learn?lesson=js/14`, undefined, stu)).data.testing, undefined, 'в режиме урока подготовки нет');

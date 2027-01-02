@@ -76,6 +76,12 @@ async function levels(c, now) {
   return out;
 }
 
+// имена соперников по записи ученика, а не по списку группы: после перевода соперник становился «Одноклассником» (02.01)
+async function namesOf(db, duels) {
+  const ids = [...new Set(duels.flatMap((d) => [d.a_id, d.b_id]))];
+  return new Map(ids.length ? (await db.all(`SELECT id, full_name FROM students WHERE id IN (${ids.map(() => '?').join(', ')})`, ids)).map((r) => [r.id, nameShort(r.full_name)]) : []);
+}
+
 function view(d, me, plays, names, now) {
   const mine = plays.get(d.id + '|' + me), theirs = plays.get(d.id + '|' + (d.a_id === me ? d.b_id : d.a_id));
   const other = d.a_id === me ? d.b_id : d.a_id;
@@ -92,14 +98,13 @@ function view(d, me, plays, names, now) {
 }
 
 // Экран «Батлы»: можно ли играть, с кем, вызовы мне, мои вызовы, итоги
-// доступ закрыт из CRM: в кабинет не войти, на вызов не ответить (02.01)
-const blockedIn = async (db, groupId) => new Set((await db.all(`SELECT s.id FROM students s JOIN student_accounts a ON a.student_id = s.id
-  JOIN crm_codes c ON c.code = a.crm_code WHERE s.group_id = ? AND c.blocked = 1`, [groupId])).map((r) => r.id));
+// доступ закрыт из CRM: в кабинет не войти, на вызов не ответить (02.01). Ещё ни разу не входил — аккаунта нет, код CRM знает ученика сам
+const blockedIn = async (db, groupId) => new Set((await db.all(`SELECT s.id FROM students s LEFT JOIN student_accounts a ON a.student_id = s.id
+  JOIN crm_codes c ON c.code = a.crm_code OR (a.crm_code IS NULL AND c.student_id = s.id) WHERE s.group_id = ? AND c.blocked = 1`, [groupId])).map((r) => r.id));
 
 export async function home(token, now = Date.now()) {
   const c = await ctx(token, now), db = await getDb(), me = c.st.id;
-  const names = new Map(c.group.students.map((s) => [s.id, shortName(s)]));
-  const rows = await duelRows(db, me, now - 7 * DAY_MS);
+  const rows = await duelRows(db, me, now - 7 * DAY_MS), names = await namesOf(db, rows);
   const plays = await playsOf(db, rows.map((r) => r.id));
   const duels = rows.map((d) => view(d, me, plays, names, now));
   const why = closedWhy(c);
@@ -182,7 +187,7 @@ async function question(c, db, d, play, now) {
 
 async function finished(c, db, d, now) {
   const plays = await playsOf(db, [d.id]);
-  const names = new Map(c.group.students.map((s) => [s.id, shortName(s)]));
+  const names = await namesOf(db, [d]);
   const a = plays.get(d.id + '|' + d.a_id), b = plays.get(d.id + '|' + d.b_id);
   if (d.status === 'open' && a?.finished && b?.finished) { await db.run("UPDATE battle_duels SET status = 'done' WHERE id = ?", [d.id]); d.status = 'done'; }
   return view(d, c.st.id, plays, names, now);
@@ -200,8 +205,7 @@ export async function play(token, duelId, now = Date.now()) {
     p = { cur: 0, shown_at: null };
   }
   const q = await question(c, db, d, { cur: Number(p.cur), shown_at: p.shown_at }, now);
-  const them = c.group.students.find((s) => s.id === (d.a_id === c.st.id ? d.b_id : d.a_id));
-  return q ? { question: q, opponent: { name: them ? shortName(them) : 'Одноклассник' } } : { duel: await finished(c, db, d, now) };
+  return q ? { question: q, opponent: { name: (await namesOf(db, [d])).get(d.a_id === c.st.id ? d.b_id : d.a_id) || 'Одноклассник' } } : { duel: await finished(c, db, d, now) };
 }
 
 export async function answer(token, duelId, { item, answer: given } = {}, now = Date.now()) {

@@ -108,6 +108,11 @@ export function lessons() {
 // В группе с учениками ученик подтверждает себя: устройство уже привязано — или код ученика (pin) при первом входе
 // me — ключ кабинета ученика (22.12): тест открыт из кабинета, ученик уже известен — ни кода, ни фамилии не спрашиваем
 // (тест урока обязателен и открывает домашнее задание: попытка должна встать за ним, server/services/work.js)
+// доступ закрыт из CRM — как у всего кабинета
+async function notBlocked(k) {
+  const why = await (await import('./accounts.js')).blockedByStudentToken(k);
+  if (why) throw new HttpError(403, `Доступ приостановлен: ${why}. Напишите менеджеру.`, { blocked: true });
+}
 export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
   const lesson = await lessonOf(String(lessonId ?? ''));
   let group = g && !me ? await groupOfCode(g) : null;
@@ -115,8 +120,7 @@ export async function start({ lessonId, fullName, device, g, pin, me }, ip) {
   if (me) {
     const r = /^[A-Za-z0-9_-]{16,64}$/.test(String(me)) && await (await getDb()).get('SELECT id, group_id, archived FROM students WHERE report_token = ?', [String(me)]);
     if (!r) throw new HttpError(404, 'Ссылка кабинета не найдена: войдите в кабинет заново');
-    const why = await (await import('./accounts.js')).blockedByStudentToken(String(me)); // доступ закрыт из CRM — как у всего кабинета
-    if (why) throw new HttpError(403, `Доступ приостановлен: ${why}. Напишите менеджеру.`, { blocked: true });
+    await notBlocked(String(me));
     group = await groups.get(r.group_id, { withArchived: true });
     student = [...group.students, ...(group.archivedStudents || [])].find((x) => x.id === r.id);
     name = student.fullName;
@@ -163,6 +167,8 @@ async function newAttempt(lesson, name, key, device = null, groupId = null, stud
 export async function retake(token) {
   const a = await attemptByToken(token);
   if (a.status === 'active') return { token: a.token, resumed: true };
+  const st = a.student_id && await (await getDb()).get('SELECT report_token FROM students WHERE id = ?', [a.student_id]);
+  if (st?.report_token) await notBlocked(st.report_token); // страница теста осталась открытой, а доступ закрыли (02.01)
   // двойное нажатие: новая попытка уже начата — она же (27.12)
   const begun = await (await getDb()).get(`SELECT token FROM quiz_attempts WHERE lesson_id = ? AND name_key = ? AND ${a.student_id ? 'student_id = ?' : 'student_id IS NULL'} AND status = 'active' AND created_at >= ? ORDER BY created_at DESC`,
     [a.lesson_id, a.name_key, ...(a.student_id ? [a.student_id] : []), Number(a.finished_at || a.created_at)]);
@@ -254,17 +260,19 @@ export async function finish(token) {
   return studentState(token);
 }
 
-// Разбор: варианты в исходном порядке, что выбрал, что верно, объяснение, слайд
+// Разбор: варианты в том порядке, в каком ученик их видел (02.01: в исходном верный почти всегда стоял первым), что выбрал, что верно, объяснение, слайд
 function buildReview(a, lesson, paths = {}) {
   const result = JSON.parse(a.result);
   const qs = qById(lesson);
   const skills = lesson.skills || {};
+  const perms = Object.fromEntries(JSON.parse(a.layout).map((x) => [x.id, x.perm]));
   const items = result.items.map((it) => {
     const q = qs[it.id];
     if (!q) return null;
+    const perm = perms[it.id]?.length === q.options.length ? perms[it.id] : q.options.map((_, i) => i), at = (orig) => perm.indexOf(orig);
     return {
-      id: it.id, text: q.text, code: q.code || null, options: q.options,
-      chosen: it.chosen, correct: correctSet(q), ok: it.correct,
+      id: it.id, text: q.text, code: q.code || null, options: perm.map((i) => q.options[i]),
+      chosen: it.chosen.map(at).filter((i) => i >= 0), correct: correctSet(q).map(at), ok: it.correct,
       explain: q.explain || '', skill: skills[q.skill] || q.skill, slide: q.slide || null, slideUrl: slideUrl(q.from || lesson.id, q.slide, paths[q.from || lesson.id]), from: q.fromTitle || null,
     };
   }).filter(Boolean);

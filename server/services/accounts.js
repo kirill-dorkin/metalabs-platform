@@ -317,8 +317,8 @@ export async function activate(a, { code, oldCode, lastName, device, name } = {}
 
 // Блокировка по личной ссылке ученика (весь /api/me): null — можно; иначе текст причины
 export async function blockedByStudentToken(k) {
-  const r = await (await getDb()).get(`SELECT c.blocked, c.reason FROM students s JOIN student_accounts a ON a.student_id = s.id
-    JOIN crm_codes c ON c.code = a.crm_code WHERE s.report_token = ?`, [String(k || '')]);
+  const r = await (await getDb()).get(`SELECT c.blocked, c.reason FROM students s LEFT JOIN student_accounts a ON a.student_id = s.id
+    JOIN crm_codes c ON c.code = a.crm_code OR (a.crm_code IS NULL AND c.student_id = s.id) WHERE s.report_token = ?`, [String(k || '')]);
   return r?.blocked ? (crmEvents.REASON_TEXT[r.reason] || 'доступ приостановлен') : null;
 }
 
