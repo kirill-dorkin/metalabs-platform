@@ -35,11 +35,7 @@ test('запасные цвета для телефонов без color-mix т�
 });
 
 // Окно «Уведомления» (02.01): на iOS 15 и 16 нет popover, и оно стояло открытым поверх кабинета. Новое в браузере берём вместе с запасным путём.
-// Чего ждут от хозяев файлов; новое сюда не добавлять
-const OWED = new Set([
-  ...['accent-mark', 'accent-soft', 'dk-bg', 'pl-line', 'pl-line-2', 'pl-fill', 'pl-fill-2', 'pl-glass'].map((k) => 'course/engine/engine.css --' + k), 'course/engine/engine.css cq']);
 const sheets = [...fs.readdirSync('web', { recursive: true }).map((f) => 'web/' + f), 'course/engine/engine.css'].filter((f) => /\.css$/.test(f) && !/_astro|vendor|node_modules/.test(f));
-const bad = (list) => list.filter((x) => !OWED.has(x));
 
 test('popover, inert и checkVisibility: только с запасным путём для iOS 15 и 16', () => {
   const out = [];
@@ -50,7 +46,7 @@ test('popover, inert и checkVisibility: только с запасным пут
     if (/\.inert\b|<\w+[^>\n]* inert[ >]/.test(s)) out.push(f + ' inert');
     if (/\.checkVisibility\(/.test(s)) out.push(f + ' checkVisibility');
   }
-  assert.deepEqual(bad(out), []);
+  assert.deepEqual(out, []);
 });
 
 test('стили: у цвета из color-mix и у размера в cqw есть запасное значение', () => {
@@ -65,5 +61,5 @@ test('стили: у цвета из color-mix и у размера в cqw ес�
       if (!new RegExp(`(^|[{;\\s])${prop === 'font-size' ? 'font(-size)?' : prop}:(?![^;]*\\dcq)`).test(rule)) out.push(f + ' cq');
     }
   }
-  assert.deepEqual(bad([...new Set(out)]), []);
+  assert.deepEqual([...new Set(out)], []);
 });

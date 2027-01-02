@@ -4343,6 +4343,34 @@ test('кабинет учителя: свой логин, в меню «Сего
 });
 
 // 02.01 (находки «учеников»): на телефоне верх слайдов был срезан, форма промпта сжата в полоску 22 px, карточки уходили за край
+// 02.01: у слайдов без подзаголовка на телефоне крупно стояло «undefined» («Старт», почти все слайды). Каждый слайд каждого урока, телефон и ноутбук
+test('все слайды всех уроков: на экране нет undefined, null, NaN и [object Object], буквы не цвета фона', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 1_800_000 }, async () => {
+  const dist = path.join(ROOT, 'dist');
+  const ids = ['start', 'html', 'htmlx', 'git', 'js', 'ts', 'react', 'node', 'nest'].flatMap((t) => fs.readdirSync(path.join(dist, t)).filter((n) => /^\d\d$/.test(n)).map((n) => t + '/' + n)).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
+  // слово из текста самого урока не ошибка: ищем его там вместе с соседними буквами, одинокое слово как отдельную строку. Код не смотрим
+  const scan = (src) => `(() => { const bad = [], re = /\\b(undefined|null|NaN)\\b|\\[object Object\\]/, flat = (t) => t.replace(/<\\/?[a-z][^>]*>|^→ |[\\\\\`"*]/gi, '').replace(/\\s+/g, ' ');
+    const raw = JSON.stringify(LESSON) + ${JSON.stringify(src)}, text = flat(raw);
+    const fine = (t) => { const m = re.exec(t); return t === m[0] ? ['"', "'", '\`', '>'].some((q) => raw.includes(q + t + (q === '>' ? '<' : q))) : t.includes(' · ') ? t.split(' · ').every((x) => !re.test(x) || fine(x)) : text.includes(t.slice(Math.max(0, m.index - 8), m.index + m[0].length + 8).trim()); };
+    slides.forEach((s, i) => { go(i); for (const k of MOBILE ? [0, maxStep(s)] : [0]) { if (k) stepBy(k);
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      const same = (el) => { const c = getComputedStyle(el).color; for (let e = el; e; e = e.parentElement) { const g = getComputedStyle(e); if (g.backgroundImage !== 'none') return false; if (g.backgroundColor !== 'rgba(0, 0, 0, 0)') return g.backgroundColor === c; } };
+      while ((n = w.nextNode())) if (n.data.trim() && n.parentElement.closest('#stage') && n.parentElement.checkVisibility() && same(n.parentElement)) bad.push('слайд ' + (i + 1) + ' шаг ' + k + ': буквы цвета фона: ' + n.data.trim().slice(0, 40)); else if (re.test(n.data) && !n.parentElement.closest('pre, code, script, style, .code-window, .token') && !fine(flat(n.data).trim())) bad.push('слайд ' + (i + 1) + ' шаг ' + k + ': ' + n.data.trim().slice(0, 60)); } });
+    return [...new Set(bad)]; })()`;
+  const all = [];
+  try {
+    for (const id of ids) {
+      await phone(390); await open('/' + id + '/?self');
+      const file = path.join(ROOT, 'course', id, 'lesson.js'), src = scan(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
+      assert.ok(await waitFor('window.__deckReady && typeof slides !== "undefined" && MOBILE', 20_000), id + ' открыт');
+      for (const at of ['телефон', 'ноутбук']) {
+        if (at === 'ноутбук') { await wide(); assert.ok(await waitFor('!MOBILE', 10_000)); }
+        all.push(...(await evaluate(src) || ['обход не прошёл']).map((x) => id + ' ' + at + ' ' + x));
+      }
+    }
+  } finally { await wide(); }
+  assert.deepEqual(all, []);
+});
+
 ui('пробный урок с телефона: слайды видны целиком, промпт заполняется; другой файл заменяет сайт; ссылка с ошибкой названа', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   try {
@@ -4551,33 +4579,6 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await waitFor('document.querySelector("#notes").matches(":popover-open") && /Следующий урок/.test(document.querySelector("#notes").textContent) && /Тест: JavaScript #14/.test(document.querySelector("#notes").textContent)'), 'колокольчик: следующий урок и несданный тест');
     await evaluate('document.querySelector("#notes").hidePopover()');
     // смена темы: переключается сразу и запоминается на устройстве
-// 02.01: у слайдов без подзаголовка на телефоне крупно стояло «undefined» («Старт», почти все слайды). Каждый слайд каждого урока, телефон и ноутбук
-test('все слайды всех уроков: на экране нет undefined, null, NaN и [object Object]', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 1_800_000 }, async () => {
-  const dist = path.join(ROOT, 'dist');
-  const ids = ['start', 'html', 'htmlx', 'git', 'js', 'ts', 'react', 'node', 'nest'].flatMap((t) => fs.readdirSync(path.join(dist, t)).filter((n) => /^\d\d$/.test(n)).map((n) => t + '/' + n)).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
-  // слово из текста самого урока не ошибка: ищем его там вместе с соседними буквами, одинокое слово как отдельную строку. Код не смотрим
-  const scan = (src) => `(() => { const bad = [], re = /\\b(undefined|null|NaN)\\b|\\[object Object\\]/, flat = (t) => t.replace(/<[^>]*>|[\\\\\`"*]/g, '').replace(/\\s+/g, ' ');
-    const raw = JSON.stringify(LESSON) + ${JSON.stringify(src)}, text = flat(raw);
-    const fine = (t) => { const m = re.exec(t); return t === m[0] ? ['"', "'", '\`', '>'].some((q) => raw.includes(q + t + (q === '>' ? '<' : q))) : t.includes(' · ') ? t.split(' · ').every((x) => !re.test(x) || fine(x)) : text.includes(t.slice(Math.max(0, m.index - 8), m.index + m[0].length + 8).trim()); };
-    slides.forEach((s, i) => { go(i); for (const k of MOBILE ? [0, maxStep(s)] : [0]) { if (k) stepBy(k);
-      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
-      while ((n = w.nextNode())) if (re.test(n.data) && !n.parentElement.closest('pre, code, script, style, .code-window') && !fine(flat(n.data).trim())) bad.push('слайд ' + (i + 1) + ' шаг ' + k + ': ' + n.data.trim().slice(0, 60)); } });
-    return [...new Set(bad)]; })()`;
-  const all = [];
-  try {
-    for (const id of ids) {
-      await phone(390); await open('/' + id + '/?self');
-      const file = path.join(ROOT, 'course', id, 'lesson.js'), src = scan(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '');
-      assert.ok(await waitFor('window.__deckReady && typeof slides !== "undefined" && MOBILE', 20_000), id + ' открыт');
-      for (const at of ['телефон', 'ноутбук']) {
-        if (at === 'ноутбук') { await wide(); assert.ok(await waitFor('!MOBILE', 10_000)); }
-        all.push(...(await evaluate(src) || ['обход не прошёл']).map((x) => id + ' ' + at + ' ' + x));
-      }
-    }
-  } finally { await wide(); }
-  assert.deepEqual(all, []);
-});
-
     const was = await evaluate('document.documentElement.classList.contains("dark") ? "dark" : "light"');
     await tap('#themeBtn');
     assert.ok(await waitFor(`document.documentElement.classList.contains("${was === 'dark' ? 'light' : 'dark'}") && !document.documentElement.classList.contains("${was}") && localStorage.getItem("ml_theme") === "${was === 'dark' ? 'light' : 'dark'}"`), 'тема сменилась и запомнена');
