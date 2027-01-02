@@ -4128,6 +4128,12 @@ ui('общий компьютер на уроке: «не вы?» вторым �
     assert.match(await evaluate(chip), /Беков[\s\S]*выйти\?/, 'спрашиваем ещё раз');
     assert.equal(await evaluate(box), was, 'плашка не сдвинулась');
     await sleep(700); await tap('[data-a=me]');
+    // 02.01: главная практика была набрана 7-10 пикселями, а дом на слайдах HTML, CSS и JavaScript стоял с ноготь
+    assert.deepEqual(await evaluate("[...document.querySelectorAll('.slide.is-active .brief-layout--five :is(label, input, textarea, button, a, em, pre, span, b)')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.outerHTML.slice(0, 80))"), [], 'промпт читается');
+    await evaluate("location.hash = '#slide-13'");
+    assert.ok(await waitFor("document.querySelector('.slide.is-active .house-media img')?.getBoundingClientRect().width > 250"), 'дом во всю ширину');
+    await evaluate("location.hash = '#slide-19'");
+    await waitFor("document.querySelector('.slide.is-active')?.dataset.slide === '19'"); await sleep(500);
     assert.ok(await waitFor('document.querySelector("#attMail")'), 'вход заново');
     assert.deepEqual(await evaluate("['mlp_me', 'mlp_acc', 'mlp_who'].map((k) => localStorage.getItem(k))"), [null, null, null], 'кабинет и практика тоже забыли');
     // «онлайн» в плашке: снова «Где вы на уроке?», и код с экрана для ноутбука
@@ -4199,6 +4205,12 @@ test('кабинет ученика: меню разделов, главная �
   try {
     await open(link.path, { teacher: false });
     assert.ok(await waitFor('document.querySelector(".me-home .me-do") && document.querySelector(".me-prog")'), 'главная: урок и уроки курса');
+    // второе касание двойного нажатия по «Вопрос» попадает в фон окна: оно не закрывается; отдельное касание мимо закрывает
+    const beside = async () => { for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: 4, y: 4, button: 'left', clickCount: 1 }); };
+    await tap('[data-a=q]'); await beside();
+    assert.ok(await evaluate('!!document.querySelector("#attQText")'), 'окно вопроса осталось');
+    await sleep(700); await beside();
+    assert.ok(await waitFor('!document.querySelector("#attQText")'), 'касание мимо окна закрывает');
     // главная без карточек (docs/UX.md §5д2): четыре вещи — дело, уроки, картинка цели, следующий урок; расписания и списка заданий на ней нет
     assert.ok(await evaluate('document.querySelectorAll(".me-page .me-card, .me-sched, .me-todo").length === 0 && /Следующий урок/.test(document.querySelector(".me-do .me-label").textContent) && /JavaScript #15/.test(document.querySelector(".me-do-sub").textContent)'), 'на главной нет карточек, расписания и списка заданий; урок — главным в сцене');
     // полоса меню (docs/UX.md §5д2): по центру три раздела, текущий отмечен, у «Заданий» — сколько их; справа в одном стиле — дни подряд, уведомления, смена темы, профиль

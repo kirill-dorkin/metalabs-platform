@@ -232,7 +232,7 @@
 | `course/scripts/dev/shot.sh` | Скриншот слайда: ./scripts/dev/shot.sh html/01 <слайд> <шаг 0..> <light/dark> out.png |
 | `course/scripts/export-quizzes.mjs` | Собирает тесты уроков (track/NN/quiz.json) в один банк для приложения ml-quiz |
 | `course/scripts/lesson-rules.mjs` | Проверка уроков по правилам презентации (SPEC.md, модуль 6): дополняет lint-slides.mjs |
-| `course/scripts/lib/grading.mjs` | Копия CSS-движка оценки из ml-program (src/grading/css.js) + проверка вложенности из src/grading/html.js |
+| `course/scripts/lib/grading.mjs` | Ссылка на проверку CSS и вложенности из `engine/graders` для `verify.mjs` (до 02.01 была своя копия) |
 | `course/scripts/lint-slides.mjs` | Проверка слайдов по правилу «на слайде нет ничего необъявленного и непройденного» |
 | `course/scripts/projects/make-stages.mjs` | Срезы проекта-марафона по этапам из готового эталона |
 | `course/scripts/projects/shot.mjs` | Скриншоты страницы в системном Chrome (без puppeteer): протокол DevTools через WebSocket |

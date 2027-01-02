@@ -23,7 +23,19 @@
     + '.lesson-body .slide :is(.ai-chapter,.wheel2,.brief-layout--five,.brief-form,.brief-panel,.slide-publish-container){height:auto;max-height:none;overflow:visible}'
     + '.lesson-body .slide>:is(.ai-chapter,.wheel2,.route-showcase){height:auto;max-height:none;overflow:visible}'
     + '.lesson-body .live-prompt{height:auto;max-height:none}}'
-    + '@media (max-width:900px){.lesson-body .slide :is(.fs-scope-cards,.fs-specialize-clean,.fs-specialize-paths,.technology-cards,.lab-layout){grid-template-columns:minmax(0,1fr)}}';
+    + '@media (max-width:900px){.lesson-body .slide :is(.fs-scope-cards,.fs-specialize-clean,.fs-specialize-paths,.technology-cards,.lab-layout){grid-template-columns:minmax(0,1fr)}'
+    // дом во всю ширину, текст под ним; номер слайда не ложится на подпись; имя файла целиком
+    + '.lesson-body .house-layout>.house-body{grid-template-columns:minmax(0,1fr)}.lesson-body .house-layout>.house-body>.house-copy{min-height:0}'
+    + '.lesson-body .slide>.eyebrow{max-width:calc(100% - 96px);letter-spacing:.06em;line-height:1.3}'
+    + '.lesson-body .selected-file{grid-template-columns:auto minmax(0,1fr)}.lesson-body .selected-file__status{grid-column:2}.lesson-body .selected-file__meta b{white-space:normal;overflow-wrap:anywhere}'
+    // главная практика: было 7-10 пикселей; 16 в полях ещё и не даёт iPhone приближать страницу при наборе
+    + '.lesson-body .brief-layout--five{grid-template-columns:minmax(0,1fr)}.lesson-body .brief-form{min-width:0;box-sizing:border-box}.lesson-body :is(.brief-form,.brief-panel){grid-template-columns:minmax(0,1fr)}.lesson-body :is(.brief-form,.brief-panel)>*{min-width:0;max-width:100%}'
+    + '.lesson-body .brief-layout--five :is(label,button,a,small,span){font-size:14px}.lesson-body .brief-layout--five :is(input,textarea,select){font-size:16px}'
+    + '.lesson-body .brief-layout--five :is(em,.brief-optional,.brief-stepper b,.brief-stepper span){font-size:12px}.lesson-body .brief-layout--five b{font-size:12px}.lesson-body .brief-layout--five .live-prompt,.lesson-body .brief-layout--five .live-prompt *{font-size:14px}'
+    + '.lesson-body .brief-form .brief-form-nav{grid-template-columns:auto minmax(0,1fr) auto}.lesson-body .brief-form .brief-form-nav :is(span,button){white-space:nowrap;width:auto;min-width:0}}'
+    // на ноутбуке уже 1500 подсказка «F полный экран» уходила под панель листания; клавиши те же по кнопке «?»
+    + '@media (max-width:1500px){.lesson-body .shortcut-tip{display:none}}'
+    + '.lesson-body .wheel2-empty :is(b,span){position:static;width:auto;height:auto;text-shadow:none}';
   document.head.append(phone);
 
   // ───────── публикация сайта гостя (02.01)
@@ -197,7 +209,8 @@
     try { if (localStorage.getItem(MARK) !== code) clean(DECK.slice(0, 4).some((k) => (localStorage.getItem(k) || '[]') !== '[]')); } catch (e) { /* хранилище закрыто */ }
     document.addEventListener('ml-guest-out', () => clean(true));
     const st = document.createElement('style'); // плашка «Вы гость урока» — над кнопками листания презентации, а не поверх них
-    st.textContent = 'body.lesson-body .att-chip{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}';
+    st.textContent = 'body.lesson-body .att-chip{top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}'
+      + '@media (min-width:1200px){body.lesson-body .att-chip{left:auto;right:14px;bottom:14px;max-width:calc(50vw - 414px)}}';
     document.head.append(st);
     const sc = document.createElement('script');
     sc.src = '/app/attend.js'; sc.dataset.code = code; sc.dataset.mode = 'live';
