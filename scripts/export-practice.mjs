@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runMarkup } from '../engine/markup-check.js';
-import { jsSpec, runJs, alignSteps, specLine } from '../engine/js-check.js';
+import { jsSpec, runJs, alignSteps, specLine, askOf } from '../engine/js-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = path.join(ROOT, 'course');
@@ -139,7 +139,7 @@ export function exportPractice({ log = console.log } = {}) {
         if (!steps.length) { problems++; log('✗ ' + id + ' ' + part + ': в заготовке нет шагов «── ШАГ N · … ──»'); continue; }
         (out[id] ||= {})[part] = {
           steps: steps.map(({ n: k, title, what = '', how = '', hint = '', see = '', file }) => ({ n: k, title, what, how, hint, see, file, checked: want.some((w) => w.step === k) && !doneInStart.has(k) })),
-          want, check,
+          want, check, ...askOf(start),
           files: Object.keys(start).filter((f) => TEXT.test(f)), given: Object.keys(start),
         };
       }
@@ -205,7 +205,7 @@ export async function exportJs({ log = console.log } = {}) {
       if (startSteps.every((x) => x.ok)) { log('· ' + id + ' ' + part + ' — пропуск: заготовка проходит все шаги'); continue; }
       const done0 = new Set(startSteps.filter((x) => x.ok).map((x) => x.n));
       (out[id] ||= {})[part] = {
-        mode: 'js', ...task,
+        mode: 'js', ...task, ...askOf(entry ? jsFiles(mdir) : { 'script.js': spec }),
         steps: steps.map(({ n: k, title, what, how, hint, see, act }) => ({ n: k, title, what, how: [how, act && 'Действие: ' + act].filter(Boolean).join('\n'), hint, see, file: entry || 'script.js', checked: want.some((w) => w.step === k) && !done0.has(k) })),
         want, files: entry ? Object.keys(jsFiles(mdir)) : ['script.js'],
       };

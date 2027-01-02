@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
-import { jsSpec } from '../engine/js-check.js';
+import { jsSpec, askOf } from '../engine/js-check.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REACT = path.join(ROOT, 'course', 'react');
@@ -125,7 +125,7 @@ export function exportReact({ log = console.log } = {}) {
           n: x.n, title: x.title, what: x.what, how: [x.how, x.act && 'Действие: ' + x.act].filter(Boolean).join(' '), hint: x.hint,
           see: [x.see, page[x.n]].filter(Boolean).join(' · '), checked: checked.includes(x.n), ...(s.after[x.n]?.length ? { after: s.after[x.n] } : {}),
         })),
-        files: Object.keys(src),
+        files: Object.keys(src), ...askOf(src),
         base: { ...src, ...readDir(path.join(mdir, 'public'), 'public/') },
         spec: {
           entry, libs: [...new Set(['core', ...Object.keys(pkg).map((k) => LIBS[k]).filter(Boolean)])], ...(console_ ? { console: true } : {}),

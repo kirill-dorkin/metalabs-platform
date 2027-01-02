@@ -117,9 +117,9 @@ export function openRepo(files) {
     remotes: [...config.matchAll(/^\[remote "([^"]+)"\]/gm)].map((m) => m[1]),
     commit, tree, blob: (sha) => read(sha).data,
     // история от HEAD: все достижимые коммиты (новые сверху — по порядку обхода родителей)
-    log() {
-      if (!head) return [];
-      const seen = new Set(), out = [], queue = [head];
+    log(from = head) {
+      if (!from) return [];
+      const seen = new Set(), out = [], queue = [from];
       while (queue.length && out.length < 500) {
         const s = queue.shift();
         if (seen.has(s)) continue;

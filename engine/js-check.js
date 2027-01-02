@@ -29,6 +29,12 @@ export function specLine(text, key, line, prev, col, width) {
   return text + (own ? '\n' : ' ') + body;
 }
 
+// Файл заготовки, где ученику оставлены письменные вопросы: { ask: 'script.js' } или {}
+export function askOf(files) {
+  const f = Object.keys(files).find((x) => /── ВОПРОСЫ \(ответьте/.test(files[x]));
+  return f ? { ask: f } : {};
+}
+
 export function jsSpec(spec) {
   const steps = [], sync = [], timed = [];
   const lines = String(spec).split('\n');

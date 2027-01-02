@@ -1,0 +1,6 @@
+[
+  {"step": 4, "file": "README.md", "re": "^\\s*#\\s*Барбершоп Усы", "text": "заголовок «# Барбершоп Усы» в README.md"},
+  {"step": 4, "file": "README.md", "re": "Сайт:?[\\s\\S]{0,80}https:\\/\\/[\\w.-]+\\.github\\.io", "text": "строка «Сайт:» и адрес https://….github.io в README.md"},
+  {"step": 5, "file": "index.html", "re": "700(\\s|&nbsp;)*сом", "text": "цена 700 сом в index.html"},
+  {"step": 7, "file": "index.html", "re": "<img[^>]*\\ssrc\\s*=\\s*[\"\\']?(\\.\\/)?img\\/Logo\\.svg", "exact": true, "text": "картинка с адресом img/Logo.svg в index.html (буквы как в имени файла)"}
+]

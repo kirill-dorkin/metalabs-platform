@@ -1,0 +1,5 @@
+[
+  {"step": 4, "file": "index.html", "re": "Борода:?\\s*300\\s*сом", "text": "строка «Борода: 300 сом» в index.html"},
+  {"step": 5, "file": "style.css", "re": "28px", "text": "размер текста 28px в style.css"},
+  {"step": 7, "file": "index.html", "re": "href\\s*=\\s*[\"\\']?tel:", "text": "ссылка для звонка tel: в index.html"}
+]

@@ -95,6 +95,12 @@
     {
      "step": 2,
      "text": ".gitignore: notes.txt"
+    },
+    {
+     "step": 5,
+     "file": "style.css",
+     "re": "#2f6f57",
+     "text": "цвет h1 #2f6f57 в style.css"
     }
    ]
   },
@@ -279,6 +285,24 @@
     {
      "step": 2,
      "text": ".gitignore: drafts/"
+    },
+    {
+     "step": 4,
+     "file": "index.html",
+     "re": "Борода:?\\s*300\\s*сом",
+     "text": "строка «Борода: 300 сом» в index.html"
+    },
+    {
+     "step": 5,
+     "file": "style.css",
+     "re": "28px",
+     "text": "размер текста 28px в style.css"
+    },
+    {
+     "step": 7,
+     "file": "index.html",
+     "re": "href\\s*=\\s*[\"\\']?tel:",
+     "text": "ссылка для звонка tel: в index.html"
     }
    ]
   }
@@ -336,7 +360,7 @@
      "hint": "",
      "see": "",
      "file": "TASK.md",
-     "checked": true
+     "checked": false
     },
     {
      "n": 6,
@@ -367,7 +391,7 @@
      "text": "в последнем коммите: README.md"
     },
     {
-     "step": 5,
+     "step": 1,
      "text": "в последнем коммите: index.html"
     },
     {
@@ -381,6 +405,18 @@
     {
      "step": 4,
      "text": "отправлено на GitHub: да"
+    },
+    {
+     "step": 2,
+     "file": "README.md",
+     "re": "Кофейня Утро",
+     "text": "строка «Кофейня Утро» в README.md"
+    },
+    {
+     "step": 6,
+     "file": "README.md",
+     "re": "Свежий кофе каждый день",
+     "text": "строка «Свежий кофе каждый день» в README.md"
     }
    ]
   },
@@ -443,7 +479,7 @@
      "text": "в последнем коммите: index.html"
     },
     {
-     "step": 4,
+     "step": 1,
      "text": "в последнем коммите: style.css"
     },
     {
@@ -453,6 +489,12 @@
     {
      "step": 1,
      "text": "отправлено на GitHub: да"
+    },
+    {
+     "step": 4,
+     "file": "index.html",
+     "re": "0555[\\s()-]*12[\\s-]*34[\\s-]*56",
+     "text": "телефон 0555 12 34 56 в index.html"
     }
    ]
   },
@@ -589,6 +631,31 @@
     {
      "step": 2,
      "text": "отправлено на GitHub: да"
+    },
+    {
+     "step": 4,
+     "file": "README.md",
+     "re": "^\\s*#\\s*Барбершоп Усы",
+     "text": "заголовок «# Барбершоп Усы» в README.md"
+    },
+    {
+     "step": 4,
+     "file": "README.md",
+     "re": "Сайт:?[\\s\\S]{0,80}https:\\/\\/[\\w.-]+\\.github\\.io",
+     "text": "строка «Сайт:» и адрес https://….github.io в README.md"
+    },
+    {
+     "step": 5,
+     "file": "index.html",
+     "re": "700(\\s|&nbsp;)*сом",
+     "text": "цена 700 сом в index.html"
+    },
+    {
+     "step": 7,
+     "file": "index.html",
+     "re": "<img[^>]*\\ssrc\\s*=\\s*[\"\\']?(\\.\\/)?img\\/Logo\\.svg",
+     "exact": true,
+     "text": "картинка с адресом img/Logo.svg в index.html (буквы как в имени файла)"
     }
    ]
   }
@@ -666,7 +733,7 @@
      "hint": "",
      "see": "git branch печатает одну ветку: * main",
      "file": "TASK.md",
-     "checked": true
+     "checked": false
     }
    ],
    "want": [
@@ -699,8 +766,26 @@
      "text": "в последнем коммите: index.html"
     },
     {
-     "step": 7,
+     "step": 1,
      "text": "в последнем коммите: style.css"
+    },
+    {
+     "step": 2,
+     "file": "index.html",
+     "re": "Меню",
+     "text": "раздел «Меню» в index.html"
+    },
+    {
+     "step": 6,
+     "file": "index.html",
+     "re": "(?<![\\s\\S])(?![\\s\\S]*(<<<<<<<|^=======\\s*$|>>>>>>>))",
+     "text": "в index.html нет строк <<<<<<<, ======= и >>>>>>>"
+    },
+    {
+     "step": 6,
+     "file": "index.html",
+     "re": "<h1[^>]*>[^<]*☕[^<]*8:00",
+     "text": "заголовок «Кофейня Утро ☕ с 8:00» в index.html"
     }
    ]
   },
@@ -767,6 +852,18 @@
     {
      "step": 2,
      "text": "в последнем коммите: style.css"
+    },
+    {
+     "step": 2,
+     "file": "index.html",
+     "re": "Бишкеке",
+     "text": "строка «Работаю в Бишкеке.» в index.html"
+    },
+    {
+     "step": 2,
+     "file": "style.css",
+     "re": "#7a3b5e",
+     "text": "цвет h1 #7a3b5e в style.css"
     }
    ]
   },
@@ -897,6 +994,36 @@
     {
      "step": 6,
      "text": "отправлено на GitHub: да"
+    },
+    {
+     "step": 2,
+     "file": "contacts.html",
+     "re": "<h1[^>]*>\\s*Контакты",
+     "text": "заголовок h1 «Контакты» в contacts.html"
+    },
+    {
+     "step": 2,
+     "file": "contacts.html",
+     "re": "href\\s*=\\s*[\"\\']?tel:",
+     "text": "ссылка для звонка tel: в contacts.html"
+    },
+    {
+     "step": 2,
+     "file": "index.html",
+     "re": "href\\s*=\\s*[\"\\']?(\\.\\/)?contacts\\.html",
+     "text": "ссылка на contacts.html в index.html"
+    },
+    {
+     "step": 6,
+     "file": "index.html",
+     "re": "(?<![\\s\\S])(?![\\s\\S]*(<<<<<<<|^=======\\s*$|>>>>>>>))",
+     "text": "в index.html нет строк <<<<<<<, ======= и >>>>>>>"
+    },
+    {
+     "step": 6,
+     "file": "index.html",
+     "re": "700(\\s|&nbsp;)*сом,?\\s*с мыть[её]м",
+     "text": "цена «700 сом, с мытьём» в index.html"
     }
    ]
   }
@@ -974,7 +1101,7 @@
      "hint": "",
      "see": "",
      "file": "TASK.md",
-     "checked": true
+     "checked": false
     }
    ],
    "want": [
@@ -1003,7 +1130,7 @@
      "text": "в последнем коммите: menu.html"
     },
     {
-     "step": 7,
+     "step": 1,
      "text": "в последнем коммите: style.css"
     },
     {
@@ -1013,6 +1140,18 @@
     {
      "step": 1,
      "text": "отправлено на GitHub: да"
+    },
+    {
+     "step": 3,
+     "file": "index.html",
+     "re": "<h1[^>]*>[^<]*Хлеб из печи с 7 утра",
+     "text": "заголовок «Хлеб из печи с 7 утра» в index.html"
+    },
+    {
+     "step": 3,
+     "file": "menu.html",
+     "re": "<h1[^>]*>[^<]*Наша выпечка",
+     "text": "заголовок «Наша выпечка» в menu.html"
     }
    ]
   }

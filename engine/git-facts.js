@@ -14,10 +14,14 @@ export function hasFact(want, facts) {
   return merges ? facts.some((f) => Number(/^слияний: (\d+)$/.exec(f)?.[1]) >= Number(merges[1])) : facts.some((f) => key(f) === key(want));
 }
 
+// Что написано в файле последнего коммита (02.01: логотипа на странице нет, цена прежняя, а «Все шаги выполнены»).
+// w: { file, re, exact }; комментарии HTML не считаются. exact: большие и маленькие буквы важны (путь к файлу на GitHub Pages)
+export const inside = (w, read) => read(w.file) !== null && new RegExp(w.re, w.exact ? 'm' : 'mi').test(read(w.file).replace(/<!--[\s\S]*?-->/g, ''));
+
 // files — содержимое папки .git ({ путь от .git: Buffer }); absent — файлы, которых в коммите быть не должно (из задания)
 export function gitFacts(files, { absent = [] } = {}) {
   const r = openRepo(files);
-  if (!r.head) return { facts: ['коммитов: 0'], error: null };
+  if (!r.head) return { facts: ['коммитов: 0'], error: null, read: () => null };
   const log = r.log();
   const tree = r.tree(r.commit(r.head).tree);
   const out = [];
@@ -32,7 +36,14 @@ export function gitFacts(files, { absent = [] } = {}) {
   const origin = r.remotes.includes('origin');
   out.push('связан с GitHub: ' + (origin ? 'да' : 'нет'));
   if (origin) out.push('отправлено на GitHub: ' + (r.branch && r.refs['refs/remotes/origin/' + r.branch] === r.head ? 'да' : 'нет'));
-  return { facts: [...new Set(out)] };
+  // что именно не совпало с GitHub: ahead — подписи коммитов, которых там нет (новые сверху), behind — на GitHub есть то, чего нет здесь (02.01)
+  const there = r.branch && r.refs['refs/remotes/origin/' + r.branch];
+  let push = null;
+  if (origin && there && there !== r.head) try {
+    const theirs = new Set(r.log(there).map((c) => c.sha));
+    push = { ahead: log.filter((c) => !theirs.has(c.sha)).map((c) => c.subject), behind: !log.some((c) => c.sha === there) };
+  } catch { /* коммита с GitHub в архиве нет */ }
+  return { facts: [...new Set(out)], push, read: (f) => (tree[f] ? r.blob(tree[f]).toString('utf8') : null) };
 }
 
 // Шаги TASK.md: «── ШАГ N · НАЗВАНИЕ ──», «Что:», «Как:», «Подсказка:», «Проверьте:» (+ строки-продолжения с отступом)

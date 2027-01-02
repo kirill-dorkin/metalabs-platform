@@ -271,6 +271,41 @@ test('практика Git: история из папки .git — коммит
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 
+// 02.01: цена не изменена, README пустой, логотипа нет, последний push забыт, а было «Все шаги выполнены» или «создайте репозиторий»
+test('практика Git: содержимое файлов последнего коммита, забытый push и маркеры конфликта видны в своём шаге', { skip: !hasGit && 'нет git или bash' }, async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mlg-'));
+  let k = 0;
+  const grade = async (n, part, ...edits) => {
+    const box = path.join(tmp, String(++k)), work = path.join(box, part), C = new URL(`../../course/git/${n}/`, import.meta.url).pathname;
+    fs.cpSync(C + 'materials/' + part, work, { recursive: true });
+    let sh = fs.readFileSync(C + `teacher/${part}-solution.sh`, 'utf8');
+    for (const [from, to] of edits) { assert.ok(sh.includes(from), from); sh = sh.replace(from, to); }
+    fs.writeFileSync(path.join(box, 's.sh'), sh);
+    execSync('bash ../s.sh', { cwd: work, env: { PATH: process.env.PATH, HOME: box, GIT_CONFIG_NOSYSTEM: '1', LC_ALL: 'C' }, stdio: 'pipe' });
+    const files = Object.fromEntries(fs.readdirSync(work, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(work, f)).isFile()).map((f) => ['hw/' + f, fs.readFileSync(path.join(work, f))]));
+    const r = await practice.grade('git/' + n, part, files);
+    return { ...r, bad: r.steps.filter((s) => s.state === 'bad').map((s) => s.n) };
+  };
+  try {
+    assert.deepEqual((await grade('02', 'homework')).bad, []);
+    let r = await grade('02', 'homework', ['git commit -q -m "Логотип на сайте"\ngit push -q 2>/dev/null', 'git commit -q -m "Логотип на сайте"']);
+    assert.deepEqual(r.bad, [7]);
+    assert.match(r.first.mine.join(), /не отправлен коммит «Логотип на сайте».*git push/);
+    assert.deepEqual((await grade('02', 'homework', ["'# Барбершоп Усы\\n\\nСайт: https://emir.github.io/barbershop/\\n'", "'привет\\n'"])).bad, [4]);
+    r = await grade('02', 'homework', ['sed -i.bak \'s|  <h1>|  <img src="img/Logo.svg"', 'sed -i.bak \'s|  <h1>|  <img src="img/logo.svg"']);
+    assert.deepEqual(r.bad, [7], 'на Pages картинки с другим регистром не будет');
+    assert.match(r.first.expected.join() + r.first.mine.join(), /img\/Logo\.svg.*сделайте коммит/);
+    // отправлена не вся работа, но ни разу: шаг 2
+    assert.deepEqual((await grade('02', 'homework', ['git remote add origin ../github.git', 'git remote add github ../github.git'], ['git push -q -u origin main', 'git push -q -u github main'])).bad, [2]);
+    // сайт на Pages машина не видит: шаг не в счёте
+    r = await grade('02', 'joint');
+    assert.equal(r.steps.find((s) => s.n === 5).state, 'skip');
+    assert.equal(r.done, r.total);
+    r = await grade('03', 'joint', ['awk \'/^<<<<<<</', 'true || awk \'/^<<<<<<</'], [' && mv index.tmp index.html', '']);
+    assert.deepEqual(r.bad, [6], 'в коммите остались маркеры конфликта');
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+});
+
 test('JS #21: забыли export / опечатка в import — понятная ошибка, как в браузере', async () => {
   const L = new URL('../../course/js/21/teacher/joint-solution/', import.meta.url).pathname;
   const base = Object.fromEntries(fs.readdirSync(L).map((f) => [f, fs.readFileSync(L + f, 'utf8')]));

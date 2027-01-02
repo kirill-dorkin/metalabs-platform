@@ -267,3 +267,13 @@ test('TypeScript: строка ошибки из файла ученика и с
   assert.ok(r.empty, 'прислали один main.ts: не оценка');
   assert.match(r.notes[0], /^Не хватает файла src\/types\.ts\. Пришлите все файлы/);
 });
+
+// 02.01: письменные вопросы были только в конце кода, ученик сдавал работу, не узнав о них
+test('в последнем шаге сказано о вопросах в конце файла, если они там есть; сравнению это не мешает', () => {
+  const last = (id) => available(id).homework.steps.at(-1).what;
+  for (const [id, f] of [['html/01', 'index.html'], ['js/05', 'script.js'], ['react/03', 'src/']]) assert.match(last(id), new RegExp('ответьте на вопросы: они в конце файла ' + f), id);
+  const steps = available('html/01').homework.steps;
+  assert.equal(steps.filter((s) => /ответьте на вопросы/.test(s.what || '')).length, 1);
+  assert.doesNotMatch(JSON.stringify(steps), /строка ниже/);
+  assert.doesNotMatch(available('html/01').joint.steps.at(-1).what || '', /ответьте на вопросы/);
+});

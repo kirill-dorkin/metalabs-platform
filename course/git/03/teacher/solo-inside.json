@@ -1,0 +1,4 @@
+[
+  {"step": 2, "file": "index.html", "re": "Бишкеке", "text": "строка «Работаю в Бишкеке.» в index.html"},
+  {"step": 2, "file": "style.css", "re": "#7a3b5e", "text": "цвет h1 #7a3b5e в style.css"}
+]

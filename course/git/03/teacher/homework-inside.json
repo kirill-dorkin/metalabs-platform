@@ -1,0 +1,7 @@
+[
+  {"step": 2, "file": "contacts.html", "re": "<h1[^>]*>\\s*Контакты", "text": "заголовок h1 «Контакты» в contacts.html"},
+  {"step": 2, "file": "contacts.html", "re": "href\\s*=\\s*[\"\\']?tel:", "text": "ссылка для звонка tel: в contacts.html"},
+  {"step": 2, "file": "index.html", "re": "href\\s*=\\s*[\"\\']?(\\.\\/)?contacts\\.html", "text": "ссылка на contacts.html в index.html"},
+  {"step": 6, "file": "index.html", "re": "(?<![\\s\\S])(?![\\s\\S]*(<<<<<<<|^=======\\s*$|>>>>>>>))", "text": "в index.html нет строк <<<<<<<, ======= и >>>>>>>"},
+  {"step": 6, "file": "index.html", "re": "700(\\s|&nbsp;)*сом,?\\s*с мыть[её]м", "text": "цена «700 сом, с мытьём» в index.html"}
+]
