@@ -1,7 +1,7 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc, highlight, tintField, detectLang, waiting, here, toApp } from '/app/core.js';
+import { esc, highlight, codeInText, tintField, detectLang, waiting, here, toApp } from '/app/core.js';
 import { teaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -26,7 +26,7 @@ function markGiven(html, given) {
   }
   return html;
 }
-const rich = (t, given = []) => String(t).split(IN_TEXT).map((p, i) => (i % 2 ? `<code>${inl(p[0] === '`' ? p.slice(1, -1) : p)}</code>` : markGiven(esc(p), given))).join('');
+const rich = (t, given = []) => String(t).split(IN_TEXT).map((p, i) => (i % 2 ? `<code>${inl(p[0] === '`' ? p.slice(1, -1) : p)}</code>` : given.length ? markGiven(esc(p), given) : codeInText(p, cur()?.lang))).join('');
 // вариант ответа, который целиком код («<br>», «</h1>»), показан кодом; фраза с кодом внутри остаётся фразой
 const outside = (t) => t.replace(/"[^"]*"|'[^']*'|>[^<]*</g, '');
 const wordy = (s) => /[а-яё]/i.test(outside(s));

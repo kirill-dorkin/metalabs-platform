@@ -295,8 +295,8 @@ function blockHtml(b, rung) {
 }
 // у каждого урока справа — явная кнопка «Открыть урок»: открыть можно любой урок программы (docs/UX.md §5ж2)
 const openBtn = (id, name) => `<a class="me-open" aria-label="Открыть урок ${esc(name)}" href="#/lesson/${esc(id)}">Открыть урок</a>`;
-// урок, пройденный группой до прихода ученика (before), — «До вас»: не его, без зелёного знака
-const plainRow = (l) => `<div class="me-st me-pl${l.done && !l.before ? '' : ' ahead'}">${stop(l.done && !l.before ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.before ? '<span class="me-state">До вас</span>' : l.done ? '<span class="me-state fine">Пройден</span>' : ''}${openBtn(l.id, l.name)}</div>`;
+// урок, пройденный группой до прихода ученика (before), — «До вас», во время заморозки (away) «Без вас»: не его, без зелёного знака
+const plainRow = (l) => `<div class="me-st me-pl${l.done && !l.before ? '' : ' ahead'}">${stop(l.done && !l.before ? 'lesson' : 'soon', { id: l.id })}<span class="me-cap">${esc(l.name)}</span><h3>${esc(l.title)}</h3>${l.before ? `<span class="me-state">${l.away ? 'Без вас' : 'До вас'}</span>` : l.done ? '<span class="me-state fine">Пройден</span>' : ''}${openBtn(l.id, l.name)}</div>`;
 
 // под путём — оговорка о заработке: откуда цифры и что это не обещание; ступени после курса (с опытом работы) — здесь же, одной строкой
 function payNote(inc) {
@@ -432,7 +432,7 @@ function lessonPageHtml(S) {
     : `<p class="me-lp-novid">${on ? 'Запись появится здесь после урока.' : l?.date && !l.noRecording ? 'Записи урока пока нет: она появится здесь, когда преподаватель её добавит.' : l || info?.done ? 'У этого урока записи нет.' : 'Запись появится здесь после урока в вашей группе.'}</p>`; // без записи окно не занимает полэкрана: задание выше
 
   return `<section class="me-lp">${back}
-    <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${esc((l || info).name)} · ${on ? 'урок идёт' : l?.date ? esc(day(l.date)) : info?.before ? 'до вас' : l || info.done ? 'пройден' : 'ещё впереди'}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
+    <header class="me-lp-head">${stop(l || info.done ? 'lesson' : 'soon', { id, plain: true })}<div><span class="me-cap">${esc((l || info).name)} · ${on ? 'урок идёт' : l?.date ? esc(day(l.date)) : info?.before ? (info.away ? 'без вас' : 'до вас') : l || info.done ? 'пройден' : 'ещё впереди'}</span><h1 class="me-h1">${esc(l ? l.title || l.name : info.title)}</h1></div></header>
     ${player}
     <div class="me-acts me-lp-acts">${pres ? `<a class="action" href="${esc(pres)}">${on ? 'Подключиться к уроку' : 'Открыть презентацию'}</a>` : '<p class="me-lp-soon">Презентация откроется после урока в вашей группе</p>'}${test ? `<a class="action secondary" href="${esc(test)}">${passed ? 'Пройти тест ещё раз' : 'Пройти тест'}</a>` : on ? '<p class="me-lp-soon">Тест откроется после урока</p>' : ''}${id.startsWith('start/') ? '' /* у вводного занятия шпаргалки нет (program.js isIntro) */ : `<a class="action secondary" href="/view/?l=${esc(id)}&p=summary&me=1" target="_blank" rel="noopener">Шпаргалка</a>`}</div>
     ${gradeLine(l)}
