@@ -14,7 +14,9 @@ import * as battles from '../../server/services/battles.js';
 import * as access from '../../server/services/access.js';
 import { signals } from '../../server/services/summary.js';
 import * as learn from '../../server/services/learn.js';
-import { recommend } from '../../server/services/grades.js';
+import { recommend, lessonGrade } from '../../server/services/grades.js';
+import { setDeadlineSince, DEADLINE_SINCE } from '../../server/services/deadlines.js';
+import { COURSE } from '../../server/services/program.js';
 
 const H = 3600_000, DAY = 24 * H, MIN = 60_000;
 const daily = (t) => [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t }));
@@ -500,4 +502,22 @@ test('забыть ученика: номер устройства гостя о
     forgetStudent();
     assert.deepEqual({ ...ls }, {});
   } finally { globalThis.window = had; }
+});
+
+test('ознакомительная неделя: домашнее по желанию, ни срока, ни двойки; сданное оценивается, следующие уроки как раньше', async () => {
+  const last = COURSE.introWeek.at(-1), track = COURSE.tracks.find((t) => t.id === last.split('/')[0]), next = `${track.id}/${String(Number(last.split('/')[1]) + 1).padStart(2, '0')}`;
+  const since = DEADLINE_SINCE, { call, server } = await startServer();
+  try {
+    setDeadlineSince(0);
+    const { g, db, cab } = await setup(call, { position: next });
+    await held(db, g, last, 9); await held(db, g, next, 8.5);
+    const c = await cab(), w = (id) => c.lessons.find((l) => l.lessonId === id).work, advice = (id) => c.grades.recommend.find((x) => x.lessonId === id)?.text || '';
+    assert.deepEqual([w(last).homework.free, w(last).homework.deadline, w(last).grade?.left.includes('homework') ?? false], [true, null, false]);
+    assert.equal(c.lessons.find((l) => l.lessonId === last).steps.hw, null, 'шагом урока не считается');
+    assert.doesNotMatch(advice(last), /домашнее/);
+    assert.deepEqual([w(next).homework.free, w(next).homework.deadline > 0, w(next).grade.left.includes('homework')], [undefined, true, true]);
+    const joint = { mark: 5 };
+    assert.equal(lessonGrade({ joint, homework: { missing: true, free: true } }, { due: true, overdue: true }).mark, 5, 'не сдано: в среднем не участвует');
+    assert.equal(lessonGrade({ joint, homework: { mark: 2, free: true } }, { due: true, overdue: true }).mark, 3, 'сдано: как обычно');
+  } finally { setDeadlineSince(since); server.close(); }
 });

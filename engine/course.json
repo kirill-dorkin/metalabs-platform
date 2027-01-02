@@ -33,6 +33,11 @@
    ]
   }
  ],
+ "introWeek": [
+  "start/01",
+  "start/02",
+  "html/01"
+ ],
  "tracks": [
   {
    "id": "start",

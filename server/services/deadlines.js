@@ -2,14 +2,14 @@
 // на балл меньше»). Срок — начало следующего занятия группы после урока. Не хранится: каждый раз из занятий, расписания, отмен,
 // переносов и каникул (урок перенесли — и срок сдвинулся). У сданной работы запомнено, сдана ли она позже срока (work_submissions.late):
 // расписание потом меняют, а уже поставленная оценка от этого не меняется.
-// Без срока: группа без расписания (пока не провела следующий урок), уроки до ввода правила, урок до прихода ученика в группу.
+// Без срока: ознакомительная неделя (program.js freeHw), группа без расписания (пока не провела следующий урок), уроки до ввода правила, урок до прихода ученика в группу.
 import { getDb } from '../db.js';
 import { canon } from '../../engine/lessons.js';
 import { scheduledSlots } from './attendance.js';
 import { changes } from './sessions.js';
 import * as settings from './settings.js';
 import * as groups from './groups.js';
-import { onPlatform } from './program.js';
+import { onPlatform, freeHw } from './program.js';
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
 const NEAR = 3 * HOUR;   // занятие началось не минута в минуту: трансляция рядом с парой — это она и есть
@@ -37,6 +37,7 @@ export async function ofGroup(group, p, now = Date.now()) {
   const slots = [...scheduledSlots(group.schedule || [], from, now + AHEAD).filter((t) => !off.has(t) && !settings.isOff(hol, t)), ...ch.filter((c) => c.kind === 'move' && c.to >= from).map((c) => c.to)].filter(held);
   const times = [...slots, ...meets.filter((m) => !slots.some((t) => Math.abs(m.at - t) <= NEAR)).map((m) => m.at)].sort((a, b) => a - b);
   for (const l of lessons) {
+    if (freeHw(l.id)) continue; // ознакомительная неделя: домашнее по желанию
     // тот же урок продолжили на следующей паре — домашнее к паре после неё
     const same = (t) => meets.some((m) => m.id === canon(l.id) && Math.abs(m.at - t) <= NEAR);
     const t = times.find((x) => x > l.date + GAP && !same(x));

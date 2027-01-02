@@ -23,6 +23,7 @@ const second = Object.fromEntries((P.stretch || []).flatMap((s) => s.lessons.map
   { after: s.after, track: P.lessons[id].track, n: P.lessons[id].n, title: P.lessons[id].title, ...(P.lessons[id].draft ? { draft: true } : {}) }])));
 const server = {
   blocks,
+  introWeek: P.intro?.lessons || [], // занятия ознакомительной недели (docs/STANDARD.md §2.10)
   tracks: tracks.map((t) => ({ id: t.id, name: t.name, short: t.short || t.name, prefix: t.prefix || t.name, color: t.color, after: t.after || [], ...(t.tab ? { intro: true } : {}), lessons: lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title })) })),
   second,
 };

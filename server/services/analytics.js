@@ -92,7 +92,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   }
   // домашнее задание (22.12, SPEC.md §7.35; Кирилл: «кто требует внимания. Типо не ходят или не сдают дз»): уроки на платформе после
   // начала сдачи в LMS, у которых есть ДЗ и прошла неделя (grades.DUE_DAYS), — без единой сдачи
-  const hwLessons = all.filter((l) => onPlatform(l) && l.date && l.date >= WORK_SINCE && now - l.date > DUE_DAYS * DAY && partsOf(l.id).homework).sort((a, b) => a.date - b.date);
+  const hwLessons = all.filter((l) => onPlatform(l) && l.date && l.date >= WORK_SINCE && now - l.date > DUE_DAYS * DAY && partsOf(l.id).homework && !program.freeHw(l.id)).sort((a, b) => a.date - b.date);
   const work = hwLessons.length && roster.length ? await stateOf(roster.map((x) => x.id)) : {};
   const contactOf = roster.length ? await contacts.latest(roster.map((x) => x.id), now) : {};
   const anketaUsed = roster.some((x) => x.enrolledAt);
