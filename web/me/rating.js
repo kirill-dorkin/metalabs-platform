@@ -16,7 +16,7 @@ export function teaser(r) {
   if (!r || (!r.on && !r.few && !r.out)) return '';
   const score = r.score || 0;
   const [head, sub] = r.out ? ['Рейтинг группы', 'Вы не участвуете']
-    : r.on && r.place ? [`${place(r.place)} в группе`, `${pts(score)} на этой неделе${r.gap ? ` · до ${r.place - 1}-го места ${r.gap}` : r.place === 1 ? ' · вы первый в списке' : ''}`]
+    : r.on && r.place ? [`${place(r.place)} в группе`, `${pts(score)} на этой неделе${r.gap ? ` · до ${r.place - 1}-го места ${r.gap}` : r.place === 1 ? ' · выше вас никого' : ''}`]
       : ['Рейтинг группы', score ? `${pts(score)} на этой неделе` : 'На этой неделе очков пока нет'];
   return `<a class="rt-tease" href="#/rating"><b>${esc(head)}</b><span>${esc(sub)}</span><i aria-hidden="true">›</i></a>`;
 }
@@ -36,7 +36,7 @@ const row = (x) => `<li${x.me ? ' class="mine"' : ''}><i>${x.place}</i><span>${e
 
 export function html() {
   const r = io.data();
-  if (!r) return `<h1 class="me-h1">Рейтинг группы</h1>${fail ? `<p class="me-hint">${esc(fail)}</p>` : waiting('Считаю очки…')}`;
+  if (!r) return `<h1 class="me-h1">Рейтинг группы</h1>${fail ? `<p class="me-hint">${esc(fail)}${io.again(fail)}</p>` : waiting('Считаю очки…')}`;
   if (!r.mine) return '<section class="me-card"><h1 class="me-h1">Рейтинг группы</h1><p class="me-hint">Рейтинга пока нет.</p></section>';
   const m = r.mine, R = r.rules;
   const head = r.out ? ['Вы не участвуете', 'Очки видите только вы. Одноклассники вас в списке не видят.']
@@ -60,7 +60,7 @@ export function html() {
 
 // страница открыта: свежие числа (пришёл из тренажёра — очки уже другие)
 export async function open() {
-  try { const r = await io.get('/rating'); fail = ''; if (JSON.stringify(r) !== JSON.stringify(io.data())) { io.set(r); io.render(); } } catch (e) { if (!io.data()) { fail = e.message || 'Нет связи: обновите страницу'; io.render(); } }
+  try { const r = await io.get('/rating'); fail = ''; if (JSON.stringify(r) !== JSON.stringify(io.data())) { io.set(r); io.render(); } } catch (e) { if (!io.data()) { fail = e.message || 'Нет связи'; io.render(); } }
 }
 let busy = false;
 export function click(e) {

@@ -13,6 +13,8 @@ const hl = (t, lang) => { const l = lang || detectLang(t); return highlight(t, l
 // Текст задания, варианта и объяснения не сплошной: код в нём показан кодом и раскрашен. Кодом считается кусочек в обратных
 // кавычках и то, что кодом является само: тег или комментарий (в старых тестах уроков они записаны без кавычек).
 const IN_TEXT = /(`[^`]+`|<!--[\s\S]*?-->|<\/?[a-zA-Zа-яА-ЯёЁ][^<>`]*>)/;
+// одно имя («forEach», «item.price») само язык не выдаёт: берём язык упражнения (02.01)
+const inl = (t) => { const l = detectLang(t); return hl(t, l === 'text' ? cur()?.lang : l); };
 const edge = (c) => !c || !/[\p{L}\d]/u.test(c);
 // готовый текст из задания («Разметьте абзац: Свежий кофе каждый день.») отмечен: это материал, а не часть указания
 function markGiven(html, given) {
@@ -24,11 +26,11 @@ function markGiven(html, given) {
   }
   return html;
 }
-const rich = (t, given = []) => String(t).split(IN_TEXT).map((p, i) => (i % 2 ? `<code>${hl(p[0] === '`' ? p.slice(1, -1) : p)}</code>` : markGiven(esc(p), given))).join('');
+const rich = (t, given = []) => String(t).split(IN_TEXT).map((p, i) => (i % 2 ? `<code>${inl(p[0] === '`' ? p.slice(1, -1) : p)}</code>` : markGiven(esc(p), given))).join('');
 // вариант ответа, который целиком код («<br>», «</h1>»), показан кодом; фраза с кодом внутри остаётся фразой
 const outside = (t) => t.replace(/"[^"]*"|'[^']*'|>[^<]*</g, '');
 const wordy = (s) => /[а-яё]/i.test(outside(s));
-const label = (t, all = false) => { const s = String(t).trim(); return !s.includes('`') && (/^<[\s\S]*>$/.test(s) || ((all || isCode(s)) && !wordy(s))) ? `<code>${hl(s)}</code>` : rich(s); };
+const label = (t, all = false) => { const s = String(t).trim(); return !s.includes('`') && (/^<[\s\S]*>$/.test(s) || ((all || isCode(s)) && !wordy(s))) ? `<code>${inl(s)}</code>` : rich(s); };
 // один вариант код и слов нет ни в одном: код они все («list.pop()» рядом с «list = ["сыр"]»), и выглядят одинаково (02.01)
 const allCode = (options) => options.some(isCode) && !options.some((o) => wordy(String(o)));
 // Клавиши кода над полем ввода (docs/UX.md §5з2): знаки, которых на телефонной клавиатуре нет под рукой («<» и «>» на третьем
@@ -143,7 +145,7 @@ function body(it) {
   if (t === 'gaps') {
     // куски кода между пропусками раскрашиваются по отдельности; место пропуска помечено знаком, который раскраска не трогает
     const parts = it.code.split(GAP), mark = (k) => `\u0001${k}\u0001`;
-    const slot = (k) => `<button type="button" class="tr-gap${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пропуск ${k + 1}${sel[k] === null ? ': пусто' : ': ' + esc(it.chips[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : esc(it.chips[sel[k]])}</button>`;
+    const slot = (k) => `<button type="button" class="tr-gap${sel[k] === null ? '' : ' full'}" data-slot="${k}" aria-label="Пропуск ${k + 1}${sel[k] === null ? ': пусто' : ': ' + esc(it.chips[sel[k]])}"${off}>${sel[k] === null ? '&nbsp;' : hl(it.chips[sel[k]], it.lang)}</button>`;
     const html = codeLines(parts.map((p, k) => hl(p, it.lang) + (k < parts.length - 1 ? mark(k) : '')).join('')).map((l) => `<span class="ln">${l || ' '}</span>`).join('');
     return `<pre class="tr-code tr-gaps"><code>${html.replace(/\u0001(\d+)\u0001/g, (_, k) => slot(Number(k)))}</code></pre>
       <div class="tr-pool" aria-label="Плашки">${free(it).map((i) => chip(it, i, 'data-pick')).join('')}</div>`;
@@ -257,7 +259,7 @@ function testingHtml(x) {
 export function trainHtml(duels) {
   if (modeOf() === 'battles') return battlesHtml();
   if (D && D.battle && !cur()) return battleEnd();
-  if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>${battleOf() ? '<a class="action secondary" href="#/train/battles">К батлам</a>' : ''}` : waiting('Загружаю упражнения…')}`;
+  if (!D) return `<h1 class="sr">Тренажёр</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>${battleOf() ? '<a class="action secondary" href="#/train/battles">К батлам</a>' : modeOf() ? '<a class="action secondary" href="#/train">Обычная тренировка</a>' : ''}` : waiting('Загружаю упражнения…')}`;
   const it = cur();
   return `<h1 class="sr">Тренажёр</h1>${io.look ? '<p class="me-hint tr-wait">Это просмотр кабинета: ответы здесь не проверяются и не сохраняются.</p>' : ''}${D.lesson || D.battle ? '' : battlesRow(pending(duels))}${gate && !res ? gateCard() : it ? exercise(it) : finish()}${D.lesson || D.battle ? '' : testingHtml(D.testing)}`;
 }
@@ -265,7 +267,7 @@ export function trainHtml(duels) {
 // ───────── «Навыки»: что умею, что пора подтвердить, до какого дня навык годен
 const LEVEL_ORDER = ['weak', 'new', 'seen', 'intro', 'consolidating', 'mastered'];
 export function skillsHtml() {
-  if (!SK) return `<h1 class="sr">Мои навыки</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю навыки…')}`;
+  if (!SK) return `<h1 class="sr">Мои навыки</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>` : waiting('Загружаю навыки…')}`;
   const s = SK.summary;
   const note = (k) => (k.due ? (k.level === 'weak' ? ' · потренируйте' : ' · пора подтвердить') : k.validUntil ? ' · годен до ' + date(k.validUntil) : k.level === 'seen' ? ' · подтвердите сборкой или кодом' : '');
   return `<section class="tr-card tr-skills"><h1 class="tr-task">Мои навыки</h1>
@@ -413,7 +415,7 @@ function battlesRow(list) {
   return `<a class="tr-duel on" href="${many ? '#/train/battles' : '#/train/battle/' + esc(d.id)}"><b>${many ? 'Вас вызвали на батл: ' + list.length : esc(d.opponent.name) + ' вызывает на батл'}</b><span>${many ? esc(list.map((x) => x.opponent.name).join(', ')) : '5 вопросов · осталось ' + left(d.expiresAt) + ' ч'}</span><i aria-hidden="true">${many ? '›' : 'Играть ›'}</i></a>`;
 }
 function battlesHtml() {
-  if (!BH) return `<h1 class="sr">Батлы</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}</p>` : waiting('Загружаю батлы…')}`;
+  if (!BH) return `<h1 class="sr">Батлы</h1>${fail ? `<p class="me-hint tr-wait">${esc(fail)}${io.again(fail)}</p>` : waiting('Загружаю батлы…')}`;
   const h = BH;
   const res2 = (d) => (d.status === 'expired' || d.status === 'declined' ? (d.status === 'declined' ? 'сейчас не играет' : d.me?.finished ? 'соперник не ответил за сутки' : 'не успели сыграть') + (d.me?.finished ? ` · у вас ${d.me.right} из ${d.questions}` : '') : d.result === 'win' ? `победа ${d.me.right}:${d.them.right}${byTime(d) ? ', по времени' : ''}` : d.result === 'draw' ? `ничья ${d.me.right}:${d.them.right}` : d.result === 'loss' ? `в этот раз ${d.them.right}:${d.me.right} у соперника${byTime(d) ? ', по времени' : ''}` : '');
   return `<h1 class="sr">Батлы</h1>
@@ -421,7 +423,7 @@ function battlesHtml() {
       <h2 class="tr-task">${esc(d.opponent.name)}</h2><p class="me-hint">${d.questions} вопросов по пройденным темам. Побеждает больше верных, поровну: кто отвечал быстрее.</p>
       <a class="action" href="#/train/battle/${esc(d.id)}">${d.me ? 'Продолжить' : 'Играть'}</a>${d.mine === 'received' && !d.me ? ` <button type="button" class="me-link" data-decline="${esc(d.id)}">Не сейчас</button>` : ''}</section>`).join('')}
     <section class="tr-card"><h2 class="tr-task">Вызвать одноклассника</h2>
-      ${h.open && !h.opponents.length ? '<p class="me-hint">Вызвать пока некого: в группе больше никого нет.</p>' : h.open ? `<p class="me-hint">Сначала те, кто сейчас примерно на вашем уровне.</p><ul class="tr-battle">${h.opponents.map((o) => `<li><span>${esc(o.name)}</span>${o.free ? `<button type="button" class="action secondary" data-challenge="${esc(o.id)}">Вызвать</button>` : '<em>уже сегодня</em>'}</li>`).join('')}</ul>`
+      ${h.open && !h.opponents.length ? '<p class="me-hint">Вызвать пока некого: в группе больше никого нет.</p>' : h.open ? `<p class="me-hint">5 вопросов по пройденным темам, первый откроется сразу. Побеждает больше верных, поровну: кто отвечал быстрее. Сначала те, кто сейчас примерно на вашем уровне.</p><ul class="tr-battle">${h.opponents.map((o) => `<li><span>${esc(o.name)}</span>${o.free ? `<button type="button" class="action secondary" data-challenge="${esc(o.id)}">Вызвать</button>` : '<em>уже сегодня</em>'}</li>`).join('')}</ul>`
         : `<p class="me-hint">${esc(h.why || 'Пока батлов нет')}</p>`}
       ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}</section>
     ${h.waiting.length || h.done.length ? `<section class="tr-card"><h2 class="tr-task">Итоги</h2>${h.week && h.week.played ? `<p class="me-hint" id="trWeek">За 7 дней: сыграно ${h.week.played}, побед ${h.week.wins}.</p>` : ''}<ul class="tr-battle">${h.waiting.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>ждём соперника · у вас ${d.me.right} из ${d.questions}</em></li>`).join('')}${h.done.map((d) => `<li><span>${esc(d.opponent.name)}</span><em>${res2(d)}</em></li>`).join('')}</ul></section>` : ''}

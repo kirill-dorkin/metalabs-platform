@@ -91,7 +91,7 @@ const hint = () => `Время пойдёт с первой буквы. Неве
 const stat = (id, value, label) => `<div class="ty-stat"><b${id ? ` id="${id}"` : ''}>${value}</b><span>${label}</span></div>`;
 
 export function html() {
-  if (fail && !T) return `<h1 class="ty-h1">Печать кода</h1><section class="tr-card"><p>${esc(fail)}</p><p class="me-hint">Здесь на скорость печатают код из пройденных уроков.</p></section>`;
+  if (fail && !T) return `<h1 class="ty-h1">Печать кода</h1><section class="tr-card"><p>${esc(fail)}${io.again(fail)}</p><p class="me-hint">Здесь на скорость печатают код из пройденных уроков.</p></section>`;
   if (!T) return `<h1 class="sr">Печать кода</h1>${waiting('Загружаю код…')}`;
   const best = T.record?.[device()];
   const from = T.lesson?.name ? `<p class="ty-from">Код из урока <b>${esc(T.lesson.name)}</b>${T.lesson.title ? ` · ${esc(T.lesson.title)}` : ''}</p>` : '';

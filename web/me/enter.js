@@ -3,6 +3,7 @@
 // Подключён в index.html после me.js: кабинет рисует me.js, вход и «Выйти на этом устройстве» — этот файл.
 import { esc, creditLine, toApp, waiting } from '/app/core.js';
 import { houseSvg, TOTAL } from '/app/house.js';
+import { forgetStudent, forgetAll } from '/app/forget.js';
 
 const app = document.getElementById('app'), outBox = document.getElementById('meOut');
 const ls = {
@@ -10,8 +11,10 @@ const ls = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* приватный режим */ } },
   del(k) { try { localStorage.removeItem(k); } catch { /* приватный режим */ } },
 };
-// выход: и ключи, и номер устройства, по которому урок и тест узнают ученика: на общем компьютере следующий вошёл бы под чужим именем
-const forget = () => { ['mlp_me', 'mlp_acc', 'mlp_device'].forEach(ls.del); toApp({ type: 'signout' }); };
+// выход: на общем компьютере следующий вошёл бы под чужим именем (что именно забываем: web/app/forget.js)
+const forget = () => { forgetAll(); toApp({ type: 'signout' }); };
+// вошёл номером и паролем: прежний ученик этого устройства забыт, новый номер устройства привяжется уже к вошедшему (02.01)
+const signedIn = (a) => { forgetStudent(); lost = ''; ls.set('mlp_acc', a); };
 const keyNow = () => new URLSearchParams(location.search).get('k') || ls.get('mlp_me') || '';
 // тот же номер устройства, что у страницы урока (web/app/attend.js): вошёл здесь по коду — на уроке код не спросят
 const device = () => { let d = ls.get('mlp_device'); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); ls.set('mlp_device', d); } return d; };
@@ -26,12 +29,11 @@ async function post(path, body) {
 }
 // кабинет открывает me.js по запомненному ключу; браузер без памяти (приватный режим) — ключ в адресе, как у личной ссылки
 function open(k) {
-  if (ls.get('mlp_me') !== k) ls.del('mlp_who'); // другой ключ: чьи черновики практики, скажет кабинет
   ls.set('mlp_me', k);
   location.replace((ls.get('mlp_me') === k ? location.pathname : location.pathname + '?k=' + encodeURIComponent(k)) + location.hash); // раздел, с которым пришли (#/train/start/01), сохраняется
 }
 
-async function show(note = '') {
+async function show(note = '', fresh = false) {
   watcher.disconnect();
   outBox.hidden = true;
   if (app.contains(outBox)) app.after(outBox); // «Выйти» кабинет ставит в конец своего листа (me.js): забираем обратно, пока страницу не перерисовали
@@ -50,6 +52,7 @@ async function show(note = '') {
     </section>`;
   const box = document.getElementById('enBox');
   if (STAFF()) return staff(box);
+  if (fresh || note && !ls.get('mlp_acc')) return signIn(box); // ссылка не того, кто запомнен здесь: ни его кабинет, ни кабинет родителя не открываем
   student(box);
 }
 
@@ -110,7 +113,7 @@ function signIn(box) {
   wire(box, async (f) => {
     const { a, p } = await post('/api/account/login', { login: f.login.value, password: f.password.value });
     if (p) { ls.set('mlp_par', p); return location.replace('/parent/'); } // номер родителя из анкеты: кабинет родителя (24.12, web/parent/)
-    ls.set('mlp_acc', a); await account(box);
+    signedIn(a); await account(box);
   });
   alt('<button type="button" class="me-link en-staff" id="enStaff">Вход для сотрудников</button>', () => staff(box));
 }
@@ -130,6 +133,7 @@ async function account(box, given) {
     }
   }
   if (!box.isConnected) return;
+  if (lost && s.who && s.who !== lost) { forgetStudent(); return signIn(box); } // ссылка была одного ученика, а аккаунт здесь запомнен другого
   waits = ['blocked', 'group'].includes(s.step) ? () => account(box) : null;
   const me = `Здравствуйте! Я ${s.name || 'логин ' + s.login}${s.name && s.login ? ', ' + s.login : ''}.`; // имя и номер телефона; кода CRM ученик не знает (27.12)
   alt('<button type="button" class="me-link" id="enLeave">Выйти из аккаунта</button>', () => { forget(); signIn(box); });
@@ -206,7 +210,7 @@ async function account(box, given) {
   box.innerHTML = `<h2 class="en-q">Этот аккаунт не связан со школой</h2><p class="me-hint">Учитесь в MetaLabs? Войдите номером телефона, который вы оставили школе. Первый раз пароль 0000.</p>
       <button type="button" class="action" id="enPhone">Войти по номеру телефона</button>
       <p class="me-hint">Не получается? <a class="me-link" href="${waLink(me + ' Не получается войти в кабинет.')}" target="_blank" rel="noopener">Напишите менеджеру</a>.</p>`;
-  box.querySelector('#enPhone').onclick = () => { ls.del('mlp_acc'); ls.del('mlp_me'); signIn(box); };
+  box.querySelector('#enPhone').onclick = () => { forgetStudent(); signIn(box); };
 }
 // Подтверждение почты по ссылке из письма (/me/?verify=…)
 async function verifyLink(box, verify) {
@@ -240,7 +244,7 @@ async function resetForm(box, reset) {
     let r;
     try { r = await post('/api/account/reset', { reset, password: f.password.value }); } catch (x) { if (dead(x)) return; throw x; }
     if (r.p) { ls.set('mlp_par', r.p); return location.replace('/parent/'); } // ссылка родителя (27.12)
-    ls.set('mlp_acc', r.a); history.replaceState(null, '', '/me/'); await account(box);
+    signedIn(r.a); history.replaceState(null, '', '/me/'); await account(box);
   });
 }
 async function student(box) {
@@ -305,17 +309,19 @@ async function staff(box) {
 
 // Запомненная ссылка перестала действовать (преподаватель выдал новую): me.js показывает красную строку — вместо тупика даём войти заново.
 // Ключ забываем, только если сервер ответил «такой ссылки нет»; нет связи или сервер занят — ключ остаётся
-let asking = false;
+// Ссылка не того, кто запомнен на этом устройстве: его кабинет не открываем и не стираем, показываем вход (02.01)
+let asking = false, lost = '';
 async function dead() {
   if (asking || !app.querySelector(':scope > .callout.red')) return;
   asking = true;
   const r = await fetch('/api/me/' + encodeURIComponent(keyNow()) + '/cabinet', { cache: 'no-store' }).catch(() => null);
   asking = false;
-  if (r?.status === 403) { ls.del('mlp_me'); history.replaceState(null, '', location.pathname); return show(); } // блокировка из CRM: экран аккаунта скажет причину
-  if (r?.status !== 404) return;
-  ls.del('mlp_me');
+  if (r?.status !== 404 && r?.status !== 403) return;
+  const mine = ls.get('mlp_me') === keyNow() || !ls.get('mlp_me') && !ls.get('mlp_acc');
+  if (mine) { lost = ls.get('mlp_who') || ''; ls.del('mlp_me'); }
   history.replaceState(null, '', location.pathname); // негодный ключ из адреса тоже убрать; раздел остаётся: после входа откроется он (02.01)
-  show('Прежняя ссылка больше не действует. Войдите заново.');
+  if (r.status === 404) return show('Прежняя ссылка больше не действует. Войдите заново.', !mine);
+  show(mine ? '' : 'Доступ к этому кабинету приостановлен. Войдите, чтобы узнать причину.', !mine); // блокировка из CRM: причину скажет экран аккаунта
 }
 const watcher = new MutationObserver(dead);
 
@@ -325,14 +331,16 @@ function init() {
   // кабинет открыт: «Выйти» забывает ученика на этом устройстве — и ключ кабинета, и номер устройства, по которому его узнают без кода
   outBox.hidden = false;
   const out = outBox.querySelector('button'), hint = outBox.querySelector('p'), was = [out.textContent, hint.textContent];
-  let armed = 0;
+  let armed = 0, askedOut = 0;
   out.onclick = () => {
     // выход — вторым нажатием: случайное касание внизу страницы стоило бы ученику входа заново по коду
     if (!armed) {
+      askedOut = Date.now();
       out.textContent = 'Да, выйти'; hint.textContent = 'Чтобы войти снова, понадобятся номер телефона и пароль.';
       armed = setTimeout(() => { armed = 0; [out.textContent, hint.textContent] = was; }, 6000);
       return;
     }
+    if (Date.now() - askedOut < 600) return; // второе касание двойного нажатия: «Да, выйти» ещё не прочитали
     clearTimeout(armed); forget(); location.replace('/me/');
   };
   watcher.observe(app, { childList: true }); dead();

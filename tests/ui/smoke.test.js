@@ -1461,6 +1461,7 @@ ui('вход ученика: кнопки гостя и кода нет, мен�
     assert.doesNotMatch(await evaluate("document.querySelector('#app').innerText"), /личная ссылка|Не пересылайте/, '22.12: с аккаунтом вход по логину — про личную ссылку ни слова');
     await tap('#meOut button');
     assert.ok(await waitFor("document.querySelector('#meOut button').innerText === 'Да, выйти' && /номер телефона и пароль/.test(document.querySelector('#meOut p').innerText)"), 'первое нажатие — «Да, выйти» и чем это обернётся');
+    await sleep(700); // раньше 0,6 с это второе касание двойного нажатия
     await tap('#meOut button');
     assert.ok(await waitFor("document.querySelector('#enForm [name=login]')"), 'после «Выйти» — вход');
     assert.equal(await evaluate("localStorage.getItem('mlp_me') || localStorage.getItem('mlp_acc') || localStorage.getItem('mlp_device')"), null, 'ключи забыты');
@@ -1499,6 +1500,133 @@ ui('вход ученика: кнопки гостя и кода нет, мен�
     assert.deepEqual(errors(), []);
   } finally {
     if (keep) await evaluate(`(() => { const [me, dev, acc] = ${keep}; for (const [k, v] of [['mlp_me', me], ['mlp_device', dev], ['mlp_acc', acc]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } })()`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});
+
+// 02.01, общий компьютер: чужая ссылка меняет ученика везде, где его помнит браузер; мёртвая никого не открывает; «Выйти» забывает и начатый тест, и родителя
+ui('общий компьютер: личная ссылка другого ученика, мёртвая ссылка, «Выйти» и «назад»', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI общий компьютер', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
+  const [a, b] = [/Асанова/, /Беков/].map((re) => g.students.find((s) => re.test(s.fullName)));
+  const la = await call('POST', `/api/teacher/students/${a.id}/report-link`, {}), lb = await call('POST', `/api/teacher/students/${b.id}/report-link`, {});
+  const mem = (k) => evaluate(`localStorage.getItem(${JSON.stringify(k)})`);
+  const at = (name) => waitFor(`${name}.test(document.title) && !!document.querySelector(".me-in")`);
+  try {
+    await open(la.path, { teacher: false });
+    assert.ok(await at('/Асанова/'));
+    // первый ученик не вышел: его аккаунт, устройство, начатый тест и черновик практики на месте
+    await evaluate("[['mlp_acc', 'acc-alina'], ['mlp_device', 'dev-alina'], ['mlq_name', 'Асанова Алина'], ['mlp_token', 'exam-alina'], ['ml-practice:alina:js/13', 'черновик']].forEach(([k, v]) => localStorage.setItem(k, v)); ['localStorage', 'sessionStorage'].forEach((s) => window[s].setItem('mlq_token', 'quiz-alina'))");
+    await open(lb.path, { teacher: false });
+    assert.ok(await at('/Беков/'));
+    assert.deepEqual(await evaluate("[...['mlp_acc', 'mlp_device', 'mlq_token', 'mlq_name', 'mlp_token'].map((k) => localStorage.getItem(k)), sessionStorage.getItem('mlq_token')]"), [null, null, null, null, null, null], 'прежний ученик забыт: урок и тест за него не запишут');
+    assert.deepEqual([await mem('mlp_me'), await mem('ml-practice:alina:js/13')], [lb.token, 'черновик'], 'кабинет второго; работа первого осталась');
+    // мёртвая ссылка первого: вход и объяснение, а не кабинет запомненного
+    await call('POST', `/api/teacher/students/${a.id}/report-link`, { renew: true });
+    await open(la.path, { teacher: false });
+    assert.ok(await waitFor("/Прежняя ссылка больше не действует/.test(document.querySelector('.en-note')?.innerText || '') && document.querySelector('#enForm [name=login]')"), 'ссылка не действует: вход');
+    assert.equal(await mem('mlp_me'), lb.token, 'запомненного на компьютере она не выгоняет');
+    // «Выйти»: двойное касание только спрашивает; потом забыты тест, черновое имя и родитель
+    await open(lb.path + '#/profile', { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#meOutSlot #meOut')"));
+    await evaluate("['localStorage', 'sessionStorage'].forEach((s) => window[s].setItem('mlq_token', 'quiz-timur')); localStorage.setItem('mlp_par', 'mama'); [1, 2].forEach(() => document.querySelector('#meOut button').click())");
+    assert.equal(await evaluate("document.querySelector('#meOut button').innerText"), 'Да, выйти', 'двойное нажатие не выводит');
+    await sleep(700);
+    await tap('#meOut button');
+    assert.ok(await waitFor("location.pathname === '/me/' && document.querySelector('#enForm [name=login]')"), 'вход, а не кабинет родителя');
+    assert.deepEqual(await evaluate("[...['mlp_me', 'mlp_who', 'mlq_token', 'mlp_par'].map((k) => localStorage.getItem(k)), sessionStorage.getItem('mlq_token')]"), [null, null, null, null, null]);
+    await evaluate('history.back()');
+    await sleep(1500);
+    assert.ok(await waitFor("document.querySelector('#enForm [name=login]') || !/^\\/me/.test(location.pathname)"), '«назад» кабинет ушедшего не открывает');
+    assert.equal(await mem('mlp_me'), null);
+    assert.deepEqual(errors(), []);
+  } finally { await evaluate('sessionStorage.clear(); localStorage.clear()'); }
+});
+
+// 02.01: сорвался один файл скрипта, и «Загружаю…» висело вечно
+ui('файл скрипта не загрузился: «Не получилось загрузить» и «Обновить» в кабинете, тесте, проекте и практике', async () => {
+  await cdp('Network.enable'); await cdp('Network.setCacheDisabled', { cacheDisabled: true });
+  try {
+    for (const [url, file] of [['/me/?k=' + 'x'.repeat(24), '/me/learn.js'], ['/quiz/test', '/quiz/test.js'], ['/project/?l=js/14', '/project/project.js'], ['/practice/?l=js/14&p=joint', '/practice/practice.js']]) {
+      await cdp('Network.setBlockedURLs', { urls: ['*' + file + '*'] });
+      await open(url, { teacher: false });
+      assert.ok(await waitFor('/Не получилось загрузить: проверьте интернет/.test(document.querySelector(".ml-boot, .ml-wait")?.innerText || "") && document.querySelector(".ml-boot button, .ml-wait button").getBoundingClientRect().height > 0'), url);
+    }
+  } finally { await cdp('Network.setBlockedURLs', { urls: [] }); await cdp('Network.setCacheDisabled', { cacheDisabled: false }); }
+});
+
+// 02.01: кабинет глазами учеников. Данные кабинета подменяются в ответе сервера (__cab), задержки и обрывы по адресу (__slow, __off)
+ui('кабинет: порядок пропущенных, идущий урок, оплата в уведомлениях, оценка, Git только архивом; обрыв и поздний ответ сдачи', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI глазами учеников', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+    const real = window.fetch;
+    window.fetch = async (u, o) => {
+      const url = String(u);
+      if (window.__off?.test(url)) throw new TypeError('Failed to fetch');
+      if (/project\\/project\\.json/.test(url)) return new Promise((ok, no) => o?.signal?.addEventListener('abort', () => no(new Error('stop'))));
+      const r = await real(u, o);
+      if (!/\\/cabinet$/.test(url) || !r.ok) return r;
+      const d = await r.json(), L = (id, x) => ({ lessonId: id, name: 'JavaScript #' + id.slice(3), title: 'Тема ' + id, date: Date.now() - 864e5, att: { status: 'absent' }, test: '/quiz/?lesson=' + id + '&me=1', work: null, testResult: null, repeat: '/' + id + '/', recording: [], homework: null, parts: [], cheat: null, steps: null, polls: null, self: null, practice: null, signals: [], ...x });
+      d.blocks.forEach((b) => b.lessons.forEach((l) => { delete l.before; }));
+      d.lessons = [L('js/13'), L('js/12'), L('js/11'), L('js/10', { date: 0, att: null, testResult: { passed: true, best: 100 }, work: { test: { ok: true }, joint: { sent: false }, homework: { sent: true, grade: 5 }, grade: { mark: null, state: 'open', left: ['joint'], wait: [] } } })];
+      d.payment = { reminders: [{ title: 'Второй взнос', amount: 12000, due: '2026-12-28' }] };
+      if (location.search.includes('live')) { d.lessons = [L('js/14', { att: null })]; d.next = { at: Date.now(), lessonId: 'js/14', name: 'JavaScript #14', title: 'DOM', path: '/js/14/?live=x', live: true }; }
+      return new Response(JSON.stringify(d));
+    };
+  })();` });
+  const go = (h) => evaluate(`(() => { location.hash = '#/${h}'; })()`);
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('document.querySelector(".me-home")'));
+    // уведомления: оплата названа, на телефоне боком список прокручивается внутри окна
+    await tap('#bellBtn');
+    assert.match(await evaluate('document.querySelector("#notes").innerText'), /Оплата: 12\s000 сом\s+срок был 28 декабря: прошло/);
+    assert.ok(await evaluate('(() => { const n = document.querySelector("#notes"); return n.getBoundingClientRect().bottom <= innerHeight && getComputedStyle(n).overflowY === "auto"; })()'), 'окно уведомлений на экране целиком');
+    await evaluate('document.querySelector("#notes").hidePopover()');
+    // двойное нажатие оставляет окно цели открытым
+    await evaluate('document.querySelector("[data-goal-edit]").click(); document.querySelector("#goalDlg").click()');
+    assert.equal(await evaluate('document.querySelector("#goalDlg").open'), true, 'второе касание окно не закрывает');
+    await evaluate('document.querySelector("#goalDlg").close()');
+    await go('tasks');
+    assert.ok(await waitFor('document.querySelectorAll(".me-task").length > 3'));
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".me-task b")].map((x) => x.textContent).filter((x) => /Урок без вас/.test(x)).map((x) => x.slice(-2))'), ['11', '12', '13'], 'пропущенные по порядку изучения');
+    // урок без даты, оценка называет только то, что осталось
+    await go('lesson/js/10');
+    assert.ok(await waitFor('document.querySelector(".me-lp-head")'));
+    assert.deepEqual(await evaluate('[document.querySelector(".me-lp-head .me-cap").textContent, document.querySelector(".me-lp-grade").textContent, document.querySelector(".me-lp-novid").textContent]'), ['JavaScript #10 · пройден', 'Оценка за урок появится, когда сдадите: самостоятельное', 'У этого урока записи нет.']);
+    // описание проекта зависло: задания всё равно пришли
+    assert.ok(await waitFor('document.querySelector("#lpParts input[data-send=joint]")', 12000), 'завис проект, а задания есть');
+    // ушёл на другой урок, пока работа отправлялась: его карточки остаются его
+    await evaluate(`(() => { const send = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function (b) { setTimeout(() => send.call(this, b), 1500); };
+      const d = new DataTransfer(); d.items.add(new File(['x'], 'index.html')); const i = document.querySelector('input[data-send=joint][multiple]'); i.files = d.files; i.dispatchEvent(new Event('change')); })()`);
+    await go('lesson/js/12');
+    assert.ok(await waitFor('document.querySelector("#lpParts [data-part=joint]")', 12000));
+    await sleep(2500);
+    assert.equal(await evaluate('document.querySelector("#lpParts a[href*=materials]").getAttribute("href")'), '/js/12/materials/joint.zip', 'задания урока 12, а не того, куда шла работа');
+    // Git: только архив, про .git сказано заранее
+    await go('lesson/git/02');
+    assert.ok(await waitFor('document.querySelector("#lpParts input[data-send=joint]")', 12000));
+    assert.deepEqual(await evaluate('[document.querySelectorAll("#lpParts input[data-send=joint]").length, /скрытая папка \\.git/.test(document.querySelector("#lpParts .me-send").textContent)]'), [1, true]);
+    // связь пропала и вернулась: раздел оживает сам
+    await evaluate('window.__off = /\\/(learn|skills)/; 0');
+    await go('skills');
+    assert.ok(await waitFor('/Нет связи/.test(document.querySelector(".tr-wait")?.textContent || "") && document.querySelector("[data-again-load]")'), '«Обновить» рядом');
+    await evaluate("window.__off = null; dispatchEvent(new Event('online'))");
+    assert.ok(await waitFor('document.querySelector(".tr-skills")'), 'навыки загрузились сами');
+    // из теста и практики: сразу к домашнему
+    await open('/me/lesson/js/13#homework', { teacher: false });
+    assert.ok(await waitFor('scrollY > 0 && Math.abs(document.querySelector("#lpHw").getBoundingClientRect().top) < 200', 12000), 'страница прокручена к домашнему');
+    // урок идёт
+    await open('/me/?live=1#/tasks', { teacher: false });
+    assert.ok(await waitFor('/Идёт урок: тест и домашнее задание откроются после него/.test(document.querySelector(".me-todo")?.textContent || "")'));
+    await go('lesson/js/14');
+    assert.ok(await waitFor('document.querySelector(".me-lp-acts")'));
+    assert.deepEqual(await evaluate('[document.querySelector(".me-lp-head .me-cap").textContent, document.querySelector(".me-lp-acts .action").textContent, !!document.querySelector(".me-lp-acts a[href^=\\"/quiz\\"]")]'), ['JavaScript #14 · урок идёт', 'Подключиться к уроку', false]);
+    assert.deepEqual(errors(), []);
+  } finally {
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    await evaluate('localStorage.clear()');
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
   }
 });
@@ -4181,6 +4309,7 @@ test('кабинет ученика: меню разделов, главная �
     const exAt = 'Math.round(document.querySelector("[data-excuse]").getBoundingClientRect().top)', exWas = await evaluate(exAt);
     await tap('[data-excuse]');
     assert.deepEqual(await evaluate(`(() => { const i = document.querySelector("#exForm input").getBoundingClientRect(), b = document.querySelector("#exForm button").getBoundingClientRect(); return [i.width > 150, Math.abs(i.top - b.top) < 2, Math.abs(i.bottom - b.bottom) < 2, ${exAt}]; })()`), [true, true, true, exWas]);
+    await sleep(700); // раньше это второе касание двойного нажатия
     await tap('[data-excuse]');
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 664, deviceScaleFactor: 2, mobile: true });
     // цель и картинку можно сменить позже: «Изменить» → то же окно
@@ -4695,6 +4824,7 @@ ui('кабинет внутри приложения: сообщает прил�
     await evaluate("location.hash = '#/profile'");
     assert.ok(await waitFor("document.querySelector('#meOutSlot #meOut') && !document.querySelector('#meOut').hidden"));
     await tap('#meOut button');
+    await sleep(700);
     await tap('#meOut button');
     assert.ok(await waitFor("document.querySelector('#enForm') && (sessionStorage.getItem('app') || '').includes('signout:')"), '«Выйти» — приложение тоже выходит');
   } finally {
@@ -4771,11 +4901,11 @@ test('кабинет ученика: опрос и поздний ответ н�
   const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
     const si = window.setInterval; window.setInterval = (f, ms, ...a) => si(f, ms === 30000 ? 300 : ms, ...a);
     const real = window.fetch; window.__asks = 0; window.__sent = 0;
+    const xo = XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open = function (m, u) { if (String(u).endsWith('/work/js/13/joint')) window.__sent++; return xo.apply(this, arguments); };
     window.fetch = async (u, o) => {
-      const url = String(u), post = o?.method === 'POST';
+      const url = String(u);
       if (window.__off?.test(url)) throw new TypeError('Failed to fetch');
       if (window.__slow?.test(url)) await new Promise((r) => setTimeout(r, 900));
-      if (post && url.endsWith('/work/js/13/joint')) { window.__sent++; await new Promise((r) => setTimeout(r, 700)); return new Response('{"error":"Архив пустой"}', { status: 400 }); }
       const r = await real(u, o);
       if (!/\\/cabinet$/.test(url) || !r.ok) return r;
       window.__asks++; const d = await r.json(); if (d.next) d.next.at = Date.now() - 60000; d.streak = window.__asks; return new Response(JSON.stringify(d));
@@ -4818,7 +4948,7 @@ test('кабинет ученика: опрос и поздний ответ н�
     await go('lesson/js/13');
     assert.ok(await waitFor('document.querySelector("input[data-send=joint]")'));
     await evaluate('(() => { const d = new DataTransfer(); d.items.add(new File(["x"], "a.zip")); document.querySelectorAll("input[data-send=joint]").forEach((i) => { if (i.disabled) return; i.files = d.files; i.dispatchEvent(new Event("change")); }); })()');
-    assert.ok(await waitFor('/Архив пустой/.test(document.querySelector(".me-hw-res").textContent)'));
+    assert.ok(await waitFor('/\\S/.test(document.querySelector(".me-hw-res").textContent) && !/^(Отправляю|Проверяю)/.test(document.querySelector(".me-hw-res").textContent)'), 'сервер отказал: сказано');
     assert.deepEqual(await evaluate('[window.__sent, document.querySelector("input[data-send=joint]").disabled]'), [1, false], 'один запрос, поле снова доступно');
     assert.deepEqual(errors(), []);
   } finally {

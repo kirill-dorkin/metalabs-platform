@@ -56,6 +56,21 @@ export async function slimZip(file) {
   return new Blob([...parts, ...heads, end], { type: 'application/zip' });
 }
 
+// Архив → сервер. Пока данные идут, отправку не обрываем, сколько бы она ни длилась (2,5 МБ на слабом мобильном интернете идут дольше двух
+// минут, 02.01); сеть стоит полторы минуты: обрыв. say(0…100): сколько ушло, по десять процентов. fetch об отправленном не говорит, поэтому XHR
+const STALL = 90_000;
+export const sendZip = (url, blob, say) => new Promise((ok, no) => {
+  const x = new XMLHttpRequest();
+  let t = 0, was = -1;
+  const alive = () => { clearTimeout(t); t = setTimeout(() => x.abort(), STALL); };
+  x.open('POST', url);
+  x.setRequestHeader('Content-Type', 'application/zip');
+  x.upload.onprogress = (e) => { alive(); const p = e.total ? Math.floor(e.loaded / e.total * 10) * 10 : 0; if (p !== was) say(was = p); };
+  x.onload = () => { clearTimeout(t); ok({ ok: x.status >= 200 && x.status < 300, status: x.status, json: async () => JSON.parse(x.responseText) }); };
+  x.onerror = x.onabort = () => { clearTimeout(t); no(new Error('Нет связи: попробуйте ещё раз')); };
+  alive(); x.send(blob);
+});
+
 // выбор ученика → архив: один .zip отправляется без библиотек (slimZip); файлы (или папка целиком) складываются в архив с их путями
 export async function zipOfPicked(list) {
   const arr = [...list];

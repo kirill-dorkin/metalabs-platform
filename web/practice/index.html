@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="/app/shell.css">
   <link rel="stylesheet" href="/app/wait.css">
   <link rel="stylesheet" href="/practice/practice.css">
+  <script>/* файл скрипта не загрузился: «Загружаю…» не висит вечно (02.01); одна и та же строка в me, quiz/test, project, practice */
+    addEventListener('error', function (e) { var b = e.target.type === 'module' && document.querySelector('.ml-boot, .ml-wait'); if (b) b.innerHTML = 'Не получилось загрузить: проверьте интернет <button type="button" class="action secondary pr-btn" onclick="location.reload()">Обновить</button>'; }, true);</script>
 </head>
 <body>
   <!-- Практика урока в браузере (SPEC.md §7.27, docs/UX.md §5з30): /practice/?l=js/12&p=joint[&code=трансляция][&me=1]

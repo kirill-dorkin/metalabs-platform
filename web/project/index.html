@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="/app/wait.css">
   <link rel="stylesheet" href="/practice/practice.css">
   <link rel="stylesheet" href="/project/project.css">
+  <script>/* файл скрипта не загрузился: «Загружаю…» не висит вечно (02.01); одна и та же строка в me, quiz/test, project, practice */
+    addEventListener('error', function (e) { var b = e.target.type === 'module' && document.querySelector('.ml-boot, .ml-wait'); if (b) b.innerHTML = 'Не получилось загрузить: проверьте интернет <button type="button" class="action secondary pr-btn" onclick="location.reload()">Обновить</button>'; }, true);</script>
 </head>
 <body>
   <!-- Проект урока (SPEC.md §7.40): /project/?l=js/16[&code=трансляция]. Слева код, который ученик печатает, справа проект, который из него собирается -->
