@@ -1,0 +1,15 @@
+/* Стили готовы, их можно не трогать */
+body { margin: 0; font-family: system-ui, sans-serif; background: #f6f3ea; color: #23201a; }
+main { max-width: 520px; margin: 40px auto; padding: 0 16px; }
+h1 { font-size: 32px; margin: 0 0 8px; }
+.viewers { margin: 0 0 16px; }
+.lot { padding: 20px; border-radius: 16px; background: #fff; margin-bottom: 16px; }
+.lot h2 { margin: 0 0 8px; font-size: 22px; }
+.price { margin: 0; font-size: 40px; font-weight: 800; }
+.leader { margin: 4px 0 0; }
+form { display: flex; flex-wrap: wrap; gap: 8px; }
+input { flex: 1; min-width: 120px; padding: 10px 12px; font-size: 16px; border: 2px solid #c9c2b0; border-radius: 10px; }
+button { padding: 10px 16px; font-size: 16px; border: 0; border-radius: 10px; background: #8a4b12; color: #fff; cursor: pointer; }
+.error { color: #b3261e; font-weight: 600; }
+.sold { padding: 16px; border-radius: 12px; background: #d7f5e3; font-size: 20px; font-weight: 700; }
+.feed { padding-left: 20px; }

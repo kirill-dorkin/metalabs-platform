@@ -1,0 +1,176 @@
+{
+ "skills": {
+  "draw": "render и screen",
+  "role": "Поиск по роли",
+  "user": "userEvent",
+  "wait": "findBy",
+  "server": "Подмена fetch"
+ },
+ "questions": [
+  {
+   "id": "jsdom",
+   "skill": "draw",
+   "slide": "draw",
+   "type": "single",
+   "text": "Отчёт: «document is not defined». Чего не хватает в настройках?",
+   "options": [
+    "Пакета react-dom в проекте",
+    "Строки environment: \"jsdom\"",
+    "Файла index.html рядом с тестом",
+    "Команды npm run dev в терминале"
+   ],
+   "correct": 1,
+   "explain": "Vitest работает в Node.js. Страницу без браузера включает environment: \"jsdom\"."
+  },
+  {
+   "id": "render",
+   "skill": "draw",
+   "slide": "draw",
+   "type": "single",
+   "text": "В отчёте страница пустая: <body />. Что, скорее всего, забыли в тесте?",
+   "options": [
+    "Вызвать render с компонентом",
+    "Написать await перед screen",
+    "Подключить файл со стилями",
+    "Закрыть страницу после теста"
+   ],
+   "correct": 0,
+   "explain": "Пока компонент не нарисован, искать на странице нечего."
+  },
+  {
+   "id": "byrole",
+   "skill": "role",
+   "slide": "role",
+   "type": "single",
+   "text": "Чем лучше найти кнопку «Купить», чтобы тест пережил смену стилей?",
+   "options": [
+    "document.querySelector(\".btn-buy\")",
+    "document.querySelector(\"main > button\")",
+    "screen.getByRole(\"button\", { name: \"Купить\" })",
+    "screen.getByText(\".btn-buy\")"
+   ],
+   "correct": 2,
+   "explain": "Роль и надпись видит человек. Класс и место в коде меняются, а кнопка остаётся той же."
+  },
+  {
+   "id": "absent",
+   "skill": "role",
+   "slide": "role",
+   "type": "single",
+   "text": "Корзина пустая, кнопки «Оплатить» быть не должно. Какой поиск подойдёт?",
+   "options": [
+    "getByRole",
+    "findByRole",
+    "getAllByRole",
+    "queryByRole"
+   ],
+   "correct": 3,
+   "explain": "queryBy не падает, когда ничего не нашёл, а возвращает null."
+  },
+  {
+   "id": "exact",
+   "skill": "role",
+   "slide": "role",
+   "type": "single",
+   "text": "На странице «Привет, Айпери!». Что вернёт getByText(\"Привет\")?",
+   "options": [
+    "Заголовок с этим текстом",
+    "Ничего: тест упадёт с ошибкой",
+    "Значение null без ошибки",
+    "Пустую строку вместо текста"
+   ],
+   "correct": 1,
+   "explain": "Строка сравнивается целиком. Для части текста нужно /Привет/."
+  },
+  {
+   "id": "await",
+   "skill": "user",
+   "slide": "user",
+   "type": "single",
+   "text": "Тест нажал кнопку и не увидел изменений, а руками всё работает. Что проверить первым?",
+   "options": [
+    "Стоит ли await перед userEvent.click",
+    "Какого цвета кнопка на странице",
+    "Сколько раз запускали npx vitest",
+    "Есть ли у компонента свои стили"
+   ],
+   "correct": 0,
+   "explain": "Без await тест смотрит на страницу раньше, чем её нажали."
+  },
+  {
+   "id": "type",
+   "skill": "user",
+   "slide": "user",
+   "type": "single",
+   "text": "Как набрать «Ош» в поле «Город»?",
+   "options": [
+    "screen.type(\"Город\", \"Ош\")",
+    "render(field, \"Ош\")",
+    "field.value = \"Ош\"",
+    "await userEvent.type(field, \"Ош\")"
+   ],
+   "correct": 3,
+   "explain": "type набирает текст по букве, как человек, и React узнаёт о каждой."
+  },
+  {
+   "id": "find",
+   "skill": "wait",
+   "slide": "wait",
+   "type": "single",
+   "text": "Отзывы придут с сервера через полсекунды. Как дождаться текста «Отлично»?",
+   "options": [
+    "screen.getByText(\"Отлично\")",
+    "await screen.findByText(\"Отлично\")",
+    "await screen.getByText(\"Отлично\")",
+    "screen.queryByText(\"Отлично\")"
+   ],
+   "correct": 1,
+   "explain": "findBy ищет снова и снова до одной секунды и возвращает промис."
+  },
+  {
+   "id": "why",
+   "skill": "server",
+   "slide": "server",
+   "type": "single",
+   "text": "Зачем в тесте подставной fetch?",
+   "options": [
+    "Чтобы ответ был известен заранее",
+    "Чтобы проверить настоящий сервер",
+    "Чтобы страница стала красивее",
+    "Чтобы не рисовать компонент"
+   ],
+   "correct": 0,
+   "explain": "Данные на сервере меняются, связь пропадает. Тест страницы от этого зависеть не должен."
+  },
+  {
+   "id": "order",
+   "skill": "server",
+   "slide": "server",
+   "type": "single",
+   "text": "Когда ставить vi.stubGlobal(\"fetch\", fakeFetch), если запрос уходит по нажатию?",
+   "options": [
+    "После того, как текст появился",
+    "Сразу после нажатия на кнопку",
+    "До нажатия на кнопку",
+    "В самом конце теста"
+   ],
+   "correct": 2,
+   "explain": "Компонент вызовет fetch во время нажатия: подмена уже должна стоять."
+  },
+  {
+   "id": "called",
+   "skill": "server",
+   "slide": "server",
+   "type": "single",
+   "text": "Что проверяет expect(fakeFetch).toHaveBeenCalledWith(\"/api/cards/77\")?",
+   "options": [
+    "Что сервер знает карту 77",
+    "Что страница спросила по этому адресу",
+    "Что ответ пришёл быстро",
+    "Что карта показана на странице"
+   ],
+   "correct": 1,
+   "explain": "Подставная функция помнит, с чем её вызвали."
+  }
+ ]
+}

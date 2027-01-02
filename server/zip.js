@@ -8,7 +8,7 @@ import { HttpError } from './http.js';
 
 export const LIMITS = { zip: 4 * 1024 * 1024, entries: 2000, files: 200, total: 20 * 1024 * 1024, file: 2 * 1024 * 1024 };
 export const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|ico)$/i;
-export const TEXT_EXT = /\.(html?|css|js|mjs|ts|tsx|jsx|json|md|txt|svg|prisma|ya?ml)$|(^|\/)(Dockerfile|\.dockerignore)$/i;
+export const TEXT_EXT = /\.(html?|css|js|mjs|m?ts|tsx|jsx|json|md|txt|svg|prisma|ya?ml|conf)$|(^|\/)(Dockerfile|\.dockerignore)$/i;
 
 // Путь из архива → безопасный относительный путь или null (отбросить)
 export function safePath(name) {

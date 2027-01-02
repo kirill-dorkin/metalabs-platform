@@ -1,0 +1,21 @@
+{
+  "name": "cat-names",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "image": "docker build -t ml-cats .",
+    "murka": "docker run -d --name ml-murka -p 3000:3000 ml-cats",
+    "tails": "docker run -d --name ml-tails -p 3001:3000 -e SHELTER=\"Хвостики\" ml-cats",
+    "stop": "docker rm -f ml-murka ml-tails"
+  },
+  "dependencies": {
+    "express": "4.22.3"
+  },
+  "devDependencies": {
+    "@types/express": "4.17.25",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

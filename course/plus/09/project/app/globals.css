@@ -1,0 +1,10 @@
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font: 18px/1.5 system-ui, sans-serif; color: #2b2118; background: #efe6d6; }
+a { color: inherit; }
+header { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px 24px; background: #2b2118; color: #ffd98a; font-weight: 700; }
+main { max-width: 760px; margin: 0 auto; padding: 24px; }
+h1 { line-height: 1.15; }
+.hall { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+.hall a, .exhibit { padding: 24px; border: 10px solid #c99a3f; background: #fffdf7; box-shadow: 0 10px 24px #2b211833; text-align: center; text-decoration: none; font-weight: 600; }
+.hall b, .exhibit b { display: block; font-size: 84px; line-height: 1.2; }
+.exhibit b { font-size: 150px; }

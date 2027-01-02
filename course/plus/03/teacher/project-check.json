@@ -1,0 +1,8 @@
+[
+  "const t = document.body.innerText; return t.includes('db: running') && !t.includes('api: ')",
+  "return document.body.innerText.includes('api: exited') && document.body.innerText.includes('нет DATABASE_URL')",
+  "return document.body.innerText.includes('api: exited') && document.body.innerText.includes('База не отвечает, сервер остановлен')",
+  "return document.body.innerText.includes('db: running healthy') && document.body.innerText.includes('api: exited')",
+  "const t = document.body.innerText; return t.includes('api: running') && t.includes('1. Айбек: чай был отличный') && t.includes('Книга пустая')",
+  "const t = document.body.innerText; return t.split('1. Айбек: чай был отличный').length === 3 && !t.includes('Книга пустая')"
+]

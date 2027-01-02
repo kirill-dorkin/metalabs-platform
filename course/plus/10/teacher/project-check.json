@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText; return t.includes('код 200') && t.includes('Марс') && t.includes('пыльная буря')",
+  "const t = document.body.innerText; return t.includes('ƒ страница') && /Замер 2/.test(t) && /Замер 3/.test(t)",
+  "return document.body.innerText.includes('сразу: Спутник облетает планеты')",
+  "return document.body.innerText.includes('Марс [-63 C]')",
+  "return document.body.innerText.includes('браузер покажет: Связь со станцией пропала')"
+]

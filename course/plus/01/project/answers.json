@@ -1,0 +1,77 @@
+{
+ "src": "d70292897adb",
+ "steps": [
+  {
+   "cmd": [
+    {
+     "line": "sh -v commands.sh",
+     "out": "# Открытка в контейнере nginx: http://localhost:8080\nexport MSYS_NO_PATHCONV=1"
+    },
+    {
+     "line": "docker rm -f ml-card",
+     "out": "Error response from daemon: No such container: ml-card"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "sh -v commands.sh",
+     "out": "# Открытка в контейнере nginx: http://localhost:8080\nexport MSYS_NO_PATHCONV=1\n\ndocker run -d --name ml-card -p 8080:80 nginx:alpine > id.txt\nsleep 1\ncurl -s localhost:8080 | grep title\n<title>Welcome to nginx!</title>"
+    },
+    {
+     "line": "docker rm -f ml-card",
+     "out": "ml-card"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "sh -v commands.sh",
+     "out": "# Открытка в контейнере nginx: http://localhost:8080\nexport MSYS_NO_PATHCONV=1\n\ndocker run -d --name ml-card -p 8080:80 nginx:alpine > id.txt\nsleep 1\ncurl -s localhost:8080 | grep title\n<title>Welcome to nginx!</title>\n\ndocker ps --filter name=ml-card --format \"{{.Names}}: {{.Image}}, {{.State}}\"\nml-card: nginx:alpine, running\ndocker logs ml-card 2> start.txt | grep -c \"GET /\"\n1"
+    },
+    {
+     "line": "docker rm -f ml-card",
+     "out": "ml-card"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "sh -v commands.sh",
+     "out": "# Открытка в контейнере nginx: http://localhost:8080\nexport MSYS_NO_PATHCONV=1\n\ndocker run -d --name ml-card -p 8080:80 nginx:alpine > id.txt\nsleep 1\ncurl -s localhost:8080 | grep title\n<title>Welcome to nginx!</title>\n\ndocker ps --filter name=ml-card --format \"{{.Names}}: {{.Image}}, {{.State}}\"\nml-card: nginx:alpine, running\ndocker logs ml-card 2> start.txt | grep -c \"GET /\"\n1\n\ndocker stop ml-card\nml-card\ndocker ps -a --filter name=ml-card --format \"{{.Names}}: {{.State}}\"\nml-card: exited\ndocker rm ml-card\nml-card"
+    },
+    {
+     "line": "docker rm -f ml-card",
+     "out": "Error response from daemon: No such container: ml-card"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "sh -v commands.sh",
+     "out": "# Открытка в контейнере nginx: http://localhost:8080\nexport MSYS_NO_PATHCONV=1\n\ndocker run -d --name ml-card -p 8080:80 nginx:alpine > id.txt\nsleep 1\ncurl -s localhost:8080 | grep title\n<title>Welcome to nginx!</title>\n\ndocker ps --filter name=ml-card --format \"{{.Names}}: {{.Image}}, {{.State}}\"\nml-card: nginx:alpine, running\ndocker logs ml-card 2> start.txt | grep -c \"GET /\"\n1\n\ndocker stop ml-card\nml-card\ndocker ps -a --filter name=ml-card --format \"{{.Names}}: {{.State}}\"\nml-card: exited\ndocker rm ml-card\nml-card\n\ndocker run -d --name ml-card -p 8080:80 \\\n  -v ./card:/usr/share/nginx/html nginx:alpine > id.txt\nsleep 1\ncurl -s localhost:8080 | grep title\n<title>Открытка с Иссык-Куля</title>"
+    },
+    {
+     "line": "docker rm -f ml-card",
+     "out": "ml-card"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "sh -v commands.sh",
+     "out": "# Открытка в контейнере nginx: http://localhost:8080\nexport MSYS_NO_PATHCONV=1\n\ndocker run -d --name ml-card -p 8080:80 nginx:alpine > id.txt\nsleep 1\ncurl -s localhost:8080 | grep title\n<title>Welcome to nginx!</title>\n\ndocker ps --filter name=ml-card --format \"{{.Names}}: {{.Image}}, {{.State}}\"\nml-card: nginx:alpine, running\ndocker logs ml-card 2> start.txt | grep -c \"GET /\"\n1\n\ndocker stop ml-card\nml-card\ndocker ps -a --filter name=ml-card --format \"{{.Names}}: {{.State}}\"\nml-card: exited\ndocker rm ml-card\nml-card\n\ndocker run -d --name ml-card -p 8080:80 \\\n  -v ./card:/usr/share/nginx/html nginx:alpine > id.txt\nsleep 1\ncurl -s localhost:8080 | grep title\n<title>Открытка с Иссык-Куля</title>\n\necho \"Айбек, приезжай! Вода +22\" > card/text.txt\ncurl -s localhost:8080/text.txt\nАйбек, приезжай! Вода +22"
+    },
+    {
+     "line": "docker rm -f ml-card",
+     "out": "ml-card"
+    }
+   ]
+  }
+ ]
+}

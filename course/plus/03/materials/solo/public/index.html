@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Банка обещаний</title>
+  <style>
+    body { margin: 0; padding: 40px 16px; background: #fdf6e9; color: #3b2a1a; font: 18px/1.6 system-ui, sans-serif; }
+    main { max-width: 520px; margin: 0 auto; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; }
+    input, button { padding: 10px 14px; border: 2px solid #3b2a1a; border-radius: 10px; background: #fff; font: inherit; }
+    button { background: #3b2a1a; color: #fff; cursor: pointer; }
+    li { padding: 6px 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Банка обещаний</h1>
+    <form id="form"><input id="text" required maxlength="120" aria-label="Обещание" placeholder="Лягу спать до полуночи"><button>В банку</button></form>
+    <p id="state" role="status"></p>
+    <ul id="list"></ul>
+  </main>
+  <script>
+    const list = document.querySelector("#list"), state = document.querySelector("#state"), text = document.querySelector("#text");
+    async function show() {
+      const response = await fetch("/api/promises");
+      if (!response.ok) { state.textContent = "API не отвечает: " + response.status; return; }
+      const rows = await response.json();
+      state.textContent = rows.length ? "" : "Банка пустая";
+      list.replaceChildren(...rows.map((row) => Object.assign(document.createElement("li"), { textContent: row.text })));
+    }
+    document.querySelector("#form").onsubmit = async (event) => {
+      event.preventDefault();
+      await fetch("/api/promises", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.value }) });
+      text.value = "";
+      show();
+    };
+    show();
+  </script>
+</body>
+</html>

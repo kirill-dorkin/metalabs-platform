@@ -1,0 +1,53 @@
+{
+ "src": "813ee23d2d56",
+ "steps": [
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ❯ src/RedButton.test.tsx (0 test)\n\n⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  src/RedButton.test.tsx [ src/RedButton.test.tsx ]\nError: No test suite found in file ./site/src/RedButton.test.tsx\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed (1)\n      Tests  no tests"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/RedButton.test.tsx (1 test)\n   ✓ кнопка на месте\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/RedButton.test.tsx (2 tests)\n   ✓ кнопка на месте\n   ✓ не нажали: никто не ругается\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/RedButton.test.tsx (3 tests)\n   ✓ кнопка на месте\n   ✓ не нажали: никто не ругается\n   ✓ нажали: ругается\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/RedButton.test.tsx (4 tests)\n   ✓ кнопка на месте\n   ✓ не нажали: никто не ругается\n   ✓ нажали: ругается\n   ✓ три раза: обиделась\n\n Test Files  1 passed (1)\n      Tests  4 passed (4)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/RedButton.test.tsx (5 tests)\n   ✓ кнопка на месте\n   ✓ не нажали: никто не ругается\n   ✓ нажали: ругается\n   ✓ три раза: обиделась\n   ✓ начальник приходит\n\n Test Files  1 passed (1)\n      Tests  5 passed (5)"
+    }
+   ]
+  }
+ ]
+}

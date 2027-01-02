@@ -1,0 +1,176 @@
+{
+  "skills": {
+    "rooms": "Комнаты",
+    "who": "Автор по токену",
+    "check": "Проверка и ответ",
+    "here": "Кто здесь и история",
+    "again": "Обрыв связи"
+  },
+  "questions": [
+    {
+      "id": "room-all",
+      "skill": "rooms",
+      "slide": "rooms",
+      "type": "single",
+      "text": "Сообщение должны увидеть все в комнате «кино», и автор тоже. Что написать?",
+      "options": [
+        "this.server.emit(…)",
+        "client.to(\"кино\").emit(…)",
+        "this.server.to(\"кино\").emit(…)",
+        "client.join(\"кино\")"
+      ],
+      "correct": 2,
+      "explain": "to выбирает комнату, server пишет всем в ней. client.to пропустил бы автора."
+    },
+    {
+      "id": "room-two",
+      "skill": "rooms",
+      "slide": "rooms",
+      "type": "single",
+      "text": "Человек перешёл из «музыки» в «кино», но сообщения «музыки» всё ещё приходят. Что забыли?",
+      "options": [
+        "client.leave(\"музыка\")",
+        "client.join(\"музыка\")",
+        "client.disconnect()",
+        "socket.off(\"кино\")"
+      ],
+      "correct": 0,
+      "explain": "join добавляет комнату к прежним. Из старой выводит leave."
+    },
+    {
+      "id": "room-typing",
+      "skill": "rooms",
+      "slide": "rooms",
+      "type": "single",
+      "text": "«Данияр печатает…» должны видеть все в комнате, кроме Данияра. Что выбрать?",
+      "options": [
+        "this.server.to(room).emit",
+        "client.emit",
+        "this.server.emit",
+        "client.to(room).emit"
+      ],
+      "correct": 3,
+      "explain": "client.to(room) пишет комнате без самого автора."
+    },
+    {
+      "id": "who-name",
+      "skill": "who",
+      "slide": "who",
+      "type": "single",
+      "text": "Откуда сервер берёт имя автора сообщения?",
+      "options": [
+        "Из поля from в сообщении",
+        "Из client.data подключения",
+        "Из названия комнаты",
+        "Из адреса страницы"
+      ],
+      "correct": 1,
+      "explain": "Поле в сообщении человек может написать любое. В client.data пишет только сервер."
+    },
+    {
+      "id": "who-return",
+      "skill": "who",
+      "slide": "who",
+      "type": "single",
+      "text": "Токен чужой, вызвали client.disconnect(). Зачем после него return?",
+      "options": [
+        "Чтобы связь закрылась",
+        "Чтобы страница узнала причину",
+        "Чтобы метод не пошёл дальше",
+        "Чтобы освободить комнату"
+      ],
+      "correct": 2,
+      "explain": "disconnect закрывает связь, но следующие строки метода всё равно выполнятся."
+    },
+    {
+      "id": "check-pipe",
+      "skill": "check",
+      "slide": "check",
+      "type": "single",
+      "text": "В main.ts включён ValidationPipe. Из сокета вместо строки пришло число. Что будет?",
+      "options": [
+        "Метод получит число",
+        "Сервер ответит кодом 400",
+        "Число станет строкой",
+        "Связь сразу закроется"
+      ],
+      "correct": 0,
+      "explain": "useGlobalPipes действует на обычные запросы. В шлюзе тип проверяют через typeof."
+    },
+    {
+      "id": "check-ack",
+      "skill": "check",
+      "slide": "check",
+      "type": "single",
+      "text": "Метод шлюза вернул { ok: true }. Кто это получит?",
+      "options": [
+        "Вся комната",
+        "Все подключённые",
+        "Никто, нужен emit",
+        "Только тот, кто отправил"
+      ],
+      "correct": 3,
+      "explain": "return это ответ отправителю. Его получает функция, которую передали третьей в emit."
+    },
+    {
+      "id": "here-list",
+      "skill": "here",
+      "slide": "here",
+      "type": "single",
+      "text": "Как узнать, кто сейчас в комнате?",
+      "options": [
+        "this.server.to(room).emit()",
+        "this.server.in(room).fetchSockets()",
+        "client.data.room",
+        "client.join(room)"
+      ],
+      "correct": 1,
+      "explain": "fetchSockets отдаёт подключения комнаты, у каждого есть свой data с именем."
+    },
+    {
+      "id": "here-history",
+      "skill": "here",
+      "slide": "here",
+      "type": "single",
+      "text": "Кому отправить последние двадцать сообщений, когда кто-то вошёл в комнату?",
+      "options": [
+        "Только вошедшему",
+        "Всей комнате",
+        "Всем, кроме вошедшего",
+        "Всем подключённым"
+      ],
+      "correct": 0,
+      "explain": "Остальные эти сообщения уже видели. Поэтому client.emit."
+    },
+    {
+      "id": "again-room",
+      "skill": "again",
+      "slide": "again",
+      "type": "single",
+      "text": "Связь пропала и вернулась сама. Что с комнатой?",
+      "options": [
+        "Сервер вернёт в неё сам",
+        "Комната удалена навсегда",
+        "Страница получит все сообщения",
+        "В неё нужно войти снова"
+      ],
+      "correct": 3,
+      "explain": "Для сервера это новое подключение без комнат. Вход пишут в обработчике события connect."
+    },
+    {
+      "id": "again-off",
+      "skill": "again",
+      "slide": "again",
+      "type": "single",
+      "text": "Связи нет. Что сделать с кнопкой «Отправить»?",
+      "options": [
+        "Ничего, сообщение дойдёт",
+        "Обновить страницу",
+        "Выключить: disabled={!online}",
+        "Вызвать client.join"
+      ],
+      "correct": 2,
+      "explain": "Без связи сообщение сейчас не уйдёт. Кнопку включает событие connect."
+    }
+  ]
+}

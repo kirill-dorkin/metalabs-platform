@@ -1,0 +1,9 @@
+[
+  "const t = document.body.innerText; return /ml-praise ls\\s+node_modules\\s+package-lock\\.json\\s+package\\.json/.test(t)",
+  "const t = document.body.innerText.split('ml-praise ls')[1].split('docker run')[0]; return t.includes('dist') && t.includes('diary.txt') && t.includes('src')",
+  "return document.body.innerText.includes('Незнакомец, с вами даже баги')",
+  "const t = document.body.innerText.split('ml-praise ls')[1].split('docker run')[0]; return t.includes('dist') && !t.includes('diary.txt')",
+  "const t = document.body.innerText.split('ml-praise ls')[1].split('$')[0]; return t.trim().split(/\\s+/).join() === 'dist,package.json' && document.body.innerText.includes('с вами даже баги')",
+  "return document.body.innerText.includes('Айпери, с вами даже баги')",
+  "const t = document.body.innerText; return t.includes('Айпери, с вами даже баги') && t.includes('Айбек, с вами даже баги')"
+]

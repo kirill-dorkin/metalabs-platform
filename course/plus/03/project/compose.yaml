@@ -1,0 +1,37 @@
+name: ml-guestbook
+
+services:
+# ▸ 2
+  api:
+    build: .
+    ports:
+      - "3000:3000"
+# ◂
+# ▸ 3
+    environment:
+      DATABASE_URL: postgres://postgres:${DB_PASSWORD}@db:5432/postgres
+# ◂
+# ▸ 5
+    depends_on:
+      db:
+        condition: service_healthy
+# ◂
+# ▸ 1
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+# ◂
+# ▸ 4
+    healthcheck:
+      test: pg_isready -h localhost -U postgres
+      interval: 1s
+      retries: 30
+# ◂
+# ▸ 6
+    volumes:
+      - notes:/var/lib/postgresql/data
+
+volumes:
+  notes:
+# ◂

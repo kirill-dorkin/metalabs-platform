@@ -157,7 +157,7 @@ document.body.classList.add('clean');
   window.addEventListener('mousemove', show, { passive: true });
   window.addEventListener('touchstart', show, { passive: true });
   dock.addEventListener('mouseleave', show);
-  document.addEventListener('fullscreenchange', () => document.body.classList.toggle('is-full', !!document.fullscreenElement));
+  document.addEventListener('fullscreenchange', () => document.body.classList.toggle('is-full', !!document.fullscreenElement && !pjFull()));
   show();
 })();
 // подпись разработчика в мобильной версии (там нижней панели нет)
@@ -266,7 +266,7 @@ function selfPanel(s) {
   else if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
   if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
   if (s.type === 'end' || current === slides.length - 1) links.push([NO_HW ? 'В кабинет' : 'Домашнее задание в кабинете', CABINET]); // последний слайд бывает и шпаргалкой
-  const text = (s.type === 'type' && !s.project ? typeSelf() : s.type === 'quiz' && !Number.isInteger(state().answer) ? '' : s.self) // вопрос: пояснение называет ответ, поэтому после него (02.01)
+  const text = (s.type === 'type' ? typeSelf(s) : s.type === 'quiz' && !Number.isInteger(state().answer) ? '' : s.self) // вопрос: пояснение называет ответ, поэтому после него (02.01)
     || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Рядом со слайдом его пояснение. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
@@ -362,10 +362,11 @@ const scrollDemo = (y) => '<script>(()=>{const y=' + Number(y) + ',go=(t)=>scrol
 // Dockerfile и compose.yaml (02.01, уроки по выбору; то же в web/app/core.js hlConf)
 function hlConf(line) {
   let out = '', last = 0;
-  for (const m of String(line).matchAll(/^(\s*)([A-Z]{2,})(?=\s)|^(\s*(?:- )?)([\w.-]+)(:)(?=\s|$)|(\s#.*$|^\s*#.*$)|("[^"]*"|'[^']*')|(\s--?[\w-]+)|(\$\{[^}]*\})|(?<![\w.-])(\d+(?:[.:]\d+)*)(?![\w-])/g)) {
+  for (const m of String(line).matchAll(/^(\s*)([A-Z]{2,})(?=\s)|^(\s*(?:- )?)([\w.-]+)(:)(?=\s|$)|(\s#.*$|^\s*#.*$)|("[^"]*"|'[^']*')|(\s--?[\w-]+)|(\$\{[^}]*\})|([\w.-]*[A-Za-z_-][\w.-]*)|(\d+(?:[.:]\d+)*)(?![\w-])/g)) {
     out += esc(line.slice(last, m.index)); last = m.index + m[0].length;
     if (m[2]) out += m[1] + tok(m[2], 'keyword');
     else if (m[4]) out += esc(m[3]) + tok(m[4], 'method') + tok(m[5], 'operator');
+    else if (m[10]) out += esc(m[10]); // слово с цифрой внутри (node24): цифру не красим
     else out += m[6] ? tok(m[6], 'comment') : m[7] ? tok(m[7], 'string') : m[8] ? m[8][0] + tok(m[8].slice(1), 'number') : tok(m[0], m[9] ? 'method' : 'number');
   }
   return out + esc(String(line).slice(last));
@@ -1025,6 +1026,7 @@ const typeNorm = (t) => String(t).replace(/\r/g, '').split('\n').map((l) => l.re
 // </type-snippet>
 let TYPE_ITEMS = null;
 function typeItems() {
+  if (slides[current].project) return PJ.d ? PJ.d.items : [];
   if (TYPE_ITEMS) return TYPE_ITEMS;
   const seen = new Set();
   TYPE_ITEMS = slides.filter((x) => x.type === 'theory' && x.code).map((x) => ({ code: typeSnippet(x.code, L.track === 'git'), section: x.section || '', lang: L.track === 'git' ? 'sh' : x.lang || 'js', file: typeof x.code === 'string' ? x.file : '', tag: x.tag || x.section || '', title: x.title || '' }))
@@ -1044,7 +1046,7 @@ const typeLead = () => TEACHER && !SELF; // преподаватель ведё�
 // элемент привычный для учеников редактора»): шапка — тема, откуда код; код — в окне редактора, как на слайде темы; ученик печатает
 // прямо поверх бледного кода (поле ввода невидимое и лежит поверх), внизу полоса как в VS Code. Вставка и подмена не проходят.
 function typeHead(s, st) {
-  if (s.project) return head(s);
+  if (s.project) return projectHead(s, st);
   const items = typeItems(), it = items[Math.min(st.tyi || 0, Math.max(0, items.length - 1))];
   if (!it) return head(s);
   // у преподавателя подписи нет (02.12): что происходит, видно по самому слайду, а высота нужна плиткам учеников
@@ -1052,42 +1054,81 @@ function typeHead(s, st) {
     + (typeLead() ? '' : '<p>Код из этой темы: печатайте прямо поверх бледного.</p>') + '</div>';
 }
 // пояснение слайда — одно на все уроки (в уроках осталось «в поле под ним»)
-function typeSelf() { return 'Печатайте прямо поверх бледного кода, пока идёт время: набранное загорается цветами кода, ошибка — красным. Отступы в начале строк можно не ставить, исправлять — Backspace. Вставить готовый код не получится. Результат — знаков в минуту: в следующий раз сравните с собой.'; }
-const TYPE_LANG = { js: 'JavaScript', css: 'CSS', html: 'HTML', sh: 'Терминал' };
+function typeSelf(s) { return s?.project ? 'Проект пишут с нуля по шагам: сначала команды терминала, потом код. Над каждым шагом сказано, что он делает и зачем нужен. Нажмите «Старт» и печатайте поверх бледного образца, пока идёт время. Закончили шаг: сразу видно, что заработало.' + (s.self ? ' ' + s.self : '') : 'Печатайте прямо поверх бледного кода, пока идёт время: набранное загорается цветами кода, ошибка — красным. Отступы в начале строк можно не ставить, исправлять — Backspace. Вставить готовый код не получится. Результат — знаков в минуту: в следующий раз сравните с собой.'; }
+const TYPE_LANG = { js: 'JavaScript', css: 'CSS', html: 'HTML', sh: 'Терминал', bash: 'Терминал', conf: 'Настройки', text: '' };
+const typeLang = (it) => (/\.tsx?$/.test(it.file || '') ? 'TypeScript' : /\.prisma$/.test(it.file || '') ? 'Prisma' : TYPE_LANG[it.lang]);
 // строки typePaint — в строки окна с номерами (подсветка закрывается в конце каждой строки, перевод строки внутри разметки не бывает)
-const typeLines = (code, typed, lang) => typePaint(code, typed, lang).split('\n').map((l, n) => '<span class="code-line"><span class="line-no">' + (n + 1) + '</span><span>' + (l || ' ') + '</span></span>').join('');
+const typeLines = (it, typed) => typePaint(it.code, typed, it.lang, it.rows).split('\n').map((l, n) => '<span class="code-line"><span class="line-no">' + (n + 1) + '</span><span>' + (l || ' ') + '</span></span>').join('');
 function typeEditor(it, typed, cls, inner, foot) {
   const cap = it.file || (it.lang === 'html' ? 'index.html' : it.lang === 'css' ? 'style.css' : it.lang === 'sh' ? 'Terminal' : TR.file);
-  return '<div class="code-window tp-ed' + (it.lang === 'sh' ? ' is-term' : '') + cls + '" id="tpEd"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(cap) + '</span></div>'
-    + '<div class="tp-body"><pre class="code-pre tp-code' + (typed === null ? '' : ' tp-typing') + '" id="tpCode" aria-hidden="' + (typed !== null) + '">' + typeLines(it.code, typed, it.lang) + '</pre>' + (inner || '') + '</div>' + (foot || '') + '</div>';
+  return '<div class="code-window tp-ed' + (/^(sh|bash)$/.test(it.lang) ? ' is-term' : '') + cls + '" id="tpEd"><div class="code-head"><span><span class="dots"><i></i><i></i><i></i></span></span><span>' + esc(cap) + '</span></div>'
+    + '<div class="tp-body"><pre class="code-pre tp-code' + (typed === null ? '' : ' tp-typing') + '" id="tpCode" aria-hidden="' + (typed !== null) + '">' + typeLines(it, typed) + '</pre>' + (inner || '') + '</div>' + (foot || '') + '</div>';
 }
 // полоса внизу окна, как в VS Code: где курсор, ошибки, язык; до «Старт» — что делать
 function typeStatus(it, lead) {
   // 01.12: вторая подсказка — клавиатура осталась на русском (на телефоне язык меняют на самой клавиатуре, сочетаний клавиш там нет)
-  if (TYPE.warn) return '<span class="tp-warn">' + (TYPE.warn === 'ru' ? 'Русская раскладка: переключите на английскую' + (matchMedia('(pointer: coarse)').matches ? '' : ' (Windows: Alt+Shift, Mac: Ctrl+Пробел)') : 'Вставлять нельзя — только печатать') + '</span><span>' + TYPE_LANG[it.lang] + '</span>';
-  if (!lead && !TYPE.res[TYPE.i]) return '<span>' + (following ? 'Прочитайте код. Время пойдёт по «Старт» преподавателя' : 'Прочитайте код и нажмите «Старт»') + '</span><span>' + TYPE_LANG[it.lang] + '</span>';
+  if (TYPE.warn) return '<span class="tp-warn">' + (TYPE.warn === 'ru' ? 'Русская раскладка: переключите на английскую' + (matchMedia('(pointer: coarse)').matches ? '' : ' (Windows: Alt+Shift, Mac: Ctrl+Пробел)') : 'Вставлять нельзя — только печатать') + '</span><span>' + typeLang(it) + '</span>';
+  if (!lead && !TYPE.res[TYPE.i]) return '<span>' + (following ? 'Прочитайте код. Время пойдёт по «Старт» преподавателя' : 'Прочитайте код и нажмите «Старт»') + '</span><span>' + typeLang(it) + '</span>';
   const rows = typeNorm(TYPE.text).split('\n');
-  return '<span>Стр. ' + rows.length + ', стлб. ' + (rows[rows.length - 1].length + 1) + '</span><span>' + (TYPE.errors ? 'Ошибок: ' + TYPE.errors : 'Без ошибок') + '</span><span>' + TYPE_LANG[it.lang] + '</span>';
+  return '<span>Стр. ' + rows.length + ', стлб. ' + (rows[rows.length - 1].length + 1) + '</span><span>' + (TYPE.errors ? 'Ошибок: ' + TYPE.errors : 'Без ошибок') + '</span><span>' + typeLang(it) + '</span>';
 }
-// Проект урока (01.01, SPEC.md §7.40; Кирилл: «то, что печатают, были реальными проектами… которые собираются»): у слайда type есть
-// project (название). Печатают на своей странице /project/, каждый в своём темпе; здесь у ученика вход, у преподавателя ход класса
-// на той же доске, что у «Печатаем код». Урок без проекта показывает прежний набор кода на время.
-const projectSt = (s) => ({ tyi: 20, tyRun: 'project-' + LID.replace('/', '-') }); // те же номера шлёт web/project/project.js
-const typeState = () => (slides[current].project ? projectSt(slides[current]) : state());
-// щёлкнули по готовому проекту, и клавиши уходят ему: стрелки и пульт всё равно листают слайды (если проект сам их не занял)
+// Проект урока (01.01, SPEC.md §7.40, §7.44; Кирилл: «то, что печатают, были реальными проектами… которые собираются»). У слайда type есть
+// project (название). С 02.01 печатают прямо здесь («не на отдельной странице… с нуля прописывали команду, затем код, и так по частям на
+// время»): первая часть это команды терминала, дальше код по шагам проекта, справа то, что из него уже работает. Время, «Старт» и доска
+// класса те же, что у «Печатаем код». Части, цвета и рамку готовит web/project/slide.js. Урок без проекта печатает код своих тем.
+const PJ = { d: null, busy: false, err: false };
+// щёлкнули по проекту в рамке, и клавиши уходят ему: стрелки и пульт всё равно листают слайды (если проект сам их не занял)
 const PJ_KEYS = '<!doctype html><script>addEventListener("keydown",function(e){var t=e.target;if(!e.defaultPrevented&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&/^(ArrowLeft|ArrowRight|PageUp|PageDown)$/.test(e.key))parent.postMessage({pjKey:e.key},"*")})<\/script>';
 window.addEventListener('message', (e) => {
   if (!e.data?.pjKey || e.source !== document.querySelector('.pj-see iframe')?.contentWindow) return;
   go(current + (/Right|Down/.test(e.data.pjKey) ? 1 : -1));
 });
-function projectView(s) {
-  const go = '<a class="primary" href="/project/?l=' + LID + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">' + (typeLead() ? 'Посмотреть проект ↗' : 'Собрать проект ↗') + '</a>';
-  if (typeLead() && liveRoom) return '<div class="tp-wrap tp-lead"><div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(projectSt(s)) + '</div><div class="buttons tp-bar">' + go + '</div></div>';
-  return '<div class="pj-card"><div><ol class="flow"><li>Печатайте код по шагам поверх образца</li><li>Закончили шаг: он сразу работает на странице</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
-    + (typeLead() ? '<p class="tp-hint">Начните урок группы: здесь появится, сколько собрал каждый.</p>' : '') + '</div><div class="browser pj-see"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">что получится</span></div><iframe sandbox="allow-scripts allow-modals allow-forms" title="Готовый проект"></iframe></div></div>';
+function projectLoad() {
+  if (PJ.d || PJ.busy || exploring) return;
+  PJ.busy = true;
+  import('/project/slide.js').then((m) => m.loadParts(LID, PJ_KEYS)).then((d) => { PJ.d = d; PJ.err = false; }, () => { PJ.err = true; setTimeout(() => { if (slides[current].project) projectLoad(); }, 5000); })
+    .then(() => { PJ.busy = false; if (slides[current].project) { delete KEEP[current]; render(false); } });
 }
+const projectOver = (st) => !!PJ.d && (st.tyi || 0) >= PJ.d.items.length; // все части позади: итог
+function projectHead(s, st) {
+  const d = PJ.d; if (!d) return head(s);
+  const i = st.tyi || 0, it = d.items[i], tag = (t) => '<div class="intro pj-intro"><span class="tag">' + labelOf({ tag: t }, current) + '</span>';
+  if (!it) return tag('проект урока') + '<h2>' + esc(d.title) + '</h2><p>Проект собран с нуля: попробуйте его в деле и заберите себе.</p></div>';
+  return tag('проект: ' + esc(d.title) + ' · ' + (it.cmds ? 'команды' : 'шаг ' + it.step + ' из ' + d.steps)) + '<h2>' + esc(it.title) + '</h2><p>' + it.why + '</p>' + (it.use ? '<p class="pj-use"><b>Зачем:</b> ' + it.use + '</p>' : '') + '</div>';
+}
+// рамка проекта: до части то, что уже собрано, после неё новый результат; пока печатают команды, видно, что соберём. n: сколько шагов собрано
+const projectSee = (n, label) => '<div class="browser pj-see" data-n="' + n + '"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">' + label + '</span>' + (document.fullscreenEnabled ? '<button type="button" data-action="pj-full"><i>На весь экран</i><i>К слайду</i></button>' : '') + '</div><iframe sandbox="allow-scripts allow-modals allow-forms" title="Проект"></iframe></div>';
+// часть проекта: слева код, справа зачем эти команды и что уже работает. Строка «что проверить» занимает место всегда
+function projectSplit(it, left, done) {
+  const first = it.step <= 1, goal = first && !done; // пока ничего не собрано, видно, что соберём
+  return '<div class="pj-split m-keep' + (done ? ' done' : '') + '"><div class="pj-left">' + left + '</div><div class="pj-right">'
+    + (it.cmds ? '<ul class="pj-cmds">' + it.cmds.map((c) => '<li><code>' + c.code + '</code><span>' + c.why + '</span></li>').join('') + '</ul>' : '')
+    + projectSee(goal || it.cmds ? PJ.d.steps : done ? it.step : it.step - 1, goal || it.cmds ? 'что соберём' : done ? 'работает' : 'пока так')
+    + (it.cmds ? '' : '<p class="pj-try">' + (done ? it.try : '') + '</p>') + '</div></div>';
+}
+function projectEnd() {
+  const d = PJ.d, back = typeLead() || !following ? '<button class="secondary" data-action="type-prev">К шагам проекта</button>' : '';
+  return '<div class="tp-wrap pj"><div class="pj-split m-keep done"><div class="pj-left pj-home' + ((d.open + d.own).replace(/<[^>]+>/g, '').length > 420 ? ' long' : '') + '"><h3>Запустите у себя</h3><ol class="flow"><li><button class="primary" data-action="pj-zip">Скачать проект</button></li><li>' + d.open.replace(/ (?=\d\) )/g, '<br>') + '</li>' + (d.own ? '<li>' + d.own + '</li>' : '') + '</ol><div class="buttons">' + back + '</div></div>'
+    + '<div class="pj-right">' + projectSee(d.steps, 'ваш проект') + '</div></div></div>';
+}
+const pjFull = () => !!document.fullscreenElement?.matches('.pj-see');
+function projectMount() {
+  projectLoad();
+  const box = document.querySelector('.pj-see'), n = Number(box?.dataset.n);
+  if (!box || !PJ.d || exploring) return;
+  PJ.d.show(box.querySelector('iframe'), n).then((f) => { if (f) f.style.opacity = ''; /* fadeFrames прячет рамку до загрузки, а эта новая */ }).catch(() => { /* страница не собралась: код и время работают без неё */ });
+}
+// напечатал часть на уроке: дома, на странице /project/, продолжит со следующей (тот же ключ, что в web/project/project.js)
+function projectKeep(it) {
+  try {
+    const key = 'ml-project:' + (localStorage.getItem('mlp_who') || 'anon') + ':' + LID, was = JSON.parse(localStorage.getItem(key) || 'null') || { n: 0, at: 0, errors: 0, ms: 0, sent: '' };
+    if (it.step === was.n + 1) localStorage.setItem(key, JSON.stringify({ ...was, n: it.step, at: 0 }));
+  } catch (e) { /* памяти нет */ }
+}
+const typeNextBtn = (s, i, items, cls) => (i < items.length - 1 || s.project ? '<button class="' + cls + '" data-action="type-next">' + (!s.project ? 'Следующий код' : i < items.length - 1 ? 'Следующий шаг' : 'Итог проекта') + '</button>' : '');
 function typeView(s, st) {
-  if (s.project) return projectView(s);
+  if (s.project && !PJ.d) return '<p class="tp-hint">' + (PJ.err ? 'Проект не загрузился: проверьте интернет. Пробуем ещё раз.' : 'Загружаем проект…') + '</p>';
+  if (s.project && projectOver(st)) return projectEnd();
   const items = typeItems();
   if (!items.length) return '<p class="tp-none">В объяснениях этого урока нет кода для набора.</p>';
   const i = Math.min(st.tyi || 0, items.length - 1), it = items[i];
@@ -1103,13 +1144,14 @@ function typeView(s, st) {
   const lead = following ? !!run : !!TYPE.at, sec = following ? typeSec(st, i) : it.sec;
   const res = TYPE.res[i];
   const left = TYPE.at ? Math.max(0, sec - Math.floor((Date.now() - TYPE.at) / 1000)) : sec;
-  const ctrl = following ? '<span class="tp-wait">' + (res ? 'Готово. Ждём следующий код от преподавателя' : run ? 'Печатайте' : 'Преподаватель нажмёт «Старт»') + '</span>'
+  const ctrl = following ? '<span class="tp-wait">' + (res ? (s.project ? 'Попробуйте, что заработало. Следующий шаг начнёт преподаватель' : 'Готово. Ждём следующий код от преподавателя') : run ? 'Печатайте' : 'Преподаватель нажмёт «Старт»') + '</span>'
     : (lead || res ? '' : '<button class="primary" data-action="type-start">Старт</button>')
-      + (i < items.length - 1 ? '<button class="secondary" data-action="type-next">Следующий код</button>' : '');
-  return '<div class="tp-wrap">' + typeTop(items, i, it, formatTime(left), left <= 10 && lead && !res, (k) => !!TYPE.res[k])
-    + typeEditor(it, TYPE.text, (lead && !res ? ' on' : '') + (res ? ' done' : ''),
-      '<textarea class="tp-in" id="tpIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no" data-gramm="false" aria-label="Наберите код, который показан выше" maxlength="' + (it.code.length + 40) + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>',
-      '<div class="tp-status" id="tpStatus" aria-live="polite">' + typeStatus(it, lead) + '</div>')
+      + (s.project && !res ? '' : typeNextBtn(s, i, items, s.project ? 'primary' : 'secondary')); // проект: пока часть не закончена, дело одно
+  const ed = typeEditor(it, TYPE.text, (lead && !res ? ' on' : '') + (res ? ' done' : ''),
+    '<textarea class="tp-in" id="tpIn" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" translate="no" data-gramm="false" aria-label="Наберите код, который показан выше" maxlength="' + (it.code.length + 40) + '"' + (lead && !res ? '' : ' readonly') + '>' + esc(TYPE.text) + '</textarea>',
+    '<div class="tp-status" id="tpStatus" aria-live="polite">' + typeStatus(it, lead) + '</div>');
+  return '<div class="tp-wrap' + (s.project ? ' pj' : '') + '">' + typeTop(items, i, it, formatTime(left), left <= 10 && lead && !res, (k) => !!TYPE.res[k])
+    + (s.project ? projectSplit(it, ed, !!res) : ed)
     + '<div class="buttons tp-bar">' + (res ? '<span class="tp-res" id="tpRes">' + typeResText(res) + '</span>' : '<span class="tp-res" id="tpRes"></span>') + ctrl + '</div></div>';
 }
 // 27.12: открыл урок посреди набора (опоздал, перезагрузил страницу) — время общее, а не с начала: раньше у учителя «время вышло»,
@@ -1124,7 +1166,7 @@ async function typeCatch(st, i, run) {
   if (slides[current].type === 'type') render(false);
 }
 const typeDots = (items, i, done) => '<span class="tp-dots" aria-label="Код ' + (i + 1) + ' из ' + items.length + '">'
-  + items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (done(k) ? ' done' : '') + '" title="' + esc(x.section) + '">' + (k + 1) + '</span>').join('') + '</span>';
+  + items.map((x, k) => '<span class="tp-dot' + (k === i ? ' now' : '') + (done(k) ? ' done' : '') + '" title="' + esc(x.section) + '">' + (x.cmds ? '$' : x.step || k + 1) + '</span>').join('') + '</span>';
 const typeClock = (time, low) => '<span class="tp-time' + (low ? ' low' : '') + '" id="tpTime" role="timer">' + time + '</span>';
 function typeTop(items, i, it, time, low, done) {
   return '<div class="tp-top">' + typeDots(items, i, done) + typeClock(time, low) + '</div>';
@@ -1147,10 +1189,11 @@ function typeLeadView(st, i, it, items) {
   const main = idle ? '<button class="primary tp-main" data-action="type-start">Старт</button>'
     : ph === 'run' ? '<button class="secondary tp-main" data-action="type-stop">Закончить</button>'
       : '<button class="secondary tp-main" data-action="type-again">Ещё раз</button>';
-  const next = i < items.length - 1 ? '<button class="' + (ph === 'over' ? 'primary' : 'secondary') + '" data-action="type-next">Следующий код</button>' : '';
+  const s = slides[current], next = typeNextBtn(s, i, items, ph === 'over' ? 'primary' : 'secondary');
   return '<div class="tp-wrap tp-lead">'
     + '<div class="tp-ctl">' + typeClock(formatTime(left), ph === 'run' && left <= 10) + pick + typeDots(items, i, (k) => k < i) + '<div class="buttons tp-bar">' + main + next + '</div></div>'
-    + (liveRoom ? '<div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(st) + '</div>'
+    + (s.project && ph !== 'run' ? projectSplit(it, typeEditor(it, null, ''), ph === 'over') // до «Старт» часть разбирают вместе, после неё смотрят, что вышло
+      : liveRoom ? '<div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(st) + '</div>'
       : '<p class="tp-hint">Начните урок группы: здесь появятся ученики и ход каждого.<br>Печатают они у себя, на телефоне или ноутбуке.</p>')
     + '</div>';
 }
@@ -1203,14 +1246,15 @@ function typeBoardPut(el, html) {
 }
 // образец с цветами кода: набранное верно — в полную силу, ещё не набранное — приглушённо, ошибка — красным, курсор мигает.
 // typed === null — показ без набора (у преподавателя): весь код в полную силу. Отступы в начале строк не сравниваются.
-function typePaint(code, typed, lang) {
+function typePaint(code, typed, lang, rows) { // rows: готовые строки проекта [[знак, цвет], …] без отступов
   const want = typeNorm(code), got = typed === null ? null : typeNorm(typed);
   let k = 0, out = '';
   const cls = (n) => (got === null ? '' : n < got.length ? (got[n] === want[n] ? 'ok' : 'bad') : n === got.length ? 'cur' : 'w');
-  for (const line of String(code).split('\n')) {
+  for (const [n, line] of String(code).split('\n').entries()) {
     const pad = line.match(/^\s*/)[0];
     out += esc(pad);
-    const html = hl(line.slice(pad.length), lang || 'js');
+    if (rows) out += rows[n].map(([ch, tk]) => { const c = (cls(k++) + ' ' + tk).trim(); return c ? '<i class="' + c + '">' + esc(ch) + '</i>' : esc(ch); }).join('');
+    const html = rows ? '' : hl(line.slice(pad.length), lang || 'js');
     for (let p = 0; p < html.length;) { // разметку подсветки переносим как есть, каждый знак — в свою обёртку
       if (html[p] === '<') { const e = html.indexOf('>', p) + 1; out += html.slice(p, e); p = e; continue; }
       const e = html[p] === '&' ? html.indexOf(';', p) + 1 : p + 1, c = cls(k++);
@@ -1225,12 +1269,7 @@ function typePaint(code, typed, lang) {
 const typeResText = (r) => !r.chars ? 'Время вышло' : '<b>' + r.cpm + ' знаков в минуту</b> · точность ' + Math.round((r.chars / (r.chars + r.errors)) * 100) + '%' + (r.errors ? ', ошибок ' + r.errors : ', без ошибок') + (r.done ? '' : ', не успели до конца') + (r.prev ? ' · в прошлый раз ' + r.prev + (r.cpm > r.prev ? ', быстрее на ' + (r.cpm - r.prev) : '') : '');
 function typeMount(s, st) {
   clearInterval(TYPE.tick);
-  if (s.project) {
-    if (typeLead() && liveRoom) { typeGridFit(); typeBoardWatch(0); return; }
-    const see = document.querySelector('.pj-see iframe'); // готовый проект рядом: видно, что сейчас соберут; не загрузился, слайд обойдётся без него
-    if (see && getComputedStyle(see.parentElement).display !== 'none') import('/project/page.js').then(async (m) => { see.srcdoc = PJ_KEYS + await m.pageAfter(await m.loadProject(LID)); }).catch(() => see.parentElement.remove());
-    return;
-  }
+  if (s.project) { projectMount(); if (!PJ.d || projectOver(st)) return; }
   if (!typeItems().length) return;
   if (typeLead()) {
     const i = Math.min(st.tyi || 0, typeItems().length - 1);
@@ -1250,7 +1289,7 @@ function typeMount(s, st) {
   // Честный набор: только знаки с клавиатуры, по одному-два за раз. Вставка, перетаскивание, подсказки клавиатуры, подмена текста
   // из консоли (событие не от человека) откатываются. Курсор всегда в конце: исправлять — только Backspace.
   const ed = document.getElementById('tpEd'), end = () => box.setSelectionRange(box.value.length, box.value.length);
-  const repaint = () => { document.getElementById('tpCode').innerHTML = typeLines(it.code, TYPE.text, it.lang); const b = document.getElementById('tpStatus'); if (b) b.innerHTML = typeStatus(it, true); };
+  const repaint = () => { document.getElementById('tpCode').innerHTML = typeLines(it, TYPE.text); const b = document.getElementById('tpStatus'); if (b) b.innerHTML = typeStatus(it, true); };
   const warn = (kind) => { TYPE.warn = kind || true; repaint(); clearTimeout(TYPE.wt); TYPE.wt = setTimeout(() => { TYPE.warn = false; if (document.getElementById('tpIn') === box) repaint(); }, kind === 'ru' ? 4000 : 2500); };
   box.addEventListener('focus', () => { TYPE.focus = true; ed.classList.add('focus'); });
   box.addEventListener('blur', () => { TYPE.focus = false; ed.classList.remove('focus'); });
@@ -1279,7 +1318,7 @@ function typeMount(s, st) {
       let v = TYPE.text, ru = false;
       for (const c of box.value.slice(TYPE.text.length)) {
         const need = want[typeNorm(v).length] || '';
-        const ch = need === '"' && '“”„«»'.includes(c) ? '"' : need === "'" && '‘’‚'.includes(c) ? "'" : c;
+        const ch = need === '"' && '“”„«»'.includes(c) ? '"' : need === "'" && '‘’‚'.includes(c) ? "'" : need === 'ё' && c === 'е' ? 'ё' : c;
         if (/[А-Яа-яЁё]/.test(ch) && !/[А-Яа-яЁё]/.test(need)) { ru = true; break; }
         v += ch;
       }
@@ -1323,6 +1362,7 @@ function typeFinish(done) {
   const ms = Math.max(1000, Date.now() - TYPE.at);
   const r = { cpm: Math.round(right / (ms / 60000)), errors: TYPE.errors, done, ms, chars: right, of };
   TYPE.res[i] = r;
+  if (done && slides[current].project && it.step) projectKeep(it);
   if (following) try { sessionStorage.setItem('ml_type', JSON.stringify({ k: LIVE + ':' + TYPE.run + ':' + i, r, text: TYPE.text })); } catch (e) { /* памяти нет */ }
   render(false);
   if (!LIVE || TEACHER) return; // без ссылки группы — результат только на этом устройстве
@@ -1340,10 +1380,10 @@ function typeBoardWatch(delay) {
   TYPE.bw = setTimeout(async () => {
     if (slides[current].type !== 'type' || !liveRoom || !typeLead()) return;
     if (!awake()) { typeBoardWatch(5000); return; }
-    const st = typeState(), key = (st.tyi || 0) + ':' + (st.tyRun || '');
+    const st = state(), key = (st.tyi || 0) + ':' + (st.tyRun || '');
     try {
       const r = await liveFetch('/api/live/' + liveRoom + '/typing/board?item=' + (st.tyi || 0) + '&run=' + encodeURIComponent(st.tyRun || ''), 'GET');
-      if (r.ok) { TYPE.board = { key, data: await r.json() }; const el = document.getElementById('tpBoard'); if (el && key === (typeState().tyi || 0) + ':' + (typeState().tyRun || '')) typeBoardPut(el, typeBoardHtml(typeState())); }
+      if (r.ok) { TYPE.board = { key, data: await r.json() }; const el = document.getElementById('tpBoard'); if (el && key === (state().tyi || 0) + ':' + (state().tyRun || '')) typeBoardPut(el, typeBoardHtml(state())); }
     } catch (e) { /* нет сети */ }
     typeBoardWatch(2000);
   }, delay);
@@ -3099,7 +3139,7 @@ const KEEP = {};
 let exploring = false;
 const STATE_CLASS = /^(on|open|active|lit|dim|hit|correct|wrong|done|now|sel|cur|ok|no|new|changed|warn|fail|pass|instant|empty|off|err|error|good|bad|yes|skip|wait|drop|fresh|go|stop|idle|past|future|here|live|ready|busy)$|^ty-|active|picked|shown/;
 // замер места (explore) не нажимает то, что меняет что-то на сервере: голосование (начать / продлить / закрыть), голос, автопроверку
-const SKIP_ACTIONS = new Set(['type-start', 'type-next', 'type-again', 'type-stop', 'type-time', 'next-slide', 'live-go', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
+const SKIP_ACTIONS = new Set(['type-prev', 'pj-zip', 'pj-full', 'type-start', 'type-next', 'type-again', 'type-stop', 'type-time', 'next-slide', 'live-go', 'print', 'timer', 'timer-reset', 'goto', 'pcheck', 'poll-start', 'poll-extend', 'poll-close', 'poll-force', 'poll-min']); // poll-min: выбор времени запоминается — перебор при замере не должен его менять
 function eachBox(fn) {
   // Ключ элемента — путь от слайда (тег.класс[номер] > …): так элемент узнаётся в любом состоянии слайда
   const walk = (parent, path) => {
@@ -3283,7 +3323,7 @@ function fitCode() {
   });
 }
 let fitTimer;
-window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitCode(); remeasure(); typeGridFit(); }, 80); });
+window.addEventListener('resize', () => { if (pjFull()) return; /* проект во весь экран: слайд под ним не трогаем, перерисовка выкинула бы из полного экрана */ clearTimeout(fitTimer); fitTimer = setTimeout(() => { fitCode(); remeasure(); typeGridFit(); }, 80); });
 if (document.fonts) document.fonts.ready.then(fitCode);
 // шрифты теперь приходят после первого показа (27.12, scripts/build-site.mjs): замерить ещё раз, когда пришли
 if (document.fonts) document.fonts.addEventListener('loadingdone', () => { remeasure(); fitCode(); }, { once: true });
@@ -3692,8 +3732,11 @@ stage.addEventListener('click', (e) => {
     'type-start': () => { if (typeLead()) { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tySrv = srvNow(); st.tyStop = ''; } else { TYPE.at = Date.now(); TYPE.focus = true; } render(false); },
     'type-again': () => { st.tyRun = 'r' + Date.now().toString(36); st.tyAt = Date.now(); st.tySrv = srvNow(); st.tyStop = ''; render(false); },
     'type-stop': () => { st.tyStop = st.tyRun; render(false); },
-    'type-time': () => { const i = Math.min(st.tyi || 0, typeItems().length - 1); st.tySec = { ...(st.tySec || {}), [i]: Math.min(600, Math.max(15, typeSec(st, i) + (Number(v) || 0))) }; render(false); },
-    'type-next': () => { st.tyi = Math.min(typeItems().length - 1, (st.tyi || 0) + 1); st.tyRun = ''; st.tyAt = 0; st.tyStop = ''; TYPE.at = 0; render(false); },
+    'type-time': () => { const i = Math.min(st.tyi || 0, typeItems().length - 1); st.tySec = { ...(st.tySec || {}), [i]: Math.min(600, Math.max(15, typeSec(st, i) + (Number(v) || 0))) }; if (!s.project) { render(false); return; } document.getElementById('tpTime').textContent = formatTime(st.tySec[i]); if (liveRoom) livePush(); /* рамка проекта не перезагружается */ },
+    'pj-zip': () => PJ.d?.save(),
+    'pj-full': () => { pjFull() ? document.exitFullscreen() : document.querySelector('.pj-see').requestFullscreen().catch(() => {}); },
+    'type-prev': () => { st.tyi = Math.max(0, (st.tyi || 0) - 1); st.tyRun = ''; st.tyAt = 0; st.tyStop = ''; TYPE.at = 0; render(false); },
+    'type-next': () => { st.tyi = Math.min(typeItems().length - (s.project ? 0 : 1), (st.tyi || 0) + 1); st.tyRun = ''; st.tyAt = 0; st.tyStop = ''; TYPE.at = 0; render(false); },
     'guess-all': () => { st.open = Object.fromEntries(L.guess[s.demo || 'main'].items.map((_, i) => [i, true])); render(false); }, 'guess-reset': () => { st.open = {}; render(false); },
     conv: () => { if ((st.pick ?? 0) !== Number(v)) st.step = 0; st.pick = Number(v); render(false); }, // другой вариант — с первого шага
     bug: () => {
@@ -3893,7 +3936,7 @@ document.getElementById('themeToggle').addEventListener('click', (e) => { e.curr
 document.getElementById('themeFloat').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
 document.getElementById('fullscreenBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.(); });
 // ученик листает сам: «Во весь экран» отдаёт слайду и место панели, листают стрелки и кнопки внизу (02.01)
-document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('self-full', !!document.fullscreenElement); dispatchEvent(new Event('resize')); });
+document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('self-full', !!document.fullscreenElement && !pjFull()); dispatchEvent(new Event('resize')); });
 document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeOverlays));
 document.getElementById('outlineList').innerHTML = L.kit && L.plan ? kitOutline() : slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || (s.type === 'end' ? 'Итог урока' : L.title))) + '</span></button>').join('');
 if (L.kit && L.plan) document.querySelector('#outlineOverlay .side-head h2').textContent = 'Состав урока';

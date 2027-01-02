@@ -3,12 +3,45 @@
  "no": 2,
  "name": "WebSocket #2",
  "title": "Чат: комнаты и кто в сети",
- "hw": "Чат: комнаты и кто в сети",
+ "hw": "Клуб по интересам",
+ "deck": "plus/13",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "websocket.stub2"
+  "ws.room",
+  "ws.identity",
+  "ws.validate",
+  "ws.presence",
+  "ws.reconnect"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "rooms": [
+   "ws.room"
+  ],
+  "who": [
+   "ws.identity"
+  ],
+  "check": [
+   "ws.validate"
+  ],
+  "here": [
+   "ws.presence"
+  ],
+  "again": [
+   "ws.reconnect"
+  ]
+ },
+ "quiz": {
+  "room-all": "ws.room",
+  "room-two": "ws.room",
+  "room-typing": "ws.room",
+  "who-name": "ws.identity",
+  "who-return": "ws.identity",
+  "check-pipe": "ws.validate",
+  "check-ack": "ws.validate",
+  "here-list": "ws.presence",
+  "here-history": "ws.presence",
+  "again-room": "ws.reconnect",
+  "again-off": "ws.reconnect"
+ }
 }

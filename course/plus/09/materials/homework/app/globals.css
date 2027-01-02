@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.5 system-ui, sans-serif; color: #33160d; background: #fff8ef; }
+header, footer { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px 24px; background: #b3261e; color: #fff; }
+header a { color: #fff; font-weight: 600; text-decoration: none; }
+main { max-width: 720px; margin: 0 auto; padding: 24px; }
+a { color: #b3261e; }
+.menu { display: grid; gap: 12px; padding: 0; list-style: none; }
+.menu li { display: flex; justify-content: space-between; padding: 14px 20px; border-radius: 14px; background: #fff; }
+.price { font-size: 28px; font-weight: 700; }

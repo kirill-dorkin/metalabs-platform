@@ -18,8 +18,8 @@ const OUT = path.join(ROOT, 'dist');
 const WEB = path.join(ROOT, 'web');
 const SKIP_NAMES = new Set(['lesson.js', 'teacher', 'quiz.json', 'scripts', 'node_modules', '.verify-tmp', 'HANDOFF.md', 'HOMEWORK.md', 'package.json', 'package-lock.json', '.vercelignore', 'vercel.json', '.gitignore', '.DS_Store', 'ml-quiz', 'ml-program-main']);
 
-// package.json нужен только проекту урока (course/<урок>/project/): без него скачанное на React и TypeScript не запустится
-const skip = (f) => SKIP_NAMES.has(path.basename(f)) && !/[\\/]project[\\/]package\.json$/.test(f);
+// package.json нужен только проекту урока (course/<урок>/project/): без него скачанное на React и TypeScript не запустится, а без package-lock.json не соберётся Docker (npm ci)
+const skip = (f) => SKIP_NAMES.has(path.basename(f)) && !/[\\/]project[\\/]package(-lock)?\.json$/.test(f);
 
 // слайды отдаёт сервер из course/<трек>/<NN>/lesson.js (server/slides): каждый урок должен разбираться,
 // иначе ученик во время объяснения не получит версию без ответов
@@ -62,12 +62,14 @@ if (leaks.length) { console.error('✗ В dist/ попало лишнее:\n  ' 
 
 // проекты уроков на TypeScript и React (SPEC.md §7.40): браузер такой код не понимает, переводим здесь
 {
-  const { runOf } = await import('./project-pages.mjs');
+  const { runOf } = await import('./project-pages.mjs'), { urlOf } = await import('../web/project/parts.js');
   let n = 0;
   for (const track of fs.readdirSync(OUT)) for (const nn of fs.statSync(path.join(OUT, track)).isDirectory() ? fs.readdirSync(path.join(OUT, track)) : []) {
     const dir = path.join(OUT, track, nn, 'project');
     if (!fs.existsSync(path.join(dir, 'project.json'))) continue;
     const run = await runOf(dir); n++;
+    // .dockerignore и .env.example: файлы с точкой сервер не отдаёт, публикуем как dot.dockerignore (web/project/page.js, urlOf)
+    for (const f of JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')).files) if (urlOf(f) !== f) fs.renameSync(path.join(dir, f), path.join(dir, urlOf(f)));
     if (run) fs.writeFileSync(path.join(dir, 'run.json'), JSON.stringify(run));
   }
   console.log(`✓ проекты уроков: ${n}`);

@@ -3,12 +3,46 @@
  "no": 3,
  "name": "Docker #3",
  "title": "Compose: сервер и база одной командой",
- "hw": "Compose: сервер и база одной командой",
+ "hw": "Голосование за поездку",
+ "deck": "plus/03",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "docker.stub3"
+  "docker.compose",
+  "docker.net",
+  "docker.health",
+  "docker.data",
+  "docker.vars"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "compose": [
+   "docker.compose"
+  ],
+  "net": [
+   "docker.net"
+  ],
+  "health": [
+   "docker.health"
+  ],
+  "data": [
+   "docker.data"
+  ],
+  "vars": [
+   "docker.vars"
+  ]
+ },
+ "quiz": {
+  "service": "docker.compose",
+  "build": "docker.compose",
+  "down": "docker.compose",
+  "host": "docker.net",
+  "notfound": "docker.net",
+  "up": "docker.health",
+  "condition": "docker.health",
+  "short": "docker.health",
+  "volume": "docker.data",
+  "downv": "docker.data",
+  "env": "docker.vars",
+  "example": "docker.vars"
+ }
 }

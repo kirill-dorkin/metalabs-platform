@@ -1,10 +1,259 @@
 [
  {
-  "id": "docker.stub2",
-  "title": "Свой образ: Dockerfile",
-  "can": "Делает: Свой образ: Dockerfile",
+  "id": "docker.file",
+  "title": "Dockerfile по строкам",
+  "can": "Пишет Dockerfile для сервера и собирает из него образ с именем",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.run",
+   "express.routes"
+  ],
+  "trap": "Запускают сервер строкой RUN, и сборка не заканчивается",
+  "gist": "FROM, WORKDIR, COPY, RUN при сборке, CMD при запуске",
+  "items": [
+   {
+    "type": "order",
+    "text": "Расставьте строки Dockerfile.",
+    "lines": [
+     "FROM node:24-alpine",
+     "WORKDIR /app",
+     "COPY . .",
+     "RUN npm ci",
+     "CMD [\"node\", \"main.js\"]"
+    ],
+    "explain": "Основа, папка, файлы, пакеты, запуск.",
+    "lang": "conf",
+    "id": "docker-file-p"
+   },
+   {
+    "type": "pairs",
+    "text": "Соедините строку и момент, когда она работает.",
+    "pairs": [
+     [
+      "RUN npm ci",
+      "один раз, во время сборки"
+     ],
+     [
+      "CMD [\"node\", \"main.js\"]",
+      "при каждом запуске контейнера"
+     ],
+     [
+      "FROM node:24-alpine",
+      "выбирает основу образа"
+     ]
+    ],
+    "explain": "RUN готовит образ, CMD запускает программу.",
+    "id": "docker-file-a"
+   },
+   {
+    "type": "write",
+    "text": "Соберите образ с именем ml-app из текущей папки",
+    "accept": [
+     "docker build -t ml-app .",
+     "docker build --tag ml-app .",
+     "docker build . -t ml-app"
+    ],
+    "reject": [
+     "docker build -t ml-app",
+     "docker build ml-app .",
+     "docker run -t ml-app ."
+    ],
+    "explain": "-t даёт имя, точка показывает папку проекта.",
+    "lang": "sh",
+    "strict": true,
+    "id": "docker-file-w"
+   }
+  ]
+ },
+ {
+  "id": "docker.cache",
+  "title": "Порядок строк и кэш",
+  "can": "Ставит строки так, чтобы после правки кода пакеты не ставились заново",
   "kind": "rule",
-  "needs": [],
-  "items": []
+  "needs": [
+   "docker.file"
+  ],
+  "trap": "Копируют весь код до установки пакетов и ждут npm ci после каждой правки",
+  "gist": "Сначала package*.json и npm ci, потом COPY . .",
+  "items": [
+   {
+    "type": "order",
+    "text": "Расставьте строки, чтобы после правки кода пакеты брались из кэша.",
+    "lines": [
+     "COPY package*.json ./",
+     "RUN npm ci",
+     "COPY . .",
+     "RUN npm run build"
+    ],
+    "explain": "Список пакетов меняется редко, он стоит выше кода.",
+    "lang": "conf",
+    "id": "docker-cache-p"
+   },
+   {
+    "type": "choice",
+    "text": "Поменяли только src/main.ts. У какой строки будет CACHED?",
+    "code": "COPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build",
+    "options": [
+     "COPY . .",
+     "RUN npm run build",
+     "RUN npm ci",
+     "Ни у одной"
+    ],
+    "correct": 2,
+    "explain": "Кэш действует до первой изменённой строки, это COPY . .",
+    "lang": "conf",
+    "id": "docker-cache-a"
+   }
+  ]
+ },
+ {
+  "id": "docker.ignore",
+  "title": "Что не брать в образ",
+  "can": "Перечисляет в .dockerignore файлы, которые не должны попасть в образ",
+  "kind": "do",
+  "needs": [
+   "docker.file",
+   "git.ignore"
+  ],
+  "trap": "Надеются на .gitignore, а Docker его не читает",
+  "gist": ".dockerignore: node_modules, dist, .git, .env",
+  "items": [
+   {
+    "type": "multi",
+    "text": "Что записать в .dockerignore?",
+    "options": [
+     "package.json",
+     "node_modules",
+     ".env",
+     "src"
+    ],
+    "correct": [
+     1,
+     2
+    ],
+    "explain": "Пакеты поставятся внутри, пароли в образ не кладут. Код и package.json нужны для сборки.",
+    "id": "docker-ignore-a"
+   },
+   {
+    "type": "choice",
+    "text": "Файл .env есть только в .gitignore. Попадёт ли он в образ после COPY . . ?",
+    "options": [
+     "Нет, Git его не пустит",
+     "Да, Docker читает свой список",
+     "Нет, имя начинается с точки",
+     "Да, но без содержимого"
+    ],
+    "correct": 1,
+    "explain": "Для Docker нужен отдельный файл .dockerignore.",
+    "id": "docker-ignore-b"
+   },
+   {
+    "type": "write",
+    "text": "Запишите строку .dockerignore, которая не пустит в образ установленные пакеты",
+    "accept": [
+     "node_modules",
+     "node_modules/",
+     "/node_modules",
+     "**/node_modules"
+    ],
+    "reject": [
+     "package.json",
+     "npm_modules",
+     "COPY node_modules"
+    ],
+    "explain": "Одно имя на строку, как в .gitignore.",
+    "lang": "conf",
+    "strict": true,
+    "id": "docker-ignore-w"
+   }
+  ]
+ },
+ {
+  "id": "docker.env",
+  "title": "Настройки контейнера",
+  "can": "Задаёт переменную в образе и меняет её при запуске",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.file",
+   "server.secrets"
+  ],
+  "trap": "Записывают пароль в ENV, и его видит любой, у кого есть образ",
+  "gist": "ENV это значение в образе, -e своё при запуске",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Запустите сервер с названием «Ромашка».",
+    "code": "docker run --rm -p 3000:3000 ___ ___=\"Ромашка\" ml-app",
+    "fills": [
+     "-e",
+     "CANTEEN"
+    ],
+    "extra": [
+     "-v",
+     "ENV"
+    ],
+    "explain": "-e передаёт переменную, дальше её имя и значение.",
+    "lang": "sh",
+    "id": "docker-env-p"
+   },
+   {
+    "type": "choice",
+    "text": "В образе ENV PORT=3000, контейнер запущен с -e PORT=4000. Чему равен process.env.PORT?",
+    "options": [
+     "\"3000\"",
+     "undefined",
+     "\"30004000\"",
+     "\"4000\""
+    ],
+    "correct": 3,
+    "explain": "Значение при запуске важнее значения из образа.",
+    "id": "docker-env-a"
+   }
+  ]
+ },
+ {
+  "id": "docker.stages",
+  "title": "Сборка в два этапа",
+  "can": "Собирает TypeScript в первом этапе и оставляет в образе только нужное для работы",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.cache"
+  ],
+  "trap": "Забывают скопировать dist из первого этапа, и контейнер не находит main.js",
+  "gist": "FROM … AS build, потом COPY --from=build /app/dist ./dist",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Возьмите готовую папку dist из первого этапа.",
+    "code": "FROM node:24-alpine ___ build\nRUN npm run build\nFROM node:24-alpine\nCOPY ___ /app/dist ./dist",
+    "fills": [
+     "AS",
+     "--from=build"
+    ],
+    "extra": [
+     "RUN",
+     "--omit=dev"
+    ],
+    "explain": "AS даёт этапу имя, --from берёт из него файлы.",
+    "lang": "conf",
+    "id": "docker-stages-p"
+   },
+   {
+    "type": "choice",
+    "text": "В первом этапе стоит TypeScript. Попадёт ли он в готовый образ из двух этапов?",
+    "options": [
+     "Нет, в образ идёт последний этап",
+     "Да, образ хранит оба этапа",
+     "Да, если он записан в package.json",
+     "Нет, TypeScript удалит npm run build"
+    ],
+    "correct": 0,
+    "explain": "Из первого этапа берут только то, что скопировали через COPY --from.",
+    "id": "docker-stages-a"
+   }
+  ]
  }
 ]

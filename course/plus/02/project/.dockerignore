@@ -1,0 +1,8 @@
+# ▸ 4
+node_modules
+dist
+.git
+.env
+*.txt
+*.sh
+# ◂

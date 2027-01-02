@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Чат космического корабля</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 20px; font: 17px/1.45 system-ui, sans-serif; color: #e9f1ff; background: radial-gradient(circle at 80% 0, #26407a, #0b1228 60%); transition: background .3s; }
+    body.alarm { background: #8e1626; }
+    main { max-width: 620px; margin: 0 auto; display: grid; gap: 16px; }
+    h1 { margin: 0; font-size: 28px; }
+    h2 { margin: 0 0 8px; font-size: 18px; }
+    p { margin: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; }
+    .box { padding: 16px; border-radius: 16px; background: #ffffff14; }
+    button, select, input { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; font: inherit; }
+    button { font-weight: 700; color: #0b1228; background: #7fd4ff; cursor: pointer; }
+    button.red { background: #ff8a8a; }
+    input { flex: 1; min-width: 0; color: #0b1228; background: #fff; }
+    :focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+    #chat { min-height: 220px; max-height: 46vh; overflow: auto; margin: 0; padding: 0; list-style: none; }
+    #chat li { padding: 6px 0; overflow-wrap: anywhere; }
+    #status { min-height: 26px; }
+    #alarm-text { font-size: 24px; font-weight: 800; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { body { transition: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🚀 Чат космического корабля</h1>
+    <section class="box" id="gate">
+      <h2>Кто вы и где работаете?</h2>
+      <div class="row">
+        <select id="token" aria-label="Пропуск">
+          <option value="A-101">Айдай, капитан</option>
+          <option value="T-202">Тимур, механик</option>
+          <option value="N-303">Нурлан, пилот</option>
+          <option value="X-000">Чужой с другого корабля</option>
+        </select>
+        <select id="room" aria-label="Отсек"><option>мостик</option><option>двигатели</option></select>
+        <button id="go">Войти</button>
+      </div>
+    </section>
+    <section id="ship" hidden>
+      <div class="box">
+        <h2 id="who"></h2>
+        <p id="crew"></p>
+        <p id="alarm-text" role="alert"></p>
+        <ul id="chat" aria-live="polite"></ul>
+        <form class="row" id="form"><input id="text" placeholder="Сообщение" aria-label="Сообщение" autocomplete="off"><button id="send">Отправить</button></form>
+      </div>
+    </section>
+    <p id="status" role="status"></p>
+    <button class="red" id="alarm" hidden>Тревога</button>
+  </main>
+  <!-- этот файл раздаёт сам Socket.IO: скачивать его не нужно -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const say = (text) => { $("status").textContent = text; };
+    const row = ({ from, text }) => { const li = document.createElement("li"); li.textContent = from + ": " + text; $("chat").append(li); $("chat").scrollTop = 1e6; };
+    let socket;
+
+    $("go").onclick = () => {
+      socket?.disconnect();
+      const room = $("room").value;
+      socket = io({ auth: { token: $("token").value }, forceNew: true });
+      // connect срабатывает и после обрыва: сервер забыл отсек, заходим в него снова
+      socket.on("connect", () => { $("send").disabled = false; say(""); socket.emit("enter", room, say); });
+      socket.on("disconnect", (why) => { $("send").disabled = true; say(why === "io server disconnect" ? "Пропуск не подошёл: сервер закрыл связь." : "Связь пропала, подключаемся снова…"); });
+      socket.on("hello", (name) => { $("gate").hidden = true; $("ship").hidden = false; $("alarm").hidden = false; $("who").textContent = name + ", отсек: " + room; });
+      socket.on("history", (list) => { $("chat").replaceChildren(); list.forEach(row); });
+      socket.on("message", row);
+      socket.on("crew", (names) => { $("crew").textContent = "Сейчас здесь: " + names.join(", "); });
+      socket.on("alarm", (text) => { document.body.classList.add("alarm"); $("alarm-text").textContent = text; setTimeout(() => { document.body.classList.remove("alarm"); $("alarm-text").textContent = ""; }, 4000); });
+    };
+    $("form").onsubmit = (e) => { e.preventDefault(); socket.emit("say", $("text").value, say); $("text").value = ""; };
+    $("alarm").onclick = () => socket.emit("alarm", "", say);
+  </script>
+</body>
+</html>

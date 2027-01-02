@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText; return t.includes('✓ кнопка на месте') && /Tests\\s+1 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ не нажали: никто не ругается') && /Tests\\s+2 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ нажали: ругается') && /Tests\\s+3 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ три раза: обиделась') && /Tests\\s+4 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ начальник приходит') && /Tests\\s+5 passed/.test(t)"
+]

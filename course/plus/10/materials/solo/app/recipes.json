@@ -1,0 +1,8 @@
+[
+  { "id": "boorsok", "title": "Боорсоки", "servings": 4, "steps": "Замесить, нарезать, обжарить в масле.",
+    "items": [{ "name": "мука, г", "amount": 500 }, { "name": "молоко, мл", "amount": 200 }, { "name": "яйца, шт", "amount": 2 }] },
+  { "id": "pancakes", "title": "Блины", "servings": 2, "steps": "Смешать, дать постоять, жарить тонко.",
+    "items": [{ "name": "мука, г", "amount": 200 }, { "name": "молоко, мл", "amount": 500 }, { "name": "яйца, шт", "amount": 3 }] },
+  { "id": "shakshuka", "title": "Шакшука", "servings": 2, "steps": "Потушить томаты с перцем, вбить яйца.",
+    "items": [{ "name": "томаты, г", "amount": 400 }, { "name": "перец, шт", "amount": 1 }, { "name": "яйца, шт", "amount": 4 }] }
+]

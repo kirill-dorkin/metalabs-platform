@@ -51,3 +51,6 @@ export const markNames = (html, names, paint) => html.split(/(<code>.*?<\/code>)
 export const shim = (files) => `<script>(function(){var F=${JSON.stringify(files).replace(/</g, '\\u003c')},d={},f=window.fetch;
 try{localStorage.length}catch(e){Object.defineProperty(window,'localStorage',{value:{getItem:function(k){return Object.hasOwn(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}})}
 window.fetch=function(u,o){var n=String(u).replace(/^\\.\\//,'');return Object.hasOwn(F,n)?new Promise(function(r){setTimeout(function(){r(new Response(F[n],{headers:{'Content-Type':'application/json'}}))},300)}):f.call(window,u,o)}})();<\/script>`;
+
+// адрес файла проекта на сайте: имя с точкой в начале (.dockerignore) серверы не отдают, сборка кладёт его как dot.dockerignore
+export const urlOf = (f) => f.replace(/(^|\/)\.(?=[^/]+$)/, '$1dot.');

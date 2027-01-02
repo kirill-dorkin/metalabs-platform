@@ -1,0 +1,11 @@
+{
+  "name": "cafe-container",
+  "private": true,
+  "scripts": {
+    "check": "docker run --rm node:24-alpine node --version",
+    "start": "docker run -d --name ml-cafe -p 8080:80 -v ./site:/usr/share/nginx/html nginx:alpine",
+    "list": "docker ps",
+    "logs": "docker logs ml-cafe",
+    "stop": "docker stop ml-cafe && docker rm ml-cafe"
+  }
+}

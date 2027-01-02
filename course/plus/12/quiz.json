@@ -1,0 +1,176 @@
+{
+  "skills": {
+    "arch": "Запрос и сокет",
+    "gateway": "Шлюз NestJS",
+    "emit": "Кому пишет сервер",
+    "life": "Подключение и отключение",
+    "client": "Подписка в React"
+  },
+  "questions": [
+    {
+      "id": "first",
+      "skill": "arch",
+      "slide": "arch",
+      "type": "single",
+      "text": "Чем сокет отличается от обычного запроса?",
+      "options": [
+        "Сокет передаёт только текст",
+        "Сервер может написать первым",
+        "Сокет работает без сервера",
+        "Запрос всегда идёт дольше"
+      ],
+      "correct": 1,
+      "explain": "Запрос начинает страница. По открытой связи пишет любая сторона, в том числе сервер."
+    },
+    {
+      "id": "where",
+      "skill": "arch",
+      "slide": "arch",
+      "type": "single",
+      "text": "Что лучше оставить обычным запросом fetch?",
+      "options": [
+        "Счёт матча на табло",
+        "Сообщения в чате",
+        "Машина такси на карте",
+        "Вход по почте и паролю"
+      ],
+      "correct": 3,
+      "explain": "Человек нажал кнопку один раз и получил один ответ. Открытая связь для этого не нужна."
+    },
+    {
+      "id": "silent",
+      "skill": "gateway",
+      "slide": "gateway",
+      "type": "single",
+      "text": "Страница отправила событие \"orders:add\", а на сервере @SubscribeMessage(\"order:add\"). Что произойдёт?",
+      "options": [
+        "Ничего, ошибки не будет",
+        "Сервер ответит кодом 404",
+        "Сработает похожее событие",
+        "Связь сразу закроется"
+      ],
+      "correct": 0,
+      "explain": "Имена не совпали, событие никто не ждёт. Кода ответа у событий нет, поэтому тишина."
+    },
+    {
+      "id": "providers",
+      "skill": "gateway",
+      "slide": "gateway",
+      "type": "single",
+      "text": "Сервер запустился, но страница не подключается: «Нет связи». Шлюз написан верно. Что проверить?",
+      "options": [
+        "Есть ли шлюз в controllers",
+        "Есть ли пакет Express",
+        "Есть ли шлюз в providers",
+        "Есть ли файл index.html"
+      ],
+      "correct": 2,
+      "explain": "Шлюз подключают в providers, как сервис. Без этого Nest о нём не знает."
+    },
+    {
+      "id": "cors",
+      "skill": "gateway",
+      "slide": "gateway",
+      "type": "single",
+      "text": "В main.ts стоит app.enableCors, а сокет пишет «blocked by CORS policy». Где исправить?",
+      "options": [
+        "В настройках браузера",
+        "В @WebSocketGateway({ cors })",
+        "В файле socket.ts страницы",
+        "Во втором вызове enableCors"
+      ],
+      "correct": 1,
+      "explain": "enableCors действует на обычные запросы. Разрешение для сокета пишут в самом шлюзе."
+    },
+    {
+      "id": "all",
+      "skill": "emit",
+      "slide": "emit",
+      "type": "single",
+      "text": "Новый заказ должны увидеть все экраны, и тот, с которого его добавили. Что написать?",
+      "options": [
+        "this.server.emit(…)",
+        "client.emit(…)",
+        "client.broadcast.emit(…)",
+        "client.on(…)"
+      ],
+      "correct": 0,
+      "explain": "server это все подключённые сразу. broadcast пропустил бы автора."
+    },
+    {
+      "id": "one",
+      "skill": "emit",
+      "slide": "emit",
+      "type": "single",
+      "text": "Ставка на аукционе слишком маленькая. Кому отправить текст отказа?",
+      "options": [
+        "Всем: this.server.emit",
+        "Остальным: client.broadcast.emit",
+        "Никому: вернуть код 400",
+        "Автору ставки: client.emit"
+      ],
+      "correct": 3,
+      "explain": "Отказ касается одного человека. Кода ответа у события нет, поэтому отправляем своё событие ему."
+    },
+    {
+      "id": "late",
+      "skill": "life",
+      "slide": "life",
+      "type": "single",
+      "text": "Экран подключился через час после начала работы. Прошлые события ему…",
+      "options": [
+        "придут все по порядку",
+        "придут за последнюю минуту",
+        "не придут, их надо отправить",
+        "придут после обновления страницы"
+      ],
+      "correct": 2,
+      "explain": "Событие получают те, кто сейчас на связи. Накопленное отправляют в handleConnection."
+    },
+    {
+      "id": "leave",
+      "skill": "life",
+      "slide": "life",
+      "type": "single",
+      "text": "Человек закрыл вкладку. Какой метод шлюза вызовет Nest?",
+      "options": [
+        "handleClose",
+        "handleDisconnect",
+        "onDestroy",
+        "handleLeave"
+      ],
+      "correct": 1,
+      "explain": "Имя должно быть точным: handleDisconnect. Другое имя Nest не вызовет и об ошибке не скажет."
+    },
+    {
+      "id": "twice",
+      "skill": "client",
+      "slide": "client",
+      "type": "single",
+      "text": "При разработке каждый новый заказ появляется на странице дважды. Чего не хватает?",
+      "options": [
+        "Отписки socket.off в очистке",
+        "Второго вызова connect",
+        "Ключа key у элемента списка",
+        "Списка заказов в зависимостях"
+      ],
+      "correct": 0,
+      "explain": "StrictMode включает эффект два раза. Без off остаётся первая подписка, и срабатывают обе."
+    },
+    {
+      "id": "same",
+      "skill": "client",
+      "slide": "client",
+      "type": "single",
+      "text": "Подписались так: socket.on(\"news\", show). Как снять эту подписку?",
+      "options": [
+        "socket.off(show)",
+        "socket.on(\"news\", null)",
+        "socket.off(\"news\", show)",
+        "socket.emit(\"off\", \"news\")"
+      ],
+      "correct": 2,
+      "explain": "off получает имя события и ту же функцию, которую передали в on."
+    }
+  ]
+}

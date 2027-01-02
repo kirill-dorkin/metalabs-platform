@@ -1,10 +1,275 @@
 [
  {
-  "id": "docker.stub1",
-  "title": "Первый контейнер",
-  "can": "Делает: Первый контейнер",
-  "kind": "rule",
-  "needs": [],
-  "items": []
+  "id": "docker.image",
+  "title": "Образ и контейнер",
+  "can": "Отличает образ на диске от запущенного контейнера и выполняет в контейнере одну команду",
+  "kind": "fact",
+  "needs": [
+   "node.server"
+  ],
+  "trap": "Думают, что образ и контейнер это одно и то же, и ждут, что после удаления контейнера пропадёт образ",
+  "gist": "Образ лежит на диске, контейнер это запущенный образ",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Что такое контейнер?",
+    "options": [
+     "Архив с кодом проекта",
+     "Запущенный образ",
+     "Папка на сервере Docker",
+     "Вторая версия Node"
+    ],
+    "correct": 1,
+    "explain": "Образ лежит на диске, из него запускают контейнеры.",
+    "id": "docker-image-a"
+   },
+   {
+    "type": "pairs",
+    "text": "Соедините слово и его смысл.",
+    "pairs": [
+     [
+      "образ",
+      "файлы на диске, запуск их не меняет"
+     ],
+     [
+      "контейнер",
+      "программа, запущенная из образа"
+     ],
+     [
+      "тег",
+      "версия после двоеточия"
+     ]
+    ],
+    "explain": "node:24-alpine: node это образ, 24-alpine его версия.",
+    "id": "docker-image-b"
+   },
+   {
+    "type": "gaps",
+    "text": "Узнайте версию Node внутри контейнера. Контейнер потом пусть удалится сам.",
+    "code": "docker ___ ___ node:24-alpine node --version",
+    "fills": [
+     "run",
+     "--rm"
+    ],
+    "extra": [
+     "pull",
+     "-d"
+    ],
+    "explain": "run создаёт и запускает контейнер, --rm удаляет его после команды.",
+    "lang": "sh",
+    "id": "docker-image-p"
+   }
+  ]
+ },
+ {
+  "id": "docker.run",
+  "title": "Запуск сервера: docker run",
+  "can": "Запускает сервер в контейнере в фоне, с именем и открытым портом",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.image"
+  ],
+  "trap": "Путают порты местами: слева должен стоять порт компьютера",
+  "gist": "docker run -d --name имя -p 8080:80 образ",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Ключ -p 5000:80. На каком порту сайт откроется в браузере?",
+    "options": [
+     "80",
+     "8080",
+     "5080",
+     "5000"
+    ],
+    "correct": 3,
+    "explain": "Слева порт компьютера, браузер обращается к нему.",
+    "id": "docker-run-a"
+   },
+   {
+    "type": "gaps",
+    "text": "Запустите nginx в фоне, страница должна открываться на порту 8080.",
+    "code": "docker run ___ --name ml-site ___ 8080:80 nginx:alpine",
+    "fills": [
+     "-d",
+     "-p"
+    ],
+    "extra": [
+     "-v",
+     "--rm"
+    ],
+    "explain": "-d работает в фоне, -p соединяет порты.",
+    "lang": "sh",
+    "id": "docker-run-p"
+   },
+   {
+    "type": "write",
+    "text": "Запустите nginx:alpine в фоне с именем ml-site, порт компьютера 8080, порт контейнера 80",
+    "accept": [
+     "docker run -d --name ml-site -p 8080:80 nginx:alpine",
+     "docker run -d -p 8080:80 --name ml-site nginx:alpine",
+     "docker run --name ml-site -d -p 8080:80 nginx:alpine",
+     "docker run --name ml-site -p 8080:80 -d nginx:alpine",
+     "docker run -p 8080:80 -d --name ml-site nginx:alpine",
+     "docker run -p 8080:80 --name ml-site -d nginx:alpine"
+    ],
+    "reject": [
+     "docker run -d --name ml-site -p 80:8080 nginx:alpine",
+     "docker run nginx:alpine -d --name ml-site -p 8080:80",
+     "docker run -d --name ml-site nginx:alpine"
+    ],
+    "explain": "Все ключи стоят до имени образа.",
+    "lang": "sh",
+    "strict": true,
+    "id": "docker-run-w"
+   }
+  ]
+ },
+ {
+  "id": "docker.manage",
+  "title": "Список и журнал",
+  "can": "Находит контейнер в списке и читает его журнал",
+  "kind": "do",
+  "needs": [
+   "docker.run"
+  ],
+  "trap": "Ищут ошибку сервера в браузере, а она написана в журнале контейнера",
+  "gist": "docker ps показывает, кто работает, docker logs что он пишет",
+  "items": [
+   {
+    "type": "pairs",
+    "text": "Соедините вопрос и команду.",
+    "pairs": [
+     [
+      "какие контейнеры работают",
+      "docker ps"
+     ],
+     [
+      "что напечатал сервер",
+      "docker logs ml-site"
+     ],
+     [
+      "какие образы на диске",
+      "docker images"
+     ]
+    ],
+    "explain": "ps про контейнеры, images про образы, logs про вывод программы.",
+    "id": "docker-manage-a"
+   },
+   {
+    "type": "write",
+    "text": "Покажите журнал контейнера ml-site",
+    "accept": [
+     "docker logs ml-site"
+    ],
+    "reject": [
+     "docker log ml-site",
+     "docker logs",
+     "docker ps ml-site"
+    ],
+    "explain": "docker logs и имя контейнера.",
+    "lang": "sh",
+    "strict": true,
+    "id": "docker-manage-w"
+   }
+  ]
+ },
+ {
+  "id": "docker.remove",
+  "title": "Остановить и удалить",
+  "can": "Останавливает контейнер, находит остановленные и удаляет их",
+  "kind": "do",
+  "needs": [
+   "docker.manage"
+  ],
+  "trap": "Останавливают контейнер и думают, что имя уже свободно",
+  "gist": "docker stop останавливает, docker rm удаляет и освобождает имя",
+  "items": [
+   {
+    "type": "order",
+    "text": "Имя ml-site занято остановленным контейнером. Расставьте команды, чтобы запустить новый.",
+    "lines": [
+     "docker ps -a",
+     "docker rm ml-site",
+     "docker run -d --name ml-site -p 8080:80 nginx:alpine"
+    ],
+    "explain": "Нашли, удалили, имя свободно.",
+    "lang": "sh",
+    "id": "docker-remove-p"
+   },
+   {
+    "type": "choice",
+    "text": "Контейнер остановлен командой docker stop. Где он теперь?",
+    "options": [
+     "Удалён вместе с образом",
+     "Виден в обычном docker ps",
+     "Виден в docker ps -a",
+     "Превратился в образ"
+    ],
+    "correct": 2,
+    "explain": "Остановленный контейнер лежит на диске, пока его не удалят.",
+    "id": "docker-remove-a"
+   },
+   {
+    "type": "write",
+    "text": "Удалите остановленный контейнер ml-site",
+    "accept": [
+     "docker rm ml-site",
+     "docker rm -f ml-site"
+    ],
+    "reject": [
+     "docker stop ml-site",
+     "docker rmi ml-site",
+     "docker delete ml-site"
+    ],
+    "explain": "rm удаляет контейнер, rmi удаляет образ.",
+    "lang": "sh",
+    "strict": true,
+    "id": "docker-remove-w"
+   }
+  ]
+ },
+ {
+  "id": "docker.folder",
+  "title": "Папка компьютера в контейнере",
+  "can": "Подключает папку с компьютера ключом -v и видит правки без перезапуска",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.run"
+  ],
+  "trap": "Пишут site без ./ и получают пустой том вместо своей папки",
+  "gist": "-v ./папка:/путь: слева компьютер, справа контейнер",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Покажите через nginx свою папку site.",
+    "code": "docker run -d -p 8080:80 ___ ___:/usr/share/nginx/html nginx:alpine",
+    "fills": [
+     "-v",
+     "./site"
+    ],
+    "extra": [
+     "-p",
+     "site"
+    ],
+    "explain": "-v подключает папку, ./ говорит, что она на компьютере.",
+    "lang": "sh",
+    "id": "docker-folder-p"
+   },
+   {
+    "type": "choice",
+    "text": "Папка подключена через -v. Контейнер удалили. Что стало с файлами в папке?",
+    "options": [
+     "Удалились вместе с контейнером",
+     "Остались на компьютере",
+     "Переехали внутрь образа",
+     "Стали доступны только для чтения"
+    ],
+    "correct": 1,
+    "explain": "Файлы лежат на компьютере, контейнер их только видел.",
+    "id": "docker-folder-a"
+   }
+  ]
  }
 ]

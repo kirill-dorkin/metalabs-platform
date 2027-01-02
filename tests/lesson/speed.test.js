@@ -87,7 +87,7 @@ test('скорость кода: неверные нажатия снижают 
 // 02.01: на «—» и «ёлочках» набор вставал навсегда (на клавиатуре Windows их нет); «Точность 95%: засчитывается от 95%» при 94,8%
 test('скорость кода: в кусках только знаки с клавиатуры; точность округлена вниз; слишком долгий набор объяснён', async () => {
   const fs = await import('node:fs');
-  for (const t of ['html', 'htmlx', 'js', 'git', 'ts', 'react', 'node', 'nest']) for (const n of fs.readdirSync(new URL(`../../course/${t}/`, import.meta.url)).filter((x) => /^\d\d$/.test(x))) {
+  for (const t of ['html', 'htmlx', 'js', 'git', 'ts', 'react', 'node', 'nest', 'plus']) for (const n of fs.readdirSync(new URL(`../../course/${t}/`, import.meta.url)).filter((x) => /^\d\d$/.test(x))) {
     for (const s of speed.snippetsOf(`${t}/${n}`)) assert.match(s.code, /^[\n -~А-Яа-яЁё]+$/, s.id);
   }
   const { call, server } = await startServer();

@@ -1,0 +1,30 @@
+// Next.js #2, домашнее задание: проверка по коду (engine/code-check.js), код не выполняется
+// at(файл): страница по пути вместе с компонентами, которые она рисует; ui: все файлы для браузера ("use client")
+const file = (re) => c.pick((n) => re.test(n.fileName || "")), at = (re) => file(re).deep();
+const isClient = (n) => n.statements?.[0]?.expression?.text === "use client";
+const ui = c.pick((n) => n.fileName && !/error\.tsx$/.test(n.fileName) && isClient(n)).deep();
+const onServer = (re) => file(re).ok && !file(re).pick((n) => isClient(n)).ok;
+const fresh = (s) => s.says("no-store") || s.says("force-dynamic") || s.calls("connection").ok || (s.uses("revalidate") && s.num(0));
+const P = /(^|\/)app\/page\.tsx$/, L = /(^|\/)app\/loading\.tsx$/, E = /(^|\/)app\/error\.tsx$/, S = /(^|\/)scooters\/\[\w+\]\/page\.tsx$/, T = /(^|\/)tariff\/page\.tsx$/;
+step(1);
+need('app/page.tsx: fetch самокатов на сервере', () => onServer(P) && at(P).calls('fetch').ok && at(P).says(/\/scooters/) && !at(P).calls('useEffect').ok);
+need('h1 «Самокаты рядом» и список: место и заряд', () => at(P).tag('h1').says('Самокаты рядом') && at(P).tag('li').uses('place', 'battery'));
+need('заряд без хранения: no-store', () => fresh(at(P)));
+step(2);
+need('app/loading.tsx: «Ищем самокаты…»', () => at(L).says('Ищем самокаты'));
+step(3);
+need('app/error.tsx: "use client" первой строкой', () => file(E).pick((n) => isClient(n)));
+need('«Самокаты не отвечают» и кнопка «Повторить» с retry', () => at(E).says('Самокаты не отвечают', 'Повторить') && (at(E).uses('retry') || at(E).uses('reset')));
+step(4);
+need('отдельный компонент с "use client", страница осталась серверной', () => ui.calls('useState').ok && ui.uses('battery') && onServer(P));
+need('кнопка «Только заряженные» / «Показать все», отбор от 50%', () => ui.says('Только заряженные', 'Показать все') && ui.num(50) && ui.calls(/^(filter|reduce)$/).ok);
+need('заряд меньше 20% с классом low', () => at(P).says('low') && at(P).num(20));
+step(5);
+need('app/scooters/[id]/page.tsx: await params, fetch одного самоката без хранения', () => onServer(S) && at(S).uses('params') && at(S).says(/\/scooters\//) && at(S).uses('place', 'battery') && fresh(at(S)));
+need('сервер ответил 404: вызван notFound()', () => at(S).calls('notFound').ok && (at(S).num(404) || at(S).uses('ok')));
+need('в списке ссылки Link на страницу самоката', () => at(P).tag('Link').ok && at(P).says(/^\/scooters\//));
+step(6);
+need('app/tariff/page.tsx: старт, минута, updated', () => onServer(T) && at(T).says(/\/tariff/) && at(T).uses('start', 'minute', 'updated'));
+need('копия живёт 15 секунд: revalidate', () => at(T).uses('revalidate') && at(T).num(15));
+step(7);
+need('ползунок от 1 до 60 и сумма, компонент с "use client"', () => ui.tag('input').says('range') && (ui.num(60) || ui.says(/^60$/)) && ui.uses('minute'));

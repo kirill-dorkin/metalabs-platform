@@ -4,7 +4,7 @@ const zlib = require('zlib');
 
 // имена приходят с сервера: только обычные файлы внутри папки задания (не ../, не абсолютные пути; из скрытых лишь .env и .gitignore заготовок)
 const safeName = (f) => /^[\w\-./]+$/.test(f) && f.split('/').every((x) => x && (!x.startsWith('.') || x === '.env' || x === '.gitignore' || x === '.dockerignore'))
-  && /(\.(html|css|jsx?|tsx?|json|svg|png|jpe?g|gif|webp|md|txt|http|prisma|sql|toml|ya?ml)|\/\.env|\/\.gitignore|\/\.dockerignore|\/Dockerfile)$/i.test('/' + f);
+  && /(\.(html|css|m?jsx?|m?tsx?|json|svg|png|jpe?g|gif|webp|md|txt|http|prisma|sql|toml|ya?ml|conf)|\/\.env|\/\.gitignore|\/\.dockerignore|\/Dockerfile)$/i.test('/' + f);
 
 // архив → { 'joint/index.html': Buffer }
 function unzip(buf) {

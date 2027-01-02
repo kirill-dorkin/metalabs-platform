@@ -1,0 +1,8 @@
+[
+  "const t = document.body.innerText; return t.includes('✓ Человек-Кактус весит 70 кг') && /Tests\\s+1 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ Капитан Борщ едет на грузовом') && /Tests\\s+2 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('expected 64 to be 3') && /1 failed \\| 2 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ Супербабушка летает') && !t.includes('failed')",
+  "const t = document.body.innerText; return t.includes('Лифт: граница 100 кг (2)') && t.includes('✓ 101: грузовой')",
+  "const t = document.body.innerText; return t.includes('✓ Невидимку взвесить нельзя') && /Tests\\s+6 passed/.test(t)"
+]

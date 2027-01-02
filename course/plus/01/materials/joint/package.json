@@ -1,0 +1,11 @@
+{
+  "name": "cafe-container",
+  "private": true,
+  "scripts": {
+    "check": "",
+    "start": "",
+    "list": "",
+    "logs": "",
+    "stop": ""
+  }
+}

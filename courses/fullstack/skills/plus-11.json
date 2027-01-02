@@ -1,10 +1,210 @@
 [
  {
-  "id": "next.stub3",
-  "title": "Формы и свой API",
-  "can": "Делает: Формы и свой API",
+  "id": "next.route",
+  "title": "Свой API",
+  "can": "Делает адрес API в файле route.ts: функции GET и POST, тело запроса, код ответа",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.page",
+   "rest.codes",
+   "express.routes"
+  ],
+  "trap": "Пишут export default вместо функции с именем метода",
+  "gist": "Файл route.ts отвечает данными, функция называется как метод запроса",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Примите новый отзыв и ответьте кодом «создано».",
+    "code": "export async function ___(request: Request) {\n  const { text } = await request.___();\n  const review = await addReview(text);\n  return Response.json(review, { status: ___ });\n}",
+    "fills": [
+     "POST",
+     "json",
+     "201"
+    ],
+    "extra": [
+     "GET",
+     "400"
+    ],
+    "explain": "Имя функции это метод, тело читает json(), 201 значит «создано».",
+    "lang": "ts",
+    "id": "next-route-p"
+   },
+   {
+    "type": "choice",
+    "text": "Какой файл отвечает на адрес /api/films данными?",
+    "options": [
+     "app/api/films/page.tsx",
+     "app/api/films/route.ts",
+     "app/api/films/layout.tsx",
+     "app/api/films/data.json"
+    ],
+    "explain": "route.ts отвечает программам, page.tsx показывает страницу человеку.",
+    "id": "next-route-a",
+    "correct": 1
+   }
+  ]
+ },
+ {
+  "id": "next.validate",
+  "title": "Проверка на сервере",
+  "can": "Проверяет тип и смысл присланных данных и отвечает кодом 400 с причиной",
+  "kind": "do",
+  "needs": [
+   "next.route",
+   "rest.codes",
+   "zod.validate"
+  ],
+  "trap": "Надеются на required в форме и не проверяют на сервере",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Не пропустите число и слишком короткий текст.",
+    "code": "export function check(text: unknown) {\n  if (___ text !== \"string\") return \"Нужен текст\";\n  if (text.trim().___ < 5) return \"Слишком коротко\";\n  return \"\";\n}",
+    "fills": [
+     "typeof",
+     "length"
+    ],
+    "extra": [
+     "await",
+     "size"
+    ],
+    "explain": "Сначала тип, потом длина: у числа нет trim.",
+    "lang": "ts",
+    "id": "next-validate-p"
+   },
+   {
+    "type": "write",
+    "text": "Причина ошибки лежит в error. Ответьте объектом { error } и кодом «плохой запрос»",
+    "accept": [
+     "return Response.json({ error }, { status: 400 });",
+     "return Response.json({ error: error }, { status: 400 });"
+    ],
+    "reject": [
+     "return Response.json({ error });",
+     "return Response.json({ error }, { status: 200 });"
+    ],
+    "explain": "Код 400 говорит программе, что данные не приняты, а error объясняет почему.",
+    "lang": "ts",
+    "id": "next-validate-w"
+   }
+  ]
+ },
+ {
+  "id": "next.action",
+  "title": "Серверное действие",
+  "can": "Отправляет форму функции с \"use server\" и обновляет страницу через revalidatePath",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.validate",
+   "next.cache",
+   "react.form.submit"
+  ],
+  "trap": "Забывают revalidatePath: запись есть, а на странице её нет",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Запишите отзыв из формы и обновите главную.",
+    "code": "\"use ___\";\n\nexport async function send(form: FormData) {\n  const text = String(form.___(\"text\"));\n  await addReview(text);\n  ___(\"/\");\n}",
+    "fills": [
+     "server",
+     "get",
+     "revalidatePath"
+    ],
+    "extra": [
+     "client",
+     "notFound"
+    ],
+    "explain": "Действие живёт на сервере, поле достают по имени, страницу просят собрать заново.",
+    "lang": "ts",
+    "id": "next-action-p"
+   },
+   {
+    "type": "choice",
+    "text": "Как форма вызывает серверное действие send?",
+    "options": [
+     "Через onClick={send} на кнопке",
+     "Через fetch(\"/send\") в эффекте",
+     "Через href=\"/send\" у ссылки",
+     "Через action={send} у формы"
+    ],
+    "explain": "Функцию передают в action, запрос отправит сам Next.js.",
+    "id": "next-action-a",
+    "correct": 3
+   }
+  ]
+ },
+ {
+  "id": "next.formstate",
+  "title": "Ответ действия в форме",
+  "can": "Показывает причину ошибки и занятую кнопку через useActionState",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.action",
+   "next.client",
+   "react.form.errors"
+  ],
+  "trap": "Забывают, что форма приходит вторым аргументом",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Покажите ошибку и выключите кнопку на время отправки.",
+    "code": "const [error, action, busy] = ___(send, \"\");\n\n<form action={___}>\n  <button ___={busy}>Отправить</button>\n  <p role=\"alert\">{error}</p>\n</form>",
+    "fills": [
+     "useActionState",
+     "action",
+     "disabled"
+    ],
+    "extra": [
+     "useState",
+     "send()"
+    ],
+    "explain": "Хук отдаёт ответ действия, функцию для формы и признак отправки.",
+    "lang": "ts",
+    "id": "next-formstate-p"
+   }
+  ]
+ },
+ {
+  "id": "next.env",
+  "title": "Секреты и настройки",
+  "can": "Хранит секрет в .env.local и отдаёт браузеру только настройки с NEXT_PUBLIC_",
   "kind": "rule",
-  "needs": [],
-  "items": []
+  "needs": [
+   "next.client",
+   "server.secrets",
+   "node.env"
+  ],
+  "trap": "Дописывают NEXT_PUBLIC_ к паролю, чтобы заработало в браузере",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Какую настройку увидит каждый посетитель сайта?",
+    "options": [
+     "NEXT_PUBLIC_SITE_NAME",
+     "DATABASE_PASSWORD",
+     "ADMIN_CODE",
+     "PAYMENT_SECRET"
+    ],
+    "explain": "Только приставка NEXT_PUBLIC_ разрешает отдать значение браузеру.",
+    "id": "next-env-a",
+    "correct": 0
+   },
+   {
+    "type": "choice",
+    "text": "Где сверять код администратора?",
+    "options": [
+     "В компоненте с \"use client\"",
+     "В скрытом поле самой формы",
+     "В действии или route.ts на сервере",
+     "В стилях страницы globals.css"
+    ],
+    "explain": "Всё, что уехало в браузер, можно прочитать. Секрет сверяет сервер.",
+    "id": "next-env-b",
+    "correct": 2
+   }
+  ]
  }
 ]

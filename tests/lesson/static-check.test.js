@@ -18,7 +18,7 @@ const misses = (files, t) => Object.fromEntries([...runStatic(files, t.check).st
 
 test('engine/static-checks.json свежий, у каждого шага ТЗ есть проверка или причина, почему её нет', () => {
   assert.deepEqual(problems, []);
-  assert.equal(parts.length, 63);
+  assert.equal(parts.length, 102);
   assert.deepEqual(JSON.parse(fs.readFileSync('engine/static-checks.json', 'utf8')), JSON.parse(JSON.stringify(out)), 'запустите: node scripts/export-static.mjs');
   assert.equal(forgotOk('need("x", () => c.route("GET", "/") && c.uses("a"))').length, 1);
 });
@@ -47,6 +47,19 @@ test('десять работ, написанных иначе, чем реше�
 
 // урок, часть, что испортить в решении, какие шаги обязаны не пройти (остальные проходят)
 const BREAKS = [
+  ['plus/01', 'homework', /Скидка дня/g, 'Сегодня', [4]],
+  ['plus/02', 'homework', /Мурлыка/g, 'Кот', [4]],
+  ['plus/03', 'homework', /service_healthy/g, 'service_started', [4]],
+  ['plus/04', 'homework', /443/g, '444', [3]],
+  ['plus/05', 'homework', /toHaveBeenCalledWith/g, 'toHaveBeenSeen', [3]],
+  ['plus/06', 'homework', /@Min\(1\)/g, '@Min(0)', [4]],
+  ['plus/07', 'homework', /grid-cols-2/g, '', [4]],
+  ['plus/08', 'homework', /md:grid-cols-2/g, '', [3]],
+  ['plus/09', 'homework', /Пицца как дома/g, 'Ой', [2]],
+  ['plus/10', 'homework', /Ищем самокаты/g, 'Ой', [2]],
+  ['plus/11', 'homework', /Ремонт телефонов/g, 'Ой', [3]],
+  ['plus/12', 'homework', /Ставка должна быть больше/g, 'Ой', [2]],
+  ['plus/13', 'homework', /Нет такой комнаты/g, 'Ой', [2]],
   ['node/01', 'solo', /process\.exitCode = 1/g, '', [5]],
   ['node/02', 'solo', /Нет заметки/g, 'Нет', [4]],
   ['node/03', 'solo', /\.patch\(/g, '.head(', [4]],

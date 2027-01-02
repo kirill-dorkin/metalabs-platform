@@ -3,12 +3,45 @@
  "no": 1,
  "name": "Тесты кода #1",
  "title": "Первые тесты с Vitest",
- "hw": "Первые тесты с Vitest",
+ "hw": "Прокат самокатов",
+ "deck": "plus/04",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "tests.stub1"
+  "test.first",
+  "test.equal",
+  "test.edges",
+  "test.throws",
+  "test.red"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "first": [
+   "test.first"
+  ],
+  "equal": [
+   "test.equal"
+  ],
+  "edges": [
+   "test.edges"
+  ],
+  "throws": [
+   "test.throws"
+  ],
+  "red": [
+   "test.red"
+  ]
+ },
+ "quiz": {
+  "parts": "test.first",
+  "name": "test.first",
+  "report": "test.first",
+  "object": "test.equal",
+  "float": "test.equal",
+  "edge": "test.edges",
+  "green": "test.edges",
+  "arrow": "test.throws",
+  "notthrown": "test.throws",
+  "order": "test.red",
+  "fix": "test.red"
+ }
 }

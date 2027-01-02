@@ -114,7 +114,7 @@ test('расширение: ключ → задание в папке → про
 const { safeName, unzip, zip } = require(path.join(ROOT, 'vscode/zip.js'));
 test('расширение: архив каждого задания курса раскрывается целиком, имена безопасные', () => {
   let n = 0;
-  for (const t of ['html', 'htmlx', 'js', 'git', 'ts', 'react', 'node', 'nest']) for (const l of fs.readdirSync(path.join(ROOT, 'course', t)).filter((x) => /^\d\d$/.test(x))) for (const part of ['joint', 'solo']) {
+  for (const t of ['html', 'htmlx', 'js', 'git', 'ts', 'react', 'node', 'nest', 'plus']) for (const l of fs.readdirSync(path.join(ROOT, 'course', t)).filter((x) => /^\d\d$/.test(x))) for (const part of ['joint', 'solo']) {
     const dir = path.join(ROOT, 'course', t, l, 'materials', part);
     if (!fs.existsSync(dir + '.zip')) continue;
     for (const [f, data] of Object.entries(unzip(fs.readFileSync(dir + '.zip')))) {

@@ -3,11 +3,10 @@
 // работает справа. Каждый идёт в своём темпе: преподаватель видит ход класса на слайде и никого не ждёт.
 // Код проекта открытый (/<урок>/project/), это не ответ к практике: практика и домашнее задание другие.
 // Страница собирается из файлов курса, а не из набранного текста, и всё равно живёт в рамке sandbox без доступа к сайту.
-import { esc, highlight, codeInText, fileLang as lang } from '/app/core.js';
-import { makeZip } from '/app/zip-make.js'; // сразу, а не по нажатию: «Скачать проект» работает и без сети
-import { assemble, wanted, judge, needsRussian, added, nameSet, markNames } from '/project/parts.js';
-import { loadProject, pageAfter } from '/project/page.js';
-import { showDoc } from '/app/page-doc.js';
+import { esc, highlight, fileLang as lang } from '/app/core.js';
+import { wanted, judge, needsRussian, added } from '/project/parts.js';
+import { loadProject, painter, saveZip } from '/project/page.js';
+import { shower } from '/project/show.js';
 
 const q = new URLSearchParams(location.search);
 const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, ''), LIVE = (q.get('code') || '').replace(/[^\w-]/g, '');
@@ -19,7 +18,7 @@ const KEY = `ml-project:${get('mlp_who') || 'anon'}:${LESSON}`; // на обще
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 const lost = 'Не получилось загрузить проект: проверьте интернет и обновите страницу.';
 
-let pj = null, P = null, parsed = {}, names = new Set(), steps = []; // steps: { title, why, try, file, code, want }
+let pj = null, P = null, parsed = {}, paintText = esc, steps = []; // steps: { title, why, try, file, code, want }
 let S = { n: 0, at: 0, errors: 0, ms: 0, sent: '' }; // n — сколько шагов собрано, at — сколько знаков текущего набрано, ms — время набора, sent — трансляция, куда ушёл итог
 let miss = false, last = 0, wait = false; // wait: шаг собран, ученик смотрит, что получилось
 
@@ -30,7 +29,7 @@ async function start() {
   try {
     pj = await loadProject(LESSON); ({ P, parsed } = pj);
   } catch (e) { return say(e.message === '404' ? 'У этого урока проекта пока нет.' : lost); }
-  names = nameSet(Object.entries(parsed).filter(([f]) => !/\.md$/.test(f)).flatMap(([, parts]) => parts.map((p) => p.text)));
+  paintText = painter(parsed);
   const code = {};
   for (const [file, parts] of Object.entries(parsed)) for (const p of parts) if (p.step) code[p.step] = { file, code: p.text, want: wanted(p.text) };
   steps = P.steps.map((s, i) => ({ ...s, ...code[i + 1] }));
@@ -50,8 +49,7 @@ async function start() {
 function say(text) { $('step').innerHTML = `<p>${esc(text)}</p>`; }
 
 // ───────── экран: шаг, код файла, подсказка внизу
-const paintName = (w) => { const h = highlight(w, 'js'); return `<code class="pj-name">${h.includes('<span') ? h : `<span class="tk-sel">${h}</span>`}</code>`; };
-const inText = (t, s) => markNames(codeInText(t, !s || /^(html|css)$/.test(lang(s.file)) ? undefined : lang(s.file)), names, paintName); // код в пояснении цветной, как в файле
+const inText = (t, s) => paintText(t, s?.file);
 const ask = (on) => note(on ? 'Печатайте поверх выделенного кода, отступы не нужны.' : TOUCH ? 'Коснитесь кода и печатайте, отступы не нужны.' : 'Нажмите на код и печатайте, отступы не нужны.');
 function draw() {
   const end = S.n >= steps.length && !wait, k = wait ? S.n - 1 : Math.min(S.n, steps.length - 1), s = steps[k];
@@ -157,61 +155,9 @@ box.addEventListener('input', (e) => {
 $('next').addEventListener('click', () => { wait = false; tab('code'); draw(); if (S.n < steps.length) focus(); });
 
 // ───────── проект справа, на весь экран, скачать
-async function show() {
-  const n = S.n, page = await pageAfter(pj, n), sel = n ? await spot(n, page) : '';
-  // рамка загружается заново с верха, а новое бывает ниже её края: подводим к нему (02.01)
-  const words = n ? [...steps[n - 1].try.matchAll(/«([^»]+)»/g)].map((m) => m[1]) : [], json = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
-  // элемент по месту в разметке (at) ищем до скриптов страницы: они её перестраивают
-  const go = `<script>{ const at = ${sel ? `document.querySelector(${json(sel)})` : 'null'}; addEventListener('load', () => (${look})(at, ${json({ see: (n && steps[n - 1].see) || (sel && /\.css$/.test(steps[n - 1].file) ? sel : ''), words, old: n && shot?.n === n - 1 ? shot.list : null })})); }<\/script>`;
-  if (n === S.n) { showing = n; showDoc($('view'), page + go); }
-}
-// Работает внутри рамки. Ждём, пока страница успокоится (React и скрипты рисуют после загрузки), и подводим к тому, что назвал автор (see),
-// к новому элементу разметки (at), к кнопке, которую подсказка называет в «кавычках», а у скриптов к тому, чего на прошлом шаге не было:
-// снимок страницы (тег, атрибуты, свой текст каждого элемента) рамка отдаёт наружу для следующего шага. Новое уже видно: не двигаем
-const look = async (at, { see, words, old }) => {
-  const own = (e) => [...e.childNodes].map((x) => (x.nodeType === 3 ? x.data.trim() : '')).join(''), all = () => [...document.body.querySelectorAll('*')].filter((e) => !/^(SCRIPT|STYLE)$/.test(e.tagName));
-  const list = () => all().map((e) => e.cloneNode(false).outerHTML + own(e)), box = (e) => e.getBoundingClientRect();
-  let now = list();
-  for (let k = 0, was = ''; k < 8 && was !== String(now); k++) { was = String(now); await new Promise((r) => setTimeout(r, 250)); now = list(); }
-  parent.postMessage({ mlShot: now }, '*');
-  const inView = (e) => { const r = box(e); return Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) >= Math.min(r.height, innerHeight) / 2; };
-  // «Нравится» это и кнопка «Нравится 0»
-  const same = (ok) => [...document.querySelectorAll('button, a, label, summary, input')].find((x) => words.some((w) => ok((x.textContent || x.value || x.placeholder || '').trim(), w)));
-  let e = see ? document.querySelector(see) : at || (same((t, w) => t === w) || same((t, w) => t.startsWith(w)));
-  if (!e && old) {
-    const left = {}; for (const s of old) left[s] = (left[s] || 0) + 1;
-    const fresh = all().filter((x, i) => !(left[now[i]] > 0 && left[now[i]]--) && box(x).height > 0);
-    if (!fresh.some(inView)) e = fresh.find((x) => words.some((w) => own(x).includes(w))) || fresh[0];
-  }
-  if (!e) return;
-  let y = 0;
-  const go = () => {
-    if (scrollY !== y) return; // ученик уже листает сам
-    const r = box(e);
-    if (e.id === 'new' || r.bottom > innerHeight || r.top < 0) e.scrollIntoView({ block: e.id === 'new' || r.height > innerHeight ? 'start' : 'center' });
-    y = scrollY;
-  };
-  go(); setTimeout(go, 1500); // страница дорисовалась позже (картинка, fetch): поправить место
-};
-let shot = null, showing = 0; // снимок страницы после шага n
-addEventListener('message', (e) => { if (e.source === $('view').contentWindow && Array.isArray(e.data?.mlShot)) shot = { n: showing, list: e.data.mlShot }; });
-// что изменил шаг n: у стиля элемент его правила, у разметки новый элемент. Скрипты: скажет сама страница (look)
-async function spot(n, page) {
-  const { file } = steps[n - 1], text = parsed[file].find((p) => p.step === n)?.text || '';
-  if (pj.rec) return '#new'; // первый новый ответ: recorded.js
-  if (/\.css$/.test(file)) return (text.match(/^\s*([.#\w*][^{}@;]*)\{/m)?.[1] || '').replace(/::?[\w-]+(\([^)]*\))?/g, '').trim();
-  if (pj.run || !/\.html$/.test(file)) return '';
-  const body = (html) => new DOMParser().parseFromString(html, 'text/html').body;
-  let a = body(await pageAfter(pj, n - 1)), b = body(page), path = 'body';
-  for (;;) {
-    const i = [...b.children].findIndex((x, k) => x.outerHTML !== a.children[k]?.outerHTML);
-    if (i < 0) return path;
-    const more = b.children.length - a.children.length;
-    if (more) return path + ` > :nth-child(${i + Math.max(1, more)})`; // добавлено несколько подряд: к последнему
-    path += ` > :nth-child(${i + 1})`;
-    a = a.children[i]; b = b.children[i];
-  }
-}
+let shower1 = null, shown = Promise.resolve();
+// по очереди: два показа подряд не перепутают рамку
+const show = () => { shown = shown.then(() => (shower1 ||= shower(pj, steps))($('view'), S.n)).catch(() => {}); return shown; };
 $('full').addEventListener('click', () => {
   const on = $('main').classList.toggle('pj-full');
   $('full').textContent = on ? 'Вернуться к коду' : 'На весь экран'; $('full').setAttribute('aria-pressed', String(on));
@@ -235,13 +181,7 @@ if (TOUCH) visualViewport?.addEventListener('resize', () => {
   const cur = $('code').querySelector('.cur');
   if (cur) toCursor(cur);
 });
-function download() {
-  const a = document.createElement('a'), dir = LESSON.replace('htmlx', 'html').replace('/', '-') + '-project'; // «HTML&CSS #24», слова htmlx ученик нигде не видит
-  a.href = URL.createObjectURL(makeZip(Object.fromEntries(Object.entries(assemble(parsed, steps.length)).map(([f, t]) => [`${dir}/${f}`, t]))));
-  a.download = dir + '.zip';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-}
+const download = () => saveZip(P, parsed);
 
 // ───────── ход — преподавателю на слайд (та же доска, что у «Печатаем код»: server/services/typing.js); итог — один раз за ученика
 let soon = 0;

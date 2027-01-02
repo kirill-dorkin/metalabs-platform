@@ -1,0 +1,341 @@
+{
+ "src": "ceec090ad58a",
+ "steps": [
+  {
+   "cmd": [
+    {
+     "line": "cp .env.example .env",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d --build > up.txt 2>&1",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "docker compose ps -a --format \"{{.Service}}: {{.State}} {{.Health}}\"",
+     "out": "services must be a mapping"
+    },
+    {
+     "line": "docker compose logs --no-log-prefix api",
+     "out": "services must be a mapping"
+    },
+    {
+     "line": "sh guest.sh",
+     "out": ""
+    },
+    {
+     "line": "docker compose down 2> down.txt",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d 2> up.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "docker compose down -v --rmi local 2> end.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "cp .env.example .env",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d --build > up.txt 2>&1",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "docker compose ps -a --format \"{{.Service}}: {{.State}} {{.Health}}\"",
+     "out": "db: running"
+    },
+    {
+     "line": "docker compose logs --no-log-prefix api",
+     "out": "no such service: api"
+    },
+    {
+     "line": "sh guest.sh",
+     "out": ""
+    },
+    {
+     "line": "docker compose down 2> down.txt",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d 2> up.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "docker compose down -v --rmi local 2> end.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "cp .env.example .env",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d --build > up.txt 2>&1",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "docker compose ps -a --format \"{{.Service}}: {{.State}} {{.Health}}\"",
+     "out": "api: exited \ndb: running"
+    },
+    {
+     "line": "docker compose logs --no-log-prefix api",
+     "out": "Не знаю, где база: нет DATABASE_URL"
+    },
+    {
+     "line": "sh guest.sh",
+     "out": ""
+    },
+    {
+     "line": "docker compose down 2> down.txt",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d 2> up.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "docker compose down -v --rmi local 2> end.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "cp .env.example .env",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d --build > up.txt 2>&1",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "docker compose ps -a --format \"{{.Service}}: {{.State}} {{.Health}}\"",
+     "out": "api: exited \ndb: running"
+    },
+    {
+     "line": "docker compose logs --no-log-prefix api",
+     "out": "База не отвечает, сервер остановлен"
+    },
+    {
+     "line": "sh guest.sh",
+     "out": ""
+    },
+    {
+     "line": "docker compose down 2> down.txt",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d 2> up.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "docker compose down -v --rmi local 2> end.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "cp .env.example .env",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d --build > up.txt 2>&1",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "docker compose ps -a --format \"{{.Service}}: {{.State}} {{.Health}}\"",
+     "out": "api: exited \ndb: running healthy"
+    },
+    {
+     "line": "docker compose logs --no-log-prefix api",
+     "out": "База не отвечает, сервер остановлен"
+    },
+    {
+     "line": "sh guest.sh",
+     "out": ""
+    },
+    {
+     "line": "docker compose down 2> down.txt",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d 2> up.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "docker compose down -v --rmi local 2> end.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "cp .env.example .env",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d --build > up.txt 2>&1",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "docker compose ps -a --format \"{{.Service}}: {{.State}} {{.Health}}\"",
+     "out": "api: running \ndb: running healthy"
+    },
+    {
+     "line": "docker compose logs --no-log-prefix api",
+     "out": "Гостевая книга открыта"
+    },
+    {
+     "line": "sh guest.sh",
+     "out": "Записано\n1. Айбек: чай был отличный"
+    },
+    {
+     "line": "docker compose down 2> down.txt",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d 2> up.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": "Книга пустая"
+    },
+    {
+     "line": "docker compose down -v --rmi local 2> end.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "cp .env.example .env",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d --build > up.txt 2>&1",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "docker compose ps -a --format \"{{.Service}}: {{.State}} {{.Health}}\"",
+     "out": "api: running \ndb: running healthy"
+    },
+    {
+     "line": "docker compose logs --no-log-prefix api",
+     "out": "Гостевая книга открыта"
+    },
+    {
+     "line": "sh guest.sh",
+     "out": "Записано\n1. Айбек: чай был отличный"
+    },
+    {
+     "line": "docker compose down 2> down.txt",
+     "out": ""
+    },
+    {
+     "line": "docker compose up -d 2> up.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 8",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": "1. Айбек: чай был отличный"
+    },
+    {
+     "line": "docker compose down -v --rmi local 2> end.txt",
+     "out": ""
+    }
+   ]
+  }
+ ]
+}

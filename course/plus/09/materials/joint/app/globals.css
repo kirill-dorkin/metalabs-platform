@@ -1,0 +1,8 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.5 system-ui, sans-serif; color: #17301f; background: #eef4ec; }
+header { display: flex; flex-wrap: wrap; gap: 20px; padding: 16px 24px; background: #17301f; }
+header a { color: #fff; font-weight: 600; text-decoration: none; }
+main { max-width: 720px; margin: 0 auto; padding: 24px; }
+a { color: #1d6b3a; }
+.tours { display: grid; gap: 12px; padding: 0; list-style: none; }
+.tours li { padding: 16px 20px; border-radius: 14px; background: #fff; }

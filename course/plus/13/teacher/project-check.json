@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText.split('Айдай и Нурлан идут')[0]; return /Айдай\\s*← hello Айдай/.test(t) && /Нурлан\\s*← hello Нурлан/.test(t) && /Чужой\\s*← сервер закрыл связь/.test(t)",
+  "const t = document.body.innerText.split('Тимур к двигателям')[1].split('Айдай пишет')[0]; return (t.match(/← history \\[\\]/g) || []).length === 3",
+  "const t = document.body.innerText.split('Айдай пишет: Курс на Луну')[1], a = t.split('Тимур пишет')[0]; return /Нурлан\\s*← message Айдай: Курс на Луну/.test(a) && /Тимур\\s*← тишина/.test(a) && a.includes('ответ: Доставлено') && t.includes('ответ: Сообщение пустое')",
+  "const t = document.body.innerText.split('Нурлан теряет связь')[1], [gone, back] = t.split('Нурлан снова на мостике'); return /Айдай\\s*← crew \\[Айдай\\]/.test(gone) && /Айдай\\s*← crew \\[Айдай, Нурлан\\]/.test(back)",
+  "const t = document.body.innerText.split('Тимур нажимает «Тревога»')[1]; return t.includes('ответ: Вы не капитан') && (t.match(/alarm Всем надеть шлемы!/g) || []).length === 3"
+]

@@ -3984,11 +3984,47 @@ body.light .tp-warn{color:var(--bad)}
 @supports not (color: color-mix(in srgb, red, red)){.hud-menu,.me-corner .att-chip,body.clean .toast,.m-flow .kit-nav,.m-flow .theme-float{background:var(--surface)}.tb{background:var(--bg)}}
 
 /* Проект урока на слайде (01.01): три строки и одна кнопка, docs/UX.md §5з60 */
-.pj-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:start}
-.pj-card .buttons{margin-top:34px}
-.pj-see iframe{display:block;width:100%;height:560px;border:0;background:#fff}
-@media (max-width:760px){.pj-card{grid-template-columns:1fr}.pj-see{display:none}}
-.pj-card .flow{font-size:30px;gap:18px;color:var(--ink);padding-left:38px}
+/* Проект урока на слайде (02.01, docs/UX.md §5з89): слева код части, справа проект. Раскладка одна до «Старт», во время набора и после */
+.pj-intro h2{font-size:52px;margin:12px 0 8px}
+.pj-intro p{max-width:1500px}
+.pj-use{margin-top:4px}
+.pj-use b{color:var(--accent-ink)}
+.pj-intro code,.pj-try code,.pj-cmds code,.pj-home code{font:600 .9em var(--mono);font-variant-ligatures:none;background:none;padding:0}
+.tp-wrap.pj{flex:1}
+.tp-dot.now.done{color:var(--on-accent)}
+.pj-split .tp-ed .tp-code{font-variant-ligatures:none} /* === видно тремя знаками: так его и печатают */
+.pj-split .tp-ed.is-term .tp-code{padding-left:26px}
+.pj-split .is-term .code-line::before{content:"$";flex:none;margin-right:.7em;color:var(--muted)} /* каждая команда со своего $: длинная переносится, а Enter в ней не нужен */
+.pj-split{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
+.pj-left,.pj-right{min-width:0;min-height:0;display:flex;flex-direction:column;gap:16px}
+.pj-split .tp-ed{flex:1 1 0}
+.pj-split .tp-ed .tp-code{flex:1;min-width:0;font-size:23px;line-height:1.55;padding:20px 20px 20px 0;white-space:pre-wrap;overflow:auto}
+.pj-split .tp-ed .line-no+span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pj-see{flex:1 1 0}
+/* проект во весь экран: широкий вид страницы (правила @media) в половине слайда не виден */
+.pj-see [data-action="pj-full"]{flex:none;margin-left:12px;padding:4px 12px;border:0;border-radius:8px;background:none;color:var(--accent);font:inherit;font-weight:600;cursor:pointer}
+.pj-see [data-action="pj-full"] i{font-style:normal}
+.pj-see [data-action="pj-full"] i+i,.pj-see:fullscreen [data-action="pj-full"] i:first-child{display:none}
+.pj-see:fullscreen [data-action="pj-full"] i+i{display:inline}
+.pj-see:fullscreen{display:flex;flex-direction:column;border-radius:0}
+.pj-see iframe{flex:1;display:block;width:100%;min-height:0;border:0;background:#fff}
+.pj-try{flex:none;min-height:72px;margin:0;font:500 25px/1.42 var(--sans);color:var(--ink)} /* место под «что проверить» занято всегда */
+.pj-cmds{flex:none;margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.pj-cmds li{display:grid;gap:2px;font:500 21px/1.4 var(--sans);color:var(--ink)}
+.pj-cmds code{font-size:20px;overflow-wrap:anywhere}
+.pj-home h3{margin:0;font:700 34px/1.2 var(--sans);letter-spacing:-.02em;color:var(--ink)}
+.pj-home .flow{font-size:26px;gap:22px;color:var(--ink);padding-left:34px}
+.pj-home{overflow:auto}
+.pj-home.long .flow{font-size:19px;line-height:1.42;gap:10px}
+.pj-home.long{gap:10px} /* Git: инструкция на девять строк */
+.live-follow .stage [data-action="pj-zip"],.live-follow .stage [data-action="pj-full"],.live-follow .stage .pj-see iframe,.live-follow .stage .pj-split .tp-code{pointer-events:auto} /* ученик на трансляции пробует свой проект и скачивает его */
+.m-flow .pj-intro h2{font-size:42px}
+.m-flow .pj-split{display:flex;flex-direction:column;gap:20px}
+.m-flow .pj-split .tp-ed .tp-code{font-size:24px;padding:16px 14px 16px 0}
+.m-flow .pj-see iframe{zoom:calc(1/var(--s,.5));min-height:380px} /* слайд на телефоне уменьшен, а страница проекта показана в настоящую величину */
+.m-flow .pj-split .tp-ed.is-term .tp-code{padding-left:20px}
+/* на телефоне одно дело: печатают, виден код; закончили часть, виден проект */
+.m-flow .tp-wrap:not(.tp-lead) .pj-split.done .tp-ed,.m-flow .tp-wrap:not(.tp-lead) .pj-split:not(.done) .pj-see,.m-flow .pj-split:not(.done) .pj-try{display:none}
 /* 02.01: схемы в тёмной теме. Цвета подписей были подобраны к белому фону и на тёмном не читались; светлая тема не меняется */
 body:not(.light) :is(.rt-facts code,.th-ev.store span,.us-card.d span){color:var(--violet)}
 body:not(.light) :is(.th-ev.comp span,.qc-row.fetch b,.ct-prop code){color:var(--t-element)}

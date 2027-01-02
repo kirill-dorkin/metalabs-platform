@@ -1,10 +1,240 @@
 [
  {
-  "id": "next.stub1",
-  "title": "Страницы из папок",
-  "can": "Делает: Страницы из папок",
-  "kind": "rule",
-  "needs": [],
-  "items": []
+  "id": "next.server",
+  "title": "Страницу собирает сервер",
+  "can": "Объясняет, чем готовый HTML от Next.js отличается от пустой страницы Vite и кому он нужен",
+  "kind": "fact",
+  "needs": [
+   "react.vite",
+   "react.component",
+   "node.server"
+  ],
+  "trap": "Думают, что Next.js нужен любому проекту на React",
+  "gist": "Next.js присылает HTML, в котором уже есть текст страницы",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Что уже есть в HTML, который прислал Next.js?",
+    "options": [
+     "Только пустой div и ссылка на код",
+     "Текст страницы: заголовки и абзацы",
+     "Исходный код всех компонентов",
+     "Пароли из настроек сервера"
+    ],
+    "explain": "Компонент выполнился на сервере, и его текст пришёл в HTML.",
+    "id": "next-server-a",
+    "correct": 1
+   },
+   {
+    "type": "choice",
+    "text": "Почему мессенджер не показал название страницы, собранной на Vite?",
+    "options": [
+     "Он читает HTML и не выполняет JavaScript",
+     "Он открывает только сайты на Next.js",
+     "Он не понимает русские буквы в тексте",
+     "Он ждёт, пока страницу откроет человек"
+    ],
+    "explain": "В HTML от Vite текста нет: его рисует JavaScript в браузере.",
+    "id": "next-server-b",
+    "correct": 0
+   }
+  ]
+ },
+ {
+  "id": "next.page",
+  "title": "Страница из папки",
+  "can": "Создаёт страницу с нужным адресом: папка внутри app и файл page.tsx",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.server",
+   "react.router",
+   "js.export.default"
+  ],
+  "trap": "Называют файл Contacts.tsx вместо page.tsx и получают 404",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Напишите страницу по адресу /rules.",
+    "code": "// app/___/___.tsx\nexport ___ function Rules() {\n  return <h1>Правила музея</h1>;\n}",
+    "fills": [
+     "rules",
+     "page",
+     "default"
+    ],
+    "extra": [
+     "index",
+     "const"
+    ],
+    "explain": "Имя папки это адрес, файл всегда page.tsx, функция с export default.",
+    "lang": "ts",
+    "id": "next-page-p"
+   },
+   {
+    "type": "choice",
+    "text": "Какой адрес у файла app/shop/new/page.tsx?",
+    "options": [
+     "/new",
+     "/shop-new",
+     "/shop/new",
+     "/page"
+    ],
+    "explain": "Каждая папка это слово в адресе, имени app и page в нём нет.",
+    "id": "next-page-a",
+    "correct": 2
+   }
+  ]
+ },
+ {
+  "id": "next.layout",
+  "title": "Рамка и ссылки",
+  "can": "Выносит шапку в layout.tsx, ставит children и делает ссылки через Link",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.page",
+   "react.children",
+   "react.router.layout"
+  ],
+  "trap": "Забывают children: видна одна шапка, а ошибки нет",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Поставьте ссылку и страницу в рамку.",
+    "code": "import Link from \"next/___\";\n\n<Link ___=\"/rules\">Правила</Link>\n<main>{___}</main>",
+    "fills": [
+     "link",
+     "href",
+     "children"
+    ],
+    "extra": [
+     "to",
+     "page"
+    ],
+    "explain": "Link берут из next/link, адрес стоит в href, страница приходит в children.",
+    "lang": "ts",
+    "id": "next-layout-p"
+   }
+  ]
+ },
+ {
+  "id": "next.params",
+  "title": "Слово из адреса",
+  "can": "Делает одну страницу на все записи: папка [id] и await params",
+  "kind": "do",
+  "needs": [
+   "next.page",
+   "react.router.params",
+   "js.await",
+   "js.find"
+  ],
+  "trap": "Забывают await перед params и получают undefined",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Прочитайте id из адреса /memes/cat.",
+    "code": "type Props = { params: ___<{ id: string }> };\n\nexport default ___ function Meme({ params }: Props) {\n  const { id } = ___ params;\n}",
+    "fills": [
+     "Promise",
+     "async",
+     "await"
+    ],
+    "extra": [
+     "Array",
+     "return"
+    ],
+    "explain": "params это Promise: страница async, перед params стоит await.",
+    "lang": "ts",
+    "id": "next-params-p"
+   },
+   {
+    "type": "write",
+    "text": "Достаньте id из params в серверной странице Next.js",
+    "accept": [
+     "const { id } = await params;",
+     "const id = (await params).id;"
+    ],
+    "reject": [
+     "const { id } = params;",
+     "const { id } = useParams();"
+    ],
+    "explain": "Сначала await, потом поле id.",
+    "lang": "ts",
+    "id": "next-params-w"
+   }
+  ]
+ },
+ {
+  "id": "next.notfound",
+  "title": "Код 404",
+  "can": "Отвечает кодом 404 через notFound, когда записи нет, и пишет свою страницу not-found.tsx",
+  "kind": "do",
+  "needs": [
+   "next.params",
+   "js.http.codes"
+  ],
+  "trap": "Показывают пустую страницу с кодом 200",
+  "items": [
+   {
+    "type": "write",
+    "text": "Мем не нашёлся: переменная meme пустая. Ответьте кодом 404 одной строкой с if",
+    "accept": [
+     "if (!meme) notFound();",
+     "if (!meme) return notFound();",
+     "if (!meme) { notFound(); }",
+     "if (meme === undefined) notFound();"
+    ],
+    "reject": [
+     "if (meme) notFound();",
+     "if (!meme) return null;"
+    ],
+    "explain": "notFound останавливает страницу и отдаёт код 404.",
+    "lang": "ts",
+    "id": "next-notfound-w"
+   },
+   {
+    "type": "choice",
+    "text": "Где написать текст, который увидят на несуществующем адресе?",
+    "options": [
+     "app/error/page.tsx",
+     "app/not-found.tsx",
+     "app/layout.tsx",
+     "app/404.css"
+    ],
+    "explain": "Файл с именем not-found.tsx Next.js показывает сам.",
+    "id": "next-notfound-a",
+    "correct": 1
+   }
+  ]
+ },
+ {
+  "id": "next.metadata",
+  "title": "Название на вкладке",
+  "can": "Задаёт название вкладки через metadata, а для адреса с параметром через generateMetadata",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.params",
+   "html.title"
+  ],
+  "trap": "Ставят одно название на все страницы товаров",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Назовите вкладку по имени пиццы.",
+    "code": "export async function ___({ params }: Props) {\n  const { id } = await params;\n  const pizza = pizzas.find((p) => p.id === id);\n  return { ___: pizza?.title };\n}",
+    "fills": [
+     "generateMetadata",
+     "title"
+    ],
+    "extra": [
+     "metadata",
+     "name"
+    ],
+    "explain": "Название зависит от адреса, поэтому нужна функция generateMetadata.",
+    "lang": "ts",
+    "id": "next-metadata-p"
+   }
+  ]
  }
 ]

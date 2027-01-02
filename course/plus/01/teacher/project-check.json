@@ -1,0 +1,7 @@
+[
+  "return document.body.innerText.includes('<title>Welcome to nginx!</title>')",
+  "const t = document.body.innerText; return t.includes('ml-card: nginx:alpine, running') && /grep -c \"GET \\/\"\\n1\\n/.test(t)",
+  "const t = document.body.innerText; return t.includes('ml-card: exited') && /rm -f ml-card\\s+Error response from daemon: No such container/.test(t)",
+  "return document.body.innerText.includes('<title>Открытка с Иссык-Куля</title>')",
+  "const t = document.body.innerText; return t.split('curl -s localhost:8080/text.txt').pop().trim().startsWith('Айбек, приезжай! Вода +22')"
+]

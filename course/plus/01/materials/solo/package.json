@@ -1,0 +1,10 @@
+{
+  "name": "fortune-container",
+  "private": true,
+  "scripts": {
+    "play": "",
+    "hello": "",
+    "history": "",
+    "inside": ""
+  }
+}

@@ -1,0 +1,61 @@
+{
+ "src": "760270140c7a",
+ "steps": [
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ❯ src/scales.test.ts (0 test)\n\n⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  src/scales.test.ts [ src/scales.test.ts ]\nError: No test suite found in file ./site/src/scales.test.ts\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed (1)\n      Tests  no tests"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/scales.test.ts (1 test)\n   ✓ Человек-Кактус весит 70 кг\n\n Test Files  1 passed (1)\n      Tests  1 passed (1)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/scales.test.ts (2 tests)\n   ✓ Человек-Кактус весит 70 кг\n   ✓ Капитан Борщ едет на грузовом\n\n Test Files  1 passed (1)\n      Tests  2 passed (2)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ❯ src/scales.test.ts (3 tests | 1 failed)\n   ✓ Человек-Кактус весит 70 кг\n   ✓ Капитан Борщ едет на грузовом\n   × Супербабушка летает: весит только плащ\n\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯\n\n FAIL  src/scales.test.ts > Супербабушка летает: весит только плащ\nAssertionError: expected 64 to be 3 // Object.is equality\n\n- Expected\n+ Received\n\n- 3\n+ 64\n\n ❯ src/scales.test.ts:18:25\n     16|\n     17| test(\"Супербабушка летает: весит только плащ\", () => {\n     18|   expect(weigh(granny)).toBe(3);\n       |                         ^\n     19| });\n     20|\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n\n\n Test Files  1 failed (1)\n      Tests  1 failed | 2 passed (3)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/scales.test.ts (3 tests)\n   ✓ Человек-Кактус весит 70 кг\n   ✓ Капитан Борщ едет на грузовом\n   ✓ Супербабушка летает: весит только плащ\n\n Test Files  1 passed (1)\n      Tests  3 passed (3)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/scales.test.ts (5 tests)\n   ✓ Человек-Кактус весит 70 кг\n   ✓ Капитан Борщ едет на грузовом\n   ✓ Супербабушка летает: весит только плащ\n   ✓ Лифт: граница 100 кг (2)\n     ✓ ровно 100: обычный\n     ✓ 101: грузовой\n\n Test Files  1 passed (1)\n      Tests  5 passed (5)"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "npx vitest run",
+     "out": "\n RUN  v5.1.2 ./site\n\n ✓ src/scales.test.ts (6 tests)\n   ✓ Человек-Кактус весит 70 кг\n   ✓ Капитан Борщ едет на грузовом\n   ✓ Супербабушка летает: весит только плащ\n   ✓ Лифт: граница 100 кг (2)\n     ✓ ровно 100: обычный\n     ✓ 101: грузовой\n   ✓ Невидимку взвесить нельзя\n\n Test Files  1 passed (1)\n      Tests  6 passed (6)"
+    }
+   ]
+  }
+ ]
+}

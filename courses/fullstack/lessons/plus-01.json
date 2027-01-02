@@ -3,12 +3,46 @@
  "no": 1,
  "name": "Docker #1",
  "title": "Первый контейнер",
- "hw": "Первый контейнер",
+ "hw": "Две версии сайта рядом",
+ "deck": "plus/01",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "docker.stub1"
+  "docker.image",
+  "docker.run",
+  "docker.manage",
+  "docker.remove",
+  "docker.folder"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "image": [
+   "docker.image"
+  ],
+  "run": [
+   "docker.run"
+  ],
+  "manage": [
+   "docker.manage"
+  ],
+  "remove": [
+   "docker.remove"
+  ],
+  "folder": [
+   "docker.folder"
+  ]
+ },
+ "quiz": {
+  "what": "docker.image",
+  "why": "docker.image",
+  "rm": "docker.image",
+  "ports": "docker.run",
+  "detach": "docker.run",
+  "second": "docker.run",
+  "logs": "docker.manage",
+  "ps": "docker.manage",
+  "conflict": "docker.remove",
+  "rmimage": "docker.remove",
+  "bind": "docker.folder",
+  "live": "docker.folder"
+ }
 }

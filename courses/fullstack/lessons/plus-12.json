@@ -3,12 +3,45 @@
  "no": 1,
  "name": "WebSocket #1",
  "title": "Сервер пишет первым",
- "hw": "Сервер пишет первым",
+ "hw": "Живой аукцион",
+ "deck": "plus/12",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "websocket.stub1"
+  "ws.socket",
+  "ws.gateway",
+  "ws.emit",
+  "ws.connection",
+  "ws.client"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "arch": [
+   "ws.socket"
+  ],
+  "gateway": [
+   "ws.gateway"
+  ],
+  "emit": [
+   "ws.emit"
+  ],
+  "life": [
+   "ws.connection"
+  ],
+  "client": [
+   "ws.client"
+  ]
+ },
+ "quiz": {
+  "first": "ws.socket",
+  "where": "ws.socket",
+  "silent": "ws.gateway",
+  "providers": "ws.gateway",
+  "cors": "ws.gateway",
+  "all": "ws.emit",
+  "one": "ws.emit",
+  "late": "ws.connection",
+  "leave": "ws.connection",
+  "twice": "ws.client",
+  "same": "ws.client"
+ }
 }

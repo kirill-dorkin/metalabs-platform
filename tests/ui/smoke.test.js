@@ -2195,7 +2195,7 @@ ui('презентация: пропуски с живой формой — до
 // 26.12 (Кирилл на уроке: «был момент, где не работал следующий шаг»): репетиция — все презентации, каждый слайд с шагами до последнего.
 // Кнопка видна и не перекрыта, каждый шаг меняет слайд, на последнем кнопка выключена, ошибок JavaScript нет
 test('репетиция: во всех уроках «Следующий шаг» доходит до конца', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 480_000 }, async () => {
-  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|htmlx|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id)); // REHEARSE=react/03 — только эти уроки
+  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|htmlx|git|js|ts|react|node|nest|plus)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id)); // REHEARSE=react/03 — только эти уроки
   const bad = []; let steps = 0;
   const [n, v] = cookie.split('=');
   await cdp('Network.setCookie', { name: n, value: v, url: base });
@@ -2248,7 +2248,7 @@ ui('кабинет: «Практика: автопроверка» видна у
 // Урок у ученика приходит без ответов (lesson-access.js), поэтому сломаться может только у него, а учитель этого не увидит.
 // REHEARSE=js/14 — один урок
 test('репетиция: во всех уроках телефон ученика показывает каждый шаг учителя', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 900_000 }, async () => {
-  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|htmlx|git|js|ts|react|node|nest)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
+  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|htmlx|git|js|ts|react|node|nest|plus)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
   const bad = []; let shown = 0;
   try {
     for (const id of ids) {
@@ -3154,8 +3154,8 @@ ui('проект урока: печатаю по шагам, собранное 
   assert.deepEqual([await text('again'), await text('count')], ['Точно? Всё сотрётся', 'Готово'], '02.01: одно нажатие, даже двойное, собранное не стирает');
   // скачанное — настоящий архив с файлами проекта без меток
   const zip = await evaluate(`(async () => { let b; const o = URL.createObjectURL; URL.createObjectURL = (x) => { b = x; return o(x); }; HTMLAnchorElement.prototype.click = function () { window.__name = this.download; }; document.getElementById('zip').click();
-    for (let i = 0; i < 40 && !b; i++) await new Promise((r) => setTimeout(r, 50)); const t = new TextDecoder().decode(await b.arrayBuffer()); return JSON.stringify({ name: window.__name, pk: t.slice(0, 2), files: ['index.html', 'style.css', 'script.js'].every((f) => t.includes('js-16-project/' + f)), marks: /[▸◂]/.test(t) }); })()`);
-  assert.deepEqual(JSON.parse(zip), { name: 'js-16-project.zip', pk: 'PK', files: true, marks: false });
+    for (let i = 0; i < 40 && !b; i++) await new Promise((r) => setTimeout(r, 50)); const t = new TextDecoder().decode(await b.arrayBuffer()); return JSON.stringify({ name: window.__name, pk: t.slice(0, 2), files: ['index.html', 'style.css', 'script.js'].every((f) => t.includes('igra-poymay-zerno/' + f)), marks: /[▸◂]/.test(t) }); })()`);
+  assert.deepEqual(JSON.parse(zip), { name: 'igra-poymay-zerno.zip', pk: 'PK', files: true, marks: false });
   assert.deepEqual(errors(), []);
 });
 // 02.01: рамка загружалась заново с верха, и то, о чём говорит подпись шага, оставалось ниже её края
@@ -3218,7 +3218,50 @@ ui('проект урока с телефона: код и проект вкла
     assert.ok(await evaluate("parseFloat(getComputedStyle(document.getElementById('in')).fontSize) >= 16"), 'айфон не приближает страницу при наборе');
   } finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
 });
-ui('проект урока на трансляции: у ученика кнопка, у преподавателя ход класса', async () => {
+// 02.01 (Кирилл: «не на отдельной странице печатали, а прям с нуля прописывали команду, затем прописывали код и так по частям на время…
+// в конце видели результат и у себя могли его развернуть»): весь проект собирают на слайде
+const slideType = async () => { await tap('[data-action="type-start"]'); assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт»'); await typeKeys(await evaluate('typeItems()[state().tyi || 0].code.split("\\n").map((l) => l.trim()).join("\\n")')); assert.ok(await waitFor("/знаков в минуту/.test(document.getElementById('tpRes')?.innerText || '')"), 'шаг напечатан'); };
+ui('проект на слайде: команды с нуля, код по шагам на время, результат живой, в конце запуск у себя', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await open('/js/16/?self'); await evaluate("Object.keys(localStorage).filter((k) => k.startsWith('ml-project:')).forEach((k) => localStorage.removeItem(k)); go(slides.findIndex((s) => s.project))");
+  assert.ok(await waitFor('PJ.d && typeItems().length', 12_000), 'проект загрузился на слайд');
+  assert.deepEqual(await evaluate("typeItems()[0].code.split('\\n')"), ['mkdir igra-poymay-zerno', 'cd igra-poymay-zerno', 'code .'], 'первыми идут команды терминала');
+  assert.equal(await evaluate("[...document.querySelectorAll('.tp-dot')].map((x) => x.textContent).join('')"), '$123456');
+  assert.equal(await evaluate("document.querySelectorAll('.pj-cmds li').length"), 3, 'у каждой команды сказано зачем');
+  assert.ok(await evaluate("!document.querySelector('[data-action=\"type-next\"]')"), 'пока шаг не закончен, на слайде одно дело');
+  await slideType(); await tap('[data-action="type-next"]');
+  assert.match(await evaluate("document.querySelector('.pj-use').innerText"), /^Зачем: .{20}/, 'у шага сказано, зачем он в настоящей работе');
+  assert.ok(await evaluate("new Set([...document.querySelectorAll('#tpCode i')].map((x) => getComputedStyle(x).color)).size >= 3"), 'код цветной');
+  await slideType(); await tap('[data-action="type-next"]'); await slideType();
+  await sleep(700);
+  assert.equal(await inFrame("document.querySelector('#bean').click(), document.querySelector('#score').textContent"), '1', 'второй шаг напечатан: щелчок по зерну считает очки');
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.pj-see iframe')).opacity"), '1', 'рамка проекта видна');
+  assert.equal(await evaluate("JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('ml-project:')))).n"), 2, 'дома на странице проекта продолжит с третьего шага');
+  for (let k = 3; k <= 6; k++) { await tap('[data-action="type-next"]'); await slideType(); }
+  await tap('[data-action="type-next"]');
+  assert.ok(await waitFor("/Запустите у себя/.test(document.querySelector('.pj-home')?.innerText || '') && document.querySelector('[data-action=\"pj-zip\"]')"), 'в конце: как запустить у себя и «Скачать проект»');
+  await evaluate("(() => { window.__zip = ''; const c = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__zip = this.download; else c.call(this); }; })()");
+  await tap('[data-action="pj-zip"]');
+  assert.ok(await waitFor("window.__zip === 'igra-poymay-zerno.zip'"), 'архив называется как папка из первой команды');
+  await evaluate("Object.keys(localStorage).filter((k) => k.startsWith('ml-project:')).forEach((k) => localStorage.removeItem(k))");
+  assert.deepEqual(errors(), []);
+});
+ui('проект на слайде с телефона: одно дело на экране, вбок ничего не вылезает', async () => {
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 740, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+  try {
+    await open('/react/05/?self'); await evaluate('go(slides.findIndex((s) => s.project))');
+    assert.ok(await waitFor('PJ.d && typeItems().length', 12_000));
+    const vis = (q) => evaluate(`(document.querySelector('${q}')?.getBoundingClientRect().height || 0) > 0`);
+    assert.deepEqual([await vis('.tp-ed'), await vis('.pj-see')], [true, false], 'печатают: виден код');
+    await slideType();
+    assert.deepEqual([await vis('.tp-ed'), await vis('.pj-see')], [false, true], 'закончили: виден проект');
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'нет прокрутки вбок');
+    await tap('[data-action="type-next"]');
+    assert.deepEqual([await vis('.tp-ed'), await vis('.pj-see')], [true, false]);
+  } finally { await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+ui('проект на трансляции: шаг начинает преподаватель, на доске ход класса, не успевшему шаг дописан', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI проект', students: 'Токтосунова Айдана\nИсаев Бекзат', position: 'js/16' });
   const room = await call('POST', '/api/live/create', { lesson: 'js/16', group: g.id });
   await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
@@ -3226,24 +3269,28 @@ ui('проект урока на трансляции: у ученика кно�
   await bindByPin(room.code, g.students[0].pin);
   assert.ok(await waitFor("document.querySelector('.att-chip.on')"), 'ученик на уроке');
   const slide = await evaluate('slides.findIndex((s) => s.project)'); // на странице слайдов больше, чем в файле урока
-  await call('PUT', `/api/live/${room.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide, st: {} } });
-  assert.ok(await waitFor(`document.querySelector('a[href="/project/?l=js/16&code=${room.code}"]')`, 12_000), 'на слайде у ученика «Собрать проект» с кодом трансляции');
-  assert.ok(await waitFor("document.querySelector('.pj-see iframe')?.srcdoc.includes('Поймай зерно')"), 'рядом живой готовый проект');
-  await open(`/project/?l=js/16&code=${room.code}`, { teacher: false });
-  assert.ok(await waitFor("/Шаг 1 из 6/.test(document.getElementById('count').textContent)"));
-  const S = await steps16();
-  await tap('#in'); await typeKeys(S[0]);
-  await sleep(1500);
-  await open(`/js/16/?live=${room.code}#${slide + 1}`);
-  assert.ok(await waitFor("/Исаев Бекзат\\s+24%/.test(document.getElementById('tpBoard')?.innerText || '')", 15_000), 'на доске преподавателя ученик и его ход: ' + await evaluate("document.querySelector('.slide, main')?.innerText.slice(0, 300)"));
-  assert.ok(await evaluate("!document.getElementById('tpIn')"), 'поля набора у преподавателя нет');
-  // 02.01: собрал проект дома, на уроке открыл готовый: для преподавателя закончил, а не «не начал»
-  await evaluate("(() => { const k = Object.keys(localStorage).find((x) => x.startsWith('ml-project:')); localStorage.setItem(k, JSON.stringify({ n: 6, at: 0, errors: 3, ms: 600000, sent: true })); })()");
-  await open(`/project/?l=js/16&code=${room.code}`, { teacher: false });
-  assert.ok(await waitFor("document.getElementById('zip')"));
-  await sleep(700);
-  assert.deepEqual((await call('GET', `/api/live/${room.code}/typing/board?item=20&run=project-js-16`)).students.filter((x) => x.done).map((x) => x.name), ['Исаев Бекзат']);
-  await evaluate('localStorage.clear()');
+  const push = (st) => call('PUT', `/api/live/${room.code}`, { state: { seq: Date.now() + 1000, mode: 'live', slide, st } });
+  await push({ tyi: 0 });
+  assert.ok(await waitFor("document.querySelector('#tpIn[readonly]') && /Преподаватель нажмёт/.test(document.querySelector('.tp-bar').textContent)", 12_000), 'ждёт «Старт» преподавателя');
+  await push({ tyi: 0, tyRun: 'pj1', tyAt: Date.now() });
+  assert.ok(await waitFor("!document.querySelector('#tpIn').readOnly"), '«Старт» пришёл');
+  await typeKeys('mkdir igra');
+  const row = async (item, run) => (await call('GET', `/api/live/${room.code}/typing/board?item=${item}&run=${run}`)).students.find((x) => x.chars);
+  let me; for (let k = 0; k < 20 && me?.chars !== 10; k++) { await sleep(300); me = await row(0, 'pj1'); }
+  assert.equal(me?.chars, 10, 'ход ученика на доске');
+  // второй шаг кода ученик не печатал вовсе: преподаватель закончил, и проект у него всё равно идёт дальше
+  await push({ tyi: 2, tyRun: 'pj2', tyAt: Date.now(), tyStop: 'pj2' });
+  assert.ok(await waitFor("/шаг 2 из 6/i.test(document.querySelector('.intro .tag').textContent) && document.querySelector('.pj-split.done .pj-see iframe')", 12_000), 'шаг закончен');
+  await sleep(900);
+  assert.equal(await inFrame("document.querySelector('#bean').click(), document.querySelector('#score').textContent"), '1', 'шаг дописан за ученика: зерно считает очки');
+  await push({ tyi: 7 });
+  assert.ok(await waitFor("document.querySelector('[data-action=\"pj-zip\"]')", 12_000), 'в конце и ученик видит «Скачать проект»');
+  // у преподавателя: до «Старт» код разбирают вместе, во время набора доска класса
+  await open(`/js/16/#${slide + 1}`);
+  assert.ok(await waitFor("TEACHER && PJ.d && document.querySelector('.tp-lead .pj-split') && !document.getElementById('tpIn')", 12_000), 'код и проект на экране, поля набора у преподавателя нет');
+  await evaluate(`(() => { liveRoom = '${room.code}'; const st = state(); st.tyi = 0; st.tyRun = 'pj1'; st.tyAt = Date.now(); render(false); })()`);
+  assert.ok(await waitFor("document.querySelector('#tpBoard .tp-st')", 8000), 'время идёт: доска класса');
+  await evaluate('liveRoom = ""; localStorage.clear()');
   assert.deepEqual(errors(), []);
 });
 // прежний набор кода на время остался у хакатонов и запасным: уроки этих тестов получили проекты (01.01), здесь проект убираем до показа
@@ -4428,7 +4475,7 @@ test('кабинет учителя: свой логин, в меню «Сего
 // 02.01: у слайдов без подзаголовка на телефоне крупно стояло «undefined» («Старт», почти все слайды). Каждый слайд каждого урока, телефон и ноутбук
 test('все слайды всех уроков: на экране нет undefined, null, NaN и [object Object], буквы не цвета фона', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 1_800_000 }, async () => {
   const dist = path.join(ROOT, 'dist');
-  const ids = ['start', 'html', 'htmlx', 'git', 'js', 'ts', 'react', 'node', 'nest'].flatMap((t) => fs.readdirSync(path.join(dist, t)).filter((n) => /^\d\d$/.test(n)).map((n) => t + '/' + n)).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
+  const ids = ['start', 'html', 'htmlx', 'git', 'js', 'ts', 'react', 'node', 'nest', 'plus'].flatMap((t) => fs.readdirSync(path.join(dist, t)).filter((n) => /^\d\d$/.test(n)).map((n) => t + '/' + n)).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id));
   // слово из текста самого урока не ошибка: ищем его там вместе с соседними буквами, одинокое слово как отдельную строку. Код не смотрим
   const scan = (src) => `(() => { const bad = [], re = /\\b(undefined|null|NaN)\\b|\\[object Object\\]/, flat = (t) => t.replace(/<\\/?[a-z][^>]*>|^→ |[\\\\\`"*]/gi, '').replace(/\\s+/g, ' ');
     const raw = JSON.stringify(LESSON) + ${JSON.stringify(src)}, text = flat(raw);

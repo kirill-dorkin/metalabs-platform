@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText; return t.includes('→ 200 [') && t.includes('лето длилось')",
+  "const t = document.body.innerText; return t.includes('→ 201') && t.includes('Хочу выходной в среду')",
+  "const t = document.body.innerText; return t.includes('→ 400') && t.includes('Слишком короткое желание')",
+  "const t = document.body.innerText; return t.includes('⭐ Хочу кота') && t.includes('⭐ Хочу выходной в среду')",
+  "const t = document.body.innerText; return t.includes('⭐ Хочу кота') && t.includes('ошибка: Слишком короткое желание')"
+]

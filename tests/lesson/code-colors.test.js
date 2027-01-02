@@ -43,7 +43,7 @@ test('каждый вид кода курса получает цвет, зна�
     assert.equal(plain(h), t, f);
     if (/[a-z]/i.test(t) && fileLang(f) !== 'bash') assert.match(h, /class="tk-/, f);
   } } };
-  for (const t of ['html', 'js', 'ts', 'react', 'node', 'nest', 'git']) for (const l of fs.readdirSync(`course/${t}`)) for (const d of ['project', 'materials/homework', 'materials/joint']) if (fs.existsSync(`course/${t}/${l}/${d}`)) walk(`course/${t}/${l}/${d}`);
+  for (const t of ['html', 'js', 'ts', 'react', 'node', 'nest', 'git', 'plus']) for (const l of fs.readdirSync(`course/${t}`)) for (const d of ['project', 'materials/homework', 'materials/joint']) if (fs.existsSync(`course/${t}/${l}/${d}`)) walk(`course/${t}/${l}/${d}`);
   assert.ok(n > 200, 'файлов: ' + n);
 });
 

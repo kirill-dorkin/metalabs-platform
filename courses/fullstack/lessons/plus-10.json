@@ -3,12 +3,45 @@
  "no": 2,
  "name": "Next.js #2",
  "title": "Данные на сервере",
- "hw": "Данные на сервере",
+ "hw": "Прокат самокатов",
+ "deck": "plus/10",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "next.stub2"
+  "next.data",
+  "next.client",
+  "next.loading",
+  "next.error",
+  "next.cache"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "server": [
+   "next.data"
+  ],
+  "client": [
+   "next.client"
+  ],
+  "loading": [
+   "next.loading"
+  ],
+  "error": [
+   "next.error"
+  ],
+  "cache": [
+   "next.cache"
+  ]
+ },
+ "quiz": {
+  "where": "next.data",
+  "fetch": "next.data",
+  "useclient": "next.client",
+  "lower": "next.client",
+  "async": "next.client",
+  "loading": "next.loading",
+  "errorfile": "next.error",
+  "ok": "next.error",
+  "nostore": "next.cache",
+  "revalidate": "next.cache",
+  "table": "next.cache"
+ }
 }

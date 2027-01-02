@@ -1,0 +1,21 @@
+{
+  "name": "cat-names",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "image": "",
+    "murka": "",
+    "tails": "",
+    "stop": ""
+  },
+  "dependencies": {
+    "express": "4.22.3"
+  },
+  "devDependencies": {
+    "@types/express": "4.17.25",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

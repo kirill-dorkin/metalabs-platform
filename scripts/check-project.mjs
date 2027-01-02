@@ -30,6 +30,9 @@ export function rules(id) {
   sizes.forEach((x, i) => { if (x > 320) bad.push(`шаг ${i + 1}: ${x} знаков, больше 320: разделите`); });
   for (const [i, s] of P.steps.entries()) {
     for (const k of ['title', 'why', 'try']) if (!s[k] || s[k].length > 130) bad.push(`шаг ${i + 1}: «${k}» пустое или длиннее 130 знаков`);
+    // «зачем» (02.01, Кирилл: «главное чтобы суть понимали, как и зачем использовать»): где это в настоящей работе, своё у каждого шага
+    if (!s.use || s.use.length < 25 || s.use.length > 110) bad.push(`шаг ${i + 1}: «use» (зачем) пустое, короче 25 или длиннее 110 знаков`);
+    if (s.use && P.steps.some((x, k) => k < i && x.use === s.use)) bad.push(`шаг ${i + 1}: «use» повторяет другой шаг`);
     for (const line of (code[i + 1] || '').split('\n')) if (line.length > 78) bad.push(`шаг ${i + 1}: строка длиннее 78 знаков: ${line.trim().slice(0, 40)}…`);
     if (/[^\x20-\x7EА-Яа-яЁё\n«»№]/.test(code[i + 1] || '')) bad.push(`шаг ${i + 1}: знак, которого нет на клавиатуре: ${code[i + 1].match(/[^\x20-\x7EА-Яа-яЁё\n«»№]/)[0]}`);
   }
@@ -42,6 +45,7 @@ export function rules(id) {
   if (recorded(P)) {
     const f = path.join(dir, 'answers.json');
     if (!fs.existsSync(f) || JSON.parse(fs.readFileSync(f, 'utf8')).src !== sourceHash(dir)) bad.push(`ответы записаны не с этого кода: node scripts/record-project.mjs ${id}`);
+    else if (/port is already allocated|EADDRINUSE/.test(fs.readFileSync(f, 'utf8'))) bad.push(`в записи ответов занят порт: на нём ответила чужая программа, освободить и записать заново (node scripts/record-project.mjs ${id})`); // 02.01: так в Docker #1 попала чужая страница
   }
   if (!P.own) bad.push('нет «own»: что поменять самому дома');
   return { P, bad, total, sizes, minutes: Math.ceil(total / 70 + n * 0.5) };

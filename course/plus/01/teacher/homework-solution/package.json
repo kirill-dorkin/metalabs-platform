@@ -1,0 +1,12 @@
+{
+  "name": "two-versions",
+  "private": true,
+  "scripts": {
+    "old": "docker run -d --name ml-old -p 8081:80 -v ./old:/usr/share/nginx/html nginx:alpine",
+    "new": "docker run -d --name ml-new -p 8082:80 -v ./new:/usr/share/nginx/html:ro nginx:alpine",
+    "list": "docker ps -a --filter name=ml- --format \"{{.Names}} {{.State}}\"",
+    "logs": "docker logs --tail 5 ml-new",
+    "stop": "docker stop ml-old ml-new && docker rm ml-old ml-new",
+    "start": "npm run old && npm run new"
+  }
+}

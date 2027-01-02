@@ -316,7 +316,7 @@ function runMarkup(solDir, checkFile) {
 let failed = 0, checked = 0;
 for (const track of fs.readdirSync(ROOT)) {
   const tdir = path.join(ROOT, track);
-  if (!fs.statSync(tdir).isDirectory() || !/^(html|htmlx|git|js|ts|react|node|nest)$/.test(track)) continue;
+  if (!fs.statSync(tdir).isDirectory() || !/^(html|htmlx|git|js|ts|react|node|nest|plus)$/.test(track)) continue;
   for (const n of fs.readdirSync(tdir).sort()) {
     const id = track + '/' + n;
     if (only && id !== only) continue;

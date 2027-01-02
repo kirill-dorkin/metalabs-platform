@@ -1,0 +1,293 @@
+{
+ "src": "a045d0f23ac5",
+ "steps": [
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": "ERROR: failed to build: failed to solve: the Dockerfile cannot be empty"
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "Unable to find image 'ml-praise:latest' locally\ndocker: Error response from daemon: pull access denied for ml-praise, repository does not exist or may require 'docker login'\n\nRun 'docker run --help' for more information"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": "Unable to find image 'ml-praise:latest' locally\ndocker: Error response from daemon: pull access denied for ml-praise, repository does not exist or may require 'docker login'\n\nRun 'docker run --help' for more information"
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "sh friend.sh",
+     "out": ""
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "Error response from daemon: No such container: ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": "Error response from daemon: No such image: ml-praise:latest"
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": ""
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "node_modules\npackage-lock.json\npackage.json"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "sh friend.sh",
+     "out": ""
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": ""
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "Dockerfile\nbuild.txt\ndiary.txt\ndist\nfriend.sh\nnode_modules\npackage-lock.json\npackage.json\nsrc\ntsconfig.json"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": ""
+    },
+    {
+     "line": "sh friend.sh",
+     "out": ""
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": ""
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "Dockerfile\nbuild.txt\ndiary.txt\ndist\nfriend.sh\nnode_modules\npackage-lock.json\npackage.json\nsrc\ntsconfig.json"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": "Незнакомец, с вами даже баги ведут себя прилично."
+    },
+    {
+     "line": "sh friend.sh",
+     "out": ""
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": ""
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "Dockerfile\ndist\nnode_modules\npackage-lock.json\npackage.json\nsrc\ntsconfig.json"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": "Незнакомец, с вами даже баги ведут себя прилично."
+    },
+    {
+     "line": "sh friend.sh",
+     "out": ""
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": ""
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "dist\npackage.json"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": "Незнакомец, с вами даже баги ведут себя прилично."
+    },
+    {
+     "line": "sh friend.sh",
+     "out": ""
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": ""
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "dist\npackage.json"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": "Айпери, с вами даже баги ведут себя прилично."
+    },
+    {
+     "line": "sh friend.sh",
+     "out": ""
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": ""
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "docker build -q -t ml-praise . > build.txt",
+     "out": ""
+    },
+    {
+     "line": "docker run --rm ml-praise ls",
+     "out": "dist\npackage.json"
+    },
+    {
+     "line": "docker run -d --name ml-praise -p 3000:3000 ml-praise > id.txt",
+     "out": ""
+    },
+    {
+     "line": "sleep 3",
+     "out": ""
+    },
+    {
+     "line": "curl -s localhost:3000",
+     "out": "Айпери, с вами даже баги ведут себя прилично."
+    },
+    {
+     "line": "sh friend.sh",
+     "out": "Айбек, с вами даже баги ведут себя прилично.\nml-friend"
+    },
+    {
+     "line": "docker rm -f ml-praise",
+     "out": "ml-praise"
+    },
+    {
+     "line": "docker rmi ml-praise > gone.txt",
+     "out": ""
+    }
+   ]
+  }
+ ]
+}

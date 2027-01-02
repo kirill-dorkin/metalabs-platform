@@ -1,0 +1,69 @@
+{
+ "src": "c90177760739",
+ "steps": [
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 404\n  вкладка: Музей мемов\n  404\n  This page could not be found.\n\n/rules  → 404\n  вкладка: Музей мемов\n  404\n  This page could not be found.\n\n/memes/cat  → 404\n  вкладка: Музей мемов\n  404\n  This page could not be found.\n\n/memes/ufo  → 404\n  вкладка: Музей мемов\n  404\n  This page could not be found.\n\n/cafe  → 404\n  вкладка: Музей мемов\n  404\n  This page could not be found."
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 200\n  вкладка: Музей мемов\n  🐱 Кот за клавиатурой (/memes/cat)\n  🦫 Капибара в ванне (/memes/capybara)\n  🔥 «Всё хорошо» (/memes/deadline)\n\n/rules  → 404\n  вкладка: 404: This page could not be found.\n  404\n  This page could not be found.\n\n/memes/cat  → 404\n  вкладка: 404: This page could not be found.\n  404\n  This page could not be found.\n\n/memes/ufo  → 404\n  вкладка: 404: This page could not be found.\n  404\n  This page could not be found.\n\n/cafe  → 404\n  вкладка: 404: This page could not be found.\n  404\n  This page could not be found."
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 200\n  вкладка: Музей мемов\n  🐱 Кот за клавиатурой (/memes/cat)\n  🦫 Капибара в ванне (/memes/capybara)\n  🔥 «Всё хорошо» (/memes/deadline)\n\n/rules  → 200\n  вкладка: Музей мемов\n  Правила музея\n  Мемы руками не трогать. Смеяться можно громко.\n\n/memes/cat  → 404\n  вкладка: 404: This page could not be found.\n  404\n  This page could not be found.\n\n/memes/ufo  → 404\n  вкладка: 404: This page could not be found.\n  404\n  This page could not be found.\n\n/cafe  → 404\n  вкладка: 404: This page could not be found.\n  404\n  This page could not be found."
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱 Кот за клавиатурой (/memes/cat)\n  🦫 Капибара в ванне (/memes/capybara)\n  🔥 «Всё хорошо» (/memes/deadline)\n\n/rules  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  Правила музея\n  Мемы руками не трогать. Смеяться можно громко.\n\n/memes/cat  → 404\n  вкладка: 404: This page could not be found.\n  шапка: Музей мемов (/) Правила (/rules)\n  404\n  This page could not be found.\n\n/memes/ufo  → 404\n  вкладка: 404: This page could not be found.\n  шапка: Музей мемов (/) Правила (/rules)\n  404\n  This page could not be found.\n\n/cafe  → 404\n  вкладка: 404: This page could not be found.\n  шапка: Музей мемов (/) Правила (/rules)\n  404\n  This page could not be found."
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱 Кот за клавиатурой (/memes/cat)\n  🦫 Капибара в ванне (/memes/capybara)\n  🔥 «Всё хорошо» (/memes/deadline)\n\n/rules  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  Правила музея\n  Мемы руками не трогать. Смеяться можно громко.\n\n/memes/cat  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱\n  Кот за клавиатурой\n  Печатает быстрее всех. Что печатает, не знает никто.\n\n/memes/ufo  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n\n/cafe  → 404\n  вкладка: 404: This page could not be found.\n  шапка: Музей мемов (/) Правила (/rules)\n  404\n  This page could not be found."
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱 Кот за клавиатурой (/memes/cat)\n  🦫 Капибара в ванне (/memes/capybara)\n  🔥 «Всё хорошо» (/memes/deadline)\n\n/rules  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  Правила музея\n  Мемы руками не трогать. Смеяться можно громко.\n\n/memes/cat  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱\n  Кот за клавиатурой\n  Печатает быстрее всех. Что печатает, не знает никто.\n\n/memes/ufo  → 404\n  вкладка: Музей мемов\n  (текст страницы 404 допишет браузер)\n\n/cafe  → 404\n  вкладка: 404: This page could not be found.\n  шапка: Музей мемов (/) Правила (/rules)\n  404\n  This page could not be found."
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱 Кот за клавиатурой (/memes/cat)\n  🦫 Капибара в ванне (/memes/capybara)\n  🔥 «Всё хорошо» (/memes/deadline)\n\n/rules  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  Правила музея\n  Мемы руками не трогать. Смеяться можно громко.\n\n/memes/cat  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱\n  Кот за клавиатурой\n  Печатает быстрее всех. Что печатает, не знает никто.\n\n/memes/ufo  → 404\n  вкладка: Музей мемов\n  (текст страницы 404 допишет браузер)\n\n/cafe  → 404\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  Этот мем украли. Охрана уже смеётся."
+    }
+   ]
+  },
+  {
+   "cmd": [
+    {
+     "line": "node look.mjs",
+     "out": "/  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱 Кот за клавиатурой (/memes/cat)\n  🦫 Капибара в ванне (/memes/capybara)\n  🔥 «Всё хорошо» (/memes/deadline)\n\n/rules  → 200\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  Правила музея\n  Мемы руками не трогать. Смеяться можно громко.\n\n/memes/cat  → 200\n  вкладка: Кот за клавиатурой\n  шапка: Музей мемов (/) Правила (/rules)\n  🐱\n  Кот за клавиатурой\n  Печатает быстрее всех. Что печатает, не знает никто.\n\n/memes/ufo  → 404\n  вкладка: Музей мемов\n  (текст страницы 404 допишет браузер)\n\n/cafe  → 404\n  вкладка: Музей мемов\n  шапка: Музей мемов (/) Правила (/rules)\n  Этот мем украли. Охрана уже смеётся."
+    }
+   ]
+  }
+ ]
+}

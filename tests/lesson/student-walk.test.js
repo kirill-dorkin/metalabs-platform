@@ -18,7 +18,7 @@ const solved = (id, part) => ({ ...start(id, part), ...(fs.existsSync(`${C}/${id
 const swap = (files, name, a, b) => { const text = files[name].replace(a, b); assert.notEqual(text, files[name], 'замена не сработала: ' + a); return { ...files, [name]: text }; };
 const only = (files, re) => Object.fromEntries(Object.entries(files).filter(([f]) => re.test(f)));
 const zip = async (files) => Buffer.from(await makeZip(files).arrayBuffer());
-const lessons = ['html', 'htmlx', 'git', 'js', 'ts', 'react', 'node', 'nest'].flatMap((t) => fs.readdirSync(path.join(C, t)).map((n) => `${t}/${n}`));
+const lessons = ['html', 'htmlx', 'git', 'js', 'ts', 'react', 'node', 'nest', 'plus'].flatMap((t) => fs.readdirSync(path.join(C, t)).map((n) => `${t}/${n}`));
 
 // группа, урок js/14 проведён вчера, у ученицы есть ключ кабинета
 async function setup(call) {

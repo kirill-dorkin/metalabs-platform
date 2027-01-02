@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText; return t.includes('✓ жара: вместо рожка лужа') && /Tests\\s+1 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ пломбир: рожок') && /Tests\\s+2 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ вкус 99 и вкус банан') && /Tests\\s+3 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ заправляет только мастер') && /Tests\\s+4 passed/.test(t)",
+  "const t = document.body.innerText; return t.includes('✓ новый тест: фисташка снова есть') && /Tests\\s+6 passed/.test(t)"
+]

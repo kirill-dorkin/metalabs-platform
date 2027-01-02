@@ -3,12 +3,45 @@
  "no": 2,
  "name": "Тесты кода #2",
  "title": "Тесты компонентов React",
- "hw": "Тесты компонентов React",
+ "hw": "Погода",
+ "deck": "plus/05",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "tests.stub2"
+  "test.render",
+  "test.role",
+  "test.user",
+  "test.wait",
+  "test.mock.fetch"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "draw": [
+   "test.render"
+  ],
+  "role": [
+   "test.role"
+  ],
+  "user": [
+   "test.user"
+  ],
+  "wait": [
+   "test.wait"
+  ],
+  "server": [
+   "test.mock.fetch"
+  ]
+ },
+ "quiz": {
+  "jsdom": "test.render",
+  "render": "test.render",
+  "byrole": "test.role",
+  "absent": "test.role",
+  "exact": "test.role",
+  "await": "test.user",
+  "type": "test.user",
+  "find": "test.wait",
+  "why": "test.mock.fetch",
+  "order": "test.mock.fetch",
+  "called": "test.mock.fetch"
+ }
 }

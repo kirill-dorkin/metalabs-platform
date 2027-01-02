@@ -1,0 +1,20 @@
+{
+  "name": "shopping-list",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "rows": "docker compose exec db psql -U postgres -c \"SELECT * FROM items\""
+  },
+  "dependencies": {
+    "express": "4.22.3",
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@types/express": "4.17.25",
+    "@types/node": "24.10.1",
+    "@types/pg": "8.15.6",
+    "typescript": "5.9.3"
+  }
+}

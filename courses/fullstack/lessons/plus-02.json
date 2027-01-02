@@ -3,12 +3,46 @@
  "no": 2,
  "name": "Docker #2",
  "title": "Свой образ: Dockerfile",
- "hw": "Свой образ: Dockerfile",
+ "hw": "Имена для котов",
+ "deck": "plus/02",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "docker.stub2"
+  "docker.file",
+  "docker.cache",
+  "docker.ignore",
+  "docker.env",
+  "docker.stages"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "file": [
+   "docker.file"
+  ],
+  "cache": [
+   "docker.cache"
+  ],
+  "ignore": [
+   "docker.ignore"
+  ],
+  "env": [
+   "docker.env"
+  ],
+  "stages": [
+   "docker.stages"
+  ]
+ },
+ "quiz": {
+  "runcmd": "docker.file",
+  "dot": "docker.file",
+  "rebuild": "docker.file",
+  "order": "docker.cache",
+  "below": "docker.cache",
+  "cached": "docker.cache",
+  "secret": "docker.ignore",
+  "modules": "docker.ignore",
+  "override": "docker.env",
+  "password": "docker.env",
+  "from": "docker.stages",
+  "final": "docker.stages"
+ }
 }

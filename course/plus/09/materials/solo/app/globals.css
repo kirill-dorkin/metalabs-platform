@@ -1,0 +1,7 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 18px/1.5 system-ui, sans-serif; color: #3a2a1a; background: #fff6e9; }
+main { max-width: 720px; margin: 0 auto; padding: 24px; }
+a { color: #b4541a; }
+.cats { display: flex; flex-wrap: wrap; gap: 24px; max-width: 860px; margin: 0 auto; padding: 24px; }
+.cats nav { display: grid; gap: 8px; align-content: start; min-width: 160px; }
+.cats nav a { padding: 10px 14px; border-radius: 10px; background: #fff; text-decoration: none; }

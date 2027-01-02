@@ -1,0 +1,7 @@
+[
+  "const t = document.body.innerText, [one, rest] = t.split('На связи Бекзат'); return one.includes('pulse 60, people 1') && /Айдана\\s*← people 2\\n/.test(rest) && /Нурай\\s*← pulse 60, people 3/.test(rest)",
+  "const t = document.body.innerText.split('«Танцую»')[1].split('«Помахать»')[0]; return (t.match(/pulse 70, move лунная походка/g) || []).length === 3",
+  "const t = document.body.innerText.split('«Помахать»')[1].split('«Дроп»')[0]; return (t.match(/hello Бекзат машет вам!/g) || []).length === 2 && /Бекзат\\s*← тишина/.test(t)",
+  "const t = document.body.innerText.split('«Дроп»')[1]; return (t.match(/drop 3, drop 2, drop 1, drop 0/g) || []).length === 3",
+  "const t = document.body.innerText.split('закрывает вкладку')[1]; return (t.match(/← people 2/g) || []).length === 2"
+]

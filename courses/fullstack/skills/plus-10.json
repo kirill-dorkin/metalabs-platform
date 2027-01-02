@@ -1,10 +1,226 @@
 [
  {
-  "id": "next.stub2",
-  "title": "Данные на сервере",
-  "can": "Делает: Данные на сервере",
-  "kind": "rule",
-  "needs": [],
-  "items": []
+  "id": "next.data",
+  "title": "Данные в компоненте страницы",
+  "can": "Загружает данные прямо в серверном компоненте: async, await fetch, json",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.page",
+   "react.effect",
+   "ts.fetch"
+  ],
+  "trap": "По привычке пишут useEffect и useState",
+  "gist": "Компоненты Next.js по умолчанию работают на сервере и умеют ждать данные",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Загрузите фильмы в компоненте страницы.",
+    "code": "export default ___ function Films() {\n  const answer = ___ fetch(url);\n  const films: Film[] = await answer.___();\n  return <p>Фильмов: {films.length}</p>;\n}",
+    "fills": [
+     "async",
+     "await",
+     "json"
+    ],
+    "extra": [
+     "useEffect",
+     "then"
+    ],
+    "explain": "Компонент async: ждём ответ, потом превращаем его в объект.",
+    "lang": "ts",
+    "id": "next-data-p"
+   },
+   {
+    "type": "choice",
+    "text": "Где напечатается console.log из серверного компонента?",
+    "options": [
+     "В терминале, где работает сервер",
+     "В заголовке вкладки браузера",
+     "Прямо на странице под текстом",
+     "В файле package.json проекта"
+    ],
+    "explain": "Код компонента выполняет сервер, его вывод в терминале.",
+    "id": "next-data-a",
+    "correct": 0
+   }
+  ]
+ },
+ {
+  "id": "next.client",
+  "title": "Компонент для браузера",
+  "can": "Выносит кнопки и поля в отдельный файл с \"use client\", страницу оставляет на сервере",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.data",
+   "react.state",
+   "react.props"
+  ],
+  "trap": "Ставят \"use client\" на страницу, и async становится ошибкой",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Сделайте кнопку, которая помнит нажатие.",
+    "code": "\"use ___\";\nimport { ___ } from \"react\";\n\nexport default function Like() {\n  const [on, setOn] = useState(false);\n  return <button ___={() => setOn(!on)}>{on ? \"♥\" : \"♡\"}</button>;\n}",
+    "fills": [
+     "client",
+     "useState",
+     "onClick"
+    ],
+    "extra": [
+     "server",
+     "await"
+    ],
+    "explain": "Состояние и нажатия работают только в браузере: нужен \"use client\".",
+    "lang": "ts",
+    "id": "next-client-p"
+   },
+   {
+    "type": "choice",
+    "text": "Что можно делать только в серверном компоненте?",
+    "options": [
+     "Помнить число нажатий в useState",
+     "Ловить нажатие через onClick",
+     "Читать файл через readFile",
+     "Читать память localStorage"
+    ],
+    "explain": "Файлы лежат на диске сервера. Остальное живёт в браузере.",
+    "id": "next-client-a",
+    "correct": 2
+   }
+  ]
+ },
+ {
+  "id": "next.loading",
+  "title": "Надпись на время ожидания",
+  "can": "Показывает loading.tsx, пока сервер собирает страницу",
+  "kind": "do",
+  "needs": [
+   "next.data",
+   "react.loading"
+  ],
+  "trap": "Оставляют человека смотреть на старую страницу без ответа",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Напишите надпись на время загрузки.",
+    "code": "// app/___.tsx\nexport ___ function Loading() {\n  return <p>Ищем фильмы…</p>;\n}",
+    "fills": [
+     "loading",
+     "default"
+    ],
+    "extra": [
+     "error",
+     "async"
+    ],
+    "explain": "Next.js находит файл loading.tsx по имени, компонент экспортируют через default.",
+    "lang": "ts",
+    "id": "next-loading-p"
+   },
+   {
+    "type": "write",
+    "text": "Напишите компонент Loading целиком: он показывает абзац с текстом «Ждём ответ»",
+    "accept": [
+     "export default function Loading() { return <p>Ждём ответ</p>; }",
+     "export default function Loading() {\n  return <p>Ждём ответ</p>;\n}"
+    ],
+    "reject": [
+     "function Loading() { return <p>Ждём ответ</p>; }"
+    ],
+    "explain": "Обычный компонент с export default: Next.js покажет его сам.",
+    "lang": "ts",
+    "id": "next-loading-w"
+   }
+  ]
+ },
+ {
+  "id": "next.error",
+  "title": "Страница поломки",
+  "can": "Показывает error.tsx с кнопкой retry и бросает ошибку, когда answer.ok равен false",
+  "kind": "do",
+  "needs": [
+   "next.data",
+   "next.client",
+   "react.boundary",
+   "js.fetch.errors"
+  ],
+  "trap": "Ждут, что fetch сам упадёт на коде 500",
+  "items": [
+   {
+    "type": "write",
+    "text": "Ответ сервера лежит в answer. Если код плохой, бросьте ошибку с текстом «Нет связи»",
+    "accept": [
+     "if (!answer.ok) throw new Error(\"Нет связи\");",
+     "if (!answer.ok) { throw new Error(\"Нет связи\"); }",
+     "if (answer.ok === false) throw new Error(\"Нет связи\");"
+    ],
+    "reject": [
+     "if (answer.ok) throw new Error(\"Нет связи\");",
+     "if (!answer.ok) return null;"
+    ],
+    "explain": "Проверяем ok и бросаем ошибку: Next.js покажет error.tsx.",
+    "lang": "ts",
+    "id": "next-error-w"
+   },
+   {
+    "type": "gaps",
+    "text": "Напишите кнопку, которая просит сервер попробовать ещё раз.",
+    "code": "\"use client\";\n\nexport default function Oops({ ___ }: { retry: () => void }) {\n  return <button onClick={() => ___}>Ещё раз</button>;\n}",
+    "fills": [
+     "retry",
+     "retry()"
+    ],
+    "extra": [
+     "error",
+     "fetch()"
+    ],
+    "explain": "Функцию retry передаёт Next.js, вызываем её по нажатию.",
+    "lang": "ts",
+    "id": "next-error-p"
+   }
+  ]
+ },
+ {
+  "id": "next.cache",
+  "title": "Сколько живёт копия",
+  "can": "Выбирает между копией при сборке, revalidate и no-store и проверяет выбор по таблице сборки",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "next.data",
+   "query.cache"
+  ],
+  "trap": "В npm run dev всё свежее, а на готовом сайте данные застыли",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Места спрашиваем каждый раз, копия цен живёт минуту.",
+    "code": "await fetch(seatsUrl, { ___: \"no-store\" });\nawait fetch(pricesUrl, { next: { ___: 60 } });",
+    "fills": [
+     "cache",
+     "revalidate"
+    ],
+    "extra": [
+     "method",
+     "timeout"
+    ],
+    "explain": "no-store не хранит ответ, revalidate задаёт срок копии в секундах.",
+    "lang": "ts",
+    "id": "next-cache-p"
+   },
+   {
+    "type": "choice",
+    "text": "Что выбрать для текста «О нас», который меняют раз в год?",
+    "options": [
+     "Запрос на каждое открытие страницы",
+     "Копию, собранную при сборке сайта",
+     "Обновление копии каждую секунду",
+     "Загрузку в браузере через useEffect"
+    ],
+    "explain": "Данные почти не меняются: одной копии хватит, сервер отдыхает.",
+    "id": "next-cache-a",
+    "correct": 1
+   }
+  ]
  }
 ]

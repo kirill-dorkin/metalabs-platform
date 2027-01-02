@@ -1,10 +1,242 @@
 [
  {
-  "id": "docker.stub3",
-  "title": "Compose: сервер и база одной командой",
-  "can": "Делает: Compose: сервер и база одной командой",
+  "id": "docker.compose",
+  "title": "Файл compose.yaml",
+  "can": "Описывает сервер и базу в compose.yaml и запускает их одной командой",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.file",
+   "db.why"
+  ],
+  "trap": "Сбивают отступы, и настройки сервиса оказываются соседним сервисом",
+  "gist": "services, image или build, ports, потом docker compose up -d",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Опишите свой сервер: образ по Dockerfile, порт 3000.",
+    "code": "services:\n  api:\n    ___: .\n    ___:\n      - \"3000:3000\"",
+    "fills": [
+     "build",
+     "ports"
+    ],
+    "extra": [
+     "image",
+     "volumes"
+    ],
+    "explain": "build собирает образ из этой папки, ports открывает порт.",
+    "lang": "conf",
+    "id": "docker-compose-p"
+   },
+   {
+    "type": "pairs",
+    "text": "Соедините команду и то, что она делает.",
+    "pairs": [
+     [
+      "docker compose up -d",
+      "запускает все сервисы в фоне"
+     ],
+     [
+      "docker compose logs api",
+      "показывает журнал сервера"
+     ],
+     [
+      "docker compose down",
+      "удаляет контейнеры проекта"
+     ]
+    ],
+    "explain": "up поднимает, logs показывает журнал, down убирает.",
+    "id": "docker-compose-a"
+   },
+   {
+    "type": "write",
+    "text": "Запустите все сервисы в фоне и соберите образы заново",
+    "accept": [
+     "docker compose up -d --build",
+     "docker compose up --build -d"
+    ],
+    "reject": [
+     "docker compose up",
+     "docker up -d --build",
+     "docker compose build"
+    ],
+    "explain": "-d работает в фоне, --build собирает образы из нового кода.",
+    "lang": "sh",
+    "strict": true,
+    "id": "docker-compose-w"
+   }
+  ]
+ },
+ {
+  "id": "docker.net",
+  "title": "Адрес по имени сервиса",
+  "can": "Указывает серверу адрес базы именем сервиса и объясняет, почему не localhost",
   "kind": "rule",
-  "needs": [],
-  "items": []
+  "needs": [
+   "docker.compose"
+  ],
+  "trap": "Пишут localhost, а внутри контейнера это сам контейнер",
+  "gist": "Адрес базы внутри Compose: db:5432",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "База в сервисе db. Допишите адрес.",
+    "code": "DATABASE_URL: postgres://postgres:secret@___:___/postgres",
+    "fills": [
+     "db",
+     "5432"
+    ],
+    "extra": [
+     "localhost",
+     "3000"
+    ],
+    "explain": "Имя сервиса и порт, который база слушает внутри сети.",
+    "lang": "conf",
+    "id": "docker-net-p"
+   },
+   {
+    "type": "choice",
+    "text": "Сервер в контейнере ищет базу на localhost:5432 и получает ECONNREFUSED. Почему?",
+    "options": [
+     "База открыта только для чтения",
+     "Порт 5432 нужно удвоить",
+     "localhost здесь сам контейнер сервера",
+     "Сервер написан на TypeScript"
+    ],
+    "correct": 2,
+    "explain": "У каждого контейнера свой localhost.",
+    "id": "docker-net-a"
+   }
+  ]
+ },
+ {
+  "id": "docker.health",
+  "title": "Ожидание базы",
+  "can": "Добавляет базе healthcheck и заставляет сервер ждать её готовности",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.net"
+  ],
+  "trap": "Думают, что Up значит «готова», и сервер падает при первом запуске",
+  "gist": "healthcheck у базы, condition: service_healthy у сервера",
+  "items": [
+   {
+    "type": "order",
+    "text": "Соберите ожидание: api ждёт готовности db.",
+    "lines": [
+     "api:",
+     "  depends_on:",
+     "    db:",
+     "      condition: service_healthy"
+    ],
+    "explain": "Сервис, от кого зависит, условие.",
+    "lang": "conf",
+    "id": "docker-health-p"
+   },
+   {
+    "type": "choice",
+    "text": "В docker compose ps у базы написано Up 2 seconds. Можно ли уже слать запросы?",
+    "options": [
+     "Ещё нельзя: ждём healthy",
+     "Да, Up значит готова",
+     "Да, но только на чтение",
+     "Нельзя, пока не открыт порт"
+    ],
+    "correct": 0,
+    "explain": "Up говорит о контейнере, healthy о самой базе.",
+    "id": "docker-health-a"
+   }
+  ]
+ },
+ {
+  "id": "docker.data",
+  "title": "Данные в томе",
+  "can": "Подключает базе том и знает, какая команда его удалит",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.compose",
+   "docker.folder"
+  ],
+  "trap": "Набирают down -v по привычке и теряют данные",
+  "gist": "data:/var/lib/postgresql/data и раздел volumes внизу",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Сохраните данные базы в томе data.",
+    "code": "    volumes:\n      - ___:/var/lib/postgresql/data\n\n___:\n  data:",
+    "fills": [
+     "data",
+     "volumes"
+    ],
+    "extra": [
+     "./data",
+     "services"
+    ],
+    "explain": "Том подключают у сервиса и объявляют внизу файла.",
+    "lang": "conf",
+    "id": "docker-data-p"
+   },
+   {
+    "type": "choice",
+    "text": "У базы есть том. Какая команда сотрёт записи?",
+    "options": [
+     "docker compose stop",
+     "docker compose down -v",
+     "docker compose down",
+     "docker compose up -d"
+    ],
+    "correct": 1,
+    "explain": "Тома удаляет только ключ -v.",
+    "id": "docker-data-a"
+   }
+  ]
+ },
+ {
+  "id": "docker.vars",
+  "title": "Пароль в .env",
+  "can": "Выносит пароль из compose.yaml в .env и кладёт рядом образец",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "docker.compose",
+   "server.secrets"
+  ],
+  "trap": "Оставляют пароль в compose.yaml, и он уходит в Git",
+  "gist": "В .env значение, в compose.yaml ${DB_PASSWORD}",
+  "items": [
+   {
+    "type": "write",
+    "text": "В .env записано DB_PASSWORD. Допишите строку compose.yaml, чтобы пароль базы брался оттуда",
+    "accept": [
+     "POSTGRES_PASSWORD: ${DB_PASSWORD}",
+     "POSTGRES_PASSWORD: $DB_PASSWORD",
+     "POSTGRES_PASSWORD: \"${DB_PASSWORD}\""
+    ],
+    "reject": [
+     "POSTGRES_PASSWORD: DB_PASSWORD",
+     "POSTGRES_PASSWORD: process.env.DB_PASSWORD",
+     "POSTGRES_PASSWORD: {DB_PASSWORD}"
+    ],
+    "explain": "Compose заменит ${DB_PASSWORD} значением из .env.",
+    "lang": "conf",
+    "strict": true,
+    "id": "docker-vars-w"
+   },
+   {
+    "type": "choice",
+    "text": "Какой из файлов нельзя класть в Git?",
+    "options": [
+     "compose.yaml",
+     ".env.example",
+     "Dockerfile",
+     ".env"
+    ],
+    "correct": 3,
+    "explain": "В .env настоящие пароли. Для других есть .env.example.",
+    "id": "docker-vars-a"
+   }
+  ]
  }
 ]

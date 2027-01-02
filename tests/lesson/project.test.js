@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { parse, assemble, wanted, judge, needsRussian, added, nameSet, markNames } from '../../web/project/parts.js';
 import { recordedPage } from '../../web/project/recorded.js';
 import { pageDoc } from '../../web/app/page-doc.js';
+import { startOf, folderOf } from '../../web/project/start.js';
 import { rules } from '../../scripts/check-project.mjs';
 
 const C = new URL('../../course/', import.meta.url);
@@ -79,6 +80,20 @@ test('консоль рамки показывает значения как б�
   assert.equal(log('{ name: "Чай", price: undefined, f() {} }'), '{"name":"Чай","price":undefined,"f":ƒ f()}');
   assert.equal(log('new Map([["a", 1]]), new Error("нет")'), 'Map(1) [["a",1]] Error: нет');
   assert.equal(log('(() => { const a = { n: 1 }; a.me = a; return a; })()'), '{"n":1,"me":[Circular]}');
+});
+
+// 02.01 (Кирилл: «прям с нуля прописывали команду»): первая часть проекта на слайде, команды терминала и зачем каждая
+test('начало проекта: команды из файлов самого проекта, папка латиницей', () => {
+  const start = (id) => { const dir = new URL(id + '/project/', C), P = JSON.parse(fs.readFileSync(new URL('project.json', dir), 'utf8')); return startOf(P, Object.fromEntries(P.files.map((f) => [f, parse(fs.readFileSync(new URL(f, dir), 'utf8'))]))); };
+  assert.equal(folderOf('Кино на крыше'), 'kino-na-kryshe');
+  assert.deepEqual(start('js/16').map((c) => c[0]), ['mkdir igra-poymay-zerno', 'cd igra-poymay-zerno', 'code .']);
+  assert.deepEqual(start('react/05').map((c) => c[0]), ['npm create vite@latest kino-na-kryshe -- --template react-ts', 'cd kino-na-kryshe', 'npm install', 'npm run dev']);
+  assert.match(start('nest/05')[0][0], /^npx @nestjs\/cli new [a-z-]+ -p npm$/);
+  assert.deepEqual(start('git/01'), [], 'в Git команды и есть проект');
+  for (const id of ids) for (const [cmd, why] of start(id)) {
+    assert.match(cmd, /^(mkdir|cd) [a-z0-9]+(-[a-z0-9]+)*$|^code \.$|^(npm|npx) [\x20-\x7e]+$/, `${id}: ${cmd}`);
+    assert.ok(why.length > 15 && !why.includes('—'), `${id}: зачем «${cmd}»`);
+  }
 });
 
 for (const id of ids) test(`проект ${id} по правилам docs/PRACTICE.md`, () => assert.deepEqual(rules(id).bad, []));

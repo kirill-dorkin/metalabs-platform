@@ -1,7 +1,7 @@
 // тот же эталон другим почерком: имена не из ТЗ и не из заготовки другие, склейка строк шаблоном, методы и свойства в обратном порядке, стрелка → function
 import ts from 'typescript';
 export function restyle(files, keepText) {
-  const keep = new Set(keepText.match(/[A-Za-z_$][\w$]*/g) || []);
+  const keep = new Set([...(keepText.match(/[A-Za-z_$][\w$]*/g) || []), 'revalidate', 'dynamic', 'metadata', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE']); // имена, которые задаёт сам Next.js
   for (const m of Object.values(files).join('\n').matchAll(/^model (\w+)/gm)) keep.add(m[1][0].toLowerCase() + m[1].slice(1)); // prisma.favorite это имя модели
   const src = Object.entries(files).filter(([f, x]) => /\.tsx?$/.test(f) && x && !/check\.ts$|\.d\.ts$/.test(f));
   const sfs = src.map(([f, x]) => ts.createSourceFile(f, x, ts.ScriptTarget.Latest, true, /x$/.test(f) ? ts.ScriptKind.TSX : ts.ScriptKind.TS));
@@ -15,7 +15,7 @@ export function restyle(files, keepText) {
     ts.forEachChild(n, walk);
   };
   sfs.forEach(walk);
-  const LIB = new Set('canActivate intercept transform catch use configure onModuleInit create update delete list find findOne findAll count log remove get set add push map filter handleRequest validate'.split(' '));
+  const LIB = new Set('canActivate intercept transform catch use configure onModuleInit create update delete list find findOne findAll count log remove get set add push map filter handleRequest validate handleConnection handleDisconnect afterInit'.split(' '));
   const ren = new Map([...decl].filter((x) => !keep.has(x) && !imported.has(x) && !other.has(x) && !members.has(x)).map((x) => [x, x[0] === x[0].toUpperCase() ? 'My' + x : x + 'Mine']));
   for (const m of members) if (!keep.has(m) && !LIB.has(m) && !other.has(m) && !decl.has(m)) ren.set(m, m + 'Mine');
   const out = { ...files }, pr = ts.createPrinter();

@@ -1,10 +1,223 @@
 [
  {
-  "id": "tests.stub3",
-  "title": "Тесты сервера NestJS",
-  "can": "Делает: Тесты сервера NestJS",
+  "id": "test.nest.mock",
+  "title": "Подставная зависимость в Nest",
+  "can": "Проверяет сервис Nest отдельно, подставив ему зависимость через useValue",
+  "kind": "do",
+  "needs": [
+   "test.throws",
+   "nest.tokens"
+  ],
+  "trap": "Забывают дать зависимость, и Nest не может собрать сервис",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Подставьте сервису часы, на которых 23.",
+    "code": "const module = await Test.___({\n  providers: [\n    ShopService,\n    { provide: Clock, ___: { hour: () => 23 } },\n  ],\n}).compile();\nconst shop = module.___(ShopService);",
+    "fills": [
+     "createTestingModule",
+     "useValue",
+     "get"
+    ],
+    "extra": [
+     "createServer",
+     "import"
+    ],
+    "explain": "Модуль для теста получает сервис и подставной объект, get достаёт готовый сервис.",
+    "lang": "ts",
+    "id": "test-nest-mock-p"
+   },
+   {
+    "type": "write",
+    "text": "Напишите провайдер: вместо Bank подставить объект fakeBank",
+    "accept": [
+     "{ provide: Bank, useValue: fakeBank }"
+    ],
+    "reject": [
+     "{ provide: fakeBank, useValue: Bank }",
+     "{ provide: Bank, useClass: fakeBank }"
+    ],
+    "explain": "provide называет настоящий класс, useValue даёт объект вместо него.",
+    "lang": "ts",
+    "id": "test-nest-mock-w"
+   }
+  ]
+ },
+ {
+  "id": "test.supertest",
+  "title": "Запрос из теста: supertest",
+  "can": "Создаёт сервер Nest в тесте, отправляет запрос и проверяет код и данные ответа",
+  "kind": "do",
+  "needs": [
+   "test.nest.mock",
+   "test.equal",
+   "js.await"
+  ],
+  "trap": "Забывают await перед запросом: тест зелёный при любом ответе",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Отправьте запрос и проверьте код ответа.",
+    "code": "const res = ___ request(app.___())\n  .get(\"/menu\");\nexpect(res.___).toBe(200);",
+    "fills": [
+     "await",
+     "getHttpServer",
+     "status"
+    ],
+    "extra": [
+     "listen",
+     "code"
+    ],
+    "explain": "request спрашивает сервер из теста, status это код ответа.",
+    "lang": "ts",
+    "id": "test-supertest-p"
+   },
+   {
+    "type": "write",
+    "text": "Сервер создан в переменной app. Включите его для теста, порт не нужен",
+    "accept": [
+     "await app.init();"
+    ],
+    "reject": [
+     "app.init();",
+     "await app.listen(3000);"
+    ],
+    "explain": "init подключает контроллеры. Без await запрос уйдёт раньше.",
+    "lang": "ts",
+    "id": "test-supertest-w"
+   }
+  ]
+ },
+ {
+  "id": "test.http.codes",
+  "title": "Тесты отказов",
+  "can": "Проверяет, что сервер отвечает 400, 401 и 404 там, где должен",
+  "kind": "do",
+  "needs": [
+   "test.supertest",
+   "nest.guard",
+   "nest.validation"
+  ],
+  "trap": "Проверяют только правильные запросы, а сервер ломается на странных",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Отправьте заказ с ключом и проверьте код.",
+    "code": "await http().post(\"/orders\")\n  .___(\"x-api-key\", \"market\")\n  .___({ pizzaId: 1 })\n  .___(201);",
+    "fills": [
+     "set",
+     "send",
+     "expect"
+    ],
+    "extra": [
+     "header",
+     "body"
+    ],
+    "explain": "set кладёт заголовок, send отправляет данные, expect сверяет код.",
+    "lang": "ts",
+    "id": "test-codes-p"
+   },
+   {
+    "type": "write",
+    "text": "http() начинает запрос. Проверьте, что GET /orders/99 отвечает 404",
+    "accept": [
+     "await http().get(\"/orders/99\").expect(404);"
+    ],
+    "reject": [
+     "http().get(\"/orders/99\").expect(404);",
+     "await http().get(\"/orders/99\").expect(200);"
+    ],
+    "explain": "Отказ это тоже ответ: проверяем его код.",
+    "lang": "ts",
+    "id": "test-codes-w"
+   }
+  ]
+ },
+ {
+  "id": "test.clean",
+  "title": "Чистые данные для каждого теста",
+  "can": "Создаёт новый сервер перед каждым тестом и закрывает после",
+  "kind": "do",
+  "needs": [
+   "test.supertest"
+  ],
+  "trap": "Один сервер на все тесты: данные копятся, и порядок тестов меняет ответ",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Новый сервер каждому тесту.",
+    "code": "___(async () => {\n  app = module.createNestApplication();\n  await app.init();\n});\n___(() => app.___());",
+    "fills": [
+     "beforeEach",
+     "afterEach",
+     "close"
+    ],
+    "extra": [
+     "beforeAll",
+     "stop"
+    ],
+    "explain": "beforeEach выполняется перед каждым тестом, afterEach после каждого.",
+    "lang": "ts",
+    "id": "test-clean-p"
+   },
+   {
+    "type": "write",
+    "text": "Закройте сервер app после каждого теста",
+    "accept": [
+     "afterEach(() => app.close());",
+     "afterEach(async () => { await app.close(); });"
+    ],
+    "reject": [
+     "afterAll(() => app.close());",
+     "beforeEach(() => app.close());"
+    ],
+    "explain": "afterEach, а внутри стрелка с app.close().",
+    "lang": "ts",
+    "id": "test-clean-w"
+   }
+  ]
+ },
+ {
+  "id": "test.app.setup",
+  "title": "Настройки сервера в тесте",
+  "can": "Включает в тесте те же общие настройки, что и в main.ts",
   "kind": "rule",
-  "needs": [],
-  "items": []
+  "needs": [
+   "test.http.codes",
+   "test.clean"
+  ],
+  "trap": "Думают, что тест запускает main.ts",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Тест ждёт 400 на пустое имя, а приходит 201. Чего не хватает в beforeEach?",
+    "options": [
+     "Вызова app.listen(3000) до init",
+     "Вызова setupApp(app) до init",
+     "Команды npm start до теста",
+     "Вызова app.close() до init"
+    ],
+    "explain": "Проверку данных включает setupApp. main.ts в тесте не выполняется.",
+    "id": "test-setup-a",
+    "correct": 1
+   },
+   {
+    "type": "gaps",
+    "text": "Расставьте шаги: создать, настроить, включить.",
+    "code": "app = module.___();\n___(app);\nawait app.___();",
+    "fills": [
+     "createNestApplication",
+     "setupApp",
+     "init"
+    ],
+    "extra": [
+     "listen",
+     "main"
+    ],
+    "explain": "Настройки ставят до включения сервера.",
+    "lang": "ts",
+    "id": "test-setup-p"
+   }
+  ]
  }
 ]

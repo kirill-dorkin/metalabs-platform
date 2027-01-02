@@ -1,0 +1,9 @@
+[
+  "const t = document.body.innerText; return /\\n\\/  → 200/.test(t) && t.includes('Кот за клавиатурой (/memes/cat)')",
+  "const t = document.body.innerText; return t.includes('/rules  → 200') && t.includes('Мемы руками не трогать')",
+  "return document.body.innerText.split('шапка: Музей мемов (/) Правила (/rules)').length >= 4",
+  "const t = document.body.innerText; return t.includes('/memes/cat  → 200') && t.split('/memes/cat  →')[1].includes('Печатает быстрее всех')",
+  "const t = document.body.innerText; return t.includes('/memes/ufo  → 404') && t.includes('/memes/cat  → 200')",
+  "return document.body.innerText.split('/cafe')[1].includes('Этот мем украли')",
+  "return document.body.innerText.includes('вкладка: Кот за клавиатурой')"
+]

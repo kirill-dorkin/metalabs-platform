@@ -1,10 +1,237 @@
 [
  {
-  "id": "tests.stub2",
-  "title": "Тесты компонентов React",
-  "can": "Делает: Тесты компонентов React",
-  "kind": "rule",
-  "needs": [],
-  "items": []
+  "id": "test.render",
+  "title": "Компонент в тесте",
+  "can": "Рисует компонент в тесте и проверяет, что текст есть на странице",
+  "kind": "do",
+  "needs": [
+   "test.first",
+   "react.component"
+  ],
+  "trap": "Ищут на странице раньше, чем нарисовали компонент",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Нарисуйте компонент и найдите заголовок.",
+    "code": "___(<Shop />);\nexpect(___.getByText(\"Магазин\")).___();",
+    "fills": [
+     "render",
+     "screen",
+     "toBeInTheDocument"
+    ],
+    "extra": [
+     "create",
+     "toBe"
+    ],
+    "explain": "render рисует, screen ищет, toBeInTheDocument проверяет, что элемент на странице.",
+    "lang": "ts",
+    "id": "test-render-p"
+   },
+   {
+    "type": "write",
+    "text": "Нарисуйте в тесте компонент Menu",
+    "accept": [
+     "render(<Menu />);",
+     "render(<Menu></Menu>);"
+    ],
+    "reject": [
+     "render(Menu);",
+     "<Menu />;"
+    ],
+    "explain": "В render передают компонент тегом, как в JSX.",
+    "lang": "ts",
+    "id": "test-render-w"
+   }
+  ]
+ },
+ {
+  "id": "test.role",
+  "title": "Поиск как человек",
+  "can": "Находит кнопку по роли и надписи, поле по подписи и проверяет, что чего-то на странице нет",
+  "kind": "do",
+  "needs": [
+   "test.render"
+  ],
+  "trap": "Ищут по классу: стили поменяли, и тест упал без причины",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Найдите кнопку «Войти» и проверьте, что ошибки на странице нет.",
+    "code": "screen.___(\"button\", { name: \"Войти\" });\nexpect(screen.___(\"alert\")).toBeNull();",
+    "fills": [
+     "getByRole",
+     "queryByRole"
+    ],
+    "extra": [
+     "querySelector",
+     "findClass"
+    ],
+    "explain": "getBy находит то, что есть. queryBy не падает, когда элемента нет.",
+    "lang": "ts",
+    "id": "test-role-p"
+   },
+   {
+    "type": "write",
+    "text": "Найдите через screen поле с подписью «Телефон»",
+    "accept": [
+     "screen.getByLabelText(\"Телефон\");",
+     "screen.getByRole(\"textbox\", { name: \"Телефон\" });"
+    ],
+    "reject": [
+     "screen.getByText(\"Телефон\");"
+    ],
+    "explain": "getByLabelText находит поле по подписи label. getByText нашёл бы саму подпись.",
+    "lang": "ts",
+    "id": "test-role-w"
+   }
+  ]
+ },
+ {
+  "id": "test.user",
+  "title": "Действия: userEvent",
+  "can": "Нажимает кнопки и набирает текст в тесте, дожидаясь каждого действия",
+  "kind": "do",
+  "needs": [
+   "test.role",
+   "js.await"
+  ],
+  "trap": "Забывают await: тест смотрит на страницу раньше нажатия",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Наберите имя и нажмите кнопку.",
+    "code": "___ userEvent.___(field, \"Айбек\");\nawait userEvent.___(button);",
+    "fills": [
+     "await",
+     "type",
+     "click"
+    ],
+    "extra": [
+     "return",
+     "press"
+    ],
+    "explain": "type набирает, click нажимает, await ждёт, пока действие закончится.",
+    "lang": "ts",
+    "id": "test-user-p"
+   },
+   {
+    "type": "write",
+    "text": "Нажмите в тесте кнопку из переменной button",
+    "accept": [
+     "await userEvent.click(button);"
+    ],
+    "reject": [
+     "userEvent.click(button);",
+     "button.click();"
+    ],
+    "explain": "Перед каждым действием userEvent стоит await.",
+    "lang": "ts",
+    "id": "test-user-w"
+   }
+  ]
+ },
+ {
+  "id": "test.wait",
+  "title": "Дождаться ответа: findBy",
+  "can": "Выбирает getBy, queryBy или findBy и дожидается текста, который появится позже",
+  "kind": "do",
+  "needs": [
+   "test.user",
+   "js.promise"
+  ],
+  "trap": "Ищут через getBy то, чего на странице ещё нет",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Дождитесь ответа сервера на странице.",
+    "code": "expect(___ screen.___(\"Заказ принят\"))\n  .toBeInTheDocument();",
+    "fills": [
+     "await",
+     "findByText"
+    ],
+    "extra": [
+     "async",
+     "getByText"
+    ],
+    "explain": "findBy ищет до одной секунды и возвращает промис, поэтому await.",
+    "lang": "ts",
+    "id": "test-wait-p"
+   },
+   {
+    "type": "choice",
+    "text": "«Загрузка...» видна сразу после нажатия. Чем её найти?",
+    "options": [
+     "await screen.findByRole(\"Загрузка...\")",
+     "screen.getByText(\"Загрузка...\")",
+     "screen.queryBy(\"Загрузка...\")",
+     "await fetch(\"Загрузка...\")"
+    ],
+    "explain": "Текст уже на странице, ждать нечего: getBy.",
+    "id": "test-wait-a",
+    "correct": 1
+   },
+   {
+    "type": "write",
+    "text": "Дождитесь на странице текста «Готово», который появится через полсекунды",
+    "accept": [
+     "await screen.findByText(\"Готово\");",
+     "expect(await screen.findByText(\"Готово\")).toBeInTheDocument();",
+     "await waitFor(() => screen.getByText(\"Готово\"));"
+    ],
+    "reject": [
+     "screen.getByText(\"Готово\");",
+     "await screen.getByText(\"Готово\");",
+     "screen.findByText(\"Готово\");"
+    ],
+    "explain": "findBy ждёт появления, await достаёт элемент из промиса.",
+    "lang": "ts",
+    "id": "test-wait-w"
+   }
+  ]
+ },
+ {
+  "id": "test.mock.fetch",
+  "title": "Подставной сервер",
+  "can": "Подменяет fetch в тесте готовым ответом и проверяет адрес запроса",
+  "kind": "do",
+  "needs": [
+   "test.wait",
+   "js.fetch",
+   "js.http.codes"
+  ],
+  "trap": "Ставят подмену после нажатия, когда запрос уже ушёл",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Подмените fetch готовым ответом.",
+    "code": "const fakeFetch = vi.___(async () =>\n  Response.json({ temp: 24 }));\nvi.___(\"fetch\", fakeFetch);",
+    "fills": [
+     "fn",
+     "stubGlobal"
+    ],
+    "extra": [
+     "mockFetch",
+     "replace"
+    ],
+    "explain": "vi.fn делает подставную функцию, vi.stubGlobal ставит её на место fetch.",
+    "lang": "ts",
+    "id": "test-mock-p"
+   },
+   {
+    "type": "write",
+    "text": "Проверьте, что fakeFetch вызвали с адресом \"/api/menu\"",
+    "accept": [
+     "expect(fakeFetch).toHaveBeenCalledWith(\"/api/menu\");",
+     "expect(fakeFetch).toBeCalledWith(\"/api/menu\");"
+    ],
+    "reject": [
+     "expect(fakeFetch).toBe(\"/api/menu\");",
+     "expect(fakeFetch()).toHaveBeenCalledWith(\"/api/menu\");"
+    ],
+    "explain": "В expect сама функция, без вызова.",
+    "lang": "ts",
+    "id": "test-mock-w"
+   }
+  ]
  }
 ]

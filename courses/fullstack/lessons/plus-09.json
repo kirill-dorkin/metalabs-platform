@@ -3,12 +3,47 @@
  "no": 1,
  "name": "Next.js #1",
  "title": "Страницы из папок",
- "hw": "Страницы из папок",
+ "hw": "Сайт пиццерии",
+ "deck": "plus/09",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "next.stub1"
+  "next.server",
+  "next.page",
+  "next.layout",
+  "next.params",
+  "next.notfound",
+  "next.metadata"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "ssr": [
+   "next.server"
+  ],
+  "pages": [
+   "next.page"
+  ],
+  "layout": [
+   "next.layout"
+  ],
+  "params": [
+   "next.params"
+  ],
+  "missing": [
+   "next.notfound",
+   "next.metadata"
+  ]
+ },
+ "quiz": {
+  "html": "next.server",
+  "when": "next.server",
+  "folder": "next.page",
+  "name": "next.page",
+  "children": "next.layout",
+  "link": "next.layout",
+  "section": "next.layout",
+  "dynamic": "next.params",
+  "await": "next.params",
+  "code404": "next.notfound",
+  "title": "next.metadata"
+ }
 }

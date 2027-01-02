@@ -3,12 +3,45 @@
  "no": 3,
  "name": "Тесты кода #3",
  "title": "Тесты сервера NestJS",
- "hw": "Тесты сервера NestJS",
+ "hw": "Доставка пиццы",
+ "deck": "plus/06",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "tests.stub3"
+  "test.nest.mock",
+  "test.supertest",
+  "test.http.codes",
+  "test.clean",
+  "test.app.setup"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "fake": [
+   "test.nest.mock"
+  ],
+  "http": [
+   "test.supertest"
+  ],
+  "codes": [
+   "test.http.codes"
+  ],
+  "clean": [
+   "test.clean"
+  ],
+  "setup": [
+   "test.app.setup"
+  ]
+ },
+ "quiz": {
+  "usevalue": "test.nest.mock",
+  "resolve": "test.nest.mock",
+  "noport": "test.supertest",
+  "noawait": "test.supertest",
+  "init": "test.supertest",
+  "which401": "test.http.codes",
+  "bothkeys": "test.http.codes",
+  "order": "test.clean",
+  "each": "test.clean",
+  "main": "test.app.setup",
+  "setup": "test.app.setup"
+ }
 }

@@ -1,0 +1,10 @@
+{
+  "name": "fortune-container",
+  "private": true,
+  "scripts": {
+    "play": "docker run --rm -v ./game:/app -w /app node:24-alpine node fortune.js",
+    "hello": "docker run --rm -v ./game:/app -w /app node:24-alpine node fortune.js Бегимай",
+    "history": "docker run --rm -v ./game:/app -w /app node:24-alpine cat history.txt",
+    "inside": "docker run --rm -w /app node:24-alpine ls"
+  }
+}

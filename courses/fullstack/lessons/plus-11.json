@@ -3,12 +3,45 @@
  "no": 3,
  "name": "Next.js #3",
  "title": "Формы и свой API",
- "hw": "Формы и свой API",
+ "hw": "Ремонт телефонов",
+ "deck": "plus/11",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "next.stub3"
+  "next.route",
+  "next.validate",
+  "next.action",
+  "next.formstate",
+  "next.env"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "route": [
+   "next.route"
+  ],
+  "check": [
+   "next.validate"
+  ],
+  "action": [
+   "next.action"
+  ],
+  "state": [
+   "next.formstate"
+  ],
+  "env": [
+   "next.env"
+  ]
+ },
+ "quiz": {
+  "file": "next.route",
+  "method": "next.route",
+  "body": "next.route",
+  "required": "next.validate",
+  "code400": "next.validate",
+  "useserver": "next.action",
+  "revalidate": "next.action",
+  "three": "next.formstate",
+  "args": "next.formstate",
+  "prefix": "next.env",
+  "undefined": "next.env"
+ }
 }

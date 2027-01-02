@@ -1,0 +1,26 @@
+### Все заявки (шаг 1)
+GET http://localhost:3000/api/orders
+
+### Новая заявка (шаг 2): 201
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{ "model": "iPhone 13", "problem": "Не заряжается со вчерашнего дня" }
+
+### Слишком короткое описание (шаг 2): 400
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{ "model": "iPhone 13", "problem": "сломан" }
+
+### Вместо модели число (шаг 2): 400
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{ "model": 13, "problem": "Не заряжается со вчерашнего дня" }
+
+### Одна заявка (бонус): 200
+GET http://localhost:3000/api/orders/1
+
+### Такой заявки нет (бонус): 404
+GET http://localhost:3000/api/orders/99

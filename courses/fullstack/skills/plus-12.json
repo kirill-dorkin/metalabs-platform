@@ -1,10 +1,277 @@
 [
  {
-  "id": "websocket.stub1",
-  "title": "Сервер пишет первым",
-  "can": "Делает: Сервер пишет первым",
-  "kind": "rule",
-  "needs": [],
-  "items": []
+  "id": "ws.socket",
+  "title": "Запрос и сокет",
+  "can": "Объясняет, чем открытая связь отличается от запроса, и выбирает, где нужен сокет",
+  "kind": "fact",
+  "needs": [
+   "http.message",
+   "js.fetch"
+  ],
+  "trap": "Спрашивают сервер каждую секунду вместо того, чтобы он написал сам",
+  "gist": "Запрос ждёт вопроса, по сокету сервер пишет сам",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Кто может первым отправить сообщение по открытому сокету?",
+    "options": [
+     "Только страница",
+     "Только сервер",
+     "И страница, и сервер",
+     "Только администратор"
+    ],
+    "explain": "Связь открыта, и писать может любая сторона.",
+    "id": "ws-socket-a",
+    "correct": 2
+   },
+   {
+    "type": "multi",
+    "text": "Где сервер должен писать сам, без вопроса от страницы? Выберите все.",
+    "options": [
+     "Новое сообщение в чате",
+     "Счёт матча на табло",
+     "Страница «О нас»",
+     "Машина такси на карте"
+    ],
+    "correct": [
+     0,
+     1,
+     3
+    ],
+    "explain": "Страница «О нас» не меняется, пока её читают: хватит одного запроса.",
+    "id": "ws-socket-b"
+   },
+   {
+    "type": "write",
+    "text": "Отправьте серверу через socket событие \"ring\" с текстом \"Стол 4\"",
+    "accept": [
+     "socket.emit(\"ring\", \"Стол 4\");"
+    ],
+    "reject": [
+     "socket.on(\"ring\", \"Стол 4\");",
+     "socket.emit(\"Стол 4\", \"ring\");"
+    ],
+    "explain": "emit отправляет: сначала имя события, потом данные.",
+    "lang": "ts",
+    "id": "ws-socket-w"
+   }
+  ]
+ },
+ {
+  "id": "ws.gateway",
+  "title": "Шлюз NestJS",
+  "can": "Пишет шлюз, который ждёт событие по имени, и подключает его в providers",
+  "kind": "do",
+  "needs": [
+   "ws.socket",
+   "nest.modules",
+   "nest.parts"
+  ],
+  "trap": "Забывают добавить шлюз в providers или ошибаются в имени события",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Сделайте класс шлюзом и подпишите метод на событие \"ring\".",
+    "code": "@___()\nexport class BellGateway {\n  @___(\"ring\")\n  ring(@MessageBody() table: string) {\n    console.log(table);\n  }\n}",
+    "fills": [
+     "WebSocketGateway",
+     "SubscribeMessage"
+    ],
+    "extra": [
+     "Controller",
+     "Get"
+    ],
+    "explain": "@WebSocketGateway включает сокеты, @SubscribeMessage ждёт событие с этим именем.",
+    "lang": "ts",
+    "id": "ws-gateway-p"
+   },
+   {
+    "type": "choice",
+    "text": "Куда в модуле записывают шлюз?",
+    "options": [
+     "В controllers",
+     "В providers",
+     "В imports",
+     "В exports"
+    ],
+    "explain": "Шлюз подключают как сервис.",
+    "id": "ws-gateway-a",
+    "correct": 1
+   },
+   {
+    "type": "write",
+    "text": "Напишите декоратор шлюза, который пускает страницу с http://localhost:5173",
+    "accept": [
+     "@WebSocketGateway({ cors: { origin: [\"http://localhost:5173\"] } })",
+     "@WebSocketGateway({ cors: { origin: \"http://localhost:5173\" } })"
+    ],
+    "reject": [
+     "@WebSocketGateway()",
+     "app.enableCors({ origin: \"http://localhost:5173\" })"
+    ],
+    "explain": "У сокета своя настройка cors, она стоит в шлюзе.",
+    "lang": "ts",
+    "id": "ws-gateway-w"
+   }
+  ]
+ },
+ {
+  "id": "ws.emit",
+  "title": "Кому пишет сервер",
+  "can": "Отправляет событие всем, одному человеку или всем, кроме автора",
+  "kind": "do",
+  "needs": [
+   "ws.gateway"
+  ],
+  "trap": "Пишут через client и удивляются, что остальные ничего не получили",
+  "items": [
+   {
+    "type": "pairs",
+    "text": "Соедините вызов и тех, кто получит событие.",
+    "pairs": [
+     [
+      "this.server.emit",
+      "все подключённые"
+     ],
+     [
+      "client.emit",
+      "только один человек"
+     ],
+     [
+      "client.broadcast.emit",
+      "все, кроме автора"
+     ]
+    ],
+    "explain": "server это все, client это одно подключение, broadcast пропускает автора.",
+    "id": "ws-emit-a"
+   },
+   {
+    "type": "write",
+    "text": "В шлюзе есть поле server. Отправьте всем событие \"price\" с числом 500",
+    "accept": [
+     "this.server.emit(\"price\", 500);"
+    ],
+    "reject": [
+     "client.emit(\"price\", 500);",
+     "this.server.on(\"price\", 500);"
+    ],
+    "explain": "Всем пишет server, имя события стоит первым.",
+    "lang": "ts",
+    "id": "ws-emit-w"
+   },
+   {
+    "type": "gaps",
+    "text": "Отказ получает только тот, кто прислал ставку.",
+    "code": "bid(@___() client: Socket, @MessageBody() amount: number) {\n  ___.emit(\"bid:error\", \"Мало\");\n}",
+    "fills": [
+     "ConnectedSocket",
+     "client"
+    ],
+    "extra": [
+     "MessageBody",
+     "this.server"
+    ],
+    "explain": "@ConnectedSocket даёт подключение автора, client.emit пишет ему одному.",
+    "lang": "ts",
+    "id": "ws-emit-p"
+   }
+  ]
+ },
+ {
+  "id": "ws.connection",
+  "title": "Подключился и ушёл",
+  "can": "Отправляет новому человеку накопленное и замечает, когда кто-то ушёл",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "ws.emit"
+  ],
+  "trap": "Ждут, что прошлые события придут новому человеку сами",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Новый зритель сразу видит счёт, а число зрителей видят все.",
+    "code": "___(client: Socket) {\n  this.viewers += 1;\n  ___.emit(\"score\", this.score);\n  this.server.emit(\"viewers\", this.viewers);\n}",
+    "fills": [
+     "handleConnection",
+     "client"
+    ],
+    "extra": [
+     "onConnect",
+     "this.server"
+    ],
+    "explain": "handleConnection Nest вызывает сам. Счёт нужен только новому, остальные его уже видели.",
+    "lang": "ts",
+    "id": "ws-connection-p"
+   },
+   {
+    "type": "choice",
+    "text": "Человек открыл чат вечером. Почему он не видит утренних сообщений, если сервер отправлял только события?",
+    "options": [
+     "Утренние события удалил браузер",
+     "Событие получают те, кто на связи",
+     "Сервер хранит только одно событие",
+     "Нужно подождать минуту"
+    ],
+    "explain": "Сервер события не хранит. Накопленное отправляют в handleConnection.",
+    "id": "ws-connection-a",
+    "correct": 1
+   }
+  ]
+ },
+ {
+  "id": "ws.client",
+  "title": "Подписка на странице React",
+  "can": "Подписывает страницу на события в useEffect и снимает подписку при уходе",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "ws.socket",
+   "react.effect.cleanup",
+   "react.list.update"
+  ],
+  "trap": "Забывают socket.off: после возврата на страницу всё приходит дважды",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Подпишитесь на событие и снимите подписку, когда страницу закроют.",
+    "code": "useEffect(() => {\n  socket.___(\"news\", show);\n  return () => {\n    socket.___(\"news\", show);\n  };\n}, []);",
+    "fills": [
+     "on",
+     "off"
+    ],
+    "extra": [
+     "emit",
+     "close"
+    ],
+    "explain": "on слушает событие, off снимает ту же функцию.",
+    "lang": "ts",
+    "id": "ws-client-p"
+   },
+   {
+    "type": "order",
+    "text": "Расставьте строки внутри эффекта по порядку.",
+    "lines": [
+     "socket.on(\"orders\", setOrders);",
+     "socket.connect();",
+     "return () => socket.disconnect();"
+    ],
+    "explain": "Сначала подписка, потом подключение: так первое сообщение не потеряется.",
+    "id": "ws-client-o"
+   },
+   {
+    "type": "choice",
+    "text": "На странице каждое сообщение появляется дважды. Что искать в коде первым?",
+    "options": [
+     "Отписку socket.off",
+     "Второй сервер",
+     "Повтор в базе",
+     "Ошибку в CSS"
+    ],
+    "explain": "Без отписки старая подписка остаётся, и на одно событие срабатывают обе.",
+    "id": "ws-client-a",
+    "correct": 0
+   }
+  ]
  }
 ]

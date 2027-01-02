@@ -1,0 +1,27 @@
+### Кто записан (шаг 1)
+GET http://localhost:3000/api/bookings
+
+### Записать (шаг 2): 201
+POST http://localhost:3000/api/bookings
+Content-Type: application/json
+
+{ "name": "Айбек", "time": "12:00" }
+
+### То же время ещё раз (шаг 2): 400
+POST http://localhost:3000/api/bookings
+Content-Type: application/json
+
+{ "name": "Нурлан", "time": "12:00" }
+
+### Имя из одной буквы (шаг 2): 400
+POST http://localhost:3000/api/bookings
+Content-Type: application/json
+
+{ "name": "А", "time": "14:00" }
+
+### Очистить день без кода (шаг 6): 401
+DELETE http://localhost:3000/api/bookings
+
+### Очистить день с кодом (шаг 6): 200
+DELETE http://localhost:3000/api/bookings
+x-admin-code: britva-2027

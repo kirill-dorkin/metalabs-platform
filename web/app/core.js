@@ -282,11 +282,12 @@ export function detectLang(code) {
 export function hlConf(code) {
   return String(code).split('\n').map((line) => {
     let out = '', last = 0;
-    for (const m of line.matchAll(/^(\s*)([A-Z]{2,})(?=\s)|^(\s*(?:- )?)([\w.-]+)(:)(?=\s|$)|(\s#.*$|^\s*#.*$)|("[^"]*"|'[^']*')|(\s--?[\w-]+)|(\$\{[^}]*\})|(?<![\w.-])(\d+(?:[.:]\d+)*)(?![\w-])/g)) {
+    for (const m of line.matchAll(/^(\s*)([A-Z]{2,})(?=\s)|^(\s*(?:- )?)([\w.-]+)(:)(?=\s|$)|(\s#.*$|^\s*#.*$)|("[^"]*"|'[^']*')|(\s--?[\w-]+)|(\$\{[^}]*\})|([\w.-]*[A-Za-z_-][\w.-]*)|(\d+(?:[.:]\d+)*)(?![\w-])/g)) {
       out += esc(line.slice(last, m.index)); last = m.index + m[0].length;
       if (m[2]) out += m[1] + span('kw', m[2]);
       else if (m[4]) out += esc(m[3]) + span('attr', m[4]) + span('punc', m[5]);
       else if (m[6]) { out += span('com', m[6]); }
+      else if (m[10]) out += esc(m[10]); // слово целиком: цифру внутри него (node24) не красим. Запись «не после буквы» старые iPhone не знают
       else out += m[7] ? span('str', m[7]) : m[8] ? m[8][0] + span('flag', m[8].slice(1)) : span(m[9] ? 'attr' : 'num', m[0]);
     }
     return out + esc(line.slice(last));
@@ -299,6 +300,7 @@ export function highlight(code, lang) {
   if (l === 'html') return hlHtml(code);
   if (l === 'bash') return hlBash(code);
   if (l === 'conf') return hlConf(code);
+  if (l === 'ignore') return String(code).split('\n').map((x) => (x.trim() ? span(x.startsWith('#') ? 'com' : 'str', x) : x)).join('\n'); // .gitignore, .dockerignore: имя в строке
   if (l === 'tree') return hlTree(code);
   if (l === 'js' || l === 'ts' || l === 'jsx' || l === 'tsx') return hlJs(code);
   if (l === 'mixed') {
@@ -311,7 +313,7 @@ export function highlight(code, lang) {
 }
 
 // язык по имени файла: одна таблица на практику, проект урока, просмотр задания и работы учеников
-const FILE_LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', json: 'js', prisma: 'js', sh: 'bash', dockerfile: 'conf', dockerignore: 'conf', yaml: 'conf', yml: 'conf', env: 'conf' };
+const FILE_LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', mts: 'js', json: 'js', prisma: 'js', sh: 'bash', dockerfile: 'conf', conf: 'conf', dockerignore: 'ignore', gitignore: 'ignore', yaml: 'conf', yml: 'conf', env: 'conf' };
 export const fileLang = (name) => FILE_LANG[String(name).split(/[./]/).pop().toLowerCase()] || 'text';
 
 // Код внутри русской фразы без кавычек-меток («Как: const a = 5; потом a + 1»): так записаны шаги заданий, вопросы, варианты и пояснения.

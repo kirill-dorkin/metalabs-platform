@@ -1,10 +1,252 @@
 [
  {
-  "id": "websocket.stub2",
-  "title": "Чат: комнаты и кто в сети",
-  "can": "Делает: Чат: комнаты и кто в сети",
-  "kind": "rule",
-  "needs": [],
-  "items": []
+  "id": "ws.room",
+  "title": "Комнаты",
+  "can": "Добавляет подключение в комнату и пишет только тем, кто в ней",
+  "kind": "do",
+  "needs": [
+   "ws.emit"
+  ],
+  "trap": "Пишут через server.emit без to, и чужое сообщение видят все",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Человек входит в комнату, и комната узнаёт об этом.",
+    "code": "async enter(client: Socket, room: string) {\n  await client.___(room);\n  this.server.___(room).emit(\"news\", \"Нас больше\");\n}",
+    "fills": [
+     "join",
+     "to"
+    ],
+    "extra": [
+     "leave",
+     "on"
+    ],
+    "explain": "join добавляет в комнату, to выбирает, какой комнате писать.",
+    "lang": "ts",
+    "id": "ws-room-p"
+   },
+   {
+    "type": "pairs",
+    "text": "Соедините вызов и тех, кто получит событие.",
+    "pairs": [
+     [
+      "this.server.emit",
+      "все подключённые"
+     ],
+     [
+      "this.server.to(room).emit",
+      "комната вместе с автором"
+     ],
+     [
+      "client.to(room).emit",
+      "комната без автора"
+     ]
+    ],
+    "explain": "to ограничивает комнатой. Начали с client: автор событие не получит.",
+    "id": "ws-room-a"
+   },
+   {
+    "type": "write",
+    "text": "Отправьте в комнату \"кино\" событие \"film\" с текстом \"Начинаем\", автор тоже должен его получить",
+    "accept": [
+     "this.server.to(\"кино\").emit(\"film\", \"Начинаем\");",
+     "this.server.in(\"кино\").emit(\"film\", \"Начинаем\");"
+    ],
+    "reject": [
+     "this.server.emit(\"film\", \"Начинаем\");",
+     "client.to(\"кино\").emit(\"film\", \"Начинаем\");"
+    ],
+    "explain": "server.to(комната).emit(событие, данные).",
+    "lang": "ts",
+    "id": "ws-room-w"
+   }
+  ]
+ },
+ {
+  "id": "ws.identity",
+  "title": "Автор по токену",
+  "can": "Узнаёт человека по токену при подключении и берёт автора из client.data",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "ws.connection",
+   "jwt.parts"
+  ],
+  "trap": "Берут имя автора из сообщения, и его можно подделать",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Чужого отключаем, своего запоминаем.",
+    "code": "handleConnection(client: Socket) {\n  const user = userByToken(client.handshake.auth.token);\n  if (!user) {\n    client.___();\n    ___;\n  }\n  client.___.user = user;\n}",
+    "fills": [
+     "disconnect",
+     "return",
+     "data"
+    ],
+    "extra": [
+     "leave",
+     "body"
+    ],
+    "explain": "disconnect закрывает связь, return останавливает метод, client.data хранит человека.",
+    "lang": "ts",
+    "id": "ws-identity-p"
+   },
+   {
+    "type": "choice",
+    "text": "Почему нельзя взять имя автора из самого сообщения?",
+    "options": [
+     "Оно занимает много места",
+     "В нём можно написать любое имя",
+     "Сокет не передаёт строки",
+     "Имя придёт с опозданием"
+    ],
+    "explain": "Сообщение человек меняет в консоли браузера. Токен подделать не даёт подпись.",
+    "id": "ws-identity-a",
+    "correct": 1
+   }
+  ]
+ },
+ {
+  "id": "ws.validate",
+  "title": "Проверка и ответ",
+  "can": "Проверяет данные из сокета и отвечает отправителю через return",
+  "kind": "do",
+  "needs": [
+   "ws.gateway",
+   "nest.dto"
+  ],
+  "trap": "Надеются на ValidationPipe из main.ts: сообщения сокета он не проверяет",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Не строка или пусто: отказ.",
+    "code": "say(@MessageBody() text: unknown) {\n  if (___ text !== \"string\" || !text.___()) {\n    ___ { ok: false, error: \"Пусто\" };\n  }\n  return { ok: true };\n}",
+    "fills": [
+     "typeof",
+     "trim",
+     "return"
+    ],
+    "extra": [
+     "throw",
+     "join"
+    ],
+    "explain": "Сначала тип, потом текст без пробелов. return получит отправитель.",
+    "lang": "ts",
+    "id": "ws-validate-p"
+   },
+   {
+    "type": "choice",
+    "text": "Как страница получает ответ сервера на своё событие?",
+    "options": [
+     "Через код ответа 200",
+     "Через await fetch",
+     "Функцией, третьей в emit",
+     "Обновлением страницы"
+    ],
+    "explain": "socket.emit(имя, данные, функция): функция сработает, когда метод сделает return.",
+    "id": "ws-validate-a",
+    "correct": 2
+   },
+   {
+    "type": "write",
+    "text": "Верните отправителю отказ: ok равно false, error равно \"Мест нет\"",
+    "accept": [
+     "return { ok: false, error: \"Мест нет\" };"
+    ],
+    "reject": [
+     "client.emit({ ok: false, error: \"Мест нет\" });",
+     "return { ok: true, error: \"Мест нет\" };"
+    ],
+    "explain": "Ответ отправителю это return из метода шлюза.",
+    "lang": "ts",
+    "id": "ws-validate-w"
+   }
+  ]
+ },
+ {
+  "id": "ws.presence",
+  "title": "Кто здесь и история",
+  "can": "Показывает, кто сейчас в комнате, и отправляет вошедшему последние сообщения",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "ws.room",
+   "ws.connection"
+  ],
+  "trap": "Ведут свой список имён и забывают убрать того, кто закрыл вкладку",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Отправьте комнате имена тех, кто в ней.",
+    "code": "const people = await this.server.in(room).___();\nconst names = people.map((p) => p.___.name);\nthis.server.to(room).emit(\"crew\", names);",
+    "fills": [
+     "fetchSockets",
+     "data"
+    ],
+    "extra": [
+     "handleConnection",
+     "rooms"
+    ],
+    "explain": "fetchSockets отдаёт подключения комнаты, имя лежит в data каждого.",
+    "lang": "ts",
+    "id": "ws-presence-p"
+   },
+   {
+    "type": "choice",
+    "text": "Когда нужно отправить комнате новый список людей?",
+    "options": [
+     "Только когда кто-то вошёл",
+     "Раз в минуту",
+     "Когда кто-то вошёл или ушёл",
+     "Когда пришло сообщение"
+    ],
+    "explain": "Список меняется в двух случаях: вход и уход. Уход ловит handleDisconnect.",
+    "id": "ws-presence-a",
+    "correct": 2
+   }
+  ]
+ },
+ {
+  "id": "ws.reconnect",
+  "title": "Обрыв связи",
+  "can": "Возвращает человека в комнату, когда связь пропала и вернулась",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "ws.client",
+   "ws.room"
+  ],
+  "trap": "Входят в комнату один раз, и после обрыва сообщения не приходят",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Страница входит в комнату при каждом подключении и замечает обрыв.",
+    "code": "socket.on(\"___\", () => {\n  setOnline(true);\n  socket.emit(\"enter\", room);\n});\nsocket.on(\"___\", () => setOnline(false));",
+    "fills": [
+     "connect",
+     "disconnect"
+    ],
+    "extra": [
+     "enter",
+     "open"
+    ],
+    "explain": "connect приходит и первый раз, и после обрыва. disconnect говорит, что связи нет.",
+    "lang": "ts",
+    "id": "ws-reconnect-p"
+   },
+   {
+    "type": "choice",
+    "text": "Связь оборвалась и вернулась. Что осталось на месте?",
+    "options": [
+     "Комната на сервере",
+     "client.data на сервере",
+     "Подписки on на странице",
+     "Прежний id подключения"
+    ],
+    "explain": "Страница не закрывалась, её подписки живы. Для сервера это новое подключение.",
+    "id": "ws-reconnect-a",
+    "correct": 2
+   }
+  ]
  }
 ]
