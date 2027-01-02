@@ -62,7 +62,7 @@ a.pr-primary { width: auto; }
 .pr-sent a, .pr-wait a, .pr-res a { color: var(--accent-ink); font-weight: 600; }
 .pr-from { padding: 0 4px; }
 .pr-from .pr-note { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
-.pr-from .pr-link { padding: 4px 0; color: var(--accent-ink); text-align: left; }
+.pr-from .pr-link { display: block; padding: 4px 0; color: var(--accent-ink); text-align: left; }
 .pr-res p { margin: 8px 0 0; }
 .pr-res > :first-child { margin-top: 0; }
 .pr-res pre, .pr-hint pre { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--code); font: 500 13px/1.5 "JetBrains Mono", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }

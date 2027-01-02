@@ -6014,6 +6014,26 @@ ui('практика с телефона: код виден после пров�
   assert.deepEqual(errors(), []);
 });
 
+// 02.01: «Проверьте» в вёрстке просит F12, а на телефоне его нет; задание советует SUMMARY.md, а среди вкладок его нет
+ui('практика: про F12 на телефоне сказано, шпаргалка открывается ссылкой', async () => {
+  const { getDb } = await import('../../server/db.js'), db = await getDb();
+  const g = await call('POST', '/api/teacher/groups', { title: 'Шпаргалка', position: 'js/16', students: 'Шпаргалова Айым' }), st = g.students[0]; // домашнее открывает тест урока
+  const { token } = await call('POST', `/api/teacher/students/${st.id}/report-link`, {});
+  await db.run("INSERT INTO quiz_attempts (id, token, lesson_id, group_id, student_id, name_key, full_name, status, layout, answers, percent, created_at) VALUES ('sh02ui', 'sh02ui', 'js/13', ?, ?, 'шпаргалова айым', 'Шпаргалова Айым', 'done', '[]', '{}', 100, ?)", [g.id, st.id, Date.now()]);
+  const note = () => evaluate('document.querySelector(".pr-from")?.innerText || ""'), at = async (l, p) => { await open(`/practice/?l=${l}&p=${p}`, { teacher: false }); assert.ok(await waitFor('document.querySelectorAll(".pr-step").length')); return note(); };
+  const laptop = await at('html/02', 'joint');
+  assert.ok(!/без F12|На телефоне/.test(laptop), 'на ноутбуке F12 есть и нужен: ' + laptop);
+  await evaluate(`localStorage.setItem('mlp_me', ${JSON.stringify(token)})`);
+  assert.match(await at('js/13', 'homework&me=1'), /без F12/);
+  const href = await evaluate('document.querySelector(\'.pr-from a[target="_blank"]\')?.getAttribute("href")');
+  assert.equal(href, '/view/?l=js/13&p=summary&me=1');
+  await open(href, { teacher: false });
+  assert.ok(await waitFor('document.querySelector(".sheet h2, .sheet h1")'), 'шпаргалка открылась страницей');
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
+  try { assert.match(await at('html/02', 'joint'), /На телефоне нет F12/); }
+  finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setTouchEmulationEnabled', { enabled: false }); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+});
+
 // 01.01 (Кирилл по снимку страницы проекта: «код обязательно везде цветным должен быть»; docs/UX.md §5з77)
 ui('код цветной: проект урока, поле практики, задание, тренажёр Git', async () => {
   const hues = (sel) => `new Set([...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.textContent.trim()).map((e) => getComputedStyle(e).color)).size`;

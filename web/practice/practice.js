@@ -118,8 +118,13 @@ function drawSteps() {
   const head = Object.keys(start).find((f) => /ШАГ 1\b/.test(start[f]));
   // ТЗ написано и для архива: Ctrl+S, F5 и F12 здесь не нужны
   const keys = steps.some((s) => /Ctrl ?\+ ?S|F5|F12/.test([start[head], s.what].join(' ')));
+  // «Проверьте» в вёрстке просит F12 → Elements: на телефоне его нет, об этом одна строка на всё задание, а на ноутбуке он нужен (02.01)
+  const text = Object.values(start).join('\n'), tools = mode !== 'js' && /F12/.test(text), phone = matchMedia('(pointer: coarse)').matches;
+  const note = !keys && !tools ? '' : `Ctrl+S и F5 здесь не нужны: код сохраняется и запускается сам${tools ? '' : ', результат виден на этой странице без F12'}.${tools && phone ? ' На телефоне нет F12 и мыши: где «Проверьте» просит их, смотрите только на страницу, остальное посмотрите потом на компьютере.' : ''}`;
+  // SUMMARY.md лежит в архиве, среди вкладок его нет (02.01)
+  const sheet = /шпаргалк/i.test(text) ? `<a class="pr-link" href="/view/?l=${LESSON}&p=summary${ME ? '&me=1' : ''}" target="_blank" rel="noopener">Шпаргалка урока ↗</a>` : '';
   const many = new Set(steps.map((s) => s.file)).size > 1; // шаги в разных файлах: у шага назван его файл
-  const from = head && steps.length ? `<li class="pr-from"><button type="button" class="pr-link" data-head="${esc(head)}">Данные и правила задания: в начале файла ${esc(head)} →</button>${keys ? '<p class="pr-note">Ctrl+S и F5 здесь не нужны: код сохраняется и запускается сам, результат виден на этой странице без F12.</p>' : ''}</li>` : '';
+  const from = head && steps.length ? `<li class="pr-from"><button type="button" class="pr-link" data-head="${esc(head)}">Данные и правила задания: в начале файла ${esc(head)} →</button>${sheet}${note && `<p class="pr-note">${note}</p>`}</li>` : '';
   // вопросы и бонус стоят в файле после шагов: по вкладке их не было видно (02.01)
   const tail = Object.keys(start).find((f) => AFTER.test(start[f])), ask = tail && /── ВОПРОСЫ/.test(start[tail]), bonus = tail && /── БОНУС/.test(start[tail]);
   const after = tail && steps.length ? `<li class="pr-from"><button type="button" class="pr-link" data-head="${esc(tail)}" data-after>После шагов: ${[ask && 'ответьте на вопросы', bonus && 'бонус по желанию'].filter(Boolean).join(', ')}, в конце файла ${esc(tail)} →</button></li>` : '';
