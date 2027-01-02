@@ -55,6 +55,8 @@ Node, NestJS и Git в браузере ученика не запустить. 
   и `{{login.response.body.token}}` работают, cookie запоминаются. Сервер поднимается после каждого шага, включая нулевой.
   Каждый шаг меняет хотя бы один ответ, среди запросов есть и неудачный (404, 400, 401).
 - **Без сервера** (Node #1): `"commands": ["npm start", "cat receipt.txt"]` в `project.json` вместо `requests.http`.
+- **Уроки по выбору** (`plus/NN`, 02.01): так же записан вывод `vitest`, `docker`, `next`, `socket.io`. Этих пакетов в проекте нет, их
+  ставят в отдельную папку вне хранилища и называют её: `RECORD_LAB=<папка с node_modules> node scripts/record-project.mjs plus/04`.
 - **Git**: `"shell": "commands.sh"` в `project.json`. Ученик печатает команды в `commands.sh` (метки `# ▸ 1`, `# ◂`), сайт лежит рядом готовый.
   Правки файлов в сценарии только через `echo "…" >> файл` или `cp`. Адрес вида `https://github.com/aibek/site.git` работает: вместо GitHub
   временная папка. Внизу страницы сама рисуется история (`git log --graph`).
