@@ -481,6 +481,15 @@ export function reviewScriptOf(P, plan, base = '') {
 //   from: занятие продолжает тему с этого навыка (на прошлом занятии до него не дошли)
 //   part: 'all' весь урок вместе с дополнительными навыками; без него обязательные навыки урока (второго занятия нет, 27.11)
 //   extras: дополнительные навыки, которые учитель поставил в это занятие (через запятую)
+// В пакете курса верный вариант почти всегда первый, и ученик узнавал его по файлу урока (02.01): меняем его местами с другим.
+// Место зависит только от вопроса: у учителя, у ученика и при повторном открытии оно одно, номер в голосовании совпадает
+export function mixed(s) {
+  if (!Number.isInteger(s.correct) || !s.choices?.[s.correct]) return s;
+  const to = Math.floor(kit.rng('quiz|' + s.question)() * s.choices.length), choices = [...s.choices];
+  [choices[s.correct], choices[to]] = [choices[to], choices[s.correct]];
+  return { ...s, choices, correct: to };
+}
+
 // Собранная движком презентация урока (данные): её показывает учитель на /kit/ и её же хранит трансляция, чтобы у учителя
 // и учеников был один и тот же набор слайдов (26.11, Кирилл: «нужно, чтобы и трансляцию я мог по этой презентации вести»)
 export async function deckData(lessonId, { budget, group, from, part, extras = '', base: site = '' } = {}, now = Date.now()) {
@@ -495,6 +504,7 @@ export async function deckData(lessonId, { budget, group, from, part, extras = '
   else if (P.lessons[lessonId]) { const b = kit.bridges(P, lessonId, { part: opts.part }); opts = { ...opts, before: b.before, why: b.why }; } // без группы: только повторение, которое ставится всегда (2.10)
   const d = kit.deck(P, lessonId, opts);
   if (!d) return null;
+  d.slides = d.slides.map((x) => (x.slide?.type === 'quiz' ? { ...x, slide: mixed(x.slide) } : x));
   if (site) for (const x of d.slides) {
     if (!x.slide?.go || !/^\/(me|quiz)\//.test(x.slide.go[1])) continue;
     const q = qrcode(0, 'M');
@@ -505,9 +515,11 @@ export async function deckData(lessonId, { budget, group, from, part, extras = '
   return d;
 }
 // Ученику во время объяснения — без ответов, как у обычной презентации (server/slides/strip-answers.js): у вопроса нет верного
-// варианта и разбора, у «Заполните пропуски» нет решения, заметок учителя нет. Ответ приходит с нажатием учителя (снимок трансляции)
+// варианта и разбора, у «Заполните пропуски» нет решения, разбора и «Почему так», заметок учителя нет. Ответ приходит с нажатием учителя (снимок трансляции)
 const forStudent = (x) => { if (!x.slide) return x; const s = { ...x.slide }; delete s.notes; delete s.self;
-  if (s.type === 'quiz') { s.correct = -1; s.explain = ''; } if (s.type === 'try') s.answer = ''; return { ...x, slide: s }; };
+  if (s.type === 'quiz') { s.correct = -1; s.explain = ''; }
+  if (s.type === 'try') { s.answer = ''; delete s.answerNotes; delete s.lines; delete s.pageOpen; if (Array.isArray(s.say)) s.say = [s.say[0], '']; }
+  return { ...x, slide: s }; };
 // Текст презентации для страницы: учителю целиком (variant 'full'), ученику во время объяснения без ответов ('live')
 export function deckScriptOf(d, lessonId, variant = 'full') {
   const base = d.from ? lessonSource(d.from, variant) : '';

@@ -575,7 +575,7 @@ export function createApi() {
   api.get('/free/site/:id', rateLimit(300), wrap(async (req, res) => {
     const html = await trialSites.site(req.params.id);
     res.set({ 'Cache-Control': 'no-store, max-age=0', 'Vercel-CDN-Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Referrer-Policy': 'no-referrer' });
-    if (html == null) return res.status(404).type('text/plain').send('Сайт не найден: его удалили или прошло 14 дней');
+    if (html == null) return res.status(404).type('html').send('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Сайт не найден</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700&display=swap"><body style="margin:0;padding:48px 20px;font:400 17px/1.5 Manrope,system-ui,sans-serif"><h1 style="margin:0 0 8px;font-size:28px;line-height:1.2">Сайт не найден</h1><p style="margin:0">Его удалили или прошло 14 дней.</p></body></html>');
     res.set('Content-Security-Policy', trialSites.CSP).type('html').send(html);
   }));
   // личная страница ученика и родителя по секретной ссылке: все уроки, только этот ученик

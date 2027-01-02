@@ -13,6 +13,7 @@ import * as recordings from '../../server/services/recordings.js';
 import * as battles from '../../server/services/battles.js';
 import * as access from '../../server/services/access.js';
 import { signals } from '../../server/services/summary.js';
+import * as learn from '../../server/services/learn.js';
 import { recommend } from '../../server/services/grades.js';
 
 const H = 3600_000, DAY = 24 * H, MIN = 60_000;
@@ -304,4 +305,25 @@ test('что сделать дальше: пропущенные подряд у
   const order = (ns, ...absent) => recommend({ lessons: ns.map(l) }, [], ns.map((n) => ({ lessonId: 'js/' + n, att: { status: absent.includes(n) ? 'absent' : 'class' } }))).map((x) => x.lessonId);
   assert.deepEqual(order([10, 11, 12, 13], 11, 12, 13), ['js/11', 'js/12', 'js/13']);
   assert.deepEqual(order([10, 11, 12, 13], 11, 12), ['js/13', 'js/11', 'js/12'], 'на свежем был: он первый, у него ближе срок');
+});
+
+test('собранная презентация: ответ не узнать ни по файлу, ни по месту варианта', async () => {
+  const d = await learn.deckData('start/01'), again = await learn.deckData('start/01'), quiz = d.slides.map((x) => x.slide).filter((s) => s?.type === 'quiz');
+  assert.ok(new Set(quiz.map((s) => s.correct)).size > 1, 'верный вариант не всегда на одном месте: ' + quiz.map((s) => s.correct));
+  assert.deepEqual(again.slides, d.slides, 'у учителя и ученика порядок один');
+  const src = { type: 'quiz', question: 'Где?', choices: ['тут', 'там', 'нигде', 'везде'], correct: 0 };
+  for (let i = 0; i < 20; i++) { const m = learn.mixed({ ...src, question: 'Где ' + i }); assert.equal(m.choices[m.correct], 'тут'); assert.deepEqual([...m.choices].sort(), [...src.choices].sort()); }
+  assert.deepEqual(src.choices, ['тут', 'там', 'нигде', 'везде'], 'пакет курса не тронут');
+  const slide = { type: 'try', task: 'Задача', answer: 'СЕКРЕТ', answerNotes: 'СЕКРЕТ', lines: [['СЕКРЕТ']], pageOpen: 'СЕКРЕТ', say: ['Вопрос классу', 'СЕКРЕТ'] };
+  const file = (v) => learn.deckScriptOf({ meta: {}, slides: [{ slide }] }, 'start/01', v);
+  assert.ok(file('full').includes('СЕКРЕТ'));
+  assert.ok(!file('live').includes('СЕКРЕТ') && file('live').includes('Вопрос классу'));
+});
+
+test('сайт гостя удалён: страница для телефона, а не строка мелким шрифтом', async () => {
+  const { server } = await startServer();
+  try {
+    const r = await fetch(`http://localhost:${server.address().port}/api/free/site/net-takogo`), t = await r.text();
+    assert.deepEqual([r.status, /text\/html/.test(r.headers.get('content-type')), /name="viewport"/.test(t), /Сайт не найден/.test(t)], [404, true, true, true]);
+  } finally { server.close(); }
 });
