@@ -70,7 +70,9 @@ export async function meetingReport(meetingId) {
     const wrongCount = {};
     for (const c of got) if (correct !== null && c.final !== correct) wrongCount[c.final] = (wrongCount[c.final] || 0) + 1;
     const top = Object.entries(wrongCount).sort((a, b) => b[1] - a[1])[0];
-    const choices = t.choices || [];
+    const choices = [...(t.choices || [])];
+    // 02.01 в уроках верный вариант поменяли местами с другим; голоса прежних занятий записаны по старым номерам, поэтому и подписи возвращаем на старые места
+    if (!t.warmup && correct !== null && Number.isInteger(t.correct) && t.correct !== correct && choices[correct] !== undefined) [choices[correct], choices[t.correct]] = [choices[t.correct], choices[correct]];
     return {
       key: key(p), slide: Number(p.slide), round: Number(p.round), title: t.title || 'Вопрос', question: t.question || '', choices, correct, explain: t.explain || '', skill: p.skill || t.skill || null, warmup: !!t.warmup,
       startedAt: Number(p.started_at), closed: !!p.closed_at,

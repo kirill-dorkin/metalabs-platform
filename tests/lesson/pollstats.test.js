@@ -6,7 +6,7 @@ import { startServer } from './helpers.js';
 import * as att from '../../server/services/attendance.js';
 import * as polls from '../../server/services/polls.js';
 import * as pollstats from '../../server/services/pollstats.js';
-import { lessonPlan } from '../../server/services/pace.js';
+import { lessonPlan, quizSlides } from '../../server/services/pace.js';
 import { getDb } from '../../server/db.js';
 
 const SCHOOL = '77.88.1.10';
@@ -42,6 +42,10 @@ test('разбор голосования: исправился, понял ср
     assert.equal(list.length, 1);
     const r = list[0], Q = r.questions[0];
     assert.ok(Q.question.length > 3 && Q.choices.length >= 2, 'текст вопроса и варианты — из урока');
+    // 02.01 верный вариант в уроках переставили; занятие записано по старым номерам (верный 0) и должно подписывать верный ответ верным текстом
+    const now = (await quizSlides('js/14', null))[q];
+    assert.notEqual(now.correct, 0, 'для проверки нужен вопрос, где верный вариант теперь не первый');
+    assert.equal(Q.choices[0], now.choices[now.correct]); assert.equal(Q.choices[now.correct], now.choices[0]);
     const cell = (who) => Q.cells[by[who].s.id];
     assert.equal(cell('Асанова').status, 'fixed'); assert.deepEqual(cell('Асанова').path, [2, 0]); assert.equal(cell('Асанова').sec, 4);
     assert.equal(cell('Беков').status, 'sure'); assert.equal(cell('Беков').changes, 0);
