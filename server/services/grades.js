@@ -72,13 +72,14 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     const w = (k) => work[`${st.id}|${id}|${k}`];
     // урок «его»: проведён на платформе после его прихода (тот же порог «день после урока», что в журнале)
     // и после того, как работы стали сдаваться в LMS (WORK_SINCE): за уроки раньше долгов нет
-    const due = !!(onPlatform(l) && l.date >= WORK_SINCE && groups.wasIn(st, l.date));
+    const day = l.again || l.date; // again: урок прежней группы новая провела ещё раз, уже при ученике (cabinet.js)
+    const due = !!(onPlatform(l) && day >= WORK_SINCE && groups.wasIn(st, day));
     const sent = !!(w('joint') || w('homework'));
     // урок, который группа ещё не проходила (тест впрок с итогового слайда), — не оценка и не «сдайте» (22.12; program.heldLessons)
     const held = !p.set || !!(l.done || l.minutes > 0 || l.lastMeeting) || cur.has(id);
     // сданная работа видна всегда: и после перевода в группу, которая урока ещё не проходила (27.12). own — урок прежней группы (cabinet.js):
-    // сдать можно, долгом после перевода он не бывает
-    if (!due && !sent && !(l.own && onPlatform(l)) && !(t && held)) continue;
+    // сдать можно, долгом после перевода он не бывает; прошёл, пока ученик был на заморозке: не его и после перевода (02.01)
+    if (!due && !sent && !(l.own && onPlatform(l) && !groups.isAway(st, l.date)) && !(t && held)) continue;
     const ps = {
       test: has.test ? (t ? { mark: markOf(t.first / 100), first: t.first, best: t.best, ok: t.ok, tries: t.tries } : { missing: true }) : null,
       joint: has.joint ? partOf(w('joint')) : null,
@@ -87,7 +88,7 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     // несданное становится долгом через неделю, но не раньше срока домашнего (каникулы, перенос)
     // срок пришёлся на заморозку: срока нет; дни заморозки в эту неделю не входят (02.01: пока учёба стояла, росли двойки)
     const end = due && has.homework ? till.get(id) ?? null : null, deadline = groups.isAway(st, end) ? null : end;
-    const overdue = !!(l.date && now - l.date - groups.awayMs(st, l.date, now) > DUE_DAYS * DAY && !(deadline > now));
+    const overdue = !!(day && now - day - groups.awayMs(st, day, now) > DUE_DAYS * DAY && !(deadline > now));
     lessons.push({ lessonId: id, name: lessonName(id), block: b.id, date: l.date || null, due, overdue, deadline, parts: ps, testWrong: t && !t.ok ? t.wrong : [], grade: lessonGrade(ps, { due, overdue }) });
   }
   const modules = p.blocks.map((b) => ({ id: b.id, n: b.n, title: b.title, ...moduleGrade(lessons.filter((l) => l.block === b.id)) })).filter((m) => m.due || m.counted);

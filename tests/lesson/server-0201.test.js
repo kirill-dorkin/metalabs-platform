@@ -328,3 +328,176 @@ test('сайт гостя удалён: страница для телефона
     assert.deepEqual([r.status, /text\/html/.test(r.headers.get('content-type')), /name="viewport"/.test(t), /Сайт не найден/.test(t)], [404, true, true, true]);
   } finally { server.close(); }
 });
+
+// ───────── Третья волна 02.01: перевод на заморозке, новое расписание, два занятия в одну минуту, гость урока
+const events = (db, sid, list) => Promise.all(list.map(([kind, days], i) => db.run("INSERT INTO study_events (id, student_id, kind, at) VALUES (?, ?, ?, ?)", [`ev-${sid}-${i}`, sid, kind, Date.now() - days * DAY])));
+const move = (call, sid, to) => call('POST', `/api/manager/students/${sid}/move`, { groupId: to, reason: 'time' });
+const group = async (call, title, position, students, time) => {
+  const g = (await call('POST', '/api/teacher/groups', { title: `${title} ${n}`, position, students })).data;
+  if (time) assert.equal((await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: daily(time) })).status, 200);
+  return g;
+};
+
+test('перевод: урок прежней группы остаётся своим с той же датой, уроки за время заморозки не советуются', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, sid, db, cab } = await setup(call, { time: null });
+    await held(db, g, 'js/14', 5); // был
+    await held(db, g, 'js/15', 3); await held(db, g, 'js/16', 2); // на заморозке
+    await events(db, sid, [['freeze', 4], ['unfreeze', 1 / 24]]);
+    const b = await group(call, 'Впереди', 'js/14', 'Касымов Эрлан');
+    await held(db, b, 'js/14', 0.5); // новая группа провела тот же урок, пока ученик был заморожен
+    const was = await cab(), date = was.lessons.find((l) => l.lessonId === 'js/14').date, names = (c) => c.grades.recommend.map((x) => x.lessonId).sort();
+    assert.ok(date < Date.now() - 4 * DAY);
+    const r = await move(call, sid, b.id); assert.equal(r.status, 200, JSON.stringify(r.data));
+    const c = await cab(), l = lessonOf(c, 'js/14');
+    assert.deepEqual([l.done, l.before], [true, undefined]);
+    assert.equal(c.house.lessonsMine, was.house.lessonsMine, 'пройдено столько же');
+    assert.equal(c.lessons.find((x) => x.lessonId === 'js/14')?.date, date, 'дата та же');
+    assert.deepEqual(c.lessons.map((x) => x.lessonId).filter((x) => ['js/15', 'js/16'].includes(x)), []);
+    assert.deepEqual(names(c).filter((x) => ['js/15', 'js/16'].includes(x)), [], 'совет как до перевода');
+  } finally { server.close(); }
+});
+
+test('перевод: дата урока та, когда ученик был на нём, а не когда его вела новая группа', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, sid, db, cab } = await setup(call, { time: null });
+    await held(db, g, 'js/10', 30);
+    const b = await group(call, 'Позже', 'js/14', 'Касымов Эрлан');
+    await held(db, b, 'js/10', 29);
+    const meet = async (id, gid, lesson, days, who) => {
+      const t = Date.now() - days * DAY;
+      await db.run('INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at) VALUES (?, ?, ?, ?, ?, ?, ?)', [id, 'r' + id, gid, lesson, t, t + 90 * MIN, t + 90 * MIN]);
+      if (who) await db.run("INSERT INTO attendance (meeting_id, name_key, full_name, device, first_seen, last_seen, online_ms, visible_ms, class_beats, online_beats, student_id) VALUES (?, 'k', 'k', 'd', ?, ?, ?, ?, 9, 0, ?)", [id, t, t + 90 * MIN, 90 * MIN, 90 * MIN, who]);
+      return t;
+    };
+    const was = await meet('w3-a', g.id, 'js/12', 10, sid), missed = await meet('w3-b', g.id, 'js/13', 8);
+    await meet('w3-c', b.id, 'js/12', 6); await meet('w3-d', b.id, 'js/13', 4);
+    groups.forgetGroup(g.id); groups.forgetGroup(b.id);
+    assert.equal((await move(call, sid, b.id)).status, 200);
+    const by = Object.fromEntries((await cab()).lessons.map((l) => [l.lessonId, l.date]));
+    assert.deepEqual([by['js/12'], by['js/13']], [was, missed]);
+  } finally { server.close(); }
+});
+
+test('доп. занятие отменили и назначили на то же время: одна строка, о действующем', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { sid, cab } = await setup(call);
+    const a = await staff.create({ name: 'Айжан Учитель', login: 'w3a-' + n, role: 'teacher' }), b = await staff.create({ name: 'Бекзат Учитель', login: 'w3b-' + n, role: 'teacher' });
+    const give = (t, place) => call('POST', `/api/manager/students/${sid}/extra`, { date: date(2), time: '15:00', teacherId: t.id, place, topic: 'Циклы' });
+    const x = (await give(a, 'room')).data;
+    await call('POST', `/api/manager/extra/${x.id}`, { status: 'cancelled' });
+    assert.equal((await cab()).changes.length, 1);
+    assert.equal((await give(b, 'online')).status, 200);
+    const c = await cab();
+    assert.deepEqual([c.changes, c.extra.map((e) => e.teacher)], [[], ['Бекзат Учитель']]);
+  } finally { server.close(); }
+});
+
+test('новое расписание названо, даже если ближайшее занятие перенесено; в переносе прежнее время', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, cab } = await setup(call, { time: null });
+    const d = (k) => new Date(at(k) + 6 * H).getUTCDay() || 7, put = async (t) => assert.equal((await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3].map((k) => ({ d: d(k), t })) })).status, 200);
+    const s = `/api/manager/groups/${g.id}/sessions/`, news = async () => (await cab()).changes;
+    await put('19:00');
+    assert.equal((await call('POST', `${s}${at(1, '19:00')}/move`, { to: at(1, '21:30') })).status, 200);
+    await put('17:00');
+    const moved = { slot: at(1, '19:00'), to: at(1, '21:30') }, fresh = (k, t) => ({ slot: at(k, '19:00'), to: at(k, t), regular: true });
+    assert.deepEqual(await news(), [moved, fresh(2, '17:00')]);
+    await put('17:30');
+    assert.deepEqual(await news(), [moved, fresh(2, '17:30')], 'меняли дважды: было то, что ученик видел сначала');
+    await call('POST', `${s}${at(2, '17:30')}/cancel`);
+    assert.deepEqual(await news(), [moved, { slot: at(2, '17:30'), to: null }, fresh(3, '17:30')], 'занятие на новом времени отменили: расписание всё равно названо');
+    await call('POST', `${s}${at(1, '17:30')}/move`, { to: at(1, '17:30') }); // вернули на своё время
+    await call('POST', `${s}${at(1, '17:30')}/cancel`);
+    assert.deepEqual((await news())[0], { slot: at(1, '17:30'), to: null }, 'новая отмена называет нынешнее время');
+    await call('POST', `${s}${at(1, '17:30')}/restore`); await call('POST', `${s}${at(2, '17:30')}/restore`);
+    await put('19:00');
+    assert.deepEqual(await news(), [{ slot: at(1, '17:30'), to: at(1, '19:00'), regular: true }], 'вернули прежнее: о днях, где ничего не сменилось, молчим');
+  } finally { server.close(); }
+});
+
+test('новое расписание: ближайшая пара прежняя, сменились дальние дни', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, cab } = await setup(call), near = (await cab()).next.at, far = near + DAY, d = (t) => new Date(t + 6 * H).getUTCDay() || 7;
+    const put = (t) => call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [{ d: d(near), t: '12:00' }, { d: d(far), t }] });
+    await put('19:00'); await getDb().then((db) => db.run('UPDATE study_groups SET next_moved = NULL WHERE id = ?', [g.id])); groups.forgetGroup(g.id);
+    await put('17:00');
+    assert.deepEqual((await cab()).changes, [{ slot: far + 7 * H, to: far + 5 * H, regular: true }]);
+  } finally { server.close(); }
+});
+
+test('два занятия в одну минуту: каникулы, перевод, объединение, старт, возврат в группу и связь групп спрашивают об этом', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, sid, db } = await setup(call);
+    const t = await staff.create({ name: 'Чынара Учитель', login: 'w3c-' + n, role: 'teacher' });
+    const give = (d, time) => call('POST', `/api/manager/students/${sid}/extra`, { date: date(d), time, teacherId: t.id, place: 'online', topic: 'Циклы' });
+    const no = (r) => { assert.equal(r.status, 409, JSON.stringify(r.data)); assert.match(r.data.error, /Асанова Алина.*[Пп]еренесите или отмените/); };
+    const holidays = (list) => call('PUT', '/api/manager/holidays', { list });
+    assert.equal((await holidays([{ from: date(2), to: date(2) }])).status, 200);
+    const x = (await give(2, '12:00')).data;
+    no(await holidays([]));
+    assert.equal((await settings.holidays()).length, 1, 'каникулы остались');
+    assert.equal((await holidays([{ from: date(2), to: date(4) }])).status, 200, 'добавить каникулы можно');
+    await call('POST', `/api/manager/extra/${x.id}`, { status: 'cancelled' });
+    assert.equal((await holidays([])).status, 200);
+
+    const b = await group(call, 'Вечер', 'js/14', 'Касымов Эрлан', '15:00');
+    const y = (await give(3, '15:00')).data;
+    no(await move(call, sid, b.id));
+    no(await call('POST', `/api/teacher/groups/${b.id}/merge`, { from: g.id }));
+    assert.equal((await groups.get(g.id)).count, 2, 'ученики на месте');
+
+    // решает не человек (CRM): перевод проходит, менеджер узнаёт
+    const merges = await import('../../server/services/merge.js');
+    await merges.moveStudent(sid, b.id, Date.now(), { id: 'crm', name: 'CRM', role: 'crm' });
+    const note = await db.get("SELECT text, href FROM notices WHERE id LIKE 'extraclash:%' ORDER BY at DESC LIMIT 1");
+    assert.match(note.text, /Асанова Алина/); assert.equal(note.href, '/manager/students/' + sid);
+    await call('POST', `/api/manager/extra/${y.id}`, { status: 'cancelled' });
+
+    // на заморозке доп. занятие назначают без группы; вернуть на пару нельзя
+    await db.run("UPDATE students SET archived = 1, left_reason = 'freeze', left_at = ? WHERE id = ?", [Date.now(), sid]); groups.forgetGroup(b.id);
+    const z = await give(4, '15:00'); assert.equal(z.status, 200, JSON.stringify(z.data));
+    no(await call('PATCH', `/api/manager/students/${sid}`, { archived: false, backReason: 'freeze' }));
+    await call('POST', `/api/manager/extra/${z.data.id}`, { status: 'cancelled' });
+    await db.run('UPDATE students SET archived = 0, left_reason = NULL WHERE id = ?', [sid]); groups.forgetGroup(b.id);
+
+    // старт перенесли раньше: занятия появляются там, где уже стоит доп. занятие
+    await groups.setStart(b.id, at(10, '00:00'));
+    assert.equal((await give(5, '15:00')).status, 200);
+    await assert.rejects(groups.setStart(b.id, at(1, '00:00')), /Асанова Алина/);
+  } finally { await settings.setHolidays([]); server.close(); }
+});
+
+test('гость урока вошёл с этого же устройства: его время ему, время другого гостя остаётся гостю', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, sid, token, tok, db } = await setup(call, { students: 'Асанова Алина\nТоктосунов Данияр' }), mate = g.students[1].id;
+    const guest = (id, device, name) => db.run('INSERT INTO lesson_guests (id, group_id, device, name, created_at) VALUES (?, ?, ?, ?, ?)', [id, g.id, device, name, Date.now()]);
+    const whose = async (id) => (await db.get('SELECT student_id FROM lesson_guests WHERE id = ?', [id])).student_id;
+    const bind = (t, device) => call('POST', `/api/me/${t}/device`, { device }, anon);
+    await guest('w3-g1', 'dev-g1', 'Данияр Токтосун'); await guest('w3-g2', 'dev-g2', 'Петров Пётр');
+    await bind(await tok(mate), 'dev-g1'); await bind(token, 'dev-g2');
+    assert.deepEqual([await whose('w3-g1'), await whose('w3-g2')], [mate, null]);
+    assert.equal(await groups.identify(g, { device: 'dev-g2' }, '1.1.1.1').then((s) => s.id), sid);
+  } finally { server.close(); }
+});
+
+test('забыть ученика: номер устройства гостя остаётся (по нему время гостя найдёт вошедшего), вошедшего ученика забываем целиком', async () => {
+  const box = () => { const m = {}; return Object.defineProperties(m, { getItem: { value: (k) => m[k] ?? null }, removeItem: { value: (k) => { delete m[k]; } } }); };
+  const had = globalThis.window; globalThis.window = { localStorage: box(), sessionStorage: box() };
+  try {
+    const { forgetStudent } = await import('../../web/app/forget.js'), ls = window.localStorage;
+    Object.assign(ls, { mlp_device: 'd1', 'ml_me:День': 'Гость' });
+    forgetStudent();
+    assert.deepEqual({ ...ls }, { mlp_device: 'd1' });
+    Object.assign(ls, { mlp_me: 'k', mlp_who: 'w' });
+    forgetStudent();
+    assert.deepEqual({ ...ls }, {});
+  } finally { globalThis.window = had; }
+});

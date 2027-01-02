@@ -911,7 +911,7 @@ const holidaysHtml = (list) => `<section class="pairs-card" id="mgHol"><div clas
 function holidayClicks(list, again) {
   // список берём заново: другой менеджер мог поменять каникулы, пока страница открыта (27.12)
   const same = (a) => (b) => a.from === b.from && a.to === b.to;
-  const save = async (change, ok) => { try { await api('/api/manager/holidays', { method: 'PUT', body: { list: change((await api('/api/manager/holidays')).list) } }); toast(ok); again(); } catch (x) { lost(x); toast(x.message); } };
+  const save = async (change, ok) => { try { await api('/api/manager/holidays', { method: 'PUT', body: { list: change((await api('/api/manager/holidays')).list) } }); toast(ok); again(); } catch (x) { lost(x); toast(x.message); document.querySelectorAll('#mgHol [data-hol]').forEach((b) => { b.disabled = false; }); } };
   $('#mgHol').addEventListener('click', (e) => { const b = e.target.closest('[data-hol]'); if (b) { b.disabled = true; save((now) => now.filter((x) => !same(list[Number(b.dataset.hol)])(x)), 'Каникулы убраны'); } });
   const f = $('#mgHolF');
   f.onsubmit = (e) => {

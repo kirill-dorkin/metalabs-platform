@@ -61,31 +61,40 @@ export async function planNow(group, p, now = Date.now(), days = DAYS) {
 
 // Новости расписания для кабинета ученика: [{ slot, to }] — было и стало; to: null — занятия не будет. Три источника:
 // поправки (перенесённое потом отменили — отменено то время, которое ученик видел), каникулы (строка на весь период: holiday, slot —
-// первая пара, которой не будет) и новое расписание или старт (regular: ближайшее занятие было в одно время, стало в другое)
-export async function newsOf(g, now, list, joined = 0) {
+// первая пара, которой не будет) и новое расписание или старт (regular: первое сменившееся занятие было в одно время, стало в другое)
+export async function newsOf(g, now, joined = 0) {
   const [ch, hol] = await Promise.all([changesOf(g), settings.holidays()]), since = now - PAIR, off = new Set(ch.map((c) => c.slot));
-  const out = ch.filter((c) => Math.max(c.slot, c.to || 0) > since && started(g, c.slot)).map((c) => (c.kind === 'cancel' ? { slot: c.to || c.slot, to: null } : { slot: c.slot, to: c.to }));
+  const news = g.news || {}, old = (t) => news.was?.[t] || t; // время, которое ученик знал: расписание сменили уже после переноса (rescheduled)
+  const out = ch.filter((c) => Math.max(c.slot, c.to || 0) > since && started(g, c.slot)).map((c) => (c.kind === 'cancel' ? { slot: c.to || old(c.slot), to: null } : { slot: old(c.slot), to: c.to }));
   const missed = scheduledSlots(g.schedule || [], since, now + 9 * DAY).filter((t) => settings.isOff(hol, t) && !off.has(t) && started(g, t));
   for (const h of hol) { const slot = missed.find((t) => settings.isOff([h], t)); if (slot && !out.some((x) => x.slot === slot)) out.push({ slot, to: null, holiday: { title: h.title || '', from: h.from, to: h.to } }); }
-  const m = g.nextMoved;
-  if (m && joined <= m.at && list.some((x) => x.at === m.to)) out.push({ slot: m.slot, to: m.to, regular: true });
+  // занятие на новом времени отменили или перенесли: о новом расписании говорит следующее сменившееся
+  const m = joined <= news.at && (news.pairs || []).find(([, to]) => !off.has(to) && !settings.isOff(hol, to));
+  if (m && m[1] > since && started(g, m[1]) && scheduledSlots(g.schedule || [], m[1], m[1] + 1).includes(m[1])) out.push({ slot: m[0], to: m[1], regular: true });
   return out;
 }
-// Меняем группам ids расписание или старт (fn): ближайшее занятие стало в другое время — запоминаем «было → стало» для newsOf (02.01:
-// ученик узнавал об отмене одной пары, а о новом расписании нет)
+// Меняем группам ids расписание или старт (fn): занятия встали на другое время, запоминаем пары «было → стало» для newsOf (02.01: ученик
+// узнавал об отмене одной пары, а о новом расписании нет; потом нет, если ближайшая пара была перенесена или осталась прежней)
 export async function withNews(ids, fn, now = Date.now()) {
   const { find, forgetGroup } = await import('./groups.js'), was = new Map();
-  const next = async (g) => (g && (await plan(g, null, now, 120))[0]?.at) || null, group = (id) => { forgetGroup(id); return everyone(() => find(id)); };
-  for (const id of ids) { const g = await group(id); was.set(id, { at: await next(g), m: g?.nextMoved }); }
+  const load = async (id) => { forgetGroup(id); const g = await everyone(() => find(id)); return { news: g?.news || {}, at: g ? (await plan(g, null, now, 120)).map((x) => x.at) : [] }; };
+  for (const id of ids) was.set(id, await load(id));
   const r = await fn();
   for (const id of ids) {
-    const { at: old, m } = was.get(id), to = await next(await group(id));
-    if (!old || !to || old === to) continue;
-    const slot = m && m.to === old && m.slot > now ? m.slot : old; // меняли дважды: «было» то, что ученик видел сначала
-    await (await getDb()).run('UPDATE study_groups SET next_moved = ? WHERE id = ?', [slot === to ? null : JSON.stringify({ slot, to, at: now }), id]);
-    forgetGroup(id);
+    const a = was.get(id), b = await load(id), gone = a.at.filter((t) => !b.at.includes(t)), come = b.at.filter((t) => !a.at.includes(t));
+    if (!a.at.length || !b.at.length || !gone.length && !come.length) continue;
+    // день убрали или добавили (старт позже или раньше): вместо этого занятия следующее за ним
+    const pairs = gone.length && come.length ? gone.slice(0, 10).map((t, i) => [t, come.find((x) => dayOf(x) === dayOf(t)) ?? come[i]]) : gone.length ? [[gone[0], b.at.find((t) => t > gone[0])]] : [[a.at.find((t) => t > come[0]), come[0]]];
+    const before = a.news.pairs?.[0]?.[0] > now ? a.news.pairs : []; // меняли дважды: «было» то, что ученик видел сначала
+    await keepNews(id, { at: now, pairs: pairs.map(([s, to]) => [before.find((x) => x[1] === s)?.[0] ?? s, to]).filter(([s, to]) => s && to && s !== to) });
   }
   return r;
+}
+// Новости расписания группы (study_groups.next_moved): at и pairs, что сменилось; was, прежнее время перенесённых и отменённых пар
+async function keepNews(id, patch) {
+  const db = await getDb(), old = JSON.parse((await db.get('SELECT next_moved FROM study_groups WHERE id = ?', [id]))?.next_moved || '{}');
+  await db.run('UPDATE study_groups SET next_moved = ? WHERE id = ?', [JSON.stringify({ ...old, ...patch, was: { ...old.was, ...patch.was } }), id]);
+  (await import('./groups.js')).forgetGroup(id);
 }
 // непройденные уроки по порядку программы группы (у растянутой — и второй месяц HTML&CSS, program.js shape)
 const left = (p) => (p?.tracks || []).flatMap((t) => t.lessons).filter((l) => !l.done).map((l) => l.id);
@@ -179,7 +188,7 @@ export async function cancel(groupId, slotAt, now = Date.now(), by = null) {
   return { ok: true };
 }
 // занятия группы вокруг времени t: по расписанию без отменённых, перенесённых и каникул, плюс перенесённые сюда
-async function around(g, t, hol, exceptSlot = null, onlyMoved = false) {
+export async function around(g, t, hol, exceptSlot = null, onlyMoved = false) {
   const ch = (await changesOf(g)).filter((c) => c.slot !== exceptSlot), off = new Set(ch.map((c) => c.slot));
   return (onlyMoved ? [] : scheduledSlots(g.schedule || [], t - DAY, t + DAY).filter((x) => x !== exceptSlot && !off.has(x) && !settings.isOff(hol, x) && started(g, x)))
     .concat(ch.filter((c) => c.kind === 'move').map((c) => c.to));
@@ -213,6 +222,7 @@ export async function move(groupId, slotAt, toAt, now = Date.now(), by = null) {
   const { get } = await import('./groups.js');
   const g = await get(groupId), ch = await changesOf(g), s = assertSlot(g, slotAt, ch), t = Number(toAt);
   if (!Number.isFinite(t) || t <= now) throw new HttpError(400, 'Перенести можно только на время в будущем, не в прошлое', { field: 'to' });
+  if (t === s) return restore(groupId, s, now, by); // перенос на своё же время: поправки больше нет
   await assertFree(g, t, s);
   await put(g, s, 'move', t, now);
   const subs = await dropSubs(g, s, `перенесено: ${at(s)} → ${at(t)}`, now);
@@ -227,21 +237,25 @@ export async function restore(groupId, slotAt, now = Date.now(), by = null) {
   if (s <= now && c.to > now) throw new HttpError(400, 'Прежнее время уже прошло: перенесите занятие на другой день или отмените');
   if (s > now) await assertFree(g, s, s, true);
   await (await getDb()).run('DELETE FROM session_changes WHERE group_id IN (?, ?) AND slot_at = ?', [...pairIds(g), s]);
+  if (g.news?.was?.[s]) for (const id of pairIds(g)) await keepNews(id, { was: { [s]: undefined } });
   if (s > now) await tell(g, by, 'Занятие снова по расписанию', at(s), now);
   return { ok: true };
 }
 // Расписание сменили (groups.setSchedule): будущие поправки переходят на пару того же дня; пары в этот день больше нет — поправка
 // не нужна. Иначе занятие, перенесённое со старой пятницы, оставалось лишним рядом с новым расписанием (27.12)
 export async function rescheduled(g, now = Date.now()) {
-  const db = await getDb();
+  const db = await getDb(), was = {};
   for (const r of await db.all('SELECT slot_at FROM session_changes WHERE group_id = ? AND slot_at > ?', [g.id, now])) {
     const s = Number(r.slot_at), day = scheduledSlots(g.schedule || [], s - DAY, s + DAY).filter((t) => dayOf(t) === dayOf(s));
     if (day.includes(s)) continue;
     if (day[0] > now) {
       await db.run('DELETE FROM session_changes WHERE group_id = ? AND slot_at = ?', [g.id, day[0]]); // там поправка уже бывает: две на одно занятие база не примет
       await db.run('UPDATE session_changes SET slot_at = ? WHERE group_id = ? AND slot_at = ?', [day[0], g.id, s]);
+      was[day[0]] = g.news?.was?.[s] || s;
     } else await db.run('DELETE FROM session_changes WHERE group_id = ? AND slot_at = ?', [g.id, s]);
   }
+  // ученику называем прежнее время (newsOf): «перенесено с 17:00» он не поймёт, если его пара была в 19:00 (02.01)
+  if (Object.keys(was).length) for (const id of pairIds(g)) await keepNews(id, { was });
 }
 const dayOf = (t) => new Date(t).toLocaleDateString('sv-SE', { timeZone: TZ() });
 

@@ -9,6 +9,7 @@ import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as staff from './staff.js';
 import * as sessions from './sessions.js';
+import * as settings from './settings.js';
 import { localAt, TZ } from './attendance.js';
 import { notify } from './notices.js';
 
@@ -55,6 +56,29 @@ export async function check(at, teacherId, place, exceptId = '', st = null) {
     if (g && !g.archived && (await sessions.plan(g, null, at - PAIR, 1)).some((x) => overlaps(x.at, PAIR, at, LEN))) throw new HttpError(409, 'В это время у ученика занятие его группы', { field: 'time' });
     if (await db.get("SELECT id FROM extra_lessons WHERE student_id = ? AND status = 'planned' AND id <> ? AND at > ? AND at < ?", [st.id, exceptId, at - LEN, at + LEN])) throw new HttpError(409, 'У ученика в это время другое доп. занятие', { field: 'time' });
   }
+}
+
+// Доп. занятие и пара группы у одного человека в одну минуту (02.01). Одна проверка на всё, что меняет расписание или состав: новое расписание
+// и старт, каникулы, перевод и объединение, возврат в группу, группа из архива, связь двух групп (перенос и возврат занятия: sessions.js assertFree).
+// list — группы, какими они станут; kids — только эти ученики, будто они уже в этих группах; hol — каникулы, какими станут; on(at) — какие дни смотреть
+async function clashes(list, { kids = null, hol = null, on = () => true } = {}) {
+  const now = Date.now(), days = hol || await settings.holidays(), out = [];
+  const rows = await (await getDb()).all("SELECT e.at, e.teacher_id, e.student_id, s.full_name, s.group_id, s.archived FROM extra_lessons e JOIN students s ON s.id = e.student_id WHERE e.status = 'planned' AND e.at > ? ORDER BY e.at", [now]);
+  for (const e of rows) for (const g of list) {
+    const at = Number(e.at), kid = kids ? kids.includes(e.student_id) : !Number(e.archived) && e.group_id === g.id;
+    if (!kid && (kids || !g.teacherId || g.teacherId !== e.teacher_id) || !on(at)) continue;
+    if ((await sessions.around(g, at, days)).some((t) => overlaps(t, PAIR, at, LEN))) out.push({ kid, at, studentId: e.student_id, name: e.full_name, title: g.title });
+  }
+  return out;
+}
+// человек решает сам: отказ называет, что мешает и что сделать
+export async function assertApart(list, opts = {}) {
+  const [x] = await clashes(list, opts);
+  if (x) throw new HttpError(409, `${when(x.at)} ${x.kid ? 'у ученика' : 'у преподавателя группы'} доп. занятие${x.kid ? '' : ' с учеником'}: ${x.name}. В это же время пара группы «${x.title}». Сначала перенесите или отмените доп. занятие в карточке ученика у менеджера`, { field: opts.field });
+}
+// решает не человек (CRM, связь групп): не мешаем, но менеджер узнаёт
+export async function tellClash(studentId, g) {
+  for (const x of await clashes([g], { kids: [studentId] })) await notify({ id: `extraclash:${studentId}:${x.at}:${g.id}`, kind: 'extra', title: 'Доп. занятие на время пары', text: `${x.name}, ${when(x.at)}: в это же время пара группы «${g.title}». Перенесите или отмените доп. занятие`, href: '/manager/students/' + studentId, to: 'managers' });
 }
 
 async function names() { return Object.fromEntries((await staff.list()).map((s) => [s.id, s.name])); }
@@ -159,12 +183,13 @@ export async function upcomingOfStudent(studentId, now = Date.now()) {
 // Перенесли дважды — одна строка: с первого времени на последнее; последнее сняли — отменено оно
 export async function goneOfStudent(studentId, now = Date.now()) {
   const rows = await (await getDb()).all('SELECT id, at, status, moved_to FROM extra_lessons WHERE student_id = ? ORDER BY at', [studentId]);
-  const by = new Map(rows.map((r) => [r.id, r])), next = new Set(rows.map((r) => r.moved_to).filter(Boolean)), since = now - LEN;
+  const by = new Map(rows.map((r) => [r.id, r])), on = new Set(rows.filter((r) => r.status === 'planned').map((r) => Number(r.at))), next = new Set(rows.map((r) => r.moved_to).filter(Boolean)), since = now - LEN;
   return rows.filter((r) => !next.has(r.id) && ['moved', 'cancelled'].includes(r.status)).map((first) => {
     let last = first;
     while (last.status === 'moved' && by.has(last.moved_to)) last = by.get(last.moved_to);
     return last.status === 'cancelled' ? { extra: true, slot: Number(last.at), to: null } : { extra: true, slot: Number(first.at), to: Number(last.at) };
-  }).filter((x) => Math.max(x.slot, x.to || 0) > since && x.slot !== x.to);
+  }).filter((x, i, all) => Math.max(x.slot, x.to || 0) > since && x.slot !== x.to
+    && (x.to || !on.has(x.slot) && all.findIndex((y) => !y.to && y.slot === x.slot) === i)); // на то же время назначили снова (другой преподаватель): оно не отменено
 }
 
 // кабинет преподавателя: его назначенные доп. занятия (с именем ученика)

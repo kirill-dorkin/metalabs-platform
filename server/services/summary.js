@@ -91,12 +91,16 @@ export async function studentLessons(report) {
     if (!by.has(k)) by.set(k, { lessonId: k, name: null, date: 0, att: null, polls: null, self: null, practice: null, test: null, live: false });
     return by.get(k);
   };
+  // дата урока: был на нём в прежней группе, она и остаётся; иначе последнее занятие, где у ученика есть отметка; нет отметок, последнее занятие
+  // группы. Раньше после перевода стоял день, когда урок вела новая группа, ещё без ученика (02.01)
+  const rank = (mt) => (mt.groupTitle && mt.cell?.status !== 'absent' ? 3 : mt.cell ? 2 : 1), best = new Map();
   const held = new Map(); // урок → его занятия
   for (const mt of report.attendance.meetings) {
     if (mt.nodata || !mt.lessonId) continue;
     const r = at(mt.lessonId);
     (held.get(r.lessonId) || held.set(r.lessonId, []).get(r.lessonId)).push(mt);
-    if ((isLesson(mt) || mt.cell && mt.cell.status !== 'absent') && mt.startedAt > r.date) { r.date = mt.startedAt; r.name = mt.name; r.live = !!mt.live; }
+    const k = rank(mt), was = best.get(r.lessonId) || 0;
+    if ((isLesson(mt) || mt.cell && mt.cell.status !== 'absent') && (k > was || k === was && mt.startedAt > r.date)) { best.set(r.lessonId, k); r.date = mt.startedAt; r.name = mt.name; r.live = !!mt.live; }
   }
   for (const [k, list] of held) at(k).att = attOf(bestCell(list));
   for (const l of report.lessons) if (!l.exam && l.cell) { const r = at(l.id); r.name = r.name || l.title; r.test = { best: l.cell.best, tries: l.cell.tries, passed: !!l.cell.passed }; }

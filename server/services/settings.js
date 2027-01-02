@@ -3,6 +3,7 @@
 // Пороги — не догма: после настоящих уроков их подстраивают под группу.
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
+import * as scope from '../scope.js';
 
 export const DEFAULTS = {
   presentPercent: 75, // онлайн: был не меньше этой доли занятия — «был», меньше — «частично»
@@ -64,6 +65,9 @@ export async function setHolidays(list) {
   }
   clean.sort((a, b) => a.from.localeCompare(b.from));
   for (let i = clean.length - 1; i > 0; i--) if (clean[i].from === clean[i - 1].from && clean[i].to === clean[i - 1].to) clean.splice(i, 1); // двойное нажатие
+  // каникулы сняли: пары этих дней возвращаются и могут встать на доп. занятие (02.01)
+  const was = await holidays(), { list: all } = await import('./groups.js');
+  await (await import('./extra.js')).assertApart(await scope.run({ groupIds: null }, () => all({ noTest: true })), { hol: clean, on: (t) => isOff(was, t) && !isOff(clean, t), field: 'holidays' });
   const db = await getDb(), v = JSON.stringify(clean);
   if (await db.get("SELECT key FROM settings WHERE key = 'holidays'")) await db.run("UPDATE settings SET value = ? WHERE key = 'holidays'", [v]);
   else await db.run("INSERT INTO settings (key, value) VALUES ('holidays', ?)", [v]);

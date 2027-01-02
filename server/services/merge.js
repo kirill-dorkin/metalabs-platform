@@ -10,6 +10,7 @@ import { HttpError } from '../http.js';
 import * as groups from './groups.js';
 import * as program from './program.js';
 import * as history from './history.js';
+import { assertApart, tellClash } from './extra.js';
 import { mergedInto } from './crm-groups.js';
 import { checkFreeze, checkWhy, MOVE, RESTUDY, SYSTEM } from '../../web/app/validate.js';
 import { canon } from '../../engine/lessons.js';
@@ -65,6 +66,8 @@ export async function merge(intoId, fromId, { title, position, schedule } = {}, 
   const { into, from, dupes, total } = await pair(intoId, fromId);
   if (dupes.length) throw new HttpError(409, `Есть в обеих группах: ${dupes.join(', ')}. Уберите лишнего из одной группы и объедините снова.`);
   if (total > MAX_STUDENTS) throw new HttpError(409, `Вместе ${total} учеников — больше ${MAX_STUDENTS}.`);
+  // новое расписание проверит setSchedule, он же вернёт всё назад
+  if (!(Array.isArray(schedule) && schedule.length)) await assertApart([into], { kids: from.students.map((s) => s.id) });
   const db = await getDb();
   // целиком или никак (28.11): ошибка в конце (например, неверное расписание) или обрыв функции не оставят учеников в двух группах
   const r = await db.tx(() => mergeRows(db, into, from, { title, position, schedule }, now)).catch((e) => { groups.forgetGroup(into.id); groups.forgetGroup(from.id); throw e; });
@@ -112,6 +115,8 @@ export async function undo(mergeId, now = Date.now()) {
   const m = await db.get('SELECT * FROM group_merges WHERE id = ?', [String(mergeId || '')]);
   if (!m) throw new HttpError(404, 'Объединение не найдено');
   if (m.undone_at) throw new HttpError(409, 'Объединение уже отменено');
+  const from = await groups.find(m.from_group, { withArchived: true }), kids = JSON.parse(m.students || '[]');
+  if (from) await assertApart([from], { kids: (await groups.get(m.into_group, { withArchived: true })).students.map((s) => s.id).filter((id) => kids.includes(id)) });
   const r = await db.tx(() => undoRows(db, m, now)).catch((e) => { groups.forgetGroup(m.into_group); groups.forgetGroup(m.from_group); throw e; });
   await relinkExams(m.into_group); await relinkExams(m.from_group);
   return r;
@@ -172,6 +177,8 @@ export async function moveStudent(studentId, toGroupId, now = Date.now(), by = n
     const c = await crmGroupOf(db, s.id);
     if (c && c.id !== into.id) throw new HttpError(409, `В CRM ученик в группе «${c.title}». Переведите его в CRM: LMS переставит сама`, { field: 'groupId' });
   }
+  const auto = W.reason === 'crm' || !!SYSTEM[W.reason];
+  if (!auto) await assertApart([into], { kids: [s.id], field: 'groupId' });
   const taken = new Set([...into.students, ...(into.archivedStudents || [])].map((x) => x.pin));
   let pin = s.pin;
   while (taken.has(pin)) pin = newPin();
@@ -182,6 +189,7 @@ export async function moveStudent(studentId, toGroupId, now = Date.now(), by = n
     await history.add(db, { studentId: s.id, kind: 'move', from: s.group_id, to: into.id, reason: W.reason, note: W.note, by }, now);
   }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
   await relinkExams(into.id); await relinkExams(s.group_id);
+  if (auto) await tellClash(s.id, into);
   return { ok: true, from: s.group_id, into: into.id, title: into.title, newPin: pin !== s.pin ? pin : null };
 }
 

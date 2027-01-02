@@ -186,7 +186,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
       students: active, count: active.length, roster: active.map((s) => s.fullName), pendingInvites: pending[r.id] || 0,
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };
-    Object.defineProperty(g, 'nextMoved', { value: r.next_moved ? JSON.parse(r.next_moved) : null, enumerable: false }); // sessions.js withNews: для кабинета ученика
+    Object.defineProperty(g, 'news', { value: r.next_moved ? JSON.parse(r.next_moved) : null, enumerable: false }); // sessions.js keepNews: для кабинета ученика
     Object.defineProperty(g, 'sharedKeys', { value: shared, enumerable: false }); // служебное, в ответы не уходит
     // ушедшие из группы (объединение): для прошлых занятий этой группы — они тогда были в ней
     Object.defineProperty(g, 'movedOut', { value: movedOut.filter((x) => x.fromGroup === r.id), enumerable: false });
@@ -345,6 +345,7 @@ export async function setJoint(id, partnerId) {
   const db = await getDb();
   const p = partnerId ? await get(String(partnerId)) : null;
   if (p && p.id === g.id) throw new HttpError(400, 'Выберите другую группу', { field: 'jointWith' });
+  if (p) await apart([{ ...g, jointWith: p.id }, { ...p, jointWith: g.id }], { field: 'jointWith' }); // переносы у пары групп общие
   const ids = [g.id, g.jointWith, p?.id, p?.jointWith].filter(Boolean);
   await db.run(`UPDATE study_groups SET joint_with = NULL WHERE id IN (${ids.map(() => '?').join(', ')}) OR joint_with IN (${ids.map(() => '?').join(', ')})`, [...ids, ...ids]);
   await import('./live.js').then((m) => m.unpairRooms(ids)); // общие ссылки прежних пар; новой паре их склеит group-setup.fill
@@ -356,7 +357,8 @@ export async function setJoint(id, partnerId) {
   return get(g.id);
 }
 export async function setStart(id, at) {
-  const db = await getDb();
+  const db = await getDb(), g = await get(id);
+  if (!g.archived) await apart([{ ...g, startsAt: at }], { field: 'date' });
   await (await import('./sessions.js')).withNews([String(id)], () => db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, String(id)]));
   forgetGroup(String(id));
 }
@@ -366,7 +368,7 @@ export async function setSchedule(id, schedule, room) {
   const g = await get(id);
   const clean = cleanSchedule(schedule);
   const p = !g.archived && g.jointWith ? await find(g.jointWith) : null, pair = p && !p.archived ? p : null;
-  if (!g.archived) { await roomFree(clean, g.id); await extrasFree([g, pair].filter(Boolean), clean); }
+  if (!g.archived) { await roomFree(clean, g.id); await apart([g, pair].filter(Boolean).map((x) => ({ ...x, schedule: clean })), { field: 'schedule' }); }
   const db = await getDb();
   let r = room === undefined ? g.room : room ? String(room) : null;
   if (!clean.length || (room === undefined && slotOf(g.schedule)?.id !== slotOf(clean)?.id)) r = null; // нет пар или другая смена без выбора — аудитория не указана
@@ -390,19 +392,8 @@ export async function setSchedule(id, schedule, room) {
   await ses.syncSubs(); // подмены на прежнее время
   return get(g.id);
 }
-// Новая пара не встаёт на назначенное доп. занятие учеников или учителя группы: то же правило, что у переноса (sessions.js assertFree)
-async function extrasFree(list, clean) {
-  const { LEN } = await import('./extra.js'), { scheduledSlots } = await import('./attendance.js'), { holidays, isOff } = await import('./settings.js');
-  const now = Date.now(), hol = await holidays(), PAIR = 90 * 60_000;
-  const rows = await (await getDb()).all(`SELECT e.at, e.teacher_id, s.full_name, s.group_id, s.archived FROM extra_lessons e JOIN students s ON s.id = e.student_id WHERE e.status = 'planned' AND e.at > ?`, [now]);
-  for (const e of rows) {
-    const at = Number(e.at), kid = !Number(e.archived) && list.some((g) => g.id === e.group_id);
-    if (!kid && !list.some((g) => g.teacherId && g.teacherId === e.teacher_id)) continue;
-    if (!scheduledSlots(clean, at - PAIR + 1, at + LEN).some((t) => !isOff(hol, t))) continue;
-    const when = new Date(at).toLocaleString('ru-RU', { timeZone: process.env.APP_TZ || 'Asia/Bishkek', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-    throw new HttpError(409, `На новое время уже назначено доп. занятие: ${kid ? e.full_name : 'у преподавателя группы'}, ${when}. Сначала перенесите его`, { field: 'schedule' });
-  }
-}
+// пара не встаёт на назначенное доп. занятие учеников и учителя группы (extra.js assertApart)
+const apart = async (list, opts) => (await import('./extra.js')).assertApart(list, opts);
 
 export async function update(id, { title, roster, archived }) {
   const g = await get(id);
@@ -413,6 +404,7 @@ export async function update(id, { title, roster, archived }) {
   if (list && list.length > MAX_STUDENTS) throw new HttpError(400, `В группе не больше ${MAX_STUDENTS} учеников`, { field: 'students' });
   // из архива — только в свободную смену (24.12: пока группа лежала в архиве, её место заняли)
   if (g.archived && !a) await roomFree(g.schedule, g.id, 'Вернуть нельзя: в это время обе аудитории уже заняты. Сначала смените группе расписание');
+  if (g.archived && !a) await apart([g], { field: 'archived' });
   // её аудиторию за это время отдали другой группе: номер снимаем, менеджер выберет свободную
   const s = g.archived && !a && g.room && slotOf(g.schedule), lost = s && !(await slots(g.id)).find((x) => x.id === s.id).rooms.find((x) => x.id === g.room)?.free;
   await db.run('UPDATE study_groups SET title = ?, archived = ?, room = ? WHERE id = ?', [t, a ? 1 : 0, lost ? null : g.room, g.id]);
@@ -437,7 +429,7 @@ export async function addStudents(groupId, { students, mode = 'class' }) {
   const taken = new Set([...g.students, ...g.archivedStudents].map((s) => s.pin).filter(Boolean));
   for (const p of list) {
     const had = await db.get('SELECT id FROM students WHERE group_id = ? AND name_key = ?', [g.id, nameKey(fullOf(p))]);
-    if (had) await db.run('UPDATE students SET archived = 0 WHERE id = ?', [had.id]);
+    if (had) { await db.run('UPDATE students SET archived = 0 WHERE id = ?', [had.id]); await (await import('./extra.js')).tellClash(had.id, g); }
     else await insertStudent(db, g.id, p, mode, taken);
   }
   forget(g.id);
@@ -490,6 +482,8 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
   }
   const back = !a && Number(r.archived) ? (ev.needWhy ? checkWhy(BACK, { reason: ev.backReason, note: ev.backNote }) : { reason: ev.backReason || null, note: null }) : null;
   if (back?.error) throw new HttpError(400, back.error, { field: 'backReason' });
+  const into = !a && Number(r.archived) ? await find(r.group_id) : null; // на заморозке доп. занятия назначают без оглядки на пары
+  if (into && ev.needWhy) await apart([into], { kids: [r.id], field: 'backReason' });
   let pin = r.pin;
   if (newCode) {
     const taken = new Set((await db.all('SELECT pin FROM students WHERE group_id = ?', [r.group_id])).map((x) => x.pin));
@@ -502,6 +496,7 @@ export async function updateStudent(studentId, { lastName, firstName, middleName
     await history.add(db, { studentId: r.id, kind, from: r.group_id, reason: !a ? back.reason : kind === 'freeze' ? ev.why : left.reason, note: a ? left.note : back.note,
       since: kind === 'freeze' && ev.until ? now : null, until: kind === 'freeze' ? ev.until : null, by: ev.by }, now);
     if (a) await (await import('./extra.js')).dropOf(r.id, ev.by, now);
+    else if (into && !ev.needWhy) await (await import('./extra.js')).tellClash(r.id, into);
   }
   // новый код или «сбросить устройства» — привязанные телефоны снова спросят код; убранный из группы — тоже отвязывается
   if (newCode || resetDevices || a) await forgetDevices(r.id);
@@ -643,6 +638,12 @@ const covers = (typed, words, same) => {
   const used = new Set();
   return typed.every((t) => { const k = words.findIndex((w, n) => !used.has(n) && same(t, w)); if (k < 0) return false; used.add(k); return true; });
 };
+// «это он»: оба слова имени гостя подходят ученику st (сокращение фамилии и опечатка не мешают) и никому больше в группе (accounts.js)
+export function isHim(students, st, name) {
+  const typed = nameWords(name).slice(0, 2), near = (a, b) => oneEdit(a, b) || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+  const hit = typed.length ? students.filter((s) => covers(typed, nameWords(s.fullName), near)) : [];
+  return hit.length === 1 && hit[0].id === st.id;
+}
 export function matchName(students, name) {
   const typed = nameWords(name).slice(0, 2);
   if (typed.length < 2 || !Array.isArray(students)) return null;

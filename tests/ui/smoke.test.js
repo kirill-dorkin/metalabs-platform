@@ -368,6 +368,32 @@ ui('ученик в Wi-Fi класса: вход один раз — дальш�
   assert.deepEqual(errors(), []);
 });
 
+// 02.01: смотрел урок гостем, потом на том же телефоне открыл свою личную ссылку. Номер устройства стирался раньше, чем доходил до сервера
+ui('гость урока открыл свою личную ссылку: время гостя становится его временем', async () => {
+  const { getDb } = await import('../../server/db.js'), KEYS = ['mlp_me', 'mlp_acc', 'mlp_who', 'mlp_device'];
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI гость и ссылка', students: 'Асанова Жылдыз\nТоктосунов Данияр', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id }), { token } = await call('POST', `/api/teacher/students/${g.students[1].id}/report-link`, {});
+  await open('/me/', { teacher: false });
+  const keep = await evaluate(`JSON.stringify(${JSON.stringify(KEYS)}.map((k) => localStorage.getItem(k)))`);
+  try {
+    await evaluate(`${JSON.stringify(KEYS)}.forEach((k) => localStorage.removeItem(k))`);
+    await open(`/js/14/?live=${room.code}`, { teacher: false });
+    assert.ok(await waitFor("document.querySelector('#attGuest')"), 'кнопка «Я гость»');
+    await evaluate("document.querySelector('#attGuest').click()");
+    assert.ok(await waitFor("document.querySelector('#gName')"));
+    await evaluate("document.querySelector('#gName').value = 'Данияр Токтосун'; document.querySelector('#gOk').click()");
+    assert.ok(await waitFor("/Вы гость/.test(document.querySelector('.att-chip')?.innerText || '')"), 'плашка гостя');
+    const whose = async () => (await (await getDb()).get('SELECT student_id FROM lesson_guests WHERE group_id = ?', [g.id])).student_id;
+    assert.equal(await whose(), null);
+    await open('/me/?k=' + token, { teacher: false });
+    for (let i = 0; i < 40 && !(await whose()); i++) await sleep(100);
+    assert.equal(await whose(), g.students[1].id);
+    assert.deepEqual(errors(), []);
+  } finally {
+    await evaluate(`(() => { const v = ${keep}; ${JSON.stringify(KEYS)}.forEach((k, i) => { if (v[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, v[i]); }); })()`);
+  }
+});
+
 ui('режим «сам»: ответ — только после своего варианта («Как думаете», «Заполните пропуски»)', async () => {
   await open('/html/11/?self#' + slideNo('html/11', (x) => x.type === 'guess')); // «Как видит ученик» (без ссылки группы ученику урок не открывается)
   assert.ok(await waitFor("document.querySelector('.guess-card')"));
@@ -1958,6 +1984,7 @@ ui('кабинет родителя: вход номером и 0000, свой �
   await crm.apply('students', 'student.sale', ev(900101, 'UiPa01', 'Асанова Айпери'));
   await crm.apply('students', 'student.sale', ev(900102, 'UiPa02', 'Бекова Бермет'));
   await crm.apply('students', 'student.sale.blocked', ev(900103, 'UiPa02', 'Бекова Бермет', { type: 'student.sale.blocked', reason: 'payment_overdue' }));
+  await crm.apply('payments', 'payment.overdue', { id: 900105, type: 'payment.overdue', at: new Date().toISOString(), code: 'UiPa02', name: 'Бермет', phone: null, kind: 'overdue', days: 2, text: 'x', payment: { title: 'Месяц 4', amount: 10000, due: new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10) } });
   const ids = [(await call('POST', '/api/manager/accounts/codes/UiPa01/place', { groupId: g.id })).studentId, (await call('POST', '/api/manager/accounts/codes/UiPa02/place', { groupId: g.id })).studentId];
   assert.ok(ids.every(Boolean), 'оба ребёнка в группе');
   await (await getDb()).run('UPDATE students SET parent_phone = ? WHERE id IN (?, ?)', ['+996 700 444 333', ...ids]);
@@ -2000,6 +2027,9 @@ ui('кабинет родителя: вход номером и 0000, свой �
     await sleep(1600);
     assert.ok(await waitFor("document.querySelector('.me-h1')?.innerText === 'Бекова Бермет' && /Доступ приостановлен/.test(document.querySelector('.callout.red')?.innerText || '')"), 'второй ребёнок: доступ приостановлен');
     assert.match(await evaluate("document.querySelector('.callout.red').innerText"), /просрочена оплата/);
+    // 02.01: доступ закрыт и взнос просрочен: заплатившему родителю не говорим, что делать ничего не надо
+    const pay = await evaluate("document.querySelector('.pa-mods').closest('.me-card').innerText");
+    assert.match(pay, /Уже оплатили, а доступ закрыт: напишите менеджеру/); assert.doesNotMatch(pay, /можно не учитывать/);
     assert.equal(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), true, 'без прокрутки вбок');
     // устройство помнит родителя: /me/ сразу ведёт в его кабинет
     await open('/me/', { teacher: false });

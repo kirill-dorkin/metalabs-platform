@@ -17,7 +17,8 @@ import * as crmEvents from './crm-events.js';
 import { CRM } from './history.js';
 import * as enter from './enter.js';
 import { reportLink } from './summary.js';
-import { bindDevice, parseName, fullOf, forgetGroup, MODES, updateStudent, draftKey } from './groups.js';
+import { bindDevice, parseName, fullOf, forgetGroup, MODES, updateStudent, draftKey, isHim, get as groupOf } from './groups.js';
+import { toRussian } from './latin.js';
 import { nameKey } from './lesson.js';
 import * as mail from './mail.js';
 import * as parents from './parents.js';
@@ -223,8 +224,11 @@ export async function knowDevice(st, device) {
   const dev = cut(device);
   if (!dev || Number(st.archived)) return;
   await bindDevice(st.id, st.group_id, dev);
-  // до входа был на уроке гостем с этого телефона: это время его (27.12)
-  if (await (await getDb()).get('SELECT 1 AS x FROM lesson_guests WHERE device = ? AND group_id = ? AND student_id IS NULL', [dev, st.group_id])) await (await import('./attendance.js')).guestsToStudent(st.group_id, st.id, dev);
+  // до входа был на уроке гостем с этого телефона: это время его (27.12). Гостем здесь назвался кто-то другой (общий компьютер): время не его
+  const was = await (await getDb()).all('SELECT name FROM lesson_guests WHERE device = ? AND group_id = ? AND student_id IS NULL', [dev, st.group_id]);
+  if (!was.length) return;
+  const { students } = await groupOf(st.group_id), his = was.filter((x) => isHim(students, st, /[A-Za-z]/.test(x.name) ? toRussian(x.name) : x.name));
+  if (his.length) await (await import('./attendance.js')).guestsToStudent(st.group_id, st.id, his.length === was.length ? dev : '');
 }
 
 // Где ученик сейчас: нужен код / заблокирован / ждёт группу / готов (k — ключ кабинета, тот же, что у личной ссылки).

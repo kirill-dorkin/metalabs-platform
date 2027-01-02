@@ -92,14 +92,15 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   if (ex) next.excuse = ex.reason;
   // программа пройдена: пары в расписании ещё стоят, а урока на них не будет (02.01)
   const soonAt = !next && plan[0] && !(p.set && p.done >= p.total) ? plan[0].at : null;
-  const changed = gone ? [] : await sessions.newsOf(group, now, plan, Number(st.joined_at) || Number(st.created_at) || 0);
+  const changed = gone ? [] : await sessions.newsOf(group, now, Number(st.joined_at) || Number(st.created_at) || 0);
   const passed = Object.fromEntries((await passedLinks(group.id, now)).map((x) => [x.lesson, x]));
   // оценки и работы (22.12, SPEC.md §7.35): тест урока обязателен и открывает ДЗ; оценки уроков и модулей; что подтянуть
   const full = await groups.get(group.id, { withArchived: true });
   const me = [...full.students, ...(full.archivedStudents || [])].find((x) => x.id === st.id);
   const joined = me.joinedAt || me.createdAt || 0, before0 = beforeJoin(p, full.createdAt, joined);
-  // программа глазами ученика: пройденное в прежней группе остаётся пройденным (02.01: после перевода и объединения было «0 из 88»)
-  const mineP = { ...p, tracks: p.tracks.map((t) => ({ ...t, lessons: t.lessons.map((l) => { const o = own.get(l.id); return o && (!l.done || before0(l)) ? { ...l, done: true, date: o.date, source: o.source, own: true } : l; }) })) };
+  // программа глазами ученика: пройденное в прежней группе остаётся пройденным и с той же датой (02.01: после перевода и объединения было
+  // «0 из 88»). again: новая группа провела тот же урок уже при нём; долг и срок считаются от этого дня, как и раньше (grades.js)
+  const mineP = { ...p, tracks: p.tracks.map((t) => ({ ...t, lessons: t.lessons.map((l) => { const o = own.get(l.id), his = l.done && !before0(l) && !groups.isAway(me, l.date); return o && !(his && groups.isAway(me, o.date)) ? { ...l, done: true, date: o.date, source: o.source, own: true, ...(his ? { again: l.date } : {}) } : l; }) })) };
   const gr = await grades.forStudent(me, full, now, { p: mineP, till: await deadlines.ofGroup(full, p, now) });
   const grOf = Object.fromEntries(gr.lessons.map((x) => [x.lessonId, x]));
   const testOk = new Set(rep.lessons.filter((x) => x.test?.passed).map((x) => x.lessonId));
@@ -119,7 +120,8 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   // без единой записи об ученике (проведён без трансляции): иначе «Заданий» нет, а через неделю двойка (27.12)
   const sent = (x) => ['joint', 'homework'].some((k) => x?.parts[k] && !x.parts[k].missing);
   const seen = new Set(rep.lessons.map((l) => l.lessonId));
-  const rows = [...rep.lessons, ...await Promise.all(gr.lessons.filter((x) => !seen.has(x.lessonId)).map(async (x) => ({ lessonId: x.lessonId, name: x.name, date: x.date || 0, att: null, test: null, polls: null, self: null, practice: null, live: false, signals: [],
+  const ownAt = new Map(mineP.tracks.flatMap((t) => t.lessons).filter((l) => l.own && !l.again && l.date).map((l) => [l.id, l.date])); // урок прежней группы: день, когда его вела она
+  const rows = [...rep.lessons.map((l) => ({ ...l, date: ownAt.get(l.lessonId) || l.date })), ...await Promise.all(gr.lessons.filter((x) => !seen.has(x.lessonId)).map(async (x) => ({ lessonId: x.lessonId, name: x.name, date: x.date || 0, att: null, test: null, polls: null, self: null, practice: null, live: false, signals: [],
     recording: await recordings.ofStudent(group.id, own.get(x.lessonId)?.groupId, x.lessonId) })))].sort((a, b) => b.date - a.date);
   const openPath = (id) => `/api/me/${encodeURIComponent(token)}/open/${id}`; // презентация «сам», без ссылки группы
   const lessons = await Promise.all(rows.filter((l) => l.lessonId && (held.has(l.lessonId) || own.has(l.lessonId) || sent(grOf[l.lessonId]))).map(async (l) => {

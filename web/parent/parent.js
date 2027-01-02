@@ -77,7 +77,9 @@ function payHtml(c) {
   const rem = p.reminders.map((r) => `<li><span>${esc(r.title)}: ${Number(r.amount).toLocaleString('ru-RU')} сом<br><small>${esc(dueText(r))}</small></span>${r.overdue ? '<span class="sm-pill bad">просрочено</span>' : ''}</li>`).join('');
   return `<section class="me-card"><h2>Оплата</h2>
     ${p.blocked ? `<div class="callout red" role="status"><b>Доступ приостановлен</b>: ${esc(p.reason)}. Прогресс ребёнка сохранён, доступ вернётся после оплаты.</div>` : rem ? '' : `<p><span class="sm-pill good">${esc(STAGE[p.stage] || 'доступ открыт')}</span></p>`}
-    ${rem ? `<ul class="pa-mods">${rem}</ul><p class="me-hint">Уже оплатили: это напоминание можно не учитывать, оно пришло раньше.</p>` : ''}</section>`;
+    ${rem ? `<ul class="pa-mods">${rem}</ul>` : ''}
+    ${p.blocked ? `<p class="me-hint">Уже оплатили, а доступ закрыт: <a href="${wa(`Здравствуйте! Оплата внесена, а доступ закрыт. Ученик: ${c.name}.`)}" target="_blank" rel="noopener">напишите менеджеру</a>.</p>`
+    : rem ? '<p class="me-hint">Уже оплатили: это напоминание можно не учитывать, оно пришло раньше.</p>' : ''}</section>`;
 }
 
 function studyHtml(c) {

@@ -5,8 +5,12 @@ const KEYS = ['mlp_me', 'mlp_acc', 'mlp_who', 'mlp_device', 'ml-pc-device', 'mlq
 const STARTS = ['ml_me:', 'ml_place:', 'ml_vpn:', 'ml_prep_seen:', 'ml_att_skip:', 'ml_away:', 'mlp_missed_'];
 
 export function forgetStudent() {
+  // никто не входил, урок смотрели гостем: номер устройства остаётся, по нему сервер отдаёт время гостя тому, кто сейчас входит
+  // (accounts.js knowDevice). Раньше номер стирался первым, и время гостя не засчитывалось никому
+  let guest = false;
+  try { guest = !['mlp_me', 'mlp_acc', 'mlp_who'].some((k) => window.localStorage.getItem(k)); } catch { /* браузер без памяти */ }
   for (const box of ['localStorage', 'sessionStorage']) {
-    try { for (const k of Object.keys(window[box])) if (KEYS.includes(k) || STARTS.some((s) => k.startsWith(s))) window[box].removeItem(k); } catch { /* браузер без памяти */ }
+    try { for (const k of Object.keys(window[box])) if ((KEYS.includes(k) && !(guest && k === 'mlp_device')) || STARTS.some((s) => k.startsWith(s))) window[box].removeItem(k); } catch { /* браузер без памяти */ }
   }
 }
 // «Выйти»: вместе с учеником забываем и родителя, иначе вместо входа открывался его кабинет
