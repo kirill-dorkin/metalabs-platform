@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* ночь: на <html> стоит класс dark */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-brand: #b45309;
+}

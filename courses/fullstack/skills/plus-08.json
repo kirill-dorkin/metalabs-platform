@@ -1,10 +1,209 @@
 [
  {
-  "id": "tailwind.stub2",
-  "title": "Адаптив, тёмная тема и свои цвета",
-  "can": "Делает: Адаптив, тёмная тема и свои цвета",
-  "kind": "rule",
-  "needs": [],
-  "items": []
+  "id": "tw.responsive",
+  "title": "Вид для телефона и ноутбука",
+  "can": "Пишет классы сначала для телефона и добавляет вид для широких экранов приставками sm:, md:, lg:",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.layout",
+   "css.media",
+   "css.mobile-first"
+  ],
+  "trap": "Думают, что sm: это «только на телефоне»",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "На телефоне одна колонка, от 768px две.",
+    "code": "<ul className=\"___ gap-4 ___:grid-cols-2\">\n  <li>Театр</li>\n  <li>Футбол</li>\n</ul>",
+    "fills": [
+     "grid",
+     "md"
+    ],
+    "extra": [
+     "flex",
+     "sm"
+    ],
+    "explain": "md: работает от 768px.",
+    "lang": "ts",
+    "id": "tw-responsive-a"
+   },
+   {
+    "type": "choice",
+    "text": "p-4 lg:p-8. Какой отступ на ширине 900px?",
+    "options": [
+     "32px",
+     "0",
+     "16px",
+     "48px"
+    ],
+    "explain": "lg: работает от 1024px, на 900 берётся p-4, это 16px.",
+    "id": "tw-responsive-b",
+    "correct": 2
+   }
+  ]
+ },
+ {
+  "id": "tw.dark",
+  "title": "Ночной вид",
+  "can": "Добавляет элементам ночной фон и цвет текста приставкой dark:",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.look"
+  ],
+  "trap": "Меняют ночью фон и забывают цвет текста",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Ночью фон тёмный, текст белый.",
+    "code": "<main className=\"bg-white ___:bg-slate-900 dark:___-white\">\n  Кружки\n</main>",
+    "fills": [
+     "dark",
+     "text"
+    ],
+    "extra": [
+     "night",
+     "bg"
+    ],
+    "explain": "Ночной класс пишут рядом с дневным, с приставкой dark:.",
+    "lang": "ts",
+    "id": "tw-dark-a"
+   }
+  ]
+ },
+ {
+  "id": "tw.dark.button",
+  "title": "Кнопка «День / ночь»",
+  "can": "Переключает тёмную тему своей кнопкой: класс dark на html и строка @custom-variant",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.dark",
+   "tw.component"
+  ],
+  "trap": "Ставят класс dark на html без @custom-variant: страница не темнеет",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Кнопка ставит и убирает класс dark на теге html.",
+    "code": "<button onClick={() =>\n  document.documentElement.classList.___(\"___\")}>\n  День / ночь\n</button>",
+    "fills": [
+     "toggle",
+     "dark"
+    ],
+    "extra": [
+     "add",
+     "night"
+    ],
+    "explain": "toggle ставит класс, если его нет, и убирает, если есть.",
+    "lang": "ts",
+    "id": "tw-dark-button-a"
+   }
+  ]
+ },
+ {
+  "id": "tw.theme",
+  "title": "Свои цвета и шрифт",
+  "can": "Заводит свой цвет и шрифт в @theme и пользуется их классами",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.setup",
+   "css.color"
+  ],
+  "trap": "Пишут имя без --color-: класс bg-brand не появляется",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Заведите цвет brand.",
+    "code": "@___ {\n  --___-brand: #6b2d8f;\n}",
+    "fills": [
+     "theme",
+     "color"
+    ],
+    "extra": [
+     "media",
+     "bg"
+    ],
+    "explain": "Имя цвета в @theme начинается с --color-.",
+    "lang": "css",
+    "id": "tw-theme-a"
+   },
+   {
+    "type": "choice",
+    "text": "В @theme есть --color-night. Каким классом покрасить буквы?",
+    "options": [
+     "`text-night`",
+     "`color-night`",
+     "`bg-night`",
+     "`night`"
+    ],
+    "explain": "text красит буквы, bg красит фон.",
+    "id": "tw-theme-b",
+    "correct": 0
+   }
+  ]
+ },
+ {
+  "id": "tw.group",
+  "title": "Карточка под мышкой и выключенная кнопка",
+  "can": "Меняет элемент внутри карточки через group-hover: и вид выключенной кнопки через disabled:",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.states"
+  ],
+  "trap": "Пишут group-hover: и забывают group на родителе",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Мышь над карточкой: название подчёркнуто.",
+    "code": "<li className=\"___ p-4\">\n  <h2 className=\"___:underline\">Театр</h2>\n</li>",
+    "fills": [
+     "group",
+     "group-hover"
+    ],
+    "extra": [
+     "parent",
+     "card-hover"
+    ],
+    "explain": "group стоит на карточке, group-hover: у названия.",
+    "lang": "ts",
+    "id": "tw-group-a"
+   }
+  ]
+ },
+ {
+  "id": "tw.button",
+  "title": "Кнопка с видами",
+  "can": "Делает общую кнопку: общие классы в компоненте, классы каждого вида в объекте",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.component",
+   "tw.states",
+   "react.props",
+   "react.children"
+  ],
+  "trap": "Собирают класс из prop: bg-${variant}",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Кнопка берёт классы своего вида из объекта.",
+    "code": "const looks = {\n  main: \"bg-sky-700 text-white\",\n  quiet: \"bg-slate-200\",\n};\n\nfunction Button({ variant, children }: ButtonProps) {\n  return <button className={___[___]}>{children}</button>;\n}",
+    "fills": [
+     "looks",
+     "variant"
+    ],
+    "extra": [
+     "children",
+     "main"
+    ],
+    "explain": "looks[variant] это готовый список классов нужного вида.",
+    "lang": "ts",
+    "id": "tw-button-a"
+   }
+  ]
  }
 ]

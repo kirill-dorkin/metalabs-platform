@@ -1,0 +1,191 @@
+{
+ "skills": {
+  "responsive": "Ширина экрана",
+  "dark": "Тёмная тема",
+  "theme": "Свои цвета и шрифт",
+  "group": "Карточка и выключенная кнопка",
+  "button": "Общая кнопка"
+ },
+ "questions": [
+  {
+   "id": "sm",
+   "skill": "responsive",
+   "slide": "responsive",
+   "type": "single",
+   "text": "text-3xl sm:text-6xl. Какой размер на телефоне шириной 375px?",
+   "options": [
+    "text-6xl",
+    "text-3xl",
+    "Средний между ними",
+    "Размер из браузера"
+   ],
+   "correct": 1,
+   "explain": "sm: работает от 640px. Телефон уже, он берёт класс без приставки."
+  },
+  {
+   "id": "cols",
+   "skill": "responsive",
+   "slide": "responsive",
+   "type": "single",
+   "text": "grid md:grid-cols-2 lg:grid-cols-3. Сколько колонок на ширине 800px?",
+   "options": [
+    "Одна",
+    "Три",
+    "Две",
+    "Шесть"
+   ],
+   "correct": 2,
+   "explain": "md: от 768px уже работает, lg: от 1024px ещё нет."
+  },
+  {
+   "id": "phone",
+   "skill": "responsive",
+   "slide": "responsive",
+   "type": "single",
+   "text": "Где пишут вид для телефона?",
+   "options": [
+    "В классах без приставки",
+    "В классах с sm:",
+    "В классах с mobile:",
+    "В отдельном файле"
+   ],
+   "correct": 0,
+   "explain": "Класс без приставки работает на любой ширине, приставки добавляют вид для экранов шире."
+  },
+  {
+   "id": "system",
+   "skill": "dark",
+   "slide": "dark",
+   "type": "single",
+   "text": "В проекте только @import \"tailwindcss\". Когда работает dark:bg-slate-900?",
+   "options": [
+    "Вечером по часам",
+    "Когда экран узкий",
+    "Когда на html класс dark",
+    "Когда в системе тёмная тема"
+   ],
+   "correct": 3,
+   "explain": "Без настройки dark: слушает систему телефона или компьютера."
+  },
+  {
+   "id": "toggle",
+   "skill": "dark",
+   "slide": "dark",
+   "type": "single",
+   "text": "Кнопка ставит класс dark на html, а страница не темнеет. Что добавить в index.css?",
+   "options": [
+    "Строку @theme dark",
+    "Строку @custom-variant dark",
+    "Строку @media dark",
+    "Второй @import"
+   ],
+   "correct": 1,
+   "explain": "@custom-variant говорит: dark: работает внутри элемента с классом dark."
+  },
+  {
+   "id": "text",
+   "skill": "dark",
+   "slide": "dark",
+   "type": "single",
+   "text": "bg-white dark:bg-slate-900, текст чёрный. Что добавить, чтобы ночью он читался?",
+   "options": [
+    "text-white",
+    "hover:text-white",
+    "dark:text-white",
+    "dark:bg-white"
+   ],
+   "correct": 2,
+   "explain": "Сменили фон ночью, меняем и цвет текста, только для ночи."
+  },
+  {
+   "id": "name",
+   "skill": "theme",
+   "slide": "theme",
+   "type": "single",
+   "text": "Какая строка в @theme создаёт класс bg-club?",
+   "options": [
+    "--color-club: #0f766e;",
+    "--club: #0f766e;",
+    "--bg-club: #0f766e;",
+    "club-color: #0f766e;"
+   ],
+   "correct": 0,
+   "explain": "Начало --color- говорит Tailwind, что это цвет."
+  },
+  {
+   "id": "font",
+   "skill": "theme",
+   "slide": "theme",
+   "type": "single",
+   "text": "В @theme есть --font-title: Georgia, serif. Какой класс включает этот шрифт?",
+   "options": [
+    "text-title",
+    "title-font",
+    "font-georgia",
+    "font-title"
+   ],
+   "correct": 3,
+   "explain": "Класс это имя переменной без двух дефисов в начале."
+  },
+  {
+   "id": "group",
+   "skill": "group",
+   "slide": "group",
+   "type": "single",
+   "text": "Мышь на карточке, название внутри должно подчеркнуться. Что написать?",
+   "options": [
+    "hover:underline на карточке, group на названии",
+    "group-hover:underline на карточке и на названии",
+    "group на карточке, group-hover:underline на названии",
+    "hover:underline и на карточке, и на названии"
+   ],
+   "correct": 2,
+   "explain": "group помечает родителя, group-hover: стоит у того, что меняется."
+  },
+  {
+   "id": "disabled",
+   "skill": "group",
+   "slide": "group",
+   "type": "single",
+   "text": "Кнопка должна быть бледной, только пока она выключена. Какой класс?",
+   "options": [
+    "opacity-50",
+    "disabled:opacity-50",
+    "hover:opacity-50",
+    "off:opacity-50"
+   ],
+   "correct": 1,
+   "explain": "disabled: работает, пока у кнопки есть атрибут disabled."
+  },
+  {
+   "id": "variant",
+   "skill": "button",
+   "slide": "button",
+   "type": "single",
+   "text": "Где хранить классы двух видов кнопки?",
+   "options": [
+    "В объекте, имена классов целиком",
+    "В строке bg-${variant}-500",
+    "В каждом месте, где кнопка",
+    "В tailwind.config.js"
+   ],
+   "correct": 0,
+   "explain": "Компонент берёт из объекта список по имени вида. Склеенное имя Tailwind не найдёт."
+  },
+  {
+   "id": "third",
+   "skill": "button",
+   "slide": "button",
+   "type": "single",
+   "text": "В компоненте Button виды main и quiet. Нужен красный вид. Что сделать?",
+   "options": [
+    "Написать второй компонент и выбирать его в App.tsx",
+    "Скопировать кнопку и поменять в копии цвет фона",
+    "Поменять цвет у main и добавить ещё один prop",
+    "Добавить строку в объект видов и слово в тип"
+   ],
+   "correct": 3,
+   "explain": "Общая часть не меняется, добавляется только новый список классов и его имя."
+  }
+ ]
+}

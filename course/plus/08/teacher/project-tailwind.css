@@ -1,0 +1,13 @@
+/* Запас классов для «Поменяйте сами» и готовый файл проекта. Поменяли классы в index.html: соберите заново из папки teacher
+   (пакеты tailwindcss и @tailwindcss/cli 4.3.5): npx @tailwindcss/cli -i project-tailwind.css -o ../project/tailwind.css */
+@import "../project/theme.css" source(none);
+@source "../project/index.html";
+@source "../project/card.js";
+@source inline("{dark:,group-hover:,}{bg,text}-{club,night,lime,white,black}");
+@source inline("{dark:,group-hover:,}bg-{slate,sky,emerald,amber,rose,violet}-{100,200,300,400,500,600,700,800,900,950}");
+@source inline("{dark:,}text-{slate,sky,emerald,amber,rose,violet}-{100,200,300,400,500,600,700,800,900,950}");
+@source inline("{sm:,}text-{lg,xl,2xl,3xl,4xl,5xl,6xl,7xl}");
+@source inline("{sm:,}grid-cols-{1,2,3}");
+@source inline("{p,mt,gap}-{1,2,3,4,5,6,8,10}");
+@source inline("rounded-{none,md,xl,3xl,full}");
+@source inline("disabled:opacity-{25,50,75}");

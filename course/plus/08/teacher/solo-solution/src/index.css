@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+@theme {
+  --color-lamp: #fde047;
+  --font-display: Georgia, serif;
+}

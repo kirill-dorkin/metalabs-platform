@@ -3,12 +3,48 @@
  "no": 2,
  "name": "Tailwind #2",
  "title": "Адаптив, тёмная тема и свои цвета",
- "hw": "Адаптив, тёмная тема и свои цвета",
+ "hw": "Турнир «Кубок города»",
+ "deck": "plus/08",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "tailwind.stub2"
+  "tw.responsive",
+  "tw.dark",
+  "tw.dark.button",
+  "tw.theme",
+  "tw.group",
+  "tw.button"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "responsive": [
+   "tw.responsive"
+  ],
+  "dark": [
+   "tw.dark",
+   "tw.dark.button"
+  ],
+  "theme": [
+   "tw.theme"
+  ],
+  "group": [
+   "tw.group"
+  ],
+  "button": [
+   "tw.button"
+  ]
+ },
+ "quiz": {
+  "sm": "tw.responsive",
+  "cols": "tw.responsive",
+  "phone": "tw.responsive",
+  "system": "tw.dark",
+  "toggle": "tw.dark.button",
+  "text": "tw.dark",
+  "name": "tw.theme",
+  "font": "tw.theme",
+  "group": "tw.group",
+  "disabled": "tw.group",
+  "variant": "tw.button",
+  "third": "tw.button"
+ }
 }

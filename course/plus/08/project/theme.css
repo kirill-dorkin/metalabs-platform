@@ -1,0 +1,12 @@
+/* Отсюда собран tailwind.css. Свои цвета и шрифт пишут в @theme. */
+@import "tailwindcss";
+
+/* dark: работает, когда на <html> стоит класс dark */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-club: #0f766e;
+  --color-night: #111c3d;
+  --color-lime: #bef264;
+  --font-display: Impact, "Arial Narrow", sans-serif;
+}

@@ -1,0 +1,191 @@
+{
+ "skills": {
+  "utility": "Класс Tailwind",
+  "setup": "Подключение",
+  "look": "Отступы, цвет, текст",
+  "layout": "Ряд и сетка",
+  "states": "Состояния и компонент"
+ },
+ "questions": [
+  {
+   "id": "read",
+   "skill": "utility",
+   "slide": "utility",
+   "type": "single",
+   "text": "Что делает класс mt-6?",
+   "options": [
+    "Шрифт 6px",
+    "Шесть колонок",
+    "Отступ сверху 24px",
+    "Отступ внутри 6px"
+   ],
+   "correct": 2,
+   "explain": "mt это margin-top, 6 шагов по 4px дают 24px."
+  },
+  {
+   "id": "who",
+   "skill": "utility",
+   "slide": "utility",
+   "type": "single",
+   "text": "Кто пишет правило .flex { display: flex; } в проекте с Tailwind?",
+   "options": [
+    "Вы, в index.css",
+    "Tailwind, когда нашёл класс",
+    "Браузер, при загрузке",
+    "React, при отрисовке"
+   ],
+   "correct": 1,
+   "explain": "Tailwind читает файлы, находит классы и создаёт для них правила."
+  },
+  {
+   "id": "plugin",
+   "skill": "setup",
+   "slide": "setup",
+   "type": "single",
+   "text": "В index.css есть @import \"tailwindcss\", заголовки стали мелкими, а bg-rose-700 не красит. Что забыли?",
+   "options": [
+    "Плагин tailwindcss() в настройках Vite",
+    "Файл настроек tailwind.config.js",
+    "Пакет react-dom в package.json",
+    "Атрибут style у каждого тега"
+   ],
+   "correct": 0,
+   "explain": "Строка @import убрала стили браузера, а классы создаёт плагин."
+  },
+  {
+   "id": "line",
+   "skill": "setup",
+   "slide": "setup",
+   "type": "single",
+   "text": "Какая строка подключает Tailwind 4 в файле стилей?",
+   "options": [
+    "@tailwind base;",
+    "@import \"tailwindcss\";",
+    "@use \"tailwind.css\";",
+    "@config \"tailwind\";"
+   ],
+   "correct": 1,
+   "explain": "В версии 4 достаточно одной строки @import. @tailwind base это прежняя версия 3."
+  },
+  {
+   "id": "small",
+   "skill": "setup",
+   "slide": "setup",
+   "type": "single",
+   "text": "Подключили Tailwind, и h1 стал размером с обычный текст. Почему?",
+   "options": [
+    "Сломался React и его стили",
+    "Не загрузился шрифт",
+    "Опечатка в имени тега",
+    "Tailwind убрал стили браузера"
+   ],
+   "correct": 3,
+   "explain": "Размер и толщину заголовка теперь задают классы: text-3xl, font-bold."
+  },
+  {
+   "id": "step",
+   "skill": "look",
+   "slide": "look",
+   "type": "single",
+   "text": "Нужен отступ внутри 32px. Какой класс?",
+   "options": [
+    "p-32",
+    "m-8",
+    "p-8",
+    "p-4"
+   ],
+   "correct": 2,
+   "explain": "Шаг 4px: 32 : 4 = 8. p это отступ внутри, m снаружи."
+  },
+  {
+   "id": "color",
+   "skill": "look",
+   "slide": "look",
+   "type": "single",
+   "text": "Нужны белые буквы на тёмно-синем фоне. Какие классы?",
+   "options": [
+    "bg-sky-900 text-white",
+    "text-sky-900 bg-white",
+    "sky-900 white-text",
+    "bg-white-sky text-900"
+   ],
+   "correct": 0,
+   "explain": "bg красит фон, text красит буквы. Оттенок 900 тёмный."
+  },
+  {
+   "id": "row",
+   "skill": "layout",
+   "slide": "layout",
+   "type": "single",
+   "text": "Название слева, цена справа, в одной строке. Какие классы у родителя?",
+   "options": [
+    "grid gap-4",
+    "justify-between",
+    "text-right",
+    "flex justify-between"
+   ],
+   "correct": 3,
+   "explain": "flex ставит детей в ряд, justify-between разводит по краям. Без flex второй класс не работает."
+  },
+  {
+   "id": "grid",
+   "skill": "layout",
+   "slide": "layout",
+   "type": "single",
+   "text": "Написали className=\"grid-cols-3 gap-4\", а карточки стоят столбиком. Почему?",
+   "options": [
+    "Нужно меньше карточек",
+    "Нет класса grid",
+    "Нет класса flex",
+    "gap мешает колонкам"
+   ],
+   "correct": 1,
+   "explain": "Сетку включает grid, то есть display: grid. grid-cols-3 только задаёт колонки."
+  },
+  {
+   "id": "hover",
+   "skill": "states",
+   "slide": "states",
+   "type": "single",
+   "text": "Кнопка должна темнеть под мышкой. Что написать?",
+   "options": [
+    "bg-sky-700 hover:bg-sky-800",
+    "hover:bg-sky-700 bg-sky-800",
+    "bg-sky-700 hover: bg-sky-800",
+    "bg-sky-700 on-hover-800"
+   ],
+   "correct": 0,
+   "explain": "Обычный вид без приставки, вид под мышкой с hover: и без пробела."
+  },
+  {
+   "id": "glue",
+   "skill": "states",
+   "slide": "states",
+   "type": "single",
+   "text": "className={`bg-${color}-500`}, в color лежит \"red\". Фона нет. Почему?",
+   "options": [
+    "Нужен файл .css",
+    "Красного цвета нет",
+    "Имя bg-red-500 не написано целиком",
+    "React не понимает скобки"
+   ],
+   "correct": 2,
+   "explain": "Tailwind ищет в файлах готовые имена и код не запускает. Пишите классы целиком."
+  },
+  {
+   "id": "repeat",
+   "skill": "states",
+   "slide": "states",
+   "type": "single",
+   "text": "Одна и та же кнопка с длинным списком классов стоит в 12 местах. Что сделать?",
+   "options": [
+    "Копировать дальше",
+    "Вынести кнопку в компонент",
+    "Убрать половину классов",
+    "Перейти на style в теге"
+   ],
+   "correct": 1,
+   "explain": "Компонент хранит список один раз. Поправили в нём, изменились все кнопки."
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Карточка игрока днём и ночью</title>
+  <link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="min-h-screen bg-sky-200 p-4 transition-colors dark:bg-slate-950">
+  <button id="theme" class="mx-auto block rounded-full bg-white px-6 py-2 font-bold text-slate-900 dark:bg-slate-800 dark:text-white">Включить ночь</button>
+
+<!-- ▸ 1 -->
+<main class="group mx-auto mt-4 max-w-xl rounded-3xl bg-white p-6
+  dark:bg-night dark:text-white">
+<!-- ◂ -->
+
+<!-- ▸ 2 -->
+  <div class="rounded-xl bg-club p-4 transition
+    group-hover:bg-lime dark:bg-slate-800">
+<!-- ◂ -->
+    <svg class="mx-auto block w-full max-w-sm" viewBox="0 0 320 180" role="img" aria-label="Стадион, игрок с номером 10 и мяч">
+      <path class="fill-sky-300 dark:fill-slate-950" d="M0 0h320v180H0z"/>
+      <circle class="fill-amber-300 dark:fill-slate-200" cx="262" cy="38" r="18"/>
+      <g class="opacity-0 dark:opacity-100" fill="#fff"><circle cx="40" cy="22" r="2"/><circle cx="96" cy="36" r="1.5"/><circle cx="206" cy="18" r="2"/><circle cx="300" cy="70" r="1.5"/><path opacity=".16" d="M22 52l88 128H0V52zM298 52l-88 128h110V52z"/></g>
+      <path class="fill-slate-500 dark:fill-slate-700" d="M0 78l60-10h200l60 10v44H0z"/>
+      <path class="fill-slate-700 dark:fill-slate-900" d="M0 96h320v6H0zM0 112h320v6H0z"/>
+      <path fill="#334155" d="M18 48h10v76H18zM292 48h10v76h-10zM8 38h30v14H8zM282 38h30v14h-30z"/>
+      <path class="fill-slate-300 dark:fill-amber-200" d="M11 41h24v8H11zM285 41h24v8h-24z"/>
+      <path class="fill-green-600 dark:fill-green-900" d="M0 122h320v58H0z"/>
+      <path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" d="M0 150h320"/>
+      <path fill="#fff" d="M143 128h13v36h-13zM165 128h13v36h-13z"/><path fill="#0f172a" d="M140 160h18v9h-18zM163 160h18v9h-18z"/>
+      <path fill="#0f172a" d="M138 108h45v28h-19l-3-8-4 8h-19z"/>
+      <path class="fill-club" d="M138 66q22-10 45 0l17 30-13 8-4-8v16h-45V96l-4 8-13-8z"/>
+      <text x="160" y="100" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="700" fill="#fff">10</text>
+      <circle cx="160" cy="46" r="15" fill="#d9a27c"/><path fill="#1f2937" d="M144 46q-2-18 16-19 18 1 16 19-5-9-16-9t-16 9z"/>
+      <circle cx="212" cy="160" r="11" fill="#fff"/><path fill="#0f172a" d="M212 153l6 5-2 7h-8l-2-7z"/>
+    </svg>
+  </div>
+
+<!-- ▸ 3 -->
+  <h1 class="mt-4 font-display text-4xl text-club dark:text-lime
+    sm:text-6xl">Алмаз, 10</h1>
+  <p>Нападающий клуба «Беркут»</p>
+<!-- ◂ -->
+
+<!-- ▸ 4 -->
+  <div class="mt-4 grid gap-4 sm:grid-cols-3">
+    <p class="rounded-xl bg-sky-100 p-4 dark:bg-slate-800">Скорость 91</p>
+    <p class="rounded-xl bg-sky-100 p-4 dark:bg-slate-800">Удар 88</p>
+    <p class="rounded-xl bg-sky-100 p-4 dark:bg-slate-800">Пас 79</p>
+  </div>
+<!-- ◂ -->
+
+<!-- ▸ 5 -->
+  <button id="take" class="mt-4 w-full rounded-xl bg-club p-4 text-white
+    disabled:opacity-50">Взять в команду</button>
+<!-- ◂ -->
+
+</main>
+
+<script src="card.js"></script>
+</body>
+</html>

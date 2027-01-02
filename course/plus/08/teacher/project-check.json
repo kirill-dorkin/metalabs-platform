@@ -1,0 +1,7 @@
+[
+  "const s = () => getComputedStyle(document.querySelector('main')).backgroundColor; if (s() !== 'rgb(255, 255, 255)') return s(); document.querySelector('#theme').click(); return s() === 'rgb(17, 28, 61)' && document.querySelector('#theme').textContent === 'Включить день'",
+  "const f = document.querySelector('main svg').parentElement, css = [...document.styleSheets].map((s) => [...s.cssRules].map((r) => r.cssText).join()).join(); return getComputedStyle(f).backgroundColor === 'rgb(15, 118, 110)' && f.matches('.group .group-hover\\\\:bg-lime') && css.includes('.group-hover\\\\:bg-lime')",
+  "const h = document.querySelector('h1'), s = getComputedStyle(h); return s.color === 'rgb(15, 118, 110)' && s.fontFamily.startsWith('Impact') && s.fontSize === (innerWidth >= 640 ? '60px' : '36px')",
+  "const p = [...document.querySelectorAll('.grid p')].map((x) => x.getBoundingClientRect()); return p.length === 3 && (innerWidth >= 640 ? p[0].top === p[2].top : p[2].top > p[1].top && p[1].top > p[0].top)",
+  "const b = document.querySelector('#take'); if (getComputedStyle(b).opacity !== '1') return 'бледная заранее'; b.click(); return b.disabled && b.textContent === 'Уже в команде' && getComputedStyle(b).opacity === '0.5'"
+]

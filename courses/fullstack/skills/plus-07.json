@@ -1,10 +1,253 @@
 [
  {
-  "id": "tailwind.stub1",
-  "title": "Классы вместо файла стилей",
-  "can": "Делает: Классы вместо файла стилей",
+  "id": "tw.utility",
+  "title": "Класс Tailwind",
+  "can": "Читает список классов Tailwind и называет свойства CSS, которые они задают",
   "kind": "rule",
-  "needs": [],
-  "items": []
+  "needs": [
+   "css.class.many",
+   "react.jsx"
+  ],
+  "trap": "Склеивают имя класса из частей: bg-${color}-500",
+  "gist": "Один класс это одно свойство CSS",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Что делает класс font-bold?",
+    "options": [
+     "Красит фон",
+     "Делает текст жирным",
+     "Ставит текст в ряд",
+     "Убирает отступы"
+    ],
+    "explain": "font-bold это font-weight: 700.",
+    "id": "tw-utility-a",
+    "correct": 1
+   },
+   {
+    "type": "choice",
+    "text": "Какой класс Tailwind найдёт в коде?",
+    "options": [
+     "`bg-${color}-500`",
+     "\"bg-\" + color",
+     "\"bg-red-500\"",
+     "bg + \"red\" + 500"
+    ],
+    "explain": "Tailwind ищет имя класса, написанное целиком.",
+    "id": "tw-utility-b",
+    "correct": 2
+   }
+  ]
+ },
+ {
+  "id": "tw.setup",
+  "title": "Подключить Tailwind к Vite",
+  "can": "Добавляет плагин Tailwind в vite.config.js и строку @import в файл стилей",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.utility",
+   "react.vite",
+   "css.link"
+  ],
+  "trap": "Пишут @import и забывают плагин: стили браузера пропали, а классы не работают",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Добавьте Tailwind в настройки Vite.",
+    "code": "import react from \"@vitejs/plugin-react\";\nimport tailwindcss from \"@tailwindcss/___\";\n\nexport default {\n  ___: [react(), tailwindcss()],\n};",
+    "fills": [
+     "vite",
+     "plugins"
+    ],
+    "extra": [
+     "react",
+     "styles"
+    ],
+    "explain": "Плагин называется @tailwindcss/vite, список плагинов plugins.",
+    "lang": "js",
+    "id": "tw-setup-a"
+   },
+   {
+    "type": "gaps",
+    "text": "Подключите Tailwind в файле стилей.",
+    "code": "@___ \"tailwindcss\";",
+    "fills": [
+     "import"
+    ],
+    "extra": [
+     "media",
+     "tailwind"
+    ],
+    "explain": "В версии 4 нужна одна строка @import.",
+    "lang": "css",
+    "id": "tw-setup-b"
+   }
+  ]
+ },
+ {
+  "id": "tw.look",
+  "title": "Отступы, цвет и текст классами",
+  "can": "Задаёт классами отступы, цвет фона и букв, размер и толщину текста",
+  "kind": "do",
+  "needs": [
+   "tw.utility",
+   "css.padding",
+   "css.margin",
+   "css.color"
+  ],
+  "trap": "Считают число в классе пикселями: p-4 это 16px",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Сколько пикселей в p-6?",
+    "options": [
+     "6",
+     "12",
+     "60",
+     "24"
+    ],
+    "explain": "6 шагов по 4px.",
+    "id": "tw-look-a",
+    "correct": 3
+   },
+   {
+    "type": "gaps",
+    "text": "Отступ внутри 16px, красный фон, белый текст.",
+    "code": "<p className=\"___-4 ___-rose-700 text-white\">\n  900 сом\n</p>",
+    "fills": [
+     "p",
+     "bg"
+    ],
+    "extra": [
+     "m",
+     "text"
+    ],
+    "explain": "p это отступ внутри, bg это фон.",
+    "lang": "ts",
+    "id": "tw-look-b"
+   },
+   {
+    "type": "write",
+    "text": "Напишите тег <p class=\"…\"> с текстом Ура и одним классом: крупный текст 3xl.",
+    "accept": [
+     "<p class=\"text-3xl\">Ура</p>",
+     "<p className=\"text-3xl\">Ура</p>"
+    ],
+    "reject": [
+     "<p class=\"text-3\">Ура</p>",
+     "<p class=\"3xl\">Ура</p>"
+    ],
+    "explain": "Размер текста: text и размер через дефис.",
+    "lang": "html",
+    "id": "tw-look-w"
+   }
+  ]
+ },
+ {
+  "id": "tw.layout",
+  "title": "Ряд и сетка классами",
+  "can": "Ставит элементы в ряд через flex и в колонки через grid, задаёт промежуток",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.look",
+   "css.flex.justify",
+   "css.grid.columns",
+   "css.gap"
+  ],
+  "trap": "Пишут grid-cols-2 без класса grid",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Две равные колонки, между ними 16px.",
+    "code": "<ul className=\"___ grid-cols-___ gap-4\">\n  <li>Танцпол</li>\n  <li>Балкон</li>\n</ul>",
+    "fills": [
+     "grid",
+     "2"
+    ],
+    "extra": [
+     "flex",
+     "50%"
+    ],
+    "explain": "grid включает сетку, grid-cols-2 делает две колонки.",
+    "lang": "ts",
+    "id": "tw-layout-a"
+   },
+   {
+    "type": "gaps",
+    "text": "Название слева, цена справа, по середине высоты.",
+    "code": "<div className=\"___ items-center justify-___\">\n  <h2>Балкон</h2>\n  <b>1400 сом</b>\n</div>",
+    "fills": [
+     "flex",
+     "between"
+    ],
+    "extra": [
+     "grid",
+     "center"
+    ],
+    "explain": "flex ставит в ряд, justify-between разводит по краям.",
+    "lang": "ts",
+    "id": "tw-layout-b"
+   }
+  ]
+ },
+ {
+  "id": "tw.states",
+  "title": "Наведение и фокус",
+  "can": "Меняет вид кнопки под мышкой и при выборе с клавиатуры приставками hover: и focus-visible:",
+  "kind": "do",
+  "proof": "build",
+  "needs": [
+   "tw.look",
+   "css.hover",
+   "css.focus"
+  ],
+  "trap": "Ставят пробел после hover: и класс работает всегда",
+  "items": [
+   {
+    "type": "gaps",
+    "text": "Под мышкой кнопка темнее, после клавиши Tab вокруг неё контур.",
+    "code": "<button className=\"bg-sky-700 ___:bg-sky-800\n  ___:outline-2\">\n  Обновить\n</button>",
+    "fills": [
+     "hover",
+     "focus-visible"
+    ],
+    "extra": [
+     "click",
+     "active-tab"
+    ],
+    "explain": "Приставка говорит, когда работает класс.",
+    "lang": "ts",
+    "id": "tw-states-a"
+   }
+  ]
+ },
+ {
+  "id": "tw.component",
+  "title": "Повтор классов: компонент",
+  "can": "Выносит элемент с длинным списком классов в компонент, когда он повторяется",
+  "kind": "rule",
+  "needs": [
+   "tw.utility",
+   "react.component"
+  ],
+  "trap": "Копируют список классов или собирают его через @apply в новый файл стилей",
+  "gist": "Повторяется список классов: выносим элемент в компонент",
+  "items": [
+   {
+    "type": "choice",
+    "text": "Карточка с десятью классами нужна на трёх страницах. Где хранить классы?",
+    "options": [
+     "В компоненте карточки",
+     "В каждой из трёх страниц",
+     "В атрибуте style",
+     "В файле package.json"
+    ],
+    "explain": "Классы записаны один раз, в компоненте.",
+    "id": "tw-component-a",
+    "correct": 0
+   }
+  ]
  }
 ]

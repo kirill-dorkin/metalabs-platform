@@ -3,12 +3,48 @@
  "no": 1,
  "name": "Tailwind #1",
  "title": "Классы вместо файла стилей",
- "hw": "Классы вместо файла стилей",
+ "hw": "Магазин растений",
+ "deck": "plus/07",
  "draft": true,
- "practice": [],
+ "practice": "legacy",
  "skills": [
-  "tailwind.stub1"
+  "tw.utility",
+  "tw.setup",
+  "tw.look",
+  "tw.layout",
+  "tw.states",
+  "tw.component"
  ],
- "items": [],
- "scenes": []
+ "topics": {
+  "utility": [
+   "tw.utility"
+  ],
+  "setup": [
+   "tw.setup"
+  ],
+  "look": [
+   "tw.look"
+  ],
+  "layout": [
+   "tw.layout"
+  ],
+  "states": [
+   "tw.states",
+   "tw.component"
+  ]
+ },
+ "quiz": {
+  "read": "tw.utility",
+  "who": "tw.utility",
+  "plugin": "tw.setup",
+  "line": "tw.setup",
+  "small": "tw.setup",
+  "step": "tw.look",
+  "color": "tw.look",
+  "row": "tw.layout",
+  "grid": "tw.layout",
+  "hover": "tw.states",
+  "glue": "tw.utility",
+  "repeat": "tw.component"
+ }
 }

@@ -1,0 +1,7 @@
+[
+  "const s = getComputedStyle(document.querySelector('main')); return s.maxWidth === '384px' && s.paddingTop === '24px' && s.borderTopLeftRadius === '24px' && s.backgroundColor !== 'rgba(0, 0, 0, 0)'",
+  "const h = document.querySelector('h1'), s = getComputedStyle(h); return h.textContent === 'Снежный барс' && s.fontSize === '48px' && s.fontWeight === '900' && s.color === 'rgb(255, 255, 255)'",
+  "const p = [...document.querySelectorAll('.flex p')].map((x) => x.getBoundingClientRect()), m = document.querySelector('main').getBoundingClientRect(); return p.length === 2 && p[0].top === p[1].top && Math.abs(p[0].left - m.left - 24) < 1 && Math.abs(m.right - p[1].right - 24) < 1",
+  "const p = [...document.querySelectorAll('.grid p')].map((x) => x.getBoundingClientRect()); return p.length === 2 && p[0].top === p[1].top && Math.abs(p[0].width - p[1].width) < 1 && Math.abs(p[1].left - p[0].right - 16) < 1",
+  "const b = document.querySelector('button'), css = [...document.styleSheets].map((s) => [...s.cssRules].map((r) => r.cssText).join()).join(); b.click(); return b.textContent === 'Вы в списке гостей' && document.querySelector('#lights').getAttribute('opacity') === '.7' && getComputedStyle(b).paddingTop === '16px' && b.matches('.hover\\\\:bg-amber-200') && css.includes('.hover\\\\:bg-amber-200:hover')"
+]
