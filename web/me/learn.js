@@ -1,7 +1,7 @@
 // Тренажёр и навыки ученика (docs/ENGINE-TZ.md, разделы 7 и 11; данные: docs/ENGINE-API.md).
 // Экран ничего не считает: что показать, верен ли ответ, какой уровень у навыка и что дальше, присылает движок (engine/kit)
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
-import { esc, highlight, codeInText, tintField, detectLang, waiting, here, toApp } from '/app/core.js';
+import { esc, highlight, codeInText, tintField, detectLang, waiting, here, toApp, busy as waitOn } from '/app/core.js';
 import { teaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -334,15 +334,15 @@ function answered() {
 }
 async function act(b) {
   const it = cur();
-  if (b.dataset.challenge) { busy = true; fail = ''; const from = H(); let r = null, d = {}; try { r = await io.post('/battles', { opponent: b.dataset.challenge }); d = await r.json().catch(() => ({})); } catch (e) { d = { error: e.message }; } if (r && !r.ok) BH = await io.get('/battles').catch(() => BH); /* вызов уже есть, а ответ потерялся: список показывает его (02.01) */ busy = false; if (!r?.ok) { fail = d.error || 'Не получилось'; io.render(); return; } if (H() !== from) return; /* ушёл в другой раздел: в игру не утаскиваем */ location.hash = '#/train/battle/' + d.id; return; }
-  if (b.dataset.decline) { gone.add(b.dataset.decline); busy = true; await io.post('/battles/' + b.dataset.decline + '/decline', {}).catch(() => {}); busy = false; return load('train'); }
+  if (b.dataset.challenge) { busy = true; waitOn(b, 'Жду…'); fail = ''; const from = H(); let r = null, d = {}; try { r = await io.post('/battles', { opponent: b.dataset.challenge }); d = await r.json().catch(() => ({})); } catch (e) { d = { error: e.message }; } if (r && !r.ok) BH = await io.get('/battles').catch(() => BH); /* вызов уже есть, а ответ потерялся: список показывает его (02.01) */ busy = false; if (!r?.ok) { fail = d.error || 'Не получилось'; io.render(); return; } if (H() !== from) return; /* ушёл в другой раздел: в игру не утаскиваем */ location.hash = '#/train/battle/' + d.id; return; }
+  if (b.dataset.decline) { gone.add(b.dataset.decline); busy = true; waitOn(b, 'Секунду…'); await io.post('/battles/' + b.dataset.decline + '/decline', {}).catch(() => {}); busy = false; return load('train'); }
   if (b.hasAttribute('data-more')) { made = 0; return load('more'); }
   if (b.hasAttribute('data-again')) { made = 0; return load('more'); } // подготовка: следующая порция вопросов тестирования
   if (b.hasAttribute('data-start')) { gate = false; made = 0; sel = fresh(cur()); io.render(); scrollTo(0, 0); return; }
   if (!it) return;
   if (b.id === 'trGo') {
     if (res) { if (D.battle?.q) io.post('/battles/' + D.battle.id + '/play', {}).catch(() => {}); /* время следующего вопроса идёт с «Дальше», а не с чтения объяснения */ shown = null; res = null; fail = ''; sel = fresh(cur()); io.render(); scrollTo(0, 0); document.getElementById('trTask')?.focus({ preventScroll: true }); return; } // «Дальше»: следующее из очереди сервера; с клавиатуры путь идёт от задания, а не от логотипа
-    busy = true; b.disabled = true; fail = '';
+    busy = true; waitOn(b, 'Проверяю…'); fail = ''; // назад не возвращаем: после ответа кнопка рисуется заново
     if (D.battle) { await battleAnswer(it); busy = false; io.render(); answered(); return; }
     try {
       const r = await io.post('/learn/answer', { item: it.id, answer: answerOf(it), ...(mode === 'testing' ? { testing: 1 } : mode ? { lesson: mode } : extra ? { more: 1 } : {}) });

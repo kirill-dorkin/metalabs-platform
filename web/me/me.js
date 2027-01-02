@@ -4,7 +4,7 @@
 // Урок раскрывается на месте: шаги с действиями и материалы. Следующий шаг — одна яркая кнопка: на телефоне полосой у нижнего края окна,
 // на компьютере — первой в правой панели. Дела, прогресс (только свой, без сравнения с другими: docs/TZ.md [24]) и профиль — на одном листе.
 // Родитель ученика до 18 лет открывает ту же ссылку.
-import { esc, codeInText, creditLine, themeTurn, waiting, cleanUrls, here, toApp } from '/app/core.js';
+import { esc, codeInText, creditLine, themeTurn, waiting, cleanUrls, here, toApp, busy as waitOn } from '/app/core.js';
 import { LEAVE, LEAVE_SELF } from '/app/validate.js';
 import { attCell, pollCell, selfCell, practiceCell, testCell, signalsCell, CSS } from '/app/summary.js';
 import { GOALS, goalOf, pickHtml, PICK_CSS } from '/app/goals.js';
@@ -447,7 +447,7 @@ const WORK_NAME = { test: 'тест', joint: 'самостоятельное', h
 function gradeLine(l) {
   const g = l?.work?.grade;
   if (!g) return '';
-  const text = g.mark !== null ? `Оценка за урок: <b class="me-mark-n">${g.mark}</b>${g.state === 'debt' ? '. Несданное за неделю считается двойкой: сдайте, и оценка станет выше' : ''}`
+  const text = g.mark !== null ? `Оценка за урок: <b class="me-mark-n">${g.mark}</b>${g.state === 'debt' ? '. Несданное за неделю считается двойкой: сдайте, и оценка станет выше' : ''}${l.work.test?.best > l.work.test?.first ? '. Тест идёт в неё по первой попытке' : ''}`
     : g.state === 'wait' ? 'Оценка за урок появится, когда преподаватель проверит работы' : `Оценка за урок появится, когда сдадите: ${g.left.map((k) => WORK_NAME[k]).join(', ')}`;
   return `<p class="me-lp-grade">${text}</p>`;
 }
@@ -563,7 +563,7 @@ function bindAsk(box, id, part) {
   f.onsubmit = async (e) => {
     e.preventDefault(); e.stopPropagation(); // общий обработчик форм кабинета (отзыв, причина пропуска) не для этой
     if (!t.value.trim()) { msg.textContent = 'Напишите, что не получается'; t.focus(); return; }
-    b.disabled = true;
+    const back = waitOn(b, 'Отправляю…');
     try {
       const r = await post(`/ask/${id}/${part}`, { text: t.value }), x = await r.json().catch(() => ({}));
       if (!r.ok) { msg.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; return; }
@@ -571,7 +571,7 @@ function bindAsk(box, id, part) {
       box.querySelector('.me-ask .me-rv-list')?.remove();
       f.insertAdjacentHTML('beforebegin', askListHtml(x.questions));
       msg.textContent = 'Вопрос отправлен.';
-    } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; } finally { b.disabled = false; }
+    } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; } finally { back(); }
   };
 }
 // сдать: один архив .zip или файлы задания (страница сама складывает их в архив, web/app/zip-make.js)
@@ -852,10 +852,10 @@ function exitPage(c) {
     e.preventDefault();
     if (!f.reason.value) { msg.textContent = 'Выберите причину'; return; }
     if (f.reason.value === 'other' && !f.note.value.trim()) { msg.textContent = 'Напишите причину в поле ниже'; f.note.focus(); return; }
-    const btn = f.querySelector('button:not([type])'); btn.disabled = true;
+    const back = waitOn(f.querySelector('button:not([type])'), 'Секунду…');
     const res = await post('/exit', { reason: f.reason.value, note: f.note.value }).catch(() => null);
     const x = res ? await res.json().catch(() => ({})) : {};
-    if (!res || !res.ok) { btn.disabled = false; msg.textContent = x.error || 'Нет связи: попробуйте ещё раз'; return; }
+    if (!res || !res.ok) { back(); msg.textContent = x.error || 'Нет связи: попробуйте ещё раз'; return; }
     f.innerHTML = '<h1 class="me-h1">Спасибо!</h1><p>Ответ получен. Если захотите вернуться, напишите в школу.</p><button type="button" class="action secondary" id="exitOpen">Открыть кабинет</button>';
     document.getElementById('exitOpen').onclick = () => { later = true; load(); };
   };
@@ -907,11 +907,11 @@ function render() {
     const f = e.target, send = f.querySelector('button:not([type="button"])'), msg = f.querySelector('[aria-live]');
     if (send.disabled) return;
     if (f.id === 'rvForm') return sendReview(f, send, msg);
-    send.disabled = true; // второй раз не нажмётся, пока идёт запрос
+    const back = waitOn(send, f.id === 'goalForm' ? 'Сохраняю…' : 'Секунду…'); // второй раз не нажмётся, пока идёт запрос
     try {
       // цель: слова ученика или, если поле пустое, слова выбранной картинки; у «Другой цели» своих слов нет — их надо написать
       const goal = f.id === 'goalForm' && (f.goal.value.trim() || goalOf(f.kind.value).wish);
-      if (f.id === 'goalForm' && !goal) { warn(msg, 'Напишите цель своими словами'); f.goal.focus(); send.disabled = false; return; }
+      if (f.id === 'goalForm' && !goal) { warn(msg, 'Напишите цель своими словами'); f.goal.focus(); return; }
       const res = await (f.id === 'goalForm' ? post('/goal', { goal, kind: f.kind.value }) : post('/excuse', { reason: f.reason.value, device: device(), at: S.c.next.at }));
       const x = await res.json().catch(() => ({}));
       if (x.reason === 'moved') { // урок на экране отменили или перенесли: показать новый день, набранная причина остаётся
@@ -928,8 +928,7 @@ function render() {
         f.querySelector('.me-row').remove(); msg.textContent = 'Отправлено. Преподаватель увидит причину.';
         document.querySelector('[data-excuse]').hidden = true;
       }
-    } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; }
-    send.disabled = false;
+    } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; } finally { back(); }
   };
   app.onclick = (e) => {
     if (e.target.closest('[data-again-load]')) return retry();
@@ -959,13 +958,13 @@ async function sendReview(f, send, msg) {
   const rating = Number(f.rating.value), text = f.text.value.trim();
   if (!rating) { warn(msg, 'Поставьте оценку от 1 до 5'); f.querySelector('input[name=rating]').focus(); return; }
   if (!text) { warn(msg, 'Напишите пару слов: что нравится или что мешает'); f.text.focus(); return; }
-  send.disabled = true;
+  const back = waitOn(send, 'Отправляю…');
   try {
     const res = await post('/reviews', { rating, text }), x = await res.json().catch(() => ({}));
-    if (!res.ok) { msg.textContent = x.error || 'Не получилось: попробуйте ещё раз'; send.disabled = false; return; }
+    if (!res.ok) { msg.textContent = x.error || 'Не получилось: попробуйте ещё раз'; return; }
     S.c.reviews = x.reviews; rvDraft = { rating: 0, text: '' }; render();
     const m = document.querySelector('#rvForm [aria-live]'); if (m) m.textContent = 'Спасибо! Отзыв отправлен менеджеру школы.';
-  } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; send.disabled = false; }
+  } catch { msg.textContent = 'Нет связи: попробуйте ещё раз'; } finally { back(); }
 }
 
 // ?k= (ключ у браузера без памяти) и ?look=1 остаются в адресе при переходах

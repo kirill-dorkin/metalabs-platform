@@ -1572,7 +1572,8 @@ ui('общий компьютер: личная ссылка другого уч
     await evaluate("[['mlp_acc', 'acc-alina'], ['mlp_device', 'dev-alina'], ['mlq_name', 'Асанова Алина'], ['mlp_token', 'exam-alina'], ['ml-practice:alina:js/13', 'черновик']].forEach(([k, v]) => localStorage.setItem(k, v)); ['localStorage', 'sessionStorage'].forEach((s) => window[s].setItem('mlq_token', 'quiz-alina'))");
     await open(lb.path, { teacher: false });
     assert.ok(await at('/Беков/'));
-    assert.deepEqual(await evaluate("[...['mlp_acc', 'mlp_device', 'mlq_token', 'mlq_name', 'mlp_token'].map((k) => localStorage.getItem(k)), sessionStorage.getItem('mlq_token')]"), [null, null, null, null, null, null], 'прежний ученик забыт: урок и тест за него не запишут');
+    assert.deepEqual(await evaluate("[...['mlp_acc', 'mlq_token', 'mlq_name', 'mlp_token'].map((k) => localStorage.getItem(k)), sessionStorage.getItem('mlq_token')]"), [null, null, null, null, null], 'прежний ученик забыт: урок и тест за него не запишут');
+    assert.notEqual(await mem('mlp_device'), 'dev-alina'); // у нового ученика устройство своё: по нему его узнаёт урок
     assert.deepEqual([await mem('mlp_me'), await mem('ml-practice:alina:js/13')], [lb.token, 'черновик'], 'кабинет второго; работа первого осталась');
     // мёртвая ссылка первого: вход и объяснение, а не кабинет запомненного
     await call('POST', `/api/teacher/students/${a.id}/report-link`, { renew: true });
@@ -1683,6 +1684,67 @@ ui('кабинет: порядок пропущенных, идущий урок
     assert.ok(await waitFor('document.querySelector(".me-lp-acts")'));
     assert.deepEqual(await evaluate('[document.querySelector(".me-lp-head .me-cap").textContent, document.querySelector(".me-lp-acts .action").textContent, !!document.querySelector(".me-lp-acts a[href^=\\"/quiz\\"]")]'), ['JavaScript #14 · урок идёт', 'Подключиться к уроку', false]);
     assert.deepEqual(errors(), []);
+  } finally {
+    await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+    await evaluate('localStorage.clear()');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  }
+});
+
+// 02.01 (247, 120): на слабой сети кнопка только бледнела и молчала до 35 секунд; после пересдачи теста на 100% оценка оставалась ниже 5 без объяснения
+ui('кабинет: кнопка, которая ждёт сервер, говорит об этом и не меняет ширину; у оценки сказано про первую попытку теста', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI ждём сервер', students: 'Ждунов Азат\nБеков Тимур', position: 'js/14' });
+  const link = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+    const real = window.fetch;
+    window.fetch = async (u, o) => {
+      const url = String(u);
+      if (o?.method === 'POST' && /\\/(goal|reviews|ask|learn|battles|excuse)(\\/|$)/.test(url)) { await new Promise((ok) => { window.__free = ok; }); throw new TypeError('Failed to fetch'); }
+      const r = await real(u, o);
+      if (!/\\/cabinet$/.test(url) || !r.ok) return r;
+      const d = await r.json(), L = (id, first) => ({ lessonId: id, name: id, title: id, date: Date.now() - 864e5, att: null, test: null, testResult: null, repeat: '/' + id + '/', recording: [], homework: null, parts: [], cheat: null, steps: null, polls: null, self: null, practice: null, signals: [], work: { test: { ok: true, first, best: 100 }, joint: { sent: true, grade: 5 }, homework: { sent: true, grade: 5 }, grade: { mark: 4, state: 'done', left: [], wait: [] } } });
+      d.lessons = [L('js/13', 0), L('js/12', 100)];
+      return new Response(JSON.stringify(d));
+    };
+  })();` });
+  const go = (h) => evaluate(`(() => { location.hash = '#/${h}'; })()`);
+  // нажать, подождать слово, отпустить запрос с обрывом: слово прежнее, кнопка снова работает
+  const waits = async (sel, word) => {
+    const at = () => evaluate(`(() => { const b = document.querySelector(${JSON.stringify(sel)}), r = b.getBoundingClientRect(); return [b.textContent, b.disabled, Math.round(r.width), Math.round(r.height)]; })()`);
+    const was = await at();
+    await evaluate(`document.querySelector(${JSON.stringify(sel)}).click()`);
+    await sleep(800);
+    assert.deepEqual(await at(), [word, true, was[2], was[3]], sel);
+    await evaluate('window.__free()');
+    assert.ok(await waitFor(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); return b.textContent === ${JSON.stringify(was[0])} && !b.disabled; })()`), sel + ': надпись вернулась');
+  };
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  try {
+    await open(link.path, { teacher: false });
+    assert.ok(await waitFor('document.querySelector("[data-goal-edit]")'));
+    await evaluate('document.querySelector("[data-goal-edit]").click(); document.querySelector("#goal").value = "Своя цель"');
+    await waits('#goalForm button.action', 'Сохраняю…');
+    await evaluate('document.querySelector("#goalDlg").close()');
+    await go('profile');
+    assert.ok(await waitFor('document.querySelector("#rvForm")'));
+    await evaluate('document.querySelector("#rv5").checked = true; document.querySelector("#rvText").value = "Всё хорошо"');
+    await waits('#rvForm button', 'Отправляю…');
+    await evaluate('document.querySelector("#rvText").value = ""');
+    await go('lesson/js/13');
+    assert.ok(await waitFor('document.querySelector("#lpParts .me-ask textarea")', 12000));
+    assert.equal(await evaluate('document.querySelector(".me-lp-grade").textContent'), 'Оценка за урок: 4. Тест идёт в неё по первой попытке');
+    await evaluate('document.querySelector("#lpParts .me-ask textarea").value = "Не выходит"');
+    await waits('#lpParts .me-ask form button', 'Отправляю…');
+    await go('lesson/js/12');
+    assert.ok(await waitFor('document.querySelector(".me-lp-grade")?.textContent === "Оценка за урок: 4"'), 'пересдачи не было: лишних слов нет');
+    await go('train/battles');
+    assert.ok(await waitFor('document.querySelector("[data-challenge]")'));
+    await waits('[data-challenge]', 'Жду…');
+    await go('train');
+    assert.ok(await waitFor('document.querySelector(".tr-card .action, [data-start]")'));
+    await evaluate('document.querySelector("[data-start]")?.click()');
+    await evaluate(`(() => { for (let i = 0; i < 12 && document.querySelector('#trGo')?.disabled; i++) document.querySelector('.tr-card [data-opt], .tr-card [data-line], .tr-card [data-pick]:not(:disabled)')?.click(); const t = document.querySelector('.tr-card textarea, .tr-card input'); if (t) { t.value = 'x'; t.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
+    await waits('#trGo', 'Проверяю…');
   } finally {
     await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     await evaluate('localStorage.clear()');
