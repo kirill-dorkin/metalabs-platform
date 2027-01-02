@@ -17,7 +17,7 @@ if (!token) location.replace('/exam/');
 
 const app = $('#app');
 const S = {
-  state: null, items: [], answers: {}, rev: 0, offset: 0, current: 0,
+  state: null, items: [], answers: {}, copy: null, tab: Math.random().toString(36).slice(2), queued: 0, offset: 0, current: 0,
   flags: new Set(JSON.parse(ls.get(`mlp_flags_${token}`) || '[]')),
   saveTimer: null, saving: false, pending: false, dirty: false,
   finishing: false, warned10: false, warned1: false, away: null, awayCount: 0, awayMs: 0,
@@ -47,7 +47,18 @@ function handleFatal(e) {
   return true;
 }
 
-addEventListener('pageshow', (e) => { if (e.persisted && ls.get('mlp_token') !== token) location.reload(); }); // страница из памяти браузера, а ученик уже другой (02.01)
+// Страница открывается заново, за того, кто сейчас вошёл, и с ответами, которые уже сохранены. Неотправленное остаётся в копии
+function reopen() {
+  S.finishing = true; S.dirty = S.saving = false; // без «Покинуть страницу?» и без «ушёл»
+  if (ls.get('mlp_token') || !S.state?.code) location.reload(); else location.replace('/exam/?code=' + S.state.code);
+}
+// Тест открыт в нескольких вкладках: работает та, куда смотрят (02.01). Остальные, когда к ним вернулись, открываются заново
+const tabKey = `mlp_tab_${token}`;
+const active = () => ls.get(tabKey) === S.tab;
+// Из памяти браузера («назад») страница приходит со старыми ответами и открытым уходом: идущий тест всегда заново (02.01)
+addEventListener('pageshow', (e) => { if (e.persisted && ($('#timer') || ls.get('mlp_token') !== token)) reopen(); });
+// в соседней вкладке вышли или вошёл другой ученик: его ответы сюда не записываются (02.01). Открытый разбор не трогаем
+addEventListener('storage', () => { if (ls.get('mlp_token') !== token && !S.finishing && ($('#timer') || $('#start'))) reopen(); });
 
 async function load() {
   try {
@@ -100,25 +111,25 @@ function renderIntro() {
 // ───────────────────────── Тест
 function initTest(st) {
   S.items = st.items;
-  S.answers = st.answers || {};
-  S.rev = st.rev || 0;
   S.awayCount = st.blurCount || 0;
   S.awayMs = st.blurMs || 0;
-  try {
-    const b = JSON.parse(ls.get(backupKey) || 'null');
-    if (b && b.rev > S.rev) { S.answers = b.answers; S.rev = b.rev - 1; queueSave(50); }
-  } catch { /* */ }
+  const b = stored(), server = st.answers || {}, fresh = b?.rev > st.rev; // fresh: копия новее ответа сервера
+  const left = b?.left || (fresh ? Object.fromEntries(Object.keys(b.answers).map((k) => [k, b.rev])) : {}); // без left: копия страницы прошлой версии
+  const ids = Object.keys(left);
+  keep({ answers: fresh ? b.answers : { ...server, ...Object.fromEntries(ids.map((k) => [k, b.answers[k]])) }, rev: fresh ? b.rev : st.rev + (ids.length ? 1 : 0), left });
+  if (!document.hidden) ls.set(tabKey, S.tab);
   const saved = Number(ls.get(`mlp_cur_${token}`));
   S.current = Number.isInteger(saved) && saved >= 0 && saved < S.items.length ? saved : 0;
   renderShell();
   renderQuestion();
+  if (ids.length) { S.dirty = true; queueSave(50); }
   setInterval(tick, 500);
   tick();
   setupAwayTracking();
   setupKeys();
   setInterval(() => {
     if (document.hidden || S.finishing || !$('#timer')) return;
-    api('/api/exam/event', { method: 'POST', token, body: { type: 'ping' } })
+    api('/api/exam/event', { method: 'POST', token, body: { type: 'ping', here: active() && !S.away && !S.queued } })
       .then((r) => { if (r?.finished) return renderDoneAfterFinish(); if (r?.deadlineAt) S.state.deadlineAt = r.deadlineAt; if (r?.serverNow) S.offset = r.serverNow - Date.now(); })
       .catch(() => {});
   }, 60_000);
@@ -252,10 +263,23 @@ function toggleFlag() {
   if (later) go(S.current + 1); // «вернуться позже»: дальше, на телефоне другой кнопки пропустить нет (02.01)
 }
 
+// Копия ответов в браузере одна на все вкладки этого теста (02.01): { answers: все ответы, rev: счётчик правок, left: { вопрос: номер правки } }.
+// left: то, чего сервер ещё не подтвердил, уходит только оно. Порядок по счётчику, а не по часам: часы телефона переводят
+function stored() { try { return JSON.parse(ls.get(backupKey) || 'null'); } catch { return null; } }
+function copy() {
+  const b = stored();
+  const c = b && !(S.copy?.rev > b.rev) ? b : S.copy; // память браузера полна: новее то, что помнит страница
+  return { answers: { ...c.answers }, rev: c.rev, left: { ...c.left } };
+}
+function keep(c) { S.copy = c; S.answers = c.answers; ls.set(backupKey, JSON.stringify(c)); }
+const unsaved = (c) => ({ answers: Object.fromEntries(Object.keys(c.left).map((k) => [k, c.answers[k]])), rev: c.rev, patch: true });
+
 function setAnswer(id, value, delay = 400) {
-  S.answers[id] = value;
+  const c = copy();
+  c.answers[id] = value;
+  c.left[id] = ++c.rev;
+  keep(c);
   S.dirty = true;
-  ls.set(backupKey, JSON.stringify({ answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) }));
   queueSave(delay);
   updateProgress();
 }
@@ -278,10 +302,17 @@ async function save() {
   if (S.finishing) return;
   S.saving = true;
   S.dirty = false;
-  const rev = Math.max(Date.now(), S.rev + 1);
+  const sent = copy();
   try {
-    const r = await api('/api/exam/answers', { method: 'PUT', token, timeout: 12_000, body: { answers: S.answers, rev } });
-    S.rev = Math.max(S.rev, r.rev || rev);
+    const r = await api('/api/exam/answers', { method: 'PUT', token, timeout: 12_000, body: unsaved(sent) });
+    const c = copy(), late = r.stale && r.rev > sent.rev; // сервер уже записал правку с большим номером: берём его ответы, своё неподтверждённое шлём снова
+    if (late) c.answers = { ...r.answers, ...unsaved(c).answers };
+    if (!late) for (const k of Object.keys(c.left)) if (c.left[k] <= sent.rev) delete c.left[k];
+    const again = late && Object.keys(c.left).length > 0;
+    c.rev = Math.max(c.rev, r.rev + (again ? 1 : 0));
+    keep(c);
+    if (late && $('#timer')) updateProgress();
+    if (again) { S.dirty = true; queueSave(50); return; }
     if (r.serverNow) S.offset = r.serverNow - Date.now();
     if (r.deadlineAt) S.state.deadlineAt = r.deadlineAt;
     S.offline?.remove(); // «не удалось связаться» больше не правда (02.01)
@@ -639,7 +670,7 @@ async function timeUp() {
 async function sendFinish() {
   for (let i = 0; i < 5; i++) {
     try {
-      const st = await api('/api/exam/finish', { method: 'POST', token, timeout: 12_000, body: { answers: S.answers, rev: Math.max(Date.now(), S.rev + 1) } });
+      const st = await api('/api/exam/finish', { method: 'POST', token, timeout: 12_000, body: unsaved(copy()) });
       S.state = st;
       S.dirty = false;
       renderDone();
@@ -689,9 +720,8 @@ async function renderDoneAfterFinish() {
 // ответы без связи, которые до сервера не дошли (27.12): раньше копия с телефона стиралась, а экран писал «Ответы сохранены».
 // Копия остаётся: продлит преподаватель время, и страница отправит её сама (initTest)
 function unsent(st) {
-  let b = null;
-  try { b = JSON.parse(ls.get(backupKey) || 'null'); } catch { /* копии нет */ }
-  if (!b || st.rev === undefined || b.rev <= st.rev) return '';
+  const b = stored();
+  if (!b || st.rev === undefined || b.rev <= st.rev || b.left && !Object.keys(b.left).length) return '';
   const n = Object.values(b.answers || {}).filter(isAnswered).length - (st.answered || 0);
   return n > 0 ? `не отправлено ответов: ${n}` : 'не отправлены последние исправления';
 }
@@ -736,6 +766,9 @@ function reviewItem(it, show) {
     body = `${it.studentCode ? codeWindow(it.studentCode, { lang: modeLang(it.mode), label: 'ваш код' }) : '<p class="note">Задание не выполнено.</p>'}
       <div class="rv-checks">${it.checks.map((c) => `<div class="${c.ok ? 'ok' : 'bad'}"><span>${c.ok ? '✓' : '✕'}</span><p>${rich(c.label)}</p></div>`).join('')}</div>
       ${it.solution ? `<details><summary>Как можно было решить</summary>${codeWindow(it.solution, { lang: modeLang(it.mode), label: 'пример решения' })}</details>` : ''}`;
+  } else if (it.pairs) {
+    body = `<div class="rv-options">${it.pairs.map((p) => `<div class="rv-opt ${p.ok === null ? 'picked' : p.ok ? 'ok' : 'bad'}"><span class="key">${p.ok === null ? '●' : p.ok ? '✓' : '✕'}</span>
+      <span class="opt">${answer(p.left)} → ${p.given ? answer(p.given) : 'нет ответа'}${p.right ? `<br><span class="rv-right">Правильно: ${answer(p.right)}</span>` : ''}</span></div>`).join('')}</div>`;
   } else {
     body = `<dl class="rv-ans"><dt>Ваш ответ</dt><dd class="${it.status === 'correct' ? 'ok' : 'bad'}">${it.given ? answer(it.given) : '—'}</dd>
       ${show && it.expected ? `<dt>Правильно</dt><dd class="ok">${answer(it.expected)}</dd>` : ''}</dl>`;
@@ -789,16 +822,29 @@ function setupAwayTracking() {
   const apply = (r) => { if (r?.finished && $('#timer') && !S.finishing) renderDoneAfterFinish(); else if (r && Number.isFinite(r.blurCount)) { S.awayCount = r.blurCount; S.awayMs = r.blurMs; renderAway(); } };
   // по очереди: «вернулся» раньше «ушёл» сервер пропускал, и уходом считалось всё время до следующего возвращения (27.12). Закрытие страницы не ждёт
   let queue = Promise.resolve();
-  const post = (body) => api('/api/exam/event', { method: 'POST', token, body, keepalive: true, timeout: 10_000 }).then(apply).catch(() => {});
-  const send = (body) => { if (body.type === 'leave') post(body); else queue = queue.then(() => post(body)); };
+  const post = (body) => api('/api/exam/event', { method: 'POST', token, body, keepalive: true, timeout: 10_000 }).then(apply);
+  const send = (body) => {
+    if (body.type === 'leave') return post(body).catch(() => {});
+    const at = Date.now();
+    S.queued++;
+    // нет связи: повторяем, пока не дойдёт (02.01). Потерянное «вернулся» превращало в уход всю дальнейшую работу
+    queue = queue.then(async () => {
+      while (!S.finishing) {
+        try { await post({ ...body, ago: Date.now() - at }); break; } catch (e) { if (!e.network) break; await new Promise((r) => setTimeout(r, 4000)); }
+      }
+      S.queued--;
+    });
+  };
   const goAway = () => {
-    if (S.away || S.finishing || S.unloading) return;
+    if (S.away || S.finishing || S.unloading || !active()) return;
     S.away = Date.now();
     S.awayCount++;
     renderAway();
     send({ type: 'away' });
   };
   const comeBack = () => {
+    if (S.finishing) return;
+    if (!active()) return reopen(); // пока сюда не смотрели, тест шёл в другой вкладке
     if (!S.away) return;
     const ms = Date.now() - S.away;
     S.away = null;
@@ -806,14 +852,14 @@ function setupAwayTracking() {
     if (ms > 1500) toast(`Вы были вне страницы теста ${fmtAway(ms)}. Преподаватель это видит.`, 4500);
   };
   // Закрытие/перезагрузка — не уход сразу: сервер засчитает, если вернулись позже чем через 10 секунд
-  window.addEventListener('pagehide', () => { if (!S.finishing && !S.away) { S.unloading = true; send({ type: 'leave' }); } });
+  window.addEventListener('pagehide', () => { if (!S.finishing && !S.away && active()) { S.unloading = true; send({ type: 'leave' }); } });
   document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
   window.addEventListener('blur', () => {
     setTimeout(() => { if (document.activeElement?.tagName !== 'IFRAME' && !document.hasFocus()) goAway(); }, 50);
   });
   window.addEventListener('focus', () => { if (!document.hidden) comeBack(); });
   // Страница открыта заново — закрываем незавершённый уход (если был)
-  send({ type: 'back' });
+  if (active()) send({ type: 'back' });
 }
 
 load();

@@ -92,6 +92,8 @@ test('код внутри фразы: имя и путь целиком, зна�
     ['undefined. −1 возвращает findIndex', ['undefined', '−1', 'findIndex']],
     ['rest: 3000 минус total', ['rest', 'total']],
     ['создайте репозиторий barbershop: Public и пустой', ['barbershop']],
+    ['подпись оставьте: Update index.html 3) Снова вы', ['Update index.html']],
+    ['1) сравните (total > 3) и say(name, 3) тут', ['total > 3', 'say(name, 3)']],
     ['Что изменит target="_blank"?', ['target="_blank"']],
     ['inset: 0 это top, right, bottom и left по нулю', ['inset: 0', 'top', 'right', 'bottom', 'left']],
     ['Что задаёт repeat(3, 1fr)?', ['repeat(3, 1fr)']],

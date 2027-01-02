@@ -137,6 +137,11 @@ test('итоговый тест: балл по последним ответам
     assert.ok(await learn.testingSoon(k));
     const b = await t2.join(g2.students[0], 'I'); await exam.startAttempt(b.token); await exam.finishByStudent(b.token);
     assert.equal(await learn.testingSoon(k), null);
+    // 02.01: вход открыт, разбор открыт: сдавшего и узнанного зовут в разбор, остальных в тест
+    const look = (device) => exam.checkCode(t2.s.code, device).then((x) => [x.open, x.review]);
+    assert.deepEqual(await look('I'), [true, false]);
+    await exam.updateSession(t2.s.id, { reviewOpen: true, reviewAnswers: true });
+    assert.deepEqual(await look('I'), [true, true]); assert.deepEqual(await look('new'), [true, false]);
   } finally { server.close(); }
 });
 

@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError, parseJson as parse } from '../http.js';
-import { buildLayout, sampleLayout, gradeAttempt, prepareAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices } from '../../engine/exam.js';
+import { buildLayout, sampleLayout, gradeAttempt, prepareAttempt, publicItem, pointsOf, gradeFor, bankStats, uniqueChoices, matchPairs } from '../../engine/exam.js';
 import { EXAMS, examBank, DEFAULT_EXAM } from '../../engine/banks/index.js';
 import { runSandboxAsync } from '../../engine/sandbox/index.js';
 import * as groups from './groups.js';
@@ -267,12 +267,14 @@ export async function checkCode(code, device, had) {
   if (!s) throw new HttpError(404, 'Такого кода нет. Проверьте цифры на экране преподавателя.', { field: 'code' });
   // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже привязано); список ФИО не показываем
   const g = s.group_id ? await groups.find(s.group_id, { cached: true }) : null;
-  let me = null;
-  if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { const m = await movedStudent(s.id, device); me = m ? { name: m.fullName } : null; } }
+  let me = null, sid = null;
+  if (g && g.students.length && device) { try { const st = await groups.identify(g, { device }, null); me = { name: st.fullName }; sid = st.id; } catch { const m = await movedStudent(s.id, device); me = m ? { name: m.fullName } : null; sid = m?.id; } }
   // вход закрыт для новых, но разбор открыт, или тест у ученика ещё идёт (то же устройство, либо учитель разрешил другое): дальше решает join (02.01)
   const keys = keysOf(had), going = s.status !== 'open' && !!(await db.get(`SELECT id FROM exam_attempts WHERE session_id = ? AND status <> 'submitted' AND (allow_relogin = 1 OR device = ?${keys.map(() => ' OR token = ?').join('')})`, [s.id, String(device || '-').slice(0, 80), ...keys]));
   const back = going || s.status !== 'open' && !!s.review_open;
-  return { title: s.title, open: s.status === 'open', back, review: back && !going, // откроется разбор, а не тест (02.01)
+  // вход ещё открыт, а узнанный ученик уже сдал: join откроет разбор, и страница зовёт туда же (02.01)
+  const done = s.status === 'open' && !!s.review_open && !!sid && !!(await db.get("SELECT id FROM exam_attempts WHERE session_id = ? AND student_id = ? AND status = 'submitted'", [s.id, sid]));
+  return { title: s.title, open: s.status === 'open', back, review: back && !going || done, // откроется разбор, а не тест (02.01)
     openUntil: s.status === 'open' && s.open_until ? Number(s.open_until) : null, timeUp: s.status !== 'open' && !!s.open_until && Number(s.closed_at) === Number(s.open_until), durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
 }
 
@@ -422,7 +424,7 @@ export async function studentState(token) {
   const s = await getSession(a.session_id);
   const bank = bankOf(a);
   const base = {
-    status: a.status, fullName: a.full_name, callName: groups.callName(a.full_name), sessionTitle: s.title, durationMin: s.duration_min, block: bank.block, blockTitle: bank.title,
+    code: s.code, status: a.status, fullName: a.full_name, callName: groups.callName(a.full_name), sessionTitle: s.title, durationMin: s.duration_min, block: bank.block, blockTitle: bank.title,
     serverNow: now(), startedAt: a.started_at, deadlineAt: a.deadline_at, finishedAt: a.finished_at, finishReason: a.finish_reason,
     // тестирование из тестов уроков (SPEC.md §7.25): две части — вопросы тестов уроков и задачи на код
     ...(bank.sample ? { parts: SAMPLE_PARTS } : {}),
@@ -464,6 +466,7 @@ function buildReview(bank, a, layout, answers, showAnswers) {
       it.checks = (g.checks || []).map((c) => ({ label: c.label, ok: !!c.ok }));
       it.solution = showAnswers ? bank.solutions[q.id] || null : null;
     } else {
+      if (q.type === 'match') it.pairs = matchPairs(q, e, answers[e.id]).map((p) => ({ left: p.left, given: p.given, ok: showAnswers ? p.given === p.right : null, right: showAnswers && p.given !== p.right ? p.right : null }));
       it.given = g.given || '';
       it.expected = showAnswers ? g.expected || '' : null;
     }
@@ -506,7 +509,9 @@ function sanitizeAnswers(bank, layout, input) {
   return out;
 }
 
-export async function saveAnswers(token, { answers, rev }) {
+// patch (02.01): страница шлёт только ответы, которых сервер ещё не подтвердил, и они вливаются в сохранённые. Раньше приходил весь набор,
+// и старая вкладка стирала ответы новой. rev: счётчик правок этого браузера (не часы телефона), опоздавший запрос ничего не меняет
+export async function saveAnswers(token, { answers, rev, patch }, tries = 0) {
   const db = await getDb();
   const a = await getAttemptByToken(token);
   if (a.status === 'submitted') throw new HttpError(409, 'Тест уже завершён. Ответы больше не принимаются.', { finished: true });
@@ -518,9 +523,14 @@ export async function saveAnswers(token, { answers, rev }) {
   const layout = parse(a.layout, { items: [] });
   const clean = sanitizeAnswers(bankOf(a), layout, answers);
   const r = Math.floor(Number(rev) || 0);
-  if (r <= a.answers_rev) return { ok: true, rev: a.answers_rev, stale: true };
-  const ch = await db.run("UPDATE exam_attempts SET answers = ?, answers_rev = ?, last_seen = ? WHERE id = ? AND answers_rev < ? AND status = 'in_progress'", [JSON.stringify(clean), r, now(), a.id, r]);
+  if (r <= a.answers_rev) return { ok: true, rev: a.answers_rev, stale: true, answers: patch ? parse(a.answers, {}) : undefined };
+  const next = patch ? { ...parse(a.answers, {}), ...clean } : clean;
+  const ch = await db.run(`UPDATE exam_attempts SET answers = ?, answers_rev = ?, last_seen = ? WHERE id = ? AND answers_rev ${patch ? '=' : '<'} ? AND status = 'in_progress'`, [JSON.stringify(next), r, now(), a.id, patch ? a.answers_rev : r]);
   if (!ch.changes && (await getAttempt(a.id)).status === 'submitted') throw new HttpError(409, 'Тест уже завершён. Ответы больше не принимаются.', { finished: true }); // закрыли, пока ответ шёл
+  if (!ch.changes && patch) { // между чтением и записью пришёл другой запрос: вливаем уже в его ответы
+    if (tries > 4) throw new HttpError(503, 'Сервер занят: ответ сохранится через несколько секунд.');
+    return saveAnswers(token, { answers, rev, patch }, tries + 1);
+  }
   return { ok: true, rev: r, serverNow: now(), deadlineAt: a.deadline_at };
 }
 
@@ -545,30 +555,33 @@ export async function logEvent(token, ev) {
   const open = openAway(events);
   let blurCount = a.blur_count;
   let blurMs = a.blur_ms;
+  // событие могло ждать связи: ago говорит, как давно оно было, иначе время без связи стало бы временем вне теста (02.01)
+  const at = Math.max(open?.t || 0, a.started_at || 0, now() - Math.max(0, Number(ev.ago) || 0));
   if (type === 'away') {
     if (!open || open.type === 'leave') {
       blurCount++;
-      await db.run('UPDATE exam_attempts SET blur_count = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, pushEvent(a, { type: 'away' }), now(), a.id]);
+      await db.run('UPDATE exam_attempts SET blur_count = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, pushEvent(a, { type: 'away', t: at }), now(), a.id]);
     }
   } else if (type === 'leave') {
     // страница закрывается или перезагружается — решим при возвращении
     if (!open) await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'leave' }), now(), a.id]);
   } else if (type === 'back') {
     if (open) {
-      const ms = Math.max(0, Math.min(now() - open.t, 3 * 3600_000));
+      const ms = Math.max(0, Math.min(at - open.t, 3 * 3600_000));
       if (open.type === 'leave' && ms < RELOAD_GRACE_MS) {
-        await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'back', ms: 0, reload: true }), now(), a.id]);
+        await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'back', t: at, ms: 0, reload: true }), now(), a.id]);
       } else {
         if (open.type === 'leave') blurCount++;
         blurMs += ms;
-        await db.run('UPDATE exam_attempts SET blur_count = ?, blur_ms = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, blurMs, pushEvent(a, { type: 'back', ms, closed: open.type === 'leave' || undefined }), now(), a.id]);
+        await db.run('UPDATE exam_attempts SET blur_count = ?, blur_ms = ?, events = ?, last_seen = ? WHERE id = ?', [blurCount, blurMs, pushEvent(a, { type: 'back', t: at, ms, closed: open.type === 'leave' || undefined }), now(), a.id]);
       }
     }
   } else if (type === 'paste') {
     const len = Math.min(Number(ev.length) || 0, 100000);
     await db.run('UPDATE exam_attempts SET paste_count = paste_count + 1, events = ?, last_seen = ? WHERE id = ?', [pushEvent(a, { type: 'paste', length: len, q: String(ev.q || '').slice(0, 40) }), now(), a.id]);
   } else if (type === 'ping') {
-    await db.run('UPDATE exam_attempts SET last_seen = ? WHERE id = ?', [now(), a.id]);
+    // ученик на странице теста, а уход открыт: «закрыл» дошло позже, чем «вернулся». Работу в тесте уходом не считаем (02.01)
+    await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [ev.here && open ? pushEvent(a, { type: 'back', ms: 0, reload: true }) : a.events, now(), a.id]);
   }
   return { ok: true, serverNow: now(), deadlineAt: a.deadline_at, blurCount, blurMs };
 }

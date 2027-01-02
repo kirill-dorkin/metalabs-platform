@@ -4,13 +4,6 @@ import { cleanNameInput, capitalizeName, nameError } from '/app/validate.js';
 $('#credit').innerHTML = credit();
 
 
-// Уже вошёл на этом устройстве и тест не завершён — сразу в тест
-if (store.get('mlp_token')) {
-  api('/api/exam/state', { token: store.get('mlp_token') })
-    .then((s) => { if (s.status === 'submitted') store.del('mlp_token'); else location.replace('/exam/test'); })
-    .catch(() => {});
-}
-
 const boxes = $$('#otp input');
 const otp = $('#otp');
 let step = 1, retry = false; // retry: код не подошёл, цифры набирают заново поверх старых
@@ -23,6 +16,7 @@ function showStep(n) {
 }
 let code = '';
 let goText = 'Войти в тест ↗'; // вход закрыт, открыт разбор: «Открыть разбор» (02.01)
+let going = '', stranger = false; // ключ теста, который идёт в этом браузере; «Не вы?»: того, кто здесь был, больше не предлагаем (02.01)
 let needCode = false, inGroup = false, known = ''; // тестирование группы: нужен вход ученика / устройство уже знакомо (ФИО)
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -69,6 +63,27 @@ function showError(id, text) {
   el.classList.toggle('hidden', !text);
 }
 
+let words = () => {}, notMe = () => {};
+function toStep2() {
+  step = 2;
+  showStep(2);
+  $('#step1').classList.add('hidden');
+  $('#step2').classList.remove('hidden');
+}
+// Тест уже идёт в этом браузере: сначала имя и «Не вы?». Раньше ссылка сразу открывала его любому, кто сел за этот компьютер (02.01)
+function resume(s, token) {
+  going = token; known = s.fullName; needCode = true;
+  $('#sessTitle').textContent = $('#heroEyebrow').textContent = s.sessionTitle;
+  document.title = 'Итоговый тест · ' + s.sessionTitle;
+  $('#step3Label').textContent = s.status === 'ready' ? '03 · Тест' : '03 · Тест идёт';
+  $('#goR').textContent = goText = s.status === 'ready' ? 'Войти в тест ↗' : 'Продолжить тест ↗';
+  notMe = () => { going = ''; stranger = true; store.del('mlp_token'); $('#back').onclick(); fillCode(s.code); checkCode(); };
+  toStep2();
+  showCode(true);
+  $('#manual').parentElement.classList.add('hidden');
+  $('#goR').focus();
+}
+
 async function checkCode() {
   const c = getCode();
   showError('#err1', '');
@@ -81,22 +96,22 @@ async function checkCode() {
     code = c;
     // можно пройти и позже, из дома — до конца срока (обычно 2 дня после урока)
     const until = r.openUntil ? new Date(r.openUntil).toLocaleString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
-    $('#sessTitle').textContent = r.title + (until ? ' · пройти до ' + until : '');
     $('#heroEyebrow').textContent = r.title;
     document.title = 'Итоговый тест · ' + r.title; // вкладка называет тест группы, а не всегда «HTML, CSS, Git»
     const h = Math.floor(r.durationMin / 60), m = r.durationMin % 60;
-    $('#step3Label').textContent = '03 · ' + (h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '') + (m ? ` ${m} мин` : '') + ' на тест';
-    goText = r.review ? 'Открыть разбор ↗' : 'Войти в тест ↗';
-    if (r.review) $('#step3Label').textContent = '03 · Разбор ошибок';
-    $('#step2 h2').textContent = r.review ? 'Чей разбор открыть?' : 'Кто проходит тест?';
-    $('#go').textContent = $('#goR').textContent = goText;
-    step = 2;
-    showStep(2);
-    $('#step1').classList.add('hidden');
-    $('#step2').classList.remove('hidden');
+    words = (review) => {
+      $('#sessTitle').textContent = r.title + (until && !review ? ' · пройти до ' + until : '');
+      $('#step3Label').textContent = review ? '03 · Разбор ошибок' : '03 · ' + (h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '') + (m ? ` ${m} мин` : '') + ' на тест';
+      $('#step2 h2').textContent = review ? 'Чей разбор открыть?' : 'Кто проходит тест?';
+      $('#go').textContent = $('#goR').textContent = goText = review ? 'Открыть разбор ↗' : 'Войти в тест ↗';
+    };
+    going = '';
+    words(r.review && !(r.open && stranger));
+    toStep2();
     // тестирование группы — ученик подтверждает себя кодом ученика (или устройство уже знакомо), иначе вводит ФИО
     needCode = inGroup = !!r.group?.needCode;
-    known = r.me?.name || '';
+    known = stranger ? '' : r.me?.name || '';
+    notMe = () => { known = ''; stranger = true; if (r.open) words(false); showCode(true); }; // вход открыт: другой ученик идёт в тест, а не в разбор
     showCode(needCode);
     if (!needCode) $('#lastName').focus();
   } catch (e) {
@@ -123,7 +138,7 @@ function showCode(on) {
   if (known) {
     $('#rosterBox .jn-who').textContent = 'Это вы';
     $('#roster').innerHTML = `<div class="session-chip"><span>●</span><span><b>${escH(known)}</b></span><button type="button" id="notMe">Не вы?</button></div>`;
-    $('#notMe').onclick = () => { known = ''; showCode(true); };
+    $('#notMe').onclick = () => notMe();
   } else {
     // 26.12: старый код из 6 цифр убран — только номер телефона и пароль кабинета
     $('#rosterBox .jn-who').textContent = 'Номер телефона и пароль от кабинета MetaLabs';
@@ -137,6 +152,7 @@ $('#manual').onclick = () => { needCode = false; showCode(false); $('#lastName')
 $('#phoneIn').onclick = () => { needCode = true; showCode(true); };
 
 async function joinPicked() {
+  if (going) return enter(going);
   if (!known) { showError('#errR', 'Сначала войдите номером телефона и паролем.'); return; }
   const btn = $('#goR');
   btn.disabled = true; btn.textContent = 'Входим…';
@@ -151,6 +167,8 @@ async function joinPicked() {
 }
 
 $('#back').onclick = () => {
+  going = '';
+  $('#manual').parentElement.classList.remove('hidden');
   step = 1;
   showStep(1);
   $('#step2').classList.add('hidden');
@@ -238,4 +256,12 @@ $('#join').addEventListener('submit', (e) => {
 });
 
 const preset = new URLSearchParams(location.search).get('code');
-if (preset) { fillCode(preset); if (getCode().length === 6) checkCode(); } else boxes[0].focus();
+async function begin() {
+  const kept = store.get('mlp_token');
+  const s = kept && await api('/api/exam/state', { token: kept, timeout: 8_000 }).catch(() => null);
+  if (s && s.status === 'submitted') store.del('mlp_token');
+  else if (s && step === 1 && (preset ? preset.replace(/\D/g, '') === s.code : !getCode())) return resume(s, kept); // по ссылке другого теста: к нему
+  if (preset && step === 1) { fillCode(preset); if (getCode().length === 6) checkCode(); }
+}
+if (!preset) boxes[0].focus();
+begin();

@@ -3,8 +3,12 @@ import { $, $$, api, esc, textHtml, answersHtml, codeBlock, store, confirmDialog
 
 // тест у каждой вкладки свой (02.01: начали второй урок в соседней вкладке, и обновление первой открывало уже его)
 const mine = { get() { try { return sessionStorage.getItem('mlq_token'); } catch { return null; } }, set(v) { try { sessionStorage.setItem('mlq_token', v); } catch { /* приватный режим */ } } };
+// за общий компьютер сел другой ученик (02.01): ключ теста лежит в памяти вкладки, и ответы шли бы в чужой тест. whose: кто здесь был, когда вкладка открылась
+const whose = (t) => { try { const [k, w] = (sessionStorage.getItem('mlq_who') || '').split('|'); if (k === t) return w; sessionStorage.setItem('mlq_who', `${t}|${store.get('mlp_who') || ''}`); } catch { /* приватный режим */ } return ''; };
+const gone = () => { const t = mine.get(), w = t && whose(t); return !!t && (!store.get('mlq_token') || !!w && !!store.get('mlp_who') && store.get('mlp_who') !== w); };
+if (gone()) mine.set('');
 let token = mine.get() || store.get('mlq_token');
-if (token) mine.set(token); else location.replace('/quiz/');
+if (token) { mine.set(token); whose(token); } else location.replace('/quiz/');
 
 let state = null;
 let index = 0;
@@ -15,7 +19,10 @@ const text = (s) => textHtml(s, { lang: lang() });
 const options = (list) => { const a = answersHtml(list, { lang: lang() }); return a.code ? a.html.map((h) => `<code class="inline-code">${h}</code>`) : a.html; };
 
 // «Назад» вернуло страницу из памяти браузера, а ученик за это время вышел или вошёл другой: чужой тест не показываем (02.01)
-addEventListener('pageshow', (e) => { if (e.persisted && mine.get() !== token) location.reload(); });
+const reopen = () => { mine.set(''); if (state?.lessonId) location.replace(`/quiz/?lesson=${state.lessonId}&me=1`); else location.reload(); };
+addEventListener('pageshow', (e) => { if (e.persisted) { if (gone()) reopen(); else if (mine.get() !== token) location.reload(); } });
+// то же в соседней вкладке, пока эта открыта. Разбор сданного теста остаётся на экране
+addEventListener('storage', () => { if (token && state?.status !== 'done' && gone()) reopen(); });
 
 async function load() {
   try {

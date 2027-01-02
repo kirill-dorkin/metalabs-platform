@@ -244,23 +244,24 @@ export function gradeQuestion(q, entry, answer) {
       out.points = Math.max(0, 2 * (good / total) - 1) * max;
     }
   } else if (q.type === 'match') {
-    const choices = uniqueChoices(q);
     out.expected = q.pairs.map(([l, r]) => `${l} → ${r}`).join('; ');
     if (isEmpty(answer)) return out;
-    let good = 0;
-    const given = [];
-    entry.rows.forEach((pairIdx, displayRow) => {
-      const a = answer[displayRow];
-      const choice = a === undefined || a === null || a === '' ? null : choices[entry.perm[Number(a)]];
-      given.push(`${q.pairs[pairIdx][0]} → ${choice ?? '—'}`);
-      if (choice === q.pairs[pairIdx][1]) good++;
-    });
-    out.given = given.join('; ');
-    out.points = (good / q.pairs.length) * max;
+    const pairs = matchPairs(q, entry, answer);
+    out.given = pairs.map((p) => `${p.left} → ${p.given ?? '—'}`).join('; ');
+    out.points = (pairs.filter((p) => p.given === p.right).length / q.pairs.length) * max;
   }
   out.points = Math.round(out.points * 100) / 100;
   out.status = out.points >= max - 1e-9 ? 'correct' : out.points > 0 ? 'partial' : 'wrong';
   return out;
+}
+
+// вопрос на пары строками ученика: что выбрано и что верно (так же разбор показывает, какая пара неверна, 02.01)
+export function matchPairs(q, entry, answer) {
+  const choices = uniqueChoices(q);
+  return entry.rows.map((pairIdx, row) => {
+    const a = answer?.[row], [left, right] = q.pairs[pairIdx];
+    return { left, right, given: a === undefined || a === null || a === '' ? null : choices[entry.perm[Number(a)]] ?? null };
+  });
 }
 
 export function gradePractice(bank, task, answer, override) {

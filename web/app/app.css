@@ -592,6 +592,7 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .rv-opt.bad { border-color: var(--t-bad-line, #6a3c43); background: var(--t-bad-bg, #2a181c); }
 .rv-opt.bad .key { background: var(--ml-bad-fill); border-color: var(--ml-bad-fill); color: var(--ml-on-status); }
 .rv-opt.bad .tag { color: var(--red); }
+.rv-right { color: var(--good); }
 .rv-opt.picked { border-color: var(--t-brand-line, #4f4778); background: var(--t-brand-bg, #211d33); }
 .rv-opt.picked .key { color: var(--purple); border-color: var(--t-brand-line, #4f4778); }
 .rv-opt.picked .tag { color: var(--purple); }

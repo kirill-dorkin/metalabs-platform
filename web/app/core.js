@@ -345,13 +345,16 @@ const paintCode = (code, lang) => {
   return `<code>${html.includes('<span') ? html : `<span class="tk-sel">${html}</span>`}</code>`;
 };
 // знаки фразы вокруг кода: [до, код, после]. «repeat(4, 1fr) 10 карточек»: 10 уже слово фразы. Без «взгляда назад» в регулярке: его не знает iOS 15
-const edges = (s) => {
+const edges = (s, item) => {
+  if (item) { const [a, code, b] = edges(s.replace(/\s\d+$/, '')); return [a, code, b + s.match(/\s\d+$/)[0]]; } // «Update index.html 3) Снова»: 3 это номер пункта (02.01)
   const a = s.match(/^(?:[\s,;)]|:(?!:?[a-z])|(?!\.{1,2}\/|\.{3}[a-z]|\.[a-z])\.)*/i)[0];
   for (let k = a.length; ; k++) {
     const m = s.slice(k).match(/^( \d+)?( [=+*/-])?(\?)?[\s,.:(]*$/);
     if (m && !(m[1] && s[k - 1] !== ')') && !(m[3] && s[k + (m[1] || '').length + (m[2] || '').length - 1] === '?')) return [a, s.slice(a.length, k), s.slice(k)];
   }
 };
+// скобка, открытая раньше, ещё не закрыта; «1)», «2)» скобок не закрывают
+const inBrackets = (s) => { let n = 0; for (const c of s) n = c === '(' ? n + 1 : c === ')' ? Math.max(0, n - 1) : n; return n > 0; };
 export const codeInText = (t, lang) => {
   const s = String(t ?? '');
   if (wholeCode(s)) return paintCode(s, lang);
@@ -359,7 +362,7 @@ export const codeInText = (t, lang) => {
   const near = new Set(runs.flatMap(([a, b]) => listParts(s.slice(a, b))).filter((x) => isCode(x.trim())).join(' ').match(/\b(?:[a-z_$]|[A-Z]\w)[\w$]*/g)); // имя из кода этой же фразы («say(name) … вызовите say») — тоже код
   let out = '', last = 0;
   for (const [from, to] of runs) {
-    let [a, code, b] = edges(s.slice(from, to));
+    let [a, code, b] = edges(s.slice(from, to), s[to] === ')' && /\S\s\d+$/.test(s.slice(from, to)) && !inBrackets(s.slice(0, to)));
     if (code.endsWith(';') && CODE_NAME.test(code.slice(0, -1))) { code = code.slice(0, -1); b = ';' + b; } // «после gap; проценты»
     out += esc(s.slice(last, from) + a);
     // «map, filter»: каждое имя отдельно; «CSS, .card»: код только .card

@@ -232,6 +232,11 @@ ui('тест урока из кабинета по личной ссылке: е
     assert.ok(await waitFor('/Беков Санжар/.test(document.querySelector(".qz-title")?.innerText || "")'), 'тест начат за вошедшего');
     assert.equal(await evaluate("localStorage.getItem('mlp_me')"), lb.token, 'и кабинет теперь его');
     assert.deepEqual(await evaluate("[localStorage.getItem('mlp_token'), localStorage.getItem('ml_me:x')]"), [null, null], 'следы прежнего ученика забыты');
+    // в соседней вкладке вошёл другой: ответы в тест Санжара не пишутся
+    await evaluate("document.body.insertAdjacentHTML('beforeend', '<iframe id=\"two\"></iframe>'); document.querySelector('#two').contentWindow.localStorage.setItem('mlp_who', 'drugoy')");
+    assert.ok(await waitFor("location.pathname === '/quiz/' && /lesson=js\\/14/.test(location.search) && !sessionStorage.getItem('mlq_token')"), 'вкладка теста ушла на вход');
+    await open('/quiz/test', { teacher: false });
+    assert.ok(await waitFor("document.querySelector('.qz-title')"));
     await evaluate("document.body.dataset.old = 1; sessionStorage.removeItem('mlq_token'); localStorage.removeItem('mlq_token'); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
     assert.ok(await waitFor("!document.body.dataset.old && !document.querySelector('.qz-title')"), '«Назад» не показывает тест вышедшего ученика');
     assert.equal((await (await import('../../server/db.js').then((m) => m.getDb())).get("SELECT student_id FROM quiz_attempts WHERE full_name = ? ORDER BY created_at DESC", ['Беков Санжар'])).student_id, b.id);
@@ -990,6 +995,54 @@ ui('итоговый тест с телефона: ссылки в окне ре
     assert.ok(await waitFor('/Тест открыт на другом устройстве/.test(document.body.innerText)'), 'сказано словами');
     assert.deepEqual(errors(), []);
   } finally { await evaluate('localStorage.clear()'); await wide(); }
+});
+
+// 02.01 (третья волна): старая вкладка или «назад» молча стирали ответы, данные позже; ссылка теста открывала чужой тест без вопроса
+ui('итоговый тест: две вкладки и «назад» не стирают ответы и не считают работу уходом; на входе имя и «Не вы?»; сменился ученик, и тест закрывается', async () => {
+  const exam = await import('../../server/services/exam.js'), db = await (await import('../../server/db.js')).getDb();
+  const s = await call('POST', '/api/teacher/sessions', { title: 'Две вкладки', durationMin: 60, block: 'html' });
+  const a = await exam.join({ code: s.code, lastName: 'Вкладкина', firstName: 'Нуриза', confirm: true, manual: true, device: 'ui-tabs' });
+  const q = (await exam.startAttempt(a.token)).items.map((x, i) => (x.type === 'single' ? { id: x.id, i } : null)).filter(Boolean);
+  const row = () => db.get('SELECT * FROM exam_attempts WHERE token = ?', [a.token]);
+  const saved = async (ids, why) => { let now; for (let i = 0; i < 40; i++) { now = Object.keys(JSON.parse((await row()).answers)); if (ids.every((x) => now.includes(x.id))) return; await sleep(200); } assert.fail(`${why}: сохранено ${now}, ждали ${ids.map((x) => x.id)}`); };
+  // pick(w, вопрос): ответить в странице w (сама страница или «вторая вкладка» в рамке: память браузера у них общая)
+  const pick = (w, x) => evaluate(`(() => { const d = ${w}; d.querySelector('.qtile[data-i="${x.i}"]').click(); d.querySelector('.option').click(); })()`);
+  const two = 'document.querySelector("#two").contentDocument';
+  try {
+    await open('/exam/', { teacher: false });
+    await evaluate(`localStorage.clear(); localStorage.setItem('mlp_token', '${a.token}')`);
+    await open('/exam/test', { teacher: false });
+    assert.ok(await waitFor('document.querySelector("#timer")'));
+    await pick('document', q[0]); await saved([q[0]], 'первый');
+    await evaluate(`document.body.insertAdjacentHTML('beforeend', '<iframe id="two" src="/exam/test"></iframe>')`);
+    assert.ok(await waitFor(`${two}?.querySelector("#timer")`), 'вторая вкладка');
+    await pick(two, q[1]); await pick(two, q[2]); await saved(q.slice(0, 3), 'вторая вкладка');
+    await pick('document', q[3]); await saved(q.slice(0, 4), 'старая вкладка ничего не стёрла');
+    await evaluate("document.body.dataset.old = 1; document.dispatchEvent(new Event('visibilitychange'))");
+    assert.ok(await waitFor('!document.body.dataset.old && /ОТВЕЧЕНО 4 /.test(document.querySelector("#answeredLbl")?.textContent || "")'), 'к вкладке вернулись: она открылась заново, с новыми ответами');
+    // вышел в кабинет, вернулся по ссылке, ответил, потом «назад» к прежней странице теста
+    await open('/me/', { teacher: false });
+    await open('/exam/', { teacher: false });
+    assert.ok(await waitFor('/Вкладкина Нуриза/.test(document.querySelector("#roster .session-chip")?.innerText || "") && document.querySelector("#notMe")'), 'имя и «Не вы?»');
+    await tap('#goR');
+    assert.ok(await waitFor('document.querySelector("#timer")'), 'тот же тест продолжается');
+    await pick('document', q[4]); await saved(q.slice(0, 5), 'после возврата');
+    await evaluate('document.body.dataset.late = 1; history.go(-3)');
+    assert.ok(await waitFor('!document.body.dataset.late && /ОТВЕЧЕНО 5 /.test(document.querySelector("#answeredLbl")?.textContent || "")'), '«назад» показывает новые ответы');
+    await pick('document', q[5]); await saved(q.slice(0, 6), 'после «назад»');
+    const r = await row(), last = JSON.parse(r.events).filter((x) => /^(away|leave|back)$/.test(x.type)).at(-1);
+    assert.equal(last.type, 'back', 'ученик в тесте, уход закрыт'); assert.ok(r.blur_ms < 10_000, 'работа не записана уходом: ' + r.blur_ms);
+    // в соседней вкладке вышли
+    await evaluate("document.body.insertAdjacentHTML('beforeend', '<iframe id=\"two\"></iframe>'); document.querySelector('#two').contentWindow.localStorage.removeItem('mlp_token')");
+    assert.ok(await waitFor(`location.pathname === '/exam/' && location.search === '?code=${s.code}' && !document.querySelector('#step2').classList.contains('hidden')`), 'тест закрылся, страница спрашивает, кто проходит');
+    // сел другой: «Не вы?» чужой тест не открывает
+    await evaluate(`localStorage.setItem('mlp_token', '${a.token}')`);
+    await open(`/exam/?code=${s.code}`, { teacher: false });
+    assert.ok(await waitFor('document.querySelector("#notMe")'));
+    await tap('#notMe');
+    assert.ok(await waitFor('document.querySelector("#manualBox").getBoundingClientRect().height > 0 && !localStorage.getItem("mlp_token")'), 'вход заново');
+    assert.deepEqual(errors(), []);
+  } finally { await evaluate('localStorage.clear()'); }
 });
 
 ui('автопроверка практики на трансляции: ученик нажимает «Проверить работу», выбирает файл — шаги ✓ и попытка записана', async () => {

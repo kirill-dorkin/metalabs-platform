@@ -257,3 +257,57 @@ test('вышел посреди теста и вошёл снова в том ж
   assert.notEqual((await join({ device: 'phone' })).data.token, a);
   assert.equal((await join({ device: 'pc-new2', had: [a] })).status, 409);
 });
+
+// 02.01 (третья волна): старая вкладка слала весь свой набор с номером по часам телефона и стирала ответы новой; «вернулся», потерянный без связи, делал уходом всю работу
+test('две вкладки одного теста: вливается только изменённое, опоздавший запрос ничего не меняет, одновременные не теряются', async () => {
+  await call('POST', '/api/teacher/login', { password: 'secret-pass' });
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'Две вкладки', durationMin: 60, block: 'js' })).data;
+  const t = (await call('POST', '/api/exam/join', { code: s.code, lastName: 'Вкладкина', firstName: 'Айжан', confirm: true, device: 'tabs' })).data.token;
+  const st = (await call('POST', '/api/exam/start', {}, { token: t })).data, [a, b, c, d] = st.items.filter((x) => x.type === 'single').map((x) => x.id);
+  const put = (answers, rev) => call('PUT', '/api/exam/answers', { answers, rev, patch: true }, { token: t }).then((r) => r.data);
+  const saved = async () => (await call('GET', '/api/exam/state', null, { token: t })).data.answers;
+  assert.equal(st.code, s.code, 'страница знает код: сменился ученик, и она спросит, кто проходит');
+  await put({ a: 1, [a]: 1 }, 1); await put({ [b]: 2 }, 2);
+  assert.deepEqual(await saved(), { [a]: 1, [b]: 2 });
+  const late = await put({ [a]: 3 }, 1);
+  assert.ok(late.stale && late.rev === 2); assert.deepEqual(late.answers, { [a]: 1, [b]: 2 }, 'опоздавший получает то, что сохранено');
+  await Promise.all([put({ [c]: 1 }, 3), put({ [c]: 1, [d]: 0 }, 4)]);
+  assert.deepEqual(await saved(), { [a]: 1, [b]: 2, [c]: 1, [d]: 0 });
+  await call('POST', '/api/exam/finish', { answers: { [a]: 2 }, rev: 5, patch: true }, { token: t });
+  const row = await (await getDb()).get('SELECT answers FROM exam_attempts WHERE token = ?', [t]);
+  assert.deepEqual(JSON.parse(row.answers), { [a]: 2, [b]: 2, [c]: 1, [d]: 0 }, '«Завершить» из старой вкладки тоже только добавляет');
+});
+
+test('время вне теста: событие, которое ждало связи, считается по своему времени; запоздалое «закрыл» не превращает работу в уход', async () => {
+  await call('POST', '/api/teacher/login', { password: 'secret-pass' });
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'Вне теста', durationMin: 60, block: 'js' })).data, db = await getDb();
+  const t = (await call('POST', '/api/exam/join', { code: s.code, lastName: 'Уходова', firstName: 'Айжан', confirm: true, device: 'away' })).data.token;
+  await call('POST', '/api/exam/start', {}, { token: t });
+  const ev = (x) => call('POST', '/api/exam/event', x, { token: t }).then((r) => r.data), min = 60_000;
+  const open = (type) => db.run('UPDATE exam_attempts SET started_at = ?, events = ? WHERE token = ?', [Date.now() - 30 * min, JSON.stringify([{ t: Date.now() - 20 * min, type }]), t]);
+  await open('away');
+  const r = await ev({ type: 'back', ago: 19 * min });
+  assert.ok(Math.abs(r.blurMs - min) < 3000, 'минута, а не двадцать: ' + r.blurMs);
+  await open('leave');
+  await ev({ type: 'ping' }); assert.equal((await ev({ type: 'back' })).blurCount, 1, 'обычный ping уход не закрывает');
+  await open('leave');
+  await ev({ type: 'ping', here: true });
+  const z = await ev({ type: 'back' });
+  assert.deepEqual([z.blurCount, z.blurMs], [1, z.blurMs]); assert.ok(z.blurMs < 21 * min + 3000, 'двадцать минут второй раз не прибавлены');
+});
+
+test('разбор вопроса на пары: у каждой пары свой знак, у неверной подписана верная; ответы закрыты — знаков нет', async () => {
+  const { examBank } = await import('../../engine/banks/index.js');
+  await call('POST', '/api/teacher/login', { password: 'secret-pass' });
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'Пары', durationMin: 60, block: 'html' })).data;
+  const t = (await call('POST', '/api/exam/join', { code: s.code, lastName: 'Парова', firstName: 'Айжан', confirm: true, device: 'pairs' })).data.token;
+  await call('POST', '/api/exam/start', {}, { token: t });
+  const bank = examBank('html'), e = (await layoutOf(t)).items.find((x) => bank.itemById[x.id].type === 'match'), q = bank.itemById[e.id];
+  const right = correctAnswer(e, bank), wrong = (right[1] + 1) % e.perm.length;
+  await call('POST', '/api/exam/finish', { answers: { [e.id]: { ...right, 1: wrong } }, rev: 1, patch: true }, { token: t });
+  const pairs = async (x) => { await call('PATCH', `/api/teacher/sessions/${s.id}`, { reviewOpen: true, ...x }); return (await call('GET', '/api/exam/state', null, { token: t })).data.review.items.find((i) => i.id === e.id).pairs; };
+  const shown = await pairs({ reviewAnswers: true });
+  assert.deepEqual(shown.map((p) => p.ok), e.rows.map((_, i) => i !== 1));
+  assert.deepEqual([shown[1].left, shown[1].right, shown[0].right], [...q.pairs[e.rows[1]], null]); assert.notEqual(shown[1].given, shown[1].right);
+  assert.ok((await pairs({ reviewAnswers: false })).every((p) => p.ok === null && p.right === null), 'ответы не выданы');
+});
