@@ -74,7 +74,7 @@ export async function state(p) {
   const list = await kids(db, phone);
   // убран из группы (27.12): страница говорит об этом прямо, а не «проверьте номер в анкете»
   const away = pick(await withKids(db, 1), phone, (s) => s.num).filter((s) => !['mistake', 'moved'].includes(s.left_reason) && !list.some((k) => k.full_name === s.full_name));
-  return { phone, newPassword: false, children: list.map((s) => ({ id: s.id, name: s.full_name })), away: away.map((s) => ({ name: s.full_name, frozen: s.left_reason === 'freeze' })) };
+  return { phone, newPassword: false, children: list.map((s) => ({ id: s.id, name: s.full_name })), away: away.map((s) => ({ name: s.full_name, frozen: s.left_reason === 'freeze', done: s.left_reason === 'done' })) };
 }
 
 // свой пароль вместо 0000, как у ученика (accounts.setPassword): новый ключ закрывает входы, сделанные с 0000
@@ -97,12 +97,13 @@ export async function child(p, id, now = Date.now()) {
   const out = { name: st.full_name, payment, group: null, progress: null, grades: [], lessons: [] };
   if (!groupId) return out;
   const cab = await cabinet((await reportLink(st.id)).token, now, { visit: false }); // visit: false — вход родителя не считается днём ученика
-  const before = new Set(cab.blocks.flatMap((b) => b.lessons).filter((l) => l.before).map((l) => l.id)); // прошли до прихода ребёнка
+  const path = cab.blocks.flatMap((b) => b.lessons), before = new Set(path.filter((l) => l.before).map((l) => l.id)); // прошли до прихода ребёнка
+  const away = new Set(path.filter((l) => l.away).map((l) => l.id)); // или пока он был на заморозке
   return {
     ...out, group: cab.student.group,
     progress: { attendance: cab.progress.attendance, passed: cab.progress.passed, lessons: cab.progress.lessons, passPercent: cab.progress.passPercent },
     grades: cab.grades.modules.map((m) => ({ title: m.title, mark: m.mark, done: m.done, due: m.due, allDone: m.allDone })),
-    lessons: cab.lessons.map((l) => ({ lessonId: l.lessonId, name: l.name, title: l.title, date: l.date, live: !!l.live, before: before.has(l.lessonId), att: l.att, work: l.work,
+    lessons: cab.lessons.map((l) => ({ lessonId: l.lessonId, name: l.name, title: l.title, date: l.date, live: !!l.live, before: before.has(l.lessonId), away: away.has(l.lessonId), att: l.att, work: l.work,
       homework: l.homework ? { done: l.homework.done, total: l.homework.total } : null })),
   };
 }

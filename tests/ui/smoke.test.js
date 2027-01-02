@@ -1663,7 +1663,13 @@ ui('кабинет родителя: вход номером и 0000, свой �
     await fill('#enForm [name=login]', '0700 444 333'); await fill('#enForm [name=password]', '0000');
     await tap('#enForm .action');
     assert.ok(await waitFor("location.pathname === '/parent/' && document.querySelector('#paPass')", 10000), 'номер родителя — кабинет родителя, сначала свой пароль');
+    // 02.01: пустое поле, короткий пароль, «Показать пароль»; ошибка уходит, когда пароль правят
+    const paErr = (re) => waitFor(`${re}.test(document.querySelector('#paErr').textContent)`);
+    await tap('#paPass .action'); assert.ok(await paErr('/Введите пароль/'));
+    await fill('#paPass [name=password]', '12345'); await tap('#paPass .action'); assert.ok(await paErr('/не короче 8/'));
     await fill('#paPass [name=password]', 'ui-mama-2026');
+    assert.ok(await paErr('/^$/'), 'пароль правят: ошибки нет');
+    await tap('#paSee'); assert.equal(await evaluate("document.querySelector('#paPass [name=password]').type"), 'text');
     await tap('#paPass .action');
     assert.ok(await waitFor("document.querySelectorAll('.pa-kids [data-kid]').length === 2 && /оплачено/.test(document.querySelector('#app').innerText)", 10000), 'двое детей, у первого оплачено');
     assert.equal(await evaluate("document.querySelector('.me-h1').innerText"), 'Асанова Айпери');
@@ -1680,6 +1686,17 @@ ui('кабинет родителя: вход номером и 0000, свой �
     // устройство помнит родителя: /me/ сразу ведёт в его кабинет
     await open('/me/', { teacher: false });
     assert.ok(await waitFor("location.pathname === '/parent/' && document.querySelector('.pa-kids')"), 'запомненный вход родителя');
+    // 02.01: взнос впереди: «оплачено» рядом нет, сказано, сколько осталось; пароль сменили на другом телефоне: причина, а не пустой вход
+    const due = new Date(Date.now() + 3 * 864e5 + 6 * 36e5).toISOString().slice(0, 10);
+    await crm.apply('payments', 'payment.reminder', { id: 900104, type: 'payment.reminder', at: new Date().toISOString(), code: 'UiPa01', name: 'Айпери', phone: null, kind: 'before', days: 3, text: 'x', payment: { title: 'Месяц 2', amount: 10000, due } });
+    await evaluate(`localStorage.setItem('mlp_par_kid', ${JSON.stringify(ids[0])})`);
+    await open('/parent/', { teacher: false });
+    assert.ok(await waitFor("/осталось 3 дня/.test(document.querySelector('.pa-mods')?.innerText || '')"), 'сколько до срока');
+    assert.equal(await evaluate("/оплачено/.test(document.querySelector('#app').innerText)"), false);
+    await (await getDb()).run("UPDATE parent_accounts SET token = 'drugoy-klyuch-drugoy-klyuch' WHERE phone = '996700444333'");
+    await tap('.pa-kids [data-kid]:not([aria-pressed="true"])');
+    assert.ok(await waitFor("/пароль сменили/.test(document.querySelector('#app').innerText) && document.querySelector('a.action[href=\"/me/\"]')"), 'сказано, почему вход закрыт');
+    assert.equal(await evaluate("localStorage.getItem('mlp_par')"), null);
     assert.deepEqual(errors(), []);
   } finally {
     if (keep) await evaluate(`(() => { const v = ${keep}; ${JSON.stringify(KEYS)}.forEach((k, i) => { if (v[i] === null) localStorage.removeItem(k); else localStorage.setItem(k, v[i]); }); })()`);

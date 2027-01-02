@@ -38,7 +38,7 @@ test('заморозка: не «ждёт группу», прогресс не 
     assert.equal(no.status, 409); assert.match(no.data.error, /Разморозить/);
     assert.equal((await db.get('SELECT student_id FROM student_accounts WHERE crm_code = ?', ['Fz1Aa1'])).student_id, sid, 'аккаунт при прежней записи');
     const ps = (await call('POST', '/api/parent/state', { p })).data;
-    assert.deepEqual([ps.children, ps.away], [[], [{ name: 'Асанов Айбек', frozen: true }]]);
+    assert.deepEqual([ps.children, ps.away], [[], [{ name: 'Асанов Айбек', frozen: true, done: false }]]);
     // то, что советует ошибка, работает: вернуть в карточке, потом перевести
     assert.equal((await call('PATCH', `/api/manager/students/${sid}`, { archived: false, backReason: 'freeze' })).status, 200);
     const mv = await call('POST', `/api/manager/students/${sid}/move`, { groupId: b.id, reason: 'time' });
