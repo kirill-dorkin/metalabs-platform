@@ -173,7 +173,7 @@ const newReplies = (c) => (c.reviews || []).filter((x) => x.reply && !x.reply.se
 // доп. занятия, отмены и переносы, которых на этом устройстве ещё не видели: точка на колокольчике, пока его не открыли (02.01)
 const NEWS_KEY = 'mlp_news_' + key.slice(0, 8);
 const seenNews = () => (ls.get(NEWS_KEY) || '').split(',');
-const newsOf = (c) => [...(c.extra || []).map((x) => 'extra' + x.at), ...(c.changes || []).map((x) => (x.holiday ? `hol${x.holiday.from}_${x.holiday.to}` : x.slot + '>' + x.to)), ...undone(c).map((x) => x.key)];
+const newsOf = (c) => [...(c.extra || []).map((x) => 'extra' + x.at + x.place + x.teacher), ...(c.changes || []).map((x) => (x.holiday ? `hol${x.holiday.from}_${x.holiday.to}` : x.slot + '>' + x.to)), ...undone(c).map((x) => x.key)];
 // Прочитал «занятий нет», «не состоится» или «перенесено», а занятие в эти дни снова стоит в расписании: говорим об этом, иначе он не придёт (02.01).
 // Что он прочитал, помнит это устройство; правду о занятиях говорит расписание (upcoming)
 const isoDay = (ms) => new Date(ms + 6 * 36e5).toISOString().slice(0, 10); // день по Бишкеку, как в каникулах
