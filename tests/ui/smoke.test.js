@@ -4209,6 +4209,32 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await evaluate('(() => { const t = [...document.querySelectorAll(".me-side > *")]; return !!document.querySelector(".me-side .me-streak") && !!document.querySelector("#bellBtn") && !!document.querySelector("#themeBtn") && /Асанова/.test(document.querySelector(".me-side a.me-ava").getAttribute("aria-label")) && t.every((e) => Math.round(e.getBoundingClientRect().height) === 44) && t.at(-1).getBoundingClientRect().right <= innerWidth; })()'), 'справа в полосе: дни подряд, уведомления, смена темы, профиль — одной высоты 44 и помещаются в строку');
     // уведомления — из того, что кабинет уже знает: следующий урок и несданное
     await tap('#bellBtn');
+// 02.01: презентация дома. Движок не дошёл (обрыв) — на белой странице не было ни слова; пояснение рядом с вопросом называло ответ до нажатия;
+// телефон боком: панель закрывала низ слайда, прокрутить было нельзя
+ui('презентация дома: обрыв назван, пояснение вопроса после ответа, телефон боком прокручивается', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI дома', students: 'Домашов Тилек', position: 'js/14' });
+  const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  await call('POST', `/api/live/${room.code}/go`, { state: { slide: 0 } });
+  await call('POST', `/api/live/${room.code}/mode`, { mode: 'free' });
+  const url = `/js/14/?live=${room.code}`, text = '(document.querySelector("#selfText")?.innerText || "")';
+  try {
+    await open(url, { teacher: false });
+    await evaluate(`localStorage.clear(); localStorage.setItem('mlp_device', 'ui-doma'); fetch('/api/live/${room.code}/beat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: '${g.students[0].pin}', device: 'ui-doma', visible: true }) })`);
+    await cdp('Network.setBlockedURLs', { urls: ['*engine/engine.js*'] });
+    await open(url, { teacher: false });
+    assert.ok(await waitFor('/Урок не загрузился/.test(document.body.innerText) && !!document.querySelector("#boot button")'), 'сказано, что делать');
+    await cdp('Network.setBlockedURLs', { urls: [] });
+    await open(url + '&r=1#2', { teacher: false }); // другой адрес: смена одного «#» страницу не открывает заново
+    assert.ok(await waitFor(`document.body.classList.contains('self-mode') && ${text}.length > 10`), 'ученик листает сам');
+    const why = 'slides[current].self.split(/[.\\n]/)[0].replace(/`/g, "")';
+    assert.equal(await evaluate(`${text}.includes(${why})`), false, 'до ответа пояснения нет');
+    await tap('.answer-option');
+    assert.ok(await waitFor(`${text}.includes(${why})`), 'после ответа есть');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 2, mobile: true });
+    assert.ok(await waitFor('document.body.classList.contains("m-flow")'), 'боком тот же столбик');
+  } finally { await cdp('Network.setBlockedURLs', { urls: [] }); await cdp('Emulation.clearDeviceMetricsOverride'); await evaluate('localStorage.clear()'); }
+});
+
     assert.ok(await waitFor('document.querySelector("#notes").matches(":popover-open") && /Следующий урок/.test(document.querySelector("#notes").textContent) && /Тест: JavaScript #14/.test(document.querySelector("#notes").textContent)'), 'колокольчик: следующий урок и несданный тест');
     await evaluate('document.querySelector("#notes").hidePopover()');
     // смена темы: переключается сразу и запоминается на устройстве

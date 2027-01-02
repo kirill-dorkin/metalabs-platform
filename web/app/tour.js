@@ -86,7 +86,9 @@ export function showTour() {
     const below = r.bottom + 14 + th < innerHeight;
     const top = below ? r.bottom + 14 : Math.max(12, r.top - 14 - th);
     const left = Math.max(12, Math.min(innerWidth - tw - 12, r.left + r.width / 2 - tw / 2));
-    tip.style.cssText = `top:${top}px;left:${left}px;width:${tw}px`;
+    // высокая цель (панель пояснения): ни под ней, ни над ней места нет, пузырь лёг бы на текст, о котором говорит (02.01). Встаёт сбоку
+    const side = !below && r.top - 14 - th < 12 && (r.left - 14 - tw >= 12 ? r.left - 14 - tw : r.right + 14 + tw <= innerWidth - 12 ? r.right + 14 : 0);
+    tip.style.cssText = side ? `top:${Math.max(12, Math.min(innerHeight - th - 12, r.top))}px;left:${side}px;width:${tw}px` : `top:${top}px;left:${left}px;width:${tw}px`;
   };
   const place = () => {
     const s = steps[i];

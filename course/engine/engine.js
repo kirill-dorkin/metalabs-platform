@@ -99,7 +99,7 @@ document.body.innerHTML = '<div class="dock" id="topbar" role="toolbar" aria-lab
   + '<div class="mn-head"><div><small>Меню · ' + esc(TR.name) + ' #' + NO + '</small><h2 id="currentTitle"></h2></div><button class="close-btn" data-close type="button" aria-label="Закрыть">✕</button></div>'
   + '<div class="mn-live" id="menuLive" hidden></div>'
   + '<section class="menu-sec"><h3>Группа</h3>'
-  + menuRow('liveBtn', 'live', 'Урок группы', 'Начать и закончить урок, отпустить на практику, ссылка для учеников', '')
+  + menuRow('liveBtn', 'live', 'Урок группы', 'Начать и закончить урок, отпустить на практику, ссылка для учеников', '', !!ACCESS && ACCESS.role === 'student')
   + menuRow('qrBtn', 'qr', 'QR для отметки в классе', 'Если Wi-Fi класса не работает. Видно только вам — не показывайте в Meet', 'Q', true)
   + menuRow('battleBtn', 'bolt', 'Батл группы', '5 вопросов по пройденному: вопрос на проекторе, ответы с телефонов, итог группы без имён', '', true)
   + menuRow('guestQrBtn', 'qr', 'QR для гостей', 'Пришли посмотреть или на пробный: подключаются с телефона, менеджер видит, кто пришёл', '', true)
@@ -163,6 +163,7 @@ document.body.classList.add('clean');
 document.querySelector('.viewport').insertAdjacentHTML('beforeend', '<div class="m-credit">' + msCredit() + '</div>');
 // ───────── Режим «Пройти урок самому» (?self): пояснение к каждому слайду рядом со слайдом
 let SELF = false;
+const NO_HW = L.track === 'start'; // у вводных уроков домашнего задания нет
 // урок для трансляции и ссылок: у второго занятия растянутой группы свой (htmlx/02), у остальных — трек и номер
 const LID = L.lid || L.track + '/' + String(L.n).padStart(2, '0');
 const KIT_PAGE = location.pathname.startsWith('/kit'); // страница собранной движком презентации учителя: /kit/?l=…
@@ -200,7 +201,8 @@ function selfOff() { SELF = false; document.body.classList.remove('self-mode'); 
 // ───────── Мобильная версия: узкий вертикальный экран — слайд в столбик во всю ширину, листается пальцем
 const M_WIDTH = 760; // логическая ширина слайда на телефоне (масштаб — через zoom)
 let MOBILE = false;
-const isMobileScreen = () => innerWidth < 700 && innerHeight > innerWidth;
+// телефон боком, ученик листает сам (02.01): тот же столбик, иначе панель закрывает низ слайда. На уроке боком слайд целиком
+const isMobileScreen = () => (innerHeight > innerWidth ? innerWidth < 700 : SELF && innerHeight < 500 && innerWidth < 1000);
 // ───────── Трансляция урока: преподаватель ведёт (кнопка «Трансляция»), у учеников по ссылке ?live=<код>
 // слайды и всё, что открыто на слайде (ответы, шаги, исправления), повторяют экран преподавателя.
 const LIVE = ACCESS ? ACCESS.code || '' : new URLSearchParams(location.search).get('live') || '';
@@ -238,7 +240,7 @@ const SELF_DO = {
   memory: 'Нажимайте <b>Пробел</b> или кнопку шага: код выполняется по строке, справа — что в памяти.',
   run: 'Нажимайте <b>Пробел</b> или кнопку шага: код выполняется по строке.',
   trace: 'Нажимайте <b>Пробел</b> или кнопку шага и следите за таблицей.',
-  guess: 'Сначала ответьте про себя, потом кликните по карточке — откроется ответ.',
+  guess: 'Нажмите на карточку и напишите свой вариант: после него откроется ответ.',
   bugs: 'Задачи — кнопками сверху. Прочитайте проблему и вопрос, ответьте сами, потом нажмите «Показать исправление».',
   glossary: 'Прочитайте русский термин и вспомните английский — так говорят в документации и в команде.',
   chars: 'Выбирайте выражения — подсветятся символы, которые каждое берёт.',
@@ -252,7 +254,7 @@ const SELF_DO = {
   unpack: 'Выбирайте шаблоны — до нажатия угадывайте, что попадёт в каждую переменную.',
   send: 'Нажимайте <b>Пробел</b> или кнопку шага и до нажатия угадывайте, что уйдёт на сервер.',
   play: 'Нажимайте кнопки и смотрите, что появляется в консоли.',
-  dom: 'Нажимайте <b>Пробел</b> или кнопку шага и следите за страницей и деревом.',
+  dom: 'Нажимайте <b>Пробел</b> или кнопку шага и следите за страницей и консолью.',
   tree: 'Нажимайте <b>Пробел</b> или кнопку шага и следите за деревом.',
 };
 function selfPanel(s) {
@@ -262,15 +264,17 @@ function selfPanel(s) {
   if (s.type === 'practice' && liveOk(part)) links.push(['Делать в браузере', practiceUrl(part)]); // ZIP и ТЗ рядом, в карточке задания
   else if (s.type === 'practice') links.push(['↓ Скачать ZIP', '/' + LID + '/materials/' + part + '.zip'], ['Открыть ТЗ', '/view/?l=' + LID + '&p=' + part]);
   if (s.type === 'practice' && part === 'joint') links.push(['Сдать в кабинете', CABINET]);
-  if (s.type === 'end' || current === slides.length - 1) links.push(['Домашнее задание в кабинете', CABINET]); // последний слайд бывает и шпаргалкой
-  const text = (s.type === 'type' && !s.project ? typeSelf() : s.self) || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Рядом со слайдом его пояснение. Листайте кнопкой «Дальше» или стрелкой →.' : '');
+  if (s.type === 'end' || current === slides.length - 1) links.push([NO_HW ? 'В кабинет' : 'Домашнее задание в кабинете', CABINET]); // последний слайд бывает и шпаргалкой
+  const text = (s.type === 'type' && !s.project ? typeSelf() : s.type === 'quiz' && !Number.isInteger(state().answer) ? '' : s.self) // вопрос: пояснение называет ответ, поэтому после него (02.01)
+    || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Рядом со слайдом его пояснение. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
   const hint = (s.type === 'practice' && liveOk(part) ? text.replace('\n\nСкачайте ZIP,', '\n\nНажмите «Делать в браузере»: задание, код и результат на одной странице. Удобнее в VS Code: скачайте ZIP,') : text) || (steps > 0
-    ? 'Этот слайд показывается по шагам. Нажимайте «Дальше» — код меняется по одной строке, а рядом сразу видно, что получилось. До нажатия попробуйте угадать результат.'
-    : 'Рассмотрите слайд и нажмите «Дальше».');
+    ? 'Этот слайд показывается по шагам: «Дальше» открывает следующий. До нажатия попробуйте угадать, что будет.'
+    : current === slides.length - 1 ? 'Это последний слайд, урок пройден.' + (NO_HW ? ' Домашнего задания у него нет.' : '')
+    : s.type === 'quiz' ? '' : s.type === 'practice' ? 'Выполните задание на слайде, потом нажмите «Дальше».' : 'Рассмотрите слайд и нажмите «Дальше».');
   el.innerHTML = '<button type="button" class="self-help" aria-label="Подсказки: что здесь и зачем">?</button><small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + (steps > 0 ? ' · шаг ' + (step + 1) + ' из ' + (steps + 1) : '') + '</small>'
-    + (hint ? '<div class="self-text">' + String(hint).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
+    + (hint ? '<div class="self-text">' + oneColumn(hint).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
     + (s.type === 'theory' && s.focus ? '<p class="self-do"><b>Что сделать:</b> слайд разбирается по частям — нажимайте «Дальше»: подсвечивается часть кода и её пояснение.</p>' : SELF_DO[s.type] ? '<p class="self-do"><b>Что сделать:</b> ' + SELF_DO[s.type] + '</p>' : '')
     + (links.length ? '<div class="self-links">' + links.map(([t, h]) => '<a href="' + h + '" target="_blank" rel="noopener">' + t + '</a>').join('') + '</div>' : '');
   el.scrollTop = 0;
@@ -297,7 +301,7 @@ const KW = 'const|let|var|function|return|if|else|true|false|null|undefined|type
 const MT = ['console', 'log', 'warn', 'error', 'dir', 'table', 'Number', 'String', 'Boolean', 'NaN', 'Infinity', 'Math', 'round', 'floor', 'ceil', 'max', 'min', 'random', 'abs', 'pow', 'sqrt', 'trunc', 'parseInt', 'parseFloat', 'toFixed', 'isNaN', 'Array', 'Object', 'JSON',
   'document', 'window', 'querySelector', 'querySelectorAll', 'getElementById', 'textContent', 'innerHTML', 'classList', 'add', 'remove', 'toggle', 'contains', 'addEventListener', 'dataset', 'style', 'length', 'push', 'pop', 'map', 'filter', 'forEach', 'find', 'some', 'every', 'reduce', 'includes', 'from', 'closest', 'children', 'parentElement', 'tagName', 'id', 'className', 'value'].concat((L.methods || []).filter((m) => /^[A-Za-z_$][\w$]*$/.test(m))).join('|');
 const JSX_TAG = L.track === 'react' ? '<\\/?[A-Za-z][\\w.]*|<\\/?(?=_{2,})|\\/>|' : ''; // <___> — пропуск вместо компонента: скобки цветом тега
-const JS_RE = new RegExp('(' + JSX_TAG + '\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');
+const JS_RE = new RegExp('(' + JSX_TAG + '\\b(?:https?|wss?|file|postgres(?:ql)?):\\/\\/[^\\s"\'`)]*|\\/\\/.*$|"(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|`[^`]*`|\\b(?:' + KW + ')\\b|\\b(?:' + MT + ')\\b|\\b\\d+(?:\\.\\d+)?\\b|===|!==|\\*\\*=?|\\+\\+|--|[+\\-*/%]=|=>|>=|<=|&&|\\|\\||\\?\\?|[+\\-*/%=<>!?])', 'g');
 const KW_RE = new RegExp('^(' + KW + ')$'), MT_RE = new RegExp('^(' + MT + ')$');
 function hlJS(line) {
   // многострочный текст красим построчно — иначе комментарий // в первой строке не распознаётся
@@ -306,7 +310,7 @@ function hlJS(line) {
     if (!t) return '';
     if (/^\/\//.test(t)) return tok(t, 'comment');
     if (JSX_TAG && /^(<\/?([A-Za-z]|$)|\/>$)/.test(t)) return tok(t, 'jsxtag');
-    if (/^["'`]/.test(t)) return tok(t, 'string');
+    if (/^["'`]|^[a-z]+:\/\//.test(t)) return tok(t, 'string');
     if (KW_RE.test(t)) return tok(t, 'keyword');
     if (MT_RE.test(t)) return tok(t, 'method');
     if (/^\d/.test(t)) return tok(t, 'number');
@@ -371,7 +375,26 @@ function hlSH(line) {
 const hl = (line, lang) => (lang === 'sh' ? hlSH(line) : lang === 'html' ? hlHTML(line) : lang === 'css' ? hlCSS(line) : hlJS(line));
 // команда терминала в тексте («git add», «cd ..») — как в окне терминала, без «$»
 const SH_RE = /^(git|cd|pwd|ls|echo|mkdir|grep)( |$)/;
-function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^<[a-zA-Zа-яА-ЯёЁ/!]/.test(t) ? hlHTML(t) : SH_RE.test(t) ? hlSH('$ ' + t).replace(/^<span class="token operator">\$<\/span> /, '') : hlJS(t)) + '</code>'; }
+function inlineCode(t) { t = String(t); return '<code class="ic">' + (/^…?<[a-zA-Zа-яА-ЯёЁ/!]/.test(t) ? hlHTML(t) : SH_RE.test(t) ? hlSH('$ ' + t).replace(/^<span class="token operator">\$<\/span> /, '') : hlJS(t)) + '</code>'; }
+// вариант ответа и пояснение батла (02.01, правило «код везде цветной»): обычная фраза, код в ней без кавычек. Меняется только цвет:
+// латиница со знаком кода, со строчной буквы или числом с единицей («px») это код; «React», «VS Code», «2 раза» нет
+const CODE_RUN = /[^а-яёА-ЯЁ«»—–…]*[A-Za-z<>{}()[\]=;"`$#@][^а-яёА-ЯЁ«»—–…]*/g, CODE_BIT = /[{}()[\]<>=;"`$#@_]|[a-z][A-Z]|\w[./]\w|^[.:/]?[a-z]|^-?[\d.]+(px|rem|em|fr|vh|vw|ms|deg)\b/;
+const BRANDS = /GitHub|GitLab|JavaScript|TypeScript|NestJS|MetaLabs|PostgreSQL|MongoDB|(Node|Next|Vue)\.js/g;
+function phrase(text, lang) {
+  const t = String(text ?? '');
+  if (t.includes('`')) return rich(t);
+  const paint = (c) => { const as = lang || (/<[a-z/!]/i.test(c) ? 'html' : SH_RE.test(c) ? 'sh' : /^html/.test(L.track) && /^(@|[.#]?[\w-]+ ?[:{]|--)/.test(c) ? 'css' : 'js');
+    const h = as === 'sh' ? hlSH('$ ' + c).replace(/^<span class="token operator">\$<\/span> /, '') : hl(c, as);
+    return h.includes('<span') || /\s/.test(c) ? h : tok(c, 'method'); };
+  if (!/[а-яё]/i.test(t)) return /[a-z\d<{[("]/i.test(t) ? paint(t) : esc(t);
+  let out = '', last = 0;
+  for (const m of t.matchAll(CODE_RUN)) {
+    const [, a, c, b] = m[0].match(/^([\s,:.!?)]*(?=[\s]|[^.:])|)([\s\S]*?)([\s,.:!?(]*)$/);
+    if (!CODE_BIT.test(c.replace(BRANDS, ''))) continue;
+    out += esc(t.slice(last, m.index) + a) + paint(c) + esc(b); last = m.index + m[0].length;
+  }
+  return out + esc(t.slice(last));
+}
 // текст с `кодом` в обратных кавычках
 function rich(text) {
   const parts = String(text).split('`');
@@ -524,7 +547,10 @@ const badge = (type, text) => '<span class="ty ty-' + String(type).replace(/[^a-
 const SELF_LEAD = [[/Ученик отвечает,? — кликните|Ученик отвечает, кликните/, 'Ответьте сами — потом кликните'], [/Сначала группа объясняет причину\. Потом (?:откройте|открываем) исправление\./, 'Сначала найдите причину сами. Потом откройте исправление.'], [/Сначала ответ вслух/g, 'Сначала ответьте сами'], [/Ученик пишет команду/, 'Напишите команду']];
 // у ученика на трансляции — открывает преподаватель
 const FOLLOW_LEAD = [[/Ученик отвечает,? — кликните по карточке(, чтобы проверить)?\.|Ученик отвечает, кликните по карточке\./, 'Ответьте про себя — карточку откроет преподаватель.'], [/Сначала группа объясняет причину\. Потом (?:откройте|открываем) исправление\./, 'Подумайте, в чём причина. Исправление откроет преподаватель.']];
-const leadOf = (s) => (!s.lead ? s.lead : following ? FOLLOW_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : SELF ? SELF_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : s.lead);
+// на телефоне окна стоят друг под другом: «Слева код, справа консоль» там неправда (02.01)
+const oneColumn = (t) => (MOBILE ? String(t).replace(/Слева (?=код|HTML|начало HTML|то, что вы)([^.]*?[,.]) (С|с)права/g, (m, a, c) => 'Сверху ' + a + (c === 'С' ? ' Ниже' : ' ниже')) : t);
+const leadOf = (s) => oneColumn(leadText(s));
+const leadText = (s) => (!s.lead ? s.lead : following ? FOLLOW_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : SELF ? SELF_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : s.lead);
 function head(s) { const lead = leadOf(s); return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (lead ? '<p>' + lead + '</p>' : '') + '</div>'; }
 // 26.11 (Кирилл: «зачем вопрос „Зачем нужен редактор кода?“, если вопрос „Что умеет редактор кода и не умеет Блокнот?“»):
 // на слайде-вопросе один вопрос. Заголовка нет, вопрос сам стоит заголовком; подпись слайда и пояснение остаются
@@ -638,7 +664,7 @@ function quiz(s, st) {
   const bar = pollBar(s, st);
   const n = s.choices.length, cols = n === 3 ? 3 : 2; // варианты без кода стоят плитками во всю ширину слайда: четыре это два ряда по два
   const options = '<div class="quiz-options" data-fix="варианты"' + (s.code ? '' : ' style="--cols:' + cols + ';--rows:' + Math.ceil(n / cols) + '"') + '>' + quizOrder(s).map((i, pos) => '<button class="answer-option ' + (answered ? (i === s.correct ? 'correct' : i === st.answer ? 'wrong' : '') : '') + (my !== null && my === i ? ' mine' : '') + (st.poll && st.poll.closed && st.poll.dist ? ' has-dist' : '')
-    + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b>' + esc(s.choices[i]) + pollDist(st, i) + '</button>').join('') + '</div>';
+    + '" data-action="answer" data-value="' + i + '"><b>' + String.fromCharCode(65 + pos) + '</b><span class="opt-t">' + phrase(s.choices[i], s.lang) + '</span>' + pollDist(st, i) + '</button>').join('') + '</div>';
   const question = '<h2 class="quiz-question">' + rich(s.question) + '</h2>'; // вопрос разминки приходит с `кодом`
   // Вопрос без кода: одна колонка. Справа показывать нечего, поэтому второй колонки нет: варианты во всю ширину,
   // разбор под ними на своём месте (место занято сразу: при ответе ничего не сдвигается)
@@ -770,7 +796,9 @@ function treeView(s, st) {
 }
 // Живая страница в iframe: подсвечиваем найденное, выполняем действие шага
 function pageDoc(html, css, step) {
-  const mark = step.sel ? 'try{var L=document.querySelectorAll(' + JSON.stringify(step.sel) + ');var A=' + (step.all ? 'L.length' : 'Math.min(1,L.length)') + ';for(var i=0;i<A;i++){L[i].classList.add("__hl");' + (step.all ? 'L[i].setAttribute("data-n",i);' : '') + '}}catch(e){}' : '';
+  const mark = step.sel ? 'try{var L=document.querySelectorAll(' + JSON.stringify(step.sel) + ');var A=' + (step.all ? 'L.length' : 'Math.min(1,L.length)') + ';for(var i=0;i<A;i++){L[i].classList.add("__hl");' + (step.all ? 'L[i].setAttribute("data-n",i);' : '') + '}'
+    // окошко страницы бывает низким, и найденное оставалось ниже края (02.01): подводим, только если его почти не видно
+    + 'if(A){var a=L[0].getBoundingClientRect(),H=document.documentElement.clientHeight;if(H-a.top<Math.min(a.height,60))scrollTo(0,a.height+24>H?a.top-12:a.top-(H-a.height)/2);}}catch(e){}' : '';
   const run = step.apply ? 'try{' + step.apply + '}catch(e){}' : '';
   // страница-пример живёт в своём окне и переменных слайда не видит: цвет компании передаём ей готовым значением
   const tone = getComputedStyle(document.body), hl = tone.getPropertyValue('--accent').trim() || '#000', onHl = tone.getPropertyValue('--on-accent').trim() || '#fff';
@@ -1040,7 +1068,7 @@ window.addEventListener('message', (e) => {
 function projectView(s) {
   const go = '<a class="primary" href="/project/?l=' + LID + (LIVE ? '&code=' + encodeURIComponent(LIVE) : '') + '" target="_blank" rel="noopener">' + (typeLead() ? 'Посмотреть проект ↗' : 'Собрать проект ↗') + '</a>';
   if (typeLead() && liveRoom) return '<div class="tp-wrap tp-lead"><div class="tp-board" id="tpBoard" aria-live="polite">' + typeBoardHtml(projectSt(s)) + '</div><div class="buttons tp-bar">' + go + '</div></div>';
-  return '<div class="pj-card"><div><ol class="flow"><li>Печатайте код по шагам поверх образца</li><li>Закончили шаг: он сразу работает справа</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
+  return '<div class="pj-card"><div><ol class="flow"><li>Печатайте код по шагам поверх образца</li><li>Закончили шаг: он сразу работает на странице</li><li>Собрали весь проект: скачайте его себе</li></ol><div class="buttons">' + go + '</div>'
     + (typeLead() ? '<p class="tp-hint">Начните урок группы: здесь появится, сколько собрал каждый.</p>' : '') + '</div><div class="browser pj-see"><div class="browser-bar"><span class="dots"><i></i><i></i><i></i></span><span class="addr">что получится</span></div><iframe sandbox="allow-scripts allow-modals allow-forms" title="Готовый проект"></iframe></div></div>';
 }
 function typeView(s, st) {
@@ -1323,7 +1351,7 @@ function guessView(s, st) {
     const lines = String(val).split('\n'), on = !!st.open[i];
     const qHtml = esc(q).replace(/`([^`]+)`/g, '<b class="gq-var">$1</b>') + ' <b class="gf-ans ty-' + (cls || 'number') + (on ? '' : ' gf-hide') + '"' + (on ? '' : ' aria-hidden="true"') + '>→ ' + esc(ans) + '</b>';
     return '<button class="guess-card gfile has-q ' + focus(i) + (why ? 'has-why ' : '') + (on ? 'open ty-' + (cls || 'number') : '') + '" data-action="guess" data-value="' + i + '"' + (i === act ? ' aria-current="step"' : '') + '>'
-      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file || { css: 'style.css', html: 'index.html', js: TR.lang === 'js' ? TR.file : 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (!on ? '?' : st.tries && st.tries[i] !== undefined ? '' : '✓') + '</span></span>'
+      + '<span class="gf-head"><span class="dots"><i></i><i></i><i></i></span><span class="gf-name">' + esc(g.file ?? { css: 'style.css', html: 'index.html', js: TR.lang === 'js' ? TR.file : 'script.js', sh: 'Terminal' }[lang(val)]) + '</span><span class="gf-state">' + (!on ? '?' : st.tries && st.tries[i] !== undefined ? '' : '✓') + '</span></span>'
       + '<code class="gc-multi gf-code">' + lines.map((l, k) => '<span class="gf-line"><i>' + (k + 1) + '</i><span>' + (l ? paintLine(l, val) : ' ') + '</span></span>').join('')
       + '<span class="gf-line gf-qline"><i>' + (lines.length + 1) + '</i><span class="gf-q">' + cmt(val, qHtml) + '</span></span></code>'
       + (on && st.tries && st.tries[i] !== undefined ? '<span class="gc-mine">ваш ответ: «' + esc(st.tries[i]) + '»</span>' : '')
@@ -1389,7 +1417,7 @@ const liveBtn = (part, cls) => (liveOk(part) ? '<a class="' + (cls || 'secondary
 function practiceFlow(part) {
   const run = RUN_OWN[LID] || RUN[L.track];
   // HTML и JavaScript: в браузере всё сразу видно; TypeScript остаётся в VS Code: там проверка типов (npm run check), ради неё урок
-  if (!run && liveOk(part)) return ['Нажмите <b>«Делать в браузере»</b>: задание, код и результат на одной странице', 'Шаг ТЗ → код → результат справа обновляется сам → сверьте со строкой «' + SEE + '»', 'Сделали шаг: <b>«Проверить»</b>, у шага появится ✓. Удобнее в VS Code: скачайте ZIP'];
+  if (!run && liveOk(part)) return ['Нажмите <b>«Делать в браузере»</b>: задание, код и результат на одной странице', 'Шаг ТЗ → код → результат рядом обновляется сам → сверьте со строкой «' + SEE + '»', 'Сделали шаг: <b>«Проверить»</b>, у шага появится ✓. Удобнее в VS Code: скачайте ZIP'];
   return run
     ? ['Скачайте задание и откройте папку в <b>VS Code</b>', 'В терминале VS Code один раз: <b>npm install</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>' + run + '</b> → сверьте с «Проверкой»']
     : ['Скачайте задание и откройте папку в <b>VS Code</b>', 'Откройте <b>index.html</b> в браузере, консоль: <b>F12 → Console</b>', 'Шаг ТЗ → код → <b>Ctrl+S</b> → <b>F5</b> → сверьте со строкой «' + SEE + '»'];
@@ -3509,7 +3537,7 @@ function pcheckLoad() {
   if (pcAsked) return;
   pcAsked = true;
   if (!['html', 'js', 'ts', 'git'].includes(L.track)) { PCHECK = {}; return; }
-  fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => r.json()).then((d) => { PCHECK = d.parts || {}; if (!TEACHER || Object.keys(PCHECK).length) render(false); }).catch(() => { PCHECK = {}; });
+  fetch('/api/practice/' + LID, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((d) => { PCHECK = d.parts || {}; if (!TEACHER || Object.keys(PCHECK).length) render(false); }).catch(() => { setTimeout(() => { pcAsked = false; pcheckLoad(); }, 10_000); }); // сорвался запрос: «проверок нет» не запоминаем (02.01)
 }
 const pcheckBtn = (part, cls) => (PCHECK && PCHECK[part] ? '<button type="button" class="' + (cls || 'secondary') + '" data-action="pcheck" data-value="' + part + '">Проверить работу</button>' : '');
 const pcCap = (t) => String(t || '').replace(/[А-ЯЁ]/g, (ch, i, s) => (i && s[i - 1] !== '«' ? ch.toLowerCase() : ch)); // названия шагов набраны заглавными: HTML и начало слова в кавычках остаются
@@ -3577,7 +3605,7 @@ function pcheckView(d) {
   let h = '<div class="pc-sum"><b>' + d.done + ' из ' + d.total + '</b> шагов сделано</div>'
     // сначала причина («код не запустился: строка 2»), потом шаги: под ними её не видно
     + (d.notes && d.notes.length ? '<div class="pc-notes"><b>Заметили в файлах</b><ul>' + d.notes.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></div>' : '')
-    + '<ol class="pc-steps">' + d.steps.map((s) => '<li class="pc-' + s.state + '"><i>' + icon[s.state] + '</i><span>Шаг ' + s.n + ' · ' + esc(pcCap(s.title)) + '</span>' + (s.state === 'skip' ? '<small>сверьте в браузере сами</small>' : '') + '</li>').join('') + '</ol>';
+    + '<ol class="pc-steps">' + d.steps.map((s) => '<li class="pc-' + s.state + '"><i>' + icon[s.state] + '</i><span>Шаг ' + s.n + ' · ' + esc(pcCap(s.title)) + '</span>' + (s.state === 'skip' ? '<small>сверьте сами</small>' : '') + '</li>').join('') + '</ol>';
   const f = d.first;
   if (f) {
     h += '<div class="pc-hint"><b>Шаг ' + f.n + ' · ' + esc(pcCap(f.title)) + '</b>'
@@ -3588,7 +3616,7 @@ function pcheckView(d) {
       + (f.more ? '<div class="pc-more"><b>Подробнее</b>' + (f.more.how ? '<p>Как: ' + esc(f.more.how) + '</p>' : '') + (f.more.hint ? '<p>Подсказка: ' + esc(f.more.hint) + '</p>' : '') + (f.more.see ? '<p>Проверьте: ' + esc(f.more.see) + '</p>' : '') + '<p>Не выходит — откройте слайды урока по этой теме или спросите преподавателя.</p></div>'
         : '<p class="pc-note">Не получится с трёх попыток — откроется подсказка подробнее.</p>')
       + '</div>';
-  } else if (d.total && d.done === d.total) h += '<div class="pc-hint pc-good"><b>Все проверяемые шаги сделаны.</b>' + (skips.length ? '<p>Шаги «сверьте в браузере» проверьте сами по строке «' + SEE + '» в ТЗ.</p>' : '') + '</div>';
+  } else if (d.total && d.done === d.total) h += '<div class="pc-hint pc-good"><b>Все проверяемые шаги сделаны.</b>' + (skips.length ? '<p>Шаги «сверьте сами» проверьте по строке «' + SEE + '» в ТЗ.</p>' : '') + '</div>';
   if (LIVE && !d.saved && !d.student) h += '<p class="pc-note">Попытка не записана за вами: на странице урока войдите номером телефона и паролем.</p>';
   if (!(d.total && d.done === d.total)) h += '<p class="pc-note">Исправьте и пришлите снова — проверка не чаще раза в 30 секунд.</p>';
   return h;
@@ -3740,7 +3768,7 @@ window.addEventListener('keydown', (e) => {
 // ───────── Батл группы на уроке (30.11, Кирилл: «батлы… по тестам, кто больше ответит и ответит правильно»; SPEC.md §7.28).
 // Группа против цели, без имён на проекторе; правильный ответ приходит только после «Показать ответ»; время считает сервер.
 // Преподаватель ведёт кнопками; ученик видит то же окно с вариантами (у него урок без ответов) и свои очки.
-const CB = { on: false, v: null, tick: null, sent: false, pick: [], gen: 0, busy: false }; // gen — номер действия: ответ опроса, ушедшего до него, не применяем (25.12)
+const CB = { on: false, v: null, tick: null, sent: false, pick: [], gen: 0, busy: false, lost: false }; // gen — номер действия: ответ опроса, ушедшего до него, не применяем (25.12)
 const cbEl = (id) => document.getElementById(id);
 const cbCode = () => (TEACHER ? liveRoom : LIVE);
 // разметку меняем, только когда она другая (25.12): опрос раз в секунду пересоздавал кнопки, и нажатие, попавшее на этот миг, пропадало
@@ -3768,18 +3796,18 @@ function cbDraw() {
   const right = reveal ? [].concat(v.right) : [];
   putHtml(cbEl('cbOpts'), done
     ? v.result.byQuestion.map((x, i) => '<div class="cb-bar"><span>Вопрос ' + (i + 1) + '</span><i style="--w:' + Math.round(x * 100) + '%"></i><b>' + Math.round(x * 100) + '%</b></div>').join('')
-    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' + (reveal && !right.includes(o) ? ' wrong' : '') : '') + '" data-o="' + i + '"' + (TEACHER || !asking || !left || CB.sent || (v.me && v.me.answered) ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + esc(o) + '</span></button>').join(''));
-  cbEl('cbNote').textContent = TEACHER ? (reveal && v.explain ? v.explain : done ? 'Свои очки каждый видит у себя на телефоне.' : '')
+    : (it ? it.options : []).map((o, i) => '<button type="button" class="cb-opt' + (right.includes(o) ? ' right' : '') + (CB.pick.includes(o) ? ' on' + (reveal && !right.includes(o) ? ' wrong' : '') : '') + '" data-o="' + i + '"' + (TEACHER || !asking || !left || CB.sent || (v.me && v.me.answered) ? ' disabled' : '') + '><span class="cb-k">' + 'ABCDEF'[i] + '</span><span>' + phrase(o, it.lang) + '</span></button>').join(''));
+  putHtml(cbEl('cbNote'), phrase(CB.lost ? 'Нет связи, ждём…' : TEACHER ? (reveal && v.explain ? v.explain : done ? 'Свои очки каждый видит у себя на телефоне.' : '')
     : done ? (me ? 'Ваши верные: ' + me.right + ' из ' + me.of + ' · ' + me.points + ' очков' : '')
     : reveal ? (mine === null && me ? 'Ответа не было. ' : '') + (v.explain || '')
-    : CB.sent || (me && me.answered) ? 'Ответ принят. Ждём остальных' : !left ? 'Время вышло. Ждём ответ' : it && it.type === 'multi' ? 'Выберите все верные варианты' : 'Выберите вариант';
+    : CB.sent || (me && me.answered) ? 'Ответ принят. Ждём остальных' : !left ? 'Время вышло. Ждём ответ' : it && it.type === 'multi' ? 'Выберите все верные варианты' : 'Выберите вариант', it?.lang));
   putHtml(cbEl('cbActs'), TEACHER
     ? '<button type="button" class="secondary" data-cb="stop">Закрыть</button><button type="button" class="primary" data-cb="next">' + (asking ? 'Показать ответ' : reveal ? (v.n < v.of ? 'Следующий вопрос' : 'Итог') : 'Готово') + '</button>'
     : asking && left && it && it.type === 'multi' && !CB.sent && !(me && me.answered) ? '<button type="button" class="primary" data-cb="send"' + (CB.pick.length ? '' : ' disabled') + '>Ответить</button>' : '');
 }
 function cbLoop(on) {
   clearInterval(CB.tick); CB.tick = null;
-  if (on) CB.tick = setInterval(async () => { const g = CB.gen; try { const v = await cbFetch('GET', TEACHER ? '' : '?device=' + encodeURIComponent(deviceId())); if (g === CB.gen) cbSet(v); } catch (e) { /* следующий раз */ } }, TEACHER ? 1000 : 1500);
+  if (on) CB.tick = setInterval(async () => { const g = CB.gen; try { const v = await cbFetch('GET', TEACHER ? '' : '?device=' + encodeURIComponent(deviceId())); CB.lost = false; if (g === CB.gen) cbSet(v); } catch (e) { CB.lost = true; cbDraw(); } /* секунды идут по часам и без связи */ }, TEACHER ? 1000 : 1500);
 }
 function cbSet(v) {
   const was = CB.v;
@@ -3847,12 +3875,15 @@ document.getElementById('themeBtn').addEventListener('click', toggleTheme);
 document.getElementById('themeToggle').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
 document.getElementById('themeFloat').addEventListener('click', (e) => { e.currentTarget.blur(); toggleTheme(); });
 document.getElementById('fullscreenBtn').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.(); });
+// ученик листает сам: «Во весь экран» отдаёт слайду и место панели, листают стрелки и кнопки внизу (02.01)
+document.addEventListener('fullscreenchange', () => { document.body.classList.toggle('self-full', !!document.fullscreenElement); dispatchEvent(new Event('resize')); });
 document.querySelectorAll('[data-close]').forEach((n) => n.addEventListener('click', closeOverlays));
-document.getElementById('outlineList').innerHTML = L.kit && L.plan ? kitOutline() : slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || L.title)) + '</span></button>').join('');
+document.getElementById('outlineList').innerHTML = L.kit && L.plan ? kitOutline() : slides.map((s, i) => '<button type="button" data-slide="' + i + '"><strong>' + pad(i + 1) + '</strong><span>' + esc(removeTags(s.title || (s.type === 'end' ? 'Итог урока' : L.title))) + '</span></button>').join('');
 if (L.kit && L.plan) document.querySelector('#outlineOverlay .side-head h2').textContent = 'Состав урока';
 document.getElementById('outlineList').addEventListener('click', (e) => { const n = e.target.closest('[data-slide]'); if (n) { closeOverlays(); go(Number(n.dataset.slide)); } });
 window.addEventListener('hashchange', () => { if (following && liveLast) { liveApply(liveLast); return; } const next = fromHash(); if (next !== current) go(next, false); });
 window.addEventListener('keydown', (e) => {
+  if (document.querySelector('.tour')) return; // открыта подсказка: клавиши её (web/app/tour.js слушает на document, это позже)
   if (e.key === 'Escape') { closeOverlays(); return; }
   if (e.isTrusted && window.MLQR?.isOpen() && /^(Arrow|Page|Home|End| $)/.test(e.key)) { if (e.target?.tagName !== 'BUTTON' || e.key !== ' ') e.preventDefault(); return; } // QR на весь экран: слайд под ним не листаем; клавиши со второго экрана (не isTrusted) листают (27.12)
   // ученик печатает в поле (фамилия и имя, код ученика, причина «не смогу быть»…) — клавиши не трогаем, даже во время трансляции
@@ -3863,7 +3894,7 @@ window.addEventListener('keydown', (e) => {
     const b = /^(Enter| )$/.test(e.key) && e.target.closest?.('button, a[href], summary');
     if (b && (!b.closest('.stage') || b.matches('[data-action="answer"], [data-action="pcheck"], a[href]'))) return;
   }
-  if (following && !/^[ftpз]$/i.test(e.key)) { if (/^(Arrow|Page|Home|End|Enter$| $)/.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); } return; } // ученик следует: листает только преподаватель
+  if (following && !/^[ftpзае]$/i.test(e.key)) { if (/^(Arrow|Page|Home|End|Enter$| $)/.test(e.key)) { e.preventDefault(); e.stopPropagation(); liveNag(); } return; } // ученик следует: листает только преподаватель
   if (liveRoom && (liveMode === 'live' || liveMode === 'free') && /^[lд]$/i.test(e.key)) { liveSetMode(liveMode === 'live' ? 'free' : 'live'); return; } // преподаватель: L — отпустить на практику / вернуть
   if (/^[mь]$/i.test(e.key) && !following) { toggleOverlay('menuOverlay'); return; } // M — меню
   if (['outlineOverlay', 'notesOverlay', 'liveOverlay', 'menuOverlay'].some((id) => !document.getElementById(id).hidden)) return;
@@ -3879,10 +3910,10 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(current + 1); return; }
   if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(current - 1); return; }
   if (e.key === 'Home') { e.preventDefault(); go(0); } else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
-  else if (e.key.toLowerCase() === 'g') toggleOverlay('outlineOverlay');
-  else if (e.key.toLowerCase() === 'n') { if (TEACHER) toggleOverlay('notesOverlay'); }
-  else if (e.key.toLowerCase() === 't') toggleTheme();
-  else if (e.key.toLowerCase() === 'f') document.getElementById('fullscreenBtn').click();
+  else if (/^[gп]$/i.test(e.key)) toggleOverlay('outlineOverlay');
+  else if (/^[nт]$/i.test(e.key)) { if (TEACHER) toggleOverlay('notesOverlay'); }
+  else if (/^[tе]$/i.test(e.key)) toggleTheme();
+  else if (/^[fа]$/i.test(e.key)) document.getElementById('fullscreenBtn').click();
   else if (e.key.toLowerCase() === 'p' || e.key.toLowerCase() === 'з') { if (TEACHER) cycleSafe(); }
   else if (e.key.toLowerCase() === 'q' || e.key.toLowerCase() === 'й') { if (TEACHER) qrToggle(); }
 }, true);

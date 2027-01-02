@@ -1860,7 +1860,7 @@ body:not(.light) .ss-key b{color:#f5a524}
 .sk-box>b{font:700 18px var(--mono);color:#6b6f7b}
 .sk-box>span{font:600 22px var(--sans);color:#1d1f24}
 .sk-box.open{border-style:dashed;border-color:var(--accent);background:var(--accent-soft)}
-.sk-box.open>b{color:var(--accent-ink)}
+.sk-box.open>b{color:var(--ml-brand-text-light)} /* коробки белые в обеих темах */
 .sk-box.bad{border-color:var(--ml-bad-light);background:#fdf0f1}
 .sk-box.bad>b{color:var(--ml-bad-light)}
 .sk-cover{display:flex;flex-direction:column;gap:14px}
@@ -2384,6 +2384,10 @@ body:not(.is-teacher) #notesBtn,body:not(.is-teacher) #safeBtn,body:not(.is-teac
 /* ───────── Панель «сам»: спокойная типографика для чтения */
 .self-mode .self-panel{width:420px}
 .self-mode .viewport{right:420px}
+/* «Во весь экран»: слайд занимает и место панели */
+.self-full.self-mode:not(.m-flow) .self-panel{display:none}
+.self-full.self-mode:not(.m-flow) .viewport{right:0;bottom:0}
+.self-full.self-mode:not(.m-flow) .dock{left:50%}
 .self-scroll{padding:28px 30px 16px}
 .self-text p{margin:0 0 16px;font:400 17px/1.7 var(--sans);color:var(--ink);letter-spacing:.005em}
 .self-text code,.self-do code{font:500 .86em var(--mono);color:var(--accent-ink);background:var(--accent-soft);border:0;border-radius:5px;padding:.08em .38em;white-space:nowrap}
@@ -2538,7 +2542,8 @@ body:not(.light) .md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 body:not(.light) .browser{border-color:var(--line-2)}
 body:not(.light) .browser-bar{background:var(--surface-2);border-bottom-color:var(--line)}
 body:not(.light) .addr{background:var(--bg);color:var(--muted)}
-.try-page .browser{min-height:260px}
+.try-page .browser{min-height:160px} /* было 260: рядом с панелью «сам» страница наезжала на «Проверку» */
+.self-mode:not(.m-flow) .try-page .browser{min-height:110px} /* данные задания важнее: строки HTML видны все, страницу можно прокрутить */
 .try-say{font:600 22px/1.35 var(--sans);color:var(--soft);margin:0}
 .try-say{padding:16px 20px;border-radius:16px;background:var(--surface);border:1px solid var(--line-2)}
 .try-say b{display:block;font:700 16px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:6px}
@@ -2979,7 +2984,7 @@ body:not(.light) .me-corner .att-chip button{color:var(--accent-bright)}
 /* меню и все выдвижные панели (слайды, заметки, трансляция) — тот же вид, что «таблетка»: парящий лист из матового стекла */
 /* без размытия: размыть весь слайд под меню — рывок при открытии (замер 16.11: 183 мс → 17 мс) */
 body.clean .overlay-shade{background:#0008}
-body.clean .side-panel{top:12px;right:12px;bottom:12px;width:min(400px,calc(100% - 24px));padding:20px;gap:16px;border-radius:20px;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:var(--surface);box-shadow:0 30px 80px -20px #0008;will-change:transform;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;animation:sheet-in .22s ease both}
+body.clean .side-panel{top:12px;right:12px;bottom:12px;width:min(400px,calc(100% - 24px));padding:20px 20px calc(20px + var(--me-h,0px));gap:16px;border-radius:20px;border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);background:var(--surface);box-shadow:0 30px 80px -20px #0008;will-change:transform;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;animation:sheet-in .22s ease both}
 @keyframes sheet-in{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
 body.clean .side-head small,body.clean .mn-head small{font:500 12px/1 Inter,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--muted)}
 body.clean .side-head h2,body.clean .mn-head h2{font:700 20px/1.25 Inter,system-ui,sans-serif;letter-spacing:-.01em;margin-top:6px;color:var(--ink)}
@@ -3690,6 +3695,8 @@ body:not(.is-teacher) .break-pick,body:not(.is-teacher) .break-box .buttons{disp
 .m-flow .theme-float{display:grid;place-items:center;position:fixed;top:calc(10px + env(safe-area-inset-top, 0px));right:12px;z-index:42;width:40px;height:40px;padding:0;border-radius:12px;border:1px solid var(--line-2);background:color-mix(in srgb,var(--surface) 82%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .m-flow .theme-float svg{width:20px;height:20px}
 .m-flow .theme-float:active{transform:scale(.96)}
+body:has(.overlay:not([hidden])) .theme-float{visibility:hidden} /* не поверх крестика открытой панели */
+body.clean.m-flow.self-mode .side-panel{padding-bottom:calc(96px + var(--me-h,0px))} /* низ списка не под «Назад / Дальше» */
 @media (hover:hover) and (pointer:fine){.nb-break:hover{background:var(--surface-2)}}
 .break-ov{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:var(--bg)}
 .break-ov[hidden]{display:none}
@@ -3737,6 +3744,10 @@ body:not(.is-teacher) .break-pick,body:not(.is-teacher) .break-box .buttons{disp
 .task-card .flow{color:var(--ink);gap:12px}
 .task-links{display:flex;flex-wrap:wrap;gap:10px}
 .task-links .secondary{font-size:19px;padding:12px 18px}
+/* на телефоне слайд уменьшен вдвое: кнопка под палец не меньше 44 точек (docs/UX.md К8) */
+.m-flow .task-links{gap:20px}
+.m-flow :is(.task-links .secondary,.bug-num,.bug-tab){min-height:94px;font-size:28px;display:inline-flex;align-items:center;justify-content:center}
+.m-flow .vsc-note a{display:inline-block;padding:24px 8px}
 .task-timer{flex:1 1 0;min-height:190px;container-type:size;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;padding-top:18px;border-top:1px solid var(--line)} /* таймер занимает всё свободное место карточки: пустых полос нет, класс видит, сколько осталось (26.11, Кирилл: «пустое место не нравится») */
 .task-timer .minutes{margin:0;font-size:min(50cqh,30cqw);line-height:1}
 /* дополнительное задание без таймера (27.11): на месте таймера одна фраза крупно — кому оно и что делать, если не успели */
@@ -3975,3 +3986,16 @@ body.light .tp-warn{color:var(--bad)}
 .pj-see iframe{display:block;width:100%;height:560px;border:0;background:#fff}
 @media (max-width:760px){.pj-card{grid-template-columns:1fr}.pj-see{display:none}}
 .pj-card .flow{font-size:30px;gap:18px;color:var(--ink);padding-left:38px}
+/* 02.01: схемы в тёмной теме. Цвета подписей были подобраны к белому фону и на тёмном не читались; светлая тема не меняется */
+body:not(.light) :is(.rt-facts code,.th-ev.store span,.us-card.d span){color:var(--violet)}
+body:not(.light) :is(.th-ev.comp span,.qc-row.fetch b,.ct-prop code){color:var(--t-element)}
+body:not(.light) :is(.th-ev.net span,.th-state code.loading,.qc-row.stale b,.qc-net code){color:var(--warn)}
+body:not(.light) :is(.rt-facts .ok b,.mo-cmp .ok b,.th-state code.ok,.qc-row.fresh b,.cx-node.u span,.us-card.s span,.ex-route.hit span,.gd-gate.ok span){color:var(--good)}
+body:not(.light) .is-tree .ft-note{background:rgb(255 255 255 / .12)}
+body:not(.light) .mc-box{background:var(--code);color:#e9ebf3;box-shadow:inset 0 0 0 1px var(--line-2)}
+body:not(.light) .sk-box.open{background:color-mix(in srgb,var(--ml-brand) 13%,transparent)} /* коробки вложены, подложки складываются: как в светлой теме */
+body:not(.light) :is(.th-idle,.us-card.r .us-vals i,.wt-result .caps,.rr-page .caps){color:#5c6270} /* карточки белые в обеих темах */
+body:not(.light) .cs-decl.bad{color:var(--bad)}
+body:not(.light) .is-text .tx-time{color:var(--accent-ink)}
+body:not(.light) .cp-err.good .cp-msg b{background:var(--ml-good-fill)}
+body:not(.light) .rl-matrix td.no i{background:var(--ml-bad-fill)}

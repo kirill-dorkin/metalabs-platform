@@ -87,6 +87,9 @@
     ov.className = 'att-ov';
     ov.innerHTML = '<div class="att-card" role="dialog" aria-modal="true" tabindex="-1">' + html + '</div>';
     document.body.append(ov);
+    // второе касание того же двойного нажатия попадает уже в фон окна и закрывало его; Esc (ov.click ниже) не настоящее нажатие и проходит
+    const shown = Date.now();
+    ov.addEventListener('click', (e) => { if (e.target === ov && e.isTrusted && Date.now() - shown < 600) e.stopImmediatePropagation(); });
     // курсор сразу в поле, без поля: в окно, чтобы клавиши не доставались кнопке под ним. Esc: то же, что нажать мимо окна
     (ov.querySelector('input, textarea') || ov.firstElementChild).focus();
     ov.addEventListener('keydown', (e) => { if (e.key === 'Escape') ov.click(); });
@@ -124,6 +127,7 @@
           const { a, p } = await acc('login', { login: mail.value, password: pass.value });
           // номер родителя (24.12): у него нет урока; раньше в mlp_acc записывалось «undefined» поверх ключа ученика (найдено проверкой 26.12)
           if (!a) throw new Error(p ? 'Это номер родителя. Ученику — номер, который он оставил школе.' : 'Не получилось войти');
+          (await import('/app/forget.js').catch(() => null))?.forgetStudent(); // общий компьютер: следы прежнего ученика не достаются вошедшему
           ls.set('mlp_acc', a);
           const st = await acc('state', { a, device: device() });
           if (st.step === 'ready') {

@@ -16,7 +16,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'course');
 const OUT = path.join(ROOT, 'dist');
 const WEB = path.join(ROOT, 'web');
-const SKIP_NAMES = new Set(['lesson.js', 'teacher', 'quiz.json', 'scripts', 'node_modules', '.verify-tmp', 'HANDOFF.md', 'package.json', 'package-lock.json', '.vercelignore', 'vercel.json', '.gitignore', '.DS_Store', 'ml-quiz', 'ml-program-main']);
+const SKIP_NAMES = new Set(['lesson.js', 'teacher', 'quiz.json', 'scripts', 'node_modules', '.verify-tmp', 'HANDOFF.md', 'HOMEWORK.md', 'package.json', 'package-lock.json', '.vercelignore', 'vercel.json', '.gitignore', '.DS_Store', 'ml-quiz', 'ml-program-main']);
 
 // package.json нужен только проекту урока (course/<урок>/project/): без него скачанное на React и TypeScript не запустится
 const skip = (f) => SKIP_NAMES.has(path.basename(f)) && !/[\\/]project[\\/]package\.json$/.test(f);

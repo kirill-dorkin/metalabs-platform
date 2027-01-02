@@ -8,15 +8,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/engine/engine.css?v=mycs8b32mycs81jnmydb61bl">
+  <link rel="stylesheet" href="/engine/engine.css?v=mydnzfwlmydnp7hqmydnpnqh">
+</head>
+<body class="light">
+  <main id="boot" style="min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;font:500 18px/1.5 Inter,system-ui,sans-serif">Загружаю урок…</main>
   <script>
+    // до первой отрисовки: в тёмной теме экран не вспыхивает белым
+    try { if (localStorage.getItem('metalabs-theme') === 'dark') document.body.classList.remove('light'); } catch (e) { /* без памяти */ }
+    // движок убирает #boot сам; к этому событию он уже выполнился или не дошёл (обрыв)
+    addEventListener('DOMContentLoaded', function () {
+      var b = document.getElementById('boot');
+      if (!b) return;
+      b.innerHTML = '<b style="font-size:26px">Урок не загрузился</b><span>Проверьте интернет и обновите страницу.</span><button type="button" onclick="location.reload()" style="padding:12px 20px;border:0;border-radius:12px;background:var(--ml-brand,#101114);color:var(--ml-on-brand,#fff);font:700 16px Inter,system-ui,sans-serif">Обновить страницу</button>';
+      addEventListener('online', function () { location.reload(); });
+    });
     // Файл урока отдаёт сервер: преподавателю — всегда, ученику — по ссылке группы (?live=код).
     // Локальный просмотр (python -m http.server на 3180) берёт файл рядом.
     (function () { var k = new URLSearchParams(location.search).get('live') || '';
-      var src = location.port === '3180' ? './lesson.js?v=mycs8b32mycs81jnmydb61bl' : '/api/slides/htmlx/24.js?v=mycs8b32mycs81jnmydb61bl&k=' + encodeURIComponent(k);
+      var src = location.port === '3180' ? './lesson.js?v=mydnzfwlmydnp7hqmydnpnqh' : '/api/slides/htmlx/24.js?v=mydnzfwlmydnp7hqmydnpnqh&k=' + encodeURIComponent(k);
       document.write('<script src="' + src + '"><\/script>'); })();
   </script>
-  <script src="/engine/engine.js?v=mycs8b32mycs81jnmydb61bl" defer></script>
-</head>
-<body class="light"></body>
+  <script src="/engine/engine.js?v=mydnzfwlmydnp7hqmydnpnqh" defer></script>
+</body>
 </html>
