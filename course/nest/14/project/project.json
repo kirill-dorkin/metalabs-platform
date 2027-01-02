@@ -3,6 +3,13 @@
   "files": ["index.html", "src/main.tsx", "src/App.tsx", "src/api.ts", "src/net.ts", "src/demo.ts", "src/types.ts", "src/Sea.tsx", "src/Journal.tsx", "src/index.css", "api/src/ships.ts", "api/src/shot.dto.ts", "api/src/sea.service.ts", "api/src/sea.controller.ts", "api/src/app.module.ts", "api/src/main.ts", "api/tsconfig.json", "package.json", "tsconfig.json", "vite.config.mjs"],
   "open": "Скачайте, распакуйте и откройте папку в VS Code. Один раз: npm install. Дальше нужны два терминала: в первом npm start (сервер на NestJS из папки api), во втором npm run dev (страница). Откройте http://localhost:5173.",
   "own": "Поменяйте сами: в скачанном проекте откройте api/src/ships.ts, расставьте свои корабли и перезапустите npm start. Дайте другу сыграть: на странице он корабли не подсмотрит, их знает только сервер.",
+  "start": [
+    ["npm create vite@latest morskoy-boy -- --template react-ts", "Заготовка страницы: React, TypeScript и сборка. Сервер положим рядом, в папку api."],
+    ["cd morskoy-boy", "Заходим в папку: дальше команды работают в ней."],
+    ["npm install", "Скачиваем пакеты из package.json в папку node_modules."],
+    ["npm install @nestjs/core @nestjs/common @nestjs/platform-express reflect-metadata rxjs", "Сервер NestJS: пять пакетов, без которых он не запускается."],
+    ["npm install class-validator class-transformer @tanstack/react-query", "Проверка данных на сервере и запросы на странице."]
+  ],
   "steps": [
     { "title": "Карта с сервера", "why": "Имя озера стоит и в ключе, и в адресе: у каждого озера своя карта в кэше. request уже написана в api.ts.", "use": "Переключаете город в прогнозе погоды: у каждого свои данные, и они не перепутаются.", "try": "Туман ушёл, в журнале GET и статус 200. Нажмите «Сон-Куль»: новый запрос и другая карта." },
     { "title": "Пушка", "why": "useMutation отправит выстрел, когда нажмут кнопку. say и refresh готовы, но refresh пока пустая: она для шага 4.", "use": "Нажали «Заказать» в доставке еды: на экране появится ответ, получилось или нет.", "try": "Нажмите Б2, потом «Огонь»: страница пишет «Выстрел принят», а в журнале статус 400. Выстрел не дошёл." },

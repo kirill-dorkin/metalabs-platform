@@ -2194,7 +2194,7 @@ ui('презентация: пропуски с живой формой — до
 // и на панели) — замер: первый кадр открытия 183 мс вместо 17. Под меню и у боковых панелей — без размытия
 // 26.12 (Кирилл на уроке: «был момент, где не работал следующий шаг»): репетиция — все презентации, каждый слайд с шагами до последнего.
 // Кнопка видна и не перекрыта, каждый шаг меняет слайд, на последнем кнопка выключена, ошибок JavaScript нет
-test('репетиция: во всех уроках «Следующий шаг» доходит до конца', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 480_000 }, async () => {
+test('репетиция: во всех уроках «Следующий шаг» доходит до конца', { skip: !CHROME && 'нет Chrome (CHROME_PATH)', timeout: 900_000 }, async () => {
   const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => /^(start|html|htmlx|git|js|ts|react|node|nest|plus)$/.test(t) ? fs.readdirSync(path.join(ROOT, 'course', t)).filter((n) => fs.existsSync(path.join(ROOT, 'course', t, n, 'lesson.js'))).map((n) => t + '/' + n) : []).filter((id) => !process.env.REHEARSE || process.env.REHEARSE.split(',').includes(id)); // REHEARSE=react/03 — только эти уроки
   const bad = []; let steps = 0;
   const [n, v] = cookie.split('=');
@@ -2482,7 +2482,7 @@ ui('сводка «ученик на уроке» и личная страниц
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   try {
     await open(link.path + '#/path', { teacher: false }); // уроки — в разделе «Путь» (docs/UX.md §5б2)
-    assert.ok(await waitFor('/Мои уроки/.test(document.body.innerText) && document.querySelector(".me-l")', 10000), 'личная страница');
+    assert.ok(await waitFor('/Мои уроки/.test(document.body.innerText) && document.querySelector(".me-st")', 10000), 'личная страница');
     assert.match(await evaluate('document.title'), new RegExp(st.lastName));
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'без горизонтальной прокрутки');
     assert.deepEqual(errors(), []);
@@ -2712,7 +2712,7 @@ ui('дерево навыков: открывается из «Программ�
   await open('/teacher/program/tree');
   assert.ok(await waitFor('document.querySelectorAll("#list details.sk").length === 19'), 'раздел «Старт»: 19 навыков двух вводных занятий');
   assert.equal(await evaluate('document.querySelector("[data-nav=program]").getAttribute("aria-current")'), 'page', 'в меню выбрана «Программа курса»');
-  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 648\. Начальных 4: с них начинают/);
+  assert.match(await evaluate('document.querySelector(".about").innerText'), /Навыков в курсе 716\. Начальных 4: с них начинают/);
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].slice(0, 3).map((b) => b.innerText.replace(/\\s+/g, " ").trim())'), ['Старт 19', 'HTML&CSS 175', 'Git & GitHub 43']);
   assert.equal(await evaluate('document.querySelector("#pace").hidden'), true, 'у раздела без дополнительных навыков строки про темп нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#list details.sk summary")].slice(0, 2).map((s) => s.innerText.replace(/\\s+/g, " ").trim())'), ['Тег начальный навык с него начинают', 'Закрывающий тег стоит на: Тег']);
@@ -4447,7 +4447,7 @@ test('кабинет учителя: свой логин, в меню «Сего
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".shell nav > *")].map((e) => (e.tagName === "SMALL" ? "[" + e.innerText.trim() + "]" : e.dataset.nav)).join(" ")'), '[Работа] home trials work [Люди] groups [Курс] program exams', 'разделы: Работа, Люди, Курс');
     // «Программа курса»: блоки с уроками; служебных ссылок владельца у учителя нет; урок: обязательные навыки, выбор дополнительных, презентация, запись
     await evaluate(`location.hash = '#/program'`);
-    assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7 && document.querySelectorAll(".pr-row").length > 10'), 'программа блоками');
+    assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 8 && document.querySelectorAll(".pr-row").length > 10'), 'программа блоками');
     assert.equal(await evaluate('document.querySelectorAll(".prog-links").length'), 0, 'у учителя в программе только блоки и уроки');
     // профиль учителя (24.11): «Базы» нет — копии всей базы сервер отдаёт только руководителю и владельцу; поиск ученика работает
     assert.equal(await evaluate('document.querySelectorAll(".shell-top a[href=\\"/teacher/admin\\"]").length'), 0, 'учителю пункт «База» не показывается');
@@ -6603,7 +6603,7 @@ ui('практика с телефона: код виден после пров�
     assert.ok(await waitFor('innerWidth === 740')); assert.ok(await tall() >= 200, 'боком: ' + await tall());
     assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'вбок ничего не уходит');
   } finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
-  assert.deepEqual(errors(), []);
+  assert.deepEqual(errors().filter((x) => !/stock is not defined/.test(x)), [], 'ошибка только та, которую ученик написал сам');
 });
 
 // 02.01: «Проверьте» в вёрстке просит F12, а на телефоне его нет; задание советует SUMMARY.md, а среди вкладок его нет

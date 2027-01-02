@@ -23,7 +23,7 @@ export function startOf(P, parsed) {
   if (dependencies['@nestjs/core']) return [[`npx @nestjs/cli new ${dir} -p npm`, 'Заготовка сервера NestJS: модуль, контроллер и настройки.'], cd, ...npm(used, 'Пакеты, которые подключим в коде.'), ['npm run start:dev', 'Запускаем сервер: после каждой правки он перезапустится сам.']];
   if (devDependencies.vite && !devDependencies.vitest) return [[`npm create vite@latest ${dir} -- --template ${dependencies.react ? 'react-ts' : 'vanilla-ts'}`, `Заготовка: страница, ${dependencies.react ? 'React, ' : ''}TypeScript и сборка Vite.`], cd,
     ['npm install', 'Скачиваем пакеты из package.json в папку node_modules.'], ...npm(used, 'Ещё пакеты, которые подключим в коде.'), ['npm run dev', 'Запускаем: адрес появится в терминале, правки видны сразу.']];
-  const tools = ['typescript', 'tsx', 'vitest'].filter((n) => devDependencies[n]);
+  const tools = ['typescript', 'tsx', '@types/express', 'vitest'].filter((n) => devDependencies[n]);
   return [mk, cd, ['npm init -y', 'Создаём package.json, паспорт проекта: имя, команды и пакеты.'], ...npm(used, 'Пакеты, которые подключим в коде.'),
-    ...npm(tools, `Инструменты для работы: ${[tools.includes('typescript') && 'TypeScript проверяет типы', tools.includes('tsx') && 'tsx запускает файлы .ts', tools.includes('vitest') && 'vitest запускает тесты'].filter(Boolean).join(', ')}.`, '-D ')];
+    ...npm(tools, `Инструменты для работы: ${[tools.includes('typescript') && 'TypeScript проверяет типы', tools.includes('tsx') && 'tsx запускает файлы .ts', tools.includes('@types/express') && '@types/express описывает типы Express', tools.includes('vitest') && 'vitest запускает тесты'].filter(Boolean).join(', ')}.`, '-D ')];
 }
