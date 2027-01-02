@@ -5188,8 +5188,8 @@ test('тренажёр ученика с телефона: упражнение,
     // кодом считается кусочек в обратных кавычках и тег или комментарий сам по себе (то же правило, что на экране: web/me/learn.js)
     const asked = P.items[many.id].text, codes = asked.split(/(`[^`]+`|<!--[\s\S]*?-->|<\/?[a-zA-Zа-яА-ЯёЁ][^<>`]*>)/).filter((_, i) => i % 2).map((c) => (c[0] === '`' ? c.slice(1, -1) : c));
     assert.ok(await evaluate('document.querySelector(".tr-how")?.textContent === "Выберите все верные варианты" && !/Выберите вс/.test(document.querySelector(".tr-task").textContent)'), 'как отвечать, сказано отдельной строкой, а не в хвосте вопроса');
-    const shown = await evaluate('[...document.querySelectorAll(".tr-task code")].map((c) => c.textContent)'); // 02.01: имена без кавычек (section, padding) правило тоже показывает кодом
-    assert.deepEqual(codes.filter((c) => !shown.includes(c)), [], 'код в вопросе показан кодом: ' + shown);
+    const inCode = await evaluate('[...document.querySelectorAll(".tr-task code")].map((c) => c.textContent)'); // 02.01: имена без кавычек (section, padding) правило тоже показывает кодом
+    assert.deepEqual(codes.filter((c) => !inCode.includes(c)), [], 'код в вопросе показан кодом: ' + inCode);
     assert.deepEqual(await evaluate(`(() => { const want = ${JSON.stringify(P.items[many.id].options)}; return [...document.querySelectorAll(".tr-opt")].map((b) => b.textContent).filter((t) => !want.map((w) => w.replace(/\`/g, "")).includes(t)); })()`), [], 'варианты ответа читаются теми же словами');
     await checks('вопрос с несколькими верными');
     const start = await until('choice'); // порядок упражнений у каждого ученика свой: доводим до выбора варианта
