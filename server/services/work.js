@@ -257,6 +257,7 @@ const autoMark = (done, total) => { const s = total ? done / total : 0; return s
 export async function submit(token, lessonId, part, buf, now = Date.now()) {
   const { st, group } = await studentByToken(token);
   if (!WORK_PARTS.includes(part)) throw new HttpError(400, 'Сдать можно самостоятельное или домашнее задание');
+  if (st.archived && st.leftReason === 'freeze') throw new HttpError(409, 'Обучение заморожено: сдать работу можно после разморозки. Напишите менеджеру.', { reason: 'left' });
   if (st.archived || group.archived) throw new HttpError(409, 'Вы больше не учитесь в этой группе: сдать работу нельзя. Напишите менеджеру.', { reason: 'left' });
   const id = canon(lessonId);
   const p = await program(group.id, now);

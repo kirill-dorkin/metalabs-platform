@@ -122,6 +122,7 @@ test('заморозка: урок без ученика не долг ни во
     const rate = (await call('GET', `/api/me/${token}/rating`, undefined, anon)).data;
     assert.deepEqual([rate.mine?.score, rate.mine?.total, rate.gone], [3, 11, true], 'за неделю и за весь курс: тест 12 дней назад тоже в счёте');
     assert.deepEqual(c.grades.recommend, [], 'сдать сейчас нельзя: не зовём');
+    await assert.rejects(work.submit(token, 'js/14', 'homework', Buffer.from('PK')), /Обучение заморожено: сдать работу можно после разморозки/, 'причина названа, а не «вы больше не учитесь»');
     assert.equal((await call('PATCH', `/api/manager/students/${sid}`, { archived: false, backReason: 'freeze' })).status, 200);
     await check('после разморозки');
   } finally { server.close(); }

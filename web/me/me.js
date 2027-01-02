@@ -79,7 +79,7 @@ const goalDlg = (goal) => `<dialog class="me-dlg" id="goalDlg" aria-labelledby="
 // Несделанные шаги по урокам, свежие первыми: пропущенный урок (запись) → тест → домашнее задание. Каждый шаг достраивает дом.
 function tasksOf(c) {
   const out = [];
-  if (c.left && !courseDone(c)) return out; // заморозка или не в группе: работы сейчас не принимают, не зовём (02.01)
+  if (c.left) return out; // заморозка, выпуск или не в группе: работы сервер не принимает, не зовём (02.01)
   // уроки до прихода в группу (27.12): пришёл на 18-й урок и видел 30 с лишним чужих заданий. Они на «Пути» («До вас»); начал урок сам — его шаги здесь
   const before = new Set(c.blocks.flatMap((b) => b.lessons).filter((x) => x.before).map((x) => x.id));
   // пропущенные подряд уроки в порядке изучения: яркая кнопка вела начинать с последнего, а он опирается на прежние (02.01)
@@ -248,7 +248,7 @@ function nextHtml(S) {
   if (!n && S.c.soonAt) return `<section class="me-do"><span class="me-label">Следующий урок${inDays(S.c.soonAt)}</span><h2>${esc(cap(when(S.c.soonAt)))}</h2><p class="me-hint">Когда урок начнётся, здесь появится кнопка «Подключиться к уроку».</p>${extraHtml(S.c)}</section>`; // урок группы в программе ещё не указан (25.12)
   if (!n) {
     const over = courseDone(S.c), k = S.tasks.length;
-    const hint = over ? (k ? `Осталось сдать: <a class="me-link" href="#/tasks">${k} ${plural(k, 'задание', 'задания', 'заданий')}</a>` : 'Все работы сданы. Уроки и записи остаются здесь.')
+    const hint = over ? (k ? `Осталось сдать: <a class="me-link" href="#/tasks">${k} ${plural(k, 'задание', 'задания', 'заданий')}</a>` : `${S.c.left ? '' : 'Все работы сданы. '}Уроки и записи остаются здесь.`)
       : S.c.left ? `Ваш прогресс сохранён. Чтобы вернуться к учёбе, <a class="me-link" href="${waOf(S.c)}" target="_blank" rel="noopener">напишите менеджеру</a>.` : '';
     return `<section class="me-do">${over || S.c.left ? '' : '<span class="me-label">Следующий урок</span>'}<h2>${noNext(S.c)}</h2>${hint ? `<p class="me-hint">${hint}</p>` : ''}${extraHtml(S.c)}</section>`;
   }
@@ -675,7 +675,7 @@ function loadJobs(id, hwBox, partsBox, given) {
 
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
 function tasksHtml(S) {
-  return `<section class="me-card me-todo"><h1 class="me-h1">Задания</h1>${S.c.left && !courseDone(S.c) ? `<p class="me-hint">${noNext(S.c)}: сдавать сейчас ничего не нужно. Задания и оценки сохранены.</p>` : S.tasks.length
+  return `<section class="me-card me-todo"><h1 class="me-h1">Задания</h1>${S.c.left ? `<p class="me-hint">${noNext(S.c)}: сдавать сейчас ничего не нужно. Задания и оценки сохранены.</p>` : S.tasks.length
     ? `<p class="me-hint">Тесты и домашние задания, которые ещё не сданы. Несданное за неделю считается двойкой: сдайте, и оценка станет выше.${S.mine < S.c.house.of ? ' Каждый шаг достраивает картинку вашей цели.' : ''}</p><ul class="me-tasks">${S.tasks.map((t, i) => taskLi(t, !i)).join('')}</ul>`
     : S.c.lessons.some((l) => l.live && (l.test || l.work || l.homework)) ? '<p class="me-hint">Идёт урок: тест и домашнее задание откроются после него.</p>'
     : S.c.lessons.some((l) => l.test || l.work || l.homework) ? '<p class="me-done">Все шаги сделаны</p><p class="me-hint">Новые появятся после следующего урока.</p>'

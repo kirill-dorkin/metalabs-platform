@@ -302,7 +302,7 @@ export const fileLang = (name) => FILE_LANG[String(name).split('.').pop().toLowe
 const CSS_PROP = /^(?:--[\w-]+|[a-z]+(?:-[a-z]+)+|color|background|border|margin|padding|width|height|display|position|top|right|bottom|left|gap|flex|grid|float|clear|font|opacity|overflow|transition|transform|animation|cursor|content|order|inset|outline|visibility|filter)$/;
 // целые куски: строка в кавычках, элемент с текстом (<h1>Кофейня</h1>), скобки без русских слов вне строк
 const STR = String.raw`"[^"\n]*"|'[^'\n]*'`;
-const ATOM = new RegExp(String.raw`"[^"\n]*"|` + '`[^`\\n]*`' + String.raw`|(?<![a-z])'[^'\n]*'|<([a-z][\w-]*)(?:\s[^<>]*)?>(?![\s,.:;])[^\n]*?</\1>|<[а-яё][^<>\n]*>|\{(?:${STR}|[^{}а-яё])*\}|\((?:${STR}|[^()а-яё])*\)`, 'iy');
+const ATOM = new RegExp(String.raw`"[^"\n]*"|` + '`[^`\\n]*`' + String.raw`|'[^'\n]*'|<([a-z][\w-]*)(?:\s[^<>]*)?>(?![\s,.:;])[^\n]*?</\1>|<[а-яё][^<>\n]*>|\{(?:${STR}|[^{}а-яё])*\}|\((?:${STR}|[^()а-яё])*\)`, 'iy');
 const CODE_SIGN = /[<>{}[\]]|^else if$|^\.{3}[a-z]|\w:\/\/|^\.{1,2}\/$|![a-z]|(?:^|\s|^[a-z][\w-]*)::?[a-z]|[-+*/]=|^[a-z][\w$]*\??: (?:["'`]|(?:string|number|boolean|unknown|any|void|never)\b)|^[\w-]+:\s.*;|=.*\w|\w.*=|=[=>]|&&|\|\||--[a-z]|#[\da-f]{6}\b|\w\(|(?:^|\s)[.#@][a-z]|\.{0,2}\/[\w.]+\.\w|[a-z]\w*\.[a-z]|^(?:git|npm|npx|node|cd|mkdir) \S/i;
 const CODE_WORD = /\b(?:const|let|return|function|import|export|await|new|typeof) (?!\()|[a-z][\w$.]*\)? [-+*/%] |(?:^|[\s\w])\/[a-z]|\b(?!macOS|iPhone|iPad|iOS)[a-z]+[A-Z]\w*|\b(?:null|undefined|true|false|NaN)\b/; // const dishes, sum / 10, /products, forEach
 const CODE_NAME = /^[a-z_$][\w$]*(?:-[a-z]\w*)*$/, PRODUCT = /^[A-Z]\w*\.js$/; // total, flex-wrap; Node.js
@@ -316,7 +316,7 @@ function latinRuns(s) {
   for (let i = 0, from = -1; i <= s.length; i++) {
     const ch = s[i] || '«', left = from < 0 ? '' : s.slice(from, i), next = s.slice(i + 1);
     ATOM.lastIndex = i;
-    const atom = ATOM.exec(s), after = atom ? s.slice(ATOM.lastIndex) : '';
+    const atom = ch === "'" && /[a-z]/i.test(s[i - 1] || '') ? null : ATOM.exec(s), after = atom ? s.slice(ATOM.lastIndex) : '';
     // скобка русской фразы «(поможет gradeOf)», «(.hero p)», а не вызов, условие или стрелка
     const aside = ch === '(' && /^$|[\s(]$/.test(left) && !/(?:\b(?:if|for|while|switch|catch|return|function)|[=,&|+*/%<>?:!({[-])\s*$/.test(left) && !/^(?:\s*=>|\.[a-z]|\s*[*/%&|=+]\s*[\w"'(])/.test(after);
     if (atom && !aside) { if (from < 0) from = i; i = ATOM.lastIndex - 1; continue; }
@@ -332,7 +332,8 @@ function latinRuns(s) {
 function listParts(code) {
   const out = [''];
   if (/^(?:transition|animation|font-family|background|box-shadow|grid|will-change)[\w-]*:/.test(code)) return [code];
-  for (const x of code.match(/"[^"\n]*"|`[^`]*`|'[^'\n]*'|(?<=>);\s+(?=<)|,\s+|\s*\n\s*|[^]/g) || []) {
+  for (let x of code.match(/"[^"\n]*"|`[^`]*`|'[^'\n]*'|>;\s+(?=<)|,\s+|\s*\n\s*|[^]/g) || []) {
+    if (/^>;/.test(x)) { out[out.length - 1] += '>'; x = x.slice(1); }
     if (depth(out.join('')) <= 0 && /^(?:[,;]\s+|\s*\n\s*)$/.test(x)) out.push(x, ''); else out[out.length - 1] += x;
   }
   return out;
@@ -343,6 +344,14 @@ const paintCode = (code, lang) => {
   const l = lang || detectLang(code), html = highlight(code, l === 'mixed' ? 'html' : l !== 'text' ? l : /^(?:[.#@][a-z]|[\w-]+:\s)/i.test(code) ? 'css' : 'js');
   return `<code>${html.includes('<span') ? html : `<span class="tk-sel">${html}</span>`}</code>`;
 };
+// знаки фразы вокруг кода: [до, код, после]. «repeat(4, 1fr) 10 карточек»: 10 уже слово фразы. Без «взгляда назад» в регулярке: его не знает iOS 15
+const edges = (s) => {
+  const a = s.match(/^(?:[\s,;)]|:(?!:?[a-z])|(?!\.{1,2}\/|\.{3}[a-z]|\.[a-z])\.)*/i)[0];
+  for (let k = a.length; ; k++) {
+    const m = s.slice(k).match(/^( \d+)?( [=+*/-])?(\?)?[\s,.:(]*$/);
+    if (m && !(m[1] && s[k - 1] !== ')') && !(m[3] && s[k + (m[1] || '').length + (m[2] || '').length - 1] === '?')) return [a, s.slice(a.length, k), s.slice(k)];
+  }
+};
 export const codeInText = (t, lang) => {
   const s = String(t ?? '');
   if (wholeCode(s)) return paintCode(s, lang);
@@ -350,7 +359,7 @@ export const codeInText = (t, lang) => {
   const near = new Set(runs.flatMap(([a, b]) => listParts(s.slice(a, b))).filter((x) => isCode(x.trim())).join(' ').match(/\b(?:[a-z_$]|[A-Z]\w)[\w$]*/g)); // имя из кода этой же фразы («say(name) … вызовите say») — тоже код
   let out = '', last = 0;
   for (const [from, to] of runs) {
-    let [, a, code, b] = s.slice(from, to).match(/^((?:[\s,;)]|:(?!:?[a-z])|(?!\.{1,2}\/|\.{3}[a-z]|\.[a-z])\.)*)([\s\S]*?)((?:(?<=\)) \d+)?(?: [=+*/-])?(?:(?<!\?)\?)?[\s,.:(]*)$/i); // «repeat(4, 1fr) 10 карточек»: 10 уже слово фразы
+    let [a, code, b] = edges(s.slice(from, to));
     if (code.endsWith(';') && CODE_NAME.test(code.slice(0, -1))) { code = code.slice(0, -1); b = ';' + b; } // «после gap; проценты»
     out += esc(s.slice(last, from) + a);
     // «map, filter»: каждое имя отдельно; «CSS, .card»: код только .card
