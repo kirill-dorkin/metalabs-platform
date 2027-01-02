@@ -38,7 +38,7 @@ __count(".selected", 1, "Колонка");
 btn("Uno").click();
 // ── WAIT ──
 __see(".details", "Карточная игра для компании");
-__ok("сообщение «Описание недоступно» ушло", () => !document.body.textContent.includes("Описание недоступно") || "сообщение осталось на странице");
+__ok("сообщение «Описание недоступно» ушло", () => !document.querySelector("#root").textContent.includes("Описание недоступно") || "сообщение осталось на странице");
 // ── STEP 7 AFTER 5 ──
 __slow("/details/2.json", 200);
 btn("Чайник").click();

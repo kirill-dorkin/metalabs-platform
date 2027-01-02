@@ -1001,6 +1001,7 @@ ui('автопроверка практики на трансляции: уче�
   assert.ok(await waitFor("document.querySelector('[data-action=pcheck]')", 10000), 'кнопка «Проверить работу» на слайде практики');
   // «↓ ZIP» на слайде практики нажимается (скачивание не начинаем — только проверяем, что нажатие дошло до ссылки)
   await evaluate("window.__zip = '', document.addEventListener('click', (e) => { const a = e.target.closest('a[download]'); if (a) { window.__zip = a.getAttribute('href'); e.preventDefault(); } }, true)");
+  await sleep(500); // слайд встаёт на место
   await tap('.task-links a[download]'); // 26.11: ссылка на задание в карточке задания, рядом с шагами
   assert.match(await evaluate('window.__zip'), /materials\/joint\.zip/, 'ссылка ZIP нажимается у ученика на трансляции');
   await tap('[data-action=pcheck]'); // настоящее нажатие: слайд на трансляции закрыт для нажатий, кнопка — нет
@@ -4605,10 +4606,10 @@ test('менеджер: «Пробный урок» — кто пришёл, н�
     const db = await (await import('../../server/db.js')).getDb();
     await db.run("UPDATE students SET study_mode = 'online', mode_set = 1, birth_date = '2010-03-01' WHERE id = ?", [g.students.find((x) => x.fullName === 'Сапарова Айым').id]);
     await db.run("UPDATE students SET birth_date = '2005-03-01' WHERE id = ?", [g.students.find((x) => x.fullName === 'Токторов Нурс').id]);
-    await evaluate('location.reload()');
+    await evaluate('window.__old = 1, location.reload()');
     const names = "[...document.querySelectorAll('#mgFound .mg-name')].map((a) => a.textContent).join()";
     const chip = `#mgGroupsBar [data-group="${g.id}"]`;
-    assert.ok(await waitFor(`document.querySelector('${chip}')?.textContent.includes('UI пробная 2')`), 'метка группы с числом учеников');
+    assert.ok(await waitFor(`!window.__old && document.querySelector('${chip}')?.textContent.includes('UI пробная 2')`), 'метка группы с числом учеников');
     assert.equal(await evaluate("document.querySelector('#mgGroupsBar [aria-pressed=true]').textContent.startsWith('Все ученики')"), true, 'сначала выбраны все');
     assert.equal(await evaluate("document.querySelector('#mgMore').open"), false, 'расширенные настройки свёрнуты');
     const place = "(() => { const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left, b.top, b.width].map(Math.round); }; return JSON.stringify([r('#mgFound'), r('#mgMore'), [...document.querySelectorAll('.fchip')].map((x) => Math.round(x.getBoundingClientRect().width))]); })()";
@@ -5187,7 +5188,8 @@ test('тренажёр ученика с телефона: упражнение,
     // кодом считается кусочек в обратных кавычках и тег или комментарий сам по себе (то же правило, что на экране: web/me/learn.js)
     const asked = P.items[many.id].text, codes = asked.split(/(`[^`]+`|<!--[\s\S]*?-->|<\/?[a-zA-Zа-яА-ЯёЁ][^<>`]*>)/).filter((_, i) => i % 2).map((c) => (c[0] === '`' ? c.slice(1, -1) : c));
     assert.ok(await evaluate('document.querySelector(".tr-how")?.textContent === "Выберите все верные варианты" && !/Выберите вс/.test(document.querySelector(".tr-task").textContent)'), 'как отвечать, сказано отдельной строкой, а не в хвосте вопроса');
-    assert.deepEqual(await evaluate('[...document.querySelectorAll(".tr-task code")].map((c) => c.textContent)'), codes, 'код в вопросе показан кодом');
+    const shown = await evaluate('[...document.querySelectorAll(".tr-task code")].map((c) => c.textContent)'); // 02.01: имена без кавычек (section, padding) правило тоже показывает кодом
+    assert.deepEqual(codes.filter((c) => !shown.includes(c)), [], 'код в вопросе показан кодом: ' + shown);
     assert.deepEqual(await evaluate(`(() => { const want = ${JSON.stringify(P.items[many.id].options)}; return [...document.querySelectorAll(".tr-opt")].map((b) => b.textContent).filter((t) => !want.map((w) => w.replace(/\`/g, "")).includes(t)); })()`), [], 'варианты ответа читаются теми же словами');
     await checks('вопрос с несколькими верными');
     const start = await until('choice'); // порядок упражнений у каждого ученика свой: доводим до выбора варианта
