@@ -32,7 +32,7 @@
     + '.lesson-body .brief-layout--five{grid-template-columns:minmax(0,1fr)}.lesson-body .brief-form{min-width:0;box-sizing:border-box}.lesson-body :is(.brief-form,.brief-panel){grid-template-columns:minmax(0,1fr)}.lesson-body :is(.brief-form,.brief-panel)>*{min-width:0;max-width:100%}'
     + '.lesson-body .brief-layout--five :is(label,button,a,small,span){font-size:14px}.lesson-body .brief-layout--five :is(input,textarea,select){font-size:16px}'
     + '.lesson-body .brief-layout--five :is(em,.brief-optional,.brief-stepper b,.brief-stepper span){font-size:12px}.lesson-body .brief-layout--five b{font-size:12px}.lesson-body .brief-layout--five .live-prompt,.lesson-body .brief-layout--five .live-prompt *{font-size:14px}'
-    + '.lesson-body .brief-form .brief-form-nav{grid-template-columns:auto minmax(0,1fr) auto}.lesson-body .brief-form .brief-form-nav :is(span,button){white-space:nowrap;width:auto;min-width:0}}'
+    + '.lesson-body .brief-form .brief-form-nav{display:flex;flex-wrap:wrap}.lesson-body .brief-output__hint{display:none}.lesson-body .brief-helper{grid-template-columns:minmax(0,1fr)}.lesson-body .brief-form .brief-form-nav>span{flex:1 0 100%;order:-1}.lesson-body .brief-form .brief-form-nav>#briefPrev{min-width:0}.lesson-body .brief-form .brief-form-nav>#briefNext{flex:1;min-width:0}}' // счётчик своей строкой: рядом с кнопками он уходил под «Дальше»
     // на ноутбуке уже 1500 подсказка «F полный экран» уходила под панель листания; клавиши те же по кнопке «?»
     + '@media (max-width:1500px){.lesson-body .shortcut-tip{display:none}}'
     + '.lesson-body .wheel2-empty :is(b,span){position:static;width:auto;height:auto;text-shadow:none}';
@@ -71,14 +71,16 @@
   watch($('ideaList'), () => {
     const one = /^1\/8 · (.+)$/.exec($('ideaList').textContent)?.[1], theme = document.querySelector('#briefForm [name="theme"]');
     if (!one || !theme) return;
+    let fresh = true; // вписана сейчас (презентация при этом стирает выбранную). После обновления страницы она уже выбрана и правку гостя на слайде 19 не затирает
+    try { fresh = localStorage.getItem('metalabs-selected-idea') !== one; } catch (e) { /* хранилище закрыто */ }
     $('winnerLabel').textContent = 'Ваша тема'; $('winnerIdea').textContent = one; $('winnerBox').classList.add('active');
     try { localStorage.setItem('metalabs-selected-idea', one); } catch (e) { /* хранилище закрыто */ }
-    if (theme.value !== one) { theme.value = one; theme.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (theme.value !== one && (fresh || !theme.value.trim())) { theme.value = one; theme.dispatchEvent(new Event('input', { bubbles: true })); }
   });
   // «Заполните 4 пункта» ничего не делала. Переход к первому пропущенному с подсказкой в презентации есть, но на отключённой кнопке «Скопировать промпт»
   const next = $('briefNext'), copyAsk = $('copyPrompt'), SKIPPED = 'К пропущенному пункту';
   watch(next, () => { if (next.textContent === 'Заполните 4 пункта') next.textContent = SKIPPED; });
-  next?.addEventListener('click', (e) => { if (/пункт/.test(next.textContent)) { e.stopImmediatePropagation(); copyAsk.disabled = false; copyAsk.click(); } }, true);
+  next?.addEventListener('click', (e) => { if (/пункт/.test(next.textContent)) { e.stopImmediatePropagation(); copyAsk.disabled = false; copyAsk.click(); } else if (/готов/.test(next.textContent)) { copyAsk.click(); copyAsk.scrollIntoView({ block: 'center' }); } }, true); // «Промпт готов ✓» не отвечала, а «Скопировать промпт» на телефоне ниже экрана
   // слайды обещают файл, а промпт просил вывести код: загрузить на следующем слайде было нечего. localStorage в песочнице сайта останавливает весь скрипт
   const ask = (t) => t.replace(/Выведи только готовый код index\.html[^\n]*/, 'Приложи готовый файл index.html, чтобы его можно было скачать. Не используй localStorage.');
   watch($('livePrompt'), () => { for (const n of $('livePrompt').childNodes) if (n.nodeType === 3 && ask(n.data) !== n.data) n.data = ask(n.data); });

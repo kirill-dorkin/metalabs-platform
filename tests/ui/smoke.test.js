@@ -4384,6 +4384,14 @@ ui('пробный урок с телефона: слайды видны цел�
     await evaluate(`document.querySelectorAll('[data-brief-step]')[4].click(); document.querySelector('#briefNext').click()`);
     assert.ok(await waitFor(`document.querySelectorAll('[data-brief-step]')[1].classList.contains('is-active') || document.querySelectorAll('[data-brief-step]')[1].getAttribute('aria-selected') === 'true'`), 'открыт первый пропущенный пункт');
     assert.match(await evaluate(`document.querySelector('#livePrompt').textContent`), /Приложи готовый файл index\.html/);
+    // 02.01: счётчик шага виден, надпись внутри кнопки; «Промпт готов» подводит к «Скопировать промпт»; своя тема остаётся после обновления страницы
+    await evaluate(`location.hash = '#slide-19'; document.querySelectorAll('[data-brief-step]')[4].click()`); await sleep(600);
+    assert.ok(await evaluate(`(() => { const r = (e) => e.getBoundingClientRect(), [s, p, n] = ['#briefProgress', '#briefPrev', '#briefNext'].map((q) => document.querySelector(q)); return n.textContent === 'К пропущенному пункту' && n.scrollWidth <= n.clientWidth && r(n).right <= innerWidth && r(s).bottom <= r(n).top + 1 && s.scrollWidth <= s.clientWidth && r(p).right <= r(n).left; })()`), 'строка кнопок читается');
+    await evaluate(`for (const [n, v] of [['theme', 'Детский барбершоп'], ['audience', 'родители'], ['content', 'цены'], ['look', 'ярко']]) { const i = document.querySelector('#briefForm [name=' + n + ']'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }`);
+    await evaluate(`document.querySelector('#briefNext').click()`);
+    assert.ok(await waitFor(`(() => { const b = document.querySelector('#copyPrompt').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; })()`), '«Скопировать промпт» на экране');
+    await open('/free/01/?r=2#slide-19', { teacher: false });
+    assert.equal(await evaluate(`document.querySelector('#briefForm [name=theme]').value`), 'Детский барбершоп', 'тема гостя после обновления страницы');
     // другой показ на том же компьютере: темы, промпта и сайта прежнего гостя нет
     const { code } = await call('POST', '/api/teacher/trial', {});
     await open(`/P/${code.toUpperCase()}`, { teacher: false });
