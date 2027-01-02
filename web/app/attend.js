@@ -82,6 +82,10 @@
   let my = { items: [] }, myTimer = null; // «Мои ответы» (15.11): свои ответы в закрытых голосованиях занятия
   let q = { status: 'none' }, qTimer = null; // вопрос ученика: none | wait (place — номер в очереди) | now (преподаватель слушает) // prep — подготовка к уроку (модуль 9)
 
+  // на этом компьютере другой ученик: прежнего помнит вся страница (голос, батл, «Печатаем код», ответы на слайдах, открытые окна).
+  // Перезагрузка забывает всё сразу; сбрасывали по одному, и голос прежней ученицы оставался у следующего (02.01)
+  function renew() { try { sessionStorage.removeItem('ml_type'); } catch (e) { /* приватный режим */ } location.reload(); }
+
   function overlay(html) {
     const ov = document.createElement('div');
     ov.className = 'att-ov';
@@ -302,7 +306,7 @@
       ov.querySelector('#attCcOk').disabled = true;
       try {
         const r = await post('/checkin', { cc: input.value, device: device(), name: me.free ? me.name : undefined });
-        close();
+        close(); need2 = false;
         paintChip('on', 'class');
         if (r.late && !second) chipNote('опоздание ' + r.lateMin + ' мин');
       } catch (err) { ov.querySelector('#attErr').textContent = err.message; await pause(); ov.querySelector('#attCcOk').disabled = false; }
@@ -314,6 +318,8 @@
       if (e.target.id === 'attLater') { check2Later = Date.now() + 5 * 60_000; close(); }
     });
   }
+  let need2 = false; // идёт вторая отметка, ученик её не прошёл: после «Позже» к коду возвращает плашка
+  let halt = ''; // урок идёт, а пульт учителя молчит (attendance.js beat): paused — может вернуться, over — уже нет
   function chipNote(t) { const n = chip && chip.querySelector('.att-note'); if (n) n.textContent = ' · ' + t; }
 
   function paintChip(state, place) {
@@ -325,19 +331,21 @@
     const help = ' <button type="button" data-a="help" aria-label="Подсказки: что здесь и зачем">?</button>';
     const not = '<button type="button" data-a="me" class="att-not' + (sure ? ' sure' : '') + '"><b>не вы?</b><b>выйти?</b></button>';
     const you = ' <span style="white-space:nowrap">' + not + help + '</span>'; // «?» не остаётся одна на второй строке (02.01)
+    const code2 = need2 ? ' <button type="button" data-a="c2">Вписать код</button>' : '';
     lastPaint = [state, place];
     chip.onclick = chipClick; // и у гостя: «не вы?» и «?» (до 28.11 у гостя кнопки не отвечали)
     // гость на идущем уроке (24.12) — как ученик: «✋ Вопрос», голосования, печать; без «Перерыва» и «Не смогу быть»
-    if (me.guest && !(state === 'on' && !group.trial)) { chip.innerHTML = now(group.trial ? 'Вы гость урока' : over ? 'Урок закончен' : 'Вы гость · урок скоро начнётся') + ' · ' + who + ' ' + not + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
+    if (me.guest && !(state === 'on' && !group.trial)) { chip.innerHTML = now(group.trial ? 'Вы гость урока' : over || halt === 'over' ? 'Урок закончен' : halt ? 'Урок прервался, ждём преподавателя' : 'Вы гость · урок скоро начнётся') + ' · ' + who + ' ' + not + (group.trial ? '' : help); chip.classList.toggle('on', state === 'on'); return; }
     chip.classList.toggle('q-wait', state === 'on' && q.status === 'wait');
     chip.classList.toggle('q-now', state === 'on' && q.status === 'now');
-    if (state === 'on' && q.status === 'now') chip.innerHTML = now('Преподаватель слушает вас: ' + (place === 'class' ? 'спрашивайте вслух' : 'включите микрофон в Meet и говорите')) + '<span class="att-note"></span> <button type="button" data-a="qx">готово</button>' + help;
-    else if (state === 'on' && q.status === 'wait') chip.innerHTML = now('✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ', преподаватель позовёт') + '<span class="att-note"></span> <button type="button" data-a="qx">снять</button>' + help;
+    if (state === 'on' && q.status === 'now') chip.innerHTML = now('Преподаватель слушает вас: ' + (place === 'class' ? 'спрашивайте вслух' : 'включите микрофон в Meet и говорите')) + '<span class="att-note"></span> · ' + who + ' <button type="button" data-a="qx">готово</button>' + you;
+    else if (state === 'on' && q.status === 'wait') chip.innerHTML = now('✋ Ваш вопрос в очереди' + (q.place ? ': ' + q.place + '-й' : '') + ', преподаватель позовёт') + '<span class="att-note"></span> · ' + who + ' <button type="button" data-a="qx">снять</button>' + code2 + you;
     else if (state === 'on') chip.innerHTML = now(me.guest ? 'Вы гость урока' : 'Вы на уроке' + (place === 'class' ? ' · в классе' : place === 'online' ? ' ·' : '')) + (!me.guest && place === 'online' && !lost ? '<button type="button" data-a="cc" title="Вы в классе? Нажмите и поправьте отметку">онлайн</button>' : '') + '<span class="att-note"></span> · ' + who
-      + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial || me.guest ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + you;
+      + code2 + ' <button type="button" data-a="q">✋ Вопрос</button>' + (group.trial || me.guest ? '' : ' <button type="button" data-a="away">Перерыв</button>') + (my.items.length ? ' <button type="button" data-a="my">Мои ответы ' + my.right + '/' + my.total + '</button>' : '') + you;
     else if (state === 'excused') chip.innerHTML = '<i></i><span>Вы отпросились</span> · ' + who + you;
-    else if (over) chip.innerHTML = now('Урок закончен') + ' · ' + who + you; // 27.12: было «Урок скоро начнётся» и «Не смогу быть» сразу после конца урока
-    else chip.innerHTML = now('Урок скоро начнётся') + ' · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + help;
+    else if (over || halt === 'over') chip.innerHTML = now('Урок закончен') + ' · ' + who + you; // 27.12: было «Урок скоро начнётся» и «Не смогу быть» сразу после конца урока
+    else if (halt) chip.innerHTML = now('Урок прервался, ждём преподавателя') + ' · ' + who + you; // учитель пропал посреди урока: «скоро начнётся» и «Не смогу быть» неправда (02.01)
+    else chip.innerHTML = now('Урок скоро начнётся') + ' · ' + who + (prep && prep.items.length && !prep.ready ? ' <button type="button" data-a="prep">Подготовка</button>' : prep && prep.ready ? ' <span>· готовы ✓</span>' : '') + ' <button type="button" data-a="ex">Не смогу быть</button>' + you;
   }
   async function chipClick(e) {
     const a = e.target.closest('[data-a]');
@@ -350,12 +358,13 @@
       if (!out) { chipNote('нет связи'); return; }
       try { await post('/forget', { device: device() }); } catch (err) { if (err.net) { chipNote('нет связи'); return; } /* иначе всё равно спросим заново */ }
       out.forgetStudent(); me = null; sure = 0;
-      if (group.trial) document.dispatchEvent(new Event('ml-guest-out')); else start(); // пробный: промпт и сайт прежнего гостя убирает free-live.js
+      if (group.trial) document.dispatchEvent(new Event('ml-guest-out')); else renew(); // пробный: промпт и сайт прежнего гостя убирает free-live.js
     }
     if (a.dataset.a === 'ex') askExcuse();
     if (a.dataset.a === 'help') { if (window.mlTour) window.mlTour.show(); else tour(true); }
     if (a.dataset.a === 'prep') askPrep();
     if (a.dataset.a === 'cc') { placeAsk = true; askPlace(); }
+    if (a.dataset.a === 'c2') askClassCode(true);
     if (a.dataset.a === 'q') askQuestion();
     if (a.dataset.a === 'away') goAway();
     if (a.dataset.a === 'my') showMy();
@@ -457,7 +466,7 @@
   let awayTick = 0;
   let sure = 0; // когда нажали «не вы?» первый раз
   async function goAway() {
-    try { const r = await post('/away', { device: device(), name: me.free ? me.name : undefined, on: true }); ls.set(KEY_AWAY(), String(r.since || Date.now())); awayScreen(); }
+    try { await post('/away', { device: device(), name: me.free ? me.name : undefined, on: true }); ls.set(KEY_AWAY(), String(Date.now())); awayScreen(); } // начало по часам этого устройства: по ним идёт и отсчёт
     catch (err) { chipNote(err.message); }
   }
   function awayScreen() {
@@ -517,7 +526,8 @@
       const r = await post('/beat', { device: device(), name: me.free ? me.name : undefined, visible: document.visibilityState !== 'hidden', tz: tz() });
       // в другой вкладке вошёл другой ученик: отметка уже его, и имя в плашке, и перерыв, и вопрос должны быть его (02.01)
       if (!me) return;
-      if (!me.free && r.name && r.name !== me.name) { me = null; start(); return; }
+      if (((me.free ? ls.get('ml_me:' + group.title) : r.name) || me.name) !== me.name) { renew(); return; }
+      halt = r.halt || ''; need2 = !!r.needCheck2;
       tracking = !!r.tracking;
       guestLock(r);
       if (r.locked) return;
@@ -533,7 +543,8 @@
     } catch (err) {
       // устройство отвязали (новый код, ученика убрали из группы) — спросим код снова
       // имя не принято (группа без списка) — забыть сохранённое и спросить заново
-      if (me && (err.field === 'pin' || err.field === 'name')) { if (me.free && group) ls.set('ml_me:' + group.title, ''); nameAgain = err.field === 'name' ? err.message || true : false; me = null; chip?.remove(); chip = null; start(); }
+      if (me && err.field === 'pin') renew();
+      else if (me && err.field === 'name') { if (me.free && group) ls.set('ml_me:' + group.title, ''); nameAgain = err.message || true; me = null; chip?.remove(); chip = null; start(); }
     }
   }
 

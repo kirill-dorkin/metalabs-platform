@@ -95,6 +95,9 @@ test('посещаемость: пульт закрыли без «Заверш�
     }
     // «я здесь» после того, как пульт замолчал больше 5 минут, — не засчитывается
     assert.equal((await att.beat(code, { device: 'd-as', visible: true }, '93.1.1.1', t0 + 70 * MIN)).tracking, false);
+    // ученику не «урок скоро начнётся»: учитель пропал посреди урока, через час урок считается законченным (02.01)
+    assert.equal((await att.beat(code, { device: 'd-as', visible: true }, '93.1.1.1', t0 + 70 * MIN)).halt, 'paused');
+    assert.equal((await att.beat(code, { device: 'd-as', visible: true }, '93.1.1.1', t0 + 125 * MIN)).halt, 'over');
 
     // второй урок: ноутбук уснул на 20 минут и проснулся — то же занятие, пауза в длительность не идёт
     const g2 = (await call('POST', '/api/teacher/groups', { title: '15Б', students: 'Ким Виктор', position: 'js/14' })).data;

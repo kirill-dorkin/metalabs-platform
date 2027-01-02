@@ -46,6 +46,7 @@
       el.querySelector('.box').innerHTML = d.svg + '<div class="bar"><i></i></div>';
       el.querySelector('.cc b').textContent = d.classCode;
       el.querySelector('h2').innerHTML = d.second ? 'Вторая<br><span>отметка.</span>' : 'Вы в&nbsp;классе?<br><span>Отметьтесь.</span>';
+      el.querySelector('.pc').textContent = d.second ? 'Ноутбук: впишите код в окно на странице урока. Закрыли окно: «Вписать код» у своего имени' : 'Ноутбук: нажмите «онлайн» у своего имени на странице урока и впишите код';
       el.querySelector('.two').hidden = d.second;
       el.querySelector('.cnt').innerHTML = d.second
         ? `Отметились во второй раз <i>${d.checked}</i> из ${d.expected}`
@@ -70,7 +71,7 @@
     el.setAttribute('role', 'dialog');
     el.innerHTML = `<button class="x" type="button">Закрыть</button>
       <div><h2>Вы в&nbsp;классе?<br><span>Отметьтесь.</span></h2>
-        <ol><li><b>1</b>Телефон — наведите камеру на QR</li><li><b>2</b>Ноутбук: нажмите «онлайн» у своего имени на странице урока и впишите код</li></ol>
+        <ol><li><b>1</b>Телефон — наведите камеру на QR</li><li><b>2</b><span class="pc">Ноутбук: нажмите «онлайн» у своего имени на странице урока и впишите код</span></li></ol>
         <div class="cc">Код класса <b>····</b></div>
         <div class="cnt"></div>
         <p class="note">QR и код меняются каждые 30 секунд. Этот экран видите только вы и класс — онлайн-ученикам по трансляции он не показывается.</p>

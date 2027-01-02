@@ -4413,17 +4413,21 @@ ui('общий компьютер на уроке: «не вы?» вторым �
     assert.ok(await waitFor(`/Асанова/.test(${chip})`), 'узнан первый ученик');
     await tap('[data-a=away]');
     assert.ok(await waitFor('document.querySelector(".att-away")'), 'первый ушёл на перерыв');
+    await evaluate("POLL.mine['1:1'] = 2; TYPE.res[0] = { cpm: 90 }; sessionStorage.setItem('ml_type', '{}')"); // голос и «Печатаем код» первого
     // в соседней вкладке вышли и вошёл другой: следующий сигнал уже его
     await bind(b.pin, 'ui-pc-b');
     await evaluate("localStorage.setItem('mlp_device', 'ui-pc-b'); document.dispatchEvent(new Event('visibilitychange'))");
     assert.ok(await waitFor(`/Беков/.test(${chip}) && !/Асанова/.test(${chip}) && !document.querySelector('.att-away')`), 'имя нового, чужого перерыва нет: ' + await evaluate(chip));
+    assert.equal(await evaluate("JSON.stringify([POLL.mine, TYPE.res, sessionStorage.getItem('ml_type')])"), '[{},{},null]', 'голос и набор прежнего ученика забыты');
     // двойное касание не отвязывает, раскладка та же
     const box = 'JSON.stringify((({ x, y, width, height }) => [x, y, width, height].map(Math.round))(document.querySelector(".att-chip").getBoundingClientRect()))', was = await evaluate(box);
     await tap('[data-a=me]'); await tap('[data-a=me]');
     assert.match(await evaluate(chip), /Беков[\s\S]*выйти\?/, 'спрашиваем ещё раз');
     assert.equal(await evaluate(box), was, 'плашка не сдвинулась');
+    await evaluate("POLL.mine['1:1'] = 2");
     await sleep(700); await tap('[data-a=me]');
     assert.ok(await waitFor('document.querySelector("#attMail")'), 'вход заново');
+    assert.equal(await evaluate('JSON.stringify(POLL.mine)'), '{}', 'голос ушедшего не остался');
     assert.deepEqual(await evaluate("['mlp_me', 'mlp_acc', 'mlp_who'].map((k) => localStorage.getItem(k))"), [null, null, null], 'кабинет и практика тоже забыли');
     // «онлайн» в плашке: снова «Где вы на уроке?», и код с экрана для ноутбука
     await evaluate("localStorage.setItem('mlp_device', 'ui-pc-b')");
@@ -7034,6 +7038,8 @@ ui('вторая отметка: «Позже» не возвращает окн
   await evaluate("document.querySelector('#attLater').click()");
   await again(); await sleep(1200);
   assert.equal(await evaluate("!!document.querySelector('.att-ov')"), false, 'нажал «Позже»: следующий сигнал окно не возвращает');
+  await evaluate("document.querySelector('[data-a=c2]').click()");
+  assert.ok(await waitFor("document.querySelector('#attCc')"), '02.01: к коду возвращает плашка');
   // перезагрузил страницу — спросит снова; отсканировал QR камерой — окно не ждёт кода
   await cdp('Page.reload'); await sleep(600);
   assert.ok(await waitFor("document.querySelector('#attLater')"), 'после F5 спрашивает снова');
@@ -7041,6 +7047,33 @@ ui('вторая отметка: «Позже» не возвращает окн
   await again();
   assert.ok(await waitFor("!document.querySelector('.att-ov')"), 'отмечен по QR: окно закрылось');
   assert.deepEqual(errors(), []);
+});
+// 02.01 (ученики): часы телефона спешат на 4 минуты, и перерыв с таймером кончались на 4 минуты раньше; телефон боком: плашка на заголовке;
+// до урока и в паузе нет «не вы?», а пропавший учитель выглядел как «Урок скоро начнётся»
+ui('урок с телефона: перерыв по часам сервера, боком заголовок виден, «не вы?» всегда, учитель пропал: «Урок прервался»', async () => {
+  const { getDb } = await import('../../server/db.js');
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI часы', students: 'Асанова Алина', position: 'js/14' });
+  const { code } = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
+  const chip = 'document.querySelector(".att-chip")?.innerText || ""';
+  const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'const __now = Date.now.bind(Date); Date.now = () => __now() + 240000;' });
+  try {
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 740, height: 360, deviceScaleFactor: 1, mobile: true });
+    await open(`/js/14/?live=${code}`, { teacher: false });
+    await evaluate("localStorage.removeItem('mlp_device')");
+    await open(`/js/14/?live=${code}`, { teacher: false });
+    await bindByPin(code, g.students[0].pin);
+    assert.ok(await waitFor(`/Урок скоро начнётся[\\s\\S]*Не смогу быть[\\s\\S]*не вы\\?/.test(${chip})`), 'до урока: ' + await evaluate(chip));
+    await call('POST', `/api/live/${code}/go`, { state: { seq: Date.now(), at: Date.now(), mode: 'live', slide: 4, st: {}, brk: { left: 600, run: true } } });
+    assert.ok(await waitFor('!document.getElementById("breakOverlay").hidden && /^09:5/.test(document.getElementById("breakTime").textContent)', 12000), 'перерыв как у учителя: ' + await evaluate('document.getElementById("breakTime").textContent'));
+    await call('PUT', `/api/live/${code}`, { state: { seq: Date.now(), at: Date.now(), mode: 'live', slide: 4, st: {}, brk: null } });
+    assert.ok(await waitFor('document.getElementById("breakOverlay").hidden && document.querySelector(".att-chip.on")', 12000));
+    assert.ok(await evaluate(`(() => { const c = document.querySelector('.att-chip').getBoundingClientRect(), h = document.querySelector('.slide h2').getBoundingClientRect(), d = document.querySelector('.dock').getBoundingClientRect(); return c.top >= h.bottom && c.bottom <= innerHeight && c.left >= d.right; })()`), 'плашка под слайдом и рядом с таблеткой');
+    // пульт молчит 6 минут
+    await (await getDb()).run('UPDATE class_meetings SET last_teacher_at = ? WHERE room_code = ?', [Date.now() - 6 * 60_000, code]);
+    await evaluate("document.dispatchEvent(new Event('visibilitychange'))");
+    assert.ok(await waitFor(`/Урок прервался/.test(${chip}) && !/Не смогу/.test(${chip}) && /не вы\\?/.test(${chip})`), 'учитель пропал: ' + await evaluate(chip));
+    assert.deepEqual(errors(), []);
+  } finally { await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
 });
 ui('вторая отметка в группе без списка: код с экрана принимается', async () => {
   const { code, att, cc, start } = await check2Room('UI вторая без списка');

@@ -415,7 +415,11 @@ export async function beat(code, body, ip, now = Date.now(), geo = {}) {
   if (!room.group_id) return { tracking: false };
   const who = await studentOf(room, body, ip);
   const m = await openMeeting(db, room.code, now);
-  if (!m) return { tracking: false, next: BEAT_MS, name: who.name }; // урок ещё не начался (или закончился)
+  if (!m) { // урок ещё не начался (или закончился). Урок включён, а пульт замолчал: ученику не «скоро начнётся», а «прервался» (02.01)
+    const last = ['live', 'free'].includes(room.status) && await lastMeeting(db, room.code);
+    const halt = last && last.end_reason === 'idle' ? (now - Number(last.ended_at) <= REOPEN_MS ? 'paused' : 'over') : '';
+    return { tracking: false, next: BEAT_MS, name: who.name, halt };
+  }
   const net = netOf(ip);
   let inClass = nets(m).includes(net) || (await classNets(db, now)).has(net); // Wi-Fi класса — «в классе»
   // у Wi-Fi школы бывает несколько внешних адресов: трое учеников занятия с одного адреса из того же блока, что адрес пульта

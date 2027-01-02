@@ -3302,7 +3302,7 @@ const deviceId = () => { try { return localStorage.getItem('mlp_device') || ''; 
 // 17.11: часы устройств расходятся с сервером на секунды (у учеников таймер в 1 минуту показывал 1:07) — таймеры
 // голосования считаем по часам сервера: CLOCK — поправка «сервер минус это устройство», по трём замерам /api/time
 // (берём замер с самой короткой дорогой туда-обратно, время сервера — на середине пути). Ошибка — доли секунды.
-let CLOCK = 0, clockAt = 0;
+let CLOCK = null, clockAt = 0; // null: поправки ещё нет (в сложении это 0)
 const srvNow = () => Date.now() + CLOCK;
 async function syncClock(force) {
   if (!force && clockAt && Date.now() - clockAt < 5 * 60_000) return;
@@ -3310,7 +3310,7 @@ async function syncClock(force) {
   let best = null;
   for (let k = 0; k < 3; k++) {
     try {
-      const t0 = Date.now(), r = await fetch('/api/time', { cache: 'no-store' }), t1 = Date.now();
+      const t0 = Date.now(), r = await fetch('/api/time', { cache: 'no-store', signal: AbortSignal.timeout?.(5000) }), t1 = Date.now();
       if (!r.ok) continue;
       const { now } = await r.json();
       if (Number.isFinite(now) && (!best || t1 - t0 < best.rtt)) best = { rtt: t1 - t0, off: now - (t0 + t1) / 2 };
@@ -3741,16 +3741,18 @@ function breakFollow(b) {
   breakEl('breakOverlay').hidden = false; BREAK.left = Math.max(0, Number(b.left) || 0); BREAK.end = b.run && BREAK.left ? Date.now() + BREAK.left * 1000 : 0;
   clearInterval(BREAK.tick); BREAK.tick = BREAK.end ? setInterval(breakDraw, 250) : null; breakDraw();
 }
+// сколько прошло с отправки состояния: по часам сервера (x.at), а не «часы телефона минус часы ноутбука учителя» (02.01). Без x.at: прежний счёт
+const lateBy = (x) => (Number(x.at) && CLOCK !== null ? srvNow() - x.at : Date.now() - Number(x.seq || 0));
 // таймер практики у ученика — как у учителя: с поправкой на время, пока состояние доходило (или ученик открыл урок позже)
 function timerFrom(x) {
-  const t = x.st, i = Number(x.slide), late = Date.now() - Number(x.seq || 0);
+  const t = x.st, i = Number(x.slide), late = lateBy(x);
   if (!t || !Number.isFinite(t.remaining)) return;
   if (t.running && late > 0 && late < 3600_000) t.remaining = Math.max(0, t.remaining - Math.round(late / 1000));
   if (!following) { store[i] ||= {}; store[i].remaining = t.remaining; store[i].running = t.running; if (i === current) { const el = document.getElementById('timerDisplay'); if (el) el.textContent = formatTime(t.remaining); } }
 }
 // перерыв из состояния учителя: время уже шло, пока состояние доходило
 function breakFrom(x) {
-  const late = Date.now() - Number(x.seq || 0), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
+  const late = lateBy(x), b = x.brk && x.brk.run && late > 0 && late < 3600_000 ? { ...x.brk, left: Math.max(0, x.brk.left - Math.round(late / 1000)) } : x.brk;
   breakFollow(b);
 }
 function breakStart(min) { BREAK.min = min; BREAK.left = min * 60; BREAK.end = Date.now() + BREAK.left * 1000; clearInterval(BREAK.tick); BREAK.tick = setInterval(breakDraw, 250); breakDraw(); breakShare(); }
@@ -3975,7 +3977,8 @@ function liveSnapshot() {
   const orders = {};
   slides.forEach((s, i) => { if (QUIZ_ORDER.has(s)) orders[i] = QUIZ_ORDER.get(s); }); // порядок вариантов — как у преподавателя
   liveSeq = Math.max(Date.now(), liveSeq + 1); // номер состояния: ученик применяет только более новое
-  return { seq: liveSeq, tab: laptopId(), mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '', brk: breakState(), cb: CB.on ? { id: CB.v.id, phase: CB.v.phase, n: CB.v.n } : null };
+  syncClock(); // раз в 5 минут
+  return { seq: liveSeq, at: CLOCK === null ? 0 : srvNow(), tab: laptopId(), mode: liveMode, slide: current, st: store[current] || {}, orders, ans: liveAnswers(), wk: L.warmupKey || '', brk: breakState(), cb: CB.on ? { id: CB.v.id, phase: CB.v.phase, n: CB.v.n } : null };
 }
 // Ответы, которые преподаватель уже открыл на текущем слайде, — ученику они приходят только так (у него урок без ответов)
 function liveAnswers() {
@@ -4032,12 +4035,13 @@ function liveLink(bad) {
 let liveBase, liveSent = ''; // liveBase пуст, пока состояние с сервера не прочитано: тогда сервер не сравнивает
 // один на браузер, а не на вкладку: после F5 урок с того же ноутбука сам с собой не спорит (две вкладки разводит PASSIVE)
 function laptopId() { try { let d = localStorage.getItem('ml_laptop'); if (!d) localStorage.setItem('ml_laptop', d = TAB_ID); return d; } catch (e) { return TAB_ID; } }
-const liveKey = (x) => JSON.stringify({ ...x, seq: 0 });
+const liveKey = (x) => JSON.stringify({ ...x, seq: 0, at: 0 });
 function liveAdopt(x) {
   if (PASSIVE || !liveRoom || !x || !slides[Number(x.slide)] || Number(x.seq) <= liveBase) return;
   const i = Number(x.slide);
   liveBase = Number(x.seq); liveSeq = Math.max(liveSeq, liveBase);
   Object.entries(x.orders || {}).forEach(([k, o]) => { if (slides[k] && Array.isArray(o)) QUIZ_ORDER.set(slides[k], o); });
+  timerFrom(x); // таймер шёл и здесь не начинается с того, что был при отправке
   store[i] = x.st && typeof x.st === 'object' ? x.st : {};
   if (x.mode === 'live' || x.mode === 'free') { liveMode = x.mode; liveSave(); liveLabel(); }
   if (i !== current) go(i); else render(false);
@@ -4407,7 +4411,7 @@ function liveHandle(snap, serverMode) {
 // или 30 минут без нажатий — запросов нет; вернулся на вкладку или нажал что-нибудь — опрос продолжается сам.
 let awakeSeen = Date.now(), awakeHidden = document.hidden ? Date.now() : 0;
 ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((e) => addEventListener(e, () => { awakeSeen = Date.now(); }, { passive: true, capture: true }));
-document.addEventListener('visibilitychange', () => { awakeHidden = document.hidden ? Date.now() : 0; if (!document.hidden) awakeSeen = Date.now(); });
+document.addEventListener('visibilitychange', () => { awakeHidden = document.hidden ? Date.now() : 0; if (!document.hidden) { awakeSeen = Date.now(); if (STUDENT_LINK) liveSeq = 0; } }); // телефон спал, таймер практики стоял: состояние с сервера применится заново
 function awake() {
   const mode = TEACHER ? liveMode : liveModeSeen;
   if (mode === 'live' || mode === 'free') return true;
@@ -4600,7 +4604,8 @@ if (QS.has('step')) state().step = Math.max(0, Math.min(maxStep(slides[current])
 if (QS.has('open')) { state().open = true; render(false); } // снимки слайдов: «Заполните пропуски» с решением
 render(true);
 // трансляция: ученик сразу подключается; преподаватель после перезагрузки продолжает свой эфир
-if (STUDENT_LINK) { livePoll(); if (FOLLOW) { ablyTried = true; ablyConnect(LIVE, false); } }
+// поправка часов пришла позже первого состояния: берём его у сервера ещё раз, перерыв и таймер пересчитаются
+if (STUDENT_LINK) { syncClock().then(() => { if (Math.abs(CLOCK) > 1500) liveSeq = 0; }); livePoll(); if (FOLLOW) { ablyTried = true; ablyConnect(LIVE, false); } }
 else checkTeacher();
 // Продолжили урок с другого ноутбука, а его часы отстают: номера состояний были бы меньше прежних, и ученики не шли за слайдом,
 // пока часы не догонят (25.12). Начинаем с номера, который уже на сервере
@@ -4619,6 +4624,7 @@ async function liveCatchUp() {
     const stale = x.tab && performance.getEntriesByType('navigation')[0]?.type !== 'navigate';
     if (!slides[i] || (OPENED_AT && i !== current && !stale)) return;
     Object.entries(x.orders || {}).forEach(([k, o]) => { if (slides[k] && Array.isArray(o)) QUIZ_ORDER.set(slides[k], o); });
+    await syncClock(); timerFrom(x);
     if (x.st && typeof x.st === 'object') store[i] = x.st;
     if (i !== current) go(i); else render(false);
     if (x.brk) breakFrom(x);
