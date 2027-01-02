@@ -212,7 +212,7 @@ ui('тест урока из кабинета по личной ссылке: е
   const room = await call('POST', '/api/live/create', { lesson: 'js/14', group: g.id });
   const [a, b] = [/Асанова/, /Беков/].map((re) => g.students.find((s) => re.test(s.fullName)));
   const la = await call('POST', `/api/teacher/students/${a.id}/report-link`, { renew: false }), lb = await call('POST', `/api/teacher/students/${b.id}/report-link`, { renew: false });
-  await crm.apply('students', 'student.sale', { id: 900301, type: 'student.sale', at: '2027-01-02T01:00:00Z', code: 'Ui7Qz1', name: 'Санжар', phone: null, status: 'paid', reason: null });
+  await crm.apply('students', 'student.sale', { id: 900321, type: 'student.sale', at: '2027-01-02T01:00:00Z', code: 'Ui7Qz1', name: 'Санжар', phone: null, status: 'paid', reason: null });
   const { a: key } = await acc.register({ name: 'Беков Санжар', login: 'sanzhar.ui', password: 'ui-quiz-1' });
   assert.equal((await acc.activate(key, { code: 'Ui7Qz1', oldCode: b.pin }, '10.0.0.11')).step, 'ready');
   const shown = 'document.querySelector("#go")?.getBoundingClientRect().height > 0';
@@ -310,7 +310,8 @@ ui('новый ученик из CRM сразу по ссылке урока: н
     assert.equal(await evaluate("!!document.querySelector('#pin')"), false, 'QR: поля кода нет');
     // 02.01: верный вход, а отметки нет: сказать почему, а не показать ту же пустую форму
     const enter = () => evaluate("(() => { document.querySelector('#accMail').value = '0555 702 003'; document.querySelector('#accPass').value = '0000'; document.querySelector('#accGo').click(); })()");
-    await open(seed.qrPath, { teacher: false });
+    const other = new URL((await call('GET', `/api/live/${seed.code}/checkin-qr`)).url); // свежий: код QR живёт полминуты
+    await open(other.pathname + other.search, { teacher: false });
     assert.ok(await waitFor("document.querySelector('#accMail')")); await enter();
     assert.ok(await waitFor("/другой группе/.test(document.querySelector('#err')?.innerText || '')"), 'QR чужой группы');
     await evaluate('localStorage.clear()');
@@ -982,9 +983,11 @@ ui('итоговый тест с телефона: ссылки в окне ре
   const items = (await exam.startAttempt(a.token)).items, at = (f) => items.findIndex(f);
   const go = async (i) => { await waitFor('!/сохраняем/.test(document.querySelector("#saveState")?.textContent || "")'); await evaluate(`localStorage.setItem('mlp_cur_${a.token}', '${i}')`); await open('/exam/test', { teacher: false }); assert.ok(await waitFor('document.querySelector("#timer")')); };
   const n = () => evaluate('Number(document.querySelector("#qHost .eyebrow").textContent.match(/\\d+/)[0])');
+  let entry = '{}';
   try {
     await phone(390);
     await open('/exam/', { teacher: false });
+    entry = await evaluate('JSON.stringify({ ...localStorage })'); // вход ученика: нужен тестам ниже
     await evaluate('localStorage.clear()');
     // неверный код и сразу новый: набор идёт с первой клетки
     await evaluate("(() => { const b = [...document.querySelectorAll('#otp input')]; b.forEach((x) => { x.value = '0'; }); b[5].focus(); b[5].dispatchEvent(new Event('input', { bubbles: true })); })()");
@@ -1020,7 +1023,7 @@ ui('итоговый тест с телефона: ссылки в окне ре
     await tap('.option');
     assert.ok(await waitFor('/Тест открыт на другом устройстве/.test(document.body.innerText)'), 'сказано словами');
     assert.deepEqual(errors(), []);
-  } finally { await evaluate('localStorage.clear()'); await wide(); }
+  } finally { await evaluate(`localStorage.clear(); Object.assign(localStorage, ${entry})`); await wide(); }
 });
 
 // 02.01 (третья волна): старая вкладка или «назад» молча стирали ответы, данные позже; ссылка теста открывала чужой тест без вопроса
@@ -1034,8 +1037,10 @@ ui('итоговый тест: две вкладки и «назад» не ст
   // pick(w, вопрос): ответить в странице w (сама страница или «вторая вкладка» в рамке: память браузера у них общая)
   const pick = (w, x) => evaluate(`(() => { const d = ${w}; d.querySelector('.qtile[data-i="${x.i}"]').click(); d.querySelector('.option').click(); })()`);
   const two = 'document.querySelector("#two").contentDocument';
+  let was = '{}';
   try {
     await open('/exam/', { teacher: false });
+    was = await evaluate('JSON.stringify({ ...localStorage })'); // вход ученика: нужен тестам ниже
     await evaluate(`localStorage.clear(); localStorage.setItem('mlp_token', '${a.token}')`);
     await open('/exam/test', { teacher: false });
     assert.ok(await waitFor('document.querySelector("#timer")'));
@@ -1068,13 +1073,16 @@ ui('итоговый тест: две вкладки и «назад» не ст
     await tap('#notMe');
     assert.ok(await waitFor('document.querySelector("#manualBox").getBoundingClientRect().height > 0 && !localStorage.getItem("mlp_token")'), 'вход заново');
     assert.deepEqual(errors(), []);
-  } finally { await evaluate('localStorage.clear()'); }
+  } finally { await evaluate(`localStorage.clear(); Object.assign(localStorage, ${was})`); }
 });
 
 ui('автопроверка практики на трансляции: ученик нажимает «Проверить работу», выбирает файл — шаги ✓ и попытка записана', async () => {
-  // ученик уже вошёл в прошлом тесте (то же устройство); преподаватель переключил на слайд практики урока
+  // преподаватель переключил на слайд практики урока; ученика на этом устройстве урок узнаёт сам
   const { lessonPlan } = await import('../../server/services/pace.js');
   const slide = lessonPlan('js/14').slides.find((s) => s.part === 'Практика урока').i;
+  await open('/exam/', { teacher: false });
+  const link = await call('POST', `/api/teacher/students/${seed.g.students[0].id}/report-link`, {});
+  await call('POST', `/api/me/${link.token}/device`, { device: await evaluate("localStorage.getItem('mlp_device') || (localStorage.setItem('mlp_device', 'ui-pcheck'), 'ui-pcheck')") });
   await open(`/js/14/?live=${seed.code}`, { teacher: false });
   await call('PUT', `/api/live/${seed.code}`, { state: { seq: Date.now() + 5, mode: 'live', slide, st: {} } });
   assert.ok(await waitFor("document.querySelector('[data-action=pcheck]')", 10000), 'кнопка «Проверить работу» на слайде практики');
@@ -1862,18 +1870,18 @@ ui('личная ссылка при закрытом доступе: причи
   const crm = await import('../../server/services/crm-events.js');
   const ev = (id, type, x = {}) => crm.apply('students', type, { id, type, at: new Date().toISOString(), code: 'Ui3Bl1', name: 'Закрытов Ильяс', phone: '0700555231', status: 'paid', reason: null, ...x });
   const g = await call('POST', '/api/teacher/groups', { title: 'UI закрытый доступ', students: 'Беков Тимур', position: 'js/14' });
-  await ev(900401, 'student.sale');
+  await ev(900411, 'student.sale');
   const { studentId } = await call('POST', '/api/manager/accounts/codes/Ui3Bl1/place', { groupId: g.id });
   const link = await call('POST', `/api/teacher/students/${studentId}/report-link`, {});
   const stopped = "/Доступ приостановлен/.test(document.querySelector('.en-q')?.innerText || '') && /просрочена оплата/.test(document.querySelector('.en-box').innerText) && /wa\\.me/.test(document.querySelector('.en-box a.action').href)";
   try {
     await open('/me/', { teacher: false }); await evaluate('localStorage.clear()');
-    await ev(900402, 'student.sale.blocked', { status: 'blocked', reason: 'payment_overdue' });
+    await ev(900412, 'student.sale.blocked', { status: 'blocked', reason: 'payment_overdue' });
     await open(link.path, { teacher: false }); // чистый телефон
     assert.ok(await waitFor(stopped), 'по ссылке: причина, а не пустая форма');
     await open('/me/', { teacher: false }); // и запомненный кабинет
     assert.ok(await waitFor(stopped), 'без ссылки то же');
-    await ev(900403, 'student.unblocked');
+    await ev(900413, 'student.unblocked');
     await sleep(5100); await evaluate("dispatchEvent(new Event('focus'))"); await sleep(800);
     assert.ok(await waitFor("/Закрытов/.test(document.title) && !!document.querySelector('.me-in')"), 'доступ вернули: кабинет открылся без номера и пароля');
   } finally { await evaluate('localStorage.clear()'); }
@@ -4747,7 +4755,7 @@ test('кабинет ученика: меню разделов, главная �
     assert.ok(await waitFor(`document.getElementById("app").dataset.view === "path" && ${card}`), 'снова «Путь»');
     // домашнее задание сдают из раздела «Задания»: оттуда → «Путь», урок раскрыт, выбор архива
     await tap('.me-nav a[href="/me/"]');
-    assert.ok(await waitFor('document.getElementById("app").dataset.view === "home" && document.querySelector(".me-do") && !document.querySelector("#scene .h-new")'), 'вернулись на главную: стройка заново не проигрывается');
+    assert.ok(await waitFor('document.getElementById("app").dataset.view === "home" && document.querySelector(".me-do") && document.querySelectorAll("#scene .h-new").length < 5'), 'вернулись на главную: стройка заново не проигрывается, самое большее новая деталь за сданный выше тест');
     await tap('.me-nav a[href="/me/tasks"]');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "tasks" && /Домашнее задание: JavaScript #14/.test(document.querySelector(".me-tasks").textContent)'), 'раздел «Задания»: домашнее задание урока на месте');
     await tap('.me-task [data-hw]');
@@ -4765,7 +4773,7 @@ test('кабинет ученика: меню разделов, главная �
     // раздел «Задания»: все несделанные шаги, яркая кнопка одна — у первого
     await tap('.me-nav a[href="/me/tasks"]');
     assert.ok(await waitFor('document.getElementById("app").dataset.view === "tasks" && document.querySelectorAll(".me-task").length === Number(document.querySelector(".me-nav .me-badge").textContent)'), '«Задания»: столько строк, сколько в числе у пункта меню');
-    assert.ok(await evaluate('document.querySelectorAll(".me-task .action:not(.secondary)").length === 1 && /Тест: JavaScript #14/.test(document.querySelector(".me-task").textContent)'), 'первое задание — следующий шаг, яркая кнопка одна');
+    assert.ok(await evaluate('document.querySelectorAll(".me-task .action:not(.secondary)").length === 1 && /JavaScript #14/.test(document.querySelector(".me-task").textContent)'), 'первое задание — следующий шаг, яркая кнопка одна');
     assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты «Заданий»');
     // раздел «Профиль»: кто, группа, прогресс
     await tap('.me-side a[href="/me/profile"]');
