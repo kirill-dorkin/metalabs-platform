@@ -40,7 +40,7 @@ test('уроки по выбору: открываются после всей �
     assert.deepEqual(p.plus.on, want);
     const t = p.tracks.find((x) => x.id === 'plus');
     assert.deepEqual([t.total, t.done], [3, 0]);
-    assert.equal(p.blocks.at(-1).title, 'Уроки по выбору');
+    assert.equal(p.blocks.at(-1).title, 'По выбору');
     assert.deepEqual([p.current[0].id, p.current[0].name], [want[0], 'Tailwind #1']);
 
     // урок открывается обычной трансляцией; невыбранный не открыть

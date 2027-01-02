@@ -1,7 +1,7 @@
 // Список уроков для сервера и страниц кабинета — из движка (27.11, Кирилл: «всё с базы данных в движок, с движка в LMS»).
 // Источник один: данные курса courses/fullstack → пакет движка engine/kit/packs/fullstack.json. Отсюда:
 //   engine/course.json — линия программы групп на сервере (server/services/program.js);
-//   dist/course.js     — window.COURSE для страниц кабинета и программы без входа, window.COURSE_SECOND — уроки второго месяца и по выбору.
+//   dist/course.js     — window.COURSE для страниц кабинета и программы без входа, window.COURSE_SECOND — уроки второго месяца и по выбору, window.COURSE_PLUS — темы по выбору (страница группы).
 // Порядок уроков — по карте курса. Вводные «Старт» (раздел с "tab") входят в программу групп и в счёт курса (27.11);
 // after: какие разделы пройти целиком, чтобы открылся этот (раньше это правило жило только на сервере).
 //   node scripts/export-course.mjs [dist/course.js]
@@ -49,5 +49,5 @@ const web = {
     lessons: [...lessonsOf(t.id).map((l) => ({ n: l.n, title: l.title, ...(l.hw ? { hw: l.hw } : {}), ready: true, ...(hasSelf(l.id) ? { self: true } : {}) })), ...(exams[t.id] || [])] })),
 };
 const webOut = process.argv[2];
-if (webOut) fs.writeFileSync(webOut, `/* Собрано из данных курса (scripts/export-course.mjs): не править руками */\nwindow.COURSE = ${JSON.stringify(web)};\nwindow.COURSE_SECOND = ${JSON.stringify(Object.fromEntries([...Object.entries(second).map(([id, s]) => [id, { track: s.track, n: s.n, title: s.title }]), ...topics.flatMap((t) => t.lessons.map((l) => [l.id, { track: 'plus', n: l.n, title: l.title, name: l.name }]))]))};\n`);
+if (webOut) fs.writeFileSync(webOut, `/* Собрано из данных курса (scripts/export-course.mjs): не править руками */\nwindow.COURSE = ${JSON.stringify(web)};\nwindow.COURSE_SECOND = ${JSON.stringify(Object.fromEntries([...Object.entries(second).map(([id, s]) => [id, { track: s.track, n: s.n, title: s.title }]), ...topics.flatMap((t) => t.lessons.map((l) => [l.id, { track: 'plus', n: l.n, title: l.title, name: l.name }]))]))};\nwindow.COURSE_PLUS = ${JSON.stringify(topics)};\n`);
 console.log('✓ engine/course.json: ' + server.tracks.map((t) => t.id + ' ' + t.lessons.length).join(', ') + (webOut ? ' · ' + path.relative(ROOT, webOut) : ''));

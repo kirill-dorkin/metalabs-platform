@@ -20,35 +20,35 @@ import { tree, lessonSkills } from '../../engine/kit/tree.js';
 const DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'courses', 'fullstack');
 const { src, pack, issues } = await build(DIR);
 
-test('Full Stack: пакет собирается без ошибок: 88 уроков карты и 13 уроков второго месяца HTML&CSS', () => {
+test('Full Stack: пакет собирается без ошибок: 88 уроков карты, 13 уроков второго месяца HTML&CSS и 13 по выбору группы', () => {
   assert.deepEqual(errorsOf(issues).map((e) => e.where + ': ' + e.text), []);
-  assert.equal(Object.keys(pack.lessons).length, 101, '88 уроков карты и 13 уроков второго месяца HTML&CSS (27.11)');
+  assert.equal(Object.keys(pack.lessons).length, 114, '88 уроков карты, 13 уроков второго месяца HTML&CSS (27.11) и 13 по выбору (02.01)');
+  assert.deepEqual([pack.electives.max, pack.electives.topics.flatMap((t) => t.lessons).length], [10, 13], 'группа выбирает до 10 уроков из 13');
   assert.equal(Object.values(pack.lessons).filter((l) => l.legacy).length, 0, 'старых уроков нет: весь курс расписан по навыкам');
-  assert.equal(Object.values(pack.lessons).filter((l) => l.draft).length, 85, 'все уроки, кроме первых трёх и HTML&CSS #14–26 (27–28.11, у второго месяца свои презентации): навыки продуманы, презентация пока старая');
+  assert.equal(Object.values(pack.lessons).filter((l) => l.draft && l.track !== 'plus').length, 85, 'все уроки, кроме первых трёх и HTML&CSS #14–26 (27–28.11, у второго месяца свои презентации): навыки продуманы, презентация пока старая');
   assert.ok(Object.keys(pack.skills).length >= 400);
   assert.ok(Object.keys(pack.items).length >= 700);
 });
 
-test('Full Stack: карта из 112 занятий, тестирования там, где просил Кирилл', () => {
+test('Full Stack: карта из 105 занятий (88 уроков, 7 тестирований, 10 по выбору), тестирования там, где просил Кирилл', () => {
   const map = roadmap(pack);
-  assert.equal(map.length, 112);
+  assert.equal(map.length, 105); // 02.01 (Кирилл: «88 уроков основных… оставшиеся уроки… доп технологии по выбору группы… тесты тоже входят в эти 105 уроков»)
   assert.deepEqual(map.slice(0, 4).map((p) => p.lesson), ['start/01', 'start/02', 'html/01', 'html/02'], 'первыми идут три занятия ознакомительной недели');
   const at = (kind, exam) => map.find((p) => p.kind === kind && p.exam === exam).n;
-  // после 13 уроков HTML&CSS; второе через 6 уроков: повторение, 4 урока Git («примерно через неделю» при 3 уроках в неделю)
+  // после 13 уроков HTML&CSS; второе после 4 уроков Git
   assert.equal(map[at('exam', 't1') - 2].lesson, 'html/13');
-  assert.equal(at('exam', 't2') - at('exam', 't1'), 7); // 26.11: после тестирования два урока повторения
+  assert.equal(at('exam', 't2') - at('exam', 't1'), 5);
   assert.equal(map[at('exam', 't2') - 2].lesson, 'git/04');
   // JavaScript: после первых 12 уроков и после вторых 12
   assert.equal(map[at('exam', 't3') - 2].lesson, 'js/12');
   assert.equal(map[at('exam', 't4') - 2].lesson, 'js/24');
   // пятое после 6 уроков TypeScript («примерно через две недели» после четвёртого)
-  assert.equal(at('exam', 't5') - at('exam', 't4'), 9);
+  assert.equal(at('exam', 't5') - at('exam', 't4'), 7);
   assert.equal(map[at('exam', 't6') - 2].lesson, 'react/18');
   assert.equal(map[at('exam', 't7') - 2].lesson, 'nest/16');
-  for (const id of Object.keys(pack.exams)) assert.equal(at('review', id), at('exam', id) + 1, 'сразу после тестирования идёт урок повторения');
-  // 26.11: одно из четырёх резервных занятий отдано ознакомительной неделе (второе вводное занятие): длина курса та же
-  assert.deepEqual(map.slice(107).map((p) => p.kind), ['review', 'review', 'reserve', 'reserve', 'reserve']);
-  assert.equal(map[111].week, 38, '112 занятий по 3 в неделю это 38 недель');
+  assert.deepEqual(['lesson', 'exam', 'elective'].map((k) => map.filter((p) => p.kind === k).length), [88, 7, 10]);
+  assert.ok(map.slice(95).every((p) => p.kind === 'elective'), 'по выбору: после всей программы');
+  assert.equal(map[104].week, 35, '105 занятий по 3 в неделю это 35 недель');
 });
 
 test('мост: имена навыков и упражнений старых уроков постоянные (по ним уже записаны ответы учеников)', () => {
@@ -364,10 +364,10 @@ test('занятие как нарезка темы: не успели, знач
 });
 
 test('дерево развития: раздел, урок, навык; у навыка видно, на чём он стоит, что открывает и всё, что нужно знать до него', () => {
-  const t = tree(pack);
-  assert.deepEqual([t.total, t.linked, t.roots], [648, 648, 4], 'в дереве весь курс, начальных навыков четыре: всё остальное на чём-то стоит (28.11: +6 навыков проектов HTML&CSS #25–26; 23.12: +2 в React: useDispatch и хук загрузки)');
-  assert.deepEqual(t.sections.map((s) => s.name), ['Старт', 'HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS']);
-  assert.deepEqual(t.sections.map((s) => s.linked), [19, 175, 43, 144, 38, 99, 28, 102], 'каждый навык каждого раздела стоит в дереве');
+  const t = tree(pack), PLUS_N = Object.values(pack.lessons).filter((l) => l.track === 'plus').flatMap((l) => l.skills).length; // уроки по выбору (02.01)
+  assert.deepEqual([t.total - PLUS_N, t.linked - PLUS_N, t.roots], [648, 648, 4], 'в дереве весь курс, начальных навыков четыре: всё остальное на чём-то стоит (28.11: +6 навыков проектов HTML&CSS #25–26; 23.12: +2 в React: useDispatch и хук загрузки)');
+  assert.deepEqual(t.sections.map((s) => s.name), ['Старт', 'HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS', 'По выбору']);
+  assert.deepEqual(t.sections.slice(0, -1).map((s) => s.linked), [19, 175, 43, 144, 38, 99, 28, 102], 'каждый навык каждого раздела стоит в дереве');
   // 23.12 доработка уроков: README в Git #2 стал обязательным; «Изменить много элементов», «Строки и числа из страницы» и Redux DevTools
   // уроки показывают только дополнительными слайдами: стали дополнительными навыками; в React 3 навыка ушли в обязательные слайды тем
   assert.deepEqual(t.sections.map((s) => s.extra), [0, 0, 7, 31, 6, 16, 5, 16], 'дополнительные навыки есть в каждом разделе, кроме вводного и HTML&CSS: там они стали уроками второго месяца (27.11)');
@@ -463,7 +463,7 @@ test('блок HTML&CSS: пять этапов с результатом, ито
   for (const e of ['t1', 't2', 't3', 't4', 't5', 't6', 't7']) { const at = pts.findIndex((p) => p.kind === 'exam' && p.exam === e); assert.ok(pack.modules.some((m) => lastOf(m) === at - 1), e + ': перед тестированием заканчивается этап'); }
   const html = tree(pack).sections[1];
   assert.match(html.goal, /^Итоговая работа: своя страница/);
-  assert.ok(tree(pack).sections.filter((s) => s.id !== 'start').every((s) => /^Итоговая работа: /.test(s.goal)), 'итоговая работа записана у каждого блока курса');
+  assert.ok(tree(pack).sections.filter((s) => !['start', 'plus'].includes(s.id)).every((s) => /^Итоговая работа: /.test(s.goal)), 'итоговая работа записана у каждого блока курса');
   assert.deepEqual(html.lessons.filter((l) => l.stage?.first).map((l) => [l.id, l.stage.n, l.stage.title, l.entry]), [['html/02', 2, 'Содержимое', 11], ['html/05', 3, 'Оформление', 14], ['html/08', 4, 'Раскладка', 18], ['html/11', 5, 'Живой сайт', 8]]);
   assert.deepEqual(lessonSkills(pack, 'html/06').stage, { n: 3, of: 5, title: 'Оформление', result: 'оформленная страница: цвета, шрифты, карточки с отступами и рамкой', first: false });
   // 27.11 (Кирилл: «идея со вторым занятием фигня»): у урока HTML&CSS одно занятие. Что объясняет свой урок, стало обязательным;
@@ -496,20 +496,19 @@ test('программа курса блоками; учитель ставит 
   const { program } = await import('../../engine/kit/tree.js');
   const { reviewPlan } = await import('../../engine/kit/review.js');
   const P = program(pack);
-  assert.deepEqual(P.blocks.map((b) => [b.name, b.lessons]), [['HTML&CSS', 28], ['Git & GitHub', 4], ['JavaScript', 24], ['TypeScript', 6], ['React', 18], ['Node.js', 5], ['NestJS', 16]]);
+  assert.deepEqual(P.blocks.map((b) => [b.name, b.lessons]), [['HTML&CSS', 28], ['Git & GitHub', 4], ['JavaScript', 24], ['TypeScript', 6], ['React', 18], ['Node.js', 5], ['NestJS', 16], ['По выбору', 13]]);
   // 27.11 (Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца вести… если группу совмещают, то первая
   // заканчивает вместе со второй»; «идея со вторым занятием фигня»): после HTML&CSS #13 свои уроки 14–26, потом тестирование
   const second = P.blocks[0].points.filter((p) => p.kind === 'second');
   assert.deepEqual([second.length, second[0].id, second[0].n, second[0].name, second.at(-1).n], [13, 'htmlx/14', 14, 'HTML&CSS #14', 26]);
   assert.equal(P.blocks[0].points.findIndex((p) => p.kind === 'second'), P.blocks[0].points.findIndex((p) => p.id === 'html/13') + 1, 'сразу после урока 13');
   assert.equal(P.blocks[0].points.findIndex((p) => p.kind === 'exam'), P.blocks[0].points.findIndex((p) => p.kind === 'second') + 13, 'тестирование после второго месяца');
-  // длина курса: обычный путь — карта (уроки, тестирования, повторения, резерв), растянутая группа дольше на 13 уроков второго месяца
+  // длина курса: обычный путь — карта (уроки, тестирования, по выбору), растянутая группа дольше на 13 уроков второго месяца
   const { courseLength } = await import('../../engine/kit/roadmap.js');
-  assert.deepEqual([courseLength(pack), courseLength(pack, ['html/13'])], [112, 125]);
+  assert.deepEqual([courseLength(pack), courseLength(pack, ['html/13'])], [105, 118]);
   assert.deepEqual(P.blocks[0].points.slice(0, 2).map((p) => [p.id, p.intro, p.core]), [['start/01', true, 9], ['start/02', true, 10]], 'вводные занятия стоят в блоке HTML&CSS');
-  assert.deepEqual(P.blocks[0].points.slice(-3).map((p) => [p.kind, p.n]), [['exam', undefined], ['review', 1], ['review', 2]], 'после тестирования два урока повторения');
-  assert.equal(P.reserve, 3);
-  for (const id of Object.keys(pack.exams)) assert.equal(pack.roadmap.filter((p) => p.kind === 'review' && p.exam === id).length, 2, id);
+  assert.equal(P.blocks[0].points.at(-1).kind, 'exam', 'отдельных занятий на повторение нет (02.01)');
+  assert.deepEqual([P.reserve, P.electives], [0, 10]);
   // дополнительные в занятии: время пересчитано; без выбора всё как было. 23.12: уроки доработаны и почти все заняли 40 минут
   // объяснения; запас времени под дополнительный навык есть у React #17 (35 минут), на нём и проверяем
   const plain = lessonSkills(pack, 'react/17').plan, more = lessonSkills(pack, 'react/17', { extras: ['react.project.board'] }).plan;

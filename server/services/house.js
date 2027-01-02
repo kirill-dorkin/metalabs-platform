@@ -33,13 +33,14 @@ export function houseOf(p, rows, hwTotalOf = (id) => practice.checkedOf(practice
   let earned = 0, max = 0;
   for (const t of p.tracks) for (const l of t.lessons) {
     const s = steps[l.id] = lessonSteps(l, by.get(l.id), hwTotalOf(l.id));
+    if (t.id === 'plus') continue; // уроки по выбору сверх курса: цель собирают 88 уроков, от выбора группы картинка не меняется (02.01)
     earned += s.lesson + (s.test || 0) + (s.hw || 0);
     max += stepsOf(s);
   }
   // ends — этап, на котором картинка окажется, когда сделаны все шаги уроков по этот включительно (страница «Путь»: картинка на конец блока)
   let upTo = 0;
   const ends = {};
-  for (const t of p.tracks) for (const l of t.lessons) { upTo += stepsOf(steps[l.id]); ends[l.id] = stageAt(upTo, max); }
+  for (const t of p.tracks) for (const l of t.lessons) { if (t.id !== 'plus') upTo += stepsOf(steps[l.id]); ends[l.id] = stageAt(upTo, max); }
   return { stage: stageAt(earned, max), of: STAGES, steps, ends };
 }
 

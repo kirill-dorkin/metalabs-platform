@@ -278,7 +278,6 @@ test('проверка пакета: паспорт и карта', () => {
   has(broken((s) => { s.course.stretch = [{ after: 'tea/01', lessons: ['tea/02'] }]; }), 'урок tea/02 уже стоит в карте: урок растяжки идёт только у растянутой группы');
   has(broken((s) => { s.course.stretch = [{ after: 'tea/09', lessons: ['tea/01'] }]; }), 'урока tea/09 нет в карте');
   has(broken((s) => { s.course.stretch = [{ after: 'tea/01', lessons: ['tea/07'] }]; }), 'урока tea/07 нет среди уроков курса');
-  has(broken((s) => { s.course.roadmap = ['tea/01..02', 'exam t1', 'reserve 2']; }), 'сразу после него в карте нужен урок повторения');
   has(broken((s) => { s.course.roadmap = ['tea/01', 'exam t1', 'review t1', 'tea/02', 'reserve 1']; }), 'проверяет урок tea/02, а он идёт после тестирования');
   has(broken((s) => { s.course.roadmap[0] = 'tea/01'; s.course.total = 4; }), 'урока нет в карте курса');
   has(broken((s) => { s.course.roadmap.push('tea/02'); }), 'стоит дважды');

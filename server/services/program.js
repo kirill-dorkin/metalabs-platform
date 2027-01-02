@@ -142,7 +142,7 @@ function shape(st) {
     t.last = lastDone ? { id: lastDone.id, name: lessonName(lastDone.id), source: lastDone.source, date: lastDone.date, lastMeeting: lastDone.lastMeeting } : null;
   }
   const main = tracks.filter((t) => t.id !== 'plus');
-  const blocks = [...COURSE.blocks, ...(st.plus.length ? [{ n: COURSE.blocks.length + 1, title: 'Уроки по выбору', tracks: ['plus'] }] : [])].map((b) => {
+  const blocks = [...COURSE.blocks, ...(st.plus.length ? [{ n: COURSE.blocks.length + 1, title: 'По выбору', tracks: ['plus'] }] : [])].map((b) => {
     const ts = b.tracks.map((id) => byId[id]);
     const total = ts.reduce((s, t) => s + t.total, 0), done = ts.reduce((s, t) => s + t.done, 0);
     return { n: b.n, id: 'b' + b.n, title: b.title, tracks: b.tracks, total, done, complete: done === total };

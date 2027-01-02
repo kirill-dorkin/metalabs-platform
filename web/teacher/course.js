@@ -34,10 +34,9 @@ const row = ({ n = '', title, href, deck, go, mark, c }) => `<div class="pr-row 
 // урок: свой номер в своём разделе («Старт» 1–2, HTML&CSS 1–13; 27.11 Кирилл: «начальные тоже надо за уроки считать»); урок второго
 // месяца для растянутой группы (27.11, Кирилл: «первые 13 обязательные, а вторые для того, если нужно будет 2 месяца вести»): HTML&CSS #14–26
 const lessonRow = (p, c) => row({ n: p.kind === 'second' ? p.n : Number(p.id.split('/')[1]), title: esc(p.title), href: `#/program/l/${esc(p.id)}`, deck: `/kit/?l=${esc(p.id)}`, go: 'Об уроке', c });
-// тестирование: проведение тестов; урок повторения: его страница (слабые навыки группы и презентация повторения)
-const examRow = (p, c) => (p.kind === 'exam'
-  ? row({ title: esc(p.title), href: '#/exams', go: 'Провести тест', mark: true, c })
-  : row({ title: 'Повторение ' + p.n, href: `#/program/review/${esc(p.exam)}/${p.n}`, go: 'Об уроке', mark: true, c }));
+// тестирование: проведение тестов; рядом ссылка на слабые навыки группы и презентацию повторения. Отдельных занятий на повторение
+// в программе с 02.01 нет (105 занятий: 88 уроков, 7 тестирований, 10 по выбору; SPEC.md §7.43)
+const examRow = (p, c) => row({ title: esc(p.title), href: '#/exams', go: 'Провести тест', mark: true, c }).replace('<span class="pr-go"', `<a class="pr-deck" href="#/program/review/${esc(p.exam)}/1">Что повторить</a><span class="pr-go"`);
 // подпись раздела внутри блока, как на странице группы: квадрат цвета и название
 const sep = (c, name, note = '', id = '') => `<p class="pr-sep"${id ? ` id="${id}"` : ''} style="--c:${hex(c)}"><b>${esc(name)}</b>${note ? `<span>${esc(note)}</span>` : ''}</p>`;
 
@@ -56,8 +55,9 @@ export async function renderProgram(app) {
     $('#tabs', app).innerHTML = P.blocks.map((x) => `<button type="button" role="tab" aria-selected="${x.id === tab}" class="tab${x.id === tab ? ' on' : ''}" data-tab="${esc(x.id)}" style="--c:${hex(x.color)};--fill:${tabColors(x.color).fill};--on:${tabColors(x.color).ink}">${esc(x.name)}</button>`).join('');
     // в блоке из двух разделов (HTML&CSS: «Старт» и «HTML&CSS») перед уроками каждого раздела его подпись: нумерация в разделе своя
     let cur = '', c = b.color;
-    const body = b.points.filter((p) => p.kind !== 'second').map((p) => {
+    const body = (b.id === 'plus' ? `<p class="note">Группа выбирает до ${P.electives} уроков, когда пройдена вся программа. Отмечает их учитель на странице группы.</p>` : '') + b.points.filter((p) => p.kind !== 'second').map((p) => {
       if (p.kind !== 'lesson') return examRow(p, c);
+      if (p.topic) { const head = p.topic !== cur ? sep(c, p.topic) : ''; cur = p.topic; return head + row({ n: p.n, title: esc(p.title), href: `#/program/l/${esc(p.id)}`, deck: `/kit/?l=${esc(p.id)}`, go: 'Об уроке', c }); }
       const t = tracks.find((x) => x.id === p.id.split('/')[0]) || { id: '', color: b.color };
       const head = tracks.length > 1 && t.id !== cur ? sep(t.color, t.name) : '';
       cur = t.id; c = t.color;

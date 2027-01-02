@@ -7,7 +7,7 @@ import { formatPhone } from '/app/validate.js';
 import { leaveStudent, askWhy, whyHtml, backDialog } from '/app/leave.js';
 import { COLS as SM_COLS, rowCells, CSS as SM_CSS } from '/app/summary.js';
 if (!document.getElementById('smCss')) { const st = document.createElement('style'); st.id = 'smCss'; st.textContent = SM_CSS; document.head.append(st); }
-import { programSetup, bindProgram, lessonOptions, editHtml } from './program.js';
+import { programSetup, bindProgram, lessonOptions, editHtml, plusHtml } from './program.js';
 import * as GR from '/app/group-rows.js';
 import { pickNow, inNow } from '/app/today.js';
 import { contactHtml, contactText, askContact } from '/app/contact.js';
@@ -397,6 +397,7 @@ async function renderGroup(id) {
     ${boardHtml(g, an)}
     ${mergeBanner(g, mg)}
     ${mg && mg.into || an.program.set ? '' : programSetup(g)}
+    ${mg && mg.into ? '' : plusHtml(an.program)}
     <section class="g-sec" id="gLessons" data-gpane="lessons"><h2 class="g-h">Уроки</h2>${lessonsCard(g, an, j)}</section>
     <section class="g-sec" id="gStudents"><h2 class="g-h">Ученики</h2>
     <div class="seg" role="group"><button type="button" class="seg-i on" data-seg="students" aria-current="true">Все <span>${g.count}</span></button><button type="button" class="seg-i" data-seg="care" aria-current="false">Нужно внимание <span>${an.attention.length}</span></button><button type="button" class="seg-i" data-seg="att" aria-current="false">Посещаемость</button><button type="button" class="seg-i" data-seg="tests" aria-current="false">Тесты</button></div>

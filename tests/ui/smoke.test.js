@@ -2785,15 +2785,52 @@ ui('урок у преподавателя: внутри список навык
   assert.deepEqual(errors(), []);
 });
 
+// 02.01 (Кирилл: «сделай что бы учитель мог после прохождения выбрать какие доп уроки провести»)
+ui('уроки по выбору: программа пройдена, учитель отмечает темы на странице группы, ученик видит их на своём пути', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI выбор', students: 'Асанова Алина', position: 'nest/16' });
+  await open('/teacher/groups/' + g.id);
+  assert.ok(await waitFor('!!document.querySelector("#gLessons")'));
+  assert.equal(await evaluate('!!document.querySelector("#pgPlus")'), false, 'программа идёт: выбирать рано');
+  await call('POST', `/api/teacher/groups/${g.id}/program`, { done: 'nest/16' });
+  await open('/teacher/groups/' + g.id);
+  assert.ok(await waitFor('document.querySelector("#pgPlus")?.open && document.querySelectorAll("#pgPlus fieldset").length === 5'), 'пять тем, карточка раскрыта');
+  const box = (id) => `document.querySelector('#pgPlus input[value="${id}"]')`, now = 'document.querySelector("#pgPlusNow").innerText', save = 'document.querySelector("#pgPlusForm button").disabled';
+  assert.deepEqual([await evaluate(now), await evaluate(save)], ['0 из 10', true]);
+  // второй урок темы тянет первый; снятый первый снимает второй; порядок тем: как отмечали
+  await evaluate(`${box('plus/08')}.click()`);
+  assert.equal(await evaluate(now), '2 из 10 · Tailwind #1, Tailwind #2');
+  await evaluate(`${box('plus/01')}.click()`);
+  assert.equal(await evaluate(now), '3 из 10 · Tailwind #1, Tailwind #2, Docker #1');
+  await evaluate(`${box('plus/07')}.click()`);
+  assert.equal(await evaluate(now), '1 из 10 · Docker #1');
+  // больше десяти не сохранить, и сказано, сколько убрать
+  for (const id of ['03', '06', '08', '11']) await evaluate(`${box('plus/' + id)}.click()`);
+  assert.ok((await evaluate(now)).endsWith('уберите 1') && await evaluate(save), await evaluate(now));
+  await evaluate(`${box('plus/11')}.click()`);
+  for (const t of ['light', 'dark']) { await evaluate(`document.documentElement.classList.remove("light", "dark"); document.documentElement.classList.add("${t}")`); assert.deepEqual(await evaluate(CONTRAST_SCAN(4.5)), [], t); }
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+  try { assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'на телефоне вбок не уезжает'); } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  await evaluate('document.querySelector("#pgPlusForm button").click()');
+  assert.ok(await waitFor('/выбрано 10 из 10/.test(document.querySelector("#pgPlus summary")?.innerText || "") && !document.querySelector("#pgPlus").open'), 'сохранено: одна строка со счётом');
+  const p = await call('GET', `/api/teacher/groups/${g.id}/program`);
+  assert.deepEqual([p.plus.on.length, p.current[0].name], [10, 'Docker #1']);
+  // ученик: свой блок «По выбору», следующий урок стоит текущим
+  const { token } = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  await open('/me/?k=' + token, { teacher: false });
+  await sleep(600);
+  await open('/me/path', { teacher: false });
+  assert.ok(await waitFor('/По выбору/.test(document.body.innerText) && /Docker #1/.test(document.body.innerText)'), await evaluate('document.body.innerText.slice(0, 600)'));
+  assert.deepEqual(errors(), []);
+});
 // 26.11 (Кирилл: «в программу курса зашла, а там блоки html css | js и так далее с уроками. В уроке учителю надо, чтоб были обязательные
 // навыки и он мог дополнительные поставить. И ссылка на ютуб чтоб ожидалась. Больше ничего»)
 ui('программа курса: блоки с уроками, тестированием и повторением; в уроке обязательные навыки, выбор дополнительных с пересчётом времени, запись YouTube', async () => {
   const g = await call('POST', '/api/teacher/groups', { title: 'UI программа', students: 'Асанова Алина', position: 'html/12' });
   await open('/teacher/program');
-  assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 7'), 'семь блоков');
+  assert.ok(await waitFor('document.querySelectorAll("#tabs .tab").length === 8'), 'семь блоков и «По выбору»');
   await evaluate('document.querySelector("[data-tab=html]").click()');
   // 27.11 у вкладки только название: «HTML&CSS 28» считало и второй месяц, а обычная группа проходит 15 уроков
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.trim())'), ['HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.innerText.trim())'), ['HTML&CSS', 'Git & GitHub', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'NestJS', 'По выбору']);
   // 26.11 (Кирилл: «убери весь ненужный текст… просто список уроков, а справа две кнопки») и 27.11 («сложный очень… красиво и удобно»,
   // docs/UX.md §5з19): номер, название, справа «Презентация» и «Об уроке»; ни этапов, ни описаний, ни объёма. У вводных «Старт» номер
   // и раздел в названии
@@ -2809,16 +2846,16 @@ ui('программа курса: блоки с уроками, тестиро�
   assert.deepEqual(await evaluate(`(() => { const r = [...document.querySelectorAll(".pr-lesson")].find((x) => x.querySelector(".pr-t").innerText === "Позиционирование"); const d = r.querySelector(".pr-deck");
     return [r.querySelector(".pr-t").getAttribute("href"), d.getAttribute("href"), d.target, r.querySelectorAll("a").length]; })()`),
     ['/teacher/program/l/html/11', '/kit/?l=html/11', '_blank', 2], '«Об уроке» — сама строка, «Презентация» открывает презентацию урока');
-  // 27.11 порядок: урок 13 → тестирование → два повторения; второй месяц (14–26) в конце под своей строкой, а не между 13 и тестированием
+  // 27.11 порядок: урок 13 → тестирование (02.01: занятий на повторение в программе нет, ссылка на слабые темы у тестирования); второй месяц (14–26) в конце под своей строкой, а не между 13 и тестированием
   const order = (await evaluate(rowsOf)).map(([n, t]) => n || t);
-  assert.deepEqual(order.slice(order.indexOf('13'), order.indexOf('13') + 5), ['13', 'Тестирование 1. HTML&CSS', 'Повторение 1', 'Повторение 2', '14']);
+  assert.deepEqual(order.slice(order.indexOf('13'), order.indexOf('13') + 3), ['13', 'Тестирование 1. HTML&CSS', '14']);
   assert.equal(await evaluate('document.querySelector("#prSecond span").innerText'), 'только у группы, растянутой на два месяца');
   // 27.11 вечер (Кирилл: «у каждой технологии свой персональный цвет»): цвет из данных курса у вкладки, выбранная залита им,
   // номер урока на его подложке; в блоке из одного раздела подписей нет
-  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.style.getPropertyValue("--c"))'), ['#e34f26', '#c084fc', '#e8c547', '#3178c6', '#61dafb', '#5fa04e', '#e0234e']);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => b.style.getPropertyValue("--c"))'), ['#e34f26', '#c084fc', '#e8c547', '#3178c6', '#61dafb', '#5fa04e', '#e0234e', '#0f8a7e']);
   // текст выбранной вкладки белый у всех (27.11: «белый думаю лучше читаться будет»; 02.12 по вкладкам JavaScript и React: «не подходит же чёрный, на белый надо»), цвет затемнён до 5,5:1
   assert.deepEqual(await evaluate('[...document.querySelectorAll("#tabs .tab")].map((b) => [b.style.getPropertyValue("--fill"), b.style.getPropertyValue("--on")])'),
-    [['#b8401f', '#ffffff'], ['#7f57a6', '#ffffff'], ['#796625', '#ffffff'], ['#2b6aae', '#ffffff'], ['#316f80', '#ffffff'], ['#447338', '#ffffff'], ['#ca2046', '#ffffff']]);
+    [['#b8401f', '#ffffff'], ['#7f57a6', '#ffffff'], ['#796625', '#ffffff'], ['#2b6aae', '#ffffff'], ['#316f80', '#ffffff'], ['#447338', '#ffffff'], ['#ca2046', '#ffffff'], ['#0d756b', '#ffffff']]);
   const look = `[getComputedStyle(document.querySelector("#tabs .tab.on")).backgroundColor, getComputedStyle(document.querySelector("#list .pr-n")).backgroundColor, document.querySelectorAll("#list .pr-sep").length]`;
   const htmlLook = await evaluate(look);
   await evaluate('document.querySelector("[data-tab=js]").click()');
@@ -2828,7 +2865,7 @@ ui('программа курса: блоки с уроками, тестиро�
   // (правило кабинета 4,5:1; здесь с запасом). Текст на заливке выбранной вкладки тёмный или белый, что контрастнее её цвету
   for (const theme of ['light', 'dark']) {
     await evaluate(`document.documentElement.classList.remove("light", "dark"); document.documentElement.classList.add("${theme}")`);
-    for (const b of ['html', 'git', 'js', 'ts', 'react', 'node', 'nest']) {
+    for (const b of ['html', 'git', 'js', 'ts', 'react', 'node', 'nest', 'plus']) {
       await evaluate(`document.querySelector("[data-tab=${b}]").click()`);
       assert.deepEqual(await evaluate(CONTRAST_SCAN(5.5)), [], `${theme}, ${b}: текст бледнее 5,5:1`);
     }
@@ -2838,7 +2875,8 @@ ui('программа курса: блоки с уроками, тестиро�
     ['План лендинга и разделы', '/kit/?l=htmlx/14']);
   assert.ok(await evaluate('![...document.querySelectorAll(".pr-t")].some((b) => /второе занятие/.test(b.innerText))'), 'вторых занятий в программе нет');
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".pr-mark")].map((r) => [r.querySelector(".pr-t").innerText, r.querySelector(".pr-go").innerText, r.querySelector(".pr-t").getAttribute("href")])'),
-    [['Тестирование 1. HTML&CSS', 'Провести тест', '/teacher/exams'], ['Повторение 1', 'Об уроке', '/teacher/program/review/t1/1'], ['Повторение 2', 'Об уроке', '/teacher/program/review/t1/2']], 'после тестирования два урока повторения');
+    [['Тестирование 1. HTML&CSS', 'Провести тест', '/teacher/exams']], 'у тестирования одна строка');
+  assert.equal(await evaluate('document.querySelector(".pr-mark .pr-deck").getAttribute("href")'), '/teacher/program/review/t1/1', 'слабые темы группы: ссылкой у тестирования');
   assert.ok(await evaluate('[...document.querySelectorAll(".pr-row")].every((r) => r.getBoundingClientRect().height >= 44) && document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'строки не ниже 44 точек, вбок не уезжает');
   // в узком окне (у Кирилла окно просмотра 370): «Презентация» под названием, справа стрелка без подписи; строка урока ниже прежних 120 точек
   await cdp('Emulation.setDeviceMetricsOverride', { width: 370, height: 883, deviceScaleFactor: 2, mobile: true });

@@ -55,6 +55,56 @@ function stretchHtml(p) {
     + (p.stretch.on ? (started ? '' : '<button type="button" class="action ghost" data-stretch="0">Убрать растяжку</button>') : '<button type="button" class="action secondary" data-stretch="1">Растянуть HTML&CSS</button>') + '</div>';
 }
 
+// Уроки по выбору группы (02.01, Кирилл: «сделай что бы учитель мог после прохождения выбрать какие доп уроки провести»;
+// docs/UX.md §5з87). Видно, только когда программа пройдена. Ничего не выбрано: карточка раскрыта, это и есть следующее дело группы;
+// выбрано: одна строка со счётом, раскрыть и поменять. Проведённый урок отмечен и не снимается
+export function plusHtml(p) {
+  const topics = window.COURSE_PLUS || [], on = p.plus?.on || [];
+  if (!p.plus?.open && !on.length || !topics.length) return '';
+  const held = new Set((p.tracks.find((t) => t.id === 'plus')?.lessons || []).filter((l) => l.done || l.minutes > 0).map((l) => l.id));
+  const left = on.filter((id) => !held.has(id)).length;
+  return `<details class="card lp-more pg-plus" id="pgPlus"${on.length ? '' : ' open'}><summary><b>Уроки по выбору</b> <span class="muted small">${on.length ? `выбрано ${on.length} из ${p.plus.max}${left ? '' : ', все проведены'}` : 'программа пройдена'}</span></summary>
+    <p class="note">Решите вместе с группой, что разобрать ещё: до ${p.plus.max} уроков. Они пойдут в том порядке, в каком вы отмечаете темы.</p>
+    <form id="pgPlusForm" data-on="${esc(on.join(' '))}" data-max="${p.plus.max}">
+      ${topics.map((t) => `<fieldset data-topic="${esc(t.id)}"><legend>${esc(t.title)}</legend><p class="muted small">${esc(t.about)}</p>
+        ${t.lessons.map((l) => `<label class="check-row"><input type="checkbox" name="plus" value="${esc(l.id)}"${on.includes(l.id) ? ' checked' : ''}${held.has(l.id) ? ' disabled' : ''}><span>${l.n}. ${esc(l.title)}${held.has(l.id) ? ' <span class="muted">проведён</span>' : ''}</span></label>`).join('')}</fieldset>`).join('')}
+      <div class="pg-plus-end"><p role="status" id="pgPlusNow"></p><button class="action" disabled>Сохранить</button></div>
+      <div class="error hidden" id="pgPlusErr"></div>
+    </form></details>`;
+}
+function bindPlus(root, gid, { api, toast, after }) {
+  const form = root.querySelector('#pgPlusForm');
+  if (!form) return;
+  const max = Number(form.dataset.max), was = form.dataset.on.split(' ').filter(Boolean), btn = form.querySelector('button'), err = form.querySelector('#pgPlusErr');
+  const name = Object.fromEntries((window.COURSE_PLUS || []).flatMap((t) => t.lessons.map((l) => [l.id, l.name])));
+  // порядок тем: как уже выбрано, затем как отмечают
+  const sets = [...form.querySelectorAll('fieldset')], ids = (f) => [...f.querySelectorAll('input:checked')].map((i) => i.value);
+  const order = sets.filter((f) => ids(f).length).sort((a, b) => was.indexOf(ids(a)[0]) - was.indexOf(ids(b)[0]));
+  const list = () => order.flatMap(ids);
+  const draw = () => {
+    const now = list(), same = now.join(' ') === was.join(' ');
+    form.querySelector('#pgPlusNow').innerHTML = `<b>${now.length} из ${max}</b>${now.length ? ' · ' + esc(now.map((id) => name[id]).join(', ')) : ''}${now.length > max ? ` · уберите ${now.length - max}` : ''}`;
+    btn.disabled = same || now.length > max;
+  };
+  form.addEventListener('change', (e) => {
+    const f = e.target.closest('fieldset'), all = [...f.querySelectorAll('input')], at = all.indexOf(e.target);
+    // второй урок темы стоит на первом: отметка тянет все прежние, снятие убирает все следующие
+    all.forEach((i, k) => { if (!i.disabled) i.checked = e.target.checked ? i.checked || k <= at : i.checked && k < at; });
+    const k = order.indexOf(f), any = ids(f).length > 0;
+    if (any && k < 0) order.push(f);
+    if (!any && k >= 0) order.splice(k, 1);
+    err.classList.add('hidden');
+    draw();
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    once(form, async () => { try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { plus: list() } }); toast('Уроки по выбору сохранены'); root.querySelector('#pgPlus').open = false; await after(); } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); } });
+  });
+  draw();
+  // страницу перерисовало другое действие: несохранённые галочки вернул keepWork, событий при этом нет
+  setTimeout(() => { order.push(...sets.filter((f) => ids(f).length && !order.includes(f))); draw(); });
+}
+
 // Карточка группы в списке групп: где группа, темп, присутствие, тесты, внимание
 // Обработчики правки программы на странице группы. after() — перерисовать страницу
 export function bindProgram(root, gid, { api, toast, confirmDialog, after }) {
@@ -75,6 +125,7 @@ export function bindProgram(root, gid, { api, toast, confirmDialog, after }) {
     if (!(await confirmDialog({ title: `${o.textContent.replace(/ — .*$/, '')}: пройдено ${tf.count.value} из ${o.dataset.total}?`, text: '<p class="note">Сейчас: ' + esc(o.dataset.done) + '. Уроки с 1 по ' + esc(tf.count.value) + ' будут отмечены пройденными, остальные — нет.</p>', ok: 'Сохранить' }))) return;
     once(tf, async () => { try { await api('/api/teacher/groups/' + gid + '/program', { method: 'POST', body: { track: tf.track.value, count: Number(tf.count.value) } }); toast('Сохранено'); await after(); } catch (ex) { err(ex.message); } });
   });
+  bindPlus(root, gid, { api, toast, after });
   root.querySelector('[data-stretch]')?.addEventListener('click', async (e) => {
     const on = e.currentTarget.dataset.stretch === '1';
     if (!(await confirmDialog(on
