@@ -102,7 +102,8 @@ export async function runJs(task, code) {
   } else src = SHIM + String(code || '') + '\n;\n__ready();\n{\n' + (task.actions || '') + '\n}\n';
   // страница задания пустая (вывод только в консоль), но в браузере document и window у неё есть (02.01). TypeScript до #6 идёт в Node: там их нет
   const page = task.page || (!modules && /\b(document|window)\b/.test(code) ? '' : null);
-  const out = await runSandboxAsync({ key: 'practice:' + task.id, lang: 'js', code: src, page, fetch: task.fetch || null, checks: [], maxLogs: 500, sources });
+  // страница и данные тоже в ключе: у прежнего и нового домашнего номер один, и второе получало вывод первого (02.01)
+  const out = await runSandboxAsync({ key: JSON.stringify(['practice:' + task.id, page, task.fetch || null]), lang: 'js', code: src, page, fetch: task.fetch || null, checks: [], maxLogs: 500, sources });
   const logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR '));
   const aerr = (out.logs || []).find((l) => String(l).startsWith('\u0000ERR '));
   // «\n@файл:строка» в конце ошибки — место в файле ученика

@@ -28,4 +28,9 @@ test('решение по прежнему файлу js/05 получает в�
   assert.equal(b.done, b.total, JSON.stringify(b.first));
   const c = await grade('js/05', 'homework', { 'script.js': show('course/js/05/teacher/homework-solution.js') });
   assert.equal(c.done, c.total, 'комментарии стёрты: берём лучшую из двух проверок');
+  // 02.01: у js/14 и js/15 данные страницы в двух версиях разные, а песочница отдавала второй проверке вывод первой: 7 из 9
+  for (const id of ['js/14', 'js/15']) {
+    const d = await grade(id, 'homework', { 'script.js': show(`course/${id}/teacher/homework-solution.js`) });
+    assert.equal(d.done, d.total, id + JSON.stringify(d.first));
+  }
 });
