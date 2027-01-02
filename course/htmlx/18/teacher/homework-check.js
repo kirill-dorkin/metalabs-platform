@@ -1,4 +1,5 @@
 // Итоговые стили по шагам ТЗ. Засчитываем любую запись, которая даёт тот же вид: flex-flow, flex, margin: auto, width: 100%
+const way = (sel) => css(sel, 'display') + (/^(—|row)$/.test(css(sel, 'flex-direction')) ? '' : ' ' + css(sel, 'flex-direction')); // столбик и обратный порядок видны в строке (02.01)
 const white = (v) => (/^(#fff|#ffffff|white|rgb\(255, 255, 255\))$/i.test(v) ? '#ffffff' : v);
 const bold = (sel) => (/^(bold|700)$/.test(css(sel, 'font-weight')) ? 'жирный' : 'обычный');
 const px = (v) => v.replace(/^0px$/, '0');
@@ -27,5 +28,5 @@ const right = (/flex$/.test(css('article', 'display')) && /^column/.test(css('ar
 const first = $$('article > *').filter((el) => !el.matches('.price')).every((el) => (Number(css(el, 'order')) || 0) > (Number(css('.price', 'order')) || 0));
 log('ценник: фон ' + css('.price', 'background-color') + ' · внутри ' + pads('.price') + ' · углы ' + css('.price', 'border-radius') + ' · справа и не шире текста: ' + (right ? 'да' : 'нет') + ' · над названием: ' + (first ? 'да' : 'нет'));
 step(8);
-log('колонка: ' + css('aside', 'display') + ' · ' + css('aside', 'justify-content') + ' · ' + middle('aside') + ' · между ' + css('aside', 'column-gap') + ' · перенос: ' + css('aside', 'flex-wrap'));
+log('колонка: ' + way('aside') + ' · ' + css('aside', 'justify-content') + ' · ' + middle('aside') + ' · между ' + css('aside', 'column-gap') + ' · перенос: ' + css('aside', 'flex-wrap'));
 log('время: ' + css('aside p', 'font-size') + ' · ' + bold('aside p'));

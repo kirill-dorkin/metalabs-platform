@@ -134,6 +134,7 @@ export function parseCss(source) {
         // вложенные правила: .card { &:hover { … } } — «&» это селектор снаружи, без него — потомок
         const selectors = !parents ? own : own.flatMap((s) => parents.map((p) => (s.includes('&') ? s.replaceAll('&', p) : p + ' ' + s)));
         const decls = [];
+        let idxOf = 0; // номер объявления в правиле: что ниже, то сильнее
         const nested = [];
         for (const raw of splitTop(takeNested(body, nested), ';')) {
           const idx = raw.indexOf(':');
@@ -149,7 +150,8 @@ export function parseCss(source) {
             value = value.replace(/!\s*important\s*$/i, '').trim();
           }
           if (!prop || !value) continue;
-          for (const [p, v] of expand(prop, value)) decls.push({ prop: p, value: normValue(v), important });
+          idxOf++;
+          for (const [p, v] of expand(prop, value)) decls.push({ prop: p, value: normValue(v), important, at: idxOf });
         }
         rules.push({ selectors, decls, media, order: order++ });
         for (const b of nested) {
@@ -174,26 +176,62 @@ function sides(values) {
   return [v[0], v[1], v[2], v[3]];
 }
 
+// Короткое свойство → его части, значение части по умолчанию. Для inherit в короткой записи и чтобы собрать её из длинных (02.01)
+const BORDER = ['width', 'style', 'color'];
+const SHORT = {
+  ...Object.fromEntries(['padding', 'margin'].map((p) => [p, EDGES.map((x) => p + '-' + x)])), ...Object.fromEntries(BORDER.map((k) => ['border-' + k, EDGES.map((x) => `border-${x}-${k}`)])),
+  'border-radius': CORNERS, gap: ['row-gap', 'column-gap'], inset: EDGES, border: EDGES.flatMap((x) => BORDER.map((k) => `border-${x}-${k}`)), ...Object.fromEntries(EDGES.map((x) => ['border-' + x, BORDER.map((k) => `border-${x}-${k}`)])),
+  outline: BORDER.map((k) => 'outline-' + k), transition: ['property', 'duration', 'timing-function', 'delay'].map((k) => 'transition-' + k), overflow: ['overflow-x', 'overflow-y'],
+  'grid-column': ['grid-column-start', 'grid-column-end'], 'grid-row': ['grid-row-start', 'grid-row-end'], flex: ['flex-grow', 'flex-shrink', 'flex-basis'], 'flex-flow': ['flex-direction', 'flex-wrap'],
+  ...Object.fromEntries(['items', 'content', 'self'].map((k) => ['place-' + k, ['align-' + k, 'justify-' + k]])), font: ['font-style', 'font-weight', 'font-size', 'line-height', 'font-family'],
+};
+const INITIAL = {
+  'outline-width': 'medium', 'outline-style': 'none', 'outline-color': 'currentcolor', 'transition-property': 'all', 'transition-duration': '0s', 'transition-timing-function': 'ease', 'transition-delay': '0s',
+  'overflow-x': 'visible', 'overflow-y': 'visible', 'grid-column-start': 'auto', 'grid-column-end': 'auto', 'grid-row-start': 'auto', 'grid-row-end': 'auto', 'flex-grow': '0', 'flex-shrink': '1', 'flex-basis': 'auto',
+  'flex-direction': 'row', 'flex-wrap': 'nowrap', 'align-items': 'normal', 'justify-items': 'normal', 'align-content': 'normal', 'justify-content': 'normal', 'align-self': 'auto', 'justify-self': 'auto',
+  'background-position': '0% 0%', ...Object.fromEntries(EDGES.flatMap((x) => [[`border-${x}-width`, 'medium'], [`border-${x}-style`, 'none'], [`border-${x}-color`, 'currentcolor'], [x, 'auto']])),
+};
+// Короткая запись из частей v. Списки у transition раскладываются по свойствам: длительность повторяется по кругу
+const JOIN = {
+  outline: (v) => (v[1] === 'none' ? 'none' : v.join(' ')), overflow: ([x, y]) => (x === y ? x : x + ' ' + y), flex: (v) => v.join(' '), 'flex-flow': (v) => v.join(' '), inset: (v) => v.join(' '),
+  transition: (v) => { const [prop, ...rest] = v.map((x) => splitTop(x, ',').map((y) => y.trim())); return prop.map((p, i) => [p, ...rest.map((l) => l[i % l.length])].filter((x, k) => k < 2 || x !== ['ease', '0s'][k - 2]).join(' ')).join(', '); },
+  ...Object.fromEntries(['grid-column', 'grid-row'].map((k) => [k, ([a, b]) => (b === 'auto' ? a : a === 'auto' ? b : a + ' / ' + b)])), ...Object.fromEntries(['items', 'content', 'self'].map((k) => ['place-' + k, ([a, b]) => (a === b ? a : a + ' ' + b)])),
+  ...Object.fromEntries(EDGES.map((x) => ['border-' + x, (v) => (v[1] === 'none' ? 'none' : v.join(' '))])),
+  border: (v) => (EDGES.every((x, i) => [0, 1, 2].every((k) => v[i * 3 + k] === v[k])) ? (v[1] === 'none' ? 'none' : v.slice(0, 3).join(' ')) : undefined),
+};
+
 // Раскрывает шорткаты в длинные свойства, чтобы проверки не зависели от формы записи.
 export function expand(prop, value) {
   const parts = splitTop(normValue(value), ' ').filter(Boolean); // rgb(200 200 200) — одно значение
   if (/^grid-(row-|column-)?gap$/.test(prop)) return [[prop, value], ...expand(prop.slice(5), value)]; // прежнее имя gap
   if (/^grid-(column|row|area)$/.test(prop)) value = value.replace(/\s*\/\s*/g, ' / ');
+  // margin-inline-start, inset-block, border-inline…: те же стороны другим именем (02.01)
+  const logical = /^(margin|padding|inset|border)-(block|inline)(-start|-end)?(-(?:width|style|color))?$/.exec(prop);
+  if (logical) {
+    const [, box, axis, end, kind = ''] = logical, pair = axis === 'block' ? ['top', 'bottom'] : ['left', 'right'], at = (x) => (box === 'inset' ? x : `${box}-${x}${kind}`);
+    const two = !end && !(box === 'border' && !kind) ? [parts[0], parts[1] || parts[0]] : [value, value];
+    return [[prop, value], ...pair.flatMap((x, i) => (end && end !== ['-start', '-end'][i] ? [] : expand(at(x), two[i])))];
+  }
+  if (/^(inherit|initial|unset|revert)$/.test(parts[0]) && parts.length === 1 && SHORT[prop]) return [[prop, value], ...SHORT[prop].map((x) => [x, parts[0]])];
   const out = [[prop, value]];
   if (prop === 'margin' || prop === 'padding') {
     const [t, r, b, l] = sides(parts);
     out.push([`${prop}-top`, t], [`${prop}-right`, r], [`${prop}-bottom`, b], [`${prop}-left`, l]);
-  } else if (/^(margin|padding)-(block|inline)$/.test(prop)) {
-    const [box, axis] = prop.split('-'), [a, b] = axis === 'block' ? ['top', 'bottom'] : ['left', 'right'];
-    out.push([`${box}-${a}`, parts[0]], [`${box}-${b}`, parts[1] || parts[0]]);
   } else if (/^grid-(column|row)$/.test(prop)) {
     const [a, b] = value.split(' / ');
-    out.push([prop + '-start', a], [prop + '-end', b || 'auto']);
-  } else if (/^place-(items|content)$/.test(prop)) {
+    out.push([prop + '-start', a], [prop + '-end', b || (/^[a-z_-][\w-]*$/.test(a) && a !== 'auto' ? a : 'auto')]);
+  } else if (prop === 'grid-area' && value.includes('/')) {
+    const [a, b = 'auto', c = 'auto', d = 'auto'] = value.split(' / ');
+    out.push(['grid-row-start', a], ['grid-column-start', b], ['grid-row-end', c], ['grid-column-end', d]);
+  } else if (/^place-(items|content|self)$/.test(prop)) {
     out.push([prop.replace('place', 'align'), parts[0]], [prop.replace('place', 'justify'), parts[1] || parts[0]]);
   } else if (prop === 'font') {
     const size = parts.find((p) => /^\d*\.?\d+(px|rem|em|%)/.test(p));
-    if (size) out.push(['font-size', size.split('/')[0]], ['font-weight', parts.find((p) => /^(bold|bolder|lighter|[1-9]00)$/.test(p)) || '400']);
+    if (size) {
+      const at = parts.indexOf(size), slash = parts.slice(at).join(' ').replace(/ ?\/ ?/, '/').split(' ');
+      out.push(['font-size', size.split('/')[0]], ['font-weight', parts.find((p) => /^(bold|bolder|lighter|[1-9]00)$/.test(p)) || '400'],
+        ['font-style', parts.find((p) => /^(italic|oblique)$/.test(p)) || 'normal'], ['line-height', slash[0].split('/')[1] || 'normal'], ['font-family', slash.slice(1).join(' ')]);
+    }
   } else if (prop === 'inset') {
     const [t, r, b, l] = sides(parts);
     out.push(['top', t], ['right', r], ['bottom', b], ['left', l]);
@@ -212,6 +250,23 @@ export function expand(prop, value) {
     }
     const all = [['width', width], ['style', style], ['color', color.join(' ') || 'currentcolor']];
     for (const edge of prop === 'border' ? EDGES.map((x) => 'border-' + x) : [prop]) for (const [k, v] of all) out.push([`${edge}-${k}`, v]);
+  } else if (prop === 'outline') {
+    const style = parts.find((p) => BORDER_STYLES.has(p) || p === 'auto') || 'none', width = parts.find((p) => BORDER_WIDTHS.has(p) || /^\d*\.?\d+(px|em|rem)?$/.test(p)) || 'medium';
+    out.push(['outline-width', width], ['outline-style', style], ['outline-color', parts.filter((p) => p !== style && p !== width).join(' ') || 'currentcolor']);
+  } else if (prop === 'transition') {
+    const rows = splitTop(normValue(value), ',').map((x) => {
+      const t = { property: 'all', duration: '0s', 'timing-function': 'ease', delay: '0s' };
+      let times = 0;
+      for (const p of splitTop(x.trim(), ' ')) {
+        if (/^-?\d*\.?\d+m?s$/.test(p)) t[times++ ? 'delay' : 'duration'] = p;
+        else if (/^(ease|linear|ease-in|ease-out|ease-in-out|step-start|step-end)$|^(steps|cubic-bezier|linear)\(/.test(p)) t['timing-function'] = p;
+        else if (p) t.property = p;
+      }
+      return t;
+    });
+    for (const k of Object.keys(rows[0])) out.push(['transition-' + k, rows.map((t) => t[k]).join(', ')]);
+  } else if (prop === 'overflow') {
+    out.push(['overflow-x', parts[0]], ['overflow-y', parts[1] || parts[0]]);
   } else if (prop === 'list-style') {
     const type = parts.find((p) => !/^(inside|outside)$|^url\(/.test(p));
     if (type) out.push(['list-style-type', type]);
@@ -231,11 +286,14 @@ export function expand(prop, value) {
   } else if (prop === 'text-decoration') {
     const line = parts.find((p) => ['none', 'underline', 'overline', 'line-through'].includes(p));
     if (line) out.push(['text-decoration-line', line]);
+    const style = parts.find((p) => /^(solid|double|dotted|dashed|wavy)$/.test(p));
+    if (style) out.push(['text-decoration-style', style]);
   } else if (prop === 'flex-flow') {
     for (const p of parts) {
       if (['row', 'row-reverse', 'column', 'column-reverse'].includes(p)) out.push(['flex-direction', p]);
       if (['wrap', 'nowrap', 'wrap-reverse'].includes(p)) out.push(['flex-wrap', p]);
     }
+    for (const k of SHORT['flex-flow']) if (!out.some(([x]) => x === k)) out.push([k, INITIAL[k]]);
   } else if (prop === 'animation') {
     // первое время — длительность, второе — задержка; число или infinite — повтор; остальное слово — имя кадров
     const a = { name: 'none', duration: '0s', delay: '0s', 'iteration-count': '1', direction: 'normal', 'timing-function': 'ease', 'fill-mode': 'none' };
@@ -250,7 +308,15 @@ export function expand(prop, value) {
     }
     for (const [k, v] of Object.entries(a)) out.push(['animation-' + k, v]);
   } else if (prop === 'background') {
-    out.push(['background-color', value]);
+    // последний слой: картинка, место / размер, повтор, цвет (02.01). Цвета нет — background-color остаётся целой записью, как раньше
+    const layer = splitTop(splitTop(normValue(value), ',').pop().trim().replace(/ ?\/ ?/g, ' / '), ' ').filter(Boolean);
+    const image = layer.find((p) => /^(url|[\w-]*gradient|image-set)\(/.test(p)), repeat = layer.find((p) => /^(no-repeat|repeat(-[xy])?|space|round)$/.test(p));
+    const rest = layer.filter((p) => p !== image && p !== repeat && !/^(scroll|fixed|local|(border|padding|content)-box)$/.test(p)), cut = rest.indexOf('/');
+    const WHERE = /^(center|top|right|bottom|left|-?\d*\.?\d+(px|%|rem|em|vh|vw)?)$/, place = (cut < 0 ? rest : rest.slice(0, cut)).filter((p) => WHERE.test(p));
+    const size = cut < 0 ? [] : rest.slice(cut + 1).filter((p) => /^(cover|contain|auto)$/.test(p) || WHERE.test(p)).slice(0, 2), color = rest.find((p) => p !== '/' && !place.includes(p) && !size.includes(p));
+    out.push(['background-color', color || (image ? value : parts.length === 1 && value === 'none' ? 'transparent' : value)]);
+    if (image) out.push(['background-image', image], ['background-position', place.join(' ') || INITIAL['background-position']], ['background-size', size.join(' ') || 'auto'], ['background-repeat', repeat || 'repeat']);
+    else out.push(['background-image', 'none']);
   }
   return out;
 }
@@ -280,7 +346,7 @@ function safeMatches(el, selector) {
 }
 
 // свойства, которые собираются из частей: «padding: 8px 16px» и padding-top + padding-left… одно и то же (27.12), так же рамка и углы (02.01)
-const PARTS = { ...Object.fromEntries(['padding', 'margin'].map((p) => [p, EDGES.map((x) => p + '-' + x)])), ...Object.fromEntries(['width', 'style', 'color'].map((k) => ['border-' + k, EDGES.map((x) => `border-${x}-${k}`)])), 'border-radius': CORNERS, gap: ['row-gap', 'column-gap'] };
+const PARTS = Object.fromEntries(['padding', 'margin', 'border-width', 'border-style', 'border-color', 'border-radius', 'gap'].map((k) => [k, SHORT[k]]));
 
 // Одинаковое для браузера — одинаковой записью: #fff и white, .2s и 200ms, bold и 700, 0px и 0, 1fr 1fr и repeat(2, 1fr).
 // Для сравнения строк проверки (markup-check.js compareSteps): сами значения остаются такими, как написал ученик.
@@ -302,6 +368,17 @@ export function sameValue(line) {
     .replace(/(^|:\s|·\s|\s)([a-z]+)(?=$|\s·|,|;|\s)/g, (m, a, w) => (NAMES[w] ? a + NAMES[w] : m)));
 }
 
+// #00000026, #0003 и hsl(…) → rgba(…) или #rrggbb: проверки уроков читают эти две записи
+const rgba = (v) => v && v.replace(/#(?:[0-9a-f]{8}|[0-9a-f]{4})\b/g, (h) => { const x = h.length === 5 ? [...h.slice(1)].map((c) => c + c).join('') : h.slice(1), [r, g, b, a] = x.match(/../g).map((y) => parseInt(y, 16)); return `rgba(${r}, ${g}, ${b}, ${Number((a / 255).toFixed(2))})`; })
+  .replace(/hsla?\(\s*(\d*\.?\d+)(?:deg)?[\s,]+(\d*\.?\d+)%[\s,]+(\d*\.?\d+)%\s*(?:[,/]\s*(\d*\.?\d+)(%?)\s*)?\)/g, (m, h, s, l, a, pc) => {
+    const c = [0, 8, 4].map((n) => { const k = (n + h / 30) % 12, L = l / 100; return Math.round(255 * (L - (s / 100) * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); });
+    return a === undefined ? '#' + c.map((x) => x.toString(16).padStart(2, '0')).join('') : `rgba(${c.join(', ')}, ${pc ? a / 100 : Number(a)})`;
+  });
+const INHERITED = /^(color|font-(family|size|weight|style)|line-height|text-(align|transform)|letter-spacing|visibility|list-style-type|cursor)$/;
+// у этих тегов браузер ставит своё: от родителя оно не приходит
+const FIELD = /./, OWN = { button: FIELD, input: FIELD, select: FIELD, textarea: FIELD, a: /^color$/, strong: /^font-weight$/, b: /^font-weight$/, em: /^font-style$/, i: /^font-style$/, small: /^font-size$/, th: /^(font-weight|text-align)$/,
+  ...Object.fromEntries(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].map((t) => [t, /^font-(size|weight)$/])), code: /^font-/, pre: /^font-/, ul: /^list/, ol: /^list/ };
+
 // Таблица стилей, привязанная к документу.
 export class StyleSheet {
   constructor(cssText) {
@@ -318,7 +395,9 @@ export class StyleSheet {
   }
 
   // Все объявления свойства для элемента, отсортированные по силе (последнее — победитель).
-  candidates(el, prop, width = 1200, { dynamic = null } = {}) {
+  // dynamic — правила состояния (:hover), live — они же вместе с обычными, как видит браузер: «outline: none» из общего правила работает и в фокусе
+  candidates(el, prop, width = 1200, { dynamic = null, live = false } = {}) {
+    const STATE = dynamic && (live && dynamic === 'focus' ? /:focus(-visible|-within)?(?![\w-])/ : new RegExp(`:${dynamic}(?![\\w-])`)), off = dynamic && new RegExp(`(^|[\\s>+~(,])${STATE.source}`, 'g'), cut = dynamic && new RegExp(STATE.source, 'g');
     const list = [];
     for (const rule of this.rules) {
       if (!mediaMatches(rule.media, width)) continue;
@@ -326,8 +405,10 @@ export class StyleSheet {
         let ok;
         if (dynamic) {
           // проверка состояний вида .button:hover — сравниваем без псевдокласса
-          if (!sel.includes(`:${dynamic}`)) continue;
-          ok = safeMatches(el, sel.replaceAll(`:${dynamic}`, ''));
+          // «.form__row :focus» без имени тега значит любой элемент внутри (02.01)
+          if (STATE.test(sel)) ok = safeMatches(el, sel.replace(off, '$1*').replace(cut, ''));
+          else if (live) ok = safeMatches(el, sel);
+          else continue;
         } else {
           ok = safeMatches(el, sel);
         }
@@ -339,13 +420,15 @@ export class StyleSheet {
       }
     }
     const inline = el.getAttribute && el.getAttribute('style');
-    if (inline && !dynamic) {
+    if (inline && (!dynamic || live)) {
+      let at = 0;
       for (const raw of splitTop(inline, ';')) {
         const idx = raw.indexOf(':');
         if (idx === -1) continue;
         const p = raw.slice(0, idx).trim().toLowerCase();
+        at++;
         for (const [pp, v] of expand(p, raw.slice(idx + 1).trim())) {
-          if (pp === prop) list.push({ prop: pp, value: normValue(v), important: false, selector: '[style]', spec: 1000000, order: 1e9 });
+          if (pp === prop) list.push({ prop: pp, value: normValue(v), important: false, selector: '[style]', spec: 1000000, order: 1e9, at });
         }
       }
     }
@@ -367,8 +450,14 @@ export class StyleSheet {
         return (r !== l ? [t, r, b, l] : t !== b ? [t, r, b] : t !== r ? [t, r] : [t]).join(' ');
       }
     }
-    const c = this.candidates(el, prop, width, opts);
-    const value = c.length ? c[c.length - 1].value : undefined;
+    const top = (p) => this.candidates(el, p, width, opts).at(-1);
+    const own = top(prop);
+    let value = own?.value;
+    // написано длинными свойствами (transition-duration, grid-column-start) или они перебили короткое: собираем короткую запись (02.01)
+    if (JOIN[prop]) {
+      const list = SHORT[prop].map(top), over = (c) => c && (!own || (c.important - own.important || c.spec - own.spec || c.order - own.order || c.at - own.at) > 0);
+      if (list.some(over) && (prop !== 'border' || list.every(Boolean))) value = JOIN[prop](list.map((c, i) => c?.value ?? INITIAL[SHORT[prop][i]])) ?? value;
+    }
     const edge = value !== undefined && /^border-(top|right|bottom|left)-(width|style|color)$/.exec(prop);
     if (!edge) return value;
     // рамки нет: border: none, border: 0 и border-width: 0 одно и то же. Цвет не назван: рамка цветом текста
@@ -394,13 +483,45 @@ export class StyleSheet {
   }
 
   // то же значение, каким его считает браузер: переменные подставлены, rem и em переведены в px (02.01)
-  computed(el, prop, width = 1200, opts) {
-    let v = this.get(el, prop, width, opts);
+  computed(el, prop, width = 1200, opts) { return this.units(el, prop, this.get(el, prop, width, opts), width); }
+  units(el, prop, v, width = 1200) {
     for (let i = 0; v && v.includes('var(') && i < 5; i++) v = v.replace(/var\((--[\w-]+)(?:, ([^()]*))?\)/g, (m, name, other) => this.inherited(el, name, width) ?? other ?? m);
     return v && v.replace(/(^|[\s(,])(-?\d*\.?\d+)(rem|em)\b/g, (m, a, n, unit) => {
       const base = unit === 'rem' ? this.fontSize(el.ownerDocument.documentElement, width) : this.fontSize(prop === 'font-size' ? el.parentElement : el, width);
       return Number.isNaN(base) ? m : a + Number((n * base).toFixed(3)) + 'px';
     });
+  }
+
+  // Итог, а не запись (02.01): что увидит человек на странице, одной формой для всех равных записей. Обёртка над computed:
+  // inherit и общее правило дают значение родителя, обводку в фокусе убирает и обычное правило, тень без лишнего нуля,
+  // scale: 1.05 и transform: scale(1.05) одно и то же, «по краям» бывает и от margin: auto
+  real(el, prop, width = 1200, opts) {
+    const live = opts?.dynamic === 'focus' && /^outline/.test(prop) ? { ...opts, live: true } : opts, at = (p, e = el) => this.computed(e, p, width, live);
+    let v = rgba(at(prop));
+    if (opts?.dynamic && v === undefined && !/^(transform|outline)/.test(prop)) return v;
+    if (INHERITED.test(prop) && !opts && (/^(inherit|unset)$/.test(v) || (v === undefined && !OWN[el.tagName.toLowerCase()]?.test(prop)))) return el.parentElement ? this.real(el.parentElement, prop, width) : undefined;
+    if (v === 'inherit' && el.parentElement) return this.real(el.parentElement, prop, width);
+    if (prop === 'font-family') return v && v.replace(/["']/g, '');
+    if (prop === 'outline' && v !== undefined && (/^(0|none)$/.test(at('outline-width')) || /transparent|^#0{8}$|, 0\)$/.test(at('outline-color')) || at('outline-style') === 'none')) return 'none';
+    if (prop === 'box-shadow' && v) return splitTop(v, ',').map((one) => {
+      const p = splitTop(one.trim(), ' ').filter(Boolean), len = p.filter((x) => /^-?\d*\.?\d+(px)?$/.test(x));
+      if (len.length < 2) return one.trim();
+      while (len.length < 3) len.push('0');
+      if (len[3] === '0') len.pop();
+      return [...len, ...p.filter((x) => !/^-?\d*\.?\d+(px)?$/.test(x) && x !== 'inset'), ...p.filter((x) => x === 'inset')].join(' ');
+    }).join(', ');
+    if (prop === 'transform') {
+      const own = ['translate', 'rotate', 'scale'].map((f) => [f, at(f)]).filter(([, x]) => x && x !== 'none').map(([f, x]) => `${f}(${x.split(' ').join(', ')})`);
+      const all = [...own, ...(v && v !== 'none' ? [v] : [])].join(' ');
+      return all ? all.replace(/translate\(0, ([^(),]+)\)/g, 'translatey($1)').replace(/translate\(([^(),]+)(?:, 0)?\)/g, 'translatex($1)').replace(/scale\(([^(),]+), \1\)/g, 'scale($1)') : v;
+    }
+    if (prop === 'justify-content' && !opts && /flex$/.test(at('display')) && /^(row)?$/.test(at('flex-direction') ?? '') && /^(flex-start|start|normal|left)?$/.test(v ?? '')) {
+      const kids = [...el.children].filter((k) => at('display', k) !== 'none' && !/^(absolute|fixed)$/.test(at('position', k)));
+      const auto = (k, side) => Number(at('margin-' + side, k) === 'auto'), grow = (k) => Number(at('flex-grow', k)) > 0;
+      const between = kids.slice(1).map((k, i) => auto(kids[i], 'right') + auto(k, 'left'));
+      if (between.length && !auto(kids[0], 'left') && !auto(kids.at(-1), 'right') && (between.every((x) => x && x === between[0]) ? !kids.some(grow) : kids.length === 2 && grow(kids[0]) && !grow(kids[1]))) return 'space-between';
+    }
+    return v;
   }
 
   winner(el, prop, width = 1200, opts) {

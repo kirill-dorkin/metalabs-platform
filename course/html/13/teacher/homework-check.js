@@ -33,7 +33,8 @@ const same = (f) => [...new Set(fields.map((n) => f(one(n))))].join(' и ');
 const column = css('.form', 'display') === 'grid' || (css('.form', 'display') === 'flex' && css('.form', 'flex-direction') === 'column');
 log('форма: ' + (column ? 'столбик' : css('.form', 'display')) + ' · между строками ' + css('.form', 'row-gap'));
 log('ширина полей: ' + same((el) => css(el, 'width')));
-log('шрифт полей: ' + same((el) => (css(el, 'font') === 'inherit' || (css(el, 'font-family') === 'inherit' && css(el, 'font-size') === 'inherit') ? 'как на странице' : 'свой')));
+const page = (el, prop) => css(el, prop) === 'inherit' || (css(el, prop) !== '—' && el.parentElement && css(el, prop) === css(el.parentElement, prop)); // тот же шрифт, что вокруг, в любой записи
+log('шрифт полей: ' + same((el) => (css(el, 'font') === 'inherit' || (page(el, 'font-family') && page(el, 'font-size')) ? 'как на странице' : 'свой')));
 log('отступ внутри полей: ' + same((el) => ['top', 'right', 'bottom', 'left'].map((s) => css(el, 'padding-' + s)).join(' ')));
 log('рамка полей: ' + same((el) => css(el, 'border-top-width').replace('—', css(el, 'border-width')) + ' ' + css(el, 'border-top-color').replace('—', css(el, 'border-color')) + ' · углы ' + css(el, 'border-radius')));
 step(6);

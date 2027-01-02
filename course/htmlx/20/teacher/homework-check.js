@@ -33,7 +33,8 @@ log('окно: ' + pos('.modal') + ' · на весь экран: ' + full('.mod
 log('окно поверх шапки: ' + (z('.modal') > 0 && z('.modal') >= z('header') ? 'да' : 'нет'));
 step(6);
 const F = '.modal-card input', B = '.modal-card button';
-const font = (sel) => (css(sel, 'font') === 'inherit' || (css(sel, 'font-family') === 'inherit' && css(sel, 'font-size') === 'inherit') ? 'как на странице' : 'свой');
+const page = (el, prop) => css(el, prop) === 'inherit' || (css(el, prop) !== '—' && el.parentElement && css(el, prop) === css(el.parentElement, prop)); // тот же шрифт, что вокруг, в любой записи
+const font = (sel) => (css(sel, 'font') === 'inherit' || (page($(sel), 'font-family') && page($(sel), 'font-size')) ? 'как на странице' : 'свой');
 log('поля: ширина ' + css(F, 'width') + ' · внутри ' + sides(F, 'padding').join(' ') + ' · рамка ' + css(F, 'border-width') + ' ' + css(F, 'border-color') + ' · углы ' + css(F, 'border-radius') + ' · шрифт ' + font(F));
 log('«Отправить»: фон ' + own(css(B, 'background-color')) + ' · буквы ' + hex(css(B, 'color')) + ', ' + css(B, 'font-weight').replace(/^700$/, 'bold') + ' · рамка ' + (/^(none|0|0px)$/.test(css(B, 'border').split(' ')[0]) || css(B, 'border-style') === 'none' || zero(css(B, 'border-width')) === '0' ? 'нет' : 'есть') + ' · внутри ' + sides(B, 'padding').join(' ') + ' · концы ' + round(B) + ' · шрифт ' + font(B));
 step(7);

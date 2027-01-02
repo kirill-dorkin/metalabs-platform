@@ -113,7 +113,7 @@ export function exportPractice({ log = console.log } = {}) {
         const steps = stepsOf(start);
         // step(n) в проверке — шаги размечены вручную (ТЗ одним комментарием, правки по нескольким файлам); иначе — считаем
         const explicit = /\bstep\(\d+\)/.test(check);
-        const want = runMarkup(sol, check).lines.map(({ px, ...l }) => ({ ...l, step: explicit ? l.step : 0 }));
+        const want = runMarkup(sol, check).lines.map(({ px, real, ...l }) => ({ ...l, step: explicit ? l.step : 0 }));
         if (!explicit) for (const s of steps) {
           const got = runMarkup(withoutStep(start, sol, steps, s.n), check).lines;
           want.forEach((w, i) => { if (!got[i] || got[i].text !== w.text) w.step = Math.max(w.step, s.n); });

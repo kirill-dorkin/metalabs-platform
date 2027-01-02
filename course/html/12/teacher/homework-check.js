@@ -16,7 +16,8 @@ const smooth = (sel, prop) => {
 step(1);
 log('телефон 375px: отступы первого экрана ' + pad('.hero', 375) + ' · текст ' + css('.hero', 'text-align', 375) + ' · заголовок ' + css('.hero__title', 'font-size', 375));
 step(2);
-log('фото: max-width ' + css('.hero__photo', 'max-width', 375) + ' · height ' + css('.hero__photo', 'height', 375) + ' · скругление ' + css('.hero__photo', 'border-radius', 375));
+const photo = css('.hero__photo', 'width', 375) === '100%' && css('.hero__photo', 'max-width', 1200) === '900px' ? '100%' : css('.hero__photo', 'max-width', 375); // width: 100% и max-width: 900px на телефоне тоже не шире экрана
+log('фото: max-width ' + photo + ' · height ' + css('.hero__photo', 'height', 375) + ' · скругление ' + css('.hero__photo', 'border-radius', 375));
 step(3);
 log('работы на 375px: ' + css('.works', 'display', 375) + ' · ' + cols(375).replace('—', '1fr') + ' · gap ' + css('.works', 'gap', 375) + ' · padding ' + pad('.works', 375));
 step(4);

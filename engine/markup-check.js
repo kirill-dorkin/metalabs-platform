@@ -15,10 +15,12 @@ const clean = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 // files: { 'index.html': '…', 'css/style.css': '…' } — пути от корня проекта
 // given: имена файлов заготовки. Их школа раздала сама, поэтому ссылка на такой файл верная, даже если его не прислали (02.01:
 // страница «Практика в браузере» картинок не шлёт, и верный путь к фото назывался «не тем»)
-// → { lines: [{ step, text, whole?, px? }], notes: ['…'], missing: [страницы заготовки, которых нет в работе] }; notes — разбор ученику
+// → { lines: [{ step, text, whole?, px?, real? }], notes: ['…'], missing: [страницы заготовки, которых нет в работе] }; notes — разбор ученику
 // px — та же строка, где rem, em и var() посчитаны, как в браузере: 1.5rem вместо 24px тоже верно (02.01). text остаётся как написано
-export function runMarkup(files, checkSrc, { timeout = 1500, given = [], computed = false } = {}) {
-  const lines = [], notes = [], missing = [], value = computed ? 'computed' : 'get';
+// real — та же строка по итогу на странице (StyleSheet.real): inherit, общее правило, тень с лишним нулём, margin: auto вместо space-between.
+// С эталоном сверяется его запись: урок про var() и rem требует именно их
+export function runMarkup(files, checkSrc, { timeout = 1500, given = [], mode = 'get' } = {}) {
+  const lines = [], notes = [], missing = [];
   let doc, sheet, here = '', step = 0;
   const has = (rel) => Object.prototype.hasOwnProperty.call(files, rel);
   const load = (rel) => {
@@ -62,8 +64,8 @@ export function runMarkup(files, checkSrc, { timeout = 1500, given = [], compute
     attr: (sel, name) => { const el = $(sel); return el && el.hasAttribute(name) ? (/^(href|src|action)$/.test(name) ? el.getAttribute(name).replace(/^(\.\/)+(?=.)/, '') : el.getAttribute(name)) : '—'; }, // ./img/a.svg и img/a.svg — один файл
     // кадры анимации: frames('rise') → «from (opacity, transform) · to (opacity, transform)» (HTML&CSS #22)
     frames: (name) => sheet.frames(name),
-    css: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet[value](el, prop, width)) || '—'; },
-    hover: (sel, prop, width = 1200, state = 'hover') => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet[value](el, prop, width, { dynamic: state })) || '—'; },
+    css: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet[mode](el, prop, width)) || '—'; },
+    hover: (sel, prop, width = 1200, state = 'hover') => { const el = typeof sel === 'string' ? $(sel) : sel; return (el && sheet[mode](el, prop, width, { dynamic: state })) || '—'; },
     all: (sel, prop, width = 1200) => { const el = typeof sel === 'string' ? $(sel) : sel; return el ? sheet.candidates(el, prop, width).map((c) => c.value) : []; },
     notes: () => { const w = doc.createTreeWalker(doc.body, 128), list = []; while (w.nextNode()) { const t = clean(w.currentNode.textContent); if (!/[─═]/.test(t)) list.push(t); } return list; },
     tree: (sel = 'body') => { const out = []; const walk = (el, d) => { out.push('· '.repeat(d) + el.tagName.toLowerCase()); [...el.children].forEach((c) => walk(c, d + 1)); }; const el = $(sel); if (el) walk(el, 0); return out; },
@@ -78,9 +80,10 @@ export function runMarkup(files, checkSrc, { timeout = 1500, given = [], compute
       if (/timed out/i.test(String(e && e.message))) throw new Error('Проверка выполнялась слишком долго');
     }
   }
-  if (!computed && Object.entries(files).some(([f, x]) => /\.(html|css)$/i.test(f) && /\dr?em\b|var\(/.test(x))) {
-    const same = runMarkup(files, checkSrc, { timeout, given, computed: true }).lines;
-    if (same.length === lines.length) lines.forEach((l, i) => { if (same[i].text !== l.text) l.px = same[i].text; });
+  if (mode === 'get') for (const [key, other] of [['px', 'computed'], ['real', 'real']]) {
+    if (key === 'px' && !Object.entries(files).some(([f, x]) => /\.(html|css)$/i.test(f) && /\dr?em\b|var\(/.test(x))) continue;
+    const same = runMarkup(files, checkSrc, { timeout, given, mode: other }).lines;
+    if (same.length === lines.length) lines.forEach((l, i) => { if (same[i].text !== l.text) l[key] = same[i].text; });
   }
   return { lines, notes: [...new Set(notes)], missing };
 }
@@ -107,11 +110,11 @@ export function statements(src) {
 // в этом шаге верно, он засчитан: одна ошибка снимает один шаг, а не два (02.01)
 export function compareSteps(want, got) {
   const byStep = (arr, key) => arr.reduce((m, l) => ((m[l.step] ||= []).push(l[key] ?? l.text), m), {});
-  const W = byStep(want, 'text'), G = byStep(got, 'text'), P = byStep(got, 'px'), whole = new Set(want.filter((l) => l.whole).map((l) => l.text));
+  const W = byStep(want, 'text'), G = byStep(got, 'text'), P = byStep(got, 'px'), R = byStep(got, 'real'), whole = new Set(want.filter((l) => l.whole).map((l) => l.text));
   const res = Object.keys(W).map(Number).sort((a, b) => a - b).map((n) => {
-    const w = W[n], g = G[n] || [], p = P[n] || [];
+    const w = W[n], g = G[n] || [], p = P[n] || [], r = R[n] || [];
     const bad = [];
-    for (let i = 0; i < Math.max(w.length, g.length); i++) if (w[i] !== g[i] && (g[i] === undefined || w[i] === undefined || ![g[i], p[i]].some((x) => sameValue(x) === sameValue(w[i])))) bad.push({ i, got: g[i] ?? null, label: labelOf(w[i] ?? g[i]) });
+    for (let i = 0; i < Math.max(w.length, g.length); i++) if (w[i] !== g[i] && (g[i] === undefined || w[i] === undefined || ![g[i], p[i], r[i]].some((x) => sameValue(x) === sameValue(w[i])))) bad.push({ i, got: g[i] ?? null, label: labelOf(w[i] ?? g[i]) });
     return { n, ok: bad.length === 0, bad, side: w.some((t) => !whole.has(t)) && bad.every((b) => whole.has(w[b.i])) };
   });
   return res.map(({ side, ...r }) => (!r.ok && side && res.some((x) => !x.ok && !x.side) ? { ...r, ok: true, bad: [] } : r));

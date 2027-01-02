@@ -1,5 +1,6 @@
 // Цвет ученик пишет по-разному: rgba(255,255,255,.15), rgb(255 255 255 / 15%), внутри background, border или box-shadow.
 // Приводим к одному виду «r g b / прозрачность», остальное значения возвращаем отдельно
+const way = (sel) => css(sel, 'display') + (/^(—|row)$/.test(css(sel, 'flex-direction')) ? '' : ' ' + css(sel, 'flex-direction')); // столбик и обратный порядок видны в строке (02.01)
 const RGB = /rgba?\(([^)]*)\)/;
 const color = (v) => {
   const m = RGB.exec(v);
@@ -27,7 +28,7 @@ log('шрифт страницы: ' + (/^["']?lora\b/.test(ff) ? 'Lora' : ff) + 
 log('высота строки: ' + css('body', 'line-height'));
 log('высота строки заголовков: ' + same(['h1', 'h2', 'h3'], (h) => css(h, 'line-height')));
 step(3);
-log('меню: ' + css('nav', 'display') + ' · между ссылками ' + css('nav', 'column-gap') + ' · ' + css('nav', 'flex-wrap'));
+log('меню: ' + way('nav') + ' · между ссылками ' + css('nav', 'column-gap') + ' · ' + css('nav', 'flex-wrap'));
 log('ссылка: отступ ' + ['top', 'right', 'bottom', 'left'].map((s) => css('nav a', 'padding-' + s)).join(' ') + ' · углы ' + css('nav a', 'border-radius') + ' · подчёркивание ' + css('nav a', 'text-decoration-line'));
 log('фон ссылки: ' + fill(css('nav a', 'background-color')) + ' · под курсором ' + fill(hover('nav a', 'background-color')));
 log('фон ссылки меняется за: ' + smooth('nav a', 'background-color|background'));

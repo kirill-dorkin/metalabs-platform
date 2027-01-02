@@ -1,6 +1,7 @@
 // Шапка на flex: в ряд, по краям, кнопка последней (order), меню у нижнего края (align-self), логотип без сжатия, на телефоне меню своей строкой
+const way = (sel) => css(sel, 'display') + (/^(—|row)$/.test(css(sel, 'flex-direction')) ? '' : ' ' + css(sel, 'flex-direction')); // столбик и обратный порядок видны в строке (02.01)
 step(1);
-log('шапка: ' + css('header', 'display'));
+log('шапка: ' + way('header'));
 step(2);
 log('по краям: ' + css('header', 'justify-content') + ' · по высоте: ' + css('header', 'align-items'));
 step(3);
