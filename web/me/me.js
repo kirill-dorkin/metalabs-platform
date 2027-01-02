@@ -263,14 +263,13 @@ const exForm = (c) => `${c.next.excuse ? `<p class="me-hint">Вы предупр
 // урока впереди нет: курс пройден, обучение заморожено, ученик не в группе или занятий нет в расписании (02.01)
 const courseDone = (c) => (c.left ? c.left.why === 'done' : c.house.lessonsDone >= c.house.lessonsTotal);
 const noNext = (c) => (courseDone(c) ? 'Курс пройден' : !c.left ? 'Уроков по расписанию пока нет' : c.left.why === 'freeze' ? 'Обучение заморожено' : 'Вы сейчас не в группе');
-// следующий урок: когда и какой; «Не смогу быть» — поле причины открывается здесь же. На главной — блоком, на «Пути» — остановкой с флажком
+// текущий урок на «Пути» (docs/UX.md §5з86): сцена по центру, как глава блока. Открывается той же кнопкой, что остальные уроки;
+// идёт трансляция: яркая кнопка ведёт на неё, «Открыть урок» рядом обычная. «Не смогу быть»: поле причины открывается здесь же
 function nextInner(c) {
-  if (!c.next && c.soonAt) return `<span class="me-cap">Следующий урок</span><b>${esc(cap(when(c.soonAt)))}</b>`;
-  if (!c.next) return `<span class="me-cap">Следующий урок</span><b>${noNext(c)}</b>`;
-  if (c.next.live) return `<span class="me-cap">Урок идёт</span><b>${esc(c.next.name + (c.next.title ? '. ' + c.next.title : ''))}</b><a class="action" href="${esc(c.next.path)}">Подключиться к уроку</a>`; // начался, а занятия ученика ещё нет в «Моих уроках»
-  return `<div class="me-line"><span class="me-cap">Следующий урок</span>${exBtn(c)}</div>
-    <b>${esc(cap(when(c.next.at)))}</b><p>${esc(c.next.name + (c.next.title ? '. ' + c.next.title : ''))}</p>
-    ${exForm(c)}`;
+  const n = c.next, big = (t) => `<h3>${esc(t)}</h3>`;
+  if (!n) return `<span class="me-cap">Следующий урок</span>${big(c.soonAt ? cap(when(c.soonAt)) : noNext(c))}`;
+  return `<span class="me-cap">${n.live ? 'Урок идёт' : 'Следующий урок'} · ${esc(n.name)}</span>${big(n.title || n.name)}${n.live ? '' : `<b>${esc(cap(when(n.at)))}</b>`}
+    <div class="me-now-acts">${n.live ? `<a class="action" href="${esc(n.path)}">Подключиться к уроку</a>${openBtn(n.lessonId, n.name)}` : `<a class="action" aria-label="Открыть урок ${esc(n.name)}" href="#/lesson/${esc(n.lessonId)}">Открыть урок</a>${exBtn(c)}`}</div>${n.live ? '' : exForm(c)}`;
 }
 
 // ───────── главная (docs/UX.md §5д2). Небо экрана входа — фон страницы на всю высоту окна. Слева урок (статус и «Подключиться к уроку»),
@@ -303,9 +302,9 @@ function nextHtml(S) {
     return `<section class="me-do">${over || S.c.left ? '' : '<span class="me-label">Следующий урок</span>'}<h2>${noNext(S.c)}</h2>${hint ? `<p class="me-hint">${hint}</p>` : ''}${extraHtml(S.c)}</section>`;
   }
   const name = n.name + (n.title ? '. ' + n.title : '');
-  if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next')}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
-  return `<section class="me-do"><div class="me-do-head">${stop('next')}<div><span class="me-label">Приходите на урок${inDays(n.at)}</span><h2>${esc(cap(when(n.at)))}</h2></div></div>
-    <p class="me-do-sub">${esc(name)}</p>
+  if (S.live) return `<section class="me-do live"><div class="me-do-head">${stop('next', { id: n.lessonId })}<div><span class="me-label">Урок идёт</span><h2>${esc(name)}</h2></div></div><a class="action" href="${esc(n.path)}">Подключиться к уроку</a></section>`;
+  return `<section class="me-do"><div class="me-do-head">${stop('next', { id: n.lessonId })}<div><span class="me-label">Приходите на урок${inDays(n.at)}</span><h2>${esc(cap(when(n.at)))}</h2></div></div>
+    <p class="me-do-sub"><a class="me-link" href="#/lesson/${esc(n.lessonId)}">${esc(name)}</a></p>
     <div class="me-join"><button type="button" class="action secondary" disabled><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M10 6v4.2l2.8 1.8"/></svg>Подключиться к уроку</button>${exBtn(S.c)}</div>
     <p class="me-hint">Кнопка включится, когда урок начнётся.</p>
     ${extraHtml(S.c)}${exForm(S.c)}</section>`;
@@ -463,11 +462,12 @@ function pathHtml(S) {
   const c = S.c, mine = Object.fromEntries(c.lessons.map((l) => [l.lessonId, l]));
   const cur = c.blocks.find((b) => b.done < b.total);
   // «вы здесь»: следующий урок по расписанию; расписания нет — первый непройденный урок идущего блока
-  const nowId = S.live && mine[c.next.lessonId] ? null : c.next ? c.next.lessonId : cur ? cur.lessons.find((l) => !l.done)?.id : null;
-  const nowRow = `<div class="me-st me-now">${stop('next')}${nextInner(c)}</div>`;
+  const nowId = c.next ? c.next.lessonId : cur ? cur.lessons.find((l) => !l.done)?.id : null;
+  const nowRow = `<div class="me-st me-now">${stop('next', { id: c.next?.lessonId })}${nextInner(c)}</div>`;
   const items = []; // по порядку программы: { block, type: 'past' | 'now' | 'soon', html, open }
   for (const b of c.blocks) for (const l of b.lessons) {
     if (l.id === nowId) items.push({ block: b, type: 'now', html: nowRow, open: true });
+    if (S.live && l.id === nowId) continue; // урок идёт: он уже стоит сценой, второй раз строкой не нужен
     if (mine[l.id] && !notMine(c, mine[l.id])) items.push({ block: b, type: mine[l.id].live ? 'now' : 'past', open: true, html: lessonHtml(mine[l.id], !!c.left) });
     else if (l.id !== nowId || !c.next) items.push({ block: b, type: l.done ? 'past' : 'soon', html: plainRow(l) });
   }

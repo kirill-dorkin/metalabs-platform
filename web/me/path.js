@@ -229,7 +229,7 @@ export function stop(kind, { left = 0, done = false, ahead = false, plain = fals
   // урок впереди: песчаный участок; его значок бледный — тема известна, но до неё ещё не дошли
   if (kind === 'soon') return frame('me-isl lesson' + cls, -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s, BARE, DRY) + (art ? `<g opacity=".5">${art()}</g>` : ''));
   // всё сделано — на участке ничего лишнего: «Пройден» сказано словом рядом. Несделанные шаги урока без значка — кирпичи; у урока со значком они сказаны словами
-  const body = kind === 'next' ? flag(0.85, 0.85) : art ? art() : plain || !left ? '' : bricks(Math.min(3, left));
+  const body = kind === 'next' ? (art ? flag(1.62, 0.12) + art() : flag(0.85, 0.85)) : art ? art() : plain || !left ? '' : bricks(Math.min(3, left));
   return frame('me-isl ' + kind + cls, -s * 20 - 1, -36, s * 40 + 2, s * 20 + 47, land(s) + body);
 }
 
