@@ -218,7 +218,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .paper .action { background: var(--t-brand-bg, var(--pa)); color: var(--t-brand-text, var(--pa-ink)); border-color: var(--t-brand-line, var(--pa)); width: 100%; }
 .paper .action:hover { background: var(--t-brand-bg, var(--pa-hover)); }
 .paper .check-row { color: var(--t-muted, #4e5546); font-size: 13px; }
-.paper .check-row input { accent-color: var(--t-brand-text, var(--pa)); }
+.paper .check-row input { color-scheme: light; accent-color: var(--t-brand-text, var(--pa)); }
 .paper .check-row:has(input:checked) { color: var(--paper-ink); }
 .field-error, .field > small.field-error { display: none !important; color: var(--red); font-size: 12px; margin-top: 6px; line-height: 1.4; }
 .field-error.show, .field > small.field-error.show { display: block !important; } /* 25.12: серое «.field > small» перебивало красный, ошибка читалась как пояснение */
@@ -251,7 +251,7 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .stage-inner.top { justify-content: flex-start; }
 .q-enter { animation: enter .24s ease-out; }
 @keyframes enter { from { opacity: .4; transform: translateY(7px); } to { opacity: 1; transform: none; } }
-.q-title { font-size: clamp(24px, 2.5vw, 38px); line-height: 1.18; letter-spacing: -.035em; font-weight: 680; max-width: 1050px; user-select: none; -webkit-user-select: none; }
+.q-title { font-size: clamp(24px, 2.5vw, 38px); line-height: 1.18; letter-spacing: -.035em; font-weight: 680; max-width: 1050px; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; }
 .q-title code { font: .82em var(--mono); color: var(--purple); letter-spacing: 0; }
 .q-hint { color: var(--muted); font-size: 14px; margin-top: 10px; }
 .q-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(20px, 3.5vw, 56px); align-items: start; }
@@ -285,6 +285,8 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 }
 .option.multi .key { border-radius: 7px; }
 .option .opt { padding-top: 5px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.rv-opt .opt.is-code { font: 14px/1.6 var(--mono); white-space: pre-wrap; }
+.rv-opt .opt { overflow-wrap: anywhere; }
 .option .opt.is-code { font: 14px/1.6 var(--mono); padding-top: 7px; white-space: pre-wrap; }
 .option[aria-checked="true"] { border-color: var(--lime); background: var(--t-brand-bg, color-mix(in srgb, var(--lime) 5%, transparent)); }
 .option[aria-checked="true"] .key { background: var(--ml-brand); border-color: var(--ml-brand); color: var(--ml-on-brand); }
@@ -326,7 +328,7 @@ dialog::backdrop { background: var(--t-hover, #000b); backdrop-filter: blur(5px)
 .dialog h2 { font-size: 28px; letter-spacing: -.035em; margin-bottom: 12px; }
 .dialog p { color: var(--muted); margin-bottom: 8px; }
 .dialog p b { color: var(--text); }
-.toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 120; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); padding: 12px 18px; border-radius: 12px; font-size: 14px; box-shadow: 0 16px 40px var(--t-hover, #0007); max-width: calc(100% - 32px); animation: enter .2s ease-out; }
+.toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%); z-index: 120; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); padding: 12px 18px; border-radius: 12px; font-size: 14px; box-shadow: 0 16px 40px var(--t-hover, #0007); width: max-content; max-width: calc(100% - 32px); animation: enter .2s ease-out; }
 /* 25.12: сообщение лежит выше окон (z 120) и на телефоне закрывало кнопку окна: нажатие уходило в него. Нажимается только его кнопка «Вернуть» */
 .toast { pointer-events: none; }
 .toast .toast-act { pointer-events: auto; }
@@ -551,7 +553,7 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 /* На телефоне в верхней полосе места нет: «сохранено» и «нет связи» внизу слева, напротив «Вернуться позже» (02.01: раньше их не было видно совсем) */
 @media (max-width: 900px) { .exam-main { position: relative; } .exam-main .save-state { position: absolute; z-index: 1; left: 16px; bottom: 16px; min-height: 33px; max-width: calc(100% - 200px); white-space: normal; line-height: 1.3; } .exam-main .save-state .label { display: inline; } }
 .exam .window-head > span { white-space: nowrap; }
-.exam .inline-code { white-space: pre-wrap; }
+.exam .inline-code, .rv-item .inline-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 640px), (hover: none) { .window-head .keys { display: none; } }
 
 /* Тест без давящих линий: разделение фоном, а не рамками */
@@ -600,10 +602,11 @@ details[open] > summary { color: var(--lime); margin-bottom: 10px; }
 .rv-ans dd.bad { color: var(--red); }
 .rv-checks { display: grid; gap: 4px; font-size: 14px; }
 .rv-checks > div { display: flex; gap: 10px; color: var(--t-text, #cfd2d9); }
-.rv-checks > div span { width: 16px; flex: none; font-weight: 700; }
-.rv-checks .ok span { color: var(--good); }
+.rv-checks p { margin: 0; min-width: 0; }
+.rv-checks > div > span { width: 16px; flex: none; font-weight: 700; }
+.rv-checks .ok > span { color: var(--good); }
 .rv-checks .bad { color: var(--muted); }
-.rv-checks .bad span { color: var(--red); }
+.rv-checks .bad > span { color: var(--red); }
 .rv-explain { margin: 0; font-size: 14px; color: var(--t-text, #d3d6dd); background: var(--t-surface-2, #1b1d23); border-radius: 10px; padding: 10px 12px; }
 .rv-tabs { margin-top: 6px; }
 @media (max-width: 640px) { .rv-ans { grid-template-columns: 1fr; } .rv-opt { grid-template-columns: 26px minmax(0, 1fr); } .rv-opt .tag { grid-column: 2; } }

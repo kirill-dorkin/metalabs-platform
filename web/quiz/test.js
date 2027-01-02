@@ -1,5 +1,5 @@
 // Тест ученика: вопрос → ответ → следующий. В конце — разбор и «Пройти ещё раз».
-import { $, $$, api, esc, rich, codeInText, codeBlock, store, confirmDialog, toast } from '/app/core.js';
+import { $, $$, api, esc, textHtml, answersHtml, codeBlock, store, confirmDialog, toast, busy } from '/app/core.js';
 
 // тест у каждой вкладки свой (02.01: начали второй урок в соседней вкладке, и обновление первой открывало уже его)
 const mine = { get() { try { return sessionStorage.getItem('mlq_token'); } catch { return null; } }, set(v) { try { sessionStorage.setItem('mlq_token', v); } catch { /* приватный режим */ } } };
@@ -10,9 +10,12 @@ let state = null;
 let index = 0;
 let draft = []; // выбранные варианты текущего вопроса
 const lang = () => (/^(html|review)\//.test(String(state?.lessonId)) ? undefined : 'js'); // подсветка кода по треку урока
-// вариант или пояснение: код в банке чаще без обратных кавычек, узнаём его сами (02.01)
-const text = (s) => (String(s).includes('`') || /[а-яё]/i.test(s) && /…|\.{3}/.test(s) ? rich(s) // код с многоточием внутри фразы порвался бы на куски
-  : codeInText(s, lang()).replaceAll('<code>', '<code class="inline-code">'));
+// код в банке чаще без обратных кавычек: узнаём его сами (02.01)
+const text = (s) => textHtml(s, { lang: lang() });
+const options = (list) => { const a = answersHtml(list, { lang: lang() }); return a.code ? a.html.map((h) => `<code class="inline-code">${h}</code>`) : a.html; };
+
+// «Назад» вернуло страницу из памяти браузера, а ученик за это время вышел или вошёл другой: чужой тест не показываем (02.01)
+addEventListener('pageshow', (e) => { if (e.persisted && mine.get() !== token) location.reload(); });
 
 async function load() {
   try {
@@ -51,8 +54,8 @@ function header() {
   </header>`;
 }
 
-// новый вопрос: фокус на нём, варианты следующие по Tab, и программа чтения с экрана его произносит (02.01: фокус сбрасывался в начало страницы)
-function focusTitle() { const h = $('.qz-q'); h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+// новый вопрос: фокус на нём, варианты следующие по Tab, и программа чтения с экрана его произносит (02.01: фокус сбрасывался в начало страницы). Страница с начала: на низком экране вопрос оставался под шапкой
+function focusTitle() { scrollTo(0, 0); const h = $('.qz-q'); h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); }
 
 function render(moved = true) {
   if (index >= state.questions.length) { renderFinish(); if (moved) focusTitle(); return; }
@@ -63,10 +66,10 @@ function render(moved = true) {
   $('#app').innerHTML = header() + `<main class="qz-main">
     <div class="qz-card">
       <div class="qz-num">Вопрос ${index + 1} из ${state.questions.length}${multi ? ' · <b>выберите все верные</b>' : ''}</div>
-      <h1 class="qz-q">${rich(q.text)}</h1>
+      <h1 class="qz-q">${text(q.text)}</h1>
       ${q.code ? codeBlock(q.code, lang()) : ''}
       <div class="qz-options" role="${multi ? 'group' : 'radiogroup'}">
-        ${q.options.map((o, i) => `<button class="qz-opt" data-opt="${i}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="false"><span class="qz-mark">${multi ? '' : String.fromCharCode(65 + i)}</span><span>${text(o)}</span></button>`).join('')}
+        ${options(q.options).map((o, i) => `<button class="qz-opt" data-opt="${i}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="false"><span class="qz-mark">${multi ? '' : String.fromCharCode(65 + i)}</span><span>${o}</span></button>`).join('')}
       </div>
       <div class="qz-nav">
         <button class="action ghost" data-go="${index - 1}" ${index === 0 ? 'disabled' : ''}>← Назад</button>
@@ -104,10 +107,10 @@ async function save(q) {
   if (!draft.length || saving) return;
   const choice = [...draft];
   saving = true;
-  $('#answer').disabled = true;
+  const back = busy($('#answer'), 'Сохраняю…');
   try {
     await api('/api/lesson/answer', { method: 'PUT', token, timeout: 12_000, body: { id: q.id, choice } });
-    saving = false;
+    saving = false; back();
     q.choice = choice;
     if (String(q.draft) === String(choice)) q.draft = null;
     if (state.questions[index] !== q || String(draft) !== String(choice)) { repaintDots(); return; } // уже на другом вопросе или передумал: остаёмся здесь
@@ -116,7 +119,7 @@ async function save(q) {
     index = next === -1 ? (answered() === state.questions.length ? state.questions.length : state.questions.findIndex((x) => !x.choice.length)) : next;
     render();
   } catch (e) {
-    saving = false;
+    saving = false; back();
     if (e.finished) { await load(); return toast(ELSEWHERE); }
     const here = state.questions[index] === q;
     toast(here ? e.message : `Ответ на вопрос ${state.questions.indexOf(q) + 1} не сохранён: ${e.message}`);
@@ -146,14 +149,13 @@ function renderFinish() {
 }
 
 async function finish() {
-  $('#finish').disabled = true; // второе нажатие, пока считается разбор
+  const back = busy($('#finish'), 'Считаю результат…'); // и второе нажатие не пройдёт
   try {
     state = await api('/api/lesson/finish', { method: 'POST', token });
     renderReview();
     scrollTo(0, 0);
   } catch (e) {
-    toast(e.message);
-    if ($('#finish')) $('#finish').disabled = false;
+    toast(e.message); back();
   }
 }
 
@@ -172,19 +174,19 @@ function renderReview() {
   const r = state.review;
   const grade = r.percent >= 80 ? 'good' : r.percent >= 60 ? 'mid' : 'bad';
   const hist = state.history || [];
-  const trail = hist.length > 1 ? `<p class="qz-trail">Попытка ${hist.length}: ${hist.map((p, i) => `<span class="${i === hist.length - 1 ? 'now' : ''}">${p}%</span>`).join(' → ')}</p>` : '';
+  const trail = hist.length > 1 ? `<p class="qz-trail">Попытка ${hist.length}: ${hist.map((p, i) => `<span class="${i === hist.length - 1 ? 'now' : ''}">${p}%</span>`).join(' → ')}${state.cabinet ? '. В оценку за урок идёт первая' : ''}</p>` : '';
   const repeat = r.repeat.length
     ? `<section class="qz-repeat"><h2>Повторите</h2>${r.repeat.map((w) => `<a class="qz-rep" href="${esc(w.slideUrl || state.lessonUrl || '#')}" target="_blank" rel="noopener"><span>${esc(w.skill)}</span><b>${w.slide ? 'слайд →' : 'урок →'}</b></a>`).join('')}</section>`
     : '<section class="qz-repeat"><h2>Отлично!</h2><p class="note">Всё верно. Так держать.</p></section>';
   const items = r.items.map((it, n) => {
-    const opts = it.options.map((o, i) => {
+    const opts = options(it.options).map((o, i) => {
       const right = it.correct.includes(i), chosen = it.chosen.includes(i);
-      return `<div class="qz-ropt${right ? ' right' : ''}${chosen && !right ? ' wrong' : ''}"><span>${right ? '✓' : chosen ? '✗' : ''}</span><span>${text(o)}</span>${chosen ? '<em>ваш ответ</em>' : right && it.chosen.length && it.correct.length > 1 ? '<em>вы не отметили</em>' : ''}</div>`;
+      return `<div class="qz-ropt${right ? ' right' : ''}${chosen && !right ? ' wrong' : ''}"><span>${right ? '✓' : chosen ? '✗' : ''}</span><span>${o}</span>${chosen ? '<em>ваш ответ</em>' : right && it.chosen.length && it.correct.length > 1 ? '<em>вы не отметили</em>' : ''}</div>`;
     }).join('');
     const cls = it.ok ? 'good' : 'bad';
     return `<article class="qz-ritem ${cls}">
       <div class="qz-rhead"><span>Вопрос ${n + 1}</span><span class="qz-tag ${cls}">${it.ok ? 'Верно' : it.chosen.length ? 'Неверно' : 'Без ответа'}</span></div>
-      <h3>${rich(it.text)}</h3>
+      <h3>${text(it.text)}</h3>
       ${it.code ? codeBlock(it.code, lang()) : ''}
       <div class="qz-ropts">${opts}</div>
       ${it.explain ? `<p class="qz-explain">${text(it.explain)}</p>` : ''}
@@ -195,7 +197,7 @@ function renderReview() {
   const lesson = `/me/lesson/${esc(state.lessonId)}`, home = /^review/.test(state.lessonId) ? '/me/' : lesson;
   const open = Math.max(r.percent, ...hist) >= 100, ready = state.cabinet && state.homework && open;
   const again = ready
-    ? `<div class="qz-again"><a class="action big" href="${lesson}">Открыть домашнее задание</a><button class="action secondary big" data-retake>Пройти ещё раз</button></div>`
+    ? `<div class="qz-again"><a class="action big" href="${lesson}#homework">Открыть домашнее задание</a><button class="action secondary big" data-retake>Пройти ещё раз</button></div>`
     : `<div class="qz-again"><button class="action big" data-retake>Пройти ещё раз</button><a class="action secondary big" href="${state.cabinet ? home : '/quiz/'}">${state.cabinet ? 'В кабинет' : 'Другой урок'}</a></div>`;
   // тест урока открывает домашнее задание, когда все ответы верные (22.12, SPEC.md §7.35): ученик сразу видит, открыто ли оно
   const hw = !state.homework ? '' : ready

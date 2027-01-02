@@ -1,4 +1,6 @@
 // Общие помощники: запросы, подсветка кода, редактор, диалоги.
+import { forgetStudent } from './forget.js';
+
 export const $ = (sel, root = document) => root.querySelector(sel);
 // кабинет внутри приложения MetaLabs (mobile/src/app/index.tsx): сообщить приложению о входе, выходе, сделанном задании дня; на сайте — ничего
 export const toApp = (msg) => { try { globalThis.ReactNativeWebView?.postMessage(JSON.stringify(msg)); } catch { /* не в приложении */ } };
@@ -116,8 +118,8 @@ export function hlCss(code) {
   let out = '';
   let i = 0;
   let depthBlocks = 0; // уровень вложенности фигурных скобок
-  let inDecls = false; // внутри правила (после «{» селектора)
   const s = String(code);
+  let inDecls = !s.includes('{') && /^\s*[\w-]+\s*:(?:\s|.*;)/.test(s); // внутри правила (после «{» селектора) или одни объявления: font-size: 18px;
   while (i < s.length) {
     if (s.startsWith('/*', i)) {
       const end = s.indexOf('*/', i + 2);
@@ -294,24 +296,67 @@ export function highlight(code, lang) {
 const FILE_LANG = { html: 'html', htm: 'html', css: 'css', js: 'js', mjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', json: 'js', prisma: 'js', sh: 'bash' };
 export const fileLang = (name) => FILE_LANG[String(name).split('.').pop().toLowerCase()] || 'text';
 
-// Код внутри русской фразы без кавычек-меток («Как: const a = 5; потом a + 1»): шаги заданий записаны так в комментариях файлов
-const CODE_RUN = /(?:"[^"\n]*"|`[^`\n]*`|(?!\.\s+[a-z])[^а-яёА-ЯЁ«»"`—–→])+/gi; // «. hours»: новое предложение, а не тот же код
-const CODE_SIGN = /[<>{}=[\]]|--[a-z]|#[\da-f]{6}\b|\w\(|[a-z-]+:\s*\S|(?:^|\s)[.#@][a-z]|[a-z]\w*\.[a-z]/i, CODE_WORD = /\b(?:const|let|return|function|import|export|await) |\b[a-z]+[A-Z]\w*|\b(?:null|undefined|true|false|NaN)\b/; // const dishes, forEach
-const isCode = (c) => CODE_SIGN.test(c) || CODE_WORD.test(c);
-const extraBracket = (c) => { let d = 0; for (let i = 0; i < c.length; i++) if (c[i] === '(') d++; else if (c[i] === ')' && d-- === 0) return i; return -1; };
+// Код внутри русской фразы без кавычек-меток («Как: const a = 5; потом a + 1»): так записаны шаги заданий, вопросы, варианты и пояснения.
+// Кусок фразы без русских букв делится на предложения и «слово: значение», дальше решает вид куска, а не список слов (02.01):
+// знаки кода, имя строчными буквами (total, filter, h1) и запись с большой буквой внутри это код; CSS, Live Server, 12:30 нет
+const CSS_PROP = /^(?:--[\w-]+|[a-z]+(?:-[a-z]+)+|color|background|border|margin|padding|width|height|display|position|top|right|bottom|left|gap|flex|grid|float|clear|font|opacity|overflow|transition|transform|animation|cursor|content|order|inset|outline|visibility|filter)$/;
+// целые куски: строка в кавычках, элемент с текстом (<h1>Кофейня</h1>), скобки без русских слов вне строк
+const STR = String.raw`"[^"\n]*"|'[^'\n]*'`;
+const ATOM = new RegExp(String.raw`"[^"\n]*"|` + '`[^`\\n]*`' + String.raw`|(?<![a-z])'[^'\n]*'|<([a-z][\w-]*)(?:\s[^<>]*)?>(?![\s,.:;])[^\n]*?</\1>|<[а-яё][^<>\n]*>|\{(?:${STR}|[^{}а-яё])*\}|\((?:${STR}|[^()а-яё])*\)`, 'iy');
+const CODE_SIGN = /[<>{}[\]]|^else if$|^\.{3}[a-z]|\w:\/\/|^\.{1,2}\/$|![a-z]|(?:^|\s|^[a-z][\w-]*)::?[a-z]|[-+*/]=|^[a-z][\w$]*\??: (?:["'`]|(?:string|number|boolean|unknown|any|void|never)\b)|^[\w-]+:\s.*;|=.*\w|\w.*=|=[=>]|&&|\|\||--[a-z]|#[\da-f]{6}\b|\w\(|(?:^|\s)[.#@][a-z]|\.{0,2}\/[\w.]+\.\w|[a-z]\w*\.[a-z]|^(?:git|npm|npx|node|cd|mkdir) \S/i;
+const CODE_WORD = /\b(?:const|let|return|function|import|export|await|new|typeof) (?!\()|[a-z][\w$.]*\)? [-+*/%] |(?:^|[\s\w])\/[a-z]|\b(?!macOS|iPhone|iPad|iOS)[a-z]+[A-Z]\w*|\b(?:null|undefined|true|false|NaN)\b/; // const dishes, sum / 10, /products, forEach
+const CODE_NAME = /^[a-z_$][\w$]*(?:-[a-z]\w*)*$/, PRODUCT = /^[A-Z]\w*\.js$/; // total, flex-wrap; Node.js
+// «color: red», «name: "Чай"», «price: number» одна запись; «rest: 3000», «CSS: #» слово, двоеточие и что-то ещё
+const isPair = (word, value) => CSS_PROP.test(word) || /Error$|^[A-Z][a-z]+-[A-Z]/.test(word) || /^[a-z]/.test(word) && /^(?:["'`[{]|(?:string|number|boolean|unknown|any|void|never)\b|[^а-яё]*;)/i.test(value);
+const isCode = (c) => !PRODUCT.test(c) && !CODE_NAME.test('-' + c) && (CODE_NAME.test(c) && !/^(?:macOS|iPhone|iPad|iOS)$/.test(c) || /^#$|^[-−]\d+$/.test(c) || CODE_SIGN.test(c) || CODE_WORD.test(c) || CSS_PROP.test(c.split(/:\s/)[0]) && /^[\w-]+:\s*\S/.test(c) || /^[A-Z][a-z]+-[A-Z][a-z]+: \S/.test(c) || CSS_PROP.test(c.split(' ')[0]) && /^[\w-]+ -?[\d.]+[a-z%]*(?: |$)/.test(c)); // Content-Type: …, padding 10px
+const depth = (c) => { const t = c.replace(/"[^"\n]*"|`[^`]*`|'[^'\n]*'/g, ''); return (t.match(/[([{]/g) || []).length - (t.match(/[)\]}]/g) || []).length; }; // сколько скобок открыто
+// куски фразы, где может стоять код: [начало, конец]
+function latinRuns(s) {
+  const out = [];
+  for (let i = 0, from = -1; i <= s.length; i++) {
+    const ch = s[i] || '«', left = from < 0 ? '' : s.slice(from, i), next = s.slice(i + 1);
+    ATOM.lastIndex = i;
+    const atom = ATOM.exec(s), after = atom ? s.slice(ATOM.lastIndex) : '';
+    // скобка русской фразы «(поможет gradeOf)», «(.hero p)», а не вызов, условие или стрелка
+    const aside = ch === '(' && /^$|[\s(]$/.test(left) && !/(?:\b(?:if|for|while|switch|catch|return|function)|[=,&|+*/%<>?:!({[-])\s*$/.test(left) && !/^(?:\s*=>|\.[a-z]|\s*[*/%&|=+]\s*[\w"'(])/.test(after);
+    if (atom && !aside) { if (from < 0) from = i; i = ATOM.lastIndex - 1; continue; }
+    const open = depth(left), word = ch === ':' && /^\s/.test(next) && open <= 0 && !/\b(?:const|let|var) [\w$]+$/.test(left) && left.match(/[\w$-]+\??$|[|&="']$/)?.[0];
+    const stop = /[а-яё«»"`—–→]/i.test(ch) || aside || ch === ')' && open <= 0 || ch === '.' && /^\s/.test(next) || word && !isPair(word.replace('?', ''), next.trimStart());
+    if (!stop) { if (from < 0) from = i; continue; }
+    if (from >= 0) out.push([from, i]);
+    from = -1;
+  }
+  return out;
+}
+// «a, b» и строки вне скобок и кавычек по отдельности: [кусок, разделитель, кусок…]; у transition и font-family запятая внутри значения
+function listParts(code) {
+  const out = [''];
+  if (/^(?:transition|animation|font-family|background|box-shadow|grid|will-change)[\w-]*:/.test(code)) return [code];
+  for (const x of code.match(/"[^"\n]*"|`[^`]*`|'[^'\n]*'|(?<=>);\s+(?=<)|,\s+|\s*\n\s*|[^]/g) || []) {
+    if (depth(out.join('')) <= 0 && /^(?:[,;]\s+|\s*\n\s*)$/.test(x)) out.push(x, ''); else out[out.length - 1] += x;
+  }
+  return out;
+}
+// вся строка код: русские слова только в строках, комментариях и между тегами
+const wholeCode = (s) => isCode(s) && (/^<[a-z!][^<>]*>(?!\s*[,.:;)—–]|[ ]+[а-яё])[^]*>$/i.test(s) && !/^<([a-z][\w-]*)[^>]*>[^]*?<\/\1>\s+[а-яё]/i.test(s) || !/[а-яё«»—]|\.(?:\s|$)/i.test(s.replace(/"[^"\n]*"|'[^'\n]*'|`[^`]*`|\/\/.*|\/\*[^]*?\*\//g, '""')));
+const paintCode = (code, lang) => {
+  const l = lang || detectLang(code), html = highlight(code, l === 'mixed' ? 'html' : l !== 'text' ? l : /^(?:[.#@][a-z]|[\w-]+:\s)/i.test(code) ? 'css' : 'js');
+  return `<code>${html.includes('<span') ? html : `<span class="tk-sel">${html}</span>`}</code>`;
+};
 export const codeInText = (t, lang) => {
   const s = String(t ?? '');
-  const near = new Set((s.match(CODE_RUN) || []).filter(isCode).join(' ').match(/\b(?:[a-z_$]|[A-Z]\w)[\w$]*/g)); // имя из кода этой же фразы («say(name) … вызовите say») — тоже код
+  if (wholeCode(s)) return paintCode(s, lang);
+  const runs = latinRuns(s);
+  const near = new Set(runs.flatMap(([a, b]) => listParts(s.slice(a, b))).filter((x) => isCode(x.trim())).join(' ').match(/\b(?:[a-z_$]|[A-Z]\w)[\w$]*/g)); // имя из кода этой же фразы («say(name) … вызовите say») — тоже код
   let out = '', last = 0;
-  for (const m of s.matchAll(CODE_RUN)) {
-    let [, a, code, b] = m[0].match(/^((?:[\s,:;()]|\.(?![a-z]))*)([\s\S]*?)([\s,.:(]*)$/i);
-    const cut = extraBracket(code);
-    if (cut >= 0) { b = code.slice(cut) + b; code = code.slice(0, cut); } // скобка русской фразы
-    if (!isCode(code) && !near.has(code)) continue;
-    const l = lang || detectLang(code);
-    const html = highlight(code, l === 'mixed' ? 'html' : l !== 'text' ? l : /^(?:[.#@][a-z]|[\w-]+:\s)/i.test(code) ? 'css' : 'js');
-    out += esc(s.slice(last, m.index) + a) + `<code>${html.includes('<span') ? html : `<span class="tk-sel">${html}</span>`}</code>` + esc(b);
-    last = m.index + m[0].length;
+  for (const [from, to] of runs) {
+    let [, a, code, b] = s.slice(from, to).match(/^((?:[\s,;)]|:(?!:?[a-z])|(?!\.{1,2}\/|\.{3}[a-z]|\.[a-z])\.)*)([\s\S]*?)((?:(?<=\)) \d+)?(?: [=+*/-])?(?:(?<!\?)\?)?[\s,.:(]*)$/i); // «repeat(4, 1fr) 10 карточек»: 10 уже слово фразы
+    if (code.endsWith(';') && CODE_NAME.test(code.slice(0, -1))) { code = code.slice(0, -1); b = ';' + b; } // «после gap; проценты»
+    out += esc(s.slice(last, from) + a);
+    // «map, filter»: каждое имя отдельно; «CSS, .card»: код только .card
+    out += listParts(code).map((x, i) => (i % 2 || !isCode(x) && !near.has(x) ? esc(x) : paintCode(x, lang))).join('');
+    out += esc(b);
+    last = to;
   }
   return out + esc(s.slice(last));
 };
@@ -323,11 +368,19 @@ export function codeWindow(code, { lang, label, extraClass = '' } = {}) {
   return `<div class="code-window ${extraClass}"><div class="window-head"><span>${esc(label || FILE_LABEL[l] || '')}</span><span class="window-dots" aria-hidden="true">● ● ●</span></div><pre>${highlight(code, l)}</pre></div>`;
 }
 
-// Варианты ответа, похожие на код, тоже подсвечиваем.
-export function inlineCode(text) {
-  const l = detectLang(text);
-  if (l === 'text') return esc(text);
-  return highlight(text, l === 'mixed' ? 'html' : l);
+// Цвет кода без рамок: там, где шрифт кода уже стоит у всей строки
+export const inlineCode = (text) => codeInText(text).replace(/<\/?code>/g, '');
+
+// Текст вопроса, вариант, пояснение: `код` в обратных кавычках и код без них, оба в рамке. literal: кавычки сами часть кода (`Привет, ${name}!`)
+const framed = (html) => html.replaceAll('<code>', '<code class="inline-code">');
+export const textHtml = (s, { lang, literal } = {}) => framed(literal ? codeInText(s, lang)
+  : String(s ?? '').split(/`([^`]+)`/).map((p, i) => (i % 2 ? paintCode(p, lang) : codeInText(p, lang))).join(''));
+// Варианты одного вопроса одним видом (02.01: шрифтом кода стоял один верный): во всех только код → code: true, html без рамок; иначе фразы, код в них в рамке; значение «15» рядом с NaN в такой же рамке
+const VALUE = /^(?:-?[\d.]+|"[^"]*"|'[^']*'|\[[^\]]*\])$/;
+export function answersHtml(list, { lang, literal } = {}) {
+  const bare = list.map((s) => (literal ? String(s) : String(s).replace(/^`([^`]+)`$/, '$1')));
+  const some = bare.some(wholeCode), code = some && bare.every((s) => wholeCode(s) || !/[а-яё]/i.test(s));
+  return { code, html: code ? bare.map((s) => paintCode(s, lang).replace(/^<code>|<\/code>$/g, '')) : list.map((s, i) => (some && VALUE.test(bare[i]) ? framed(paintCode(bare[i], lang)) : textHtml(s, { lang, literal }))) };
 }
 
 // ───────────── Цветной код в обычном поле ввода: поверх поля раскрашенная копия (code.css). Раскладку не меняет: копия вне потока.
@@ -437,6 +490,7 @@ export function toast(text, ms = 3500, action) {
   }
   document.body.append(el);
   setTimeout(() => el.remove(), ms);
+  return el;
 }
 
 // Действие по кнопке или форме (25.12): второе нажатие, пока идёт первое, не отправляет ещё раз; отказ сервера виден, а не молчит.
@@ -445,6 +499,14 @@ export async function once(el, run) {
   const b = el.matches('form') ? el.querySelector('button:not([type=button])') : el;
   el._busy = true; if (b) b.disabled = true;
   try { return await run(); } catch (e) { toast(e.message); } finally { el._busy = false; if (b) b.disabled = false; }
+}
+
+// Кнопка ждёт сервер (02.01: при слабой сети она молчала до 35 секунд): если ответа нет 0,6 секунды, на ней слово; ширина прежняя. Возвращает «как было»
+export function busy(b, text) {
+  const was = b.textContent;
+  b.style.minWidth = b.getBoundingClientRect().width + 'px'; b.disabled = true;
+  const t = setTimeout(() => { b.textContent = text; }, 600);
+  return () => { clearTimeout(t); b.textContent = was; b.style.minWidth = ''; b.disabled = false; };
 }
 
 // Перерисовка на месте не теряет чужую работу (25.12; у менеджера то же делает keepPlace): снять перед innerHTML, вызвать результат после.
@@ -498,7 +560,13 @@ export function confirmDialog({ title, text, ok = 'Да', cancel = 'Отмена
     // до удаления оно уже не «.overlay» и скрыто (в фоновой вкладке таймер может ждать секунду: следующее окно не спутать со старым).
     // 22.12: раньше окно удалялось до ответа, и «Отметить» на странице урока всегда отправляло пустую причину (сервер отказывал)
     const done = (v) => { wrap.className = ''; wrap.hidden = true; document.removeEventListener('keydown', onKey, true); resolve(v); setTimeout(() => wrap.remove()); };
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.stopPropagation(); done(false); }
+      if (e.key !== 'Tab') return;
+      // Tab ходит по кругу внутри окна: раньше уходил на страницу под ним (02.01)
+      const all = $$('a[href], button, input, select, textarea', wrap).filter((x) => !x.disabled && x.checkVisibility()), edge = e.shiftKey ? all[0] : all.at(-1);
+      if (document.activeElement === edge || !wrap.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); }
+    };
     document.addEventListener('keydown', onKey, true);
     wrap.addEventListener('click', (e) => {
       const b = e.target.closest('[data-r]');
@@ -510,7 +578,7 @@ export function confirmDialog({ title, text, ok = 'Да', cancel = 'Отмена
 }
 
 export const pctClass = (p) => (p >= 80 ? 'good' : p >= 60 ? 'mid' : 'bad');
-export const gradeOf = (p) => (p >= 85 ? 'Отлично' : p >= 70 ? 'Хорошо' : p >= 50 ? 'Удовлетворительно' : 'Не сдал');
+export const gradeOf = (p) => (p >= 85 ? 'Отлично' : p >= 70 ? 'Хорошо' : p >= 50 ? 'Удовлетворительно' : 'Не сдано');
 
 export function fmtTime(ms) {
   if (!ms) return '—';
@@ -537,7 +605,7 @@ export const creditLine = () => `<a class="credit quiet" href="${IG_URL}" target
 export const codeBlock = (code, lang) => `<pre class="qz-code"><code>${highlight(code, lang)}</code></pre>`;
 
 // `код` в тексте вопроса → инлайн-код
-export const rich = (s) => String(s ?? '').split(/`([^`]+)`/).map((p, i) => (i % 2 ? `<code class="inline-code">${inlineCode(p)}</code>` : esc(p))).join('');
+export const rich = (s) => String(s ?? '').split(/`([^`]+)`/).map((p, i) => (i % 2 ? framed(paintCode(p)) : esc(p))).join('');
 
 export const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -582,6 +650,7 @@ export function wireAccountBox(onReady) {
     try {
       const { a, p } = await post('login', { login: mail, password: pass });
       if (!a) throw new Error(p ? 'Это номер родителя. Ученику — номер, который он оставил школе.' : 'Не получилось войти'); // как на уроке (attend.js)
+      forgetStudent(); // общий компьютер: следы прежнего ученика вошедшему не достаются (02.01)
       store.set('mlp_acc', a);
       const st = await post('state', { a, device: deviceId() });
       if (st.step === 'ready') { store.set('mlp_me', st.k); store.set('mlp_who', st.who || ''); go.disabled = false; return onReady(st); }

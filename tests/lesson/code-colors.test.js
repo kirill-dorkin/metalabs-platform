@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { highlight, codeInText, rich, fileLang, detectLang } from '../../web/app/core.js';
+import { highlight, codeInText, answersHtml, rich, fileLang, detectLang } from '../../web/app/core.js';
 
 const read = (f) => fs.readFileSync(f, 'utf8');
 // какие стили получает страница: её ссылки и всё, что они подключают через @import
@@ -59,7 +59,7 @@ test('код внутри фразы: окрашен только код, рус
   const codes = (h) => [...h.matchAll(/<code[^>]*>(.*?)<\/code>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
   assert.deepEqual(codes(codeInText('у .gallery две колонки repeat(2, 1fr).')), ['.gallery', 'repeat(2, 1fr)']);
   assert.deepEqual(codes(codeInText('const a = b ___ c; console.log(a);')), ['const a = b ___ c; console.log(a);']);
-  assert.deepEqual(codes(codeInText('(поможет gradeOf). hours: сколько часов пропустил весь класс')), ['gradeOf']); // скобка и точка фразы не код (js/12, шаг 7)
+  assert.deepEqual(codes(codeInText('(поможет gradeOf). hours: сколько часов пропустил весь класс')), ['gradeOf', 'hours']); // скобка и точка фразы не код (js/12, шаг 7), hours это имя переменной
   // 02.01: скобка русской фразы между двумя кусками кода (htmlx/17, шаг 1; htmlx/21, шаг 1), имя из кода рядом, null и true сами по себе
   assert.deepEqual(codes(codeInText('--clay #8a4b2a (цвет глины), --cream #fbf7f2 (фон), --radius 20px.')), ['--clay #8a4b2a', '--cream #fbf7f2', '--radius 20px']);
   assert.deepEqual(codes(codeInText('обычный текст (.hero p) 28px')), ['.hero p']);
@@ -81,6 +81,36 @@ test('комментарий в CSS серый в любом месте файл
 test('цвет букв в поле кода известен на каждой странице, где есть такое поле', () => {
   assert.doesNotMatch(read('web/app/code.css'), /var\(--text, #/);
   assert.match(read('course/engine/engine.css'), /body\.light\{[^}]*--ink:/);
+});
+
+// 02.01 (находки 12, 47, 53, 73, 223): обычные слова не код, код целиком код, порванных кусков нет
+test('код внутри фразы: имя и путь целиком, знак фразы в рамку не попадает', () => {
+  const codes = (s) => [...codeInText(s).matchAll(/<code>([^]*?)<\/code>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
+  for (const [s, want] of [
+    ['../ выходит из папки pages, там ../index.html.', ['../', 'pages', '../index.html']],
+    ['<p>Открыты <strong>с 8:00</strong></p>', ['<p>Открыты <strong>с 8:00</strong></p>']],
+    ['undefined. −1 возвращает findIndex', ['undefined', '−1', 'findIndex']],
+    ['rest: 3000 минус total', ['rest', 'total']],
+    ['создайте репозиторий barbershop: Public и пустой', ['barbershop']],
+    ['Что изменит target="_blank"?', ['target="_blank"']],
+    ['inset: 0 это top, right, bottom и left по нулю', ['inset: 0', 'top', 'right', 'bottom', 'left']],
+    ['Что задаёт repeat(3, 1fr)?', ['repeat(3, 1fr)']],
+    ['В сетке repeat(4, 1fr) 10 карточек', ['repeat(4, 1fr)']],
+    ['с заголовком <h1>; <h1> на странице один', ['<h1>', '<h1>']],
+    ['Стили пишут в CSS, .card это класс', ['.card']],
+    ['Live Server открыл страницу, Git и React тоже слова', []],
+    ['ищем через const a = map((x) => x.id) у списка', ['const a = map((x) => x.id)']],
+  ]) assert.deepEqual(codes(s), want, s);
+  assert.match(codeInText('font-size: 18px;'), /<span class="tk-prop">font-size<\/span>/);
+});
+// 02.01 (находки 141, 184): шрифтом кода стоял один верный вариант, и он был виден без чтения вопроса
+test('варианты одного вопроса в одном виде', () => {
+  assert.equal(answersHtml(['-1', 'undefined', '0', 'null']).code, true);
+  assert.equal(answersHtml(['`map`', '`filter`']).code, true);
+  const mix = answersHtml(['"105"', '15', 'NaN', 'Ошибку']);
+  assert.equal(mix.code, false); assert.deepEqual(mix.html.map((h) => h.startsWith('<code class="inline-code">')), [true, true, true, false]);
+  assert.equal(answersHtml(['Текст в рамке', 'Просто текст']).html.join(), 'Текст в рамке,Просто текст');
+  assert.match(answersHtml(['`Привет, ${name}!`', "'Привет, ${name}!'"], { literal: true }).html[0], /`/, 'кавычки ответа не пропали');
 });
 
 test('class="…" в разметке не делает её JavaScript', () => {

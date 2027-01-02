@@ -227,9 +227,13 @@ ui('тест урока из кабинета по личной ссылке: е
       assert.ok(await waitFor('document.querySelector("#accMail")'), 'вход телефоном и паролем');
       assert.deepEqual(await evaluate(`[${shown}, document.querySelector("#nameField").checkVisibility()]`), [false, false], 'имя руками не пишут');
     }
+    await evaluate("localStorage.setItem('mlp_token', 'chuzhoy'); localStorage.setItem('ml_me:x', '1')"); // следы прежнего ученика
     await evaluate("(() => { document.querySelector('#accMail').value = 'sanzhar.ui'; document.querySelector('#accPass').value = 'ui-quiz-1'; document.querySelector('#accGo').click(); })()");
     assert.ok(await waitFor('/Беков Санжар/.test(document.querySelector(".qz-title")?.innerText || "")'), 'тест начат за вошедшего');
     assert.equal(await evaluate("localStorage.getItem('mlp_me')"), lb.token, 'и кабинет теперь его');
+    assert.deepEqual(await evaluate("[localStorage.getItem('mlp_token'), localStorage.getItem('ml_me:x')]"), [null, null], 'следы прежнего ученика забыты');
+    await evaluate("document.body.dataset.old = 1; sessionStorage.removeItem('mlq_token'); localStorage.removeItem('mlq_token'); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))");
+    assert.ok(await waitFor("!document.body.dataset.old && !document.querySelector('.qz-title')"), '«Назад» не показывает тест вышедшего ученика');
     assert.equal((await (await import('../../server/db.js').then((m) => m.getDb())).get("SELECT student_id FROM quiz_attempts WHERE full_name = ? ORDER BY created_at DESC", ['Беков Санжар'])).student_id, b.id);
     assert.deepEqual(errors(), []);
   } finally { await evaluate('sessionStorage.clear(); localStorage.clear()'); }

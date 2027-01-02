@@ -1,7 +1,7 @@
 // Вход ученика: урок → фамилия и имя → тест. Ссылка ?lesson=js/14 сразу выбирает урок.
 // ?g=<код ссылки урока группы> (кнопка «Тест урока» в конце презентации) — ученик группы: устройство уже знакомо («Вы — ФИО»)
 // или один раз входит номером телефона и паролем кабинета (core.js accountBox; старый код из 6 цифр убран 26.12). Список ФИО группы не показывается.
-import { $, $$, api, esc, credit, store, deviceId, accountBox, wireAccountBox } from '/app/core.js';
+import { $, $$, api, esc, credit, store, deviceId, accountBox, wireAccountBox, busy } from '/app/core.js';
 
 $('#credit').innerHTML = credit();
 
@@ -102,7 +102,7 @@ async function fromCabinet(lesson) {
   renderMe({ title: lesson.group?.title, needCode: true }, { name: meName });
   const lead = $('.join-hero .lead');
   if (lead) lead.textContent = w.homework && !w.test.ok
-    ? 'Ответьте верно на все вопросы, и откроется домашнее задание. Ошиблись: посмотрите разбор и пройдите тест ещё раз.'
+    ? 'Ответьте верно на все вопросы, и откроется домашнее задание. Ошиблись: посмотрите разбор и пройдите тест ещё раз. В оценку за урок идёт первая попытка.'
     : 'Нажмите «Начать тест» и ответьте на несколько вопросов. Сразу после теста увидите разбор и ссылки на нужные слайды.';
 }
 
@@ -128,7 +128,7 @@ $('#join').addEventListener('submit', async (e) => {
   showError('');
   if (!chosen) return showError('Выберите урок.');
   if (!meName && needCode && !known) { $('#accMail')?.focus(); return showError('Сначала войдите номером телефона и паролем.'); }
-  $('#go').disabled = true;
+  const back = busy($('#go'), 'Открываю тест…');
   try {
     const body = meName ? { lessonId: chosen.id, me: ME, device: deviceId() }
       : { lessonId: chosen.id, fullName: $('#fullName').value, device: deviceId(), ...(G ? { g: G } : {}) };
@@ -141,9 +141,7 @@ $('#join').addEventListener('submit', async (e) => {
     if (err.field === 'pin') { known = ''; renderMe({ needCode: true, title: $('#groupName').textContent.replace('· ', '') }, null); showError('Войдите номером телефона и паролем.'); }
     else if (err.field) $('#fullName').classList.add('invalid');
     showError(err.message);
-  } finally {
-    $('#go').disabled = false;
-  }
+  } finally { back(); }
 });
 $('#fullName').addEventListener('input', (e) => e.target.classList.remove('invalid'));
 
