@@ -171,7 +171,7 @@ export function createApi() {
     try { res.json(await run(req)); }
     catch (e) { if (e.field === 'code' && (e.status === 404 || e.status === 400)) await dbHit(k, 25, 60_000); throw e; }
   });
-  E.post('/check-code', badCode((req) => exam.checkCode(req.body?.code, req.body?.device)));
+  E.post('/check-code', badCode((req) => exam.checkCode(req.body?.code, req.body?.device, req.body?.had)));
   E.post('/join', dbLimit('exam-join', 200), badCode((req) => exam.join({ ...(req.body || {}), ip: clientIp(req), ua: req.headers['user-agent'] })));
   E.get('/state', wrap(async (req, res) => res.json(await exam.studentState(token(req)))));
   E.post('/start', wrap(async (req, res) => res.json(await exam.startAttempt(token(req)))));

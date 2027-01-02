@@ -255,7 +255,10 @@ async function movedStudent(sessionId, device) {
   return r ? { id: r.id, lastName: r.last_name, firstName: r.first_name, middleName: r.middle_name, fullName: r.full_name } : null;
 }
 
-export async function checkCode(code, device) {
+// ключи попыток, начатых в этом браузере (02.01): ученик вышел и вошёл снова, номер устройства новый, а компьютер тот же
+const keysOf = (had) => (Array.isArray(had) ? had.filter((x) => typeof x === 'string' && x).slice(0, 20) : []);
+
+export async function checkCode(code, device, had) {
   const db = await getDb();
   const clean = String(code || '').replace(/\D/g, '');
   if (clean.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
@@ -267,13 +270,15 @@ export async function checkCode(code, device) {
   let me = null;
   if (g && g.students.length && device) { try { me = { name: (await groups.identify(g, { device }, null)).fullName }; } catch { const m = await movedStudent(s.id, device); me = m ? { name: m.fullName } : null; } }
   // вход закрыт для новых, но разбор открыт, или тест у ученика ещё идёт (то же устройство, либо учитель разрешил другое): дальше решает join (02.01)
-  const back = s.status !== 'open' && (!!s.review_open || !!(await db.get("SELECT id FROM exam_attempts WHERE session_id = ? AND status <> 'submitted' AND (allow_relogin = 1 OR device = ?)", [s.id, String(device || '-').slice(0, 80)])));
-  return { title: s.title, open: s.status === 'open', back, openUntil: s.status === 'open' && s.open_until ? Number(s.open_until) : null, timeUp: s.status !== 'open' && !!s.open_until && Number(s.closed_at) === Number(s.open_until), durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
+  const keys = keysOf(had), going = s.status !== 'open' && !!(await db.get(`SELECT id FROM exam_attempts WHERE session_id = ? AND status <> 'submitted' AND (allow_relogin = 1 OR device = ?${keys.map(() => ' OR token = ?').join('')})`, [s.id, String(device || '-').slice(0, 80), ...keys]));
+  const back = going || s.status !== 'open' && !!s.review_open;
+  return { title: s.title, open: s.status === 'open', back, review: back && !going, // откроется разбор, а не тест (02.01)
+    openUntil: s.status === 'open' && s.open_until ? Number(s.open_until) : null, timeUp: s.status !== 'open' && !!s.open_until && Number(s.closed_at) === Number(s.open_until), durationMin: s.duration_min, group: g && !groups.namesAllowed(g) ? groups.publicInfo(g) : null, me };
 }
 
 // Тестирование группы: ученик подтверждает себя (устройство привязано или pin — код ученика), ФИО берётся из его записи.
 // manual — ученик сам ввёл ФИО (его нет в группе): так можно, но в отчёте он будет «не из списка».
-export async function join({ code, lastName, firstName, middleName, device, confirm, pin, manual, ip, ua }) {
+export async function join({ code, lastName, firstName, middleName, device, had, confirm, pin, manual, ip, ua }) {
   const db = await getDb();
   const cleanCode = String(code || '').replace(/\D/g, '');
   if (cleanCode.length !== 6) throw new HttpError(400, 'Код состоит из 6 цифр.', { field: 'code' });
@@ -311,9 +316,10 @@ export async function join({ code, lastName, firstName, middleName, device, conf
       await db.run('UPDATE exam_attempts SET events = ?, last_seen = ? WHERE id = ?', [pushEvent(same, { type: 'review', ip }), now(), same.id]);
       return { token: same.token, review: true };
     }
-    if (same.device === dev || same.allow_relogin) {
+    const here = same.device === dev || keysOf(had).includes(same.token);
+    if (here || same.allow_relogin) {
       // другое устройство — новый ключ: открытая страница прежнего больше не отправит свои старые ответы поверх новых (27.12)
-      const token = same.device === dev ? same.token : id(24);
+      const token = here ? same.token : id(24);
       await db.run('UPDATE exam_attempts SET device = ?, token = ?, allow_relogin = 0, events = ?, last_seen = ? WHERE id = ?',
         [dev, token, pushEvent(same, { type: 'relogin', device: dev.slice(0, 8), ip }), now(), same.id]);
       return { token };
@@ -416,7 +422,7 @@ export async function studentState(token) {
   const s = await getSession(a.session_id);
   const bank = bankOf(a);
   const base = {
-    status: a.status, fullName: a.full_name, sessionTitle: s.title, durationMin: s.duration_min, block: bank.block, blockTitle: bank.title,
+    status: a.status, fullName: a.full_name, callName: groups.callName(a.full_name), sessionTitle: s.title, durationMin: s.duration_min, block: bank.block, blockTitle: bank.title,
     serverNow: now(), startedAt: a.started_at, deadlineAt: a.deadline_at, finishedAt: a.finished_at, finishReason: a.finish_reason,
     // тестирование из тестов уроков (SPEC.md §7.25): две части — вопросы тестов уроков и задачи на код
     ...(bank.sample ? { parts: SAMPLE_PARTS } : {}),
@@ -444,7 +450,7 @@ function buildReview(bank, a, layout, answers, showAnswers) {
     const g = result.items?.[e.id] || { points: 0, max: pointsOf(q), status: 'empty' };
     const it = {
       n: i + 1, id: q.id, type: q.type, level: q.level, topicTitle: bank.topicById[q.topic]?.title, lesson: bank.topicById[q.topic]?.lesson,
-      text: q.type === 'code' ? q.title : q.text, code: q.code || null, codeLang: q.codeLang || null,
+      text: q.type === 'code' ? q.title : q.text, code: q.code || null, codeLang: q.codeLang || bank.codeLang || null,
       points: g.points, max: g.max, status: g.status,
       explain: showAnswers ? q.explain || null : null,
     };

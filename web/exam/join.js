@@ -22,10 +22,15 @@ function showStep(n) {
   });
 }
 let code = '';
+let goText = 'Войти в тест ↗'; // вход закрыт, открыт разбор: «Открыть разбор» (02.01)
 let needCode = false, inGroup = false, known = ''; // тестирование группы: нужен вход ученика / устройство уже знакомо (ФИО)
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// Вышел посреди теста и вошёл снова на этом же компьютере (02.01): номер устройства уже новый, и тест звал преподавателя. Ключи попыток,
+// начатых в этом браузере, остались в именах сохранённого (mlp_cur_<ключ>): сервер продолжит по ним только попытку того же ученика
+const had = () => { try { return Object.keys(localStorage).filter((k) => k.startsWith('mlp_cur_')).map((k) => k.slice(8)).slice(-20); } catch { return []; } };
+const enter = (token) => { store.set('mlp_token', token); if (!store.get('mlp_cur_' + token)) store.set('mlp_cur_' + token, '0'); showStep(3); location.href = '/exam/test'; };
 const getCode = () => boxes.map((b) => b.value).join('');
 function fillCode(str) {
   const digits = String(str).replace(/\D/g, '').slice(0, 6).split('');
@@ -71,7 +76,7 @@ async function checkCode() {
   $('#next').disabled = true;
   $('#next').textContent = 'Проверяем…';
   try {
-    const r = await api('/api/exam/check-code', { method: 'POST', body: { code: c, device: deviceId() } });
+    const r = await api('/api/exam/check-code', { method: 'POST', body: { code: c, device: deviceId(), had: had() } });
     if (!r.open && !r.back) throw new Error(r.timeUp ? 'Время на этот тест вышло. Напишите преподавателю.' : 'Вход в это тестирование закрыт преподавателем.');
     code = c;
     // можно пройти и позже, из дома — до конца срока (обычно 2 дня после урока)
@@ -81,6 +86,10 @@ async function checkCode() {
     document.title = 'Итоговый тест · ' + r.title; // вкладка называет тест группы, а не всегда «HTML, CSS, Git»
     const h = Math.floor(r.durationMin / 60), m = r.durationMin % 60;
     $('#step3Label').textContent = '03 · ' + (h ? `${h} ${plural(h, 'час', 'часа', 'часов')}` : '') + (m ? ` ${m} мин` : '') + ' на тест';
+    goText = r.review ? 'Открыть разбор ↗' : 'Войти в тест ↗';
+    if (r.review) $('#step3Label').textContent = '03 · Разбор ошибок';
+    $('#step2 h2').textContent = r.review ? 'Чей разбор открыть?' : 'Кто проходит тест?';
+    $('#go').textContent = $('#goR').textContent = goText;
     step = 2;
     showStep(2);
     $('#step1').classList.add('hidden');
@@ -95,6 +104,7 @@ async function checkCode() {
     otp.classList.add('invalid', 'shake');
     setTimeout(() => otp.classList.remove('shake'), 400);
     showError('#err1', e.message);
+    if (boxes.includes(document.activeElement) || document.activeElement === document.body) boxes[0].focus(); // набор заново с первой клетки: в последней он уходил в никуда (02.01)
   } finally {
     $('#next').disabled = false;
     $('#next').textContent = 'Продолжить →';
@@ -118,7 +128,7 @@ function showCode(on) {
     // 26.12: старый код из 6 цифр убран — только номер телефона и пароль кабинета
     $('#rosterBox .jn-who').textContent = 'Номер телефона и пароль от кабинета MetaLabs';
     $('#roster').innerHTML = accountBox();
-    $('#accGo').textContent = 'Войти в тест ↗'; $('#accGo').classList.add('big');
+    $('#accGo').textContent = goText; $('#accGo').classList.add('big');
     wireAccountBox((st) => { known = st.name; showCode(true); joinPicked(); }); // вошёл: устройство привязано
     $('#accMail').focus();
   }
@@ -131,14 +141,12 @@ async function joinPicked() {
   const btn = $('#goR');
   btn.disabled = true; btn.textContent = 'Входим…';
   try {
-    const r = await api('/api/exam/join', { method: 'POST', body: { code, device: deviceId() } });
-    store.set('mlp_token', r.token);
-    showStep(3);
-    location.href = '/exam/test';
+    const r = await api('/api/exam/join', { method: 'POST', body: { code, device: deviceId(), had: had() } });
+    enter(r.token);
   } catch (e) {
     if (e.field === 'pin' && known) { known = ''; showCode(true); }
     showError('#errR', e.status === 401 ? 'Войдите номером телефона и паролем.' : e.message);
-    btn.disabled = false; btn.textContent = 'Войти в тест ↗';
+    btn.disabled = false; btn.textContent = goText;
   }
 }
 
@@ -213,16 +221,14 @@ async function join() {
   try {
     const r = await api('/api/exam/join', {
       method: 'POST',
-      body: { code, lastName: $('#lastName').value, firstName: $('#firstName').value, middleName: $('#middleName').value, confirm: $('#confirm').checked, device: deviceId(), manual: true },
+      body: { code, lastName: $('#lastName').value, firstName: $('#firstName').value, middleName: $('#middleName').value, confirm: $('#confirm').checked, device: deviceId(), had: had(), manual: true },
     });
-    store.set('mlp_token', r.token);
-    showStep(3);
-    location.href = '/exam/test';
+    enter(r.token);
   } catch (e) {
     const f = e.field && e.field !== 'code' && document.getElementById(e.field);
     if (f) { setFieldError(e.field, e.message); f.focus(); } else showError('#err2', e.message);
     btn.disabled = false;
-    btn.textContent = 'Войти в тест ↗';
+    btn.textContent = goText;
   }
 }
 

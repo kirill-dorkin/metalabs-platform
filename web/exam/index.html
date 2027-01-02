@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/app/app.css">
   <link rel="stylesheet" href="/app/quiz.css">
+  <script>/* файл скрипта не загрузился: форма не молчит (02.01) */
+    addEventListener('error', function (e) { var b = e.target.type === 'module' && document.querySelector('#err1'); if (b) { b.classList.remove('hidden'); b.innerHTML = 'Не получилось загрузить: проверьте интернет <button type="button" class="link-btn" onclick="location.reload()">Обновить</button>'; } }, true);</script>
 </head>
 <body>
   <div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">

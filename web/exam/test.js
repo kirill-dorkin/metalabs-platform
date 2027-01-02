@@ -1,4 +1,4 @@
-import { $, $$, api, esc, rich as tickRich, codeWindow, highlight, inlineCode, createEditor, toast, confirmDialog, fmtLeft, credit, store } from '/app/core.js';
+import { $, $$, api, esc, textHtml, answersHtml, codeWindow, createEditor, toast, confirmDialog, busy, fmtLeft, credit, store } from '/app/core.js';
 
 const LEVEL = {
   1: { title: 'База', long: 'Часть 1 · Базовые понятия', hint: 'определения и смысл' },
@@ -26,18 +26,28 @@ const backupKey = `mlp_ans_${token}`;
 const lessonOf = (q) => q.lesson ?? Number(String(q.topic).replace(/\D/g, ''));
 const plural = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
 
-// Тексты вопросов: `код` в обратных кавычках (вопросы тестов уроков, 02.01) и всё, что похоже на тег, показываем как код.
-const rich = (t) => String(t ?? '').split(/(`[^`]+`|<\/?[!a-zA-Z][^<>]*>)/).map((p, i) => (!(i % 2) ? esc(p) : p[0] === '`' ? tickRich(p) : `<code>${highlight(p, 'html')}</code>`)).join('');
-// вариант ответа: в вопросах уроков кавычки обозначают код, в банках разделов это сам ответ (`Привет, ${name}!`)
-const optHtml = (o) => (S.state.parts && o.includes('`') ? rich(o) : inlineCode(o));
-const richReq = (t) => String(t ?? '').split(/(<\/?[!a-zA-Z][^<>]*>)/).map((p, i) => (i % 2 ? `<code>${highlight(p, 'html')}</code>` : esc(p)
-  .replace(/(^|[\s(«])(\.[a-z][\w-]*(?:\s[a-z]+)?)(?=[\s:,)»]|$)/g, '$1<code class="tk-sel">$2</code>')
-  .replace(/(&quot;[^&]*?&quot;)/g, '<code class="tk-str">$1</code>'))).join('');
+// Код в вопросах, требованиях и пояснениях цветной, в рамке
+const rich = (s) => textHtml(s);
+// Варианты и ответы: в вопросах уроков обратные кавычки обозначают код, в банках разделов это сам ответ (`Привет, ${name}!`)
+const own = () => ({ literal: !S.state.parts });
+const answer = (s) => answersHtml([s], own()).html[0];
+// язык кода вопроса знает банк; у HTML&CSS в одном вопросе бывает и разметка, и стили: там узнаём по самому коду
+const langOf = (q) => (/^(js|ts|jsx|bash)$/.test(q.codeLang) && !/^\s*</.test(q.code) ? q.codeLang : undefined);
+const num = (n) => String(n).replace('.', ',');
+const nameOf = (st) => st.callName || st.fullName;
 
 function handleFatal(e) {
-  if (e.status === 401) { ls.del('mlp_token'); location.replace('/exam/'); return true; }
-  return false;
+  if (e.status !== 401) return false;
+  ls.del('mlp_token');
+  if (!$('#timer')) { location.replace('/exam/'); return true; }
+  // учитель разрешил вход с другого телефона, и тест идёт там: сказать словами, без вопроса браузера «Покинуть страницу?» (02.01)
+  S.finishing = true; S.dirty = S.pending = false; clearTimeout(S.saveTimer); clearTimeout(autoTimer);
+  document.querySelector('.qnav-backdrop')?.remove();
+  app.innerHTML = `<div class="center-wrap" style="padding:26vh 16px"><h1 class="title">Тест открыт на другом устройстве</h1><p class="lead" style="margin:14px 0 20px">Здесь ответы больше не сохраняются. Продолжайте там, где вошли последний раз. Не входили? Позовите преподавателя.</p><p><a class="action secondary" href="/exam/">Ввести код заново</a></p></div>`;
+  return true;
 }
+
+addEventListener('pageshow', (e) => { if (e.persisted && ls.get('mlp_token') !== token) location.reload(); }); // страница из памяти браузера, а ученик уже другой (02.01)
 
 async function load() {
   try {
@@ -58,7 +68,7 @@ function renderIntro() {
   const st = S.state;
   const parts = (st.overview || []).sort((x, y) => x.level - y.level);
   const total = parts.reduce((n, p) => n + p.count, 0);
-  const first = st.fullName.split(' ')[1] || st.fullName;
+  const first = nameOf(st);
   const route = parts.map((p) => `${esc(lv(p.level).title.toLowerCase())} <b>${p.count}</b>`).join(' → ');
   document.title = 'Итоговый тест · ' + st.sessionTitle;
   app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
@@ -76,13 +86,13 @@ function renderIntro() {
       <div class="actions"><button class="action big" id="start">Начать тест ↗</button><button class="action ghost" id="notme">Это не я</button></div>
     </div></main><footer class="site-footer">${credit()}</footer></div>`;
   $('#start').onclick = async () => {
-    $('#start').disabled = true;
+    const back = busy($('#start'), 'Открываю тест…');
     try {
       const st2 = await api('/api/exam/start', { method: 'POST', token });
       S.state = st2;
       S.offset = st2.serverNow - Date.now();
       initTest(st2);
-    } catch (e) { if (!handleFatal(e)) { toast(e.message); $('#start').disabled = false; } }
+    } catch (e) { if (!handleFatal(e)) { toast(e.message); back(); } }
   };
   $('#notme').onclick = () => { ls.del('mlp_token'); location.replace('/exam/'); };
 }
@@ -112,7 +122,7 @@ function initTest(st) {
       .then((r) => { if (r?.finished) return renderDoneAfterFinish(); if (r?.deadlineAt) S.state.deadlineAt = r.deadlineAt; if (r?.serverNow) S.offset = r.serverNow - Date.now(); })
       .catch(() => {});
   }, 60_000);
-  window.addEventListener('beforeunload', (e) => { if (S.dirty || S.saving) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', (e) => { if (!$('#timer')) return; if (S.dirty || S.saving) { e.preventDefault(); e.returnValue = ''; } });
 }
 
 function renderShell() {
@@ -235,9 +245,11 @@ function go(i) {
 
 function toggleFlag() {
   const q = S.items[S.current];
-  if (S.flags.has(q.id)) S.flags.delete(q.id); else S.flags.add(q.id);
+  const later = !S.flags.has(q.id);
+  if (later) S.flags.add(q.id); else S.flags.delete(q.id);
   ls.set(`mlp_flags_${token}`, JSON.stringify([...S.flags]));
   updateProgress();
+  if (later) go(S.current + 1); // «вернуться позже»: дальше, на телефоне другой кнопки пропустить нет (02.01)
 }
 
 function setAnswer(id, value, delay = 400) {
@@ -272,6 +284,7 @@ async function save() {
     S.rev = Math.max(S.rev, r.rev || rev);
     if (r.serverNow) S.offset = r.serverNow - Date.now();
     if (r.deadlineAt) S.state.deadlineAt = r.deadlineAt;
+    S.offline?.remove(); // «не удалось связаться» больше не правда (02.01)
     setSaveState(`сохранено ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`);
   } catch (e) {
     if (handleFatal(e)) return;
@@ -291,36 +304,35 @@ function eyebrowHtml(q) {
   return `<span class="eyebrow">Вопрос ${q.n} <span class="dim">/ ${esc(lv(q.level).long.split(' · ')[1])} · урок ${lessonOf(q)} · ${q.points} ${plural(q.points, 'балл', 'балла', 'баллов')}</span></span>`;
 }
 
-const looksLikeCode = (s) => /^\s*(<|[.#*]?[a-z-]+\s*\{|git\s|[a-z-]+:\s)/i.test(s) || /^[<.#]/.test(s) || /^[a-z-]+: [^ ]+;?$/.test(s);
-
 function answerArea(q) {
   const a = S.answers[q.id];
   if (q.type === 'single' || q.type === 'multi') {
-    const multi = q.type === 'multi';
+    const multi = q.type === 'multi', { code, html } = answersHtml(q.options, own());
     return `${multi ? '<p class="q-hint" style="margin:0 0 4px">Выберите все подходящие варианты — за лишние снимаются баллы.</p>' : ''}
-      <div class="options" role="${multi ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${q.options.map((o, i) => {
+      <div class="options" role="${multi ? 'group' : 'radiogroup'}" aria-label="Варианты ответа">${html.map((o, i) => {
         const checked = multi ? Array.isArray(a) && a.includes(i) : a === i;
-        const code = looksLikeCode(o);
         return `<button type="button" class="option ${multi ? 'multi' : ''}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${checked}" data-i="${i}">
-          <span class="key">${checked && multi ? '✓' : KEYS[i]}</span><span class="opt ${code ? 'is-code' : ''}">${code ? inlineCode(o) : optHtml(o)}</span></button>`;
+          <span class="key">${checked && multi ? '✓' : KEYS[i]}</span><span class="opt ${code ? 'is-code' : ''}">${o}</span></button>`;
       }).join('')}</div>${multi ? doneBtn() : ''}`;
   }
   if (q.type === 'text') {
     return `<label class="field" style="max-width:560px"><span class="eyebrow dim" style="color:var(--muted);margin:0 0 10px">Ваш ответ</span>
       <input class="input answer-input" id="textAns" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${esc(q.placeholder || '')}" value="${esc(a ?? '')}"></label>
-      <p class="q-hint">Регистр и лишние пробелы не важны. <kbd>Enter</kbd> — следующий вопрос.</p>`;
+      <p class="q-hint">Регистр и лишние пробелы не важны.</p>${doneBtn()}`;
   }
   if (q.type === 'order') {
     const seq = Array.isArray(a) && a.length === q.items.length ? a : q.items.map((_, i) => i);
-    return `<div class="order-list">${seq.map((idx, pos) => `<div class="order-item"><span class="n">${String(pos + 1).padStart(2, '0')}</span><span class="txt">${inlineCode(q.items[idx])}</span>
+    const { html } = answersHtml(q.items, own());
+    return `<p class="q-hint" style="margin:0 0 12px">Порядок уже верный? Подтвердите кнопкой ниже.</p><div class="order-list">${seq.map((idx, pos) => `<div class="order-item"><span class="n">${String(pos + 1).padStart(2, '0')}</span><span class="txt">${html[idx]}</span>
         <button class="nav-button" data-up="${pos}" ${pos === 0 ? 'disabled' : ''} aria-label="Выше">↑</button>
         <button class="nav-button" data-down="${pos}" ${pos === seq.length - 1 ? 'disabled' : ''} aria-label="Ниже">↓</button></div>`).join('')}</div>
-      ${Array.isArray(a) ? doneBtn() : '<div class="callout orange" style="max-width:760px">Ответ ещё не дан. Переставьте строки кнопками ↑ ↓ или, если порядок уже верный, подтвердите его. <button class="action sm" id="orderOk" style="margin-left:8px">Порядок верный</button></div>'}`;
+      <div style="margin-top:14px"><button type="button" class="action sm${Array.isArray(a) ? ' secondary' : ''}" id="orderOk">Порядок верный →</button></div>`;
   }
   if (q.type === 'match') {
     const cur = a && typeof a === 'object' ? a : {};
-    return `<div class="match-list">${q.rows.map((r, i) => `<div class="match-row"><div class="left ${looksLikeCode(r) ? '' : 'plain'}">${looksLikeCode(r) ? inlineCode(r) : esc(r)}</div>
-      <select class="input ${cur[i] !== undefined && cur[i] !== null ? 'filled' : ''}" data-row="${i}" aria-label="Пара для ${esc(r)}"><option value="">— выберите —</option>${q.choices.map((c, j) => `<option value="${j}" ${cur[i] === j ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('')}</div>`;
+    const { code, html } = answersHtml(q.rows, own());
+    return `<div class="match-list">${q.rows.map((r, i) => `<div class="match-row"><div class="left ${code ? '' : 'plain'}">${html[i]}</div>
+      <select class="input ${cur[i] !== undefined && cur[i] !== null ? 'filled' : ''}" data-row="${i}" aria-label="Пара для ${esc(r)}"><option value="">— выберите —</option>${q.choices.map((c, j) => `<option value="${j}" ${cur[i] === j ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`).join('')}</div>${doneBtn()}`;
   }
   return '';
 }
@@ -332,7 +344,7 @@ function renderQuestion() {
   if (q.type === 'code') { renderPractice(q, host); return; }
   host.className = 'stage-inner q-enter';
   host.innerHTML = `<div>${eyebrowHtml(q)}<h2 class="q-title">${rich(q.text)}</h2></div>
-    ${q.code ? `<div class="q-split"><div class="q-code">${codeWindow(q.code)}</div><div id="answerArea">${answerArea(q)}</div></div>` : `<div style="max-width:980px" id="answerArea">${answerArea(q)}</div>`}`;
+    ${q.code ? `<div class="q-split"><div class="q-code">${codeWindow(q.code, { lang: langOf(q) })}</div><div id="answerArea">${answerArea(q)}</div></div>` : `<div style="max-width:980px" id="answerArea">${answerArea(q)}</div>`}`;
   bindAnswer(q);
 }
 
@@ -417,6 +429,14 @@ function reportPaste(e, q) {
 // ───────────────────────── Практика
 const PREVIEW_WIDTHS = [390, 760, 1200];
 
+// Ссылка внутри страницы ученика (02.01): «#разделы» и «index.html» уводили рамку на сам тест, «Загружаю тест…» навсегда. Якоря теперь
+// прокручивают, свои файлы никуда не ведут, а ушла на чужой сайт: результат возвращается. База после doctype, иначе страница станет «старой»
+const inFrame = (html) => html.replace(/^(?:[^]*?<head(?:\s[^>]*)?>|(?:\s|<!--[^]*?-->)*(?:<!doctype[^>]*>)?)/i, (m) => m + '<base href="about:srcdoc">');
+function showPage(frame, html) {
+  frame.onload = () => { frame.onload = () => { if (frame.isConnected) showPage(frame, html); }; };
+  frame.srcdoc = inFrame(html);
+}
+
 function previewDoc(q, code) {
   if (q.mode === 'css') {
     const css = String(code || '').replace(/<\/style/gi, '<\\/style');
@@ -433,7 +453,7 @@ const fileOf = (q) => (q.mode === 'read' ? READ_FILE[q.lang] || 'код' : MODE_
 function renderPractice(q, host) {
   if (q.runnable || q.mode === 'read') return renderCodePractice(q, host);
   const code = S.answers[q.id] ?? q.starter ?? '';
-  const pw = Number(ls.get('mlp_pw')) || (q.mode === 'css' ? 760 : 1200);
+  const pw = Number(ls.get('mlp_pw')) || (matchMedia('(max-width: 760px)').matches ? 390 : q.mode === 'css' ? 760 : 1200);
   const k = S.items.filter((x) => x.type === 'code').indexOf(q) + 1;
   host.className = 'stage-inner top q-enter';
   host.innerHTML = `<div>
@@ -444,7 +464,7 @@ function renderPractice(q, host) {
     <div class="practice">
       <div class="stack">
         <div><span class="eyebrow" style="color:var(--muted)">Требования · каждое — равная доля</span>
-          <div class="req-list">${q.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><span>${richReq(r)}</span></div>`).join('')}</div>
+          <div class="req-list">${q.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><span>${rich(r)}</span></div>`).join('')}</div>
         </div>
         ${q.givenHtml ? `<details open><summary>Готовый HTML — менять не нужно</summary>${codeWindow(q.givenHtml, { lang: 'html', label: 'index.html · готово' })}</details>` : ''}
       </div>
@@ -478,7 +498,7 @@ function renderPractice(q, host) {
     value: code,
     lang: q.mode === 'css' ? 'css' : 'html',
     placeholder: q.mode === 'css' ? '/* Пишите CSS здесь */' : '<!-- Пишите HTML здесь -->',
-    onInput: (v) => { setAnswer(q.id, v, 1200); clearTimeout(pt); pt = setTimeout(() => { frame.srcdoc = previewDoc(q, v); }, 350); },
+    onInput: (v) => { setAnswer(q.id, v, 1200); clearTimeout(pt); pt = setTimeout(() => showPage(frame, previewDoc(q, v)), 350); },
     onPaste: (e) => reportPaste(e, q),
   });
   host.querySelector('.switches').addEventListener('click', (e) => {
@@ -491,10 +511,15 @@ function renderPractice(q, host) {
   });
   new ResizeObserver(layout).observe(stage);
   layout();
-  frame.srcdoc = previewDoc(q, editor.value);
+  showPage(frame, previewDoc(q, editor.value));
 }
 
 // Практика JS / TS: код запускается на сервере в песочнице — ученик видит консоль и страницу, но не результат критериев.
+// Условия функций в части задач записаны комментариями в начальном коде, и в окне редактора строки обрезаны (02.01): показываем и текстом
+const notesOf = (q) => {
+  const lines = (q.starter || '').split('\n').filter((l) => /^\/\/ /.test(l)).map((l) => l.slice(3));
+  return q.runnable && lines.some((l) => l.length > 50) ? '\n' + lines.join('\n').replace(/\n {3,}/g, ' ') : '';
+};
 // Режим read («исправьте код»: React, Node, NestJS) — тот же экран без запуска.
 function renderCodePractice(q, host) {
   const code = S.answers[q.id] ?? q.starter ?? '';
@@ -505,12 +530,12 @@ function renderCodePractice(q, host) {
   host.innerHTML = `<div>
       <span class="eyebrow">Практика ${k} / ${total} <span class="dim">· урок ${esc(String(lessonOf(q)))} · ~${q.minutes} мин · ${q.points} ${plural(q.points, "балл", "балла", "баллов")}</span></span>
       <h2 class="title">${esc(q.title)}</h2>
-      <p class="lead" style="margin-top:12px;white-space:pre-line">${rich(q.text)}</p>
+      <p class="lead" style="margin-top:12px;white-space:pre-line">${(q.text + notesOf(q)).split('\n').map(rich).join('\n')}</p>
     </div>
     <div class="practice">
       <div class="stack">
         <div><span class="eyebrow" style="color:var(--muted)">Требования · каждое — равная доля</span>
-          <div class="req-list">${q.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><span>${richReq(r)}</span></div>`).join('')}</div>
+          <div class="req-list">${q.requirements.map((r, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><span>${rich(r)}</span></div>`).join('')}</div>
         </div>
         ${q.starter ? `<details><summary>Начальный код, если стёрли его в редакторе</summary>${codeWindow(q.starter, { lang: q.lang || 'js', label: fileOf(q) })}</details>` : ''}
         ${q.page ? `<details><summary>HTML страницы — уже готов</summary>${codeWindow(q.page, { lang: 'html', label: 'index.html · готово' })}</details>` : ''}
@@ -528,7 +553,7 @@ function renderCodePractice(q, host) {
       </div>
     </div>`;
   const frame = $('#preview');
-  if (frame) frame.srcdoc = pageDoc(q.page);
+  if (frame) showPage(frame, pageDoc(q.page));
   const editor = createEditor($('#editorHost'), {
     value: code,
     lang: q.lang || 'js',
@@ -543,13 +568,16 @@ function renderCodePractice(q, host) {
     const out = $('#consoleOut'), box = $('#console');
     btn.disabled = true;
     out.textContent = 'Выполняется…';
+    const look = () => { if (box.isConnected) box.scrollIntoView({ block: 'nearest' }); }; // вывод был ниже экрана (02.01)
+    look();
     try {
       const r = await api('/api/exam/run', { method: 'POST', token, body: { itemId: q.id, code: editor.value } });
       const lines = [...r.logs];
       if (r.error) lines.push('⛔ ' + r.error);
       out.textContent = lines.length ? lines.join('\n') : '(код выполнился, в консоль ничего не выведено)';
       box.classList.toggle('has-error', !!r.error);
-      if (frame && r.html !== null) frame.srcdoc = pageDoc(r.html);
+      look();
+      if (frame && r.html !== null) showPage(frame, pageDoc(r.html));
     } catch (e) {
       if (e.finished) return renderDoneAfterFinish();
       out.textContent = e.message;
@@ -623,7 +651,7 @@ async function sendFinish() {
       await new Promise((r) => setTimeout(r, 2500));
     }
   }
-  toast('Не удалось связаться с сервером. Не закрывайте страницу и позовите преподавателя — ответы сохранены на устройстве.', 12000);
+  S.offline = toast('Не удалось связаться с сервером. Не закрывайте страницу и позовите преподавателя — ответы сохранены на устройстве.', 12000);
   S.finishing = false;
   // 25.12: «Завершить» снова нажимается, ответы продолжают сохраняться: раньше после обрыва кнопка оставалась выключенной
   const btn = $('#finishBtn');
@@ -697,25 +725,26 @@ function reviewItem(it, show) {
   const [st, cls] = STATUS_RU[it.status] || STATUS_RU.empty;
   let body = '';
   if (it.options) {
+    const { code, html } = answersHtml(it.options.map((o) => o.text), own());
     body = `<div class="rv-options">${it.options.map((o, i) => {
       const hidden = o.correct === null; // правильные ответы скрыты преподавателем
       const mark = hidden ? (o.picked ? 'picked' : '') : o.correct ? (o.picked ? 'ok' : 'miss') : (o.picked ? 'bad' : '');
       const sign = hidden ? (o.picked ? '●' : KEYS[i]) : o.picked && o.correct ? '✓' : o.picked ? '✕' : o.correct ? '✓' : KEYS[i];
-      return `<div class="rv-opt ${mark}"><span class="key">${sign}</span><span class="opt">${optHtml(o.text)}</span>${o.picked ? '<span class="tag">ваш ответ</span>' : o.correct ? '<span class="tag">правильно</span>' : ''}</div>`;
+      return `<div class="rv-opt ${mark}"><span class="key">${sign}</span><span class="opt${code ? ' is-code' : ''}">${html[i]}</span>${o.picked ? '<span class="tag">ваш ответ</span>' : o.correct ? '<span class="tag">правильно</span>' : ''}</div>`;
     }).join('')}</div>`;
   } else if (it.type === 'code') {
     body = `${it.studentCode ? codeWindow(it.studentCode, { lang: modeLang(it.mode), label: 'ваш код' }) : '<p class="note">Задание не выполнено.</p>'}
-      <div class="rv-checks">${it.checks.map((c) => `<div class="${c.ok ? 'ok' : 'bad'}"><span>${c.ok ? '✓' : '✕'}</span>${esc(c.label)}</div>`).join('')}</div>
+      <div class="rv-checks">${it.checks.map((c) => `<div class="${c.ok ? 'ok' : 'bad'}"><span>${c.ok ? '✓' : '✕'}</span><p>${rich(c.label)}</p></div>`).join('')}</div>
       ${it.solution ? `<details><summary>Как можно было решить</summary>${codeWindow(it.solution, { lang: modeLang(it.mode), label: 'пример решения' })}</details>` : ''}`;
   } else {
-    body = `<dl class="rv-ans"><dt>Ваш ответ</dt><dd class="${it.status === 'correct' ? 'ok' : 'bad'}">${it.given ? inlineCode(it.given) : '—'}</dd>
-      ${show && it.expected ? `<dt>Правильно</dt><dd class="ok">${inlineCode(it.expected)}</dd>` : ''}</dl>`;
+    body = `<dl class="rv-ans"><dt>Ваш ответ</dt><dd class="${it.status === 'correct' ? 'ok' : 'bad'}">${it.given ? answer(it.given) : '—'}</dd>
+      ${show && it.expected ? `<dt>Правильно</dt><dd class="ok">${answer(it.expected)}</dd>` : ''}</dl>`;
   }
   return `<article class="rv-item st-${it.status}" data-status="${it.status}">
     <div class="rv-head"><span class="eyebrow" style="margin:0">Вопрос ${it.n} <span class="dim">· урок ${it.lesson} · ${esc(it.topicTitle || '')}</span></span>
-      <span class="pill ${cls}">${st} · ${it.points} из ${it.max}</span></div>
+      <span class="pill ${cls}">${st} · ${num(it.points)} из ${num(it.max)}</span></div>
     <h3>${rich(it.text)}</h3>
-    ${it.code ? codeWindow(it.code) : ''}
+    ${it.code ? codeWindow(it.code, { lang: langOf(it) }) : ''}
     ${body}
     ${it.explain ? `<p class="rv-explain">💡 ${rich(it.explain)}</p>` : ''}
   </article>`;
@@ -723,18 +752,18 @@ function reviewItem(it, show) {
 
 function renderReview(st) {
   const r = st.review;
-  const first = st.fullName.split(' ')[1] || st.fullName;
+  const first = nameOf(st);
   const mistakes = r.items.filter((x) => x.status !== 'correct');
   let filter = mistakes.length ? 'mistakes' : 'all';
   app.innerHTML = `<div class="join-page" style="grid-template-rows:minmax(0,1fr) auto">
     <main class="stage"><div class="stage-inner top q-enter" style="max-width:980px">
       <div>
         <span class="eyebrow">Разбор ошибок · ${esc(st.sessionTitle)}</span>
-        <h1 class="display">${esc(first)},<br><span class="accent">${r.percent}% · ${esc(r.grade)}</span></h1>
-        <p class="lead" style="margin-top:14px">Набрано ${r.total} из ${r.max} баллов. Это только просмотр — изменить ответы нельзя, результат сохранён у преподавателя.</p>
+        <h1 class="display">${esc(first)},<br><span class="accent">${num(r.percent)}% · ${esc(r.grade)}</span></h1>
+        <p class="lead" style="margin-top:14px">Набрано ${num(r.total)} из ${num(r.max)} баллов. Это только просмотр — изменить ответы нельзя, результат сохранён у преподавателя.</p>
       </div>
       ${r.weak.length ? `<section><span class="eyebrow" style="color:var(--muted)">Что повторить в первую очередь</span>
-        <div class="instruction-rows">${r.weak.slice(0, 8).map((k, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p><b>${esc(k.title)}</b> — ${k.percent}%. ${esc(k.advice)}</p></div>`).join('')}</div></section>` : '<div class="callout">Все темы на уровне 60% и выше — отличный результат.</div>'}
+        <div class="instruction-rows">${r.weak.slice(0, 8).map((k, i) => `<div><span class="step-num">${String(i + 1).padStart(2, '0')}</span><p><b>${esc(k.title)}</b> — ${num(k.percent)}%. ${esc(k.advice)}</p></div>`).join('')}</div></section>` : '<div class="callout">Все темы на уровне 60% и выше — отличный результат.</div>'}
       ${r.showAnswers ? '' : '<div class="callout orange">Правильные ответы преподаватель разберёт на уроке. Здесь видно, где были ошибки.</div>'}
       <div class="row rv-tabs" role="tablist">
         <button class="text-btn" data-f="mistakes" aria-pressed="${filter === 'mistakes'}">Ошибки и пропуски · ${mistakes.length}</button>

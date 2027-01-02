@@ -218,3 +218,18 @@ test('итог тестирования идёт в навыки: вопрос �
   assert.ok(weak && weak.percent === 0, `слабый навык — тот, где ошиблись (${skill})`);
   assert.ok(r.asked > 20, 'по навыкам тестирования у группы есть ответы');
 });
+
+// 02.01 (находки 140, 144): «Чек в кафе» в тестировании 4 подписан «урок undefined»; один код с одним ответом под двумя формулировками в одном варианте
+test('у каждого задания варианта назван урок; одинаковых вопросов в варианте нет', () => {
+  for (const b of KIT) for (let n = 0; n < 200; n++) {
+    const layout = sampleLayout(b, `same-${n}`), seen = new Set();
+    layout.items.forEach((e, i) => {
+      const it = publicItem(b, e, i), q = b.itemById[e.id];
+      assert.ok(it.lesson && it.topicTitle, `${b.id}: ${e.id} без урока`);
+      if (q.type === 'code' || !q.code) return;
+      const key = [q.topic, q.code.trim(), ...[].concat(q.correct).map((k) => q.options[k])].join('|');
+      assert.ok(!seen.has(key), `${b.id}: ${e.id} повторяет другой вопрос варианта`);
+      seen.add(key);
+    });
+  }
+});

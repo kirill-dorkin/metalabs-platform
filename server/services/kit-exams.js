@@ -130,6 +130,8 @@ function build(P, id) {
     checkSkills: { ...Object.assign({}, ...old.bases.map((b) => b.checkSkills)), ...checkSkills },
     solutions: { ...Object.assign({}, ...old.bases.map((b) => b.solutions)), ...solutions },
   });
+  // задача повторения бывает с урока вне тестирования («Чек в кафе», JavaScript #7): иначе в разборе «урок undefined» (02.01)
+  for (const { topic: l } of practice) bank.topicById[l] ??= { id: l, title: P.lessons[l].title, lesson: P.lessons[l].name };
   // прежний состав: задачи и темы старых попыток остаются проверяемыми и подписанными
   for (const p of old.items.filter((x) => x.type === 'code')) bank.itemById[p.id] ??= p;
   for (const t of old.topics) bank.topicById[t.id] ??= t;

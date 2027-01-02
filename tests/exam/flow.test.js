@@ -216,19 +216,44 @@ test('вход закрыт: разбор и разрешённый второй
   const check = async (device) => (await call('POST', '/api/exam/check-code', { code: s.code, device })).data;
   const a = (await call('POST', '/api/exam/join', { ...who, device: 'one' })).data.token;
   const st = (await call('POST', '/api/exam/start', {}, { token: a })).data, task = st.items.find((q) => q.runnable);
+  assert.equal(st.callName, 'Тимур', 'обращение по имени, как в кабинете (02.01)');
   assert.equal((await call('POST', '/api/exam/run', { itemId: task.id, code: 'while (true) {}' }, { token: a })).data.error, 'Код выполнялся слишком долго (возможно, бесконечный цикл).');
   assert.equal((await call('POST', '/api/exam/event', { type: 'ping' }, { token: a })).data.finished, undefined);
   await call('PATCH', `/api/teacher/sessions/${s.id}`, { status: 'closed' });
   assert.deepEqual([(await check('two')).open, (await check('two')).back, (await check('one')).back], [false, false, true], 'чужому телефону вход закрыт, своему нет');
   const id = (await (await getDb()).get('SELECT id FROM exam_attempts WHERE token = ?', [a])).id;
   await call('POST', `/api/teacher/exam-attempts/${id}/allow-relogin`, {});
-  assert.equal((await check('two')).back, true, 'учитель разрешил другое устройство');
+  assert.deepEqual([(await check('two')).back, (await check('two')).review], [true, false], 'учитель разрешил другое устройство: там продолжится тест');
   const b = (await call('POST', '/api/exam/join', { ...who, device: 'two' })).data.token;
   assert.ok(b);
   await call('POST', `/api/teacher/sessions/${s.id}/finish-all`);
   assert.equal((await call('POST', '/api/exam/event', { type: 'ping' }, { token: b })).data.finished, true);
   assert.equal((await check('two')).back, false);
   await call('PATCH', `/api/teacher/sessions/${s.id}`, { reviewOpen: true });
-  assert.equal((await check('three')).back, true, 'разбор открыт');
+  const back = await check('three');
+  assert.deepEqual([back.back, back.review], [true, true], 'разбор открыт, и вход говорит, что это разбор, а не тест (02.01)');
   assert.equal((await call('POST', '/api/exam/join', { ...who, device: 'three' })).data.review, true);
+});
+
+// 02.01 (общий компьютер): «выйти» посреди теста меняет номер устройства, и тот же ученик за тем же компьютером упирался в «открыт на другом устройстве»
+test('вышел посреди теста и вошёл снова в том же браузере: тест продолжается, ответы на месте; чужому ключ не помогает', async () => {
+  await call('POST', '/api/teacher/login', { password: 'secret-pass' });
+  const s = (await call('POST', '/api/teacher/sessions', { title: 'Вышел и вернулся', durationMin: 60, block: 'js' })).data;
+  const who = { code: s.code, lastName: 'Садыров', firstName: 'Марат', confirm: true }, join = (x) => call('POST', '/api/exam/join', { ...who, ...x });
+  const a = (await join({ device: 'pc' })).data.token;
+  const st = (await call('POST', '/api/exam/start', {}, { token: a })).data, q = st.items.find((x) => x.type === 'single');
+  await call('PUT', '/api/exam/answers', { answers: { [q.id]: 1 }, rev: Date.now() }, { token: a });
+  assert.equal((await join({ device: 'pc-new' })).status, 409, 'без ключа этого браузера: только с разрешения преподавателя');
+  const other = (await join({ lastName: 'Иманова', firstName: 'Сезим', device: 'pc-new', had: [a] })).data.token;
+  assert.ok(other && other !== a, 'другой ученик за этим компьютером получает свой тест');
+  await call('PATCH', `/api/teacher/sessions/${s.id}`, { status: 'closed' });
+  assert.equal((await call('POST', '/api/exam/check-code', { code: s.code, device: 'pc-new2' })).data.back, false);
+  assert.equal((await call('POST', '/api/exam/check-code', { code: s.code, device: 'pc-new2', had: [a] })).data.back, true, 'вход закрыт, а свой тест идёт');
+  assert.equal((await join({ device: 'pc-new2', had: ['чужой', a] })).data.token, a);
+  assert.equal((await call('GET', '/api/exam/state', null, { token: a })).data.answers[q.id], 1);
+  // учитель перевёл тест на другой телефон: старый ключ тест назад не забирает
+  const id = (await (await getDb()).get('SELECT id FROM exam_attempts WHERE token = ?', [a])).id;
+  await call('POST', `/api/teacher/exam-attempts/${id}/allow-relogin`, {});
+  assert.notEqual((await join({ device: 'phone' })).data.token, a);
+  assert.equal((await join({ device: 'pc-new2', had: [a] })).status, 409);
 });

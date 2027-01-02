@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/app/app.css">
+  <script>/* файл скрипта не загрузился: «Загружаю…» не висит вечно (02.01); одна и та же строка в me, quiz/test, project, practice */
+    addEventListener('error', function (e) { var b = e.target.type === 'module' && document.querySelector('.ml-boot, .ml-wait'); if (b) b.innerHTML = 'Не получилось загрузить: проверьте интернет <button type="button" class="action secondary pr-btn" onclick="location.reload()">Обновить</button>'; }, true);</script>
 </head>
 <body>
   <div id="app"><div class="ml-boot" role="status"><img src="/app/logo.svg" alt="" width="44" height="47">Загружаю тест…</div></div>

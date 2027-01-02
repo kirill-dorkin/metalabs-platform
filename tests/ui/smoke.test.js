@@ -942,6 +942,56 @@ ui('итоговый тест: связь пропала на «Завершит
   } finally { await back(); await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await wide(); }
 });
 
+// 02.01 (проход учеником): ссылка в своей же странице уводила окно результата на «Загружаю тест…», на телефоне нечем было перейти дальше,
+// а тест, открытый на втором телефоне, на первом молча терял ответы
+ui('итоговый тест с телефона: ссылки в окне результата, «Готово», «Вернуться позже», окно «Завершить» держит Tab, второй телефон назван', async () => {
+  const exam = await import('../../server/services/exam.js');
+  const s = await call('POST', '/api/teacher/sessions', { title: 'Вёрстка с телефона', durationMin: 60, block: 'html' });
+  const who = { code: s.code, lastName: 'Итогова', firstName: 'Нуриза', confirm: true, manual: true }, a = await exam.join({ ...who, device: 'ui-e1' });
+  const items = (await exam.startAttempt(a.token)).items, at = (f) => items.findIndex(f);
+  const go = async (i) => { await waitFor('!/сохраняем/.test(document.querySelector("#saveState")?.textContent || "")'); await evaluate(`localStorage.setItem('mlp_cur_${a.token}', '${i}')`); await open('/exam/test', { teacher: false }); assert.ok(await waitFor('document.querySelector("#timer")')); };
+  const n = () => evaluate('Number(document.querySelector("#qHost .eyebrow").textContent.match(/\\d+/)[0])');
+  try {
+    await phone(390);
+    await open('/exam/', { teacher: false });
+    await evaluate('localStorage.clear()');
+    // неверный код и сразу новый: набор идёт с первой клетки
+    await evaluate("(() => { const b = [...document.querySelectorAll('#otp input')]; b.forEach((x) => { x.value = '0'; }); b[5].focus(); b[5].dispatchEvent(new Event('input', { bubbles: true })); })()");
+    assert.ok(await waitFor('document.querySelector("#err1").textContent && document.activeElement === document.querySelector("#otp input")'), 'курсор в первой клетке');
+    await evaluate(`localStorage.setItem('mlp_token', '${a.token}')`);
+    const text = at((q) => q.type === 'text');
+    await go(text);
+    await tap('[data-done]');
+    assert.equal(await n(), text + 2, '«Готово» у вопроса с вводом ответа');
+    await tap('#flagBtn');
+    assert.equal(await n(), text + 3, '«Вернуться позже» ведёт дальше');
+    await go(at((q) => q.type === 'order'));
+    const top = 'document.querySelector("#orderOk").getBoundingClientRect().top - document.querySelector("#qHost").getBoundingClientRect().top', was = await evaluate(top);
+    await tap('[data-down]');
+    assert.equal(await evaluate(top), was, 'после перестановки кнопка на месте');
+    await go(at((q) => q.mode === 'html'));
+    assert.equal(await evaluate('document.querySelector(".switch[aria-pressed=true]").textContent'), '390px', 'на телефоне результат в ширине телефона');
+    await evaluate(`(() => { const t = document.querySelector('#editorHost textarea'); t.value = '<!doctype html><a href="index.html">Главная</a>'; t.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    assert.ok(await waitFor('document.querySelector("#preview").srcdoc.startsWith(\'<!doctype html><base href="about:srcdoc">\')'), 'ссылки остаются в окне результата, а страница в обычном режиме');
+    // Tab не уходит под окно
+    await evaluate('document.querySelector("#finishBtn").click()');
+    await waitFor('document.querySelector(".overlay [data-r]")');
+    const tab = (shift) => evaluate(`(() => { const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: ${shift}, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return e.defaultPrevented && !!document.activeElement.closest('.overlay'); })()`);
+    await evaluate('[...document.querySelectorAll(".overlay button")].at(-1).focus()');
+    assert.ok(await tab(false), 'с последней кнопки на первую');
+    assert.ok(await tab(true), 'и обратно');
+    await evaluate('document.querySelector(".overlay [data-r=\\"0\\"]").click()');
+    // учитель разрешил второй телефон
+    await go(at((q) => q.type === 'single'));
+    const row = await (await (await import('../../server/db.js')).getDb()).get('SELECT id FROM exam_attempts WHERE token = ?', [a.token]);
+    await call('POST', `/api/teacher/exam-attempts/${row.id}/allow-relogin`, {});
+    await exam.join({ ...who, device: 'ui-e2' });
+    await tap('.option');
+    assert.ok(await waitFor('/Тест открыт на другом устройстве/.test(document.body.innerText)'), 'сказано словами');
+    assert.deepEqual(errors(), []);
+  } finally { await evaluate('localStorage.clear()'); await wide(); }
+});
+
 ui('автопроверка практики на трансляции: ученик нажимает «Проверить работу», выбирает файл — шаги ✓ и попытка записана', async () => {
   // ученик уже вошёл в прошлом тесте (то же устройство); преподаватель переключил на слайд практики урока
   const { lessonPlan } = await import('../../server/services/pace.js');
@@ -1550,10 +1600,15 @@ ui('общий компьютер: личная ссылка другого уч
 ui('файл скрипта не загрузился: «Не получилось загрузить» и «Обновить» в кабинете, тесте, проекте и практике', async () => {
   await cdp('Network.enable'); await cdp('Network.setCacheDisabled', { cacheDisabled: true });
   try {
-    for (const [url, file] of [['/me/?k=' + 'x'.repeat(24), '/me/learn.js'], ['/quiz/test', '/quiz/test.js'], ['/project/?l=js/14', '/project/project.js'], ['/practice/?l=js/14&p=joint', '/practice/practice.js']]) {
+    for (const [url, file] of [['/me/?k=' + 'x'.repeat(24), '/me/learn.js'], ['/quiz/test', '/quiz/test.js'], ['/exam/test', '/exam/test.js'], ['/project/?l=js/14', '/project/project.js'], ['/practice/?l=js/14&p=joint', '/practice/practice.js']]) {
       await cdp('Network.setBlockedURLs', { urls: ['*' + file + '*'] });
       await open(url, { teacher: false });
       assert.ok(await waitFor('/Не получилось загрузить: проверьте интернет/.test(document.querySelector(".ml-boot, .ml-wait")?.innerText || "") && document.querySelector(".ml-boot button, .ml-wait button").getBoundingClientRect().height > 0'), url);
+    }
+    for (const [url, file, err] of [['/quiz/', '/quiz/join.js', '#err'], ['/exam/', '/exam/join.js', '#err1']]) { // здесь форма, а не «Загружаю…»
+      await cdp('Network.setBlockedURLs', { urls: ['*' + file + '*'] });
+      await open(url, { teacher: false });
+      assert.ok(await waitFor(`/Не получилось загрузить/.test(document.querySelector("${err}").innerText) && document.querySelector("${err} button")`), url);
     }
   } finally { await cdp('Network.setBlockedURLs', { urls: [] }); await cdp('Network.setCacheDisabled', { cacheDisabled: false }); }
 });

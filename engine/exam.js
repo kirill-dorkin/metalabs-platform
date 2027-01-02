@@ -122,7 +122,9 @@ export function sampleLayout(bank, seed, { passed = null } = {}) {
   const fresh = S.fresh.filter(ok), again = S.again.filter(ok);
   const byLesson = new Map();
   for (const q of bank.active) if (!q.retired && ok(q.topic)) (byLesson.get(q.topic) || byLesson.set(q.topic, []).get(q.topic)).push(q);
-  for (const [l, list] of byLesson) byLesson.set(l, shuffledIndexes(list.length, rand).map((i) => list[i]));
+  // один и тот же код с тем же ответом под двумя формулировками («В каком порядке выведутся буквы?»): в варианте один из них (02.01)
+  const same = (q) => q.code && q.code.trim() + '|' + [].concat(q.correct).map((i) => q.options?.[i]).join('|');
+  for (const [l, list] of byLesson) { const seen = new Set(); byLesson.set(l, shuffledIndexes(list.length, rand).map((i) => list[i]).filter((q) => !q.code || !seen.has(same(q)) && seen.add(same(q)))); }
   // по кругу: в каждом круге по вопросу с урока, уроки круга в случайном порядке (остаток делится случайно, а не первым урокам)
   const take = (lessons, n) => {
     const out = [], left = lessons.filter((l) => byLesson.get(l)?.length).map((l) => ({ l, k: 0 }));
@@ -360,7 +362,7 @@ export const GRADES = [
   { min: 85, label: 'Отлично', short: '5', level: 'Высокий' },
   { min: 70, label: 'Хорошо', short: '4', level: 'Средний' },
   { min: 50, label: 'Удовлетворительно', short: '3', level: 'Базовый' },
-  { min: 0, label: 'Не сдал', short: '2', level: 'Низкий' },
+  { min: 0, label: 'Не сдано', short: '2', level: 'Низкий' },
 ];
 
 export function gradeFor(percent) {
