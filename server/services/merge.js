@@ -227,13 +227,17 @@ export async function restudy(studentId, toGroupId, by = null, now = Date.now(),
   const id = groups.uid();
   await db.tx(async () => {
     await db.run(`INSERT INTO students (id, group_id, last_name, first_name, middle_name, full_name, name_key, study_mode, archived, created_at, joined_at, pin,
-      phone, birth_date, parent_name, parent_phone, enrolled_at, aim, chose, chose_note)
-      SELECT ?, ?, last_name, first_name, middle_name, full_name, name_key, study_mode, 0, ?, ?, ?, phone, birth_date, parent_name, parent_phone, enrolled_at, aim, chose, chose_note
+      phone, birth_date, parent_name, parent_phone, enrolled_at, aim, chose, chose_note, mode_set)
+      SELECT ?, ?, last_name, first_name, middle_name, full_name, name_key, study_mode, 0, ?, ?, ?, phone, birth_date, parent_name, parent_phone, enrolled_at, aim, chose, chose_note, mode_set
       FROM students WHERE id = ?`, [id, into.id, now, now, pin, s.id]);
     if (!Number(s.archived)) await db.run("UPDATE students SET archived = 1, left_reason = 'done', left_note = NULL, left_at = ? WHERE id = ?", [now, s.id]);
     await db.run('UPDATE student_accounts SET student_id = ? WHERE student_id = ?', [id, s.id]);
     await db.run('UPDATE crm_codes SET student_id = ? WHERE student_id = ?', [id, s.id]);
     await db.run('UPDATE student_reviews SET student_id = ? WHERE student_id = ?', [id, s.id]); // отзыв и ответ на него — в кабинете, где ученик теперь (27.12)
+    // личная ссылка и входы (телефон, приложение) ведут в новую запись: раньше ученик открывал кабинет, где курс закончен (02.01)
+    await db.run('UPDATE students SET report_token = NULL WHERE id = ?', [s.id]);
+    await db.run('UPDATE students SET report_token = ? WHERE id = ?', [s.report_token || null, id]);
+    await db.run("UPDATE app_sessions SET subject = replace(subject, ?, ?) WHERE kind = 'student' AND subject LIKE ?", [s.id, id, s.id + '~%']);
     await history.add(db, { studentId: id, kind: 'restudy', from: s.group_id, to: into.id, other: s.id, reason: W.reason, note: W.note, by }, now);
   }).finally(() => { groups.forgetGroup(into.id); groups.forgetGroup(s.group_id); });
   await groups.forgetDevices(s.id);

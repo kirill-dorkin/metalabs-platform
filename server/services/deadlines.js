@@ -9,6 +9,7 @@ import { scheduledSlots } from './attendance.js';
 import { changes } from './sessions.js';
 import * as settings from './settings.js';
 import * as groups from './groups.js';
+import { onPlatform } from './program.js';
 
 const HOUR = 3600_000, DAY = 24 * HOUR;
 const NEAR = 3 * HOUR;   // занятие началось не минута в минуту: трансляция рядом с парой — это она и есть
@@ -19,7 +20,6 @@ const REAL = 10 * 60_000; // трансляция короче — проба, �
 export let DEADLINE_SINCE = Date.UTC(2026, 11, 28) - 6 * HOUR; // 28.12.2026, полночь по Бишкеку
 export const setDeadlineSince = (t) => { DEADLINE_SINCE = t; }; // для тестов
 
-const onPlatform = (l) => l.done && l.date && ['meeting', 'nobroadcast', 'joined'].includes(l.source);
 
 // Сроки по урокам группы: Map урок → когда начнётся (началось) следующее занятие. p — программа группы (program.js)
 export async function ofGroup(group, p, now = Date.now()) {
@@ -49,5 +49,6 @@ export async function ofGroup(group, p, now = Date.now()) {
 export async function ofLesson(st, group, p, lessonId, now = Date.now()) {
   const id = canon(lessonId), l = p.tracks.flatMap((t) => t.lessons).find((x) => canon(x.id) === id);
   if (!l || !onPlatform(l) || !groups.wasIn(st, l.date)) return null;
-  return (await ofGroup(group, p, now)).get(id) ?? null;
+  const t = (await ofGroup(group, p, now)).get(id) ?? null;
+  return groups.isAway(st, t) ? null : t; // срок пришёлся на заморозку (02.01)
 }

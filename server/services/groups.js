@@ -95,8 +95,12 @@ const studentView = (r, devices = 0) => ({
 // урок «его»: ученик уже был в группе (порог «день после урока») и не был тогда в заморозке. Одно правило для журнала, оценок и «Требует внимания»
 export const wasIn = (st, at) => {
   const joined = st.joinedAt || st.createdAt || 0;
-  return !at || !joined || (joined <= at + 864e5 && !(st.away || []).some(([a, b]) => at > a && at < b));
+  // stays — прежние дни в этой же группе: перевели и вернули (02.01)
+  return !at || !joined || ((joined <= at + 864e5 || (st.stays || []).some(([a, b]) => a <= at + 864e5 && at < b)) && !isAway(st, at));
 };
+export const isAway = (st, at) => !!at && (st.away || []).some(([a, b]) => at > a && at < b);
+// сколько из времени a…b ученик был на заморозке или не в группе
+export const awayMs = (st, a, b) => (st.away || []).reduce((s, [x, y]) => s + Math.max(0, Math.min(b, y) - Math.max(a, x)), 0);
 const byName = (a, b) => a.fullName.localeCompare(b.fullName, 'ru');
 
 async function insertStudent(db, groupId, p, mode, taken = new Set()) {
@@ -154,8 +158,9 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     : {};
   // дни, когда ученика не было в группе (заморозка и возврат): служебное, в ответы не уходит
   let movedOut = [], awayMap = new Map();
-  const withAway = (v) => Object.defineProperty(v, 'away', { value: awayMap.get(v.id) || [], enumerable: false });
-  const here = students.filter((s) => !Number(s.archived)).map((s) => s.id);
+  // и тот, кто заморожен или ушёл сейчас: с этого дня и дальше (02.01: пока стояла заморозка, копились долги)
+  const withAway = (v) => Object.defineProperties(v, { away: { value: [...(awayMap.get(v.id) || []), ...(v.archived && v.leftAt ? [[v.leftAt, Infinity]] : [])] },
+    stays: { value: movedOut.filter((m) => m.id === v.id && m.fromGroup === v.groupId).map((m) => [m.since, m.movedAt]) } });
   try {
     const mv = await movesP;
     if (mv.length) {
@@ -165,7 +170,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
     }
   } catch { movedOut = []; } // таблицы ещё нет
   // дни, когда ученика не было в группе (заморозка и возврат): и у тех, кого потом перевели (27.12). Служебное, в ответы не уходит
-  awayMap = await history.awayOf(db, [...new Set([...here, ...movedOut.map((s) => s.id)])]);
+  awayMap = await history.awayOf(db, [...new Set([...students.map((s) => s.id), ...movedOut.map((s) => s.id)])]);
   movedOut.forEach(withAway);
   // фамилия и имя, которые есть у действующих учеников в нескольких группах: старые записи по ним не относим ни к одной
   const shared = await sharedP;
@@ -181,6 +186,7 @@ async function load(db, rows, { withArchived = false, withDevices = false } = {}
       students: active, count: active.length, roster: active.map((s) => s.fullName), pendingInvites: pending[r.id] || 0,
       ...(withArchived ? { archivedStudents: all.filter((s) => s.archived) } : {}),
     };
+    Object.defineProperty(g, 'nextMoved', { value: r.next_moved ? JSON.parse(r.next_moved) : null, enumerable: false }); // sessions.js withNews: для кабинета ученика
     Object.defineProperty(g, 'sharedKeys', { value: shared, enumerable: false }); // служебное, в ответы не уходит
     // ушедшие из группы (объединение): для прошлых занятий этой группы — они тогда были в ней
     Object.defineProperty(g, 'movedOut', { value: movedOut.filter((x) => x.fromGroup === r.id), enumerable: false });
@@ -351,7 +357,7 @@ export async function setJoint(id, partnerId) {
 }
 export async function setStart(id, at) {
   const db = await getDb();
-  await db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, String(id)]);
+  await (await import('./sessions.js')).withNews([String(id)], () => db.run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, String(id)]));
   forgetGroup(String(id));
 }
 // room: undefined — аудиторию не трогать; null — снять; номер — только в смене и только свободный. Связанная группа в той же смене
@@ -359,7 +365,8 @@ export async function setStart(id, at) {
 export async function setSchedule(id, schedule, room) {
   const g = await get(id);
   const clean = cleanSchedule(schedule);
-  if (!g.archived) await roomFree(clean, g.id);
+  const p = !g.archived && g.jointWith ? await find(g.jointWith) : null, pair = p && !p.archived ? p : null;
+  if (!g.archived) { await roomFree(clean, g.id); await extrasFree([g, pair].filter(Boolean), clean); }
   const db = await getDb();
   let r = room === undefined ? g.room : room ? String(room) : null;
   if (!clean.length || (room === undefined && slotOf(g.schedule)?.id !== slotOf(clean)?.id)) r = null; // нет пар или другая смена без выбора — аудитория не указана
@@ -370,15 +377,31 @@ export async function setSchedule(id, schedule, room) {
     const x = (await slots(g.id)).find((y) => y.id === s.id).rooms.find((y) => y.id === r);
     if (!x.free && !g.archived) throw new HttpError(409, x.by ? `Аудитория ${r} в это время занята: «${x.by}»` : 'В это время обе аудитории заняты: выберите другое', { field: 'room' });
   }
-  await db.run('UPDATE study_groups SET schedule = ?, room = ? WHERE id = ?', [JSON.stringify(clean), r, g.id]);
-  const p = g.jointWith && await find(g.jointWith);
-  if (p && r && room !== undefined && slotOf(p.schedule)?.id === slotOf(clean)?.id) { await db.run('UPDATE study_groups SET room = ? WHERE id = ?', [r, p.id]); forget(p.id); }
-  forget(g.id);
-  const saved = await get(g.id);
-  const ses = await import('./sessions.js');
-  await ses.rescheduled(saved); // отмены и переносы прежнего расписания
+  const ses = await import('./sessions.js'), both = [g, pair].filter(Boolean);
+  await ses.withNews(both.map((x) => x.id), async () => {
+    // группы учатся вместе: занятие одно, поэтому и расписание с аудиторией меняются у обеих (02.01: вторая ждала урок в старое время)
+    for (const x of both) {
+      const keep = x !== g && room === undefined && slotOf(x.schedule)?.id === slotOf(clean)?.id;
+      await db.run('UPDATE study_groups SET schedule = ?, room = ? WHERE id = ?', [JSON.stringify(clean), keep ? x.room : r, x.id]);
+      forget(x.id);
+    }
+    for (const x of both) await ses.rescheduled(await get(x.id)); // отмены и переносы прежнего расписания
+  });
   await ses.syncSubs(); // подмены на прежнее время
-  return saved;
+  return get(g.id);
+}
+// Новая пара не встаёт на назначенное доп. занятие учеников или учителя группы: то же правило, что у переноса (sessions.js assertFree)
+async function extrasFree(list, clean) {
+  const { LEN } = await import('./extra.js'), { scheduledSlots } = await import('./attendance.js'), { holidays, isOff } = await import('./settings.js');
+  const now = Date.now(), hol = await holidays(), PAIR = 90 * 60_000;
+  const rows = await (await getDb()).all(`SELECT e.at, e.teacher_id, s.full_name, s.group_id, s.archived FROM extra_lessons e JOIN students s ON s.id = e.student_id WHERE e.status = 'planned' AND e.at > ?`, [now]);
+  for (const e of rows) {
+    const at = Number(e.at), kid = !Number(e.archived) && list.some((g) => g.id === e.group_id);
+    if (!kid && !list.some((g) => g.teacherId && g.teacherId === e.teacher_id)) continue;
+    if (!scheduledSlots(clean, at - PAIR + 1, at + LEN).some((t) => !isOff(hol, t))) continue;
+    const when = new Date(at).toLocaleString('ru-RU', { timeZone: process.env.APP_TZ || 'Asia/Bishkek', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    throw new HttpError(409, `На новое время уже назначено доп. занятие: ${kid ? e.full_name : 'у преподавателя группы'}, ${when}. Сначала перенесите его`, { field: 'schedule' });
+  }
 }
 
 export async function update(id, { title, roster, archived }) {

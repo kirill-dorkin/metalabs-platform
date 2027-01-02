@@ -12,6 +12,7 @@ import { lessonMeetings, isLesson, bestCell } from './attendance.js';
 import { hasTest, submissionsOf } from './work.js';
 import { lessonPolls, studentPolls } from './pollstats.js';
 import { studentsTable } from './students.js';
+import { passedBefore } from './program.js';
 import { canon } from '../../engine/lessons.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{22}$/;
@@ -32,7 +33,7 @@ export function signals(r) {
   }
   if (p && p.none) out.push([`не ответил на ${p.none} ${p.none === 1 ? 'вопрос' : 'вопроса'}`, 'mid']);
   if (p && p.guess) out.push(['похоже, угадывал', 'mid']);
-  const pr = r.practice && Object.values(r.practice).filter(Boolean);
+  const pr = r.practice && Object.entries(r.practice).filter(([k, x]) => x && k !== 'solo').map(([, x]) => x); // дополнительное по желанию: недоделанным не бывает (02.01)
   if (pr && pr.length && pr.some((x) => x.total && x.done < x.total)) out.push(['практика не доделана', 'mid']);
   if (r.test) { if (!r.test.passed) out.push([`тест ${r.test.best}% — ниже порога`, 'bad']); }
   else if (a && a.status !== 'absent' && !r.live && hasTest(r.lessonId)) out.push(['тест после урока не проходил', 'mid']);
@@ -128,7 +129,8 @@ export async function reportLink(studentId, { renew = false } = {}) {
 }
 
 // Что видит ученик и родитель: только этот ученик; ни кодов, ни телефонов, ни адресов, ни «почему» отметки
-export async function personalReport(token) {
+// own — пройденное в прежних группах (program.passedBefore): запись урока, на котором ученик был до перевода, остаётся у него
+export async function personalReport(token, own = null) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
   const db = await getDb();
   const r = await db.get('SELECT id FROM students WHERE report_token = ?', [String(token)]);
@@ -137,7 +139,8 @@ export async function personalReport(token) {
   const rep = await studentReport(r.id);
   const rows = await studentLessons(rep);
   // запись урока группы (22.11, docs/TZ.md 3.5): ссылки частей у каждого урока
-  if (rep.group?.id) await Promise.all(rows.map(async (x) => { x.recording = (await recordings.shown(rep.group.id, x.lessonId)).parts.map((p) => p.url); }));
+  const was = own || await passedBefore(r.id);
+  if (rep.group?.id) await Promise.all(rows.map(async (x) => { x.recording = await recordings.ofStudent(rep.group.id, was.get(x.lessonId)?.groupId, x.lessonId); }));
   const sum = rep.attendance.summary;
   const scored = rows.reduce((n, x) => n + (x.polls?.scored || 0), 0), right = rows.reduce((n, x) => n + (x.polls?.right || 0), 0);
   return {

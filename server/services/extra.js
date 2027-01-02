@@ -155,10 +155,16 @@ export async function upcomingOfStudent(studentId, now = Date.now()) {
   return rows.map((r) => { const v = view(r, n); return { at: v.at, minutes: v.minutes, teacher: v.teacher.name, place: v.place, topic: v.topic }; });
 }
 
-// кабинет ученика: снятые и перенесённые, время которых ещё не прошло. Раньше строка пропадала без следа (02.01)
+// кабинет ученика: снятые и перенесённые, время которых ещё не прошло. Раньше строка пропадала без следа (02.01).
+// Перенесли дважды — одна строка: с первого времени на последнее; последнее сняли — отменено оно
 export async function goneOfStudent(studentId, now = Date.now()) {
-  return (await (await getDb()).all("SELECT at, moved_to_at FROM extra_lessons WHERE student_id = ? AND status IN ('moved', 'cancelled') AND at > ? ORDER BY at", [studentId, now]))
-    .map((r) => ({ extra: true, slot: Number(r.at), to: r.moved_to_at ? Number(r.moved_to_at) : null }));
+  const rows = await (await getDb()).all('SELECT id, at, status, moved_to FROM extra_lessons WHERE student_id = ? ORDER BY at', [studentId]);
+  const by = new Map(rows.map((r) => [r.id, r])), next = new Set(rows.map((r) => r.moved_to).filter(Boolean)), since = now - LEN;
+  return rows.filter((r) => !next.has(r.id) && ['moved', 'cancelled'].includes(r.status)).map((first) => {
+    let last = first;
+    while (last.status === 'moved' && by.has(last.moved_to)) last = by.get(last.moved_to);
+    return last.status === 'cancelled' ? { extra: true, slot: Number(last.at), to: null } : { extra: true, slot: Number(first.at), to: Number(last.at) };
+  }).filter((x) => Math.max(x.slot, x.to || 0) > since && x.slot !== x.to);
 }
 
 // кабинет преподавателя: его назначенные доп. занятия (с именем ученика)

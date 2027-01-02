@@ -7,7 +7,7 @@ import * as live from './live.js';
 import * as sessions from './sessions.js';
 import * as practice from './practice.js';
 import * as recordings from './recordings.js';
-import { program, passedLinks, lessonName, lessonTitle, heldLessons, isIntro } from './program.js';
+import { program, passedLinks, passedBefore, beforeJoin, onPlatform, lessonName, lessonTitle, heldLessons, isIntro } from './program.js';
 
 // тема урока без «JavaScript #14.» (название показывается отдельно)
 const topic = (id) => lessonTitle(id).replace(/^.*?#\d+\.\s*/, ''); // по «#N.», а не по первой точке: у «Node.js #1. …» точка есть в самом названии
@@ -16,6 +16,8 @@ import { excuse as excuseFor } from './attendance.js';
 import { checkLeave } from '../../web/app/validate.js';
 import { houseOf, incomeOf, KINDS } from './house.js';
 import * as grades from './grades.js';
+import * as deadlines from './deadlines.js';
+import { dayOf as schoolDay } from './settings.js';
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 // следующий урок ищем и за длинными каникулами, и у группы со стартом через месяц: за 14 дней кабинет писал «уроков нет», а срок
@@ -24,7 +26,7 @@ const AHEAD = 120;
 
 export async function studentOf(token) {
   if (!TOKEN_RE.test(String(token || ''))) throw new HttpError(404, 'Ссылка не найдена');
-  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak, archived, left_reason, exit_at, left_at FROM students WHERE report_token = ?', [String(token)]);
+  const r = await (await getDb()).get('SELECT id, group_id, first_name, pin, goal, goal_kind, house_stage, visit_day, visit_streak, joined_at, created_at, archived, left_reason, exit_at, left_at FROM students WHERE report_token = ?', [String(token)]);
   if (!r) throw new HttpError(404, 'Вход на этом устройстве больше не действует: войдите номером телефона и паролем');
   return r;
 }
@@ -68,12 +70,13 @@ async function streakOf(st, now, visit) {
 
 export async function cabinet(token, now = Date.now(), { visit = true, money = visit } = {}) {
   const st = await studentOf(token);
-  const rep = await personalReport(token);
+  const own = await passedBefore(st.id, now); // пройденное в прежних группах (02.01)
+  const rep = await personalReport(token, own);
   const group = await groups.get(st.group_id);
   const p = await program(group.id, now);
   // убран из группы или на заморозке: уроки группы не его, звать на них некуда (02.01)
   const gone = Number(st.archived) > 0;
-  const plan = gone ? [] : await sessions.plan(group, p, now, AHEAD);
+  const plan = gone ? [] : await sessions.planNow(group, p, now, AHEAD);
   let next = null;
   if (plan[0] && plan[0].lessonId) {
     const room = await roomOf(group.id, plan[0].lessonId);
@@ -84,31 +87,30 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   const on = gone ? null : await live.liveOf([group.id, group.jointWith].filter(Boolean), now);
   if (on) next = { at: next && next.lessonId === on.lessonId ? next.at : now, lessonId: on.lessonId, name: lessonName(on.lessonId), title: topic(on.lessonId), path: `/${on.lessonId}/?live=${on.code}`, live: true };
   // причина, уже отправленная на это занятие: раньше кабинет забывал её при первом же переходе, и ученик не знал, дошла ли (02.01)
-  const ex = next && await (await getDb()).get('SELECT reason FROM attendance_excuses WHERE student_id = ? AND for_at = ? ORDER BY created_at DESC LIMIT 1', [st.id, next.at]);
+  // причина относится к дню занятия (attendance.js meetingsView): паре сменили время в тот же день, и она остаётся
+  const ex = next && (await (await getDb()).all('SELECT reason, for_at FROM attendance_excuses WHERE student_id = ? AND for_at > ? AND for_at < ? ORDER BY created_at DESC', [st.id, next.at - 864e5, next.at + 864e5])).find((x) => schoolDay(Number(x.for_at)) === schoolDay(next.at));
   if (ex) next.excuse = ex.reason;
   // программа пройдена: пары в расписании ещё стоят, а урока на них не будет (02.01)
   const soonAt = !next && plan[0] && !(p.set && p.done >= p.total) ? plan[0].at : null;
-  const changed = gone ? [] : (await sessions.changesWithHolidays(group, now)).filter((x) => Math.max(x.slot, x.to || 0) > now && x.slot >= (group.startsAt || 0)).map((x) => ({ slot: x.slot, to: x.to }));
+  const changed = gone ? [] : await sessions.newsOf(group, now, plan, Number(st.joined_at) || Number(st.created_at) || 0);
   const passed = Object.fromEntries((await passedLinks(group.id, now)).map((x) => [x.lesson, x]));
   // оценки и работы (22.12, SPEC.md §7.35): тест урока обязателен и открывает ДЗ; оценки уроков и модулей; что подтянуть
   const full = await groups.get(group.id, { withArchived: true });
   const me = [...full.students, ...(full.archivedStudents || [])].find((x) => x.id === st.id);
-  const gr = await grades.forStudent(me, full, now, { p });
+  const joined = me.joinedAt || me.createdAt || 0, before0 = beforeJoin(p, full.createdAt, joined);
+  // программа глазами ученика: пройденное в прежней группе остаётся пройденным (02.01: после перевода и объединения было «0 из 88»)
+  const mineP = { ...p, tracks: p.tracks.map((t) => ({ ...t, lessons: t.lessons.map((l) => { const o = own.get(l.id); return o && (!l.done || before0(l)) ? { ...l, done: true, date: o.date, source: o.source, own: true } : l; }) })) };
+  const gr = await grades.forStudent(me, full, now, { p: mineP, till: await deadlines.ofGroup(full, p, now) });
   const grOf = Object.fromEntries(gr.lessons.map((x) => [x.lessonId, x]));
-  // новичок в идущей группе (22.12): уроки, пройденные группой до его прихода, — «до вас», не его счёт. Новичок — пришёл позже суток
-  // от создания группы (те, кто в списке с начала, проходили и уроки до платформы); граница прихода — как у долгов (grades.js)
-  const joined = me.joinedAt || me.createdAt || 0, DAY = 864e5;
-  // урок без даты (пройден до платформы или до новой базы 23.12) — «до вас», только если группа уже вела уроки на платформе до прихода ученика:
-  // иначе всех, кого поставили в группу после её создания, кабинет считал новичками с «0 уроков пройдено» (24.12, Кирилл: «у него отображается 0 уроков»)
-  // урок «на платформе» — проведён трансляцией или отмечен учителем на занятии (как onPlatform в grades.js); «группа на js/14» при заведении группы — не урок
-  const onPlat = (l) => l.done && l.date && ['meeting', 'nobroadcast', 'joined'].includes(l.source);
-  const activeBefore = p.tracks.some((t) => t.lessons.some((l) => onPlat(l) && l.date + DAY < joined));
-  const before = (l) => !!(l.done && joined > full.createdAt + DAY && (onPlat(l) ? l.date + DAY < joined : activeBefore));
+  const testOk = new Set(rep.lessons.filter((x) => x.test?.passed).map((x) => x.lessonId));
+  // урок прошёл, пока ученик был на заморозке или не в группе: не его, пока не сдан тест. Тоже «до вас», away: чтобы назвать причину
+  const away = (l) => onPlatform(l) && !testOk.has(l.id) && me.away.some(([a, b]) => l.date > a && l.date < b);
+  const before = (l) => (!l.own && before0(l)) || away(l);
   // дом (docs/UX.md §5ч): этап — по шагам ученика; не уменьшается, даже если расчёт стал меньше (поменяли место группы, добавили проверки ДЗ)
-  const house = houseOf(p, rep.lessons);
+  const house = houseOf(mineP, rep.lessons);
   // пройден самим учеником: пропущенный урок в счёт не идёт, пока не сдан его тест, как и обещают «Задания» (02.01)
   const mine = (l) => l.done && !before(l) && house.steps[l.id].lesson > 0;
-  const lessonsMine = p.tracks.reduce((s, t) => s + t.lessons.filter(mine).length, 0);
+  const lessonsMine = mineP.tracks.reduce((s, t) => s + t.lessons.filter(mine).length, 0);
   const stage = Math.max(house.stage, Number(st.house_stage) || 0);
   if (stage > (Number(st.house_stage) || 0)) await (await getDb()).run('UPDATE students SET house_stage = ? WHERE id = ?', [stage, st.id]);
   // уроки кабинета — только те, что группа проходила и что есть на её карте курса (22.12): тест или практика впрок не долг и не задание
@@ -117,9 +119,10 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   // без единой записи об ученике (проведён без трансляции): иначе «Заданий» нет, а через неделю двойка (27.12)
   const sent = (x) => ['joint', 'homework'].some((k) => x?.parts[k] && !x.parts[k].missing);
   const seen = new Set(rep.lessons.map((l) => l.lessonId));
-  const rows = [...rep.lessons, ...gr.lessons.filter((x) => !seen.has(x.lessonId)).map((x) => ({ lessonId: x.lessonId, name: x.name, date: x.date || 0, att: null, test: null, polls: null, self: null, practice: null, live: false, signals: [] }))]
-    .sort((a, b) => b.date - a.date);
-  const lessons = await Promise.all(rows.filter((l) => l.lessonId && (held.has(l.lessonId) || sent(grOf[l.lessonId]))).map(async (l) => {
+  const rows = [...rep.lessons, ...await Promise.all(gr.lessons.filter((x) => !seen.has(x.lessonId)).map(async (x) => ({ lessonId: x.lessonId, name: x.name, date: x.date || 0, att: null, test: null, polls: null, self: null, practice: null, live: false, signals: [],
+    recording: await recordings.ofStudent(group.id, own.get(x.lessonId)?.groupId, x.lessonId) })))].sort((a, b) => b.date - a.date);
+  const openPath = (id) => `/api/me/${encodeURIComponent(token)}/open/${id}`; // презентация «сам», без ссылки группы
+  const lessons = await Promise.all(rows.filter((l) => l.lessonId && (held.has(l.lessonId) || own.has(l.lessonId) || sent(grOf[l.lessonId]))).map(async (l) => {
     // пройденный — ссылка «сам»; только что прошедший (программа ещё считает «можно продолжить») — ссылка урока группы
     const link = passed[l.lessonId] || await roomOf(group.id, l.lessonId).then((r) => ({ code: r.code, path: `/${l.lessonId}/?live=${r.code}` })).catch(() => null);
     // практика урока: совместная, самостоятельная, домашняя — что есть у урока и сколько шагов ученик уже сдал (страница урока: сдача на автопроверку)
@@ -132,7 +135,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
       lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link && !isIntro(l.lessonId) ? `/quiz/?lesson=${l.lessonId}&g=${link.code}&me=1` : null,
       // работы урока: тест (ok — все ответы верные, открыто ДЗ), самостоятельное и домашнее (сдано, оценка), оценка за урок
       work,
-      testResult: l.test, repeat: link ? link.path : null, recording: l.recording || [], ...(rec[l.lessonId] === 'none' ? { noRecording: true } : {}),
+      testResult: l.test, repeat: own.has(l.lessonId) && !held.has(l.lessonId) ? openPath(l.lessonId) : link ? link.path : null, recording: l.recording || [], ...(rec[l.lessonId] === 'none' && !l.recording?.length ? { noRecording: true } : {}),
       homework: hw ? { total: Math.min(practice.checkedOf(hw), l.practice?.homework?.total || Infinity), done: // прежнее домашнее могло быть короче: сдано всё значит всё
         Math.max(best('homework'), l.practice?.homework?.best || 0), // и сданное архивом
         task: `/view/?l=${l.lessonId}&p=homework&me=1` } : null,
@@ -144,7 +147,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   }));
   // «тестов с результатом от 70%: 2 из 5» — те же тесты, что в «Заданиях»: раньше урок шёл в счёт, только когда его тест сдал кто-то из группы,
   // и «из 4» само становилось «из 5» (02.01)
-  const early = new Set(p.tracks.flatMap((t) => t.lessons).filter(before).map((l) => l.id));
+  const early = new Set(mineP.tracks.flatMap((t) => t.lessons).filter(before).map((l) => l.id));
   const tests = lessons.filter((l) => l.test && !l.live && (l.testResult || !early.has(l.lessonId)));
   return {
     // убран из группы (29.11): кабинет сначала спрашивает, почему ушёл; ответил — обычный кабинет. Закончил курс или на заморозке (02.01):
@@ -156,12 +159,12 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     // lessons — вся программа блока по порядку (страница «Путь»): done — группа урок прошла (в том числе до платформы), before — до прихода ученика;
     // mine у блока и lessonsMine у дома — пройденные без «до вас» (счёт ученика)
     // stageEnd — этап картинки цели, когда сделаны все шаги по конец блока: «Путь» показывает у главы, что будет построено к её концу
-    blocks: p.blocks.map((b) => { const ls = b.tracks.flatMap((id) => p.tracks.find((t) => t.id === id).lessons);
+    blocks: p.blocks.map((b) => { const ls = b.tracks.flatMap((id) => mineP.tracks.find((t) => t.id === id).lessons);
       return { id: b.id, n: b.n, title: b.title, tracks: b.tracks, total: b.total, done: b.done, mine: ls.filter(mine).length, stageEnd: house.ends[ls.at(-1)?.id] ?? stage,
         // пройденный урок открывается со страницы урока с кодом группы, даже если прошёл до платформы (02.12, Кирилл: «чтобы автоматически
         // код группы, всё как надо было»): та же ссылка «сам», что у преподавателя в «Ссылках на пройденные уроки»
-        lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done, ...(before(l) ? { before: true } : {}),
-          ...(passed[l.id] ? { path: passed[l.id].path, ...(isIntro(l.id) ? {} : { test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}&me=1` }) } : { path: `/api/me/${encodeURIComponent(token)}/open/${l.id}` }) })) }; }),
+        lessons: ls.map((l) => ({ id: l.id, name: lessonName(l.id), title: topic(l.id), done: !!l.done, ...(before(l) ? { before: true, ...(away(l) ? { away: true } : {}) } : {}),
+          ...(passed[l.id] ? { path: passed[l.id].path, ...(isIntro(l.id) ? {} : { test: `/quiz/?lesson=${l.id}&g=${passed[l.id].code}&me=1` }) } : { path: openPath(l.id) }) })) }; }),
     // ближайшие занятия по расписанию группы (с отменами и переносами): «Расписание» на главной
     extra: await import('./extra.js').then((m) => m.upcomingOfStudent(st.id, now)), // доп. занятия, назначенные менеджером (24.12)
     // отмены, переносы и каникулы ближайших пар и доп. занятий: «Уведомления» говорят, что было и что стало (02.01)
@@ -173,7 +176,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     grades: { modules: gr.modules, recommend: grades.recommend(gr, rep.repeat || []) },
     next, soonAt, lessons, progress: { attendance: rep.kpi.attendance, passed: tests.filter((l) => l.testResult?.passed).length, lessons: tests.length, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
     // ближайшее тестирование группы (SPEC.md §7.25): на главной одно дело «Подготовиться»; learn.js подключён по месту — он сам берёт studentOf отсюда
-    testing: await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
+    testing: gone ? null : await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),
     // 29.11: что прошло без ученика, пока у него был перерыв — дело «Повторить, что прошло без вас» (web/me/me.js tasksOf)
     missed: await import('./pace.js').then(async (m) => m.missedWhileAway(await getDb(), st.id)).catch(() => []),
     gitsim: await import('./gitsim.js').then(async (m) => m.ofStudent(await getDb(), st.id)).catch(() => []), // тренажёр Git: «Профиль»
@@ -204,7 +207,7 @@ export async function excuse(token, reason, ip, device, at, now = Date.now()) {
   const st = await studentOf(token);
   if (Number(st.archived)) throw new HttpError(409, 'Вы сейчас не в группе: напишите менеджеру');
   const group = await groups.get(st.group_id);
-  const [s] = await sessions.plan(group, await program(group.id, now), now, AHEAD);
+  const [s] = await sessions.planNow(group, await program(group.id, now), now, AHEAD);
   if (!s || !s.lessonId) throw new HttpError(409, 'Ближайшего урока по расписанию нет', { reason: 'moved' });
   if (at && Number(at) !== s.at) throw new HttpError(409, 'Расписание изменилось: проверьте день урока и отправьте ещё раз', { reason: 'moved' });
   const room = await roomOf(group.id, s.lessonId);

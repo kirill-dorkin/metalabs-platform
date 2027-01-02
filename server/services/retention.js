@@ -167,6 +167,6 @@ export async function setStart(groupId, date) {
     at = m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) - TZ : NaN;
     if (!Number.isFinite(at) || new Date(at + TZ).getUTCDate() !== +m[3]) throw new HttpError(400, 'Дата старта: ГГГГ-ММ-ДД', { field: 'date' });
   }
-  await (await getDb()).run('UPDATE study_groups SET started_at = ? WHERE id = ?', [at, g.id]);
+  await groups.setStart(g.id, at);
   return { ok: true, startedAt: at };
 }

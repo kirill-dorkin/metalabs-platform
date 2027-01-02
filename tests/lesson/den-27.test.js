@@ -19,8 +19,11 @@ test('совместные группы: поправка на одно заня
     for (const g of [a, b]) await ses.cancel(g.id, slot);
     await db.run('UPDATE study_groups SET joint_with = ? WHERE id = ?', [b.id, a.id]); await db.run('UPDATE study_groups SET joint_with = ? WHERE id = ?', [a.id, b.id]);
     groups.forgetGroup(a.id); groups.forgetGroup(b.id);
-    assert.deepEqual((await groups.setSchedule(a.id, sched([2, 4, 6]))).schedule, sched([2, 4, 6]));
-    assert.equal((await db.all('SELECT group_id FROM session_changes WHERE slot_at = ?', [slot])).map((r) => r.group_id).join(), b.id, 'поправка осталась у пары, одна');
+    // 02.01: расписание у пары одно и меняется у обеих; отмена переходит на ту же дату в новое время
+    assert.deepEqual((await groups.setSchedule(a.id, sched([1, 3, 5], '19:00'))).schedule, sched([1, 3, 5], '19:00'));
+    const mate = await groups.get(b.id);
+    assert.deepEqual(mate.schedule, sched([1, 3, 5], '19:00'));
+    for (const g of [await groups.get(a.id), mate]) assert.deepEqual((await ses.changes(g)).map((c) => c.slot), [slot + 2 * 3600e3]);
   } finally { server.close(); }
 });
 

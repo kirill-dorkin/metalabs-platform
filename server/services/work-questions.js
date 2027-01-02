@@ -35,7 +35,7 @@ export async function ask(token, lessonId, part, body = {}, now = Date.now()) {
   if (!WORK_PARTS.includes(part)) throw new HttpError(400, 'Вопрос задают к самостоятельному или домашнему заданию');
   const id = canon(lessonId), text = textOf(body.text, 'Напишите, что не получается');
   const w = await lessonWork(token, id);
-  if (Number(st.archived)) throw new HttpError(409, 'Вы больше не учитесь в этой группе. Напишите менеджеру.', { reason: 'left' });
+  if (Number(st.archived)) throw new HttpError(409, st.left_reason === 'freeze' ? 'Обучение заморожено: вопрос можно задать после разморозки. Напишите менеджеру.' : 'Вы больше не учитесь в этой группе. Напишите менеджеру.', { reason: 'left' });
   if (!w[part]) throw new HttpError(404, 'У этого урока нет такого задания');
   if (w[part].locked) throw new HttpError(403, 'Домашнее задание откроется после теста урока', { reason: 'test' });
   const db = await getDb();

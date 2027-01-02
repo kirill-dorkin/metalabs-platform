@@ -155,6 +155,31 @@ export async function program(groupId, now = Date.now()) {
   return shape(await load(db, groupId, now));
 }
 
+// Урок проведён на платформе: трансляцией или отмечен учителем на занятии; «группа на js/14» при заведении группы не урок
+export const onPlatform = (l) => !!(l.done && l.date && ['meeting', 'nobroadcast', 'joined'].includes(l.source));
+const DAY = 864e5;
+// Новичок в идущей группе (22.12): уроки, пройденные группой до его прихода, «до вас», не его счёт. Новичок пришёл позже суток от создания
+// группы (кто в списке с начала, проходил и уроки до платформы). Урок без даты (до платформы) «до вас», только если группа уже вела уроки
+// на платформе до его прихода: иначе у всех, кого поставили в группу после её создания, «0 уроков пройдено» (24.12)
+export function beforeJoin(p, createdAt, joined) {
+  const active = p.tracks.some((t) => t.lessons.some((l) => onPlatform(l) && l.date + DAY < joined));
+  return (l) => !!(l.done && joined > createdAt + DAY && (onPlatform(l) ? l.date + DAY < joined : active));
+}
+// Уроки, которые ученик прошёл в прежних группах (перевод, объединение групп): Map урок → { ...урок той группы, groupId }.
+// «Записан не в ту группу» и «связали не ту пару» (swap): её уроки до платформы не его, считаются только занятия, на которых он в ней числился (02.01)
+export async function passedBefore(studentId, now = Date.now()) {
+  const rows = await (await getDb()).all(`SELECT m.from_group, m.from_since, m.at, g.created_at, e.reason FROM student_moves m JOIN study_groups g ON g.id = m.from_group
+    LEFT JOIN study_events e ON e.student_id = m.student_id AND e.at = m.at AND e.kind = 'move' WHERE m.student_id = ? ORDER BY m.at`, [studentId]);
+  const out = new Map();
+  for (const m of rows) {
+    const p = await program(m.from_group, now), before = beforeJoin(p, Number(m.created_at), Number(m.from_since));
+    for (const l of p.tracks.flatMap((t) => t.lessons)) {
+      if (l.done && !before(l) && (!l.date || l.date < Number(m.at)) && (onPlatform(l) || !['mistake', 'swap'].includes(m.reason)) && !out.has(l.id)) out.set(l.id, { ...l, groupId: m.from_group });
+    }
+  }
+  return out;
+}
+
 // ───────── Что можно с уроком для группы
 // state: unset | next | continue | soon (следующий после следующего) | done | later | locked
 export function lessonStatus(p, group, lessonId, now = Date.now()) {

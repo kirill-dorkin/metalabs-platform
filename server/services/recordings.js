@@ -45,6 +45,12 @@ export async function shown(groupId, lessonId) {
   return m?.kind ? m : r; // «записи нет» у одной не прячет видео, добавленное у другой (27.12)
 }
 
+// ссылки частей для ученика: у нынешней группы записи нет, а урок он прошёл в прежней (was) — её запись (02.01: после перевода пропадали)
+export async function ofStudent(groupId, was, lessonId) {
+  const r = await shown(groupId, lessonId);
+  return (r.kind === 'video' || !was ? r : await shown(was, lessonId)).parts.map((p) => p.url);
+}
+
 async function put(db, groupId, lessonId, part, kind, vid, from) {
   await db.run(`INSERT INTO lesson_recordings (id, group_id, lesson_id, part, kind, video_id, from_group, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (group_id, lesson_id, part) DO UPDATE SET kind = EXCLUDED.kind, video_id = EXCLUDED.video_id, from_group = EXCLUDED.from_group, created_at = EXCLUDED.created_at`,

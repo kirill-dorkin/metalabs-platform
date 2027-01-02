@@ -7,7 +7,7 @@ import { getDb } from '../db.js';
 import { canon } from '../../engine/lessons.js';
 import { rating, weekStart } from '../../engine/kit/index.js';
 import * as groups from './groups.js';
-import { heldLessons } from './program.js';
+import { heldLessons, passedBefore } from './program.js';
 import { outcome } from './battles.js';
 
 const TZ_HOURS = 6, DAY = 864e5, WEEK = 7 * DAY;
@@ -104,13 +104,14 @@ const between = (list, from, to = Infinity) => list.filter((x) => x.at >= from &
 export async function ratingOf({ group, st }, now = Date.now(), { full = false } = {}) {
   const db = await getDb(), list = group.students, monday = weekStart(now, TZ_HOURS);
   const out = new Set((await db.all('SELECT id FROM students WHERE rating_out = 1 AND group_id = ?', [group.id])).map((r) => r.id));
-  const [data, held] = await Promise.all([rowsOf(list.map((s) => s.id), full ? monday - WEEK : monday), heldLessons(group.id, now)]);
-  const events = new Map(list.map((s) => [s.id, pointsOf(data.get(s.id), held)]));
+  const [data, held] = await Promise.all([rowsOf([...new Set([...list.map((s) => s.id), st.id])], full ? monday - WEEK : monday), heldLessons(group.id, now)]);
+  // свои очки видны и на заморозке, когда в списке группы ученика нет (02.01: было «0 за неделю»)
+  const events = new Map([...data].map(([id, rows]) => [id, pointsOf(rows, held)]));
   const table = (from, to) => rating(list.map((s) => { const e = between(events.get(s.id), from, to); return { id: s.id, name: groups.shortName(s.fullName), out: out.has(s.id), score: total(e), at: e.length ? Math.max(...e.map((x) => x.at)) : null }; }), st.id, { min: MIN_PEOPLE });
   const mine = between(events.get(st.id) || [], monday), week = { ...table(monday), score: total(mine) };
   if (!full) return week;
   const last = table(monday - WEEK, monday);
-  const all = pointsOf((await rowsOf([st.id], 0)).get(st.id), held);
+  const all = pointsOf((await rowsOf([st.id], 0)).get(st.id), new Set([...held, ...(await passedBefore(st.id, now)).keys()])); // и за уроки прежней группы (02.01)
   return {
     ...week, monday, until: monday + WEEK, people: list.length, rules: RULES,
     mine: { score: total(mine), total: total(all), by: Object.fromEntries(KINDS.map((k) => [k, total(mine.filter((x) => x.kind === k))])) },

@@ -5,7 +5,7 @@
 // Правило новичка (22.12, server/services/students.js): урок до прихода ученика в группу долгом не бывает — в оценку идёт, только если сдан весь.
 import { getDb } from '../db.js';
 import * as groups from './groups.js';
-import { program, lessonName } from './program.js';
+import { program, lessonName, onPlatform } from './program.js';
 import { loadBank, canon } from '../../engine/lessons.js';
 import { partsOf, hasTest, testsOf, stateOf, WORK_SINCE } from './work.js';
 import * as deadlines from './deadlines.js';
@@ -69,23 +69,25 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     const id = canon(l.id), parts = partsOf(id), t = tests[id];
     const has = { test: hasTest(id), joint: !!parts.joint, homework: !!parts.homework };
     if (!has.test && !has.joint && !has.homework) continue;
-    const onPlatform = l.done && ['meeting', 'nobroadcast', 'joined'].includes(l.source);
     const w = (k) => work[`${st.id}|${id}|${k}`];
     // урок «его»: проведён на платформе после его прихода (тот же порог «день после урока», что в журнале)
     // и после того, как работы стали сдаваться в LMS (WORK_SINCE): за уроки раньше долгов нет
-    const due = !!(onPlatform && l.date && l.date >= WORK_SINCE && groups.wasIn(st, l.date));
+    const due = !!(onPlatform(l) && l.date >= WORK_SINCE && groups.wasIn(st, l.date));
     const sent = !!(w('joint') || w('homework'));
     // урок, который группа ещё не проходила (тест впрок с итогового слайда), — не оценка и не «сдайте» (22.12; program.heldLessons)
     const held = !p.set || !!(l.done || l.minutes > 0 || l.lastMeeting) || cur.has(id);
-    if (!due && !sent && !(t && held)) continue; // сданная работа видна всегда: и после перевода в группу, которая урока ещё не проходила (27.12)
+    // сданная работа видна всегда: и после перевода в группу, которая урока ещё не проходила (27.12). own — урок прежней группы (cabinet.js):
+    // сдать можно, долгом после перевода он не бывает
+    if (!due && !sent && !(l.own && onPlatform(l)) && !(t && held)) continue;
     const ps = {
       test: has.test ? (t ? { mark: markOf(t.first / 100), first: t.first, best: t.best, ok: t.ok, tries: t.tries } : { missing: true }) : null,
       joint: has.joint ? partOf(w('joint')) : null,
       homework: has.homework ? partOf(w('homework')) : null,
     };
     // несданное становится долгом через неделю, но не раньше срока домашнего (каникулы, перенос)
-    const deadline = due && has.homework ? till.get(id) ?? null : null;
-    const overdue = !!(l.date && now - l.date > DUE_DAYS * DAY && !(deadline > now));
+    // срок пришёлся на заморозку: срока нет; дни заморозки в эту неделю не входят (02.01: пока учёба стояла, росли двойки)
+    const end = due && has.homework ? till.get(id) ?? null : null, deadline = groups.isAway(st, end) ? null : end;
+    const overdue = !!(l.date && now - l.date - groups.awayMs(st, l.date, now) > DUE_DAYS * DAY && !(deadline > now));
     lessons.push({ lessonId: id, name: lessonName(id), block: b.id, date: l.date || null, due, overdue, deadline, parts: ps, testWrong: t && !t.ok ? t.wrong : [], grade: lessonGrade(ps, { due, overdue }) });
   }
   const modules = p.blocks.map((b) => ({ id: b.id, n: b.n, title: b.title, ...moduleGrade(lessons.filter((l) => l.block === b.id)) })).filter((m) => m.due || m.counted);

@@ -15,7 +15,9 @@ export async function fill(now = Date.now()) {
     if (!p) continue;
     if (await pairRooms(g, null, now)) out.push(`${g.title}: ссылки`); // 26.12: одна ссылка урока на пару
     if (await program.unplaced(g.id) && await program.catchUp(g.id, p.id, now) === 'done') out.push(`${g.title}: урок`);
-    if (!g.schedule?.length && p.schedule?.length) { await groups.setSchedule(g.id, p.schedule, p.room || undefined); out.push(`${g.title}: расписание`); }
+    if (!g.schedule?.length && p.schedule?.length) {
+      try { await groups.setSchedule(g.id, p.schedule, p.room || undefined); out.push(`${g.title}: расписание`); } catch (e) { out.push(`${g.title}: ${e.message}`); } // мешает доп. занятие: остальное заполняем
+    }
   }
   return [...out, ...await once(list, now), ...await eighteen(list, now)];
 }
