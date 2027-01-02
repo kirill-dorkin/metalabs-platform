@@ -269,10 +269,10 @@ function selfPanel(s) {
     || (s.type === 'cover' ? 'Это урок для самостоятельного прохождения. Рядом со слайдом его пояснение. Листайте кнопкой «Дальше» или стрелкой →.' : '');
   // у слайда нет своего пояснения — подсказка, что делать (панель не остаётся пустой)
   const steps = maxStep(s), step = state().step || 0;
-  const hint = (s.type === 'practice' && liveOk(part) ? text.replace('\n\nСкачайте ZIP,', '\n\nНажмите «Делать в браузере»: задание, код и результат на одной странице. Удобнее в VS Code: скачайте ZIP,') : text) || (steps > 0
+  const hint = (s.type === 'practice' && liveOk(part) ? text.replace('\n\nСкачайте ZIP,', '\n\nНажмите «Делать в браузере»: задание, код и результат на одной странице. Удобнее в VS Code: скачайте ZIP,') : text) || (['practice', 'task', 'indent'].includes(s.type) ? 'Выполните задание на слайде, потом нажмите «Дальше».' : steps > 0
     ? 'Этот слайд показывается по шагам: «Дальше» открывает следующий. До нажатия попробуйте угадать, что будет.'
     : current === slides.length - 1 ? 'Это последний слайд, урок пройден.' + (NO_HW ? ' Домашнего задания у него нет.' : '')
-    : s.type === 'quiz' ? '' : s.type === 'practice' ? 'Выполните задание на слайде, потом нажмите «Дальше».' : 'Рассмотрите слайд и нажмите «Дальше».');
+    : s.type === 'quiz' ? '' : 'Рассмотрите слайд и нажмите «Дальше».');
   el.innerHTML = '<button type="button" class="self-help" aria-label="Подсказки: что здесь и зачем">?</button><small class="self-kicker">Слайд ' + (current + 1) + ' из ' + slides.length + (s.section ? ' · ' + esc(s.section) : '') + (steps > 0 ? ' · шаг ' + (step + 1) + ' из ' + (steps + 1) : '') + '</small>'
     + (hint ? '<div class="self-text">' + oneColumn(hint).split('\n\n').map((x) => '<p>' + rich(x) + '</p>').join('') + '</div>' : '')
     + (s.type === 'theory' && s.focus ? '<p class="self-do"><b>Что сделать:</b> слайд разбирается по частям — нажимайте «Дальше»: подсвечивается часть кода и её пояснение.</p>' : SELF_DO[s.type] ? '<p class="self-do"><b>Что сделать:</b> ' + SELF_DO[s.type] + '</p>' : '')
@@ -548,7 +548,7 @@ const SELF_LEAD = [[/Ученик отвечает,? — кликните|Уче
 // у ученика на трансляции — открывает преподаватель
 const FOLLOW_LEAD = [[/Ученик отвечает,? — кликните по карточке(, чтобы проверить)?\.|Ученик отвечает, кликните по карточке\./, 'Ответьте про себя — карточку откроет преподаватель.'], [/Сначала группа объясняет причину\. Потом (?:откройте|открываем) исправление\./, 'Подумайте, в чём причина. Исправление откроет преподаватель.']];
 // на телефоне окна стоят друг под другом: «Слева код, справа консоль» там неправда (02.01)
-const oneColumn = (t) => (MOBILE ? String(t).replace(/Слева (?=код|HTML|начало HTML|то, что вы)([^.]*?[,.]) (С|с)права/g, (m, a, c) => 'Сверху ' + a + (c === 'С' ? ' Ниже' : ' ниже')) : t);
+const oneColumn = (t) => (MOBILE && t ? String(t).replace(/Слева (?=код|HTML|начало HTML|то, что вы)([^.]*?[,.]) (С|с)права/g, (m, a, c) => 'Сверху ' + a + (c === 'С' ? ' Ниже' : ' ниже')) : t);
 const leadOf = (s) => oneColumn(leadText(s));
 const leadText = (s) => (!s.lead ? s.lead : following ? FOLLOW_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : SELF ? SELF_LEAD.reduce((t, [re, to]) => t.replace(re, to), s.lead) : s.lead);
 function head(s) { const lead = leadOf(s); return '<div class="intro"><span class="tag">' + labelOf(s, current) + '</span><h2>' + s.title + '</h2>' + (lead ? '<p>' + lead + '</p>' : '') + '</div>'; }
