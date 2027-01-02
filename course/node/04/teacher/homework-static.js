@@ -2,8 +2,9 @@
 const key = (m, p) => c.route(m, p).uses('requireKey') || c.mw((a) => a.uses('requireKey')).ok;
 const add = c.route('POST', '/orders'), one = c.route('GET', '/products/:id'), order = c.route('GET', '/orders/:id'), del = c.route('DELETE', '/orders/:id');
 step(1);
-need('подключение: logger и express.json()', () => c.bodyJson() && c.mw((a) => a.uses('logger')).ok);
-need('подключение: notFound и errorHandler', () => ['notFound', 'errorHandler'].every((n) => c.mw((a) => a.uses(n)).ok));
+need('logger и express.json() подключены до маршрутов', () => c.bodyJson() && c.useFirst('logger'));
+need('notFound и errorHandler подключены после маршрутов', () => ['notFound', 'errorHandler'].every((n) => c.useLast(n)));
+need('createApp возвращает приложение: return app', () => c.returns('createApp'));
 step(2);
 need('функция asyncHandler: ошибка уходит в next', () => c.fn('asyncHandler').catches() && c.fn('asyncHandler').uses('next'));
 need('маршрут GET /crash бросает ошибку «База недоступна»', () => c.route('GET', '/crash').says('База недоступна'));

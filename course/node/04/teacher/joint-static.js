@@ -19,7 +19,7 @@ step(6);
 need('обработчик ошибок с 4 аргументами', () => c.params(4));
 need('обработчик отвечает 500 «Ошибка сервера»', () => c.params(4).num(500) && c.params(4).says('Ошибка сервера'));
 need('функция notFound: 404 «Не найдено»', () => c.fn('notFound').num(404) && c.fn('notFound').says('Не найдено'));
-need('подключение: app.use(notFound) и app.use(errorHandler)', () => c.mw((a) => a.uses('notFound')).ok && c.mw((a) => a.uses('errorHandler')).ok);
+need('app.use(notFound) и app.use(errorHandler) подключены после маршрутов', () => c.useLast('notFound') && c.useLast('errorHandler'));
 step(7);
 need('функция requireKey читает заголовок x-api-key', () => c.fn('requireKey').says(/x-api-key/i));
 need('нет ключа: 401 «Нужен ключ API»', () => c.fn('requireKey').num(401) && c.fn('requireKey').says('Нужен ключ API'));

@@ -9,7 +9,7 @@ need('пустой текст: HttpError(400, "Нужен text")', () => c.news(
 step(3);
 need('маршрут GET /todos', () => c.route('GET', '/todos'));
 need('маршрут GET /todos/:id', () => c.route('GET', '/todos/:id'));
-need('подключение: app.use(notFound) и app.use(errorHandler)', () => c.mw((a) => a.uses('notFound')).ok && c.mw((a) => a.uses('errorHandler')).ok);
+need('app.use(notFound) и app.use(errorHandler) подключены после маршрутов', () => c.useLast('notFound') && c.useLast('errorHandler'));
 step(4);
 need('маршрут POST /todos: ответ 201', () => c.route('POST', '/todos').code(201));
 step(5);

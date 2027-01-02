@@ -29,7 +29,7 @@ __count(".selected", 1, "Наушники");
 // ── STEP 6 AFTER 5 ──
 btn("Колонка").click();
 // ── WAIT ──
-__expect(".details", "Описание недоступно");
+__see(".details", "Описание недоступно");
 __count("li", 6);
 // ── STEP 4 AFTER 3 ──
 __count(".selected", 1);
@@ -37,21 +37,22 @@ __count(".selected", 1, "Колонка");
 // ── STEP 6 AFTER 5 ──
 btn("Uno").click();
 // ── WAIT ──
-__expect(".details", "Карточная игра для компании");
+__see(".details", "Карточная игра для компании");
+__ok("сообщение «Описание недоступно» ушло", () => !document.body.textContent.includes("Описание недоступно") || "сообщение осталось на странице");
 // ── STEP 7 AFTER 5 ──
 __slow("/details/2.json", 200);
 btn("Чайник").click();
 // ── WAIT 1 ──
 btn("Лампа").click();
 // ── WAIT 350 ──
-__expect(".details", "Настольная, тёплый свет");
+__see(".details", "Настольная, тёплый свет");
 // то же с ошибкой 404: проверка ignore нужна и в catch
 __slow("/details/3.json", 200);
 btn("Колонка").click();
 // ── WAIT 1 ──
 btn("Лампа").click();
 // ── WAIT 350 ──
-__expect(".details", "Настольная, тёплый свет");
+__see(".details", "Настольная, тёплый свет");
 // ── STEP 8 AFTER 3 ──
 btn("До 1800 сом").click();
 // ── WAIT ──

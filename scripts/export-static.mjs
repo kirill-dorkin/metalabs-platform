@@ -48,8 +48,13 @@ export async function exportStatic() {
     const run = runStatic({}, check);
     for (const s of steps) if (!!run.steps.get(s.n)?.length === run.skipped.has(s.n)) problems.push(where + ': у шага ' + s.n + ' нужны либо проверки, либо skip');
     for (const k of [...run.steps.keys(), ...run.skipped.keys()]) if (!steps.some((s) => s.n === k)) problems.push(where + ': шага ' + k + ' нет в ТЗ');
+    // заготовка: код, на который ссылается работа, а файл не прислали (engine/code-check.js fillIn); own: что правит ученик.
+    // Решение учителя добавило в файл только бонус: файл считается готовым
+    const base = Object.fromEntries(Object.entries(readProject(mdir)).filter(([f]) => /\.ts$/.test(f) && !/(^|\/)(check|TASK)\.ts$/.test(f)));
+    const sol = readProject(path.join(dir, 'teacher', part + '-solution'));
+    const own = Object.keys(base).filter((f) => { const was = new Set(base[f].split('\n')), add = (sol[f] ?? '').split('\n').find((l) => l.trim() && !was.has(l)); return add && !/БОНУС/.test(add); });
     (out[id] ||= {})[part] = {
-      mode: 'static',
+      mode: 'static', base, own,
       steps: steps.map(({ n: k, title, what, how, hint, see, act, file: f }) => ({ n: k, title, what, how: [how, act].filter(Boolean).join(' '), hint, see, file: f, checked: !run.skipped.has(k) })),
       check, files: Object.keys(readProject(mdir)).filter((f) => !/(^|\/)\./.test(f)),
     };

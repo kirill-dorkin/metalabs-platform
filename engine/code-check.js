@@ -131,9 +131,9 @@ class Scope {
   db(model, op, test = null) {
     return this.calls(op, (x) => { const on = x.roots[0].expression.expression; return !!on && lastName(on) === model && (!test || test(x)); });
   }
-  // new Имя(…)
+  // new Имя(…); new ForbiddenException("…") и new HttpException("…", 403) клиент получает одинаково (02.01)
   news(name, test = null) {
-    const s = this.pick((n) => ts.isNewExpression(n) && isName(name, lastName(n.expression)));
+    const s = this.pick((n) => ts.isNewExpression(n) && (isName(name, lastName(n.expression)) || (EXC[name] && lastName(n.expression) === 'HttpException' && new Scope(this.p, [n.arguments?.[1]]).code(EXC[name]))));
     return test ? new Scope(this.p, s.roots.filter((n) => test(new Scope(this.p, [n])) || this.passed(n).some((a) => test(new Scope(this.p, [n, ...a]))))) : s;
   }
   // new X(message) в помощнике: текст стоит в месте вызова помощника → аргументы таких вызовов (27.12)
@@ -397,7 +397,7 @@ class Project extends Scope {
       if (verb === 'use' && isApp(on) && n.arguments.length) {
         const [a, ...rest] = n.arguments, at = ts.isStringLiteralLike(a) || ts.isTemplateExpression(a) || ts.isArrayLiteralExpression(a) || (rest.length && ts.isIdentifier(a) && this.resolve(a).some((d) => d.initializer && ts.isStringLiteralLike(d.initializer)));
         const to = new Scope(this, at ? rest : [a, ...rest]).nodes().filter((x) => ts.isIdentifier(x) || ts.isPropertyAccessExpression(x)).flatMap((x) => this.resolve(x));
-        for (const path of at ? text(a) : ['']) mounts.push({ path, on: ownerOf(on), to });
+        for (const path of at ? text(a) : ['']) mounts.push({ path, on: ownerOf(on), to, at: n });
       }
       if (!VERBS.has(verb)) continue;
       // router.route("/x").get(…).post(…)
@@ -447,10 +447,33 @@ class Project extends Scope {
     if (!x.length) return false;
     return !y.length || x.some((i) => y.every((j) => i.at.getSourceFile() !== j.at.getSourceFile() || i.at.pos < j.at.pos));
   }
-  // разбор тела запроса: express.json(), json() из express, bodyParser.json(); res.json(…) не считается
-  bodyJson() { return this.calls('json').roots.some((n) => ts.isIdentifier(n.expression) || /^(express|body_?parser)$/i.test(lastName(n.expression.expression))); }
+  // разбор тела запроса до маршрутов: express.json(), json() из express, bodyParser.json(); res.json(…) не считается
+  bodyJson() {
+    const json = (n) => ts.isIdentifier(n.expression) || /^(express|body_?parser)$/i.test(lastName(n.expression.expression));
+    const uses = this.mw((a) => a.calls('json').roots.some(json));
+    return uses.ok ? this.placed(uses, false, true) : this.calls('json').roots.some(json);
+  }
+  // порядок подключения (02.01: notFound до маршрутов отвечает 404 на всё, а шаг засчитывался). Сравниваем только строки одной функции:
+  // маршруты, вынесенные в другую функцию, подключаются там, где её вызвали
+  // body: только маршруты, которым нужно тело запроса (GET до express.json() работает)
+  placed(uses, late, body = false) {
+    const home = (n) => { let f = n.parent; while (f && !ts.isFunctionLike(f) && !ts.isSourceFile(f)) f = f.parent; return f; };
+    const router = (d) => ts.isVariableDeclaration(d) && d.initializer && ts.isCallExpression(d.initializer) && lastName(d.initializer.expression) === 'Router';
+    const routes = this.routes().filter((r) => !/\*/.test(r.path) && (!body || /^(post|put|patch)$/.test(r.method)));
+    const mounts = this.mounts.filter((m) => (body ? routes.some((r) => r.owner?.some((o) => m.to.includes(o))) : m.path || m.to.some(router)));
+    const all = [...routes, ...mounts].map((r) => r.at);
+    return uses.roots.some((u) => !all.some((r) => r !== u && home(r) === home(u) && (late ? r.end > u.end : r.end < u.end)));
+  }
+  // app.use(имя) стоит до всех маршрутов, после всех маршрутов
+  useFirst(name) { return this.placed(this.mw((a) => a.uses(name)), false); }
+  useLast(name) { return this.placed(this.mw((a) => a.uses(name)), true); }
+  // функция сама возвращает значение: return app
+  returns(name) {
+    const own = (n) => (ts.isReturnStatement(n) ? !!n.expression : !ts.isFunctionLike(n) && !!ts.forEachChild(n, own));
+    return this.nodes().some((n) => propName(n) === name && fnOf(n)?.body && (ts.isBlock(fnOf(n).body) ? own(fnOf(n).body) : true));
+  }
   // последний app.use отвечает 404 (или маршрут на все адреса)
-  end404() { return this.mw((a) => a.size === 1 && a.deep().num(404)).ok || this.calls(/^(all|get)$/, (x) => x.arg(0).says(/\*/) && x.deep().num(404)).ok; }
+  end404() { return this.placed(this.mw((a) => a.size === 1 && a.deep().num(404)), true) || this.calls(/^(all|get)$/, (x) => x.arg(0).says(/\*/) && x.deep().num(404)).ok; }
   // app.use(…)
   mw(test) { return this.calls(/^(use|useGlobalPipes|useGlobalFilters|useGlobalGuards|useGlobalInterceptors)$/, (c) => test(new Scope(this, [...c.roots[0].arguments]))); }
 
@@ -472,6 +495,31 @@ class Project extends Scope {
     return field ? lines.find((l) => l.split(' ')[0] === field) || '' : lines.join('\n');
   }
   pkg(name) { return new RegExp('"' + name.replace(/[/@.-]/g, '\\$&') + '"\\s*:').test(this.text(/(^|\/)package\.json$/)); }
+}
+
+// Прислали не все файлы: на которые код ссылается через import, берём из заготовки (base), начиная с main.ts (02.01). own: файлы, которые
+// по заданию правит ученик. Такой файл заготовкой не заменить → { files, lack: [чего не хватает] }
+export function fillIn(files, { base = {}, own = [] } = {}) {
+  const at = Object.keys(files).flatMap((f) => Object.keys(base).filter((b) => f === b || f.endsWith('/' + b)).map((b) => f.slice(0, -b.length)))[0];
+  const has = (b) => Object.keys(files).some((f) => P.basename(f) === P.basename(b));
+  // ни одного файла из заготовки: прислали только свои новые классы или назвали файлы иначе
+  if (at === undefined) return { files, lack: own.some(has) ? [] : own };
+  const out = { ...files }, lack = [], ext = ['', '.ts', '.tsx', '/index.ts'];
+  for (const b of Object.keys(base)) if (/(^|\/)main\.ts$/.test(b) && !(at + b in out)) out[at + b] = base[b];
+  const queue = Object.keys(out).filter((f) => CODE.test(f) && !SKIP_FILE.test(f));
+  while (queue.length) {
+    const f = queue.shift();
+    for (const [, spec] of String(out[f]).matchAll(/(?:from|import)\s*["'](\.[^"']+)["']/g)) {
+      const to = P.normalize(P.join(P.dirname(f), spec)).replace(/\.js$/, '');
+      if (ext.some((e) => to + e in out)) continue;
+      const have = ext.map((e) => to + e).find((x) => x.startsWith(at) && x.slice(at.length) in base);
+      if (!have || (own.includes(have.slice(at.length)) && has(have))) continue;
+      out[have] = base[have.slice(at.length)];
+      queue.push(have);
+      if (own.includes(have.slice(at.length))) lack.push(have.slice(at.length));
+    }
+  }
+  return { files: out, lack };
 }
 
 // Проверка урока: step(n); need('что должно быть', () => условие); skip(n, 'почему не проверяем')

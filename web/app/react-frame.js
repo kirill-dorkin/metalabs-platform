@@ -152,7 +152,7 @@
     __seen: (text, label) => ({ ok: snaps.some((s) => has(s, norm(text))), want: 'ненадолго появляется: ' + (label || text), mine: 'не появлялось' }),
     __nolog: (text) => { const hit = st.logs.slice(since0.acted ? since0.mark : since0.act).some((l) => norm(l.t) === norm(text)); return { ok: !hit, want: 'в консоли нет новой строки «' + text + '»', mine: hit ? text : '' }; },
     __nowarn: (text) => { const hit = warnings.find((w) => w.includes(text)); return { ok: !hit, want: 'в консоли нет предупреждения ' + text, mine: hit ? short(hit.split('\n')[0]) : '' }; },
-    __ok: (text, fn) => { let r; try { r = fn(); } catch (e) { r = String((e && e.message) || e); } return { ok: r === true, want: text, mine: r === true ? '' : short(String(r)) }; },
+    __ok: (text, fn) => { let r; try { r = fn(); } catch (e) { return lost(fn, e, text); } return { ok: r === true, want: text, mine: r === true ? '' : short(String(r)) }; },
   };
   const scope = { ...verbs, __slow: (path, ms) => { slow[path] = ms; }, __mod: load, __same: near((a, b) => a === b), __starts: near((a, b) => a.startsWith(b)), __has: near(has) };
 

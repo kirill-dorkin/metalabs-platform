@@ -196,6 +196,10 @@ test('работа: файлы без папок проверяются как �
   assert.deepEqual(Object.keys(work.placeFiles(files, ['src/main.ts'])).sort(), ['app.js', 'img/latte.svg', 'index.html', 'js/app.js', 'latte.svg', 'main.ts', 'src/main.ts']);
   const zipped = { 'a/index.html': '<img src="img/x.svg">', 'x.svg': '' };
   assert.equal(work.placeFiles(zipped), zipped, 'с папками ничего не трогаем');
+  // 02.01: страницы React в своих файлах, import без расширения: рядом с App.tsx, в папке pages и сосед соседа
+  const react = { 'App.tsx': 'import Layout from "./pages/Layout";\nimport { Card } from "./Card";', 'Layout.tsx': 'import { Menu } from "./Menu";\nimport type { Movie } from "../types";', 'Menu.tsx': '', 'Card.tsx': '', 'types.ts': '' };
+  const put = Object.keys(work.placeFiles(react, ['src/App.tsx', 'src/types.ts', 'src/main.tsx']));
+  for (const f of ['src/App.tsx', 'src/types.ts', 'src/Card.tsx', 'src/pages/Layout.tsx', 'src/pages/Menu.tsx']) assert.ok(put.includes(f), f);
   assert.equal(safePath('./index.html'), 'index.html'); assert.equal(safePath('./../a.html'), null);
   const boom = { key: 'n27-crash', lang: 'js', code: 'const a = []; for (;;) a.push(new Array(1e6).fill(1));', checks: [] };
   const [x, y] = [await runSandboxAsync(boom), await runSandboxAsync(boom)];

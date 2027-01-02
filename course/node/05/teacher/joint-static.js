@@ -5,7 +5,7 @@ need('класс HttpError', () => c.cls('HttpError'));
 need('обработчик ошибок с 4 аргументами', () => errs);
 need('entity.parse.failed: ответ 400 «Неверный JSON»', () => errs.says('entity.parse.failed', 'Неверный JSON') && errs.num(400));
 need('маршрут POST /menu', () => post);
-need('подключение: app.use(notFound) и app.use(errorHandler)', () => c.mw((a) => a.uses('notFound')).ok && c.mw((a) => a.uses('errorHandler')).ok);
+need('app.use(notFound) и app.use(errorHandler) подключены после маршрутов', () => c.useLast('notFound') && c.useLast('errorHandler'));
 step(2);
 need('import из zod', () => c.imports('zod'));
 need('DrinkSchema: title не короче 2 символов', () => c.fn('DrinkSchema').says('Минимум 2 символа') && c.fn('DrinkSchema').calls('min').ok);

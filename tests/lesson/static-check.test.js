@@ -142,3 +142,53 @@ test('Git #4: страницы проверяются, публикация и R
     assert.ok(empty.done < empty.total);
   }
 });
+
+// ── находки 02.01: работа верная, а не засчитана; работа неверная, а засчитана ──
+const edit = (files, f, ...pairs) => pairs.reduce((all, [a, b]) => { assert.ok(all[f].includes(a), f + ': нет ' + a); return { ...all, [f]: all[f].replace(a, b) }; }, files);
+const bad = (r) => r.steps.filter((s) => s.state === 'bad').map((s) => s.n);
+
+test('порядок подключения: notFound до маршрутов, json после POST и createApp без return не засчитаны; GET до json можно', async () => {
+  const ok = solution('node/04', 'homework'), F = 'src/app.ts', cut = '  app.use(notFound);\n  app.use(errorHandler);\n', json = '  app.use(express.json());\n';
+  for (const files of [
+    edit(ok, F, [cut, ''], [json, json + cut]),
+    edit(ok, F, [json, ''], [cut, json + cut]),
+    edit(ok, F, ['  return app;\n', '']),
+  ]) assert.deepEqual(bad(await grade('node/04', 'homework', files)), [1]);
+  // у /crash и товаров (без бонусного POST) тела нет
+  const P = 'src/products/products.routes.ts', get = { ...ok, [P]: ok[P].slice(0, ok[P].indexOf('// БОНУС')) };
+  assert.notEqual(get[P], ok[P]);
+  const late = await grade('node/04', 'homework', edit(get, F, [json, ''], ['  app.use("/orders"', json + '  app.use("/orders"']));
+  assert.equal(late.done, late.total, JSON.stringify(late.first));
+  const app = solution('node/03', 'solo'), last = app[F].match(/\n  app\.use\(\(req, res\)[\s\S]*?\n  \}\);/)?.[0] || app[F].match(/\napp\.use\(\(req, res\)[\s\S]*?\n\}\);/)?.[0];
+  assert.ok(last, 'последний app.use');
+  const early = await grade('node/03', 'solo', edit(app, F, [last, ''], ['app.use(express.json());', 'app.use(express.json());' + last]));
+  assert.ok(early.done < early.total);
+});
+
+test('прислали только свои файлы: готовые берём из заготовки; нет файла, который пишет ученик: просим его, а не ставим оценку', async () => {
+  const all = solution('node/04', 'homework'), own = out['node/04'].homework.own;
+  const mine = Object.fromEntries(own.map((f) => [f, all[f]]));
+  const r = await grade('node/04', 'homework', mine);
+  assert.equal(r.done, r.total, JSON.stringify(r.first));
+  const less = Object.fromEntries(Object.entries(mine).filter(([f]) => !/orders\.routes/.test(f)));
+  const no = await grade('node/04', 'homework', less);
+  assert.equal(no.empty, true);
+  assert.match(no.notes[0], /Не хватает файла src\/orders\/orders\.routes\.ts/);
+  // nest/05: только свои классы, без app.module.ts. Раньше работу проверяли по прежнему домашнему
+  const nest = solution('nest/05', 'homework'), part = Object.fromEntries(Object.entries(nest).filter(([f]) => /src\/common\//.test(f)));
+  const n = await grade('nest/05', 'homework', part);
+  assert.equal(n.empty, true);
+  assert.match(n.notes[0], /app\.module\.ts/);
+  // пустая заготовка без готовых файлов шагов не получает
+  const start0 = start('node/04', 'homework'), none = await grade('node/04', 'homework', Object.fromEntries(own.map((f) => [f, start0[f]])));
+  assert.equal(none.done, 0);
+});
+
+test('HttpException с тем же кодом и текстом засчитан, с другим кодом нет', async () => {
+  const ok = solution('nest/05', 'homework'), F = Object.keys(ok).find((f) => ok[f].includes('new ForbiddenException('));
+  const http = (code) => ({ ...ok, [F]: ok[F].replace(/new ForbiddenException\(([^()]*)\)/g, `new HttpException($1, ${code})`) });
+  assert.notEqual(http('403')[F], ok[F]);
+  for (const code of ['403', 'HttpStatus.FORBIDDEN']) { const r = await grade('nest/05', 'homework', http(code)); assert.equal(r.done, r.total, code + JSON.stringify(r.first)); }
+  const r = await grade('nest/05', 'homework', http('400'));
+  assert.ok(r.done < r.total);
+});

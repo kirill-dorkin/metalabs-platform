@@ -1,5 +1,5 @@
 const link = (t) => [...document.querySelectorAll("a")].find((a) => a.textContent.trim().startsWith(t));
-const btn = (t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t);
+const btn = (t) => { const all = [...document.querySelectorAll("button")]; return all.find((b) => b.textContent.trim() === t) || all.find((b) => b.textContent.includes(t)); };
 const go = (url) => { history.pushState({}, "", url); dispatchEvent(new PopStateEvent("popstate")); };
 // ── HELPERS END ──
 // ── STEP 1 ──
@@ -53,7 +53,8 @@ link("Наушники").click();
 btn("В корзину").click();
 // ── WAIT ──
 __see("nav a", "Корзина (1)");
-__ok("кнопка «В корзину» выключена: товар уже там", () => btn("В корзину").disabled || "кнопка нажимается");
+// надпись у выключенной кнопки может быть своя: «Уже в корзине»
+__ok("кнопка «В корзину» выключена: товар уже там", () => { const b = btn("В корзину"); return b && !b.disabled ? "кнопка нажимается" : !!document.querySelector("button[disabled]") || "выключенной кнопки на странице нет"; });
 link("Каталог").click();
 // ── WAIT ──
 link("Лампа").click();

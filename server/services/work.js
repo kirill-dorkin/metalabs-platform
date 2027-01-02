@@ -165,6 +165,17 @@ export function placeFiles(files, want = []) {
     const name = p.split('/').pop();
     if (name && p.includes('/') && !(p in out) && name in files && !want.includes(name)) out[p] = files[name];
   }
+  // 02.01: страницы React в своих файлах: import пишут без расширения («./Layout»), а папку видно только от файла, который уже на месте
+  const dir = path.posix, queue = Object.keys(out).filter((f) => f.includes('/'));
+  while (queue.length) {
+    const from = queue.shift();
+    for (const [, to] of String(out[from] || '').matchAll(/(?:from|import|import\()\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+      const p = dir.join(dir.dirname(from), to), ext = ['', '.tsx', '.ts', '.jsx', '.js', '.css'].map((e) => p.replace(/\.js$/, (x) => (e ? '' : x)) + e);
+      if (p.startsWith('..') || ext.some((x) => x in out && x.includes('/'))) continue;
+      const have = ext.find((x) => x.includes('/') && dir.basename(x) in files);
+      if (have) { out[have] = files[dir.basename(have)]; queue.push(have); }
+    }
+  }
   return out;
 }
 

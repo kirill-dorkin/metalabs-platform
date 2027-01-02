@@ -95,8 +95,21 @@ export function cases(test, run) {
     await all('react/17', 'solo', swap(swap(f, 'src/shared/ConfirmDialog.tsx', ' className="overlay"', ''), 'src/shared/ConfirmDialog.tsx', ' className="modal"', ''));
     f = solution('react/14', 'solo');
     await all('react/14', 'solo', { ...f, 'src/ConfirmDialog.tsx': f['src/ConfirmDialog.tsx'].replaceAll('window.', 'document.') });
+    // 02.01: у выключенной кнопки своя надпись, значок перед «В корзину»; в блоке с описанием ещё и название товара
+    const cart = '<button disabled={cart.includes(product)} onClick={() => onAdd(product)}>В корзину</button>';
+    await all('react/07', 'homework', swap(solution('react/07', 'homework'), 'src/App.tsx', cart, cart.replace('>В корзину<', '>{cart.includes(product) ? "Уже в корзине" : "🛒 В корзину"}<')));
+    await all('react/05', 'homework', swap(solution('react/05', 'homework'), 'src/App.tsx', '<div className="details">{details}</div>', '<div className="details"><h2>Товар</h2>Описание: {details}</div>'));
     // StrictMode и сданный целиком урок с папками частей
     f = swap(swap(solution('react/05', 'homework'), 'src/main.tsx', '<App />', '<StrictMode><App /></StrictMode>'), 'src/main.tsx', 'import App', 'import { StrictMode } from "react";\nimport App');
     await all('react/05', 'homework', { ...Object.fromEntries(Object.entries(f).map(([k, v]) => ['05/homework/' + k, v])), '05/joint/src/App.tsx': 'export default 1' });
+  });
+
+  test('React #7: кнопка не выключается или её нет: шаг 7 не сделан, ошибки проверки по-английски ученик не видит', async () => {
+    const f = solution('react/07', 'homework');
+    for (const [from, to] of [['disabled={cart.includes(product)} ', ''], ['>В корзину</button>', '>Купить</button>']]) {
+      const r = await run('react/07', 'homework', swap(f, 'src/App.tsx', from, to));
+      assert.equal(r.steps.find((s) => s.n === 7).state, 'bad');
+      assert.doesNotMatch(JSON.stringify(r), /Cannot read|undefined/);
+    }
   });
 }

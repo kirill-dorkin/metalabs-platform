@@ -21,7 +21,7 @@ __count("li", 3);
 btn("Обновить").click();
 // ── WAIT 1 ──
 // ── STEP 8 AFTER 5 7 ──
-__ok("пока идёт загрузка, «Обновить» и «Сезонное меню» неактивны", () => (btn("Обновить").disabled && btn("Сезонное меню").disabled) || "кнопки активны");
+__ok("пока идёт загрузка, «Обновить» и «Сезонное меню» неактивны", () => { const all = [...document.querySelectorAll("button")], on = all.filter((b) => !b.disabled && /Обновить|Сезонное меню/.test(b.textContent)); return on.length ? "нажимается: " + on.map((b) => b.textContent.trim()).join(", ") : all.filter((b) => b.disabled).length > 1 || "выключенных кнопок на странице нет"; });
 // ── WAIT ──
 // ── STEP 7 ──
 __count("li", 3);
