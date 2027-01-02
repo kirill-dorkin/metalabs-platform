@@ -13,6 +13,7 @@ import * as recordings from '../../server/services/recordings.js';
 import * as battles from '../../server/services/battles.js';
 import * as access from '../../server/services/access.js';
 import { signals } from '../../server/services/summary.js';
+import { recommend } from '../../server/services/grades.js';
 
 const H = 3600_000, DAY = 24 * H, MIN = 60_000;
 const daily = (t) => [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t }));
@@ -116,7 +117,10 @@ test('заморозка: урок без ученика не долг ни во
     };
     const c = await check('на заморозке');
     assert.equal(c.testing, null);
-    assert.equal((await call('GET', `/api/me/${token}/rating`, undefined, anon)).data.mine?.score, 3);
+    await db.run("INSERT INTO quiz_attempts (id, lesson_id, full_name, name_key, status, percent, student_id, created_at, finished_at, token, layout, answers) VALUES ('qa-0201', 'js/14', 'А', 'а', 'done', 80, ?, ?, ?, 'qa-0201', '[]', '{}')", [sid, Date.now() - 12 * DAY, Date.now() - 12 * DAY]);
+    const rate = (await call('GET', `/api/me/${token}/rating`, undefined, anon)).data;
+    assert.deepEqual([rate.mine?.score, rate.mine?.total, rate.gone], [3, 11, true], 'за неделю и за весь курс: тест 12 дней назад тоже в счёте');
+    assert.deepEqual(c.grades.recommend, [], 'сдать сейчас нельзя: не зовём');
     assert.equal((await call('PATCH', `/api/manager/students/${sid}`, { archived: false, backReason: 'freeze' })).status, 200);
     await check('после разморозки');
   } finally { server.close(); }
@@ -261,4 +265,43 @@ test('родитель: закончивший курс назван так', as
     await db.run("UPDATE students SET archived = 1, left_reason = 'done', left_at = ? WHERE id = ?", [Date.now(), sid]);
     assert.deepEqual((await call('POST', '/api/parent/state', { p: mine }, anon)).data.away, [{ name: 'Асанова Алина', frozen: false, done: true }]);
   } finally { server.close(); }
+});
+
+test('открыл кабинет по личной ссылке: на уроке устройство узнаётся; чужие устройства и закрытый доступ не затронуты', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { g, sid, token, tok, db } = await setup(call);
+    const mate = g.students[1].id, mateToken = await tok(mate), who = (device) => groups.identify(g, { device }, '1.1.1.1').then((s) => s.id, () => null);
+    const bind = (t, device) => call('POST', `/api/me/${t}/device`, { device }, anon);
+    assert.equal(await who('dev-a'), null);
+    assert.equal((await bind(token, 'dev-a')).status, 200);
+    assert.equal(await who('dev-a'), sid);
+    assert.equal((await bind('x'.repeat(22), 'dev-a')).status, 404, 'негодная ссылка никого не привязывает');
+    assert.equal(await who('dev-a'), sid);
+    await bind(mateToken, 'dev-b');
+    assert.deepEqual([await who('dev-a'), await who('dev-b')], [sid, mate], 'у каждого своё');
+    await bind(mateToken, 'dev-a'); // общий компьютер: чей кабинет открыт, тот и на уроке
+    assert.equal(await who('dev-a'), mate);
+    await db.run('UPDATE students SET archived = 1 WHERE id = ?', [sid]);
+    assert.equal((await bind(token, 'dev-c')).status, 200);
+    assert.equal(await db.get("SELECT 1 AS x FROM student_devices WHERE device = 'dev-c'"), undefined, 'ушедшего на урок не приводит');
+  } finally { server.close(); }
+});
+
+test('давний урок без даты: после сдачи домашнего день сдачи датой урока не становится', async () => {
+  const { call, server } = await startServer();
+  try {
+    const { sid, db, cab } = await setup(call);
+    await db.run("INSERT INTO practice_attempts (id, who, student_id, lesson_id, part, done, total, ok_steps, notes, files_hash, at) VALUES ('pa-0201', 'x', ?, 'js/12', 'homework', 7, 7, '[]', 0, 'h', ?)", [sid, Date.now()]);
+    const l = (await cab()).lessons.find((x) => x.lessonId === 'js/12');
+    assert.ok(l?.homework, 'урок со сданным домашним в кабинете есть');
+    assert.equal(l.date, 0);
+  } finally { server.close(); }
+});
+
+test('что сделать дальше: пропущенные подряд уроки в порядке изучения, как в «Заданиях»', () => {
+  const l = (n) => ({ lessonId: 'js/' + n, name: 'JavaScript #' + n, date: n, testWrong: [], parts: { test: { missing: true }, homework: { missing: true } }, grade: { state: 'debt', left: ['homework'] } });
+  const order = (ns, ...absent) => recommend({ lessons: ns.map(l) }, [], ns.map((n) => ({ lessonId: 'js/' + n, att: { status: absent.includes(n) ? 'absent' : 'class' } }))).map((x) => x.lessonId);
+  assert.deepEqual(order([10, 11, 12, 13], 11, 12, 13), ['js/11', 'js/12', 'js/13']);
+  assert.deepEqual(order([10, 11, 12, 13], 11, 12), ['js/13', 'js/11', 'js/12'], 'на свежем был: он первый, у него ближе срок');
 });

@@ -273,7 +273,8 @@ export function skillsHtml() {
   return `<section class="tr-card tr-skills"><h1 class="tr-task">Мои навыки</h1>
     ${s.total ? `<p class="tr-count"><b>${s.confirmed} из ${s.total}</b> подтверждено${s.due ? ` · пора подтвердить: ${s.due}` : ''}</p>
       <p class="me-hint">У навыка есть срок годности. Подтвердили в срок: следующий срок длиннее. Не подтвердили: навык ждёт вас в тренажёре.</p>
-      ${s.due && !SK.open ? `<p class="me-hint">${WAIT}</p>` : `<a class="action${s.due ? '' : ' secondary'}" href="#/train">${s.due ? 'Подтвердить в тренажёре' : 'Открыть тренажёр'}</a>`}` : '<p class="me-hint">Навыки появятся после первого урока.</p>'}
+      ${s.due && !SK.open ? `<p class="me-hint">${SK.more ? 'Дневная порция готова, на сегодня хватит. Остальные навыки придут завтра.' : WAIT}</p>` : ''}
+      ${s.due && !SK.open && !SK.more ? '' : `<a class="action${s.due && SK.open ? '' : ' secondary'}" href="#/train">${s.due && SK.open ? 'Подтвердить в тренажёре' : 'Открыть тренажёр'}</a>`}` : '<p class="me-hint">Навыки появятся после первого урока.</p>'}
     ${SK.lessons.map((l) => `<div class="tr-les"><h2>${esc(l.name)}. ${esc(l.title)}</h2><ul>${[...l.skills].sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level)).map((k) =>
       `<li class="lv-${k.level}${k.due ? ' due' : ''}"><i aria-hidden="true"></i><span>${esc(k.title)}</span><em>${esc(k.label)}${note(k)}</em></li>`).join('')}</ul></div>`).join('')}</section>`;
 }

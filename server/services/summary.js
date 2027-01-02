@@ -100,10 +100,10 @@ export async function studentLessons(report) {
   }
   for (const [k, list] of held) at(k).att = attOf(bestCell(list));
   for (const l of report.lessons) if (!l.exam && l.cell) { const r = at(l.id); r.name = r.name || l.title; r.test = { best: l.cell.best, tries: l.cell.tries, passed: !!l.cell.passed }; }
-  for (const p of report.practice || []) { const r = at(p.lesson); r.name = r.name || p.name; r.practice = Object.fromEntries(PARTS.filter((k) => p.parts[k]).map((k) => [k, { done: p.parts[k].best, total: p.parts[k].total, tries: p.parts[k].tries, best: p.parts[k].best }])); r.date = r.date || p.last; }
+  for (const p of report.practice || []) { const r = at(p.lesson); r.name = r.name || p.name; r.practice = Object.fromEntries(PARTS.filter((k) => p.parts[k]).map((k) => [k, { done: p.parts[k].best, total: p.parts[k].total, tries: p.parts[k].tries, best: p.parts[k].best }])); }
   for (const p of polls) { const r = at(p.lessonId); r.name = r.name || p.name; if (!r.polls || p.startedAt >= (r.pollsAt || 0)) { r.polls = pollOf(p.summary); r.pollsAt = p.startedAt; r.pollItems = p.items; } r.date = r.date || p.startedAt; }
   for (const x of self) { const r = at(x.lesson_id); r.self = { count: Number(x.n) }; }
-  // урок без трансляции (есть только тест): дата — когда учитель отметил его пройденным
+  // урок без трансляции: дата — когда учитель отметил его пройденным. День сдачи работы датой урока не бывает (02.01)
   const undated = [...by.values()].filter((r) => r.name && !r.date);
   if (undated.length) {
     const done = await db.all("SELECT lesson_id, at FROM group_lessons WHERE group_id = ? AND state = 'done' AND source <> 'start'", [report.group.id]);

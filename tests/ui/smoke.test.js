@@ -1216,7 +1216,7 @@ ui('анкета ученика с телефона: проверка полей
     assert.ok(await waitFor('document.querySelector("[data-err=chose]").classList.contains("show")'), '«Другое» без слов — ошибка');
     await fill('choseNote', 'брат учился');
     await tap('#send');
-    assert.ok(await waitFor('/номером телефона и паролем/.test(document.querySelector(".ak-done")?.innerText || "")', 8000), 'анкета принята, сказано, как войти на другом телефоне');
+    assert.ok(await waitFor('/На другом телефоне или ноутбуке откройте эту же ссылку и нажмите «Мой кабинет»/.test(document.querySelector(".ak-done")?.innerText || "")', 8000), 'анкета принята, сказано, как войти на другом телефоне');
     assert.doesNotMatch(await evaluate('document.querySelector(".ak-done").innerText'), /код/i, 'про старый код ни слова (27.12)');
     assert.match(await evaluate('document.querySelector(".ak-done").innerText'), /Асанова Зулайка[\s\S]*Онлайн[\s\S]*Мээрим[\s\S]*Интерес и саморазвитие[\s\S]*брат учился/);
     assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'итог без прокрутки вбок');

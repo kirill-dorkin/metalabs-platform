@@ -132,6 +132,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     const tries = all.filter((x) => x.part === 'homework');
     const work = workOf(grOf[l.lessonId]);
     return {
+      ...(own.has(l.lessonId) && !held.has(l.lessonId) ? { own: true } : {}), // из прежней группы: к следующему уроку этой группы не относится
       lessonId: l.lessonId, name: l.name, title: topic(l.lessonId), date: l.date, live: l.live, att: l.att, test: link && !isIntro(l.lessonId) ? `/quiz/?lesson=${l.lessonId}&g=${link.code}&me=1` : null,
       // работы урока: тест (ok — все ответы верные, открыто ДЗ), самостоятельное и домашнее (сдано, оценка), оценка за урок
       work,
@@ -173,7 +174,7 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
     answers: await import('./work-questions.js').then((m) => m.answersOf(st.id)), // ответы на вопросы к заданиям, ещё не прочитанные (27.12)
     upcoming: plan.filter((x) => x.lessonId).slice(0, 4).map((x) => ({ at: x.at, moved: !!x.moved, lessonId: x.lessonId, name: lessonName(x.lessonId), title: topic(x.lessonId) })),
     // оценки модулей (блоков) и рекомендации: что сдать и что повторить (rep.repeat — слабые навыки по всем ответам)
-    grades: { modules: gr.modules, recommend: grades.recommend(gr, rep.repeat || []) },
+    grades: { modules: gr.modules, recommend: gone && st.left_reason !== 'done' ? [] : grades.recommend(gr, rep.repeat || [], rep.lessons) },
     next, soonAt, lessons, progress: { attendance: rep.kpi.attendance, passed: tests.filter((l) => l.testResult?.passed).length, lessons: tests.length, passPercent: rep.kpi.passPercent, repeat: rep.repeat },
     // ближайшее тестирование группы (SPEC.md §7.25): на главной одно дело «Подготовиться»; learn.js подключён по месту — он сам берёт studentOf отсюда
     testing: gone ? null : await import('./learn.js').then((m) => m.testingSoon(token, now)).catch(() => null),

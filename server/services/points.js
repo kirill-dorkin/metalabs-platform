@@ -111,9 +111,9 @@ export async function ratingOf({ group, st }, now = Date.now(), { full = false }
   const mine = between(events.get(st.id) || [], monday), week = { ...table(monday), score: total(mine) };
   if (!full) return week;
   const last = table(monday - WEEK, monday);
-  const all = pointsOf((await rowsOf([st.id], 0)).get(st.id), new Set([...held, ...(await passedBefore(st.id, now)).keys()])); // и за уроки прежней группы (02.01)
+  const all = pointsOf((await rowsOf([st.id], 0)).get(st.id), new Set([...held.keys(), ...(await passedBefore(st.id, now)).keys()])); // и за уроки прежней группы (02.01)
   return {
-    ...week, monday, until: monday + WEEK, people: list.length, rules: RULES,
+    ...week, gone: !list.some((s) => s.id === st.id), monday, until: monday + WEEK, people: list.length, rules: RULES,
     mine: { score: total(mine), total: total(all), by: Object.fromEntries(KINDS.map((k) => [k, total(mine.filter((x) => x.kind === k))])) },
     last: last.on ? { total: last.total, place: last.place, top: last.top } : null,
   };

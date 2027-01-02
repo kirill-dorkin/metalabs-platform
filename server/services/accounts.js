@@ -218,6 +218,15 @@ async function need(a) {
   return r;
 }
 
+// Устройство, на котором открыт кабинет (вход паролем или личная ссылка, 02.01): на уроке и в тесте оно узнаётся само
+export async function knowDevice(st, device) {
+  const dev = cut(device);
+  if (!dev || Number(st.archived)) return;
+  await bindDevice(st.id, st.group_id, dev);
+  // до входа был на уроке гостем с этого телефона: это время его (27.12)
+  if (await (await getDb()).get('SELECT 1 AS x FROM lesson_guests WHERE device = ? AND group_id = ? AND student_id IS NULL', [dev, st.group_id])) await (await import('./attendance.js')).guestsToStudent(st.group_id, st.id, dev);
+}
+
 // Где ученик сейчас: нужен код / заблокирован / ждёт группу / готов (k — ключ кабинета, тот же, что у личной ссылки).
 // Перед ответом — свежие события CRM (не чаще раза в минуту на весь сайт)
 export async function state(a, { device } = {}) {
@@ -235,11 +244,7 @@ export async function state(a, { device } = {}) {
   const st = r.student_id ? await (await getDb()).get('SELECT id, group_id, archived, left_reason, mode_set, last_name FROM students WHERE id = ?', [r.student_id]) : null;
   // left (27.12): заморожен или ушёл, а не новичок. k (02.01): кабинет с его прогрессом открыт и по паролю, как по личной ссылке
   if (!st || st.archived) return { ...base, step: 'group', ...(st ? { left: st.left_reason === 'freeze' ? 'freeze' : 'left', k: (await reportLink(st.id)).token } : {}) };
-  if (cut(device)) {
-    await bindDevice(st.id, st.group_id, cut(device)); // на уроке это устройство узнается без кода
-    // до входа был на уроке гостем с этого телефона: это время его (27.12)
-    if (await (await getDb()).get('SELECT 1 AS x FROM lesson_guests WHERE device = ? AND group_id = ? AND student_id IS NULL', [cut(device), st.group_id])) await (await import('./attendance.js')).guestsToStudent(st.group_id, st.id, cut(device));
-  }
+  await knowDevice(st, device);
   // chooseMode (24.12): формат обучения ещё никто не указал — кабинет один раз спрашивает; урок от этого не ждёт
   return { ...base, step: 'ready', k: (await reportLink(st.id)).token, who: draftKey(st.id), chooseMode: !Number(st.mode_set),
     needName: !st.last_name }; // 25.12: в CRM одно имя, ученик уже в группе — кабинет один раз спросит фамилию; урок от этого не ждёт

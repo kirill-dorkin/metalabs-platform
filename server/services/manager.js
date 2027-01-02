@@ -76,7 +76,7 @@ export async function card(studentId, now = Date.now()) {
     // 22.12 (SPEC.md §7.35): кто и когда связывался (саппорт, учитель, менеджер); оценки за уроки и модули, рекомендации
     contacts: await contacts.history(st.id),
     history: await history.list(st.id), // 24.12: история обучения — перевод, повторное обучение, заморозка, отчислен, пропал
-    grades: await grades.ofStudent(st.id, (r.skills || []).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName })), now),
+    grades: await grades.ofStudent(r, now),
     support: g.supportId ? (await staff.byId(g.supportId))?.name || null : null,
     next: next ? { at: next.at, title: next.lessonId ? lessonTitle(next.lessonId) : null } : null,
     // доп. занятия (24.12): назначенные и отмеченные менеджером; teachers — кого можно назначить

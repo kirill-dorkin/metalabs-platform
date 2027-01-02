@@ -95,11 +95,15 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
 }
 
 // Рекомендации: что сделать (несданное, тест без всех верных, низкая оценка) и что повторить (навыки с ошибками теста и слабые навыки).
-// weak — слабые навыки из server/services/skills.js ([{ title, lesson }]); не больше 6 строк, самое срочное сверху
-export function recommend(g, weak = []) {
+// weak — слабые навыки из server/services/skills.js ([{ title, lesson }]); не больше 6 строк, самое срочное сверху.
+// rows — уроки ученика с присутствием (summary.studentLessons): пропущенные подряд идут в порядке изучения, последний опирается на
+// прежние (02.01, то же правило в «Заданиях»: web/me/me.js tasksOf)
+export function recommend(g, weak = [], rows = []) {
   const out = [], bank = loadBank().byId;
   const recent = [...g.lessons].sort((a, b) => (b.date || 0) - (a.date || 0));
-  for (const l of recent) {
+  const missed = new Set(rows.filter((x) => ['absent', 'excused'].includes(x.att?.status) && !x.test?.passed).map((x) => x.lessonId)), gap = (l) => missed.has(l.lessonId);
+  const todo = recent.reduce((done, l) => { let k = done.length; if (gap(l)) while (k && gap(done[k - 1])) k--; done.splice(k, 0, l); return done; }, []);
+  for (const l of todo) {
     if (!l.grade || !['open', 'debt'].includes(l.grade.state) || out.length >= 3) continue;
     const t = l.parts.test, hw = l.parts.homework;
     const what = l.grade.left.map((k) => PART_WORD[k]);
@@ -122,15 +126,16 @@ export function recommend(g, weak = []) {
 }
 
 // Оценки ученика по его id (карточка у учителя, саппорта и менеджера)
-export async function ofStudent(studentId, weak = [], now = Date.now()) {
-  const sid = String(studentId);
+// report — отчёт analytics.studentReport: по нему «Что сделать дальше» то же, что видит ученик
+export async function ofStudent(report, now = Date.now()) {
+  const sid = String(report.student.id);
   const r0 = await (await getDb()).get('SELECT group_id FROM students WHERE id = ?', [sid]);
   const g = r0 && await groups.find(r0.group_id, { withArchived: true });
   if (!g) return null;
   const st = [...g.students, ...(g.archivedStudents || [])].find((x) => x.id === sid);
   if (!st) return null;
   const r = await forStudent(st, g, now);
-  return { ...r, recommend: recommend(r, weak) };
+  return { ...r, recommend: recommend(r, (report.skills || []).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName })), report.byLesson) };
 }
 
 // Оценки группы: у каждого ученика оценки уроков и модулей (журнал учителя). Программа группы считается один раз

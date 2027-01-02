@@ -612,6 +612,8 @@ export function createApi() {
   // Это переход: ключ заменили или урока нет в программе — в кабинет, а не на белый экран с ответом сервера (02.01)
   api.get('/me/:token/open/:track/:n', rateLimit(600), wrap(async (req, res) => res.redirect(302, await cabinet.selfLink(req.params.token, lessonId(req)).catch((e) => { if (e.status === 404) return '/me/'; throw e; }))));
   api.get('/me/:token/cabinet', rateLimit(600), wrap(async (req, res) => res.json(await cabinet.cabinet(req.params.token, Date.now(), { visit: req.query.look !== '1' }))));
+  // отдельным запросом, а не вместе с кабинетом: на общем компьютере номер устройства меняется, когда ссылка другого ученика уже открылась (me.js)
+  api.post('/me/:token/device', rateLimit(600), wrap(async (req, res) => { await accounts.knowDevice(await cabinet.studentOf(req.params.token), req.body?.device); res.json({ ok: true }); }));
   api.post('/me/:token/goal', dbLimit('goal', 30), wrap(async (req, res) => res.json(await cabinet.setGoal(req.params.token, req.body?.goal, req.body?.kind))));
   api.post('/me/:token/gitsim', dbLimit('gitsim', 300), wrap(async (req, res) => res.json(await gitsim.saveByToken(req.params.token, req.body || {}))));
   api.post('/me/:token/exit', dbLimit('exit', 10), wrap(async (req, res) => res.json(await cabinet.exitReason(req.params.token, req.body || {}))));
@@ -927,7 +929,7 @@ export function createApi() {
   T.post('/meetings/:id/confirm', requireRole('support', 'head', 'owner'), wrap(async (req, res) => res.json(await checks.confirm(req.params.id, req.user, Date.now(), req.body?.groupId || null))));
   T.get('/students/:id/report', wrap(async (req, res) => res.json(await analytics.studentReport(req.params.id))));
   // оценки ученика за уроки и модули, рекомендации (22.12, SPEC.md §7.35); «связался» — отметка, чтобы второй не звонил о том же
-  T.get('/students/:id/grades', wrap(async (req, res) => res.json(await grades.ofStudent(req.params.id, (await (await import('./services/skills.js')).studentSkills(req.params.id)).filter((x) => x.level === 'weak').map((x) => ({ title: x.title, lesson: x.lessonName }))))));
+  T.get('/students/:id/grades', wrap(async (req, res) => res.json(await grades.ofStudent(await analytics.studentReport(req.params.id)))));
   T.get('/students/:id/contacts', wrap(async (req, res) => res.json({ list: await contacts.history(req.params.id) })));
   T.post('/students/:id/contact', dbLimit('contact', 120), wrap(async (req, res) => res.json(await contacts.mark(req.params.id, req.user, req.body?.note))));
   // вопросы учеников к заданиям (27.12) и работы, которые автопроверка не смогла оценить; работа, её архив, исправить оценку

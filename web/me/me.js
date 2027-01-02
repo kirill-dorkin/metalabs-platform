@@ -79,6 +79,7 @@ const goalDlg = (goal) => `<dialog class="me-dlg" id="goalDlg" aria-labelledby="
 // Несделанные шаги по урокам, свежие первыми: пропущенный урок (запись) → тест → домашнее задание. Каждый шаг достраивает дом.
 function tasksOf(c) {
   const out = [];
+  if (c.left && !courseDone(c)) return out; // заморозка или не в группе: работы сейчас не принимают, не зовём (02.01)
   // уроки до прихода в группу (27.12): пришёл на 18-й урок и видел 30 с лишним чужих заданий. Они на «Пути» («До вас»); начал урок сам — его шаги здесь
   const before = new Set(c.blocks.flatMap((b) => b.lessons).filter((x) => x.before).map((x) => x.id));
   // пропущенные подряд уроки в порядке изучения: яркая кнопка вела начинать с последнего, а он опирается на прежние (02.01)
@@ -90,7 +91,7 @@ function tasksOf(c) {
     const passed = l.testResult?.passed, missed = absent(l.att) && !passed, see = l.recording[0] || l.repeat;
     if (missed && see) out.push({ title: 'Урок без вас: ' + l.name, sub: 'Посмотрите и сдайте тест: урок засчитается', href: see, blank: !!l.recording[0], btn: l.recording[0] ? 'Смотреть запись' : 'Повторить урок' });
     // 22.12 (SPEC.md §7.35): тест урока обязателен и открывает домашнее задание, когда все ответы верные; работы сдаются в кабинете
-    const w = l.work, locked = w?.homework?.locked, last = l === c.lessons[0] && c.next ? 'до урока ' + when(c.next.at) : '', soon = last && ' · ' + last;
+    const w = l.work, locked = w?.homework?.locked, last = l === c.lessons[0] && c.next && !l.own ? 'до урока ' + when(c.next.at) : '', soon = last && ' · ' + last;
     if (l.test && (!passed || locked)) out.push({ title: 'Тест: ' + l.name, sub: locked ? (l.testResult ? `лучший результат ${l.testResult.best}%: ответьте верно на все вопросы, и откроется домашнее задание` : 'ответьте верно на все вопросы, и откроется домашнее задание') + (w.homework.deadline ? ' · ' + hwUntil(w.homework.deadline) : soon) : l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : last, href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
     if (w) {
       if (w.joint && !w.joint.sent) out.push({ title: 'Самостоятельное задание: ' + l.name, sub: 'задание с урока', hw: l.lessonId, part: 'joint', btn: 'Сдать самостоятельное', short: 'Сдать' });
@@ -161,9 +162,11 @@ const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0]
 const newReplies = (c) => (c.reviews || []).filter((x) => x.reply && !x.reply.seen);
 // доп. занятия, отмены и переносы, которых на этом устройстве ещё не видели: точка на колокольчике, пока его не открыли (02.01)
 const NEWS_KEY = 'mlp_news_' + key.slice(0, 8);
-const newsOf = (c) => [...(c.extra || []).map((x) => 'extra' + x.at), ...(c.changes || []).map((x) => x.slot + '>' + x.to)];
+const newsOf = (c) => [...(c.extra || []).map((x) => 'extra' + x.at), ...(c.changes || []).map((x) => (x.holiday ? 'hol' + x.holiday.from : x.slot + '>' + x.to))];
 const hasNews = (c) => { const was = (ls.get(NEWS_KEY) || '').split(','); return newsOf(c).some((x) => !was.includes(x)); };
-const changeText = (x) => `${x.extra ? 'Доп. занятие' : 'Занятие'} ${x.to ? `перенесено: ${when(x.slot)} → ${when(x.to)}` : `${when(x.slot)} ${x.extra ? 'отменено' : 'не состоится'}`}`;
+const dateText = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const changeText = (x) => (x.holiday ? `${x.holiday.title || 'Каникулы'}: ${x.holiday.from === x.holiday.to ? dateText(x.holiday.from) : `с ${dateText(x.holiday.from)} по ${dateText(x.holiday.to)}`} занятий нет`
+  : x.regular ? `Новое расписание: вместо ${when(x.slot)} занятие ${when(x.to)}` : `${x.extra ? 'Доп. занятие' : 'Занятие'} ${x.to ? `перенесено: ${when(x.slot)} → ${when(x.to)}` : `${when(x.slot)} ${x.extra ? 'отменено' : 'не состоится'}`}`);
 // уведомления — из того, что кабинет уже знает: идёт ли урок, когда следующий, что не сдано. Своей ленты уведомлений на сервере нет
 function notesOf(S) {
   const c = S.c, out = [];
@@ -672,7 +675,7 @@ function loadJobs(id, hwBox, partsBox, given) {
 
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
 function tasksHtml(S) {
-  return `<section class="me-card me-todo"><h1 class="me-h1">Задания</h1>${S.tasks.length
+  return `<section class="me-card me-todo"><h1 class="me-h1">Задания</h1>${S.c.left && !courseDone(S.c) ? `<p class="me-hint">${noNext(S.c)}: сдавать сейчас ничего не нужно. Задания и оценки сохранены.</p>` : S.tasks.length
     ? `<p class="me-hint">Тесты и домашние задания, которые ещё не сданы. Несданное за неделю считается двойкой: сдайте, и оценка станет выше.${S.mine < S.c.house.of ? ' Каждый шаг достраивает картинку вашей цели.' : ''}</p><ul class="me-tasks">${S.tasks.map((t, i) => taskLi(t, !i)).join('')}</ul>`
     : S.c.lessons.some((l) => l.live && (l.test || l.work || l.homework)) ? '<p class="me-hint">Идёт урок: тест и домашнее задание откроются после него.</p>'
     : S.c.lessons.some((l) => l.test || l.work || l.homework) ? '<p class="me-done">Все шаги сделаны</p><p class="me-hint">Новые появятся после следующего урока.</p>'
@@ -804,6 +807,7 @@ async function load(quiet = false) {
   // ссылка, которая больше не действует, никого не меняет (enter.js, dead)
   if (fromUrl && !S && !LOOK && ls.get('mlp_me') !== key) { forgetStudent(); ls.set('mlp_me', key); }
   kept = !LOOK && ls.get('mlp_me') === key;
+  if (kept && !S) post('/device', { device: device() }).catch(() => { /* тогда урок спросит номер и пароль, как раньше */ });
   const raw = JSON.stringify(c);
   document.title = c.student.name + ' · MetaLabs';
   if (!LOOK) ls.set('mlp_who', c.student.who || ''); // имя черновиков практики (web/practice/practice.js)

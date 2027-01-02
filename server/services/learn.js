@@ -335,7 +335,7 @@ export async function skills(token, now = Date.now()) {
   const c = await ctx(token, now);
   const { states, summary, today } = queue(c, own(c, (await answersOf([c.st.id])).get(c.st.id)), now, false);
   return {
-    summary, open: today.items.length > 0, // open: сегодня в тренажёре ещё есть упражнения; нет — звать туда незачем (02.01)
+    summary, open: today.items.length > 0, more: today.more > 0, // open: есть упражнения на сегодня; more: порция готова, но можно «Потренироваться ещё» (02.01)
     levels: kit.LEVELS,
     lessons: [...c.taught].reverse().map((id) => {
       const l = c.P.lessons[id];
