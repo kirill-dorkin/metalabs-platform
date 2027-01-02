@@ -3591,7 +3591,7 @@ ui('соревнование: «Батлы» отдельным пунктом �
   assert.equal(await evaluate("document.querySelector('.rt-tease b')?.textContent"), 'Рейтинг группы', 'на экране батлов строка рейтинга ведёт на его страницу');
   await evaluate("document.querySelector('.rt-tease').click()");
   // 24.12: в группе двое, рейтинг не появится никогда; раньше подсказка обещала «появится, когда наберут четверо»
-  assert.ok(await waitFor("document.querySelectorAll('.rt-ways li').length === 7"), 'страница «Рейтинг»: семь способов получить очки');
+  assert.ok(await waitFor("document.querySelectorAll('.rt-ways li').length === 8"), 'страница «Рейтинг»: восемь способов получить очки');
   assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты страницы «Рейтинг» из шкалы');
   assert.match(await evaluate("document.querySelector('.rt-top').textContent"), /хотя бы трое из группы|Наберите первые очки/, 'в группе двое: места нет, и сказано почему');
   assert.deepEqual(errors(), []);
@@ -6780,7 +6780,9 @@ ui('небо и заголовок с картинкой на всех стра�
   const type = async (st, k) => { for (let j = 0; j < k; j++) await db.run("INSERT INTO speed_results (id, student_id, device, snippet, wpm, accuracy, ms, counted, flagged, at) VALUES (?, ?, 'phone', 'x', 20, 1, 9000, 1, 0, ?)", ['sky' + ++n, st.id, Date.now() - 1000 - j]); };
   for (const [i, k] of [4, 3, 2, 1].entries()) await type(a.students[i], k);
   for (const st of b.students) await type(st, 1);
-  await db.run('DELETE FROM group_months'); // другие тесты уже посчитали месяц без этих групп
+  // готовый счёт месяца: сам расчёт проверяет contest.test.js, здесь страница. 1-го числа ни один срок домашнего ещё не прошёл бы
+  await db.run('DELETE FROM group_months');
+  for (const [id, title, people, avg, score] of [['', '', 0, 50, 0], [a.id, 'Небо-1', 4, 62.3, 55.5], [b.id, 'Небо-2', 3, 33.6, 43.9]]) await db.run('INSERT INTO group_months (month, group_id, title, score, avg, people, at, final) VALUES (?, ?, ?, ?, ?, ?, ?, 0)', [contest.monthOf(Date.now()), id, title, score, avg, people, Date.now()]);
   const { token } = await call('POST', `/api/teacher/students/${a.students[3].id}/report-link`, {});
   const sky = (dark) => `/linear-gradient/.test(getComputedStyle(${dark}).backgroundImage)`;
   try {
@@ -6809,12 +6811,26 @@ ui('небо и заголовок с картинкой на всех стра�
     await open('/me/rating', { teacher: false });
     assert.ok(await waitFor('document.querySelectorAll(".rt-pod").length === 2'), 'два пьедестала');
     const text = await evaluate('document.querySelector(".me-page").innerText');
-    assert.match(text, /Вы на 4-м месте[^]*До 3-го места 2 очка/); assert.match(text, /Лучшей группе пицца с колой/); assert.match(text, /Ваша группа на 1-м месте/); assert.match(text, /Вы принесли группе 2 очка/);
+    assert.match(text, /Вы на 4-м месте[^]*До 3-го места 2 очка/); assert.match(text, /Лучшей группе пицца с колой/); assert.match(text, /Ваша группа на 1-м месте/);
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".rt-top .rt-pod span")].map((x) => x.textContent)'), ['Бота В.', 'Аида П.', 'Гуля С.'], 'порядок по местам, фамилия первой буквой');
     assert.doesNotMatch(await evaluate('document.querySelector(".rt-race").innerText'), /Азат|Бек|Дан/, 'имён из другой группы нет');
     assert.ok(await evaluate('!!document.querySelector(".rt-top .rt-prize svg")'), 'картинка моего места');
+    // формулы с пояснениями и своими числами (02.01, SPEC.md §7.42): закрыты, пока не нужны; кнопка у счёта группы открывает свою
+    assert.equal(await evaluate('document.querySelectorAll(".rt-fx").length + " " + document.querySelectorAll(".rt-fx[open]").length'), '2 0');
+    await evaluate('document.querySelector("[data-how=group]").click()');
+    const how = await evaluate('document.querySelector(".rt-fx[open]").innerText.replace(/\\s+/g, " ")');
+    assert.match(how, /4 × 62,3 \+ 5 × 50 (разделить на )?4 \+ 5 = 55,5/); assert.match(how, /Небо-2 3 33,6 43,9/);
+    await evaluate('document.querySelector(".rt-fx[data-fx=mine] summary").click()');
+    assert.match(await evaluate('document.querySelector(".rt-fx[data-fx=mine]").innerText'), /У вас: 0 \+ 2 \+ 0 = 2/);
+    for (const size of [{ width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false }]) {
+      await cdp('Emulation.setDeviceMetricsOverride', size);
+      assert.ok(await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth'), 'формулы без прокрутки вбок');
+      assert.deepEqual(await evaluate(FONT_SCAN), [], 'шрифты формул');
+    }
     await open('/me/', { teacher: false });
     assert.ok(await waitFor('/Группа на 1-м месте[^]*Приз лучшей группе: пицца с колой/.test(document.querySelector(".rt-two")?.innerText || "")'), 'на «Сегодня» строка о группе месяца');
+    assert.match(await evaluate('document.querySelector(".rt-two").innerText'), /Практика дня: 2 из 5/, 'и ритм недели');
+    assert.deepEqual(await evaluate('[...new Set([...document.querySelectorAll(".rt-dots i")].map((x) => x.offsetWidth))]'), [8], 'точки недели одного размера (02.01: сегодняшняя раздулась от чужого стиля)');
     await evaluate('localStorage.clear()');
     assert.deepEqual(errors(), []);
   } finally { await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }

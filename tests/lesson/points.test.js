@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from './helpers.js';
 import { getDb } from '../../server/db.js';
-import { pointsOf, ratingOf } from '../../server/services/points.js';
+import { pointsOf, ratingOf, rhythm, weekly } from '../../server/services/points.js';
 import * as groups from '../../server/services/groups.js';
 import { weekStart } from '../../engine/kit/index.js';
 
@@ -22,18 +22,39 @@ test('очки: тест, домашнее вовремя и позже, доп.
   const hw = (done, late, at) => ({ lesson_id: 'js/14', part: 'homework', auto: auto(done, 10), grade: 5, graded_role: 'auto', late, at });
   assert.deepEqual(sum({ works: [hw(10, 0, T)] }), { homework: 30 });
   assert.deepEqual(sum({ works: [hw(10, 1, T)] }), { homework: 20 }, 'позже срока: без десяти за «вовремя»');
-  assert.deepEqual(sum({ works: [hw(1, 0, T)] }), { homework: 2 }, 'пустая заготовка за «вовремя» очков не получает');
+  assert.deepEqual(sum({ works: [hw(1, 0, T)] }), { homework: 3 }, 'за срок столько же, сколько сделано: десятая часть');
   assert.deepEqual(sum({ works: [hw(5, 0, T), hw(10, 0, T + MIN), hw(3, 0, T + 2 * MIN)] }), { homework: 30 }, 'исправил: разница; хуже: очки не пропадают');
+  assert.deepEqual(sum({ works: [hw(5, 0, T), hw(10, 1, T + DAY)] }), { homework: 25 }, 'половину сдал в срок (15), вторую позже (ещё 10): было 20, доделывать не имело смысла');
   assert.deepEqual(sum({ works: [{ lesson_id: 'js/14', part: 'joint', auto: auto(1, 10), grade: 5, graded_role: 'teacher', at: T }] }), { joint: 10 }, 'человек поправил оценку: очки по ней');
   assert.deepEqual(sum({ solo: [{ lesson_id: 'js/14', done: 1, total: 3, at: T }, { lesson_id: 'js/14', done: 3, total: 3, at: T + MIN }] }), { solo: 15 });
 });
 
-test('предел на день: тренажёр, печать и батлы не накрутить', () => {
-  const a = (i, how, at = T) => ({ item_id: 'x' + i, how, at: at + i });
+// 02.01.2027: предел был у каждого вида свой (20 + 10 + 9), и за месяц практики выходило больше, чем за уроки
+test('предел на день: тренажёр, печать и батлы вместе до 10 очков', () => {
+  const a = (i, how, at = T) => ({ item_id: 'x' + i, how, at: at + i }), many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
   assert.deepEqual(sum({ answers: [a(1, 'pick'), a(1, 'pick'), a(2, 'write')] }), { train: 4 }, 'одно упражнение за день один раз; написать код 3');
-  assert.deepEqual(sum({ answers: Array.from({ length: 50 }, (_, i) => a(i, 'write')) }), { train: 20 });
-  assert.deepEqual(sum({ typing: Array.from({ length: 9 }, (_, i) => ({ at: T + i })).concat({ at: T + DAY }) }), { typing: 12 }, '10 за день и 2 на следующий');
-  assert.deepEqual(sum({ wins: Array.from({ length: 6 }, (_, i) => ({ at: T + i })) }), { battle: 9 });
+  assert.deepEqual(sum({ answers: many(50, (i) => a(i, 'write')) }), { train: 10 });
+  assert.deepEqual(sum({ typing: many(9, (i) => ({ at: T + i })).concat({ at: T + DAY }) }), { typing: 12 }, '10 за день и 2 на следующий');
+  assert.deepEqual(sum({ answers: many(5, (i) => a(i, 'pick')), typing: many(2, (i) => ({ at: T + 100 + i })), wins: many(3, (i) => ({ at: T + 200 + i })) }), { train: 5, typing: 4, battle: 1 }, 'вместе 10, в порядке времени');
+});
+
+test('место за неделю: накопивший старые уроки не обгоняет того, кто занимается каждый урок', () => {
+  const day = weekStart(T) + 2 * DAY, held = new Map([['js/14', day - DAY], ...['js/10', 'js/11', 'js/12', 'js/13'].map((id, i) => [id, day - (20 + i) * DAY])]);
+  const hw = (lesson, late = 0) => ({ lesson_id: lesson, part: 'homework', auto: auto(10, 10), grade: 5, graded_role: 'auto', late, at: day });
+  const score = (rows) => weekly(pointsOf(rows, held)).reduce((s, x) => s + x.n, 0), old = ['js/10', 'js/11', 'js/12', 'js/13'];
+  assert.equal(score({ works: old.map((id) => hw(id, 1)) }), 40, 'четыре старых домашних: 80 очков, в место недели 40');
+  assert.equal(score({ works: [hw('js/14'), ...old.map((id) => hw(id, 1))] }), 70, 'свежий урок сверх предела');
+  assert.equal(score({ works: [hw('js/13', 0)] }), 30, 'сдано в срок (каникулы были длинные): предел ни при чём');
+  assert.equal(pointsOf({ works: old.map((id) => hw(id, 1)) }, held).reduce((s, x) => s + x.n, 0), 80, 'за весь курс и в счёт группы идут все');
+});
+
+test('ритм недели: день засчитан с 5 очков, бонус за 3, 5 и 7 дней, не обязательно подряд; новая неделя с нуля', () => {
+  const mon = weekStart(T), ev = (d, n, kind = 'typing') => ({ kind, at: mon + d * DAY + 3600e3, n }), got = (list) => rhythm(list).map((x) => x.n);
+  assert.deepEqual(got([ev(0, 5), ev(2, 4), ev(2, 1, 'solo'), ev(5, 10)]), [5], 'три дня с пропусками; день складывается из любой учёбы');
+  assert.deepEqual(got([ev(0, 5), ev(1, 5), ev(2, 4)]), [], 'четыре очка: день не засчитан');
+  assert.deepEqual(got([0, 1, 2, 3, 4, 5, 6].map((d) => ev(d, 5))), [5, 10, 15]);
+  assert.deepEqual(got([ev(5, 5), ev(6, 5), ev(7, 5), ev(8, 5)]), [], 'две недели по два дня');
+  assert.equal(weekly([0, 1, 2].map((d) => ev(d, 5))).reduce((s, x) => s + x.n, 0), 20, 'бонус входит в очки недели');
 });
 
 test('страница рейтинга: место, соседи, до места выше, прошлая неделя; отказ от участия; группа из двоих', async () => {

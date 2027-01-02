@@ -3,7 +3,7 @@
 // через сервер. Здесь только показ и нажатия. Одно упражнение на экране, одна яркая кнопка: «Проверить», потом «Дальше».
 import { esc, highlight, codeInText, textHtml, tintField, detectLang, waiting, here, toApp, busy as waitOn } from '/app/core.js';
 import { headHtml } from '/me/path.js';
-import { teaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
+import { teaser, dayTeaser } from '/me/rating.js'; // рейтинг группы одной строкой: вся страница в разделе «Рейтинг» (27.12)
 
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
 const date = (ms) => new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
@@ -252,7 +252,7 @@ function finish() {
     ${t.more ? '<button type="button" class="action secondary" data-more>Потренироваться ещё</button>' : ''}
     ${s.total ? `<a class="tr-sum" href="#/skills"><b>${s.confirmed} из ${s.total}</b><span>навыков подтверждено${s.soon ? ` · у ${s.soon} срок истекает до следующего урока` : ''}</span><em>Мои навыки</em></a>` : ''}
     ${g.earned.length ? `<div class="tr-ach"><h3>Ачивки: ${g.earned.length}</h3><ul>${g.earned.map((a) => `<li title="${esc(a.text)}">${esc(a.title)}</li>`).join('')}</ul></div>` : ''}
-    ${teaser(g.rating)}</section>`;
+    ${dayTeaser(g.rating)}${teaser(g.rating)}</section>`;
 }
 
 // Подготовка к тестированию (28.11, SPEC.md §7.25 и §7.26): что будет в тестировании, сколько его тем уже подтверждено и вход

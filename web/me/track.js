@@ -12,15 +12,16 @@ export function soloOf(l) {
   return { got, left: SOLO - got };
 }
 
-// Что делать прямо сейчас: { kind: 'live' | 'task' | 'solo' | 'lesson', t, l }. lessons: свои прошедшие уроки, свежие первыми; left: не в группе или курс пройден, за очками не зовём.
-// Порядок: урок идёт → несданное → очки по желанию → следующий урок. В день урока то, что по желанию, уступает уроку
-export function nowOf({ tasks, lessons, next, live, left }, now = Date.now()) {
+// Что делать прямо сейчас: { kind: 'live' | 'task' | 'solo' | 'daily' | 'lesson', t, l }. lessons: свои прошедшие уроки, свежие первыми; left: не в группе или курс пройден, за очками не зовём.
+// Порядок: урок идёт → несданное → очки по желанию → практика дня → следующий урок. В день урока то, что по желанию, уступает уроку
+export function nowOf({ tasks, lessons, next, live, left, day }, now = Date.now()) {
   if (live) return { kind: 'live' };
   const today = !!next && sameDay(next.at, now);
   const t = tasks.find((x) => !x.later && !(x.free && today));
   if (t) return { kind: 'task', t, l: lessons.find((x) => x.lessonId === t.lesson) };
   const l = lessons[0];
   if (!left && !today && soloOf(l)?.left > 0) return { kind: 'solo', l };
+  if (!left && !today && l && day && day.got < day.need) return { kind: 'daily', l }; // всё сдано, а сегодня ещё не занимался (02.01, docs/UX.md §5з85)
   return { kind: 'lesson' };
 }
 

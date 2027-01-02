@@ -515,6 +515,9 @@ test('ознакомительная неделя: тест, самостоят�
     setBankForTests({ ...BANK, lessons: [...BANK.lessons, ...[last, next].map((id) => ({ ...BANK.lessons[0], id, track: track.id, n: Number(id.split('/')[1]) }))] });
     const { g, sid, db, cab } = await setup(call, { position: next });
     await held(db, g, last, 9); await held(db, g, next, 8.5);
+    // следующее занятие было 7,3 дня назад: без его следа срок уходил на ближайшую пару, и тест проходил только с 12 до 15 часов (02.01)
+    await db.run("INSERT INTO class_meetings (id, room_code, group_id, lesson_id, started_at, ended_at, last_teacher_at, paused_ms, end_reason) VALUES ('fw1', 'fw1', ?, ?, ?, ?, ?, 0, 'stop')", [g.id, `${track.id}/${String(Number(next.split('/')[1]) + 1).padStart(2, '0')}`, ...[0, 1.5, 1.5].map((h) => Date.now() - 7.3 * DAY + h * 3600e3)]);
+    groups.forgetGroup(g.id);
     const c = await cab(), of = (id) => c.lessons.find((l) => l.lessonId === id), w = (id) => of(id).work, advice = (id) => c.grades.recommend.find((x) => x.lessonId === id)?.text || '';
     assert.deepEqual(['test', 'joint', 'homework'].map((k) => w(last)[k].free), [true, true, true]);
     assert.deepEqual([w(last).homework.deadline, w(last).grade], [null, null], 'прошло 9 дней, ничего не сдано: ни срока, ни оценки');

@@ -936,6 +936,8 @@ const SCHEMA = (big) => [
 
 // Безопасные миграции: только добавляют колонки, существующие данные не трогают
 const MIGRATIONS = [
+  // «Группа месяца» (02.01.2027): среднее группы до поправки на размер; в строке-отметке среднее всех групп (services/contest.js)
+  ['group_months', 'avg', 'REAL'],
   // учитель группы (23.11, docs/TZ.md §1): id сотрудника; пусто — группа без учителя (видит руководитель)
   ['study_groups', 'teacher_id', 'TEXT'],
   ['exam_sessions', 'review_open', 'INTEGER NOT NULL DEFAULT 0'],

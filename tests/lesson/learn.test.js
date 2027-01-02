@@ -240,7 +240,9 @@ test('рейтинг недели: усилие за неделю внутри �
     assert.ok(r.near.some((x) => x.me && x.name === 'Алина А.'), 'своё место с соседями; имя без полной фамилии');
     assert.ok(r.near.length <= 3, 'весь список ученику не показывается');
     assert.deepEqual((await call('POST', `/api/me/${token}/learn/rating`, { on: false }, stu)).data, { on: false });
-    assert.deepEqual((await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.rating, { on: false, out: true, score: 1 });
+    const { day, ...out } = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.rating;
+    assert.deepEqual(out, { on: false, out: true, score: 1 });
+    assert.deepEqual([day.got, day.need, day.days.length], [1, 5, 7], 'практика дня видна и тому, кто отказался от места'); // 02.01.2027
     const other = (await call('POST', `/api/teacher/students/${g.students[1].id}/report-link`, {})).data.token;
     assert.equal((await call('GET', `/api/me/${other}/learn`, undefined, stu)).data.game.rating.total, 4, 'отказавшегося нет в списке у остальных');
     assert.equal(me.firstName, 'Алина');

@@ -49,3 +49,14 @@ test('обещанные очки за дополнительное задани
   assert.equal(SOLO, RULES.solo.max);
   assert.deepEqual([soloOf({ parts: solo(1) }), soloOf({ parts: [] }), soloOf(undefined)], [{ got: 5, left: 10 }, null, null]);
 });
+
+// 02.01 (Кирилл: «стимул… практиковаться каждый день»; docs/UX.md §5з85)
+test('всё сдано, а сегодня ещё не занимался: практика на сегодня; в день урока, на заморозке и когда день засчитан не зовём', () => {
+  const done = (more) => base({ lessons: [les('js/15', { parts: solo(3) })], day: { got: 2, need: 5 }, ...more }), now = Date.parse('2027-01-20T10:00:00Z');
+  assert.equal(nowOf(done()).kind, 'daily');
+  assert.equal(nowOf(done({ day: { got: 5, need: 5 } })).kind, 'lesson');
+  assert.equal(nowOf(done({ day: null })).kind, 'lesson', 'ознакомительная неделя');
+  assert.equal(nowOf(done({ left: { why: 'freeze' } })).kind, 'lesson');
+  assert.equal(nowOf(done({ next: { at: now + 3600e3 } }), now).kind, 'lesson', 'сегодня урок');
+  assert.equal(nowOf(base({ day: { got: 0, need: 5 } })).kind, 'solo', 'сначала дополнительное задание');
+});

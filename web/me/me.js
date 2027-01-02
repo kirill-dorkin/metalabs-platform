@@ -312,12 +312,18 @@ function nextHtml(S) {
 }
 // Одно дело на «Сегодня» (02.01, docs/UX.md §5з79): что сделать, зачем и одна яркая кнопка; под ним дорожка урока, последняя остановка
 // зовёт на следующий урок. Какое дело сейчас, решает track.js nowOf; дел нет — в сцене следующий урок (nextHtml)
-const nowIn = (S) => nowOf({ tasks: S.tasks, lessons: S.c.lessons.filter((l) => !l.live && !notMine(S.c, l)), next: S.c.next, live: S.live, left: S.c.left || courseDone(S.c) });
+const nowIn = (S) => nowOf({ tasks: S.tasks, lessons: S.c.lessons.filter((l) => !l.live && !notMine(S.c, l)), next: S.c.next, live: S.live, left: S.c.left || courseDone(S.c), day: S.rank?.day });
 const soloTask = (l) => { const s = soloOf(l); return { title: 'Дополнительное задание: ' + l.name, hw: l.lessonId, part: 'solo', btn: 'Открыть задание',
-  head: `Можно взять ещё ${s.got ? s.left : SOLO} ${plural(s.got ? s.left : SOLO, 'очко', 'очка', 'очков')}`, say: 'Дополнительное задание: по желанию, на оценку не влияет.' }; };
+  head: `Можно взять ещё ${s.got ? s.left : SOLO} ${plural(s.got ? s.left : SOLO, 'очко', 'очка', 'очков')}`, say: 'Дополнительное задание: по желанию, на оценку не влияет. Очки получите и вы, и группа.' }; };
 function doHtml(S) {
   const at = nowIn(S), c = S.c, n = c.next, soon = n?.at || c.soonAt;
   if (at.kind === 'live' || at.kind === 'lesson') return { scene: nextHtml(S), track: n ? trackHtml(nextSteps(n, when)) : '' };
+  if (at.kind === 'daily') { // всё сдано: практика на сегодня, чтобы заниматься каждый день, а не только перед уроком
+    const steps = pastSteps(at.l, S.tasks, '', when);
+    if (soon) steps.push({ k: 'next', name: 'Следующий урок', state: 'next', note: when(soon) });
+    return { scene: `<section class="me-do task"><div class="me-do-head">${stop('lesson', { id: 'p/train', plain: true })}<div><span class="me-label">Всё сдано</span><h2>Практика на сегодня</h2></div></div>
+      <p class="me-do-sub">${esc(rank.dayText(S.rank.day))}</p><div class="me-acts"><a class="action" href="#/train">Начать практику</a></div>${extraHtml(c)}</section>`, track: trackHtml(steps) };
+  }
   const t = at.kind === 'solo' ? soloTask(at.l) : at.t, { head, go, say } = at.kind === 'solo' ? { head: t.head, go: t.btn, say: t.say } : wordsOf(t), l = at.l;
   const steps = l ? pastSteps(l, S.tasks, at.kind === 'solo' ? 'solo' : t.step, when) : [];
   if (soon) steps.push({ k: 'next', name: 'Следующий урок', state: 'next', note: when(soon) });
@@ -384,7 +390,7 @@ function homeHtml(S) {
           ${c.student.goal ? '' : '<button type="button" class="me-pill" data-goal-edit>Выбрать цель</button>'}
         </div>
       </section>
-      <div class="me-band"><div class="rt-two">${rank.teaser(S.rank)}${rank.raceTeaser(S.rank)}</div>${progHtml(c)}</div>
+      <div class="me-band"><div class="rt-two">${S.c.left ? '' : rank.dayTeaser(S.rank)}${rank.teaser(S.rank)}${rank.raceTeaser(S.rank)}</div>${progHtml(c)}</div>
       ${goalDlg(c.student.goal)}
     </div>`;
 }
