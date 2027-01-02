@@ -3246,6 +3246,14 @@ ui('проект на слайде: команды с нуля, код по ша
   await evaluate("Object.keys(localStorage).filter((k) => k.startsWith('ml-project:')).forEach((k) => localStorage.removeItem(k))");
   assert.deepEqual(errors(), []);
 });
+// 02.01: «Тесты кода #2» ждал собранных страниц, которых у записанного проекта нет, и слайд говорил «проверьте интернет»
+ui('проект каждого урока загружается на слайд', async () => {
+  const ids = fs.readdirSync(path.join(ROOT, 'course')).flatMap((t) => (fs.statSync(path.join(ROOT, 'course', t)).isDirectory() ? fs.readdirSync(path.join(ROOT, 'course', t)).map((n) => `${t}/${n}`) : [])).filter((id) => fs.existsSync(path.join(ROOT, 'course', id, 'project/project.json')));
+  assert.ok(ids.length >= 105, 'проектов: ' + ids.length);
+  await open('/js/16/?self');
+  assert.deepEqual(await evaluate(`import('/project/slide.js').then(async ({ loadParts }) => { const bad = []; for (const id of ${JSON.stringify(ids)}) await loadParts(id, '').then((d) => { if (d.items.length < d.steps || d.items.some((x) => !x.code)) bad.push(id + ': нет кода'); }, (e) => bad.push(id + ': ' + e.message)); return bad; })`), []);
+});
+
 ui('проект на слайде с телефона: одно дело на экране, вбок ничего не вылезает', async () => {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 740, deviceScaleFactor: 2, mobile: true }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
   try {

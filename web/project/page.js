@@ -3,7 +3,7 @@
 import { pageDoc } from '/app/page-doc.js';
 import { highlight, codeInText, fileLang } from '/app/core.js';
 import { makeZip } from '/app/zip-make.js'; // сразу, а не по нажатию: «Скачать проект» работает и без сети
-import { parse, assemble, shim, nameSet, markNames, urlOf } from '/project/parts.js';
+import { parse, assemble, shim, nameSet, markNames, sourceOf, urlOf } from '/project/parts.js';
 import { folderOf } from '/project/start.js';
 
 export const baseOf = (lesson) => `/${lesson}/project/`;
@@ -13,8 +13,9 @@ const load = (url) => fetch(url, { signal: AbortSignal.timeout?.(35_000) }).then
 export async function loadProject(lesson) {
   const base = baseOf(lesson), P = JSON.parse(await load(base + 'project.json'));
   const parsed = Object.fromEntries(await Promise.all(P.files.map(async (f) => [f, parse(await load(base + urlOf(f)))])));
-  const run = P.files.includes('index.html') && P.files.some((f) => /\.tsx?$/.test(f)) ? JSON.parse(await load(base + 'run.json')) : null; // их переводит сборка сайта
-  const rec = P.files.includes('requests.http') || P.commands || P.shell ? JSON.parse(await load(base + 'answers.json')).steps : null; // сервер и Git: запись
+  const from = sourceOf(P), data = from && JSON.parse(await load(base + from));
+  const run = from === 'run.json' ? data : null; // TypeScript и React переводит сборка сайта
+  const rec = from === 'answers.json' ? data.steps : null; // сервер и Git: запись
   return { lesson, P, parsed, run, rec };
 }
 

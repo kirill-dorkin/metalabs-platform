@@ -53,4 +53,7 @@ try{localStorage.length}catch(e){Object.defineProperty(window,'localStorage',{va
 window.fetch=function(u,o){var n=String(u).replace(/^\\.\\//,'');return Object.hasOwn(F,n)?new Promise(function(r){setTimeout(function(){r(new Response(F[n],{headers:{'Content-Type':'application/json'}}))},300)}):f.call(window,u,o)}})();<\/script>`;
 
 // адрес файла проекта на сайте: имя с точкой в начале (.dockerignore) серверы не отдают, сборка кладёт его как dot.dockerignore
+// что показывает проект: записанные ответы (сервер, Git, тесты), собранный сайтом код (TypeScript, React) или свои же файлы. Одно правило для
+// страницы и сборки: 02.01 тесты React (#2 по выбору) ждали run.json, которого сборка для записанных не делает
+export const sourceOf = ({ files, commands, shell }) => (files.includes('requests.http') || commands || shell ? 'answers.json' : files.includes('src/main.tsx') || files.includes('src/main.ts') ? 'run.json' : '');
 export const urlOf = (f) => f.replace(/(^|\/)\.(?=[^/]+$)/, '$1dot.');

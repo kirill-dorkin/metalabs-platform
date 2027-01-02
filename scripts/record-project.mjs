@@ -9,14 +9,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { parse, assemble } from '../web/project/parts.js';
+import { parse, assemble, sourceOf } from '../web/project/parts.js';
 import { locked } from './prisma-lock.mjs';
 
 const COURSE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'course'), // RECORD_LAB: папка со своим node_modules (уроки по выбору: vitest, next, socket.io); без неё пакеты из course/
   LAB = process.env.RECORD_LAB || COURSE, BIN = path.join(LAB, 'node_modules', '.bin');
 const dirOf = (id) => path.join(COURSE, id, 'project');
 const sources = (dir) => { const P = JSON.parse(fs.readFileSync(path.join(dir, 'project.json'), 'utf8')); return { P, files: Object.fromEntries(P.files.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8')])) }; };
-export const recorded = (P) => P.files.includes('requests.http') || !!P.commands || !!P.shell;
+export const recorded = (P) => sourceOf(P) === 'answers.json';
 export const sourceHash = (dir) => { const { P, files } = sources(dir); return crypto.createHash('sha1').update(JSON.stringify([P.commands, P.shell, P.steps.length, files])).digest('hex').slice(0, 12); };
 
 // секреты и базы этого компьютера в запуск не передаём
