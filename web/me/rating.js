@@ -12,15 +12,17 @@ const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n 
 export const pts = (n) => `${n} ${plural(n, 'очко', 'очка', 'очков')}`;
 const place = (n) => `${n}-е место`;
 
+// картинка места: пьедестал и я на своей ступени
+const placePic = (r) => stop('lesson', { id: 'p/place' + (r.out || r.gone ? '' : r.on && r.place ? Math.min(4, r.place) : 4), plain: true });
 // строка для «Сегодня», «Тренажёра» и «Батлов»: место одной строкой, по нажатию страница рейтинга
 const line = (head, sub, pic = '') => `<a class="rt-tease${pic ? ' pic' : ''}" href="#/rating">${pic}<b>${esc(head)}</b><span>${esc(sub)}</span><i aria-hidden="true">›</i></a>`;
 export function teaser(r) {
   if (!r || (!r.on && !r.few && !r.out)) return '';
   const score = r.score || 0;
   const [head, sub] = r.out ? ['Рейтинг группы', 'Вы не участвуете']
-    : r.on && r.place ? [`${place(r.place)} в группе`, `${pts(score)} на этой неделе${r.gap ? ` · до ${r.place - 1}-го места ${r.gap}` : r.place === 1 ? ' · выше вас никого' : ''}`]
+    : r.on && r.place ? [`${place(r.place)} в группе`, `${pts(score)} за неделю${r.gap ? ` · до ${r.place - 1}-го места ${r.gap}` : r.place === 1 ? ' · выше вас никого' : ''}`]
       : ['Рейтинг группы', score ? `${pts(score)} на этой неделе` : 'На этой неделе очков пока нет'];
-  return line(head, sub);
+  return line(head, sub, placePic(r));
 }
 // «Группа месяца» на «Сегодня» (02.01.2027, SPEC.md §7.41): место группы и приз. Группа не в счёте: звать не на что
 const PRIZE_PIC = stop('lesson', { id: 'p/prize', plain: true });
@@ -72,8 +74,8 @@ export function html() {
       : m.score ? ['Место появится скоро', r.small ? 'Рейтинг бывает, когда в нём участвуют хотя бы трое из группы.' : 'Когда очки наберут хотя бы трое из группы.']
         : ['Пока без места', r.small ? 'Рейтинг бывает, когда в нём участвуют хотя бы трое из группы.' : 'Наберите первые очки на этой неделе, и вы появитесь в списке.'];
   return `${top}<div class="rt">
-    <section class="me-card rt-top"><p class="me-cap">В группе, эта неделя</p>
-      <p class="rt-place">${esc(head[0])}</p><p class="me-hint">${esc(head[1])}</p>
+    <section class="me-card rt-top"><div class="rt-prize">${placePic(r)}<div><p class="me-cap">В группе, эта неделя</p><p class="rt-place">${esc(head[0])}</p></div></div>
+      <p class="me-hint">${esc(head[1])}</p>
       ${r.on ? board(r.top, r.near) : ''}
       <p class="me-hint">${r.on && r.place ? '' : `У вас ${pts(m.score)} за неделю. `}За весь курс ${pts(m.total)}.</p>
       ${r.last?.place ? `<p class="me-hint">На прошлой неделе вы были на ${r.last.place}-м месте из ${r.last.total}.</p>` : ''}

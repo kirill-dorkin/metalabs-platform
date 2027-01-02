@@ -6812,6 +6812,7 @@ ui('небо и заголовок с картинкой на всех стра�
     assert.match(text, /Вы на 4-м месте[^]*До 3-го места 2 очка/); assert.match(text, /Лучшей группе пицца с колой/); assert.match(text, /Ваша группа на 1-м месте/); assert.match(text, /Вы принесли группе 2 очка/);
     assert.deepEqual(await evaluate('[...document.querySelectorAll(".rt-top .rt-pod span")].map((x) => x.textContent)'), ['Бота В.', 'Аида П.', 'Гуля С.'], 'порядок по местам, фамилия первой буквой');
     assert.doesNotMatch(await evaluate('document.querySelector(".rt-race").innerText'), /Азат|Бек|Дан/, 'имён из другой группы нет');
+    assert.ok(await evaluate('!!document.querySelector(".rt-top .rt-prize svg")'), 'картинка моего места');
     await open('/me/', { teacher: false });
     assert.ok(await waitFor('/Группа на 1-м месте[^]*Приз лучшей группе: пицца с колой/.test(document.querySelector(".rt-two")?.innerText || "")'), 'на «Сегодня» строка о группе месяца');
     await evaluate('localStorage.clear()');
