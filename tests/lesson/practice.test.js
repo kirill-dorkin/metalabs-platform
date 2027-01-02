@@ -282,7 +282,7 @@ test('практика Git: содержимое файлов последнег
     for (const [from, to] of edits) { assert.ok(sh.includes(from), from); sh = sh.replace(from, to); }
     fs.writeFileSync(path.join(box, 's.sh'), sh);
     execSync('bash ../s.sh', { cwd: work, env: { PATH: process.env.PATH, HOME: box, GIT_CONFIG_NOSYSTEM: '1', LC_ALL: 'C' }, stdio: 'pipe' });
-    const files = Object.fromEntries(fs.readdirSync(work, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(work, f)).isFile()).map((f) => ['hw/' + f, fs.readFileSync(path.join(work, f))]));
+    const files = Object.fromEntries(fs.readdirSync(work, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(work, f)).isFile()).map((f) => ['hw/' + f, fs.readFileSync(path.join(work, f), f.startsWith('.git/') ? null : 'utf8')])); // как readZip: TASK.md текстом, по нему видна версия задания
     const r = await practice.grade('git/' + n, part, files);
     return { ...r, bad: r.steps.filter((s) => s.state === 'bad').map((s) => s.n) };
   };
@@ -303,6 +303,21 @@ test('практика Git: содержимое файлов последнег
     assert.equal(r.done, r.total);
     r = await grade('03', 'joint', ['awk \'/^<<<<<<</', 'true || awk \'/^<<<<<<</'], [' && mv index.tmp index.html', '']);
     assert.deepEqual(r.bad, [6], 'в коммите остались маркеры конфликта');
+    // 02.01: забыт последний git pull. Совет один, сделанные шаги засчитаны, «исправьте файл» не предлагаем
+    const end = 'merge_pr 2 feature/price\ngit switch -q main\ngit pull -q';
+    r = await grade('03', 'homework', [end, end.replace('git pull -q', 'git fetch -q')]);
+    assert.deepEqual([r.bad, r.first.n, r.first.mine, r.first.expected], [[6], 6, [], []]);
+    assert.match(r.first.what, /^На GitHub есть коммит, которого нет у вас в ветке main: сделайте git pull и сожмите/);
+    r = await grade('03', 'homework', [end, end.replace('\ngit pull -q', '')], ['git branch -q -d feature/price', 'true'], ['git push -q origin --delete feature/price', 'true']);
+    assert.deepEqual([r.bad, r.first.n], [[6], 6], 'без git fetch видно по ветке feature/price');
+    assert.match(r.first.what, /есть в ветке feature\/price, а в main их нет.*сделайте git pull/);
+    // логотип сохранён поверх старой истории: она разошлась с GitHub, и git push там отказан
+    r = await grade('02', 'homework', ['git pull -q\ngit log --format=%s\ngrep -o "700 сом" index.html', 'true'], ['"Логотип на сайте"\ngit push -q 2>/dev/null', '"Логотип на сайте"']);
+    assert.equal(r.first.n, 5);
+    assert.match(r.first.what, /сделайте git pull, потом git push/);
+    assert.doesNotMatch(JSON.stringify(r.first), /исправьте файл/);
+    r = await grade('02', 'joint', ['git pull -q', 'git fetch -q']);
+    assert.deepEqual([r.bad, /сделайте git pull и/.test(r.first.what)], [[6], true], JSON.stringify(r.first));
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 });
 

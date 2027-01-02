@@ -21,18 +21,20 @@ export const inside = (w, read) => read(w.file) !== null && new RegExp(w.re, w.e
 // files — содержимое папки .git ({ путь от .git: Buffer }); absent — файлы, которых в коммите быть не должно (из задания)
 export function gitFacts(files, { absent = [] } = {}) {
   const r = openRepo(files);
-  if (!r.head) return { facts: ['коммитов: 0'], error: null, read: () => null };
-  const log = r.log();
-  const tree = r.tree(r.commit(r.head).tree);
-  const out = [];
-  out.push('сейчас на ветке: ' + (r.branch || '(без ветки)'));
-  for (const b of r.branches) out.push('ветка: ' + b);
-  for (const c of log) out.push('коммит: ' + c.subject);
-  out.push('коммитов: ' + log.length);
-  out.push('слияний: ' + log.filter((c) => c.parents.length > 1).length);
-  for (const p of Object.keys(tree).sort()) out.push('в последнем коммите: ' + p);
-  for (const p of absent) if (!tree[p]) out.push('в последнем коммите нет: ' + p);
-  if (tree['.gitignore']) for (const l of r.blob(tree['.gitignore']).toString('utf8').split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('#'))) out.push('.gitignore: ' + l);
+  if (!r.head) return { facts: ['коммитов: 0'], error: null, read: () => null, ahead: [] };
+  // что видно с этого коммита: его история и файлы
+  const at = (sha) => {
+    const log = r.log(sha), tree = r.tree(r.commit(sha).tree), out = [];
+    for (const c of log) out.push('коммит: ' + c.subject);
+    out.push('коммитов: ' + log.length);
+    out.push('слияний: ' + log.filter((c) => c.parents.length > 1).length);
+    for (const p of Object.keys(tree).sort()) out.push('в последнем коммите: ' + p);
+    for (const p of absent) if (!tree[p]) out.push('в последнем коммите нет: ' + p);
+    if (tree['.gitignore']) for (const l of r.blob(tree['.gitignore']).toString('utf8').split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith('#'))) out.push('.gitignore: ' + l);
+    return { log, facts: out, read: (f) => (tree[f] ? r.blob(tree[f]).toString('utf8') : null) };
+  };
+  const { log, facts: seen, read } = at(r.head);
+  const out = ['сейчас на ветке: ' + (r.branch || '(без ветки)'), ...r.branches.map((b) => 'ветка: ' + b), ...seen];
   const origin = r.remotes.includes('origin');
   out.push('связан с GitHub: ' + (origin ? 'да' : 'нет'));
   if (origin) out.push('отправлено на GitHub: ' + (r.branch && r.refs['refs/remotes/origin/' + r.branch] === r.head ? 'да' : 'нет'));
@@ -43,7 +45,14 @@ export function gitFacts(files, { absent = [] } = {}) {
     const theirs = new Set(r.log(there).map((c) => c.sha));
     push = { ahead: log.filter((c) => !theirs.has(c.sha)).map((c) => c.subject), behind: !log.some((c) => c.sha === there) };
   } catch { /* коммита с GitHub в архиве нет */ }
-  return { facts: [...new Set(out)], push, read: (f) => (tree[f] ? r.blob(tree[f]).toString('utf8') : null) };
+  // забыт git pull (02.01): нужное уже есть на GitHub (был git fetch) или в ветке, которая ушла дальше этой
+  const ahead = [];
+  if (origin && r.branch) for (const [ref, sha] of Object.entries(r.refs)) {
+    const remote = ref === 'refs/remotes/origin/' + r.branch, name = ref.replace(/^refs\/(heads|remotes\/origin)\//, '');
+    if (sha === r.head || !/^refs\/(heads|remotes\/origin)\//.test(ref) || name === 'HEAD') continue;
+    try { const x = at(sha); if (remote ? !log.some((c) => c.sha === sha) : x.log.some((c) => c.sha === r.head)) ahead[remote ? 'unshift' : 'push']({ name: remote ? null : name, facts: x.facts, read: x.read }); } catch { /* объектов этой ветки в архиве нет */ }
+  }
+  return { facts: [...new Set(out)], push, read, ahead };
 }
 
 // Шаги TASK.md: «── ШАГ N · НАЗВАНИЕ ──», «Что:», «Как:», «Подсказка:», «Проверьте:» (+ строки-продолжения с отступом)

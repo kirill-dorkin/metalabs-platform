@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.js';
 import { HttpError } from '../http.js';
 import { runMarkup, compareSteps } from '../../engine/markup-check.js';
-import { runJs, alignSteps } from '../../engine/js-check.js';
+import { runJs, alignSteps, extraLines } from '../../engine/js-check.js';
 import { gitFacts, hasFact, inside } from '../../engine/git-facts.js';
 import { canon, idsOf } from '../../engine/lessons.js';
 import { projectRoot, TEXT_EXT, safePath, LIMITS } from '../zip.js';
@@ -102,6 +102,8 @@ async function gradeJs(t, rawFiles) {
   const gone = /Не найден файл (\S+)/.exec(run.error || ''), lack = gone && t.files.find((f) => f === gone[1] || f.replace(/\.\w+$/, '') === gone[1]);
   if (lack) return { steps: skipAll(), done: 0, total: t.steps.filter((s) => s.checked).length, first: null, notes: [`Не хватает файла ${lack}. Пришлите все файлы задания сразу (${t.files.join(', ')}) или сожмите папку задания в .zip`], empty: true };
   const al = Object.fromEntries(alignSteps(t.want, run.logs).map((x) => [x.n, x]));
+  const extra = extraLines(t.want, run, t.steps);
+  for (const [n, x] of extra) if (al[n]?.ok) { const list = t.want.filter((w) => w.step === n).map((w) => w.text); al[n] = { ok: false, missing: list, got: [...list, ...x.lines] }; } else extra.delete(n);
   const steps = t.steps.map((s) => (!s.checked || !al[s.n] ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: al[s.n].ok ? 'ok' : 'bad' }));
   const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;
   // код не запустился совсем: исправить надо ошибку (она в notes), а не шаг 1, который, может быть, написан верно (02.01)
@@ -114,6 +116,7 @@ async function gradeJs(t, rawFiles) {
   }
   const err = run.error && /timed out|слишком долго/i.test(run.error) ? 'Код выполнялся слишком долго — похоже на бесконечный цикл (проверьте условие while / for).' : run.error;
   const notes = err ? [/бесконечный/.test(err) ? err : explainError(err, run.late, run.at)] : [];
+  for (const [n, x] of extra) notes.push(`Шаг ${n}: в консоли есть лишняя строка «${x.lines[0]}», ${x.why}.`);
   if (run.reloaded) notes.push('Форма отправилась без event.preventDefault(): в браузере страница перезагрузится, и всё пропадёт.');
   if (/^ts\//.test(t.id)) notes.push('Типы здесь не проверяются — только вывод. Запустите у себя «npm run check»: должно быть 0 ошибок.');
   // вывод консоли ученика (его же программы): у TypeScript в браузере его больше негде увидеть (страница «Практика в браузере»)
@@ -129,26 +132,34 @@ function gradeGit(t, rawFiles) {
   const root = head.slice(0, head.length - 'HEAD'.length);
   const git = {};
   for (const [k, v] of Object.entries(rawFiles)) if (k.startsWith(root) && Buffer.isBuffer(v)) git[k.slice(root.length)] = v;
-  let facts, push, read;
+  let facts, push, read, ahead;
   const NOT = 'в файле из последнего коммита этого нет: исправьте файл и сделайте коммит';
-  try { ({ facts, push, read } = gitFacts(git, { absent: t.absent || [] })); }
+  try { ({ facts, push, read, ahead } = gitFacts(git, { absent: t.absent || [] })); }
   catch (e) { return { steps: skipAll(), done: 0, total: total0, first: null, notes: ['Не получилось прочитать историю Git: ' + String(e.message || e) + '. Сожмите папку заново, без пароля.'] }; }
   const miss = new Map();
   const add = (n, text) => (miss.get(n) || miss.set(n, []).get(n)).push(text);
-  for (const w of t.want) {
-    if (w.re ? inside(w, read) : hasFact(w.text, facts)) continue;
+  const has = (w, x) => (w.re ? inside(w, x.read) : hasFact(w.text, x.facts)), lost = t.want.filter((w) => !has(w, { facts, read }));
+  // сделано, но не забрано: забыт git pull (02.01). Такие шаги верны, кроме последнего из них: у него один совет, а не «исправьте файл»
+  const from = ahead.find((x) => lost.some((w) => has(w, x))), wait = from ? lost.filter((w) => has(w, from)) : [], pull = wait.length ? Math.max(...wait.map((w) => w.step)) : 0;
+  if (pull) add(pull, 'pull');
+  for (const w of lost) {
+    if (wait.includes(w) || (pull && push && !push.ahead.length && /^отправлено на GitHub/.test(w.text))) continue;
     // репозиторий на GitHub уже есть, не отправлено последнее (02.01): это шаг последнего коммита, а не «создайте репозиторий»
     const last = push && /^отправлено на GitHub/.test(w.text) && (t.want.find((x) => push.ahead.some((c) => hasFact(x.text, ['коммит: ' + c]))) || t.want.filter((x) => x.text.startsWith('коммит: ')).sort((a, b) => b.step - a.step)[0]);
     add(last ? last.step : w.step, last ? 'отправлено на GitHub: последний коммит' : w.text);
   }
   const steps = t.steps.map((s) => (!s.checked ? { n: s.n, title: s.title, state: 'skip' } : { n: s.n, title: s.title, state: miss.has(s.n) ? 'bad' : 'ok' }));
   const total = steps.filter((s) => s.state !== 'skip').length, done = steps.filter((s) => s.state === 'ok').length;
-  const fb = steps.find((s) => s.state === 'bad');
+  const fb = steps.find((s) => s.state === 'bad' && (!pull || s.n === pull));
   const sent = push && [push.ahead.length ? `не отправлен коммит «${push.ahead[0]}»` : '', push.behind ? 'на GitHub есть коммит, которого нет у вас: сначала git pull' : '', push.ahead.length ? 'сделайте git push' : ''].filter(Boolean).join(', ');
   const mine = (kinds) => facts.filter((f) => kinds.has(f.slice(0, f.indexOf(':')))).map((f) => (sent && f.startsWith('отправлено на GitHub') ? sent : f));
   const text = (n) => (miss.get(n).some((x) => t.want.some((w) => w.re && w.text === x)) ? [NOT] : []);
   let first = null;
-  if (fb) {
+  if (pull) {
+    const st = t.steps.find((s) => s.n === pull), here = facts[0].replace('сейчас на ветке: ', '');
+    const what = (/^(main|master)$/.test(from.name) ? `Вся работа в ветке ${from.name}, а открыта ветка ${here}: перейдите командой git switch ${from.name}` : from.name ? `Ваши коммиты есть в ветке ${from.name}, а в ${here} их нет. Влейте Pull Request на GitHub, если он ещё открыт, потом в ветке ${here} сделайте git pull` : `На GitHub есть коммит, которого нет у вас в ветке ${here}: сделайте git pull${push?.ahead.length ? ', потом git push' : ''}`) + ' и сожмите папку ещё раз';
+    first = { n: st.n, title: st.title, what, file: 'TASK.md', labels: [], expected: [], mine: [], more: { how: '', hint: '', see: '' } };
+  } else if (fb) {
     const st = t.steps.find((s) => s.n === fb.n);
     // что ждали — из задания (сообщение коммита, файл, ветка — они названы в TASK.md), что есть у ученика — того же вида
     const kinds = new Set(miss.get(fb.n).map((x) => x.slice(0, x.indexOf(':'))));

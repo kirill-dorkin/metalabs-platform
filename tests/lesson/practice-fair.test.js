@@ -277,3 +277,71 @@ test('в последнем шаге сказано о вопросах в ко�
   assert.doesNotMatch(JSON.stringify(steps), /строка ниже/);
   assert.doesNotMatch(available('html/01').joint.steps.at(-1).what || '', /ответьте на вопросы/);
 });
+
+// 02.01: проверка сверяла запись, а не то, что видно на странице. Каждая пара: было в решении → так тоже верно (или неверно)
+const H10 = '  display: flex;\n  justify-content: space-between;\n  align-items: center;', SH = '0 10px 30px rgba(0, 0, 0, 0.15)', OUT = '  outline: none;\n', FONT = '  border-radius: 8px;\n  font: inherit;\n}';
+const SAME = [
+  ['html/10', 'homework', 'margin-left: auto у телефона', [[H10, '  display: flex;\n  align-items: center;'], [/$/, '\n.header > :last-child { margin-left: auto; }']]],
+  ['html/10', 'homework', 'flex: 1 у логотипа', [[H10, '  display: flex;\n  align-items: center;'], [/$/, '\n.header > :first-child { flex: 1; }']]],
+  ['html/12', 'homework', 'фото width и max-width', [['  max-width: 100%;\n  height: auto;', '  width: 100%;\n  max-width: 900px;\n  height: auto;']]],
+  ...['0 10px 30px 0 rgba(0, 0, 0, 0.15)', '0px 10px 30px 0px #00000026', '#00000026 0 10px 30px', '0 10px 30px rgb(0 0 0 / 15%)', '0 10px 30px hsla(0, 0%, 0%, 0.15)'].map((x) => ['html/12', 'homework', 'тень ' + x, [[SH, x]]]),
+  ['html/12', 'homework', 'grid-column-start и -end', [['grid-column: span 2;', 'grid-column-start: 1;\n    grid-column-end: 3;'], ['grid-row: span 2;', 'grid-row-end: span 2;']]],
+  ['html/12', 'homework', 'grid-area числами', [['grid-row: span 2;', 'grid-area: 1 / 1 / 3 / 3;']]],
+  ['html/12', 'homework', 'transition по частям', [['transition: transform 0.2s, background-color 0.2s;', 'transition-property: transform, background-color;\n  transition-duration: 200ms;'], ['transition: box-shadow 0.3s;', 'transition-duration: .3s;']]],
+  ['html/12', 'homework', 'свойство scale', [['transform: scale(1.05);', 'scale: 1.05;']]],
+  ['html/12', 'homework', 'margin и padding по осям', [['padding: 32px 16px;', 'padding-block: 32px;\n  padding-inline: 16px;'], ['  right: 16px;\n  bottom: 16px;\n  left: 16px;', '  inset-inline: 16px;\n  bottom: 16px;']]],
+  ...['Georgia, serif', '"Georgia", serif'].map((f) => ['html/13', 'homework', 'шрифт назван явно: ' + f, [[FONT, `  border-radius: 8px;\n  font-family: ${f};\n  font-size: 18px;\n}`]]]),
+  ['html/13', 'homework', 'font одной строкой', [[FONT, '  border-radius: 8px;\n  font: 18px Georgia, serif;\n}']]],
+  ['html/13', 'homework', 'семья inherit, размер числом', [[FONT, '  border-radius: 8px;\n  font-family: inherit;\n  font-size: 18px;\n}']]],
+  ...['outline-style: none;', 'outline-width: 0;', 'outline: transparent;', 'outline: 2px solid transparent;', 'outline-color: transparent;'].map((x) => ['html/13', 'homework', x, [[OUT, `  ${x}\n`]]]),
+  ['html/13', 'homework', 'обводка убрана в общем правиле', [[OUT, ''], [FONT, '  border-radius: 8px;\n  font: inherit;\n  outline: none;\n}']]],
+  ['html/13', 'homework', ':focus без имени тега', [['input:focus,\nselect:focus {', '.form :focus {']]],
+  ['html/09', 'homework', 'меню отодвигает телефон', [['margin-left: auto;', ''], [/$/, '\n.nav { margin-right: auto; }']]],
+  ['html/12', 'joint', 'переход одной длительностью', [['  transition: transform 0.2s, box-shadow 0.2s;', '  transition: 0.2s;']]],
+];
+const WRONG = [
+  ['html/10', 'homework', 1, 'шапка столбиком', [[H10, H10 + '\n  flex-direction: column;']]],
+  ['html/10', 'homework', 1, 'шапка наоборот', [[H10, H10 + '\n  flex-flow: row-reverse;']]],
+  ['html/10', 'homework', 1, 'оба слева', [[H10, '  display: flex;\n  align-items: center;']]],
+  ['html/10', 'homework', 1, 'оба справа', [[H10, '  display: flex;\n  align-items: center;'], [/$/, '\n.header > :first-child { margin-left: auto; }']]],
+  ['html/12', 'homework', 2, 'фото растянуто', [['  max-width: 100%;\n  height: auto;', '  width: 100%;\n  height: auto;']]],
+  ['html/12', 'homework', 7, 'тень растянута', [[SH, '0 10px 30px 4px rgba(0, 0, 0, 0.15)']]],
+  ['html/12', 'homework', 7, 'тень темнее', [[SH, '0 10px 30px #00000080']]],
+  ['html/12', 'homework', 6, 'размер без :hover', [['  transform: scale(1.05);\n', ''], ['transition: transform 0.2s', 'scale: 1.05;\n  transition: transform 0.2s']]],
+  ['html/13', 'homework', 5, 'шрифт другой', [[FONT, '  border-radius: 8px;\n  font: 18px Arial, sans-serif;\n}']]],
+  ['html/13', 'homework', 5, 'размер другой', [[FONT, '  border-radius: 8px;\n  font-family: inherit;\n}']]],
+  ['html/13', 'homework', 6, 'обводка осталась', [[OUT, '']]],
+  ['html/13', 'homework', 6, 'обводка цветная', [[OUT, '  outline: 2px solid #d6336c;\n']]],
+  ['html/09', 'joint', 1, 'шапка столбиком', [[/(\.header \{[^}]*display: flex;)/, '$1 flex-direction: column;']]],
+];
+const css = (id, part, pairs) => { const s = solution(id, part), name = Object.keys(s).find((f) => f.endsWith('style.css')); return pairs.reduce((x, [a, b]) => swap(x, name, a, b), s); };
+test('Вёрстка: одинаковый результат засчитан в любой записи', async () => {
+  for (const [id, part, why, pairs] of SAME) await full(id, part, css(id, part, pairs), why);
+});
+test('Вёрстка: другой результат не засчитан, и только у своего шага', async () => {
+  for (const [id, part, n, why, pairs] of WRONG) {
+    const r = await grade(id, part, css(id, part, pairs));
+    assert.deepEqual(r.steps.filter((s) => s.state === 'bad').map((s) => s.n), [n], `${id} ${part}: ${why}`);
+  }
+});
+
+// 02.01: цикл без break и лишний проход были с галочкой, а виноватым назван следующий шаг
+test('JavaScript: лишние строки цикла и switch без break замечены в своём шаге, отладочный console.log ничего не портит', async () => {
+  const two = 'for (let i = 0; i < names.length; i++) {\n  console.log(names[i] + " × "';
+  const bad = async (id, part, ...pairs) => { const r = await grade(id, part, pairs.reduce((f, [a, b]) => swap(f, 'script.js', a, b), solution(id, part))); return { ...r, n: r.steps.filter((s) => s.state === 'bad').map((s) => s.n) }; };
+  let r = await bad('js/10', 'homework', [two, two.replace('<', '<=')]);
+  assert.deepEqual(r.n, [2]);
+  assert.match(r.notes.join(), /Шаг 2: в консоли есть лишняя строка «undefined × undefined = NaN»/);
+  r = await bad('js/10', 'homework', ['    break;\n', ''], [/console\.log\("По 500.*/, '']);
+  assert.deepEqual([r.n, r.first.n, r.first.mine.at(-1)], [[4, 5], 4, 'От 300 сом: Шашлык']);
+  assert.deepEqual((await bad('js/10', 'homework', ['i <= 5', 'i <= 6'])).n, [1]);
+  r = await bad('js/05', 'joint', [/(Выходной — гуляем"\);\s*)break;/, '$1']);
+  assert.deepEqual(r.n, [6], JSON.stringify(r.first));
+  assert.match(r.notes.join(), /проверьте break/);
+  // верная работа с отладкой: до, внутри и после цикла, с запятой в конце и без аргументов
+  r = await bad('js/10', 'homework', [two, two.replace('{\n', '{\n  console.log(i, names[i]); console.log("i =", i,); console.log(); // след\n')], ['  rest -= 500;', '  rest -= 500; console.log("rest", rest /* сом */);'], [/$/, '\nfor (const n of names) console.log(n);\n']);
+  assert.deepEqual([r.n, r.notes], [[], []]);
+  // свой switch без break после верного задания: к шагам он не относится
+  r = await bad('js/05', 'joint', [/$/, '\nswitch (1) { case 1: console.log("раз"); case 2: console.log("два"); }\n']);
+  assert.deepEqual(r.n, []);
+});

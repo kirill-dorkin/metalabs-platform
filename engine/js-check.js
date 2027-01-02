@@ -3,6 +3,7 @@
 // клики и ввод на странице), вывод консоли сравнивается со строками «Проверка:» шагов ТЗ.
 // Формат вывода — как в course/scripts/verify.mjs (массивы ["a", "b"], элементы <tag>), чтобы совпадать с ТЗ.
 import { runSandboxAsync } from './sandbox/index.js';
+import { parse } from 'acorn';
 import { bundle, sourcesOf, sourceLine, LINES } from './js-modules.js';
 import { plain } from './graders/plain.js';
 
@@ -72,12 +73,63 @@ export function jsSpec(spec) {
   return { steps, want: sync.concat(timed.map((t) => t[2])) };
 }
 
+// Какой console.log напечатал строку (02.01: лишний проход цикла и switch без break проходили как верные). Метим только вызовы в циклах
+// и switch вне функций: функцию ученик может вызвать лишний раз сам, а такой цикл выполняется один раз. Метка идёт последним
+// аргументом, строки файла не сдвигаются. → { code, sites: [{ loop, counter, sw, at, falls }] }
+function markLogs(code) {
+  let ast;
+  try { ast = parse(code, { ecmaVersion: 'latest' }); } catch { return { code, sites: [] }; }
+  const sites = [], cuts = [], ends = (list) => { const x = list.at(-1); return !!x && (x.type === 'BlockStatement' ? ends(x.body) : /^(Break|Continue|Return|Throw)Statement$/.test(x.type)); };
+  const walk = (n, env) => {
+    if (!n || typeof n.type !== 'string' || /Function|^Class/.test(n.type)) return;
+    if (/^(For|While|DoWhile)/.test(n.type)) env = { ...env, loop: n.start + 1, counter: !/^For(Of|In)/.test(n.type) && !/\[|\.length/.test(code.slice(n.start, n.end)) };
+    if (n.type === 'SwitchStatement') { walk(n.discriminant, env); n.cases.forEach((c, at) => c.consequent.forEach((x) => walk(x, { ...env, sw: n.start + 1, at, falls: !ends(c.consequent) }))); return; }
+    if (n.type === 'CallExpression' && (env.loop || env.sw) && code.slice(n.callee.start, n.callee.end) === 'console.log') {
+      const last = n.arguments.at(-1), tail = last ? code.slice(last.end, n.end - 1).replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '') : ',';
+      cuts.push([n.end - 1, `${tail.includes(',') ? '' : ','}"\\u0001${sites.length}"`]);
+      sites.push(env);
+    }
+    for (const k in n) { const x = n[k]; if (Array.isArray(x)) x.forEach((y) => walk(y, env)); else if (x && typeof x === 'object') walk(x, env); }
+  };
+  walk(ast, {});
+  for (const [at, text] of cuts.sort((a, b) => b[0] - a[0])) code = code.slice(0, at) + text + code.slice(at);
+  return { code, sites };
+}
+
+// Лишние строки, по которым видно, что главное в шаге не сделано: → Map { номер шага: { lines: [лишние строки], why } }.
+// Только то, что отличимо наверняка: строку напечатал тот же console.log цикла, что и верные строки шага, и в ней undefined или NaN,
+// или шаг просит остановить цикл, или цикл идёт по счётчику без массива; либо её напечатал следующий case, потому что в верном нет break.
+// Отладочный console.log это другой вызов, он ничего не портит
+export function extraLines(want, run, steps) {
+  const out = new Map(), { marks = [], logs } = run;
+  if (!marks.some(Boolean)) return out;
+  const { matched } = match(want, logs), of = new Map(matched.flatMap((j, i) => (j >= 0 ? [[j, want[i].step]] : [])));
+  logs.forEach((text, j) => {
+    const s = marks[j];
+    if (of.has(j) || !s) return;
+    let why = '', step;
+    const prev = marks[j - 1];
+    if (s.sw && prev && prev !== s && of.has(j - 1) && prev.sw === s.sw && prev.at < s.at && prev.falls) { step = of.get(j - 1); why = 'после нужного case код пошёл дальше: проверьте break'; }
+    else if (s.loop) {
+      const mine = [...of.keys()].filter((k) => marks[k] === s);
+      step = mine.length ? of.get(mine.filter((k) => k < j).at(-1) ?? mine[0]) : undefined;
+      const t = steps.find((x) => x.n === step) || {}, stop = /\bbreak\b|останов|прекрат/i.test([t.title, t.what, t.how, t.hint].join(' '));
+      if (step !== undefined && (stop || s.counter || (/\b(undefined|NaN)\b/.test(text) && !want.some((w) => w.step === step && /undefined|NaN/.test(w.text))))) why = stop ? 'цикл не остановился вовремя' : 'цикл сделал лишний проход: проверьте его начало и условие';
+    }
+    if (!why) return;
+    const x = out.get(step) || { lines: [], why };
+    if (x.lines.length < 3) x.lines.push(text);
+    out.set(step, x);
+  });
+  return out;
+}
+
 // Запуск: код ученика, потом действия из ТЗ (в своём блоке — их const не спорят с именами ученика)
 // task.reload — действия с «── RELOAD ──» (как F5: новая страница, localStorage остаётся): { helpers, chunks }.
 // Тогда код ученика и каждая часть действий выполняются через eval по очереди, между частями — новая страница.
 export async function runJs(task, code) {
   const code0 = code;
-  let src, modules = false, sources = [{ name: 'script.js', src: SHIM + String(code || '') }];
+  let src, modules = false, sites = [], sources = [{ name: 'script.js', src: SHIM + String(code || '') }];
   if (code && typeof code === 'object') { sources = sourcesOf(code); code = bundle(code, task.entry || 'main.js'); modules = true; } // модули: несколько файлов
   if (task.reload) {
     const J = JSON.stringify;
@@ -99,12 +151,16 @@ export async function runJs(task, code) {
     }
     src = SHIM + 'const __err = (e) => globalThis.__logs.push("\\u0000ERR " + __errText(e));\n'
       + code + '\n;globalThis.__main.catch(__err);\n' + timeline;
-  } else src = SHIM + String(code || '') + '\n;\n__ready();\n{\n' + (task.actions || '') + '\n}\n';
+  } else {
+    const m = markLogs(String(code || ''));
+    sites = m.sites;
+    src = SHIM + m.code + '\n;\n__ready();\n{\n' + (task.actions || '') + '\n}\n';
+  }
   // страница задания пустая (вывод только в консоль), но в браузере document и window у неё есть (02.01). TypeScript до #6 идёт в Node: там их нет
   const page = task.page || (!modules && /\b(document|window)\b/.test(code) ? '' : null);
   // страница и данные тоже в ключе: у прежнего и нового домашнего номер один, и второе получало вывод первого (02.01)
   const out = await runSandboxAsync({ key: JSON.stringify(['practice:' + task.id, page, task.fetch || null]), lang: 'js', code: src, page, fetch: task.fetch || null, checks: [], maxLogs: 500, sources });
-  const logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR '));
+  const marks = [], logs = (out.logs || []).filter((l) => !String(l).startsWith('\u0000ERR ')).map((l, i) => String(l).replace(/ ?\u0001(\d+)$/, (m, k) => { marks[i] = sites[k]; return ''; }));
   const aerr = (out.logs || []).find((l) => String(l).startsWith('\u0000ERR '));
   // «\n@файл:строка» в конце ошибки — место в файле ученика
   const [error, at] = String(out.error || (aerr ? aerr.slice(5) : '')).split('\n@');
@@ -112,7 +168,7 @@ export async function runJs(task, code) {
   // сверху добавлено: у модуля LINES строк, у обычного файла одна (SHIM); место вне файла ученика (действия проверки) не называем
   const own = modules ? code0[file] : code, ran = line - (modules ? LINES : task.reload && !out.syntaxAt ? 0 : 1);
   const row = modules && own && ran >= 1 ? sourceLine(own, file, ran) : ran;
-  return { logs, ...(row >= 1 && own && row <= String(own).split('\n').length ? { at: { file, line: row } } : {}), ...(out.late ? { late: true } : {}), ...(out.reloaded ? { reloaded: true } : {}), ...(out.crashed ? { crashed: true } : {}), error: error || null };
+  return { logs, marks, ...(row >= 1 && own && row <= String(own).split('\n').length ? { at: { file, line: row } } : {}), ...(out.late ? { late: true } : {}), ...(out.reloaded ? { reloaded: true } : {}), ...(out.crashed ? { crashed: true } : {}), error: error || null };
 }
 
 // Сопоставить вывод с «Проверкой» (наибольшая общая подпоследовательность): пропущенный шаг не сдвигает остальные.
