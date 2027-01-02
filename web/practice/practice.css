@@ -7,7 +7,8 @@ body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe 
 .pr-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
 .pr-kicker { font: 600 12px "JetBrains Mono", monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--accent-ink); }
 .pr-top h1 { margin: 6px 0 0; font-size: clamp(20px, 2.4vw, 28px); letter-spacing: -.03em; line-height: 1.15; }
-.pr-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.pr-acts { display: flex; gap: 8px; }
+#reset { flex: 0 0 auto; min-width: 134px; text-align: center; } /* «Стереть всё?» не меняет ширину: второе касание попадает туда же */
 .pr-btn, .pr-link { font: 600 14px Inter, sans-serif; color: var(--text); text-decoration: none; cursor: pointer; }
 .pr-btn { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); white-space: nowrap; }
 .pr-btn:hover { border-color: var(--muted); }
@@ -56,7 +57,8 @@ a.pr-primary { width: auto; }
 .pr-do { display: flex; gap: 8px; }
 .pr-do .pr-primary { flex: 1; width: auto; white-space: nowrap; }
 .pr-do .pr-btn:disabled { color: var(--muted); cursor: default; border-color: var(--line); }
-.pr-sent { margin: 8px 0 0; min-height: 40px; font-size: 14px; line-height: 20px; color: var(--soft); }
+.pr-sent { margin: 8px 0 0; min-height: 60px; font-size: 14px; line-height: 20px; color: var(--soft); }
+.pr-why { display: none; }
 .pr-sent a, .pr-wait a, .pr-res a { color: var(--accent-ink); font-weight: 600; }
 .pr-from { padding: 0 4px; }
 .pr-from .pr-note { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
@@ -69,6 +71,7 @@ a.pr-primary { width: auto; }
 .pr-hint.pr-good { border-color: var(--accent); }
 .pr-hint summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; margin-top: 8px; }
 .pr-notes { margin: 10px 0 0; padding-left: 18px; }
+.pr-notes .pr-link { padding: 0; color: var(--accent-ink); text-align: left; }
 .pr-note { color: var(--soft); }
 .pr-err { color: #ff8a9a; }
 
@@ -92,10 +95,11 @@ pre, code, textarea, .pr-files { font-variant-ligatures: none !important; }
 
 @media (prefers-reduced-motion: no-preference) { .pr-btn, .pr-primary { transition: background-color .15s, border-color .15s; } }
 
-/* телефон и узкое окно: одна колонка, вкладки «Задание · Код · Результат» */
-@media (max-width: 900px) {
+/* телефон стоя и боком, узкое окно: одна колонка, вкладки «Задание · Код · Результат» */
+@media (max-width: 900px), (max-height: 500px) {
   .pr-top { flex-direction: column; align-items: stretch; padding: 12px 14px 10px; }
-  .pr-acts .pr-btn { flex: 1; text-align: center; }
+  #zip { flex: 1; text-align: center; }
+  .pr-kicker span { display: none; }
   .pr-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
   .pr-tabs button { padding: 10px 6px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--muted); font: 600 14px Inter, sans-serif; }
   .pr-tabs button[aria-pressed="true"] { color: var(--text); background: var(--surface-2); border-color: var(--line-2); }
@@ -103,6 +107,26 @@ pre, code, textarea, .pr-files { font-variant-ligatures: none !important; }
   .pr-main > section { border-right: 0; display: none; grid-column: 1; grid-row: 1; }
   .pr-check { grid-column: 1; grid-row: 2; border-right: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .pr-res { max-height: 30vh; }
+  .pr-sent { min-height: 40px; }
+  /* у кода и результата от итога одна строка, место под неё занято до проверки; подробности на вкладке «Задание» */
+  .pr-main:not([data-tab="task"]) .pr-res { min-height: 24px; margin-bottom: 8px; }
+  .pr-main:not([data-tab="task"]) .pr-res > :not(.pr-sum, .pr-err) { display: none; }
+  .pr-main:not([data-tab="task"]) .pr-sum { margin: 0; line-height: 24px; white-space: nowrap; }
+  .pr-main:not([data-tab="task"]) .pr-why { display: inline; padding: 0 0 0 10px; color: var(--accent-ink); }
   #editor { white-space: pre-wrap; overflow-wrap: anywhere; } /* строки задания в файле видны целиком */
   .pr-main[data-tab="task"] .pr-task, .pr-main[data-tab="code"] .pr-code, .pr-main[data-tab="out"] .pr-out { display: flex; }
+}
+/* телефон боком: на один экран всё не помещается, прокручивается вся страница, вкладки остаются сверху */
+@media (max-height: 500px) {
+  html, body { height: auto; }
+  .pr-top { flex-direction: row; align-items: center; padding: 8px 14px; }
+  .pr-top h1 { margin-top: 2px; font-size: 18px; }
+  #zip { flex: none; }
+  .pr-tabs { position: sticky; top: 0; z-index: 2; padding: 4px 14px; background: var(--bg); }
+  .pr-main { display: flex; flex-direction: column; }
+  .pr-check { order: 1; }
+  .pr-task { overflow: visible; }
+  #editor, .pr-out iframe { flex: none; height: 62vh; }
+  .pr-console { flex: none; height: 40vh; }
+  .pr-res { max-height: none; }
 }

@@ -5975,6 +5975,45 @@ test('практика в браузере: правка сразу видна, 
   assert.deepEqual(errors(), []);
 });
 
+// 02.01: на телефоне результат проверки закрывал код до одной строки, боком кода не было вовсе; двойное касание «Начать заново» стирало
+// работу; после правки под кнопками стояла прежняя «Принято, оценка»
+ui('практика с телефона: код виден после проверки и боком, двойное касание не стирает, оценка не спорит с правкой', async () => {
+  const g = await call('POST', '/api/teacher/groups', { title: 'Практика с телефона', position: 'js/16', students: 'Телефонова Асель' });
+  const { token } = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
+  const size = (width, height) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+  const tall = () => evaluate('Math.round(document.querySelector("#editor").getBoundingClientRect().height)'), sent = (re) => waitFor(`${re}.test(document.querySelector("#sendRes").innerText)`, 10_000);
+  await size(360, 640);
+  try {
+    await open('/practice/?l=js/16&p=joint&me=1', { teacher: false });
+    await evaluate(`localStorage.clear(); localStorage.setItem("mlp_me", ${JSON.stringify(token)})`);
+    await open('/practice/?l=js/16&p=joint&me=1', { teacher: false });
+    assert.ok(await sent('/Телефонова Асель.*ещё не сдача/'), 'до сдачи сказано, чья работа и что она не сдана');
+    await tap('[data-tab="code"]');
+    const edit = (add) => evaluate(`(() => { const e = document.querySelector('#editor'); e.value += ${JSON.stringify(add)}; e.dispatchEvent(new Event('input')); })()`);
+    await edit('\nconsole.log(stock.length);\n');
+    const before = await tall(), line = await evaluate('document.querySelector("#editor").value.split("\\n").length - 1');
+    assert.ok(before >= 150, 'места для кода: ' + before);
+    await tap('#check');
+    assert.ok(await waitFor('document.querySelector(".pr-sum")', 10_000));
+    assert.ok(Math.abs(await tall() - before) <= 2, `проверка кода не закрыла: было ${before}, стало ${await tall()}`);
+    await tap('[data-why]'); // «Что не так»: вкладка «Задание» с ошибкой, её строка открывает код
+    await tap('[data-line]');
+    assert.equal(await evaluate('(({ value: v, selectionStart: a, selectionEnd: b }) => v.slice(0, a).split("\\n").length + "|" + v.slice(a, b))(document.querySelector("#editor"))'), `${line}|console.log(stock.length);`);
+    await tap('#send');
+    assert.ok(await sent('/Принято, оценка \\d/'));
+    await edit('// правка');
+    assert.ok(await sent('/изменён и ещё не сдан. Сейчас оценка \\d/'));
+    assert.equal(await evaluate('document.querySelector("#send").disabled'), false, 'исправленное можно сдать сразу');
+    const box = () => evaluate('(({ left, top, width, height }) => [left, top, width, height].map(Math.round).join())(document.querySelector("#reset").getBoundingClientRect())'), was = await box();
+    await tap('#reset'); await tap('#reset');
+    assert.deepEqual([await box(), await evaluate('document.querySelector("#editor").value.endsWith("// правка")')], [was, true], 'двойное касание: работа на месте, кнопка не сдвинулась');
+    await size(740, 360);
+    assert.ok(await waitFor('innerWidth === 740')); assert.ok(await tall() >= 200, 'боком: ' + await tall());
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth'), 'вбок ничего не уходит');
+  } finally { await evaluate('localStorage.clear()'); await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }); }
+  assert.deepEqual(errors(), []);
+});
+
 // 01.01 (Кирилл по снимку страницы проекта: «код обязательно везде цветным должен быть»; docs/UX.md §5з77)
 ui('код цветной: проект урока, поле практики, задание, тренажёр Git', async () => {
   const hues = (sel) => `new Set([...document.querySelectorAll(${JSON.stringify(sel)})].filter((e) => e.textContent.trim()).map((e) => getComputedStyle(e).color)).size`;

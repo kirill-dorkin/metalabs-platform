@@ -3,7 +3,7 @@
 // в его браузере в рамке sandbox без allow-same-origin (у кода нет доступа к сайту, входу и кабинету); TypeScript браузер не
 // понимает, его вывод приходит с проверкой из песочницы сервера. «Проверить» — та же автопроверка, что у архива: шаги ✓ / ✗,
 // у первого несделанного что не совпало, подробная подсказка после трёх попыток; решения нет.
-import { pageDoc, rel } from '/app/page-doc.js';
+import { pageDoc, rel, showDoc } from '/app/page-doc.js';
 import { codeInText, fileLang, highlight, tintField } from '/app/core.js';
 const q = new URLSearchParams(location.search);
 const LESSON = (q.get('l') || '').replace(/[^a-z0-9/]/gi, '');
@@ -54,9 +54,9 @@ async function load() {
   if (!set) return fail('Задание не найдено');
   track = meta.track;
   const full = `${NAMES[track] || track} #${meta.n}. ${meta.title}`;
-  $('kicker').textContent = `${full} · ${PARTS[PART]}`;
+  $('kicker').innerHTML = `${esc(NAMES[track] || track)} #${meta.n}<span>. ${esc(meta.title)}</span> · ${PARTS[PART]}`; // тема урока на телефоне спрятана: место для кода
   const name = String(set.title || PARTS[PART]).replace(/^(Практика|Самостоятельно|Дополнительно|Домашнее задание):\s*/i, '');
-  $('title').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+  $('title').textContent = /^[а-яё]/.test(name) ? name.charAt(0).toUpperCase() + name.slice(1) : name; // код в начале названия остаётся как есть
   document.title = `${$('title').textContent} · ${full}`;
   $('zip').href = ZIP;
   const checks = await fetch(`/api/practice/${LESSON}`, { cache: 'no-store', signal: limit() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -91,6 +91,7 @@ async function load() {
   drawFiles();
   $('check').disabled = !steps.length;
   $('send').hidden = $('sendRes').hidden = !(ME && PART !== 'solo');
+  if (!$('send').hidden) was();
   if (!steps.length) $('res').innerHTML = '<p class="pr-note">У этого задания нет автопроверки: сверяйте шаги по строке «Проверьте».</p>';
   // 27.12: цикл без конца вешал страницу на телефоне, и при каждом открытии задание зависало снова: до «Начать заново» не добраться
   if (ls.get(KEY + ':run') && track !== 'ts') { ls.del(KEY + ':run'); log('В прошлый раз страница зависла: похоже, в коде цикл без конца. Исправьте код, и страница запустится сама.', 'error'); } else run();
@@ -110,6 +111,7 @@ function pick() {
   return ['src/main.ts', 'script.js', 'index.html', 'style.css'].find((f) => list.includes(f)) || list[0] || '';
 }
 
+const AFTER = /── (?:ВОПРОСЫ|БОНУС)/;
 // ───────── шаги задания: что сделать и что должно получиться; «Как» и «Подсказка» — по запросу ученика
 function drawSteps() {
   // исходные данные и правила стоят в файле над шагом 1, а ученик читает эту вкладку (02.01)
@@ -118,6 +120,9 @@ function drawSteps() {
   const keys = steps.some((s) => /Ctrl ?\+ ?S|F5|F12/.test([start[head], s.what].join(' ')));
   const many = new Set(steps.map((s) => s.file)).size > 1; // шаги в разных файлах: у шага назван его файл
   const from = head && steps.length ? `<li class="pr-from"><button type="button" class="pr-link" data-head="${esc(head)}">Данные и правила задания: в начале файла ${esc(head)} →</button>${keys ? '<p class="pr-note">Ctrl+S и F5 здесь не нужны: код сохраняется и запускается сам, результат виден на этой странице без F12.</p>' : ''}</li>` : '';
+  // вопросы и бонус стоят в файле после шагов: по вкладке их не было видно (02.01)
+  const tail = Object.keys(start).find((f) => AFTER.test(start[f])), ask = tail && /── ВОПРОСЫ/.test(start[tail]), bonus = tail && /── БОНУС/.test(start[tail]);
+  const after = tail && steps.length ? `<li class="pr-from"><button type="button" class="pr-link" data-head="${esc(tail)}" data-after>После шагов: ${[ask && 'ответьте на вопросы', bonus && 'бонус по желанию'].filter(Boolean).join(', ')}, в конце файла ${esc(tail)} →</button></li>` : '';
   $('steps').innerHTML = steps.length ? from + steps.map((s) => {
     const st = state[s.n] || '';
     const lang = mode === 'js' ? 'js' : undefined; // в уроках HTML язык кусочка виден по нему самому
@@ -126,20 +131,27 @@ function drawSteps() {
       <b>Шаг ${s.n} · ${esc(cap(s.title))}</b>${s.what ? `<p>${codeInText(s.what, lang)}</p>` : ''}${seeHtml(s.see, lang)}${many && s.file && start[s.file] !== undefined ? `<button type="button" class="pr-link pr-go" data-head="${esc(s.file)}" data-step="${s.n}">Файл ${esc(s.file)} →</button>` : ''}
       ${!s.checked ? '<p class="pr-self">Этот шаг сверьте сами: автопроверка его не смотрит</p>' : ''}
       ${more ? `<details><summary>Подсказка</summary>${more}</details>` : ''}</div></li>`;
-  }).join('') : '<li class="pr-wait">Шаги задания написаны в комментариях файла: откройте вкладку «Код».</li>';
+  }).join('') + after : '<li class="pr-wait">Шаги задания написаны в комментариях файла: откройте вкладку «Код».</li>';
 }
 
 // «Как» целиком из кода: цветной блок со строками и отступами, как в редакторе; с русской фразой — текстом
 const howHtml = (how, lang) => how && (lang === 'js' || !/^[А-ЯЁа-яё]/.test(how) ? `<p><b>Как:</b></p><pre>${highlight(how, lang)}</pre>` : `<p><b>Как:</b> ${codeInText(how, lang)}</p>`);
 const seeHtml = (see, lang) => (!see ? '' : mode === 'js' ? `<p class="pr-see"><b>Должно появиться в консоли:</b></p><pre>${esc(see)}</pre>` : `<p class="pr-see"><b>Проверьте:</b> ${codeInText(see, lang)}</p>`);
 
-$('steps').addEventListener('click', (e) => {
+$('main').addEventListener('click', (e) => {
+  if (e.target.closest('[data-why]')) return tab('task');
   const b = e.target.closest('[data-head]');
   if (!b || files[b.dataset.head] === undefined) return;
   current = b.dataset.head; drawFiles(); tab('code');
-  // к своему шагу, а не к началу файла. На телефоне строки переносятся: место примерное, по доле строк
-  const ed = $('editor'), at = b.dataset.step ? ed.value.split('\n').findIndex((l) => new RegExp(`ШАГ ${b.dataset.step}\\b`).test(l)) : 0;
-  ed.scrollTop = at > 0 ? (ed.scrollHeight * at) / ed.value.split('\n').length : 0;
+  // к своему шагу, к вопросам или к строке с ошибкой, а не к началу файла
+  const ed = $('editor'), lines = ed.value.split('\n'), { step, line } = b.dataset;
+  const at = Math.max(0, line ? line - 1 : step ? lines.findIndex((l) => new RegExp(`ШАГ ${step}\\b`).test(l)) : b.hasAttribute('data-after') ? lines.findIndex((l) => AFTER.test(l)) : 0);
+  // длинные строки на телефоне переносятся: высоту строк выше меряем копией раскрашенного кода
+  const ruler = ed.nextElementSibling.cloneNode(); Object.assign(ruler.style, { height: 'auto', width: ed.offsetWidth + 'px' }); ruler.textContent = lines.slice(0, at).join('\n'); ed.after(ruler);
+  const y = at && ruler.offsetHeight; ruler.remove();
+  if (line) { const from = lines.slice(0, at).join('\n').length + (at ? 1 : 0); ed.focus({ preventScroll: true }); ed.setSelectionRange(from, from + (lines[at] || '').length); }
+  ed.scrollTop = Math.max(0, y - ed.clientHeight / 3);
+  ed.scrollIntoView({ block: 'nearest' });
   ed.dispatchEvent(new Event('scroll'));
 });
 
@@ -188,18 +200,20 @@ $('editor').addEventListener('keydown', (e) => {
 // то же задание открыто в другой вкладке: показываем написанное там, иначе первая же правка здесь стёрла бы его.
 // В соседней вкладке вышли или вошёл другой ученик: страница открывается заново, за него и с его черновиком (02.01)
 addEventListener('storage', (e) => {
-  if (e.key === 'mlp_me') return location.reload();
+  if (e.key === 'mlp_me' || e.key === 'mlp_who') return location.reload();
   if (e.key !== KEY || !e.newValue || !current) return;
   files = JSON.parse(e.newValue).files;
   if (files[current] === undefined) current = pick();
-  drawFiles(); clearTimeout(timer); timer = setTimeout(run, 700);
+  drawFiles(); changed(); clearTimeout(timer); timer = setTimeout(run, 700);
 });
-function save() { ls.set(KEY, JSON.stringify({ files, at: Date.now() })); }
+function save() { ls.set(KEY, JSON.stringify({ files, at: Date.now() })); changed(); }
 let sure = 0;
 $('reset').addEventListener('click', () => {
-  // второй щелчок в течение 4 секунд: сделанное пропадёт, поэтому спрашиваем на месте, без окна
-  if (Date.now() - sure > 4000) { sure = Date.now(); $('reset').textContent = 'Точно? Нажмите ещё раз'; setTimeout(() => { $('reset').textContent = 'Начать заново'; }, 4000); return; }
-  files = { ...start }; state = {}; current = pick(); save(); drawFiles(); drawSteps(); $('res').innerHTML = ''; $('reset').textContent = 'Начать заново'; run();
+  // второй щелчок в течение 4 секунд: сделанное пропадёт, поэтому спрашиваем на месте, без окна. Второе касание двойного нажатия не в счёт (02.01)
+  const gap = Date.now() - sure;
+  if (gap < 600) return;
+  if (gap > 4000) { sure = Date.now(); $('reset').textContent = 'Стереть всё?'; setTimeout(() => { $('reset').textContent = 'Начать заново'; }, 4000); return; }
+  sure = 0; files = { ...start }; state = {}; current = pick(); save(); drawFiles(); drawSteps(); $('res').innerHTML = ''; $('reset').textContent = 'Начать заново'; run();
 });
 
 // ───────── результат: страница и консоль сразу после правки (HTML, CSS, JavaScript); TypeScript — после «Проверить»
@@ -209,7 +223,6 @@ function run() {
   $('console').textContent = '';
   if (track === 'ts') {
     $('pageName').textContent = 'TypeScript';
-    $('view').srcdoc = '';
     $('console').textContent = 'TypeScript запускается при проверке: нажмите «Проверить», вывод консоли появится здесь.';
     // типы браузер не проверяет: их показывает редактор VS Code или песочница TypeScript (ссылка та же, что на слайде TypeScript #1)
     if ($('clear')) $('clear').outerHTML = '<a class="pr-link" href="https://www.typescriptlang.org/play" target="_blank" rel="noopener">Проверить типы: TypeScript Playground ↗</a>';
@@ -217,8 +230,7 @@ function run() {
   }
   $('pageName').textContent = page ? `Страница · ${page}` : 'Страница';
   ls.set(KEY + ':run', '1'); ranAt = Date.now();
-  $('view').onload = () => ls.del(KEY + ':run');
-  $('view').srcdoc = pageDoc({ files, name: page, base: location.origin + FILES });
+  showDoc($('view'), pageDoc({ files, name: page, base: location.origin + FILES })).onload = () => ls.del(KEY + ':run');
 }
 // обновили, пока страница ещё грузилась: она не зависла. Дольше 5 секунд — похоже на цикл без конца, пометка остаётся (27.12)
 addEventListener('pagehide', () => { if (Date.now() - ranAt < 5000) ls.del(KEY + ':run'); });
@@ -270,19 +282,22 @@ function cooldown(sec) {
 function show(d) {
   state = Object.fromEntries((d.steps || []).filter((s) => s.state !== 'skip').map((s) => [s.n, s.state]));
   drawSteps();
-  const f = d.first, lang = mode === 'js' ? 'js' : undefined;
-  let h = `<p class="pr-sum"><b>${d.done} из ${d.total}</b> шагов сделано</p>`;
+  const f = d.first, lang = mode === 'js' ? 'js' : undefined, st = f && steps.find((s) => s.n === f.n);
+  const more = st?.how || st?.hint || (mode !== 'js' && st?.see); // подсказки у шага нет: не обещаем её (02.01)
+  // на телефоне у кода и результата только эта строка, подробности на вкладке «Задание»: иначе от кода оставалась одна строка (02.01)
+  let h = `<p class="pr-sum"><b>${d.done} из ${d.total}</b> шагов сделано${d.done < d.total ? '<button type="button" class="pr-link pr-why" data-why>Что не так →</button>' : ''}</p>`;
   if (f) {
     h += `<div class="pr-hint"><b>Шаг ${f.n} · ${esc(cap(f.title))}</b>`
       + (f.labels?.length ? `<p>Не совпало: ${f.labels.map((x) => '«' + esc(x) + '»').join(', ')}.</p>` : '')
       + (f.expected?.length ? `<p>Ждали в консоли:</p><pre>${f.expected.map(esc).join('\n')}</pre><p>${f.mine?.length ? 'У вас на этом месте:' : 'У вас этих строк нет.'}</p>${f.mine?.length ? `<pre>${f.mine.map(esc).join('\n')}</pre>` : ''}` : '')
-      + (!f.expected && f.mine?.length ? `<p>Сейчас у вас:</p><pre>${f.mine.map(esc).join('\n')}</pre>` : '')
-      + (f.more ? `<details open><summary>Подробнее</summary>${howHtml(f.more.how, lang) || ''}${f.more.hint ? `<p><b>Подсказка:</b> ${codeInText(f.more.hint, lang)}</p>` : ''}${mode === 'js' ? '' : seeHtml(f.more.see, lang)}</details>`
+      + (!f.expected?.length && f.mine?.length ? `<p>Сейчас у вас:</p><pre>${f.mine.map(esc).join('\n')}</pre>` : '')
+      + (!more ? `<p class="pr-note">${ME ? `Не получается? <a href="/me/lesson/${LESSON}${ANCHOR}">Задайте вопрос</a>` : 'Не получается? Спросите преподавателя.'}</p>` : f.more ? `<details open><summary>Подробнее</summary>${howHtml(f.more.how, lang) || ''}${f.more.hint ? `<p><b>Подсказка:</b> ${codeInText(f.more.hint, lang)}</p>` : ''}${mode === 'js' ? '' : seeHtml(f.more.see, lang)}</details>`
         : '<p class="pr-note">Не получится с трёх попыток: откроется подсказка подробнее.</p>')
       + '</div>';
-    document.querySelector(`.pr-step[data-n="${f.n}"]`)?.scrollIntoView({ block: 'nearest' });
-  } else if (d.total && d.done === d.total) h += '<div class="pr-hint pr-good"><b>Все проверяемые шаги сделаны.</b><p>Шаги без автопроверки сверьте сами.</p></div>';
-  if (d.notes?.length) h += `<ul class="pr-notes">${d.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>`;
+    const box = $('steps').parentElement; // на телефоне боком прокручивается вся страница: от кнопки она не уезжает
+    if (box.scrollHeight > box.clientHeight) document.querySelector(`.pr-step[data-n="${f.n}"]`)?.scrollIntoView({ block: 'nearest' });
+  } else if (d.total && d.done === d.total) h += `<div class="pr-hint pr-good"><b>${steps.every((s) => s.checked) ? 'Все шаги сделаны.</b>' : 'Все проверяемые шаги сделаны.</b><p>Шаги без автопроверки сверьте сами.</p>'}</div>`;
+  if (d.notes?.length) h += `<ul class="pr-notes">${d.notes.map((n) => `<li>${esc(n).replace(/([\w./-]+\.(?:m?js|ts)), строка (\d+)/, (m, file, line) => (files[file] === undefined ? m : `<button type="button" class="pr-link" data-head="${file}" data-line="${line}">${m}</button>`))}</li>`).join('')}</ul>`;
   if ((LIVE || FROM_CABINET) && !d.saved) h += '<p class="pr-note">Попытка не записана за вами: войдите номером телефона и паролем на странице урока.</p>';
   else if (LIVE && !ME && PART !== 'solo') h += `<p class="pr-note">Проверка ещё не сдача: сдайте работу <a href="/me/lesson/${LESSON}">в кабинете</a>.</p>`;
   // проверка ещё не сдача (27.12: все шаги сделаны, а через неделю «не сдано»): сдать отсюда же, теми же файлами
@@ -291,19 +306,42 @@ function show(d) {
   if (track === 'ts' && Array.isArray(d.logs)) { $('console').textContent = ''; d.logs.forEach((t) => log(t)); if (!d.logs.length) log('Программа ничего не вывела'); }
 }
 
+// ───────── сдача: строка под кнопками всегда говорит, чья работа, сдана ли она и какая оценка (02.01)
+const ANCHOR = PART === 'homework' ? '#homework' : '';
+let who = '', sent = null; // sent: последняя сдача { status, grade, shift, auto }
+const say = (text, link = '') => { $('sendRes').innerHTML = (who ? `<b>${esc(who)}</b> · ` : '') + esc(text) + link; };
+const mark = () => (sent.status === 'graded' ? `оценка ${sent.grade}` : 'оценка появится в кабинете');
+async function was() {
+  const x = await fetch(`/api/me/${encodeURIComponent(ME)}/work/${LESSON}`, { cache: 'no-store', signal: limit() }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!x || sent) return; // пока спрашивали, работу уже сдали
+  who = x.who || ''; sent = x[PART]?.current || null;
+  say(sent ? `Сдано, ${mark()}. Исправите код: сдайте работу снова.` : 'Проверка ещё не сдача: проверьте и сдайте работу.');
+}
+// код после сдачи изменился: прежняя оценка не про него, сдать можно сразу
+function changed() {
+  if (!sent || $('send').hidden) return;
+  $('send').disabled = false;
+  say(`Код изменён и ещё не сдан. Сейчас ${mark()}.`);
+}
 $('send').onclick = send;
 async function send() {
-  const b = $('send'), out = $('sendRes');
-  b.disabled = true; out.textContent = 'Отправляю…';
+  const b = $('send');
+  b.disabled = true; say('Отправляю…');
+  const body = JSON.stringify(files);
   try {
-    const { makeZip } = await import('/app/zip-make.js');
-    const r = await fetch(`/api/me/${encodeURIComponent(ME)}/work/${LESSON}/${PART}`, { signal: AbortSignal.timeout?.(120_000) /* архив идёт дольше проверки, но не вечно (02.01) */, method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: makeZip(files) });
+    const { makeZip, sendZip } = await import('/app/zip-make.js');
+    const r = await sendZip(`/api/me/${encodeURIComponent(ME)}/work/${LESSON}/${PART}`, makeZip(files), (p) => say(p < 100 ? `Отправляю… ${p}%` : 'Проверяю…'));
     const x = await r.json().catch(() => ({}));
-    if (!r.ok) { out.textContent = x.error || 'Не получилось отправить: попробуйте ещё раз'; if (r.status === 404) out.insertAdjacentHTML('beforeend', ' <a href="/me/">Войти</a>'); b.disabled = false; return; }
-    const cur = x[PART]?.current;
-    out.textContent = x.same ? 'Эта же работа уже отправлена.' : cur?.status === 'graded' ? `Принято, оценка ${cur.grade}${cur.shift < 0 ? ': сдано позже срока, на балл ниже' : ''}.` : 'Отправлено. Оценка появится в кабинете.';
-    if (cur) out.insertAdjacentHTML('beforeend', ` <a href="/me/lesson/${LESSON}">${cur.grade === 5 || cur.status !== 'graded' ? 'Вернуться к уроку' : 'Не получается? Задайте вопрос'}</a>`);
-  } catch { out.textContent = 'Нет связи: попробуйте ещё раз'; b.disabled = false; }
+    if (!r.ok) { say(x.error || 'Не получилось отправить: попробуйте ещё раз', r.status === 404 ? ' <a href="/me/">Войти</a>' : ''); b.disabled = false; return; }
+    who = x.who || who; sent = x[PART]?.current || null;
+    // шаги и ошибки сданной работы, а не прошлой проверки
+    if (sent?.auto?.total) show({ ...sent.auto, first: sent.auto.fix, saved: true }); else $('res').innerHTML = '';
+    if (JSON.stringify(files) !== body) return changed(); // пока работа уходила, код дописали
+    b.disabled = true;
+    const fine = !sent || sent.status !== 'graded' || sent.grade === 5;
+    say(x.same ? `Эта же работа уже отправлена, ${mark()}.` : sent?.status === 'graded' ? `Принято, ${mark()}${sent.shift < 0 ? ': сдано позже, минус балл' : ''}.` : 'Отправлено. Оценка появится в кабинете.',
+      LIVE ? ` <a href="/${LESSON}/?live=${LIVE}">Вернуться к уроку</a>` : ` <a href="/me/lesson/${LESSON}${ANCHOR}">${fine ? 'Вернуться к уроку' : 'Задать вопрос'}</a>`);
+  } catch { say('Нет связи: попробуйте ещё раз'); b.disabled = false; }
 }
 
 // ───────── телефон: три вкладки вместо трёх колонок
