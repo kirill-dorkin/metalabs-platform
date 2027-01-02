@@ -43,6 +43,29 @@ for (const [id, lines] of Object.entries(OTHER_WAY)) test(`${MISSIONS[id].title}
   for (const l of lines) { const r = act(w, l, m); if (!/^git merge feature\/hours/.test(l)) assert.notEqual(r?.ok, false, `${l}: ${r?.out}`); p = progress(m, w, p.marks); }
   assert.equal(p.active, -1, `${id}: остался шаг «${m.steps[p.active]?.text}»`);
 });
+// 02.01, третья волна: шаг смотрит на результат. Строка: команда и сколько шагов после неё сделано (без числа: неважно)
+const PATHS = {
+  'git/01: два первых снимка порознь': ['git/01', 'cd coffee-site', 'git init', 'git status --short', 'git add index.html', 'git commit -m"Разметка"', 'git add style.css', ['git commit -m "Стили"', 5], ['git diff', 5], ['git status', 5],
+    ['echo "<p>Меню</p>" >> index.html', 6], ['git  diff', 7], ['git log', 7], ['git commit -am "Меню"', 8], ['git restore index.html', 8], ['git log', 9], ['git restore index.html', 9], 'echo "ой" > index.html', ['git restore index.html', 10]],
+  'git/01: сначала снимок, потом посмотрел': ['git/01', 'git config --global user.name "Алина"', 'git config --global init.defaultBranch main', 'cd coffee-site', 'git init', 'git status', 'git add *', 'git commit -m "1"', 'echo "x" >> index.html', ['git commit -a -m "2"', 6], ['git diff', 8], ['git log', 9], 'echo "ой" > index.html', 'git add .', 'git restore --staged index.html', ['git restore .', 10]],
+  'git/02: журнал до правки не в счёт': ['git/02', 'Новый репозиторий', 'git remote add origin https://github.com/aigul/coffee-site.git', 'git push origin main', 'git log', ['Правка на GitHub', 3], ['git log', 3], ['git pull origin main', 4], ['git log --oneline --all', 5], 'cd ..', ['git clone https://github.com/aigul/coffee-site.git coffee-copy', 6]],
+  'git/03: подвал без тега footer, main влит в свою ветку': ['git/03', ['git branch --list', 1], ['git switch -c feature/footer', 2], 'echo "<p>Наш адрес: Бишкек</p>" >> index.html', ['git commit -am "Подвал"', 3], 'git switch main', ['git merge feature/footer', 4],
+    ['git switch -c feature/hours', 4], 'echo "<p>Открыты с 7:00</p>" > index.html', ['git commit -am "7"', 5], 'git switch main', 'echo "<p>Открыты с 9:00</p>" > index.html', ['git commit -am "9"', 6], 'git switch feature/hours', ['git merge main', 7], 'echo "<p>Открыты с 8:30</p>" > index.html', 'git add .', ['git commit -m "Часы вместе"', 8]],
+  'git/03: сначала часы в main, слияние отменил и повторил': ['git/03', 'git branch', 'git switch -c feature/footer', 'echo "Ош" >> index.html', 'git commit -am "Подвал"', 'git switch main', 'git merge feature/footer', 'git branch feature/hours', 'echo "<p>Открыты с 9:00</p>" > index.html', ['git commit -am "9"', 4],
+    'git switch feature/hours', 'echo "<p>Открыты с 7:00</p>" > index.html', ['git commit -am "7"', 6], 'git switch main', ['git merge feature/hours', 7], 'git merge --abort', 'git merge feature/hours', 'echo "<p>Открыты с 9:30</p>\\n=======" > index.html', ['git commit -am "Решили"', 7], 'echo "<p>Открыты с 9:30</p>" > index.html', ['git commit -am "Без меток"', 8]],
+  'git/04: отправил ветку до снимка, main ушёл вперёд': ['git/04', 'git switch -c feature/contacts', ['git push -u origin feature/contacts', 1], 'echo "К" > contacts.html', 'git add contacts.html', ['git commit -m "К"', 2], ['git push', 3], 'Pull Request', 'git switch main', 'echo "x" >> index.html', 'git commit -am "x"', ['git pull --no-rebase', 5], ['git branch -d feature/contacts', 6]],
+};
+for (const [name, [id, ...lines]] of Object.entries(PATHS)) test('тренажёр, ' + name, () => {
+  const m = MISSIONS[id], w = m.world(); let p = progress(m, w);
+  for (const [line, want] of lines.map((l) => [].concat(l))) { act(w, line, m); p = progress(m, w, p.marks); if (want !== undefined) assert.equal(p.marks.filter(Boolean).length, want, line); }
+  assert.equal(p.active, -1);
+});
+test('git config молчит, как настоящий; настоящая команда не названа ошибкой', () => {
+  const w = createWorld({});
+  assert.deepEqual([run(w, 'git config --global user.name "Алина Асанова"'), run(w, 'git config user.name').out, run(w, 'git config --global --list').out], [{ out: [], ok: true }, ['Алина Асанова'], ['user.name=Алина Асанова']]);
+  for (const c of ['show', 'stash', 'reset --hard']) assert.doesNotMatch(run(w, 'git ' + c).out.join(), /not a git command/);
+  assert.match(run(w, 'git comit').out.join(), /not a git command/);
+});
 test('снимок одного файла: ждёт шаг про оба файла, а не последний; тренажёр проходится до конца', () => {
   const m = MISSIONS['git/01'], w = m.world(); let p = progress(m, w);
   const go = (...a) => { for (const l of a) { run(w, l); p = progress(m, w, p.marks); } return p.active; };

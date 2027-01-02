@@ -117,7 +117,7 @@ $('line').addEventListener('submit', (e) => {
   exec(v);
 });
 // ↑ ↓ — прошлые команды; Tab — дописать команду или имя файла
-const WORDS = ['git', 'init', 'status', 'add', 'commit', 'log', 'diff', 'restore', 'branch', 'switch', 'checkout', 'merge', 'remote', 'push', 'pull', 'fetch', 'clone', 'cd', 'ls', 'cat', 'echo', 'mkdir', 'touch', 'pwd', 'clear', 'help', 'origin', 'main', '--oneline', '--short'];
+const WORDS = ['git', 'config', 'init', 'status', 'add', 'commit', 'log', 'diff', 'restore', 'branch', 'switch', 'checkout', 'merge', 'remote', 'push', 'pull', 'fetch', 'clone', 'cd', 'ls', 'cat', 'echo', 'mkdir', 'touch', 'pwd', 'clear', 'help', 'origin', 'main', '--oneline', '--short'];
 $('cmd').addEventListener('keydown', (e) => {
   const inp = e.currentTarget;
   if (e.key === 'ArrowUp' && hist.length) { e.preventDefault(); histAt = Math.max(0, histAt - 1); inp.value = hist[histAt]; }

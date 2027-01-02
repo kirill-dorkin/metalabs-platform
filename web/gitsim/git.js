@@ -48,6 +48,8 @@ export function fileStates(w) {
 const ancestors = (r, id) => { const out = new Set(), st = [id]; while (st.length) { const x = st.pop(); if (!x || out.has(x)) continue; out.add(x); const c = r.commits[x]; if (c) st.push(c.parent, c.parent2); } return out; };
 const isAncestor = (r, a, b) => !a || ancestors(r, b).has(a); // a — предок b (или b содержит a)
 const mergeBase = (r, a, b) => { const A = ancestors(r, a); const q = [b], seen = new Set(); while (q.length) { const x = q.shift(); if (!x || seen.has(x)) continue; seen.add(x); if (A.has(x)) return x; const c = r.commits[x]; if (c) q.push(c.parent, c.parent2); } return null; };
+// файл из последнего снимка сейчас другой: в папке или в подготовленном
+const modified = (r, files) => (r ? Object.entries(headTree(r)).filter(([f, t]) => files[f] !== t || r.index[f] !== t).map(([f]) => f) : []);
 const dirty = (w) => { const s = status(w); return s && (s.staged.length || s.changed.length || s.deleted.length); };
 const short = (msg) => msg.split('\n')[0];
 // насколько ветка впереди своей копии на GitHub и позади неё (по последнему git fetch); не связана — null
@@ -94,7 +96,7 @@ export function ghEdit(w, full, file, text, msg = 'Update ' + file) {
   const id = newId(w);
   g.commits[id] = { id, msg, parent: tip, parent2: null, tree, at: w.n };
   g.branches.main = id;
-  w.events.push('gh-edit');
+  w.events.push('gh-edit:' + id);
   return true;
 }
 // Pull Request: влить ветку в main прямо на GitHub (как кнопка «Merge pull request»)
@@ -102,7 +104,7 @@ export function ghMergePR(w, full, branch) {
   const g = w.github[full], tip = g?.branches[branch], main = g?.branches.main;
   if (!tip || !main) return 'Ветки нет на GitHub: сначала git push';
   const r = { commits: g.commits };
-  if (isAncestor(r, tip, main)) return 'Нечего вливать: ветка уже в main';
+  if (isAncestor(r, tip, main)) return 'Нечего вливать: всё из этой ветки уже есть в main на GitHub. Сделайте в ветке новый снимок, отправьте её git push и нажмите ещё раз';
   const ff = isAncestor(r, main, tip), { out, conflicts } = mergeTrees(treeOf(r, mergeBase(r, main, tip)), treeOf(r, main), treeOf(r, tip), branch);
   if (!ff && conflicts.length) return `Конфликт в ${conflicts.join(', ')}: GitHub сам не сольёт. У себя: git switch main, git pull, git switch ${branch}, git merge main, решите конфликт и отправьте git push`;
   const id = ff ? null : newId(w);
@@ -115,7 +117,7 @@ export function ghMergePR(w, full, branch) {
 
 // ───────── Команды
 const HELP = ['Команды: pwd, ls, cd, mkdir, touch, cat, echo "текст" > файл (>> — дописать), clear',
-  'git: init, status, add, commit -m, log, diff, restore, branch, switch, merge, remote, push, pull, fetch, clone'];
+  'git: config, init, status, add, commit -m, log, diff, restore, branch, switch, merge, remote, push, pull, fetch, clone'];
 function words(line) {
   const out = []; let cur = '', q = '';
   for (const ch of line) {
@@ -130,8 +132,11 @@ function words(line) {
 export function run(w, line) {
   const raw = String(line || '').trim().replace(/^\$\s*/, '');
   if (!raw) return { out: [], ok: true };
-  const r = exec(w, raw);
-  w.events.push((r.ok ? '$ ' : '! ') + raw); // «!»: команда ответила ошибкой, шаг задания она не закрывает (02.01)
+  const p = project(w), was = p && JSON.stringify(p.files), sees = /^git\s+(status|diff|show)\b/.test(raw) && modified(p?.repo, p?.files), r = exec(w, raw);
+  // что команда показала или вернула на самом деле: шаги проверяют это, а не одно имя команды (02.01)
+  if (r.ok && sees?.length) w.events.push('saw-change:' + sees);
+  if (r.ok && /^git\s+restore\b/.test(raw) && JSON.stringify(p.files) !== was) w.events.push('restored');
+  w.events.push((r.ok ? '$ ' : '! ') + raw.replace(/\s+/g, ' ')); // «!»: команда ответила ошибкой, шаг задания она не закрывает (02.01)
   return r;
 }
 function exec(w, raw) {
@@ -190,7 +195,9 @@ function shell(w, cmd, args) {
 }
 
 // опечатка в команде: ближайшая по буквам (как у Git: «The most similar command is …»)
-const GIT_CMDS = ['init', 'status', 'add', 'commit', 'log', 'diff', 'restore', 'branch', 'switch', 'checkout', 'merge', 'remote', 'push', 'pull', 'fetch', 'clone', 'help'];
+// настоящие команды, которых в тренажёре нет: не называем их ошибкой (02.01: config и show отвечали «is not a git command»)
+const REAL = ['show', 'stash', 'rebase', 'reset', 'revert', 'tag', 'rm', 'mv', 'cherry-pick', 'blame', 'reflog', 'clean', 'bisect', 'describe', 'grep', 'ls-files', 'shortlog', 'worktree', 'submodule', 'rev-parse', 'gc'];
+const GIT_CMDS = ['config', 'init', 'status', 'add', 'commit', 'log', 'diff', 'restore', 'branch', 'switch', 'checkout', 'merge', 'remote', 'push', 'pull', 'fetch', 'clone', 'help'];
 function near(word, list) {
   const d = (a, b) => { const m = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) m[0][j] = j;
     for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return m[a.length][b.length]; };
@@ -201,6 +208,9 @@ function git(w, [sub, ...a]) {
   const p = project(w);
   if (!sub || sub === 'help' || sub === '--help' || sub === '-h') return res(['usage: git <command>', ...HELP]);
   if (sub === '--version' || sub === 'version') return res('git version 2.47.0');
+  if (REAL.includes(sub)) return err(`→ git ${sub} есть в настоящем Git, в тренажёре её нет: задания проходят без неё. Список команд: help`);
+  a = a.filter((x) => !/^(-q|--quiet|--no-edit|--no-rebase)$/.test(x)).flatMap((x) => (sub === 'commit' && /^-a?m./.test(x) ? [x.slice(0, x.indexOf('m') + 1), x.slice(x.indexOf('m') + 1)] : x === '--message' ? '-m' : x)); // -m"подпись" без пробела
+  if (sub === 'config') return gitConfig(w, a);
   if (!GIT_CMDS.includes(sub)) { const n = near(sub.replace(/^-+/, ''), GIT_CMDS); return err([`git: '${sub}' is not a git command. See 'git --help'.`, ...(n ? ['', 'The most similar command is', `\t${n}`, `→ опечатка? git ${n}`] : ['→ посмотрите команды: help'])]); }
   if (sub === 'clone') return gitClone(w, a);
   if (!p) return err(['fatal: not a git repository (or any of the parent directories): .git', '→ вы не в папке проекта. cd имя-папки']);
@@ -215,7 +225,7 @@ function git(w, [sub, ...a]) {
     case 'status': return gitStatus(w, a);
     case 'add': {
       if (!a.length) return err(['Nothing specified, nothing added.', '→ какой файл? git add index.html или все: git add .']);
-      const all = a.includes('.') || a.includes('-A') || a.includes('--all');
+      const all = a.includes('.') || a.includes('*') || a.includes('-A') || a.includes('--all');
       const list = all ? new Set([...Object.keys(p.files), ...Object.keys(r.index)]) : a;
       for (const f of list) {
         if (all && ignored(p, f) && !(f in r.index)) continue;
@@ -226,6 +236,7 @@ function git(w, [sub, ...a]) {
       return res([]);
     }
     case 'commit': {
+      if (a.includes('--amend')) return err('→ --amend переписывает прошлый снимок, в тренажёре этого нет: сделайте новый снимок, git commit -m "…"');
       const k = a.findIndex((x) => x === '-m' || x === '-am');
       if (a.includes('-am') || a.includes('-a')) for (const f of Object.keys(r.index)) { if (f in p.files) r.index[f] = p.files[f]; else delete r.index[f]; }
       if (k < 0 || !a[k + 1]) return err(['→ нужна подпись к снимку: git commit -m "что сделали"']);
@@ -238,6 +249,7 @@ function git(w, [sub, ...a]) {
         return err(s.changed.length || s.untracked.length ? ['no changes added to commit (use "git add")', '→ сначала git add: в снимок попадает только подготовленное'] : ['nothing to commit, working tree clean', '→ всё уже сохранено']);
       }
       const parent = headId(r), id = commitObj(w, r, a[k + 1], r.index, parent, r.merging?.theirs || null);
+      if (r.merging) r.commits[id].solved = [r.head, r.merging.branch]; // решённый конфликт: какие ветки свели
       r.branches[r.head] = id;
       const s = Object.keys(r.index).filter((f) => r.index[f] !== treeOf(r, parent)[f]).length;
       r.merging = null;
@@ -253,7 +265,8 @@ function git(w, [sub, ...a]) {
         return [`commit ${id}${dec.length ? ` (${dec.join(', ')})` : ''}`, `    ${c.msg}`, ''];
       };
       // обе стороны слияния, новые сверху (02.01: шли только по первому родителю, и коммиты влитой ветки пропадали)
-      const list = [...ancestors(r, headId(r))].sort((x, y) => r.commits[y].at - r.commits[x].at);
+      const from = a.includes('--all') ? [...Object.values(r.branches), ...Object.values(r.remoteSeen)] : [headId(r)];
+      const list = [...new Set(from.flatMap((id) => [...ancestors(r, id)]))].sort((x, y) => r.commits[y].at - r.commits[x].at);
       const out = a.includes('--graph') ? drawGraph(r, list, text) : list.flatMap(text);
       return out.length ? res(out) : err([`fatal: your current branch '${r.head}' does not have any commits yet`, '→ сначала первый снимок: git add . и git commit -m "…"']);
     }
@@ -295,11 +308,14 @@ function git(w, [sub, ...a]) {
         // -c — копия текущей ветки под новым именем, -m — переименовать; перейти в ветку они не переходят
         const b = a[1];
         if (!b || b.startsWith('-')) return err([`fatal: branch name required`, '→ создать ветку и сразу перейти в неё: git switch -c имя']);
+        if (b === r.head && /^-[mM]$/.test(a[0])) return res([]);
         if (b in r.branches) return err(`fatal: a branch named '${b}' already exists`);
         if (/^-[mM]$/.test(a[0])) { r.branches[b] = r.branches[r.head]; delete r.branches[r.head]; r.head = b; return res([]); }
         r.branches[b] = headId(r);
         return res(`→ ветка ${b} создана копией ${r.head}, но вы остались в ${r.head}. Создать и сразу перейти: git switch -c ${b}`);
       }
+      if (a[0] === '--show-current') return res(r.head);
+      if (/^(-v|-vv|-l|--list)$/.test(a[0])) a = [];
       if (a[0] && a[0].startsWith('-')) return err([`error: unknown switch '${a[0].replace(/^-+/, '')}'`, '→ список веток: git branch, создать: git branch имя, удалить: git branch -d имя']);
       if (a[0]) {
         if (!headId(r)) return err([`fatal: Not a valid object name: '${r.head}'.`, '→ ветку делают от снимка: сначала первый коммит']);
@@ -312,7 +328,7 @@ function git(w, [sub, ...a]) {
     case 'switch': case 'checkout': {
       const create = a[0] === '-c' || a[0] === '-b', b = create ? a[1] : a[0];
       if (!b) return err('→ куда переключиться? git switch main');
-      if (b === '--') return err('→ так возвращают файл: git restore имя-файла');
+      if (b === '--' || (!create && !(b in r.branches) && b in r.index)) return err('→ так возвращают файл: git restore имя-файла');
       if (b.startsWith('-')) return err([`error: unknown switch '${b.replace(/^-+/, '')}'`, '→ создать ветку и перейти: git switch -c имя, перейти: git switch имя']);
       if (create) { if (b in r.branches) return err(`fatal: a branch named '${b}' already exists`); if (!headId(r)) return err('→ ветку делают от снимка: сначала первый коммит'); r.branches[b] = headId(r); }
       else if (!(b in r.branches)) {
@@ -329,7 +345,14 @@ function git(w, [sub, ...a]) {
       Object.assign(p.files, clone(t)); r.index = clone(t);
       return res(create ? `Switched to a new branch '${b}'` : `Switched to branch '${b}'`);
     }
-    case 'merge': return gitMerge(w, a[0]);
+    case 'merge':
+      if (a[0] === '--abort') {
+        if (!r.merging) return err('fatal: There is no merge to abort (MERGE_HEAD missing).');
+        for (const f of Object.keys(r.index)) if (!(f in headTree(r))) delete p.files[f]; // пришло из вливаемой ветки
+        r.merging = null; r.index = clone(headTree(r)); Object.assign(p.files, clone(headTree(r)));
+        return res('→ слияние отменено: файлы как до git merge');
+      }
+      return gitMerge(w, a.find((x) => !x.startsWith('-')));
     case 'remote': {
       if (a[0] === 'add') {
         if (!a[1] || !a[2]) return err('→ git remote add origin https://github.com/логин/репозиторий.git');
@@ -347,12 +370,21 @@ function git(w, [sub, ...a]) {
       return res(Object.keys(r.remotes));
     }
     case 'push': return gitPush(w, a);
-    case 'fetch': return gitFetch(w);
+    case 'fetch': { const f = gitFetch(w); if (f.ok && a.some((x) => /^(--prune|-p)$/.test(x))) { const g = remoteOf(w).g; for (const b of Object.keys(r.remoteSeen)) if (!g.branches[b]) { f.out.push(` - [deleted]         (none)     -> origin/${b}`); delete r.remoteSeen[b]; delete r.tracking[b]; } } return f; }
     case 'pull': { const f = gitFetch(w); if (!f.ok) return f; return gitMerge(w, 'origin/' + r.head, true); }
     default: { const n = near(sub.replace(/^-+/, ''), GIT_CMDS); return err([`git: '${sub}' is not a git command. See 'git --help'.`, ...(n ? ['', 'The most similar command is', `\t${n}`, `→ опечатка? git ${n}`] : ['→ посмотрите команды: help'])]); }
   }
 }
 
+// подпись к снимкам и имя первой ветки: как в уроке Git #1. Настоящий Git на запись молчит; ветка в тренажёре всегда main
+function gitConfig(w, a) {
+  const cfg = (w.config ||= {}), [key, ...val] = a.filter((x) => !x.startsWith('-'));
+  if (a.includes('--list') || a.includes('-l')) return res(Object.entries(cfg).map(([k, v]) => `${k}=${v}`));
+  if (!key || !/^[\w-]+\.[\w.-]+$/.test(key)) return err([`error: key does not contain a section: ${key || ''}`, '→ git config --global user.name "Ваше имя"']);
+  if (!val.length) return key.toLowerCase() in cfg ? res(cfg[key.toLowerCase()]) : err(`→ ${key} ещё не задано: git config --global ${key} "…"`);
+  cfg[key.toLowerCase()] = val.join(' ');
+  return res([]);
+}
 function gitStatus(w, a) {
   const r = repoOf(w), s = status(w), d = drift(r), short = a.includes('--short') || a.includes('-s') || a.includes('-sb');
   // конфликт: пока в подготовленном файле метки, он не «готов», а «правили обе стороны»
@@ -396,6 +428,7 @@ function mergeTrees(base, O, T, b) {
 function gitMerge(w, b, pulling = false) {
   const p = project(w), r = p.repo;
   if (!b) return err('→ какую ветку влить? git merge feature/…');
+  if (r.merging) return err(['error: Merging is not possible because you have unmerged files.', '→ сначала закончите прошлое слияние: уберите метки, git add и git commit. Отменить его: git merge --abort']);
   const theirs = b.startsWith('origin/') ? r.remoteSeen[b.slice(7)] : r.branches[b];
   if (!theirs) return err(pulling ? ['→ на GitHub этой ветки ещё нет'] : [`merge: ${b} - not something we can merge`, '→ такой ветки нет: git branch']);
   if (dirty(w)) return err(['error: Your local changes would be overwritten by merge.', '→ сначала сохраните изменения: git add и git commit']);
