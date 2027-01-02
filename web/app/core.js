@@ -576,7 +576,7 @@ export function confirmDialog({ title, text, ok = 'Да', cancel = 'Отмена
       if (e.key === 'Escape') { e.stopPropagation(); done(false); }
       if (e.key !== 'Tab') return;
       // Tab ходит по кругу внутри окна: раньше уходил на страницу под ним (02.01)
-      const all = $$('a[href], button, input, select, textarea', wrap).filter((x) => !x.disabled && x.checkVisibility()), edge = e.shiftKey ? all[0] : all.at(-1);
+      const all = $$('a[href], button, input, select, textarea', wrap).filter((x) => !x.disabled && x.getClientRects().length), edge = e.shiftKey ? all[0] : all.at(-1);
       if (document.activeElement === edge || !wrap.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); }
     };
     document.addEventListener('keydown', onKey, true);

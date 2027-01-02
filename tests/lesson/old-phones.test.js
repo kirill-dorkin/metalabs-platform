@@ -36,7 +36,7 @@ test('запасные цвета для телефонов без color-mix т�
 
 // Окно «Уведомления» (02.01): на iOS 15 и 16 нет popover, и оно стояло открытым поверх кабинета. Новое в браузере берём вместе с запасным путём.
 // Чего ждут от хозяев файлов; новое сюда не добавлять
-const OWED = new Set(['web/app/core.js checkVisibility', 'web/app/app.css --lime-line', 'web/app/app.css --lime-bg', 'web/app/theme.css --lime-line', ...['brand', 'ok', 'warn', 'bad'].map((k) => `web/app/theme.css --t-${k}-line`),
+const OWED = new Set([
   ...['accent-mark', 'accent-soft', 'dk-bg', 'pl-line', 'pl-line-2', 'pl-fill', 'pl-fill-2', 'pl-glass'].map((k) => 'course/engine/engine.css --' + k), 'course/engine/engine.css cq']);
 const sheets = [...fs.readdirSync('web', { recursive: true }).map((f) => 'web/' + f), 'course/engine/engine.css'].filter((f) => /\.css$/.test(f) && !/_astro|vendor|node_modules/.test(f));
 const bad = (list) => list.filter((x) => !OWED.has(x));

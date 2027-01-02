@@ -55,6 +55,10 @@
   /* код на светлой подложке: контраст каждого цвета не ниже 4,5:1 (проверено в тренажёре) */
   --tk-kw: #6d28d9; --tk-str: #0f6b63; --tk-num: #a14a07; --tk-tag: #b3123a; --tk-attr: #1a47c4; --tk-fn: #075f93; --tk-punc: var(--muted); --tk-com: #1c6b2d;
 }
+/* iOS 15 не знает color-mix: рамки своим цветом целиком */
+@supports not (color: color-mix(in srgb, red, red)) {
+  :root { --lime-line: var(--brand); --t-brand-line: var(--brand); --t-ok-line: var(--ok); --t-warn-line: var(--warn); --t-bad-line: var(--bad); }
+}
 .dark {
   color-scheme: dark;
   --tk-kw: #c4b5fd; --tk-str: #86efac; --tk-num: #fdba74; --tk-tag: #fda4af; --tk-attr: #93c5fd; --tk-fn: #7dd3fc; --tk-punc: var(--muted); --tk-com: #8fd694;
