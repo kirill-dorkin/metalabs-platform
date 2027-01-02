@@ -398,8 +398,8 @@ function headOf(text) {
 }
 // названия шагов в заданиях набраны заглавными («НАЗВАНИЕ КАФЕ»): русские буквы — строчными, латиница (HTML, DOM) как есть,
 // кроме английских слов, которые в коде пишут строчными: «Ошибка в async-маршруте» (02.01)
-const CODE_WORDS = /(?<!^)\b(ASYNC|RETURN|UNKNOWN|THUNK|MIDDLEWARE|GUARD|PIPE|INTERCEPTOR|EXCEPTION|FILTER|REQUEST|PULL|MAIN|SLUG|EMAIL|FLEX|IMPORTANT|CARD|VIEWPORT|HEAD|BODY|LI|LOG|SELECT)\b/g;
-const soft = (t) => String(t).replace(CODE_WORDS, (w) => w.toLowerCase()).replace(/[А-ЯЁ]/g, (ch, i, s) => (i && s[i - 1] !== '«' ? ch.toLowerCase() : ch));
+const CODE_WORDS = /\b(ASYNC|RETURN|UNKNOWN|THUNK|MIDDLEWARE|GUARD|PIPE|INTERCEPTOR|EXCEPTION|FILTER|REQUEST|PULL|MAIN|SLUG|EMAIL|FLEX|IMPORTANT|CARD|VIEWPORT|HEAD|BODY|LI|LOG|SELECT)\b/g;
+const soft = (t) => String(t).replace(CODE_WORDS, (w, _, i) => (i ? w.toLowerCase() : w)).replace(/[А-ЯЁ]/g, (ch, i, s) => (i && s[i - 1] !== '«' ? ch.toLowerCase() : ch));
 // сколько сдано по практике: «Не сдано», «Сделано шагов 2 из 6» или «Сдано»
 function stateChip(a, total) {
   const done = Math.min(a?.done || 0, total);
