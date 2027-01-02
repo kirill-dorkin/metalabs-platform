@@ -296,7 +296,7 @@ test('ачивки новой программы: этап, «сверх про�
   assert.equal(fixedIn([...base, ans('tea.pot', 1, true, 'pick', { exam: 't1' })]), undefined);
 });
 
-test('ачивка «Готов к тестированию» не даётся, если к его началу навык не подтверждён', () => {
+test('ачивка «К тестированию всё готово» не даётся, если к его началу навык не подтверждён', () => {
   const answers = [ans('tea.water', 0), ans('tea.pot', 0), ans('tea.brew', 5, true, 'write')];
   const got = achievements(pack, { answers, exams: [{ id: 't1', at: T0 + 2 * DAY }], now: T0 + 6 * DAY }).earned.map((a) => a.id);
   assert.ok(!got.includes('exam-ready:t1'));

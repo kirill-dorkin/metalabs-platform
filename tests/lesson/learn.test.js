@@ -359,7 +359,7 @@ test('настоящий курс: старый тест HTML #1 даёт «зн
     assert.equal(wrote.ok, true);
     assert.deepEqual([wrote.skill.level, wrote.skill.confirmed], ['intro', true], 'написал сам: навык подтверждён');
     const earned = (await call('GET', `/api/me/${token}/learn`, undefined, stu)).data.game.earned.map((a) => a.id);
-    assert.ok(earned.includes('own-code'), 'ачивка «Сам написал»');
+    assert.ok(earned.includes('own-code'), 'ачивка «Свой код»');
 
     const map = (await call('GET', `/api/me/${token}/learn/roadmap`, undefined, stu)).data;
     assert.equal(map.total, 112);

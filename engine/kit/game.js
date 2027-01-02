@@ -37,10 +37,10 @@ export function weekGoal(days, today, goal = WEEK_GOAL) {
 // Каталог ачивок: за что, а не «за место среди других»
 export const ACHIEVEMENTS = [
   ['first-step', 'Первый шаг', 'Первый верный ответ в тренировке или тесте'],
-  ['own-code', 'Сам написал', 'Первый код, написанный самостоятельно и проверенный'],
-  ['comeback', 'Исправил ошибку', 'Подтвердил навык после ошибки'],
+  ['own-code', 'Свой код', 'Первый код, написанный самостоятельно и проверенный'],
+  ['comeback', 'Ошибка исправлена', 'Навык подтверждён после ошибки'],
   ['keeper', 'Ничего не просрочено', 'Неделя, за которую ни один навык не истёк и не потерялся'],
-  ['exam-ready', 'Готов к тестированию', 'Все навыки тестирования подтверждены до его начала'],
+  ['exam-ready', 'К тестированию всё готово', 'Все навыки тестирования подтверждены до его начала'],
   ['block', 'Блок подтверждён', 'Каждый обязательный навык блока подтверждён хотя бы раз'],
   ['stage', 'Этап пройден', 'Каждый обязательный навык этапа подтверждён хотя бы раз'],
   ['beyond', 'Сверх программы', 'Подтверждён первый дополнительный навык'],
@@ -85,7 +85,7 @@ export function achievements(pack, { answers = [], days = [], exams = [], now = 
     const exam = pack.exams[e.id];
     if (!exam || e.at > now) continue;
     const skills = [...exam.lessons, ...exam.again].flatMap((l) => pack.lessons[l]?.skills || []).filter(core);
-    if (skills.length && skills.every((id) => state(id, e.at).confirmed)) add('exam-ready', e.at, { key: 'exam-ready:' + e.id, title: 'Готов: ' + exam.title });
+    if (skills.length && skills.every((id) => state(id, e.at).confirmed)) add('exam-ready', e.at, { key: 'exam-ready:' + e.id, title: 'Всё готово: ' + exam.title });
   }
 
   // блок и этап: каждый обязательный навык подтверждён хотя бы раз (потом сроки могут истечь, ачивка остаётся).
