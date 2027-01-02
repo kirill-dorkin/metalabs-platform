@@ -3,7 +3,8 @@
 // держит границу новой правки.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer } from './helpers.js';
+import { startServer, BANK } from './helpers.js';
+import { setBankForTests } from '../../engine/lessons.js';
 import { getDb } from '../../server/db.js';
 import * as staff from '../../server/services/staff.js';
 import * as settings from '../../server/services/settings.js';
@@ -14,7 +15,7 @@ import * as battles from '../../server/services/battles.js';
 import * as access from '../../server/services/access.js';
 import { signals } from '../../server/services/summary.js';
 import * as learn from '../../server/services/learn.js';
-import { recommend, lessonGrade } from '../../server/services/grades.js';
+import { recommend, lessonGrade, moduleGrade } from '../../server/services/grades.js';
 import { setDeadlineSince, DEADLINE_SINCE } from '../../server/services/deadlines.js';
 import { COURSE } from '../../server/services/program.js';
 
@@ -159,13 +160,15 @@ test('отменили перенесённое занятие: отменено
 test('новое расписание: ученик видит «было и стало», причина «Не смогу быть» остаётся; группа-пара меняется вместе', async () => {
   const { call, server } = await startServer();
   try {
-    const { g, token, tok, cab } = await setup(call);
+    // оба времени впереди или оба позади: между 12:00 и 15:00 сегодняшнее занятие уже началось, и тест падал по часам, а не из-за кода
+    const [from, to] = clock(Date.now()) < '11:30' ? ['12:00', '15:00'] : ['08:00', '09:00'];
+    const { g, token, tok, cab } = await setup(call, { time: from });
     const b = (await call('POST', '/api/teacher/groups', { title: 'Пара ' + n, position: 'js/14', students: 'Касымов Эрлан' })).data, mate = await tok(b.students[0].id);
     assert.equal((await call('PATCH', `/api/manager/groups/${g.id}`, { jointWith: b.id })).status, 200);
     await call('POST', `/api/manager/groups/${g.id}/sessions/${(await cab()).next.at}/cancel`); // чтобы ближайшее было завтра или позже
-    const was = (await cab()).next.at, next = Date.parse(new Date(was + 6 * H).toISOString().slice(0, 10) + 'T15:00:00+06:00');
+    const was = (await cab()).next.at, next = Date.parse(new Date(was + 6 * H).toISOString().slice(0, 10) + `T${to}:00+06:00`);
     assert.equal((await call('POST', `/api/me/${token}/excuse`, { device: 'd-1', reason: 'Врач', at: was }, anon)).status, 200);
-    assert.equal((await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: daily('15:00') })).status, 200);
+    assert.equal((await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: daily(to) })).status, 200);
     for (const c of [await cab(), await cab(mate)]) {
       assert.equal(c.next.at, next);
       assert.ok(c.changes.some((x) => x.slot === was && x.to === next && x.regular), JSON.stringify(c.changes));
@@ -504,20 +507,32 @@ test('забыть ученика: номер устройства гостя о
   } finally { globalThis.window = had; }
 });
 
-test('ознакомительная неделя: домашнее по желанию, ни срока, ни двойки; сданное оценивается, следующие уроки как раньше', async () => {
+test('ознакомительная неделя: тест, самостоятельное и домашнее по желанию, двойки нет; сданное на 3 и выше оценивается, следующие уроки как раньше', async () => {
   const last = COURSE.introWeek.at(-1), track = COURSE.tracks.find((t) => t.id === last.split('/')[0]), next = `${track.id}/${String(Number(last.split('/')[1]) + 1).padStart(2, '0')}`;
   const since = DEADLINE_SINCE, { call, server } = await startServer();
   try {
     setDeadlineSince(0);
-    const { g, db, cab } = await setup(call, { position: next });
+    setBankForTests({ ...BANK, lessons: [...BANK.lessons, ...[last, next].map((id) => ({ ...BANK.lessons[0], id, track: track.id, n: Number(id.split('/')[1]) }))] });
+    const { g, sid, db, cab } = await setup(call, { position: next });
     await held(db, g, last, 9); await held(db, g, next, 8.5);
-    const c = await cab(), w = (id) => c.lessons.find((l) => l.lessonId === id).work, advice = (id) => c.grades.recommend.find((x) => x.lessonId === id)?.text || '';
-    assert.deepEqual([w(last).homework.free, w(last).homework.deadline, w(last).grade?.left.includes('homework') ?? false], [true, null, false]);
-    assert.equal(c.lessons.find((l) => l.lessonId === last).steps.hw, null, 'шагом урока не считается');
-    assert.doesNotMatch(advice(last), /домашнее/);
-    assert.deepEqual([w(next).homework.free, w(next).homework.deadline > 0, w(next).grade.left.includes('homework')], [undefined, true, true]);
-    const joint = { mark: 5 };
-    assert.equal(lessonGrade({ joint, homework: { missing: true, free: true } }, { due: true, overdue: true }).mark, 5, 'не сдано: в среднем не участвует');
-    assert.equal(lessonGrade({ joint, homework: { mark: 2, free: true } }, { due: true, overdue: true }).mark, 3, 'сдано: как обычно');
-  } finally { setDeadlineSince(since); server.close(); }
+    const c = await cab(), of = (id) => c.lessons.find((l) => l.lessonId === id), w = (id) => of(id).work, advice = (id) => c.grades.recommend.find((x) => x.lessonId === id)?.text || '';
+    assert.deepEqual(['test', 'joint', 'homework'].map((k) => w(last)[k].free), [true, true, true]);
+    assert.deepEqual([w(last).homework.deadline, w(last).grade], [null, null], 'прошло 9 дней, ничего не сдано: ни срока, ни оценки');
+    assert.deepEqual([of(last).steps.hw, of(last).steps.joint], [null, null], 'шагами урока не считаются');
+    assert.equal(advice(last), '', 'в «Что сделать дальше» первой недели нет');
+    assert.deepEqual(['test', 'joint', 'homework'].map((k) => w(next)[k].free), [undefined, undefined, undefined]);
+    assert.deepEqual([w(next).homework.deadline > 0, w(next).grade.mark, w(next).grade.state, w(next).grade.left], [true, 2, 'debt', ['test', 'joint', 'homework']], 'следующий урок как раньше');
+    // учитель, саппорт и менеджер: за первую неделю ученика не записывают в должники
+    const seen = JSON.stringify((await call('GET', `/api/teacher/students/${sid}/grades`)).data.lessons.find((l) => l.lessonId === last).grade);
+    assert.equal(seen, 'null', 'в карточке сотрудника долга за первую неделю нет');
+    const free = { missing: true, free: true }, late = { due: true, overdue: true };
+    assert.equal(lessonGrade({ test: free, joint: free, homework: free }, late), null);
+    assert.equal(lessonGrade({ test: { mark: 2, free: true }, joint: free, homework: free }, late), null, 'тест с ошибками двойкой не становится: иначе пройти его хуже, чем не проходить');
+    assert.equal(lessonGrade({ test: { mark: 2, free: true }, joint: { mark: 5, free: true }, homework: free }, late).mark, 5);
+    assert.equal(lessonGrade({ test: { mark: 3, free: true }, joint: { mark: 5, free: true }, homework: free }, late).mark, 4, 'сдано: в оценку идёт');
+    assert.equal(lessonGrade({ test: { mark: 2 }, joint: { mark: 5 } }, late).mark, 4, 'обычный урок: двойка за тест считается');
+    // блок: занятие первой недели без работ не мешает «всё сдано»
+    const done = { mark: 5, state: 'done' };
+    assert.deepEqual([moduleGrade([{ due: true, grade: null }, { due: true, grade: done }]).allDone, moduleGrade([{ due: true, grade: null }]).allDone], [true, false]);
+  } finally { setBankForTests(BANK); setDeadlineSince(since); server.close(); }
 });

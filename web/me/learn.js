@@ -204,7 +204,7 @@ function exercise(it) {
     ${extra ? `<div class="tr-top"><span>Сверх дневной порции · сделано ${made}</span></div>` : `<div class="tr-top"><div class="tr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${all}" aria-valuenow="${done}" aria-label="Сделано ${done} из ${all}"><i style="--p:${all ? done / all : 0}"></i></div><span>${left ? `осталось ${left}` : 'последнее'}</span></div>`}
     <p class="tr-skill"><b>${esc(it.skillTitle)}</b><span>${esc(it.why)}</span></p>
     <h2 class="tr-task" id="trTask" tabindex="-1">${rich(multi ? it.text.replace(ALL, '') : it.text, it.given)}</h2>
-    ${multi ? '<p class="tr-how">Выберите все верные варианты</p>' : it.type === 'output' && /\b(for|while|forEach)\b/.test(it.code) ? '<p class="tr-how">Если строк несколько, запишите их через пробел</p>' : ''}
+    ${multi ? '<p class="tr-how">Выберите все верные варианты</p>' : it.type === 'output' && it.lang !== 'html' ? `<p class="tr-how">Напишите то, что появится в консоли: слово, число или всю строку. Кавычки не нужны.${/\b(for|while|forEach)\b/.test(it.code) ? ' Если строк несколько, запишите их через пробел.' : ''}</p>` : ''}
     <div class="tr-body" data-type="${it.type}" data-item="${esc(it.id)}">${body(it)}</div>
     ${res ? feedback(it) : ''}
     ${fail ? `<p class="tr-fail" role="alert">${esc(fail)}</p>` : ''}

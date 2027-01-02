@@ -5,7 +5,7 @@
 // Правило новичка (22.12, server/services/students.js): урок до прихода ученика в группу долгом не бывает — в оценку идёт, только если сдан весь.
 import { getDb } from '../db.js';
 import * as groups from './groups.js';
-import { program, lessonName, onPlatform, freeHw } from './program.js';
+import { program, lessonName, onPlatform, freeWeek } from './program.js';
 import { loadBank, canon } from '../../engine/lessons.js';
 import { partsOf, hasTest, testsOf, stateOf, WORK_SINCE } from './work.js';
 import * as deadlines from './deadlines.js';
@@ -28,7 +28,8 @@ export function lessonGrade(parts, { due = true, overdue = false } = {}) {
   for (const [k, x] of Object.entries(parts)) {
     if (!x) continue;
     if (x.pending) wait.push(k);
-    if (x.mark !== null && x.mark !== undefined) { sum += W[k] * x.mark; w += W[k]; } else if (!x.pending && !x.free) left.push(k); // free: по желанию, не сдано и не требуется
+    if (x.free && !(x.mark > 2)) continue; // ознакомительная неделя: ни несданное, ни двойка в оценку не идут
+    if (x.mark !== null && x.mark !== undefined) { sum += W[k] * x.mark; w += W[k]; } else if (!x.pending) left.push(k);
   }
   if (!w && !left.length && !wait.length) return null;
   const waitNoMark = wait.filter((k) => parts[k].mark === null || parts[k].mark === undefined);
@@ -44,7 +45,7 @@ export function lessonGrade(parts, { due = true, overdue = false } = {}) {
 // модуль: уроки с оценкой → средняя; «всё сдано» — все обязательные уроки модуля сданы целиком
 export function moduleGrade(list) {
   const counted = list.filter((l) => l.grade && l.grade.mark !== null);
-  const due = list.filter((l) => l.due);
+  const due = list.filter((l) => l.due && l.grade); // без оценки обязательный урок бывает только в ознакомительную неделю: там сдают по желанию
   return {
     mark: counted.length ? round(counted.reduce((s, l) => s + l.grade.mark, 0) / counted.length) : null,
     counted: counted.length, due: due.length, done: due.filter((l) => l.grade?.state === 'done').length,
@@ -83,8 +84,9 @@ export async function forStudent(st, group, now = Date.now(), pre = {}) {
     const ps = {
       test: has.test ? (t ? { mark: markOf(t.first / 100), first: t.first, best: t.best, ok: t.ok, tries: t.tries } : { missing: true }) : null,
       joint: has.joint ? partOf(w('joint')) : null,
-      homework: has.homework ? { ...partOf(w('homework')), ...(freeHw(id) ? { free: true } : {}) } : null,
+      homework: has.homework ? partOf(w('homework')) : null,
     };
+    if (freeWeek(id)) for (const x of Object.values(ps)) if (x) x.free = true;
     // несданное становится долгом через неделю, но не раньше срока домашнего (каникулы, перенос)
     // срок пришёлся на заморозку: срока нет; дни заморозки в эту неделю не входят (02.01: пока учёба стояла, росли двойки)
     const end = due && has.homework ? till.get(id) ?? null : null, deadline = groups.isAway(st, end) ? null : end;
@@ -108,7 +110,7 @@ export function recommend(g, weak = [], rows = []) {
     if (!l.grade || !['open', 'debt'].includes(l.grade.state) || out.length >= 3) continue;
     const t = l.parts.test, hw = l.parts.homework;
     const what = l.grade.left.map((k) => PART_WORD[k]);
-    if (t && !t.missing && !t.ok && hw && hw.missing && !hw.free) out.push({ kind: 'test', lessonId: l.lessonId, text: `${l.name}: пройдите тест на все верные ответы, откроется домашнее задание`, debt: l.grade.state === 'debt' });
+    if (t && !t.missing && !t.ok && hw && hw.missing) out.push({ kind: 'test', lessonId: l.lessonId, text: `${l.name}: пройдите тест на все верные ответы, откроется домашнее задание`, debt: l.grade.state === 'debt' });
     else out.push({ kind: 'debt', lessonId: l.lessonId, text: `${l.name}: сдайте ${[what.slice(0, -1).join(', '), what.at(-1)].filter(Boolean).join(' и ')}`, debt: l.grade.state === 'debt' });
   }
   for (const l of recent) for (const k of ['homework', 'joint']) {

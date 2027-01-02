@@ -40,8 +40,8 @@ const BY_TRACK = Object.fromEntries(TRACKS.map((t) => [t.id, t]));
 export const ORDER = TRACKS.flatMap((t) => t.lessons);           // весь курс по порядку
 const INTRO = new Set(TRACKS.filter((t) => t.intro).map((t) => t.id)); // вводные занятия первой недели («Старт»)
 export const isIntro = (id) => INTRO.has(String(id).split('/')[0]); // у вводного занятия нет теста урока и шпаргалки
-// ознакомительная неделя (docs/STANDARD.md §2.10, 02.01): домашнее по желанию, ни срока, ни долга; сданное оценивается как обычно
-export const freeHw = (id) => (COURSE.introWeek || []).includes(canon(id));
+// ознакомительная неделя (docs/STANDARD.md §2.10, 02.01): тест, самостоятельное и домашнее по желанию, ни срока, ни долга, ни двойки (grades.js)
+export const freeWeek = (id) => (COURSE.introWeek || []).includes(canon(id));
 const INDEX = Object.fromEntries(ORDER.map((l, i) => [l.id, i]));
 export const isLesson = (id) => INDEX[canon(id)] !== undefined;
 

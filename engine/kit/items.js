@@ -13,6 +13,13 @@ const gapsIn = (code) => String(code || '').split(GAP).length - 1;
 
 // «Что покажет код»: сравниваем строки вывода, лишние пробелы и пустые строки не в счёт
 export const normOut = (v) => String(v ?? '').split(/\r?\n/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean).join('\n');
+// Ответ о коде верный, а записан по-своему (02.01): кавычки, скобки массива, точка в конце и заглавная первая буква (её ставит телефон) не в счёт;
+// запятая разделяет значения или стоит вместо точки в дробном числе. Запятая без пробела внутри текста («Привет,Айгуль») это другая строка
+const outForms = (v) => {
+  const s = normOut(v).replace(/["'`«»“”„[\]]/g, '').replace(/ё/g, 'е').replace(/\n/g, ' ').replace(/\.$/, '').trim(), low = (x) => x.charAt(0).toLowerCase() + x.slice(1);
+  return [s, s.replace(/^(-?\d+),(\d+)$/, '$1.$2'), s.replace(/(\d)\s*,\s*(?=-?\d)/g, '$1 ')].map(low);
+};
+const sameOut = (want, got) => { const w = outForms(want)[0]; return w !== '' && outForms(got).includes(w); };
 
 // «Напишите код»: пробелы, вид кавычек и точка с запятой в конце и перед закрывающей скобкой не в счёт (p { color: red } это верный CSS).
 // Телефон сам ставит «умные» кавычки: считаем их обычными.
@@ -96,7 +103,7 @@ export function grade(item, answer) {
   if (item.type === 'choice') ok = answer === want[0];
   else if (item.type === 'multi') ok = Array.isArray(answer) && uniq(answer) && answer.length === want[0].length && want[0].every((w) => answer.includes(w));
   else if (item.type === 'bug') ok = Number(answer) === item.line;
-  else if (item.type === 'output') ok = normOut(answer) !== '' && want.map(normOut).includes(normOut(answer));
+  else if (item.type === 'output') ok = want.some((w) => sameOut(w, answer));
   else if (item.type === 'write') ok = normCode(answer) !== '' && !SPLIT[item.lang]?.test(answer) && accepted(item, answer);
   else ok = want.some((w) => same(answer, w));
   return { ok, right: item.type === 'indent' ? item.code : want[0], explain: item.explain }; // верные отступы показываем кодом, а не списком цифр
@@ -112,7 +119,7 @@ export function shape(item) {
   const t = item.type;
   if (t === 'choice' || t === 'multi') {
     if (!texts(item.options, t === 'multi' ? 3 : 2)) bad(`вариантов ответа должно быть не меньше ${t === 'multi' ? 3 : 2}`);
-    else if (!uniq(item.options.map((o) => o.trim()))) bad('варианты ответа повторяются');
+    else if (!uniq(item.options.map((o) => o.replace(/\s+/g, ' ').trim())) /* браузер сжимает пробелы подряд */) bad('варианты ответа повторяются');
     const n = item.options?.length || 0, c = t === 'multi' ? item.correct : [item.correct];
     if (!Array.isArray(c) || !c.length || !c.every((i) => Number.isInteger(i) && i >= 0 && i < n) || !uniq(c)) bad('верный ответ (correct) не указывает на существующий вариант');
     else if (t === 'multi' && c.length === n) bad('верны все варианты: выбирать не из чего');

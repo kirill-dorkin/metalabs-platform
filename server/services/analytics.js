@@ -81,7 +81,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   // кому нужно внимание (19.11, Кирилл: «не объясняет, в чём проблема у каждого»): пропуски подряд, низкое присутствие,
   // тесты уроков (не начат / низкий балл), практика без единой попытки, анкета. Слова — без рода («пропущено», «не пройден»):
   // в группах и девочки, и мальчики. Заметка преподавателя и «не беспокоить до» — из students (care_*): отложенные — отдельно
-  const pracLessons = all.filter((l) => onPlatform(l) && Object.keys(practiceOf_(l.id)).length).sort((a, b) => (a.date || 0) - (b.date || 0)).slice(-6);
+  const pracLessons = all.filter((l) => onPlatform(l) && !program.freeWeek(l.id) && Object.keys(practiceOf_(l.id)).length).sort((a, b) => (a.date || 0) - (b.date || 0)).slice(-6);
   const tried = new Set();
   if (pracLessons.length && roster.length) {
     const db = await getDb();
@@ -92,7 +92,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
   }
   // домашнее задание (22.12, SPEC.md §7.35; Кирилл: «кто требует внимания. Типо не ходят или не сдают дз»): уроки на платформе после
   // начала сдачи в LMS, у которых есть ДЗ и прошла неделя (grades.DUE_DAYS), — без единой сдачи
-  const hwLessons = all.filter((l) => onPlatform(l) && l.date && l.date >= WORK_SINCE && now - l.date > DUE_DAYS * DAY && partsOf(l.id).homework && !program.freeHw(l.id)).sort((a, b) => a.date - b.date);
+  const hwLessons = all.filter((l) => onPlatform(l) && l.date && l.date >= WORK_SINCE && now - l.date > DUE_DAYS * DAY && partsOf(l.id).homework && !program.freeWeek(l.id)).sort((a, b) => a.date - b.date);
   const work = hwLessons.length && roster.length ? await stateOf(roster.map((x) => x.id)) : {};
   const contactOf = roster.length ? await contacts.latest(roster.map((x) => x.id), now) : {};
   const anketaUsed = roster.some((x) => x.enrolledAt);
@@ -103,7 +103,7 @@ export async function groupAnalytics(group, now = Date.now(), pre = {}) {
     let level = 0;
     if (a?.streak >= 2) { reasons.push(`пропущено ${a.streak} ${plural(a.streak, 'занятие', 'занятия', 'занятий')} подряд`); level += a.streak; }
     if (a && a.percent !== null && a.percent < cfg.presentPercent) { reasons.push(`присутствие ${a.percent}%`); level += 2; }
-    const debt = testLessons.filter((l) => owes(s, l) && !rows.get(s.id)?.cells[l.id]?.passed);
+    const debt = testLessons.filter((l) => !program.freeWeek(l.id) && owes(s, l) && !rows.get(s.id)?.cells[l.id]?.passed);
     if (debt.length >= 2) {
       const one = (l) => { const c = rows.get(s.id)?.cells[l.id]; return program.lessonName(l.id) + (c ? ` — ${c.best}%` : ' — не начат'); };
       reasons.push(`не пройдены тесты ${debt.length} ${plural(debt.length, 'урока', 'уроков', 'уроков')}: ${debt.slice(-3).map(one).join(', ')}${debt.length > 3 ? '…' : ''} (нужно от ${cfg.passPercent}%)`);

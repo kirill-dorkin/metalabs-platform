@@ -98,7 +98,7 @@ export const QUESTIONS = [
     id: 'j02-tofixed', reserve: true, topic: 'j02', level: 2, type: 'text', verify: 'log',
     text: 'Что выведет код? Напишите ответ.',
     code: 'console.log((0.1 + 0.2).toFixed(2));',
-    accept: ['0.30'],
+    accept: ['0.30'], numeric: true,
     placeholder: 'ответ',
     explain: '0.1 + 0.2 = 0.30000000000000004; toFixed(2) округляет до двух знаков и возвращает строку.',
   },

@@ -43,7 +43,7 @@ const when = (ms) => {
 // срок домашнего (27.12, server/services/deadlines.js): до начала следующего урока группы; позже сдать можно, оценка на балл ниже
 // у теста срока нет: в его строке сказано, что срок и балл у домашнего (02.01)
 const hwUntil = (t) => (t > Date.now() ? `домашнее сдайте до следующего урока: ${when(t)}` : 'срок домашнего прошёл: за него будет на балл ниже');
-const FREE_HW = 'по желанию: в первую неделю не обязательно'; // docs/STANDARD.md §2.10, server/services/program.js freeHw
+const FREE = 'по желанию: в первую неделю не обязательно', freeOf = (w) => !!(w?.test || w?.joint || w?.homework)?.free; // docs/STANDARD.md §2.10, server/services/program.js freeWeek
 const untilText = (t) => (t > Date.now() ? `сдайте до следующего урока: ${when(t)}` : 'срок прошёл: сдать можно, оценка будет на балл ниже');
 const absent = (a) => a && (a.status === 'absent' || a.status === 'excused');
 const plural = (n, one, few, many) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -101,11 +101,11 @@ function tasksOf(c) {
     const passed = l.testResult?.passed, missed = absent(l.att) && !passed, see = l.recording[0] || l.repeat;
     if (missed && see) out.push({ title: 'Урок без вас: ' + l.name, sub: 'Посмотрите и сдайте тест: урок засчитается', href: see, blank: !!l.recording[0], btn: l.recording[0] ? 'Смотреть запись' : 'Повторить урок' });
     // 22.12 (SPEC.md §7.35): тест урока обязателен и открывает домашнее задание, когда все ответы верные; работы сдаются в кабинете
-    const w = l.work, locked = w?.homework?.locked, last = l === c.lessons[0] && c.next && !l.own ? 'до урока ' + when(c.next.at) : '', soon = last && ' · ' + last;
-    if (l.test && (!passed || locked && !w.homework.free)) out.push({ title: 'Тест: ' + l.name, sub: locked ? (l.testResult ? `лучший результат ${l.testResult.best}%: ответьте верно на все вопросы, и откроется домашнее задание` : 'ответьте верно на все вопросы, и откроется домашнее задание') + (w.homework.deadline ? ' · ' + hwUntil(w.homework.deadline) : soon) : l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : last, href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
+    const w = l.work, locked = w?.homework?.locked, free = freeOf(w), last = free ? FREE : l === c.lessons[0] && c.next && !l.own ? 'до урока ' + when(c.next.at) : '', soon = last && ' · ' + last;
+    if (l.test && (!passed || locked && !free)) out.push({ title: 'Тест: ' + l.name, sub: locked ? (l.testResult ? `лучший результат ${l.testResult.best}%: ответьте верно на все вопросы, и откроется домашнее задание` : 'ответьте верно на все вопросы, и откроется домашнее задание') + (w.homework.deadline ? ' · ' + hwUntil(w.homework.deadline) : soon) : l.testResult ? `лучший результат ${l.testResult.best}%, нужно от ${c.progress.passPercent}%` : missed && !see ? 'Вы пропустили урок: сдайте тест, и урок засчитается' : last, href: l.test, btn: l.testResult ? 'Пересдать тест' : 'Пройти тест' });
     if (w) {
-      if (w.joint && !w.joint.sent) out.push({ title: 'Самостоятельное задание: ' + l.name, sub: 'задание с урока', hw: l.lessonId, part: 'joint', btn: 'Сдать самостоятельное', short: 'Сдать' });
-      if (w.homework && !locked && !w.homework.sent) out.push({ title: 'Домашнее задание: ' + l.name, sub: w.homework.free ? FREE_HW : w.homework.deadline ? untilText(w.homework.deadline) : last, hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
+      if (w.joint && !w.joint.sent) out.push({ title: 'Самостоятельное задание: ' + l.name, sub: free ? FREE : 'задание с урока', hw: l.lessonId, part: 'joint', btn: 'Сдать самостоятельное', short: 'Сдать' });
+      if (w.homework && !locked && !w.homework.sent) out.push({ title: 'Домашнее задание: ' + l.name, sub: w.homework.deadline ? untilText(w.homework.deadline) : last, hw: l.lessonId, btn: 'Сдать домашнее задание', short: 'Сдать' });
       if (w.homework?.grade !== null && w.homework?.grade <= 3 && !w.homework.pending) out.push({ title: 'Исправить домашнее задание: ' + l.name, sub: `оценка ${w.homework.grade}: ${w.homework.comment ? 'прочитайте комментарий' : 'посмотрите, что исправить'}${w.homework.deadline ? ' · ' + untilText(w.homework.deadline) : ' и сдайте снова'}`, hw: l.lessonId, btn: 'Исправить', short: 'Исправить' });
     } else {
       const hw = l.homework; // уроки до сдачи в кабинете (до 22.12): шаги автопроверки, как раньше
@@ -374,7 +374,7 @@ function lessonHtml(l, calm) {
 }
 
 // работы урока в кабинете (22.12): самостоятельное, домашнее, оценка за урок — строками на остановке пути
-const partWord = (p, locked) => (p.free && !p.sent ? `<span class="muted">${FREE_HW}</span>` : locked ? '<span class="muted">откроется после теста на все верные ответы</span>' : !p.sent ? '<span class="muted">не сдано</span>'
+const partWord = (p, locked) => (p.free && !p.sent ? `<span class="muted">${FREE}</span>` : locked ? '<span class="muted">откроется после теста на все верные ответы</span>' : !p.sent ? '<span class="muted">не сдано</span>'
   : p.pending ? `<span class="sm-pill mid">на проверке</span>${p.grade !== null ? ` <small>прежняя оценка ${p.grade}</small>` : ''}` : `<span class="sm-pill ${p.grade >= 4 ? 'good' : p.grade === 3 ? 'mid' : 'bad'}">оценка ${p.grade}</span>${p.late ? ' <small>сдано позже срока</small>' : ''}`);
 function workRows(l, row, calm) {
   const w = l.work, go = (sent, part = '') => `<button type="button" class="action secondary${sent || calm ? '' : ' todo'}" data-hw="${esc(l.lessonId)}" data-part="${part}">${sent || calm ? 'Открыть' : 'Сдать'}</button>`;
@@ -668,7 +668,7 @@ function loadJobs(id, hwBox, partsBox, given, quiet) {
     if (partsBox) {
       const joint = w?.joint, solo = parts.solo;
       const jointHtml = joint ? `<li class="me-part" data-part="joint"><div class="me-part-head"><b>Самостоятельное задание</b>${chipOf(joint)}</div>
-          ${S.c.left ? '' : `<p class="me-job-text">Делаете на уроке и сдаёте здесь. ${parts.joint ? 'Автопроверка сразу ставит оценку по сделанным шагам.' : 'Оценка появится здесь.'}</p>`}
+          ${S.c.left ? '' : `<p class="me-job-text">Делаете на уроке и сдаёте здесь. ${parts.joint ? 'Автопроверка сразу ставит оценку по сделанным шагам.' : 'Оценка появится здесь.'}${w.joint.current || !freeOf(S.c.lessons.find((x) => x.lessonId === id)?.work) ? '' : ' В первую неделю по желанию: можно не сдавать.'}</p>`}
           ${markHtml(joint)}
           <div class="me-acts"><a class="action secondary" href="/${esc(id)}/materials/joint.zip" download="${zipName(id, 'joint')}">Скачать файлы</a>${!S.c.left && inBrowser(parts.joint) ? `<a class="action secondary" href="/practice/?l=${esc(id)}&p=joint&me=1" target="_blank" rel="noopener">Делать в браузере</a>` : ''}</div>
           ${S.c.left ? askListHtml(joint.questions || []) : typesNote(id, parts.joint) + sendHtml('joint', !!joint.current, parts.joint) + askHtml(id, 'joint', joint)}</li>` : '';
@@ -722,7 +722,7 @@ function loadJobs(id, hwBox, partsBox, given, quiet) {
 // ───────── «Задания»: все несделанные шаги по всем урокам, свежие первыми; первый — следующий шаг, его кнопка яркая
 function tasksHtml(S) {
   return `<section class="me-card me-todo"><h1 class="me-h1">Задания</h1>${S.c.left ? `<p class="me-hint">${pausedText(S.c)}</p>` : S.tasks.length
-    ? `<p class="me-hint">Тесты и домашние задания, которые ещё не сданы. Несданное за неделю считается двойкой: сдайте, и оценка станет выше.${S.mine < S.c.house.of ? ' Каждый шаг достраивает картинку вашей цели.' : ''}</p><ul class="me-tasks">${S.tasks.map((t, i) => taskLi(t, !i)).join('')}</ul>`
+    ? `<p class="me-hint">Тесты и домашние задания, которые ещё не сданы. ${S.c.lessons.some((l) => freeOf(l.work)) && S.c.lessons.every((l) => !l.work || freeOf(l.work)) ? 'В первую неделю они по желанию, двойки за них нет.' : 'Несданное за неделю считается двойкой: сдайте, и оценка станет выше.'}${S.mine < S.c.house.of ? ' Каждый шаг достраивает картинку вашей цели.' : ''}</p><ul class="me-tasks">${S.tasks.map((t, i) => taskLi(t, !i)).join('')}</ul>`
     : S.c.lessons.some((l) => l.live && (l.test || l.work || l.homework)) ? '<p class="me-hint">Идёт урок: тест и домашнее задание откроются после него.</p>'
     : S.c.lessons.some((l) => l.test || l.work || l.homework) ? '<p class="me-done">Все шаги сделаны</p><p class="me-hint">Новые появятся после следующего урока.</p>'
       : '<p class="me-hint">Заданий пока нет. Они появятся после первого урока, у которого есть тест и домашнее задание.</p>'}</section>`;

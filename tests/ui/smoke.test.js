@@ -6614,6 +6614,42 @@ ui('практика в браузере: на общем компьютере �
   assert.deepEqual(errors(), []);
 });
 
+// 02.01 (Кирилл: «Убери двойку за первую неделю»): занятие прошло 9 дней назад, ничего не сдано: ни двойки, ни долга, ни красного у родителя
+ui('первая неделя по желанию: в «Заданиях», на странице урока и у родителя нет ни двойки, ни «не сдан»', async () => {
+  const { getDb } = await import('../../server/db.js'), db = await getDb(), ago = (n) => Date.now() - n * 864e5;
+  const g = await call('POST', '/api/teacher/groups', { title: 'Первая неделя', position: 'html/02', students: 'Знакомова Айжан' }), st = g.students[0];
+  await db.run('UPDATE study_groups SET created_at = ? WHERE id = ?', [ago(60), g.id]);
+  await db.run('UPDATE students SET created_at = ?, parent_phone = ? WHERE id = ?', [ago(60), '+996 700 464 646', st.id]);
+  await db.run("INSERT INTO group_lessons (group_id, lesson_id, state, source, at) VALUES (?, 'html/01', 'done', 'nobroadcast', ?) ON CONFLICT (group_id, lesson_id) DO UPDATE SET state = 'done', source = 'nobroadcast', at = excluded.at", [g.id, ago(9)]);
+  (await import('../../server/services/groups.js')).forgetGroup(g.id);
+  const { token } = await call('POST', `/api/teacher/students/${st.id}/report-link`, {});
+  const shot = async (name) => { if (process.env.UI_SHOTS) fs.writeFileSync(path.join(process.env.UI_SHOTS, name + '.png'), Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
+  await open('/me/', { teacher: false });
+  await evaluate(`localStorage.clear(); localStorage.setItem("mlp_me", ${JSON.stringify(token)})`);
+  await open('/me/tasks', { teacher: false });
+  assert.ok(await waitFor('document.querySelector(".me-todo .me-task")'));
+  const tasks = await evaluate('document.querySelector(".me-todo").innerText');
+  assert.match(tasks, /В первую неделю они по желанию, двойки за них нет/); assert.doesNotMatch(tasks, /считается двойкой/);
+  assert.match(tasks, /Тест: HTML&CSS #1[\s\S]*по желанию: в первую неделю не обязательно/);
+  assert.match(tasks, /Самостоятельное задание: HTML&CSS #1\s+по желанию/);
+  await shot('zadaniya');
+  await open('/me/lesson/html/01', { teacher: false });
+  assert.ok(await waitFor('document.querySelector("#lpParts [data-part=joint]") && document.querySelector("#lpHw .me-due")'));
+  assert.match(await evaluate('document.querySelector("#lpParts [data-part=joint]").innerText'), /В первую неделю по желанию: можно не сдавать/);
+  assert.equal(await evaluate('document.querySelector(".me-lp-grade").innerText.trim()'), '', 'оценки за урок нет');
+  await shot('urok');
+  const p0 = (await call('POST', '/api/account/login', { login: '+996 700 464 646', password: '0000' })).p;
+  const { p } = await call('POST', '/api/parent/password', { p: p0, password: 'ui-roditel' });
+  await evaluate(`localStorage.clear(); localStorage.setItem("mlp_par", ${JSON.stringify(p)})`);
+  await open('/parent/', { teacher: false });
+  assert.ok(await waitFor('document.querySelector(".pa-ls .sm-pill")'));
+  const row = await evaluate('[...document.querySelectorAll(".pa-ls li")].find((x) => x.innerText.includes("HTML&CSS #1")).innerText');
+  assert.match(row, /тест по желанию/); assert.match(row, /самостоятельное по желанию/); assert.match(row, /домашнее по желанию/); assert.doesNotMatch(row, /не сдан/);
+  await shot('roditel');
+  await evaluate('localStorage.clear()');
+  assert.deepEqual(errors(), []);
+});
+
 // 27.12, путь домашней работы: сдал во вкладке «Делать в браузере» и вернулся (долг ушёл из «Заданий»); комментарий учителя по строкам;
 // сдал исправленное: родитель видит «ждёт проверки», как ученик, а не прежнюю оценку
 ui('домашняя работа: долг уходит сразу после сдачи в соседней вкладке, комментарий по строкам, родитель видит то же', async () => {

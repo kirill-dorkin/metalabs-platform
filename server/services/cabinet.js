@@ -219,13 +219,14 @@ export async function excuse(token, reason, ip, device, at, now = Date.now()) {
 }
 
 // работы урока для кабинета: только то, что нужно странице (без попыток и архивов)
-const partOut = (x) => (x ? (x.missing ? { sent: false } : { sent: true, pending: !!x.pending, grade: x.grade ?? null, comment: x.comment || '', ...(x.late ? { late: true } : {}) }) : null);
+const freeOf = (x) => (x.free ? { free: true } : {}); // ознакомительная неделя: по желанию (program.js freeWeek)
+const partOut = (x) => (x ? (x.missing ? { sent: false, ...freeOf(x) } : { sent: true, pending: !!x.pending, grade: x.grade ?? null, comment: x.comment || '', ...(x.late ? { late: true } : {}), ...freeOf(x) }) : null);
 function workOf(x) {
   if (!x) return null;
   const t = x.parts.test;
   return {
-    test: t ? (t.missing ? { taken: false, ok: false } : { taken: true, ok: !!t.ok, best: t.best, first: t.first, mark: t.mark }) : null,
-    joint: partOut(x.parts.joint), homework: x.parts.homework ? { ...partOut(x.parts.homework), locked: !!t && !t.ok, deadline: x.deadline ?? null, ...(x.parts.homework.free ? { free: true } : {}) } : null,
+    test: t ? (t.missing ? { taken: false, ok: false, ...freeOf(t) } : { taken: true, ok: !!t.ok, best: t.best, first: t.first, mark: t.mark, ...freeOf(t) }) : null,
+    joint: partOut(x.parts.joint), homework: x.parts.homework ? { ...partOut(x.parts.homework), locked: !!t && !t.ok, deadline: x.deadline ?? null } : null,
     grade: x.grade, due: x.due,
   };
 }
@@ -234,7 +235,7 @@ function workOf(x) {
 // считались шаги автопроверки, учитель поставил 5, а «Путь» писал «осталось: домашнее задание» (27.12). Тест остаётся, пока он не открыл
 // домашнее (по желанию, free: не шаг); самостоятельное тоже шаг: без него «Путь» писал «Всё сделано», а в «Заданиях» оно висело (02.01)
 const stepsLeft = (s, w) => (s && w ? { ...s, ...(w.homework ? { hw: w.homework.free && !w.homework.sent ? null : w.homework.sent && (w.homework.pending || w.homework.grade > 3) ? 1 : 0 } : {}),
-  ...(w.homework?.locked ? { test: 0 } : {}), ...(w.joint ? { joint: w.joint.sent ? 1 : 0 } : {}) } : s || null);
+  ...(w.homework?.locked ? { test: 0 } : {}), ...(w.joint ? { joint: w.joint.sent ? 1 : w.joint.free ? null : 0 } : {}) } : s || null);
 
 // картинка цели ученика: пока не выбирал (или в базе что-то незнакомое) — дом
 const kindOf = (st) => (KINDS.includes(st.goal_kind) ? st.goal_kind : KINDS[0]);

@@ -23,7 +23,7 @@ test('банк: уникальные id, все темы покрыты, кор�
     assert.ok(TOPICS.some((t) => t.id === q.topic), `тема ${q.topic}`);
     if (q.type === 'single') assert.ok(q.correct >= 0 && q.correct < q.options.length, q.id);
     if (q.type === 'multi') assert.ok(q.correct.every((c) => c < q.options.length) && q.correct.length >= 1, q.id);
-    if (q.type === 'single' || q.type === 'multi') assert.equal(new Set(q.options).size, q.options.length, `повтор варианта ${q.id}`);
+    if (q.type === 'single' || q.type === 'multi') assert.equal(new Set(q.options.map((o) => o.replace(/\s+/g, ' ').trim())).size, q.options.length, `повтор варианта ${q.id}`); // как на экране: пробелы подряд сжаты
   }
   for (const t of TOPICS) {
     const n = QUESTIONS.filter((q) => q.topic === t.id && !q.reserve).length;

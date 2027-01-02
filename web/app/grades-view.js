@@ -7,8 +7,8 @@ const mark = (n) => `<b class="gr-n" data-g="${n}">${n}</b>`;
 // edit — оценка ведёт к работе: посмотреть и исправить (учитель и саппорт; у менеджера просто цифра) (27.12)
 function part(p, test, edit) {
   if (!p) return '<span class="muted">—</span>';
-  if (p.missing) return '<span class="muted">не сдано</span>';
-  if (test) return `${mark(p.mark)} <small class="muted">${p.first}% с первой попытки${p.ok ? '' : ', не все верно'}</small>`;
+  if (p.missing) return `<span class="muted">${p.free ? 'по желанию' : 'не сдано'}</span>`; // free: ознакомительная неделя
+  if (test) return `${p.free && p.mark === 2 ? '' : mark(p.mark)} <small class="muted">${p.first}% с первой попытки${p.ok ? '' : ', не все верно'}</small>`;
   if (p.pending) return `<span class="pill orange">на проверке</span>${p.mark !== null ? ` <small class="muted">было ${p.mark}</small>` : ''}`;
   const late = p.late ? ' <small class="muted">сдано позже</small>' : '';
   return (edit && p.id ? `<a href="/teacher/work/${esc(p.id)}" title="Открыть работу">${mark(p.mark)}</a>` : mark(p.mark)) + late;
