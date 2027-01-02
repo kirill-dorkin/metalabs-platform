@@ -2814,6 +2814,11 @@ ui('уроки по выбору: программа пройдена, учит�
   assert.ok(await waitFor('/выбрано 10 из 10/.test(document.querySelector("#pgPlus summary")?.innerText || "") && !document.querySelector("#pgPlus").open'), 'сохранено: одна строка со счётом');
   const p = await call('GET', `/api/teacher/groups/${g.id}/program`);
   assert.deepEqual([p.plus.on.length, p.current[0].name], [10, 'Docker #1']);
+  // в расписании группы урок назван как везде, а не «plus #1»
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, t: '23:50' })) });
+  await open('/teacher/groups/' + g.id);
+  assert.ok(await waitFor('/^Docker #1\\. Первый контейнер/.test(document.querySelector("#gSess .ss-l")?.textContent.trim() || "")'), await evaluate('document.querySelector("#gSess")?.textContent.slice(0, 300)'));
+  await call('PUT', `/api/teacher/groups/${g.id}/schedule`, { schedule: [] });
   // ученик: свой блок «По выбору», следующий урок стоит текущим
   const { token } = await call('POST', `/api/teacher/students/${g.students[0].id}/report-link`, {});
   await open('/me/?k=' + token, { teacher: false });

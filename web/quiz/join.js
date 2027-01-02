@@ -7,7 +7,7 @@ import { $, $$, api, esc, credit, store, deviceId, accountBox, wireAccountBox, b
 
 $('#credit').innerHTML = credit();
 
-const TRACKS = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS' };
+const TRACKS = { html: 'HTML&CSS', git: 'Git', js: 'JavaScript', ts: 'TypeScript', react: 'React', node: 'Node.js', nest: 'NestJS', plus: 'По выбору' };
 const tab = (l) => (l.track === 'htmlx' ? 'html' : l.track); // второй месяц растянутой группы (#14–#26) стоит во вкладке HTML&CSS (02.01: его не было нигде)
 let lessons = [];
 let track = store.get('mlq_track') || 'js';
@@ -54,8 +54,9 @@ function renderTracks() {
   $$('[data-t]').forEach((b) => b.addEventListener('click', () => { track = b.dataset.t; store.set('mlq_track', track); renderTracks(); renderList(); }));
 }
 
+// урок по выбору (02.01): номер свой внутри темы, поэтому показан целиком, «Docker #1. …»
 const row = (l) => `<button type="button" role="radio" aria-checked="${chosen?.id === l.id}" class="jn-lesson${chosen?.id === l.id ? ' on' : ''}" data-id="${l.id}">
-    <span class="jn-n">#${l.n}</span><span>${esc(l.title.replace(/^[^.]+\.\s*/, ''))}</span></button>`;
+    ${l.track === 'plus' ? '' : `<span class="jn-n">#${l.n}</span>`}<span>${esc(l.track === 'plus' ? l.title : l.title.replace(/^[^.]+\.\s*/, ''))}</span></button>`;
 function renderList() {
   const fresh = (t) => lessons.filter((l) => l.track === t).sort((a, b) => b.n - a.n).map(row).join(''); // свежие уроки — сверху
   const more = track === 'html' ? fresh('htmlx') : '';

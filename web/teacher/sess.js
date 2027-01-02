@@ -4,6 +4,8 @@ import { $, api, esc, toast } from '/app/core.js';
 
 // Урок по id: «JavaScript #14» и полное название (из карты курса)
 export function lessonName(id) {
+  const own = window.COURSE_SECOND?.[id]; // второй месяц HTML&CSS и уроки по выбору: в карте курса их нет, имя своё («Docker #1», 02.01)
+  if (own?.name) return { head: own.name, full: own.name + '. ' + own.title };
   const [tid, nn] = String(id).split('/');
   const t = (window.COURSE?.tracks || []).find((x) => x.id === tid);
   const l = t?.lessons.find((x) => x.n === Number(nn));

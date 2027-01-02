@@ -69,7 +69,7 @@
   s.onload = () => {
     const sheet = part === 'summary', L = window.LESSON, set = sheet ? { title: 'Шпаргалка', files: [] } : (L.materials || {})[part];
     if (!set) { document.getElementById('title').textContent = 'Задание не найдено'; return; }
-    const full = NAMES[L.track] + ' #' + L.n + '. ' + L.title;
+    const full = (L.tech || NAMES[L.track]) + ' #' + (L.no || L.n) + '. ' + L.title; // tech, no: урок по выбору («Docker #1»)
     document.getElementById('kicker').textContent = full;
     document.getElementById('title').textContent = set.title;
     document.title = set.title + ' · ' + full;

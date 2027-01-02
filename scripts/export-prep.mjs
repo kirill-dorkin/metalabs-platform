@@ -12,6 +12,7 @@ const course = JSON.parse(fs.readFileSync(path.join(ROOT, 'engine', 'course.json
 const ITEMS = {
   vscode: { title: 'Установить VS Code', check: 'VS Code открывается, в нём можно открыть папку (File → Open Folder)' },
   chrome: { title: 'Установить Google Chrome', check: 'F12 открывает инструменты разработчика' },
+  docker: { title: 'Установить Docker Desktop и запустить его', check: 'в терминале «docker run hello-world» печатает «Hello from Docker!»' },
   git: { title: 'Установить Git', check: 'в терминале «git --version» показывает версию' },
   github: { title: 'Завести аккаунт на GitHub', check: 'вы вошли на github.com и помните логин и пароль' },
   gitname: { title: 'Представиться Git', check: '«git config --global user.name» показывает ваше имя, «git config --global user.email» — почту с GitHub' },
@@ -26,9 +27,11 @@ const has = (dir, re) => fs.existsSync(dir) && fs.readdirSync(dir, { recursive: 
 const text = (dir) => { if (!fs.existsSync(dir)) return ''; let t = ''; for (const f of fs.readdirSync(dir, { recursive: true })) { const p = path.join(dir, String(f)); if (!String(f).includes('node_modules') && fs.statSync(p).isFile() && /\.(md|js|ts|tsx|json|html|css)$/.test(p) && fs.statSync(p).size < 300000) t += fs.readFileSync(p, 'utf8') + '\n'; } return t; };
 
 const out = {};
-for (const t of course.tracks) {
+// уроки по выбору группы (02.01) лежат в course/plus/NN, но готовятся по темам: «первый урок» у каждой темы свой
+const topics = (course.electives?.topics || []).map((t) => ({ id: t.id, lessons: t.lessons }));
+for (const t of [...course.tracks, ...topics]) {
   t.lessons.forEach((l, i) => {
-    const id = t.id + '/' + String(l.n).padStart(2, '0');
+    const id = l.id || t.id + '/' + String(l.n).padStart(2, '0');
     const dir = path.join(C, id);
     const mats = path.join(dir, 'materials');
     const all = text(mats) + (fs.existsSync(path.join(dir, 'lesson.js')) ? fs.readFileSync(path.join(dir, 'lesson.js'), 'utf8') : '');
@@ -36,6 +39,7 @@ for (const t of course.tracks) {
     if (t.id === 'html' && i === 0) keys.push('vscode', 'chrome');
     if (t.id === 'git' && i === 0) keys.push('git', 'github', 'gitname');
     if (t.id === 'js' && /Live Server/.test(text(mats))) keys.push('liveserver');
+    if (t.id === 'docker') keys.push('docker');
     const npm = has(mats, /(^|[\\/])package\.json$/);
     if (npm && (i === 0 || !['ts', 'react', 'node', 'nest'].includes(t.id))) keys.push('node');
     if (npm) keys.push('install');
