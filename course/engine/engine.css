@@ -2542,7 +2542,7 @@ body:not(.light) .md-file.on .code-window{box-shadow:0 8px 28px rgba(0,0,0,.45)}
 body:not(.light) .browser{border-color:var(--line-2)}
 body:not(.light) .browser-bar{background:var(--surface-2);border-bottom-color:var(--line)}
 body:not(.light) .addr{background:var(--bg);color:var(--muted)}
-.try-page .browser{min-height:160px} /* было 260: рядом с панелью «сам» страница наезжала на «Проверку» */
+.try-page .browser{min-height:200px} /* было 260: рядом с панелью «сам» страница наезжала на «Проверку» */
 .self-mode:not(.m-flow) .try-page .browser{min-height:110px} /* данные задания важнее: строки HTML видны все, страницу можно прокрутить */
 .try-say{font:600 22px/1.35 var(--sans);color:var(--soft);margin:0}
 .try-say{padding:16px 20px;border-radius:16px;background:var(--surface);border:1px solid var(--line-2)}
