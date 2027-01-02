@@ -1506,7 +1506,7 @@ ui('вход ученика: кнопки гостя и кода нет, мен�
 
 // 02.01, общий компьютер: чужая ссылка меняет ученика везде, где его помнит браузер; мёртвая никого не открывает; «Выйти» забывает и начатый тест, и родителя
 ui('общий компьютер: личная ссылка другого ученика, мёртвая ссылка, «Выйти» и «назад»', async () => {
-  const g = await call('POST', '/api/teacher/groups', { title: 'UI общий компьютер', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
+  const g = await call('POST', '/api/teacher/groups', { title: 'UI чужая ссылка', students: 'Асанова Алина\nБеков Тимур', position: 'js/14' });
   const [a, b] = [/Асанова/, /Беков/].map((re) => g.students.find((s) => re.test(s.fullName)));
   const la = await call('POST', `/api/teacher/students/${a.id}/report-link`, {}), lb = await call('POST', `/api/teacher/students/${b.id}/report-link`, {});
   const mem = (k) => evaluate(`localStorage.getItem(${JSON.stringify(k)})`);
