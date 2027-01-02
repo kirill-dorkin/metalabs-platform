@@ -211,6 +211,30 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 .me-dlg h2 { font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; }
 .me-dlg .me-label { margin-bottom: -8px; }
 .me-dlg .me-kinds legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* ───────── дорожка урока (§5з79): урок, тест, домашнее, очки, следующий урок. Телефон: сверху вниз, подпись справа; компьютер: в ряд.
+   Сделано зелёным знаком, как на «Пути»; сейчас фиолетовым с ореолом; потом пустой кружок. Остановки не нажимаются: кнопка на экране одна */
+.me-track { list-style: none; margin: 0; padding: 0; display: grid; --step: 28px; --gone: #2f9e58; }
+.me-track li { position: relative; display: grid; grid-template: 44px / var(--step) auto minmax(0, 1fr); align-items: center; gap: 0 12px; }
+.me-track li + li::before { content: ""; position: absolute; left: calc(var(--step) / 2 - 1px); top: calc(-22px + var(--step) / 2 + 3px); height: calc(44px - var(--step) - 6px); width: 2px; border-radius: 1px; background: var(--line-2); }
+.me-track li[data-s=done] + li::before { background: var(--gone); }
+.me-track i { box-sizing: border-box; display: grid; place-items: center; width: var(--step); height: var(--step); border: 2px solid var(--line-2); border-radius: 50%; color: #fff; }
+.me-track svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.me-track [data-s=done] i { border-color: var(--gone); background: var(--gone); }
+.me-track [data-s=now] i { border: 9px solid var(--brand); background: #fff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 20%, transparent); }
+.me-track [data-s=next] i { border-color: var(--brand); color: var(--brand-text); }
+.me-track b { font-size: 14px; line-height: 20px; font-weight: 500; }
+.me-track [data-s=now] b { font-weight: 600; }
+.me-track span { color: var(--muted); font-size: 13px; line-height: 18px; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.me-track [data-s=now] span { color: var(--text); font-weight: 600; }
+.me-track .me-link { grid-column: 2 / -1; justify-self: end; margin: -14px 0 -8px; padding: 12px 0; white-space: normal; text-align: right; text-decoration: none; }
+.me-do.task h2, .me-do.live h2 { text-wrap: balance; }
+/* та же дорожка на странице урока: на матовой поверхности, под ней что сделать и кнопка */
+.me-lp-now { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; border-radius: 20px; background: color-mix(in srgb, var(--surface) 72%, transparent); }
+.me-lp-now:empty { display: none; }
+.me-lp-do { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 12px 20px; }
+.me-lp-do p { display: grid; gap: 2px; }
+.me-lp-do b { font-size: 16px; line-height: 22px; font-weight: 600; }
+.me-lp-do span { color: var(--muted); font-size: 13px; line-height: 18px; }
 /* полоса: уроки курса и следующий урок */
 .me-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 0 4px; }
 .me-prog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
@@ -417,6 +441,16 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
 @media (min-width: 720px) {
   .me-do .action { justify-self: start; min-width: 240px; }
   .me-segs span, .me-segs small { display: block; }
+  /* в ряд: кружки на одной линии, под каждым название и подпись */
+  .me-track { grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: 0; } /* слово не уже себя: «Самостоятельное» заходило на соседа */
+  .me-track li { grid-template: none / minmax(min-content, 1fr); align-content: start; justify-items: start; gap: 2px; padding-right: 12px; }
+  .me-track i { margin-bottom: 6px; }
+  .me-track li + li::before { display: none; }
+  .me-track li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--step) + 7px); right: 7px; top: calc(var(--step) / 2 - 1px); height: 2px; border-radius: 1px; background: var(--line-2); }
+  .me-track li[data-s=done]::after { background: var(--gone); }
+  .me-track span { text-align: left; }
+  .me-track .me-link { grid-column: 1; justify-self: start; margin: -8px 0 -12px; text-align: left; }
+  .me-lp-do { grid-template-columns: minmax(0, 1fr) auto; }
   .me-curblk { display: none; }
   .me-sky { padding: 16px 8px 0; }
 }
@@ -456,9 +490,10 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
      124 = полоса меню 56 + её отступ 12 + поля страницы 24 сверху и 32 снизу */
   .me-in[data-view="home"] .me-page { padding-bottom: 32px; }
   .me-home { min-height: calc(100svh - 124px); grid-template-rows: minmax(0, 1fr) auto; }
-  .me-sky .house { max-height: max(260px, calc(100svh - 400px)); } /* на низком окне картинка уменьшается, а не выталкивает полосу уроков за экран */
+  .me-sky .house { max-height: max(240px, calc(100svh - 560px)); } /* на низком окне картинка уменьшается, а не выталкивает полосу уроков за экран */
   .me-do h2 { font-size: 40px; line-height: 1.08; }
-  .me-do.live h2 { font-size: 30px; }
+  .me-do.live h2, .me-do.task h2 { font-size: 30px; }
+  .me-sky .me-track { grid-column: 1 / -1; grid-row: 2; }
   .me-sky .me-ex[hidden] { display: grid; visibility: hidden; } /* сцена стоит по центру высоты: место под причину занято заранее, иначе кнопка уезжала из-под курсора */
   .me-do-head { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; }
   .me-do-head .me-isl { width: 84px; }
@@ -466,6 +501,8 @@ html:has(.me-in) { --glass: color-mix(in srgb, var(--surface) 44%, transparent);
   .me-join .action { flex: 0 1 auto; min-width: 240px; }
   .me-way { grid-template-columns: minmax(0, 780px); justify-content: center; }
 }
+/* невысокое окно ноутбука: картинки этапов над отрезками уступают место дорожке урока, они есть на «Пути» */
+@media (min-width: 1024px) and (max-height: 920px) { .me-segs .me-seg-pic { display: none; } }
 /* «Открыть урок»: явная объёмная кнопка у каждого урока. На широкой колонке — справа по центру строки, на узкой (телефон) — под названием: справа ей нет места.
    Подсветки строки при наведении нет: тёмная плашка под строкой выглядела чужой */
 .me-open { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; padding: 0 16px 0 18px; border-radius: 12px; background: color-mix(in srgb, var(--surface) 72%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--text); font: 600 14px/20px var(--font); text-decoration: none; white-space: nowrap; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 9%, transparent); transition: transform .12s cubic-bezier(.23, 1, .32, 1), background-color .15s; touch-action: manipulation; } /* то же матовое стекло, что у полосы меню: кнопка из материала экрана */

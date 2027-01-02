@@ -16,6 +16,7 @@ import { excuse as excuseFor } from './attendance.js';
 import { checkLeave } from '../../web/app/validate.js';
 import { houseOf, incomeOf, KINDS } from './house.js';
 import * as grades from './grades.js';
+import { partsOf } from './work.js';
 import * as deadlines from './deadlines.js';
 import { dayOf as schoolDay } from './settings.js';
 
@@ -90,6 +91,8 @@ export async function cabinet(token, now = Date.now(), { visit = true, money = v
   // причина относится к дню занятия (attendance.js meetingsView): паре сменили время в тот же день, и она остаётся
   const ex = next && (await (await getDb()).all('SELECT reason, for_at FROM attendance_excuses WHERE student_id = ? AND for_at > ? AND for_at < ? ORDER BY created_at DESC', [st.id, next.at - 864e5, next.at + 864e5])).find((x) => schoolDay(Number(x.for_at)) === schoolDay(next.at));
   if (ex) next.excuse = ex.reason;
+  // что у этого урока есть: «Сегодня» до урока показывает, что будет после него (web/me/track.js, 02.01)
+  if (next) { const a = practice.available(next.lessonId); next.has = { test: !isIntro(next.lessonId), homework: !!partsOf(next.lessonId).homework, solo: !!a.solo }; }
   // программа пройдена: пары в расписании ещё стоят, а урока на них не будет (02.01)
   const soonAt = !next && plan[0] && !(p.set && p.done >= p.total) ? plan[0].at : null;
   const changed = gone ? [] : await sessions.newsOf(group, now, Number(st.joined_at) || Number(st.created_at) || 0);
