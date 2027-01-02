@@ -45,6 +45,14 @@ export function cases(test, run) {
     assert.ok(states(other, 'bad').includes(6), JSON.stringify(other.first));
   });
 
+  // 02.01.2027: на занятом компьютере страница появлялась позже первого нажатия, и верное домашнее теряло шаги 6 и 7
+  test('страница появилась не сразу: проверка ждёт её, а не снимает шаги', async () => {
+    const f = solution('react/04', 'homework'), main = f['src/main.tsx'], at = main.search(/^(ReactDOM\.)?createRoot/m);
+    assert.ok(at > 0, 'нет createRoot');
+    const r = await run('react/04', 'homework', { ...f, 'src/main.tsx': main.slice(0, at) + 'setTimeout(() => {' + main.slice(at) + '}, 150);\n' });
+    assert.deepEqual([states(r, 'bad'), r.first], [[], null], JSON.stringify(r.first));
+  });
+
   // 02.01: прислали один App.tsx из двух файлов: ставилась двойка за пустую заготовку вместо второго файла
   test('нужный файл не прислан: просим его, а не ставим оценку; ошибка в import при целой папке это работа', async () => {
     const src = solution('react/09', 'homework'), only = (...names) => Object.fromEntries(names.map((f) => [f, src[f]]));

@@ -1,0 +1,79 @@
+/* Небо главной на страницах, куда ученик уходит из кабинета: тест, практика в браузере, проект урока (02.01.2027, Кирилл: «визуал всех
+   страниц у ученика должен быть в стиле главной… и не нагружало устройство»; docs/UX.md §5з81). Подключается последним, после theme.css:
+   цвета обеих тем берёт оттуда. Ни размытия, ни движения: здесь печатают и думают. Само небо (--sky) одно на кабинет и эти страницы */
+html { min-height: 100%; background: var(--sky); }
+body, button, input, textarea, select { font-family: var(--font); }
+body { background: none; }
+
+/* ── тест урока */
+.qz-top { background: none; border-bottom: 0; backdrop-filter: none; position: static; }
+.qz-top .eyebrow { font: 500 13px/18px var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.qz-title b { font-weight: 600; }
+.qz-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.qz-not { flex: none; margin: -12px 0; padding: 12px 0; color: var(--brand-text); font-size: 14px; }
+.jn-quick .join-page, html:not(.jn-quick) .jn-boot { display: none; } /* ученик и урок известны: вместо формы входа сразу тест */
+.qz-dot, .qz-help { background: var(--surface); font-family: var(--font); font-variant-numeric: tabular-nums; }
+.qz-help { width: 44px; height: 44px; }
+.qz-dot.now { padding: 0; border: 1px solid var(--line); border-radius: 9px; box-shadow: none; } /* в theme.css .now это карточка учителя */
+.qz-dot.done { background: var(--ok); border-color: transparent; color: #fff; }
+.dark .qz-dot.done { color: #0d0d10; }
+.qz-main { padding-top: 16px; }
+.qz-card, .qz-score, .qz-ritem { border-color: transparent; box-shadow: 0 1px 2px rgb(23 23 28 / .04); }
+.qz-ritem { border-left-width: 1px; }
+.qz-num { font: 500 13px/18px var(--font); letter-spacing: 0; text-transform: none; }
+.qz-q { font-weight: 700; }
+.qz-opt { min-height: 60px; background: var(--surface); transition: border-color .15s, background-color .15s; }
+.qz-mark { font-family: var(--font); }
+.qz-code { background: var(--well); }
+/* вход в тест: одна карточка по центру, без второго заголовка и наклона */
+.join-hero { grid-template-columns: minmax(0, 480px); justify-content: center; align-content: center; gap: 20px; }
+.join-hero > section { text-align: center; }
+.join-hero .hero-title { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; }
+.join-hero .hero-title br { display: none; }
+.join-hero .eyebrow, .join-hero .paper > .tiny { display: none; }
+.join-hero .lead { margin: 8px auto 0 !important; max-width: 46ch; font-size: 16px; line-height: 24px; color: var(--muted); }
+.join-hero .paper { transform: none; margin: 0; max-width: none; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(23 23 28 / .04); }
+.join-hero .paper::before, .join-hero .paper::after { display: none; }
+.join-hero .paper h2 { margin-top: 0; font-size: 28px; line-height: 1.15; letter-spacing: -.02em; font-weight: 700; }
+.join-hero .paper:has(#picked:not(.hidden)) > h2 { display: none; } /* урок уже выбран: спрашивать «Какой урок?» нечего */
+.join-hero .session-chip { margin: 0 !important; background: var(--brand-soft); color: var(--brand-text); }
+.join-hero .session-chip button { white-space: nowrap; }
+.join-hero .paper .action { border-color: transparent; background: var(--ml-brand); color: var(--ml-on-brand); }
+.join-hero .paper .error { background: var(--bad-bg); color: var(--bad); }
+.join-hero .paper .input, .jn-track, .jn-lesson { background: var(--surface); color: var(--text); }
+.jn-track.on, .jn-lesson.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-text); box-shadow: none; }
+
+/* ── практика в браузере и проект урока: каждая часть своей карточкой на небе */
+.pr-top { border-bottom: 0; padding: 12px 20px; align-items: center; }
+.pr-kicker { font: 500 13px/18px var(--font); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.pr-top h1 { margin: 0; font-weight: 700; letter-spacing: -.02em; }
+.pr-btn, .pr-link, .pr-tabs button { font: 600 14px/20px var(--font); }
+.pr-btn { border-color: transparent; }
+.pr-primary { font: 600 16px/24px var(--font); }
+.pr-pane-head, .pr-files [role="tab"], .pj-file, .pj-count { font-family: var(--font); letter-spacing: 0; text-transform: none; }
+.pr-pane-head { font-size: 13px; }
+.pr-step { border-color: transparent; background: var(--well); background: color-mix(in srgb, var(--brand) 6%, transparent); }
+.pr-step i { font-family: var(--font); background: var(--surface); }
+.pr-check { background: var(--surface); }
+.pr-err, .pr-log.pr-error { color: var(--bad); }
+.pr-log.pr-warn { color: var(--warn); }
+.pj-pad { margin: 0 16px; }
+.pj-scroll .now { border: 0; border-radius: 0; box-shadow: none; }
+.pj-step { padding: 16px; } .pj-step h2 { font-weight: 700; }
+.pj-bar { padding-inline: 16px; }
+@media (min-width: 901px) and (min-height: 501px) {
+  .pr-main, .pj-main { padding: 0 16px 16px; column-gap: 12px; }
+  .pr-main > section, .pr-main > .pr-check, .pj-main > section, .pj-main > .pj-bar { border: 0; background: var(--surface); overflow: hidden; }
+  .pr-main > section, .pj-main > .pj-out { border-radius: 20px; }
+  .pr-main > .pr-task, .pj-main > .pj-code { border-radius: 20px 20px 0 0; }
+  .pr-main > .pr-task { overflow: auto; }
+  .pr-main > .pr-check, .pj-main > .pj-bar { border-radius: 0 0 20px 20px; }
+  .pr-main > .pr-check { border-top: 1px solid var(--line); }
+}
+@media (max-width: 900px), (max-height: 500px) {
+  .pr-top { align-items: stretch; }
+  .pr-tabs { border-bottom: 0; }
+  .pr-tabs button { background: color-mix(in srgb, var(--surface) 60%, transparent); border-color: transparent; }
+  .pr-tabs button[aria-pressed="true"] { background: var(--surface); color: var(--brand-text); border-color: transparent; }
+  .pr-main, .pj-main { background: var(--surface); border-radius: 20px 20px 0 0; overflow: hidden; }
+}

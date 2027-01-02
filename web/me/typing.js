@@ -5,6 +5,7 @@
 // (server/services/speed.js). Сравнения с другими нет: соперник это свой рекорд.
 // Отступы в начале строк не набирают: сервер их не считает (их ставят по-разному), экран показывает их пустыми.
 import { esc, highlight, detectLang, waiting } from '/app/core.js';
+import { headHtml } from '/me/path.js';
 import { judge, needsRussian } from '/project/parts.js'; // верен ли знак, не та ли раскладка: как в проекте урока
 
 let io = null;      // { get, post, look, render }: запросы и перерисовка кабинета (web/me/me.js)
@@ -91,11 +92,11 @@ const hint = () => `Время пойдёт с первой буквы. Неве
 const stat = (id, value, label) => `<div class="ty-stat"><b${id ? ` id="${id}"` : ''}>${value}</b><span>${label}</span></div>`;
 
 export function html() {
-  if (fail && !T) return `<h1 class="ty-h1">Печать кода</h1><section class="tr-card"><p>${esc(fail)}${io.again(fail)}</p><p class="me-hint">Здесь на скорость печатают код из пройденных уроков.</p></section>`;
-  if (!T) return `<h1 class="sr">Печать кода</h1>${waiting('Загружаю код…')}`;
+  if (fail && !T) return `${headHtml('js/17', 'Печать кода')}<section class="tr-card"><p>${esc(fail)}${io.again(fail)}</p><p class="me-hint">Здесь на скорость печатают код из пройденных уроков.</p></section>`;
+  if (!T) return `${headHtml('js/17', 'Печать кода')}${waiting('Загружаю код…')}`;
   const best = T.record?.[device()];
-  const from = T.lesson?.name ? `<p class="ty-from">Код из урока <b>${esc(T.lesson.name)}</b>${T.lesson.title ? ` · ${esc(T.lesson.title)}` : ''}</p>` : '';
-  const head = `<h1 class="ty-h1">Печать кода</h1>${from}`;
+  const from = T.lesson?.name ? `<span class="ty-from">Код из урока <b>${esc(T.lesson.name)}</b>${T.lesson.title ? ` · ${esc(T.lesson.title)}` : ''}</span>` : '';
+  const head = headHtml('js/17', 'Печать кода', from);
   if (res) {
     const title = res.newRecord ? 'Новый рекорд' : res.counted ? 'Засчитано' : 'Не засчитано';
     const why = res.why ? esc(res.why) + '.' : res.newRecord ? (res.record === null ? 'Это ваш первый результат.' : `Прежний рекорд: ${cpm(res.record)}.`) : `Ваш рекорд: ${cpm(res.record)}.`;

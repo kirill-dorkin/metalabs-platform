@@ -192,7 +192,11 @@
       const s = norm(document.body.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '')).slice(0, 20000);
       if (snaps[snaps.length - 1] !== s && snaps.length < 300) snaps.push(s);
     }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
-    try { load(C.entry); } catch (e) { problem(e); }
+    let broken = false;
+    try { load(C.entry); } catch (e) { broken = true; problem(e); }
+    // первый показ React идёт отдельной задачей: на занятом или слабом устройстве 20 мс истекают раньше него, и верное решение проверялось по
+    // пустой странице («кнопки нет», 02.01.2027). Ждём, пока на странице что-то появится; код не запустился: ждать нечего
+    if (!broken) for (let k = 0; k < 25 && empty(); k++) await sleep(20);
     await settle();
     if (C.live) return;
     let shown = !empty();

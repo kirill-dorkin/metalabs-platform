@@ -71,11 +71,33 @@ export const sendZip = (url, blob, say) => new Promise((ok, no) => {
   alive(); x.send(blob);
 });
 
-// выбор ученика → архив: один .zip отправляется без библиотек (slimZip); файлы (или папка целиком) складываются в архив с их путями
-export async function zipOfPicked(list) {
-  const arr = [...list];
+// Выбор ученика → архив: один .zip отправляется без библиотек (slimZip); файлы или папка складываются в архив с их путями.
+// Скачанные библиотеки и служебные папки не читаем вовсе: в node_modules десятки тысяч файлов. git: в этом задании .git и есть работа
+const paths = new WeakMap(); // путь файла, который бросили мышью: у самого File его нет
+const pathOf = (f) => (paths.get(f) || f.webkitRelativePath || f.name).replace(/^\/+/, '');
+const junk = (path, git) => path.split('/').some((x) => x === 'node_modules' || x === '__MACOSX' || x === '.DS_Store' || x === '.git' && !git);
+const BIG = 20 * 1024 * 1024; // сервер принимает 3 МБ: столько в память не берём
+export async function zipOfPicked(list, { git } = {}) {
+  const arr = [...list].filter((f) => !junk(pathOf(f), git));
+  if (!arr.length) return null;
   if (arr.length === 1 && /\.zip$/i.test(arr[0].name)) return slimZip(arr[0]);
+  const size = arr.reduce((s, f) => s + f.size, 0);
+  if (size > BIG) return { size };
   const files = {};
-  for (const f of arr) files[(f.webkitRelativePath || f.name).replace(/^\/+/, '')] = new Uint8Array(await f.arrayBuffer());
+  for (const f of arr) files[pathOf(f)] = new Uint8Array(await f.arrayBuffer());
   return makeZip(files);
+}
+// Бросили мышью папку или файлы: список читается сразу, пока событие живо; папки обходим сами
+export async function filesOfDrop(data, { git } = {}) {
+  const out = [], tops = [...data.items].map((x) => x.webkitGetAsEntry?.()).filter(Boolean);
+  if (!tops.length) return [...data.files];
+  const walk = async (e, dir) => {
+    const path = dir + e.name;
+    if (junk(path, git)) return;
+    if (e.isFile) { const f = await new Promise((ok, no) => e.file(ok, no)); paths.set(f, path); out.push(f); return; }
+    const r = e.createReader();
+    for (;;) { const part = await new Promise((ok, no) => r.readEntries(ok, no)); if (!part.length) break; for (const x of part) await walk(x, path + '/'); } // браузер отдаёт папку частями по 100
+  };
+  for (const e of tops) await walk(e, '');
+  return out;
 }
